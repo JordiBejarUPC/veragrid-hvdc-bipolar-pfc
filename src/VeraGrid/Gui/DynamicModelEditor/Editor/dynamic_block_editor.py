@@ -1992,9 +1992,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(self.main_block)
 
-        # Automatically build items for models with no graphical info
+        # Automatically build items for models with no graphical info but a built model
         if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
             if self.main_block.children:
+                # when we open a prebuild model for the first time
                 input_output_blocks: List[Block] = list()
                 block_positions_dict: Dict[int, Tuple[float, float]] = dict()
 
@@ -2003,6 +2004,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
                     pass
                 else:
+                    # insted of this function we should call a function that creates the measurements blocks
                     self.add_connection_blocks(input_output_blocks)
                 # Blocks in children --> self.main_block.children
 
@@ -2030,6 +2032,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                 for blk in input_output_blocks:
                     position = block_positions_dict[blk.uid]
+                    # insted of building blockitems we should build measurementsitems
                     item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
                     blockitems_list.append(item)
                     items_by_uid[blk.uid] = item
@@ -2039,24 +2042,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
 
-                # we need an algorithm to create the connections properly:
-                # bends/corners not in the same place
-                # prevent them from overlapping with other blocks
-                # prevent them from overlapping with other connectors in the same direction
-                # allow only 90degree angles, no 180.
-                # once we have all the items created and well positioned we build the connections
-
-
             elif not self.main_block.children:
+
                 if self.is_root_editor:
+                    # maby not necessary, the first time we open the editor there is no children, no diagram, no inputs, no outputs
                     self.add_connection_items()
                 else:
                     if block_has_internal_equation_content(self.main_block):
+                        # when a block has only equations content
                         self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
                     else:
-                        # An empty user-authored Generic has no internal
-                        # operation to draw. Its nested view is intentionally a
-                        # blank canvas bounded only by the input/output wrappers.
+                        # when we open an empty generic block
                         pass
 
                     self.add_connection_items()
@@ -2064,7 +2060,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
 
-        # Build items for models with graphical info
+        # When opening the editor the first time of a device without a model built
         elif not self.main_block.diagram.node_data:
             # here we add the connection variables to the main block
             if self.is_root_editor:
