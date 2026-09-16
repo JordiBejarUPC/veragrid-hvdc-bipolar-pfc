@@ -205,7 +205,7 @@ def copy_block_state(source_block: Block, target_block: Block) -> None:
     target_block.diagram = source_clone.diagram
 
 
-def _ensure_block_tree_names(block: Block, prefix: str = "block") -> None:
+def ensure_block_tree_names(block: Block, prefix: str = "block") -> None:
     """Assign deterministic display names to unnamed blocks recursively.
 
     :param block: Block subtree to normalize.
@@ -220,7 +220,7 @@ def _ensure_block_tree_names(block: Block, prefix: str = "block") -> None:
     child_index: int
     child_block: Block
     for child_index, child_block in enumerate(block.children, start=1):
-        _ensure_block_tree_names(child_block, prefix=f"{block.name}_{child_index}")
+        ensure_block_tree_names(child_block, prefix=f"{block.name}_{child_index}")
 
 
 def block_requires_editor_connection_bootstrap(block: Block) -> bool:

@@ -1890,11 +1890,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Button do it to save built scene
         self.ui.actionSave.triggered.connect(self.apply_changes)
 
-        # if self.mode == DynamicSimulationMode.EMT and self.is_root_editor:
-        #     self._ensure_full_emt_editor_interface()
-        # else:
-        #     pass
-        dialog_models._ensure_block_tree_names(self.main_block, prefix="block")
+        # make sure that all blocks have a name and create automatic one if missing
+        dialog_models.ensure_block_tree_names(self.main_block, prefix="block")
 
         # The root device editor is the only place where the dynamic model is
         # coupled to the network buses. Ensure the corresponding bus helper
@@ -1940,7 +1937,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        if self.is_root_editor:
+        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
             # Promote explicitly persisted interface nodes before interface
             # reconciliation can remove their diagram records. Serialized
             # blocks do not retain the runtime-only wrapper marker, so both RMS
@@ -1973,7 +1970,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         root_emt_interface_changed: bool = self._reconcile_root_emt_interface_from_current_topology()
-        removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
+        # removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
 
         if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
             self._remove_stale_root_interface_duplicate_children()
@@ -1987,9 +1984,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if root_emt_interface_changed:
             self.has_unapplied_changes = True
             self.changes_applied = False
-        elif removed_legacy_root_self_nodes:
-            self.has_unapplied_changes = True
-            self.changes_applied = False
+        # elif removed_legacy_root_self_nodes:
+        #     self.has_unapplied_changes = True
+        #     self.changes_applied = False
         else:
             pass
 
