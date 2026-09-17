@@ -1932,186 +1932,322 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object, BranchParent):
-            self._remove_shared_branch_emt_root_refs()
-        else:
-            pass
+#############################################################################################################################################################
+        if self.mode == DynamicSimulationMode.EMT:
 
-        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-            # Promote explicitly persisted interface nodes before interface
-            # reconciliation can remove their diagram records. Serialized
-            # blocks do not retain the runtime-only wrapper marker, so both RMS
-            # and EMT roots must recover it from the authoritative node type.
-            self._recover_legacy_root_interface_nodes()
-        else:
-            pass
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object, BranchParent):
+                self._remove_shared_branch_emt_root_refs()
+            else:
+                pass
 
-        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-            expected_topology_inputs: dict[VarPowerFlowReferenceType, Var]
-            expected_topology_outputs: dict[VarPowerFlowReferenceType, Var]
-            current_input_refs: set[VarPowerFlowReferenceType]
-            current_output_refs: set[VarPowerFlowReferenceType]
-            expected_topology_inputs, expected_topology_outputs = build_expected_root_emt_interface_for_device(
-                self.api_object,
-            )
-            current_input_refs = set(
-                root_var.ref for root_var in self.main_block.in_vars
-                if isinstance(root_var.ref, VarPowerFlowReferenceType)
-            )
-            current_output_refs = set(
-                root_var.ref for root_var in self.main_block.out_vars
-                if isinstance(root_var.ref, VarPowerFlowReferenceType)
-            )
-            root_topology_refs_added = (
-                    len(set(expected_topology_inputs.keys()) - current_input_refs) > 0
-                    or len(set(expected_topology_outputs.keys()) - current_output_refs) > 0
-            )
-        else:
-            pass
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                # Promote explicitly persisted interface nodes before interface
+                # reconciliation can remove their diagram records. Serialized
+                # blocks do not retain the runtime-only wrapper marker, so both RMS
+                # and EMT roots must recover it from the authoritative node type.
+                self._recover_legacy_root_interface_nodes()
+            else:
+                pass
 
-        root_emt_interface_changed: bool = self._reconcile_root_emt_interface_from_current_topology()
-        # removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
-
-        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-            self._remove_stale_root_interface_duplicate_children()
-            self._ensure_root_interface_wrapper_blocks_exist(create_missing=True)
-            self._ensure_root_interface_wrapper_nodes_exist()
-            self._record_template_root_interface_connection_intents()
-            self._canonicalize_persisted_root_interface_intents()
-        else:
-            pass
-
-        if root_emt_interface_changed:
-            self.has_unapplied_changes = True
-            self.changes_applied = False
-        # elif removed_legacy_root_self_nodes:
-        #     self.has_unapplied_changes = True
-        #     self.changes_applied = False
-        else:
-            pass
-
-        requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(self.main_block)
-
-        # Automatically build items for models with no graphical info but a built model
-        if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
-            if self.main_block.children:
-                # when we open a prebuild model for the first time
-                input_output_blocks: List[Block] = list()
-                block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                    pass
-                else:
-                    # insted of this function we should call a function that creates the measurements blocks
-                    self.add_connection_blocks(input_output_blocks)
-                # Blocks in children --> self.main_block.children
-
-                layout_graph = self._build_elk_layout_graph(
-                    self.main_block.children,
-                    input_output_blocks,
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                expected_topology_inputs: dict[VarPowerFlowReferenceType, Var]
+                expected_topology_outputs: dict[VarPowerFlowReferenceType, Var]
+                current_input_refs: set[VarPowerFlowReferenceType]
+                current_output_refs: set[VarPowerFlowReferenceType]
+                expected_topology_inputs, expected_topology_outputs = build_expected_root_emt_interface_for_device(
+                    self.api_object,
                 )
-                layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                block_positions_dict.update(
-                    {
-                        int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                        for node in layout_result.graph.children
-                    }
+                current_input_refs = set(
+                    root_var.ref for root_var in self.main_block.in_vars
+                    if isinstance(root_var.ref, VarPowerFlowReferenceType)
                 )
+                current_output_refs = set(
+                    root_var.ref for root_var in self.main_block.out_vars
+                    if isinstance(root_var.ref, VarPowerFlowReferenceType)
+                )
+                root_topology_refs_added = (
+                        len(set(expected_topology_inputs.keys()) - current_input_refs) > 0
+                        or len(set(expected_topology_outputs.keys()) - current_output_refs) > 0
+                )
+            else:
+                pass
 
-                # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+            root_emt_interface_changed: bool = self._reconcile_root_emt_interface_from_current_topology()
+            # removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
 
-                blockitems_list: List[DynamicBlockGraphicsItem] = list()
-                items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
-                for child in self.main_block.children:
-                    position = block_positions_dict[child.uid]
-                    item = self.generate_block_item_for_block(child, position[0], position[1])
-                    blockitems_list.append(item)
-                    items_by_uid[child.uid] = item
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                self._remove_stale_root_interface_duplicate_children()
+                self._ensure_root_interface_wrapper_blocks_exist(create_missing=True)
+                self._ensure_root_interface_wrapper_nodes_exist()
+                self._record_template_root_interface_connection_intents()
+                self._canonicalize_persisted_root_interface_intents()
+            else:
+                pass
 
-                for blk in input_output_blocks:
-                    position = block_positions_dict[blk.uid]
-                    # insted of building blockitems we should build measurementsitems
-                    item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
-                    blockitems_list.append(item)
-                    items_by_uid[blk.uid] = item
+            if root_emt_interface_changed:
+                self.has_unapplied_changes = True
+                self.changes_applied = False
+            # elif removed_legacy_root_self_nodes:
+            #     self.has_unapplied_changes = True
+            #     self.changes_applied = False
+            else:
+                pass
 
-                if len(blockitems_list) != 0:
-                    self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                else:
-                    pass
+            requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(self.main_block)
 
-            elif not self.main_block.children:
+            # Automatically build items for models with no graphical info but a built model
+            if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+                if self.main_block.children:
+                    # when we open a prebuild model for the first time
+                    input_output_blocks: List[Block] = list()
+                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
 
-                if self.is_root_editor:
-                    # maby not necessary, the first time we open the editor there is no children, no diagram, no inputs, no outputs
-                    self.add_connection_items()
-                else:
-                    if block_has_internal_equation_content(self.main_block):
-                        # when a block has only equations content
-                        self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
+                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                    if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                        pass
                     else:
-                        # when we open an empty generic block
+                        # insted of this function we should call a function that creates the measurements blocks
+                        self.add_connection_blocks(input_output_blocks)
+                    # Blocks in children --> self.main_block.children
+
+                    layout_graph = self._build_elk_layout_graph(
+                        self.main_block.children,
+                        input_output_blocks,
+                    )
+                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                    block_positions_dict.update(
+                        {
+                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                            for node in layout_result.graph.children
+                        }
+                    )
+
+                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                    blockitems_list: List[DynamicBlockGraphicsItem] = list()
+                    items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                    for child in self.main_block.children:
+                        position = block_positions_dict[child.uid]
+                        item = self.generate_block_item_for_block(child, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[child.uid] = item
+
+                    for blk in input_output_blocks:
+                        position = block_positions_dict[blk.uid]
+                        # insted of building blockitems we should build measurementsitems
+                        item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[blk.uid] = item
+
+                    if len(blockitems_list) != 0:
+                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                    else:
                         pass
 
+                elif not self.main_block.children:
+
+                    if self.is_root_editor:
+                        # maby not necessary, the first time we open the editor there is no children, no diagram, no inputs, no outputs
+                        self.add_connection_items()
+                    else:
+                        if block_has_internal_equation_content(self.main_block):
+                            # when a block has only equations content
+                            self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
+                        else:
+                            # when we open an empty generic block
+                            pass
+
+                        self.add_connection_items()
+                else:
+                    pass
+
+
+            # When opening the editor the first time of a device without a model built
+            elif not self.main_block.diagram.node_data:
+                # here we add the connection variables to the main block
+                if self.is_root_editor:
+                    self.add_connection_vars_basic()
+                else:
+                    pass
+                    # self.add_api_obj_mapping()
+                if self.mode == DynamicSimulationMode.RMS:
+                    self.add_measurements_items()
+                elif self.mode == DynamicSimulationMode.EMT:
                     self.add_connection_items()
+                else:
+                    pass
+            else:
+                pass
+            # A legacy or partially bootstrapped atomic DAE can already own its
+            # interface-wrapper nodes while lacking the central operation node.
+            # Materialize that node before rebuilding so the saved diagram cannot
+            # remain as disconnected boundary ports around an empty canvas.
+            if atomic_leaf_has_internal_content and self.main_block.uid not in self.diagram.node_data:
+                self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
             else:
                 pass
 
+            self.rebuild_scene_from_diagram()
+            if restore_missing_decomposed_connections:
+                self._restore_missing_decomposed_layout_connections()
+            else:
+                pass
+            if self.main_block.children or atomic_leaf_has_internal_content:
+                self._rebuild_missing_non_interface_connections(
+                    rebuild_interface_connections=(
+                            bootstrap_missing_non_interface_graphics
+                            or atomic_leaf_has_internal_content
+                    ),
+                )
+            else:
+                pass
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                if isinstance(self.api_object, BranchParent) and self.api_object.emt_template is not None:
+                    self._repair_saved_branch_template_root_wires()
+                else:
+                    pass
+                self._rematerialize_root_interface_intents()
+            else:
+                pass
 
-        # When opening the editor the first time of a device without a model built
-        elif not self.main_block.diagram.node_data:
-            # here we add the connection variables to the main block
+            if auto_layout_root_interface or root_topology_refs_added or bootstrap_missing_non_interface_graphics:
+                self._layout_root_interface_items_around_content()
+            else:
+                pass
+###########################################################################################################################################################################
+        elif self.mode == DynamicSimulationMode.RMS:
+
             if self.is_root_editor:
-                self.add_connection_vars_basic()
+                # is when we need to build measurementsblock if it is not built yet
+                if self.main_block.empty():
+                    # if we don't have bus variables in in_vars, out_vars and external mapping
+                    self.add_connection_vars_basic()
+                else:
+                    pass
+
+                if not self.main_block.diagram.node_data:
+                # if it's the first time we open this block in the editor
+                    if self.main_block.children:
+                        # when we open a model from a template for the first time
+                        input_output_blocks: List[Block] = list()
+                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                            pass
+                        else:
+                            # insted of this function we should call a function that creates the measurements blocks
+                            self.add_connection_blocks(input_output_blocks)
+                        # Blocks in children --> self.main_block.children
+
+                        layout_graph = self._build_elk_layout_graph(
+                            self.main_block.children,
+                            input_output_blocks,
+                        )
+                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                        block_positions_dict.update(
+                            {
+                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                                for node in layout_result.graph.children
+                            }
+                        )
+
+                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                        for child in self.main_block.children:
+                            position = block_positions_dict[child.uid]
+                            item = self.generate_block_item_for_block(child, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[child.uid] = item
+
+                        for blk in input_output_blocks:
+                            position = block_positions_dict[blk.uid]
+                            # insted of building blockitems we should build measurementsitems
+                            item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[blk.uid] = item
+
+                        if len(blockitems_list) != 0:
+                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                        else:
+                            pass
+
+                    else:
+                        self.add_measurements_items()
+
             else:
-                pass
-                # self.add_api_obj_mapping()
-            if self.mode == DynamicSimulationMode.RMS:
-                self.add_measurements_items()
-            elif self.mode == DynamicSimulationMode.EMT:
-                self.add_connection_items()
-            else:
-                pass
+                requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
+                self.main_block)
+
+                if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+                    if self.main_block.children:
+                        # when we open a prebuild model for the first time
+                        input_output_blocks: List[Block] = list()
+                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+                            pass
+                        else:
+                            # insted of this function we should call a function that creates the measurements blocks
+                            self.add_connection_blocks(input_output_blocks)
+                        # Blocks in children --> self.main_block.children
+
+                        layout_graph = self._build_elk_layout_graph(
+                            self.main_block.children,
+                            input_output_blocks,
+                        )
+                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                        block_positions_dict.update(
+                            {
+                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                                for node in layout_result.graph.children
+                            }
+                        )
+
+                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                        for child in self.main_block.children:
+                            position = block_positions_dict[child.uid]
+                            item = self.generate_block_item_for_block(child, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[child.uid] = item
+
+                        for blk in input_output_blocks:
+                            position = block_positions_dict[blk.uid]
+                            # insted of building blockitems we should build measurementsitems
+                            item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[blk.uid] = item
+
+                        if len(blockitems_list) != 0:
+                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                        else:
+                            pass
+
+                    elif not self.main_block.children:
+                        if block_has_internal_equation_content(self.main_block):
+                            # when a block has only equations content
+                            self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
+                        else:
+                            # when we open an empty generic block
+                            pass
+
+                        self.add_connection_items()
+                    else:
+                        pass
         else:
             pass
-        # A legacy or partially bootstrapped atomic DAE can already own its
-        # interface-wrapper nodes while lacking the central operation node.
-        # Materialize that node before rebuilding so the saved diagram cannot
-        # remain as disconnected boundary ports around an empty canvas.
-        if atomic_leaf_has_internal_content and self.main_block.uid not in self.diagram.node_data:
-            self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
-        else:
-            pass
+
 
         self.rebuild_scene_from_diagram()
-        if restore_missing_decomposed_connections:
-            self._restore_missing_decomposed_layout_connections()
-        else:
-            pass
-        if self.main_block.children or atomic_leaf_has_internal_content:
-            self._rebuild_missing_non_interface_connections(
-                rebuild_interface_connections=(
-                        bootstrap_missing_non_interface_graphics
-                        or atomic_leaf_has_internal_content
-                ),
-            )
-        else:
-            pass
-        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-            if isinstance(self.api_object, BranchParent) and self.api_object.emt_template is not None:
-                self._repair_saved_branch_template_root_wires()
-            else:
-                pass
-            self._rematerialize_root_interface_intents()
-        else:
-            pass
-
-        if auto_layout_root_interface or root_topology_refs_added or bootstrap_missing_non_interface_graphics:
-            self._layout_root_interface_items_around_content()
-        else:
-            pass
 
         self._initial_scene_fit_pending = True
 
@@ -6730,7 +6866,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def add_connection_vars_rms_basic(self) -> None:
         """
-        Add a block with bus connection variables to connect the device (RMS)
+        Add bus variables to in_vars and out_vars of the block and fill external mapping( RMS)
         :return: None.
         """
 

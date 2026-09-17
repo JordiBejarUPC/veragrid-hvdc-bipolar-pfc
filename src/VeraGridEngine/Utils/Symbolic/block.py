@@ -3218,8 +3218,7 @@ class Block:
                 not self.boolean_guards and
                 not self.procedural_logic and
                 not self.external_mapping and
-                not self.api_obj_mapping and
-                not self.name
+                not self.api_obj_mapping
         )
 
     def empty(self) -> bool:
