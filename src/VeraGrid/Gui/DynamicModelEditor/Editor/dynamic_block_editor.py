@@ -128,6 +128,7 @@ DynamicBlockGraphicsItem: TypeAlias = (
         | graph.RectBaseArithmeticOpItem
         | graph.UnOpItem
         | graph.PairedItem
+        | graph.MeasurementsItem
 )
 DynamicColorableBlockGraphicsItem: TypeAlias = (
         DynamicBlockGraphicsItem
@@ -1935,12 +1936,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 #############################################################################################################################################################
         if self.mode == DynamicSimulationMode.EMT:
 
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object, BranchParent):
+            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object,
+                                                                                             BranchParent):
                 self._remove_shared_branch_emt_root_refs()
             else:
                 pass
 
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
+            if self.is_root_editor:
                 # Promote explicitly persisted interface nodes before interface
                 # reconciliation can remove their diagram records. Serialized
                 # blocks do not retain the runtime-only wrapper marker, so both RMS
@@ -1973,7 +1975,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
             root_emt_interface_changed: bool = self._reconcile_root_emt_interface_from_current_topology()
-            # removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
+            removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
 
             if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
                 self._remove_stale_root_interface_duplicate_children()
@@ -1987,18 +1989,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if root_emt_interface_changed:
                 self.has_unapplied_changes = True
                 self.changes_applied = False
-            # elif removed_legacy_root_self_nodes:
-            #     self.has_unapplied_changes = True
-            #     self.changes_applied = False
+            elif removed_legacy_root_self_nodes:
+                self.has_unapplied_changes = True
+                self.changes_applied = False
             else:
                 pass
 
-            requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(self.main_block)
+            requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
+                self.main_block)
 
-            # Automatically build items for models with no graphical info but a built model
+            # Automatically build items for models with no graphical info
             if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
                 if self.main_block.children:
-                    # when we open a prebuild model for the first time
                     input_output_blocks: List[Block] = list()
                     block_positions_dict: Dict[int, Tuple[float, float]] = dict()
 
@@ -2007,7 +2009,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
                         pass
                     else:
-                        # insted of this function we should call a function that creates the measurements blocks
                         self.add_connection_blocks(input_output_blocks)
                     # Blocks in children --> self.main_block.children
 
@@ -2035,7 +2036,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                     for blk in input_output_blocks:
                         position = block_positions_dict[blk.uid]
-                        # insted of building blockitems we should build measurementsitems
                         item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
                         blockitems_list.append(item)
                         items_by_uid[blk.uid] = item
@@ -2045,17 +2045,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         pass
 
-                elif not self.main_block.children:
+                    # we need an algorithm to create the connections properly:
+                    # bends/corners not in the same place
+                    # prevent them from overlapping with other blocks
+                    # prevent them from overlapping with other connectors in the same direction
+                    # allow only 90degree angles, no 180.
+                    # once we have all the items created and well positioned we build the connections
 
+
+                elif not self.main_block.children:
                     if self.is_root_editor:
-                        # maby not necessary, the first time we open the editor there is no children, no diagram, no inputs, no outputs
                         self.add_connection_items()
                     else:
                         if block_has_internal_equation_content(self.main_block):
-                            # when a block has only equations content
                             self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
                         else:
-                            # when we open an empty generic block
+                            # An empty user-authored Generic has no internal
+                            # operation to draw. Its nested view is intentionally a
+                            # blank canvas bounded only by the input/output wrappers.
                             pass
 
                         self.add_connection_items()
@@ -2063,7 +2070,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
 
-            # When opening the editor the first time of a device without a model built
+            # Build items for models with graphical info
             elif not self.main_block.diagram.node_data:
                 # here we add the connection variables to the main block
                 if self.is_root_editor:
@@ -2115,7 +2122,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self._layout_root_interface_items_around_content()
             else:
                 pass
-###########################################################################################################################################################################
+
+        ###########################################################################################################################################################################
         elif self.mode == DynamicSimulationMode.RMS:
 
             if self.is_root_editor:
@@ -2135,11 +2143,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
 
-                        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                            pass
-                        else:
-                            # insted of this function we should call a function that creates the measurements blocks
-                            self.add_connection_blocks(input_output_blocks)
+                        self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
                         # Blocks in children --> self.main_block.children
 
                         layout_graph = self._build_elk_layout_graph(
@@ -2166,8 +2171,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         for blk in input_output_blocks:
                             position = block_positions_dict[blk.uid]
-                            # insted of building blockitems we should build measurementsitems
-                            item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
+                            item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
                             blockitems_list.append(item)
                             items_by_uid[blk.uid] = item
 
@@ -2180,10 +2184,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         self.add_measurements_items()
 
             else:
-                requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
-                self.main_block)
+                # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
+                # self.main_block)
 
-                if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+                # if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+                if not self.main_block.empty() and not self.main_block.diagram.node_data:
                     if self.main_block.children:
                         # when we open a prebuild model for the first time
                         input_output_blocks: List[Block] = list()
@@ -2191,11 +2196,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
 
-                        if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                            pass
-                        else:
-                            # insted of this function we should call a function that creates the measurements blocks
-                            self.add_connection_blocks(input_output_blocks)
+
+                        self.add_connection_blocks(input_output_blocks)
                         # Blocks in children --> self.main_block.children
 
                         layout_graph = self._build_elk_layout_graph(
@@ -2211,7 +2213,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         )
 
                         # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
                         blockitems_list: List[DynamicBlockGraphicsItem] = list()
                         items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
                         for child in self.main_block.children:
@@ -2222,7 +2223,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         for blk in input_output_blocks:
                             position = block_positions_dict[blk.uid]
-                            # insted of building blockitems we should build measurementsitems
                             item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
                             blockitems_list.append(item)
                             items_by_uid[blk.uid] = item
@@ -2243,11 +2243,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         self.add_connection_items()
                     else:
                         pass
+            self.rebuild_scene_from_diagram()
         else:
             pass
 
-
-        self.rebuild_scene_from_diagram()
 
         self._initial_scene_fit_pending = True
 
@@ -4197,6 +4196,71 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             items_by_uid=items_by_uid,
             layout_graph=layout_graph,
         )
+
+    def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> Block:
+        """
+        create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
+        :param block_type:
+        :param input_output_blocks: list to append created block
+        :type block_type:
+        :return:
+        :rtype:
+        """
+        item_name: str = f"{block_type.name}"
+        block_model: Block = Block(name=item_name)
+
+        var: Var
+        if block_type == BlockType.INPUT_CONN:
+            for var in self.main_block.in_vars:
+                block_model.out_vars.append(var)
+
+        elif block_type == BlockType.OUTPUT_CONN:
+            for var in self.main_block.out_vars:
+                block_model.in_vars.append(var)
+
+        input_output_blocks.append(block_model)
+
+
+    def create_only_measurements_block_item_basic(self, block_model: Block, position_x: float, position_y: float) -> graph.MeasurementsItem:
+        """
+        Create and place one root-interface measurement item in the canvas.
+
+        :param block_model: Block we will create the item with.
+        :param position_x:
+        :param position_x:
+        :return: Created measurement item, or ``None`` when creation fails.
+        """
+
+        measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(editor=self,
+                                                                           var_factory=self.var_factory,
+                                                                           name=block_model.name,
+                                                                           mode=self.mode,
+                                                                           api_object=self.api_object)
+
+        if block_model is not None:
+
+            measurements_item.set_subsystem(block_model)
+            measurements_item.position_changed_callback = self.build_position_changed_callback(block_model.uid)
+            measurements_item.build_item()
+
+            self.main_block.add(block_model)
+            self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+
+            measurements_item.setPos(QtCore.QPointF(position_x, position_y))
+
+            self.diagram.add_node(
+                name=block_model.name,
+                x=position_x,
+                y=position_y,
+                tpe=block_model.name,
+                device_uid=block_model.uid,
+            )
+
+            return measurements_item
+        else:
+            return None
+
+
 
     def create_measurements_block_item_basic(self, block_type: BlockType) -> graph.MeasurementsItem | None:
         """
@@ -6932,14 +6996,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self.main_block.external_mapping.update(
                     dict(((VarPowerFlowReferenceType.Vat, Vat),)))
                 # add connection variables
-                Pt = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
-                Qt = self.var_factory.add_var('net_conn_Qt', VarPowerFlowReferenceType.Qt, True)
+                P_t = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
+                Q_t = self.var_factory.add_var('net_conn_Qt', VarPowerFlowReferenceType.Qt, True)
 
-                self.main_block.out_vars.append(Pt)
-                self.main_block.out_vars.append(Qt)
+                self.main_block.out_vars.append(P_t)
+                self.main_block.out_vars.append(Q_t)
 
-                self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Pt, Pt),)))
-                self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Qt, Qt),)))
+                self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Pt, P_t),)))
+                self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Qt, Q_t),)))
 
         elif isinstance(self.api_object, InjectionParent):
 
