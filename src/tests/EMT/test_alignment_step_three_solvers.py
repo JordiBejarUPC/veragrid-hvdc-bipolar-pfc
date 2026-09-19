@@ -98,6 +98,7 @@ class ForcedEventTracker(
         self.query_calls: List[Tuple[float, float]] = []
         self.update_calls: List[float] = []
         self.resolve_calls: List[bool] = []
+        self.commit_calls: List[float] = []
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
         self.query_calls.append((float(t_prev), float(t_target)))
@@ -133,6 +134,22 @@ class ForcedEventTracker(
 
         _unused: np.ndarray = params
         self.resolve_calls.append(bool(accepted))
+
+    def commit_boundary(
+        self,
+        t: float,
+        x: np.ndarray,
+        params: np.ndarray,
+    ) -> None:
+        """Record one post-convergence manufacturer sample boundary.
+
+        :param t: Accepted solver boundary time.
+        :param x: Accepted network state.
+        :param params: Runtime parameter vector receiving held outputs.
+        :return: None.
+        """
+        _unused: Tuple[np.ndarray, np.ndarray] = (x, params)
+        self.commit_calls.append(float(t))
 
 
 class DummyJacobian:
@@ -303,6 +320,10 @@ def test_force_step_alignment_is_used_by_all_three_solvers(
         np.array(expected_updates, dtype=np.float64),
     )
     assert updater.resolve_calls == [True, True, True, True]
+    assert np.allclose(
+        np.array(updater.commit_calls, dtype=np.float64),
+        np.array([0.05, 0.10, 0.15, 0.20], dtype=np.float64),
+    )
 
     rounded_updates = [round(v, 8) for v in updater.update_calls]
     assert 0.05 in rounded_updates

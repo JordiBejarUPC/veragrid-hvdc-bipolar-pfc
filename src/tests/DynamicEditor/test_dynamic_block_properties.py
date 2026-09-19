@@ -1,4 +1,4 @@
-﻿"""Regression tests for the modal Dynamic Editor block properties workflow."""
+"""Regression tests for the modal Dynamic Editor block properties workflow."""
 
 from __future__ import annotations
 
@@ -71,7 +71,11 @@ from VeraGridEngine.enumerations import (
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter_initialization
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars, symbolic_to_string
-from VeraGridEngine.Utils.procedural_logic import HardSaturationLogic, ProceduralLogicCodec
+from VeraGridEngine.Utils.procedural_logic import (
+    HardSaturationLogic,
+    ManufacturerNativeControllerLogic,
+    ProceduralLogicCodec,
+)
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
@@ -2647,7 +2651,7 @@ def test_procedural_menu_inserts_selected_logic_into_active_owner() -> None:
         else:
             pass
 
-    assert set(concrete_types) == set(ProceduralLogicType) - set((ProceduralLogicType.Base,))
+    assert set(concrete_types) == set(ProceduralLogicType) - set((ProceduralLogicType.Base, ProceduralLogicType.ManufacturerNativeController))
     assert time_delay_action is not None
     time_delay_action.trigger()
 
@@ -3428,3 +3432,47 @@ def test_latex_renderer_keeps_unsupported_and_oversized_text_readable() -> None:
     assert not oversized_rendering.get_pixmap().isNull()
     assert oversized_rendering.get_size().width() < 1000
     assert not oversized_rendering.get_uses_mathtext()
+
+
+def test_manufacturer_native_controller_opens_as_read_only_block() -> None:
+    """Inspect an importer-owned controller without reconstructing or mutating it.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    _unused_application: QtWidgets.QApplication = application
+    controller: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
+        provider_idtag="provider-id",
+        model_info_sha256="1" * 64,
+        signal_bindings=tuple(),
+        parameter_overrides=tuple(),
+        name="Manufacturer controller",
+    )
+    block: Block = Block(
+        name="manufacturer block",
+        procedural_logic=(controller,),
+        is_decomposable=False,
+    )
+    original_data: dict[str, object] = controller.to_data()
+    original_entries: tuple[object, ...] = tuple(block.procedural_logic)
+
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+
+    assert "read-only manufacturer model" in dialogue.windowTitle()
+    assert not dialogue.ui.apply_button.isEnabled()
+    assert not dialogue.ui.procedural_add_button.isEnabled()
+    assert dialogue._dae_editor.isReadOnly()
+    assert "manufacturer_native_controller(" not in dialogue._dae_editor.toPlainText()
+    assert "Internal manufacturer_native_controller entry" in dialogue._dae_editor.toPlainText()
+
+    dialogue.validate_complete_dae_code()
+    dialogue.apply_changes()
+
+    assert tuple(block.procedural_logic) == original_entries
+    assert block.procedural_logic[0] is controller
+    assert controller.to_data() == original_data
+    dialogue.prepare_to_delete()

@@ -1368,6 +1368,8 @@ class JitSymbolicSolver:
                         boundary_updater=active_boundary_updater,
                         accepted=substep_converged,
                         params=full_params,
+                        committed_time=float(t_curr),
+                        committed_state=x_iter,
                     )
                 else:
                     pass

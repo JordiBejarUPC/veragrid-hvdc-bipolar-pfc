@@ -3082,16 +3082,13 @@ class DaeCodeHighlighter(QtGui.QSyntaxHighlighter):
                 rf"\b{re.escape(function_name)}\b(?=\s*\()",
                 self._function_format,
             )
-        logic_tpe: ProceduralLogicType
-        for logic_tpe in ProceduralLogicType:
-            if logic_tpe != ProceduralLogicType.Base:
-                self._apply_pattern(
-                    text,
-                    rf"\b{re.escape(logic_tpe.value)}\b(?=\s*\()",
-                    self._function_format,
-                )
-            else:
-                pass
+        descriptor: ProceduralBlockTemplateDescriptor
+        for descriptor in get_dynamic_library_procedural_descriptors():
+            self._apply_pattern(
+                text,
+                rf"\b{re.escape(descriptor.logic_tpe.value)}\b(?=\s*\()",
+                self._function_format,
+            )
 
         comment_index: int = text.find("#")
         if comment_index >= 0:
@@ -4157,8 +4154,8 @@ def synchronize_dae_variable_declarations(code: str,
             pass
 
     if len(missing_declarations) > 0:
-        if "\r\n" in updated_code:
-            newline: str = "\r\n"
+        if "\n" in updated_code:
+            newline: str = "\n"
         else:
             newline = "\n"
         declaration_prefix: str = newline.join(missing_declarations)
@@ -5855,6 +5852,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         "_prepared_to_delete",
         "_draft_has_changes",
         "_property_columns_initialized",
+        "_read_only",
     )
 
     def __init__(self,
@@ -5893,6 +5891,18 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._structural_block_type: BlockType | None = structural_block_type
         self._structural_builder: TemplateDefinition | None = structural_builder
         self._var_factory: VarFactory = var_factory
+
+        # Provider-owned bindings cannot be reconstructed by the catalogue
+        # editor, so the complete dialogue becomes observational for this Block.
+        self._read_only: bool = False
+        owned_block: Block
+        for owned_block in block.get_all_blocks():
+            procedural_entry: ProceduralLogicBase
+            for procedural_entry in owned_block.procedural_logic:
+                if procedural_entry.logic_tpe == ProceduralLogicType.ManufacturerNativeController:
+                    self._read_only = True
+                else:
+                    pass
 
         # Separate ordinary settings from large model-specific configuration.
         general_structural_properties: List[TemplateProp] = list()
@@ -5972,6 +5982,35 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._configure_procedural_menu()
         self._build_ui()
         self._connect_signals()
+        if self._read_only:
+            # Inspection remains available, while every route that can mutate
+            # source, symbols, properties, or structural settings is disabled.
+            self.setWindowTitle(
+                self.tr("Block properties - {name} (read-only manufacturer model)").format(
+                    name=self._block.name
+                )
+            )
+            self.ui.apply_button.setEnabled(False)
+            self.ui.apply_button.setToolTip(
+                self.tr("Manufacturer model bindings are managed by their provider and are read-only here.")
+            )
+            self.ui.procedural_add_button.setEnabled(False)
+            self._add_symbol_ui.add_symbol_button.setEnabled(False)
+            self.ui.property_tree.setEditTriggers(
+                QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
+            )
+            self.ui.property_tree.setContextMenuPolicy(
+                QtCore.Qt.ContextMenuPolicy.NoContextMenu
+            )
+            property_action: QtGui.QAction
+            for property_action in self.ui.property_tree.actions():
+                property_action.setEnabled(False)
+            self.ui.special_settings_table.setEditTriggers(
+                QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
+            )
+            self._dae_editor.setReadOnly(True)
+        else:
+            pass
         self._refresh_dae_language_context()
         self._clear_dae_validation_feedback()
         self.refresh_draft_state()
@@ -7623,7 +7662,14 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :return: None.
         """
         selected_data: object = action.data()
-        if not isinstance(selected_data, ProceduralLogicType) or selected_data == ProceduralLogicType.Base:
+        editable_types: set[ProceduralLogicType] = set()
+        descriptor: ProceduralBlockTemplateDescriptor
+        for descriptor in get_dynamic_library_procedural_descriptors():
+            editable_types.add(descriptor.logic_tpe)
+        if (
+                not isinstance(selected_data, ProceduralLogicType)
+                or selected_data not in editable_types
+        ):
             self._show_validation_error(self.tr("Select a valid procedural logic type."))
             return
         else:
@@ -8458,6 +8504,14 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
         :return: None.
         """
+        if self._read_only:
+            self.toast_manager.show_info_toast(
+                self.tr("Manufacturer model bindings are read-only in Block Properties.")
+            )
+            return
+        else:
+            pass
+
         parsed_buffers: List[tuple[Block, BlockEquationDraft]] = list()
         pending_static_values: List[tuple[Const, float | complex]] = list()
         pending_event_expressions: List[tuple[Block, Var, Expr]] = list()

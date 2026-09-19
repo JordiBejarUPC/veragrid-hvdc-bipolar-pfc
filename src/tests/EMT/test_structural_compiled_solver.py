@@ -297,7 +297,14 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
     :ivar query_calls: Record of get_next_forced_event_time calls.
     :ivar update_calls: Record of update() calls.
     """
-    __slots__ = ["_forced_times", "_tol", "_cursor", "query_calls", "update_calls"]
+    __slots__ = [
+        "_forced_times",
+        "_tol",
+        "_cursor",
+        "query_calls",
+        "update_calls",
+        "commit_calls",
+    ]
 
     def __init__(self, forced_times: Sequence[float], tol: float = 1e-12) -> None:
         self._forced_times = [float(v) for v in forced_times]
@@ -305,6 +312,7 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
         self._cursor = 0
         self.query_calls: List[Tuple[float, float]] = list()
         self.update_calls: List[float] = list()
+        self.commit_calls: List[float] = list()
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
         """Return next forced event time within the target interval."""
@@ -330,6 +338,22 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
                 self._cursor += 1
             else:
                 break
+
+    def commit_boundary(
+            self,
+            t: float,
+            x: np.ndarray,
+            params: np.ndarray,
+    ) -> None:
+        """Record one post-convergence manufacturer sample boundary.
+
+        :param t: Accepted solver boundary time.
+        :param x: Accepted network state.
+        :param params: Runtime parameter vector receiving held outputs.
+        :return: None.
+        """
+        _unused: Tuple[np.ndarray, np.ndarray] = (x, params)
+        self.commit_calls.append(float(t))
 
 
 # =============================================================================
@@ -735,6 +759,12 @@ def test_structural_compiled_solver_uses_forced_alignment_and_boundary_updates()
     rounded_updates: List[float] = [round(v, 8) for v in updater.update_calls]
     assert 0.05 in rounded_updates
     assert 0.15 in rounded_updates
+    np.testing.assert_allclose(
+        np.array(updater.commit_calls, dtype=np.float64),
+        np.array([0.05, 0.10, 0.15, 0.20], dtype=np.float64),
+        rtol=0.0,
+        atol=1e-12,
+    )
 
 
 def test_structural_solvers_record_newton_trace_data() -> None:

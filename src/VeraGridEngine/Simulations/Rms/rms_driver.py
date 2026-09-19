@@ -24,6 +24,8 @@ from VeraGridEngine.enumerations import EngineType, SimulationTypes, DynamicInte
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.basic_structures import Vec, StrVec
 from VeraGridEngine.enumerations import PlotSimulationType, RmsProblemTypes
+from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
+from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
 def _collect_rms_group_parameter_values(problem: RmsProblemDae | RmsProblemDaeVec,
@@ -246,6 +248,21 @@ class RmsSimulationDriver(DriverTemplate):
                             cancel_checker=self.is_cancel,
                         )
                 
+                native_session: ManufacturerNativeRuntimeSession | None = None
+                if len(self.grid.manufacturer_native_models) > 0:
+                    native_session = ManufacturerNativeRuntimeSession(
+                        providers=self.grid.manufacturer_native_models,
+                        platform=None,
+                        limits=NativeWorkerLimits(),
+                        logger=self.logger,
+                    )
+                    try:
+                        problem._set_manufacturer_native_runtime_session(native_session)
+                    except BaseException:
+                        native_session.close()
+                        raise
+                else:
+                    pass
                 _t_start = time.time()
                 # Capture the complete scalar state before the solver applies
                 # any step or ramp belonging to this event group.
@@ -253,7 +270,14 @@ class RmsSimulationDriver(DriverTemplate):
                     problem=problem,
                     grid=self.grid,
                 )
-                t, y, well_initialized, converged = solver.simulate()
+                try:
+                    t, y, well_initialized, converged = solver.simulate()
+                finally:
+                    problem._set_manufacturer_native_runtime_session(None)
+                    if native_session is not None:
+                        native_session.close()
+                    else:
+                        pass
                 _t_end = time.time()
                 # print(f"RMS simulation time: {_t_end - _t_start:.4f} s")
 

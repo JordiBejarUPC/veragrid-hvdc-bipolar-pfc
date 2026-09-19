@@ -621,6 +621,23 @@ class _CurrentPointCouplingProblem:
         else:
             pass
 
+    def resolve_manufacturer_native_boundary(
+        self,
+        t: float,
+        x: np.ndarray,
+    ) -> None:
+        """Validate the committed manufacturer-native solver boundary.
+
+        :param t: Converged boundary time.
+        :param x: Converged network state.
+        :return: None.
+        """
+
+        if math.isfinite(t) and x.size == 1:
+            self.operation_log.append("native_commit")
+        else:
+            raise AssertionError("Current-point native commit is invalid")
+
     def close_fmu_me_devices(self) -> None:
         """Close the synthetic ME owner.
 
@@ -1952,6 +1969,7 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
 
     problem: SimpleNamespace = SimpleNamespace(
         emt_boundary_update=Mock(),
+        commit_boundary=Mock(),
         options=SimpleNamespace(
             fmi_state_event_time_tolerance=1.0e-9,
             fmi_state_event_max_iterations=40,
@@ -1994,6 +2012,9 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
         event_time=0.5,
         evaluation_budget=updater.me_evaluation_budget,
     )
+    problem.commit_boundary.assert_not_called()
+    updater.resolve_step(accepted=False, params=params)
+    problem.commit_boundary.assert_not_called()
 
     me_runtime_adapter.get_pending_state_event_time.return_value = None
     updater.update(
@@ -2002,6 +2023,10 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
         full_params=params,
     )
     cs_adapter.advance.assert_called_once()
+    problem.commit_boundary.assert_not_called()
+    committed_state: np.ndarray = np.zeros(1, dtype=float)
+    updater.commit_boundary(0.5, committed_state, params)
+    problem.commit_boundary.assert_called_once_with(0.5, committed_state, params)
 
     initial_adapter: Mock = Mock()
     initial_adapter.pending_previous_time = None
@@ -2350,6 +2375,17 @@ def test_backward_euler_variants_refresh_me_from_current_network_iterate() -> No
         assert problem.me_advance_snapshots[0][0] == pytest.approx(1.0)
         assert problem.me_advance_snapshots[1][0] == pytest.approx(1.1)
         assert problem.resolve_acceptances == [True]
+        if solver_type in (
+                BackEulerImplicitIntegration,
+                BackEulerImplicitIntegrationVec,
+        ):
+            assert problem.operation_log.count("native_commit") == 1
+            assert problem.operation_log.index("native_commit") < problem.operation_log.index("close_me")
+        else:
+            # FullVec is an existing FMI regression participant; the sealed
+            # manufacturer-native scope owns only scalar and vector RMS.
+            assert solver_type is BackEulerImplicitIntegrationFullVec
+            assert problem.operation_log.count("native_commit") == 0
 
 
 def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
@@ -2374,6 +2410,7 @@ def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
     assert pure_me_problem.cs_advance_count == 0
     assert pure_me_problem.operation_log[:2] == ["me", "me"]
     assert pure_me_problem.resolve_acceptances == [True, True]
+    assert pure_me_problem.operation_log.count("native_commit") == 2
 
     pre_cs_problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
         enable_cs=True,
@@ -2392,6 +2429,7 @@ def test_backward_euler_pure_me_and_pre_cs_events_retry_before_cs() -> None:
     assert pre_cs_problem.operation_log[:3] == ["me", "me", "cs"]
     assert pre_cs_problem.cs_advance_count == 2
     assert pre_cs_problem.resolve_acceptances == [True, True]
+    assert pre_cs_problem.operation_log.count("native_commit") == 2
 
 
 def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
@@ -2427,6 +2465,7 @@ def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
             solver.simulate()
         assert problem.cs_advance_count == 1
         assert problem.me_advance_snapshots[1][0] == pytest.approx(1.1)
+        assert problem.operation_log.count("native_commit") == 0
         assert problem.operation_log[-2:] == ["close_cs", "close_me"]
 
 

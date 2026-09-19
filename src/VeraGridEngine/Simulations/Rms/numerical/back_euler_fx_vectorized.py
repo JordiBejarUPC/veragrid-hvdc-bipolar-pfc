@@ -412,6 +412,10 @@ class BackEulerImplicitIntegrationVec:
                                 self.problem.resolve_fmu_me_devices(accepted=True)
                             else:
                                 pass
+                            self.problem.resolve_manufacturer_native_boundary(
+                                t=float(t_curr),
+                                x=x_new,
+                            )
                             dx_last = dx.copy()
                             x_prev = x_new.copy()
                             t_local_prev = t_curr

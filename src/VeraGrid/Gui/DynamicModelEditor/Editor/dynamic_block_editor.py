@@ -3592,6 +3592,51 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 self._collapse_international_standard_branches(child_index)
 
+    def refresh_dynamic_library_templates(self, templates_list: List[ALL_DEV_TYPES]) -> None:
+        """
+        Rebuild the Library model from the current circuit template catalogue.
+
+        The editor keeps the search text and the list object shared with its
+        navigation tab. Updating that object in place ensures editors rebuilt
+        while navigating nested blocks receive the same current catalogue.
+
+        :param templates_list: Current compatible templates from the circuit.
+        :return: None.
+        """
+        compatible_templates: List[
+            RmsModelTemplate | EmtModelTemplate | FmuTemplate
+        ] = list()
+        template: ALL_DEV_TYPES
+
+        # Keep the library payload contract explicit. Other circuit objects are
+        # not valid draggable templates and must not enter the Qt item model.
+        for template in templates_list:
+            if isinstance(template, (RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
+                compatible_templates.append(template)
+            else:
+                pass
+
+        # DynamicEditorTab passes this list by reference when it creates a
+        # nested editor. Preserve that owner relationship while replacing the
+        # bounded catalogue contents supplied by the canonical circuit.
+        self.templates_list.clear()
+        self.templates_list.extend(compatible_templates)
+
+        search_text: str = self.ui.librarySearchLineEdit.text()
+        old_library: DynamicEditorLibrary = self.library
+        new_library: DynamicEditorLibrary = DynamicEditorLibrary(
+            self.api_object,
+            self.mode,
+            self.templates_list,
+        )
+
+        # Point the existing proxy and view at the replacement model before
+        # disposing the former Qt source model.
+        self.library_proxy_model.setSourceModel(new_library.library_model)
+        self.library = new_library
+        _dispose_dynamic_editor_library(library=old_library)
+        self.on_library_search_text_changed(text=search_text)
+
     def on_library_search_text_changed(self, text: str) -> None:
         """
         Filter the library tree according to the current search text.

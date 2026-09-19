@@ -664,6 +664,92 @@ class FmuTemplateMode(Enum):
     MODEL_EXCHANGE = "ModelExchange"
 
 
+class NativeModelInterface(Enum):
+    """Native manufacturer model interfaces recognized by VeraGrid."""
+
+    IEEE_CIGRE_V1_1 = "ieee_cigre_v1_1"
+    IEEE_CIGRE_V1_0 = "ieee_cigre_v1_0"
+    IEC_ESE = "iec_ese"
+
+    def __str__(self) -> str:
+        """Return the persistent interface identifier.
+
+        :return: Persistent interface identifier.
+        """
+
+        return str(self.value)
+
+
+class NativeSampleTimeSource(Enum):
+    """Origin of the effective sample time used by a native model."""
+
+    MANUFACTURER_DECLARED = "manufacturer_declared"
+
+    def __str__(self) -> str:
+        """Return the persistent sample-time source identifier.
+
+        :return: Persistent sample-time source identifier.
+        """
+
+        return str(self.value)
+
+
+class IeeeCigreDllPlatform(Enum):
+    """Qualified host platforms for IEEE/CIGRE manufacturer libraries."""
+
+    WINDOWS_X86 = "windows_x86"
+    WINDOWS_X64 = "windows_x64"
+    LINUX_X64 = "linux_x64"
+
+    def __str__(self) -> str:
+        """Return the persistent platform identifier.
+
+        :return: Persistent platform identifier.
+        """
+
+        return str(self.value)
+
+
+class IeeeCigreDllDataType(Enum):
+    """Primitive data types declared by the IEEE/CIGRE V1.1 ABI."""
+
+    CHAR = 1
+    INT8 = 2
+    UINT8 = 3
+    INT16 = 4
+    UINT16 = 5
+    INT32 = 6
+    UINT32 = 7
+    REAL32 = 8
+    REAL64 = 9
+    C_STRING = 10
+
+
+class IeeeCigreDllModelMode(Enum):
+    """Simulation domains declared by an IEEE/CIGRE model."""
+
+    UNSPECIFIED = 0
+    EMT = 1
+    RMS = 2
+    EMT_AND_RMS = 3
+
+
+class IeeeCigreDllVerificationStatus(Enum):
+    """Verification state for one manufacturer binary variant."""
+
+    UNVERIFIED = "unverified"
+    DECLARED_AND_QUALIFIED = "declared_and_qualified"
+    REJECTED = "rejected"
+
+    def __str__(self) -> str:
+        """Return the persistent verification state.
+
+        :return: Persistent verification state.
+        """
+
+        return str(self.value)
+
+
 class FmiVersion(str, Enum):
     """FMI specification families recognized by VeraGrid.
 
@@ -2029,6 +2115,7 @@ class DeviceType(Enum):
     DynamicModelHostDevice = "Dynamic Model Host"
 
     RmsModelTemplateDevice = "RMS template"
+    ManufacturerNativeModelDevice = "Manufacturer native model"
     FmuTemplateDevice = "FMU template"
     RmsEventDevice = "Rms Event"
     RmsEventsGroupDevice = "Rms Events Group"
@@ -2090,6 +2177,7 @@ class SubObjectType(Enum):
     VarType = "VarType"
     ConstType = "ConstType"
     MergeInformation = "MergeInformation"
+    ManufacturerNativeModelInfo = "IEEE CIGRE DLL ModelInfo"
 
     def __str__(self) -> str:
         return str(self.value)
@@ -5278,6 +5366,7 @@ class ProceduralLogicType(Enum):
     ValveState = "valve_state"
     ThreePhaseCarrierPwm = "three_phase_carrier_pwm"
     ThreePhaseCarrierSampledModulation = "three_phase_carrier_sampled_modulation"
+    ManufacturerNativeController = "manufacturer_native_controller"
 
     def __str__(self) -> str:
         return str(self.value)
