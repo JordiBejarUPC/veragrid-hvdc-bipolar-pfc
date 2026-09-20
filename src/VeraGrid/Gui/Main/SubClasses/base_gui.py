@@ -42,7 +42,7 @@ from VeraGrid.Gui.messages import yes_no_question, warning_msg, info_msg, error_
 from VeraGrid.Gui.FileDialogues.LoadCatalogue.catalogue_dialogue import CatalogueGUI
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow, QMainWindow
 from VeraGrid.Session.session import SimulationSession, GcThread
-from VeraGrid.Session.server_driver import RemoteJobDriver
+from VeraGrid.Session.server_driver import RemoteJobDriver, ServerDriver
 from VeraGrid.Gui.SigmaAnalysis.sigma_analysis_dialogue import SigmaAnalysisGUI
 from VeraGrid.Gui.SyncDialogue.sync_dialogue import SyncDialogueWindow
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -58,7 +58,7 @@ from VeraGrid.Gui.AiAgent.ai_chat_dialogue import AiChatDialogue, AiBackendState
 from VeraGrid.AI import ProviderType
 from VeraGrid.AI.mcp_client import VeraGridMcpClient
 from VeraGrid.AI.ollama import OllamaProcessManager
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.i18n import (
     ActionShortcutState,
     ApplicationTranslator,
@@ -179,12 +179,9 @@ class BaseMainGui(QMainWindow):
         self._multiverse: MultiVerse = MultiVerse(current_model=MultiCircuit())
         self.scenario_tree_model: ScenarioTreeModel = ScenarioTreeModel(multiverse=self._multiverse)
 
-        self.lock_ui = False
-        self.ui.progress_frame.setVisible(self.lock_ui)
+        self.ui.progress_frame.setVisible(False)
 
         self.stuff_running_now: List[SimulationTypes] = list()
-        self._locked_window_enabled_states: Dict[QtWidgets.QWidget, bool] = dict()
-        self._locked_menu_action_enabled_states: Dict[QtGui.QAction, bool] = dict()
 
         self.session: SimulationSession = SimulationSession(name='GUI session')
         self.server_driver: QtCore.QThread | None = None
@@ -343,6 +340,7 @@ class BaseMainGui(QMainWindow):
 
         # Buttons
         self.ui.cancelButton.clicked.connect(self.set_cancel_state)
+        self.ui.unlockButton.clicked.connect(self.lock_ui_toggle)
 
         # doubleSpinBox
         self.ui.fbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
@@ -397,30 +395,42 @@ class BaseMainGui(QMainWindow):
         """
         refresh_translated_splitter_layouts(root_widget=self)
 
+    def LOCK_UI(self, val: bool = True) -> None:
+        """
+        Simple locking of the UI
+        :param val: True : Locks the UI / False: Unlocks the UI
+        """
+        self.ui.mainTabWidget.setEnabled(not val)
+        self.ui.menuBar.setEnabled(not val)
+        self.ui.toolBar.setEnabled(not val)
+
+    def lock_ui_toggle(self):
+        """
+        Locking UI Toggle
+        :return:
+        """
+        if self.ui.mainTabWidget.isEnabled():
+            self.LOCK_UI(True)
+        else:
+            ok = yes_no_question(self.tr("Unlocking the UI may cause crash depending on the conditions. Are you sure?"))
+            if ok:
+                self.LOCK_UI(False)
+
     def LOCK(self, val: bool = True) -> None:
         """
-        Lock the interface while a worker owns the grid state.
+        Mark the interface as busy while a worker owns the grid state.
 
-        :param val: Whether the main interface must reject user interaction.
+        :param val: Whether the main interface must show running-job controls.
         :returns: None.
         """
-        self.lock_ui = val
 
-        # Keep the progress controls available while the main editing and run
-        # launch surfaces are disabled. Workers receive the live MultiCircuit,
-        # so diagram/model edits must not race against a running calculation.
-        self.ui.progress_frame.setVisible(self.lock_ui)
+        # Show the running-job controls while leaving the GUI available for
+        # inspection and normal interaction.
+        self.ui.progress_frame.setVisible(val)
         self.ui.progress_frame.setEnabled(True)
-        self.ui.cancelButton.setEnabled(self.lock_ui)
-        self.ui.mainTabWidget.setEnabled(not self.lock_ui)
-        if self.lock_ui:
-            self.set_menu_bar_actions_locked(locked=True)
-            self.ui.menuBar.setEnabled(False)
-        else:
-            self.ui.menuBar.setEnabled(True)
-            self.set_menu_bar_actions_locked(locked=False)
-        self.ui.toolBar.setEnabled(not self.lock_ui)
-        self.set_open_child_windows_locked(locked=self.lock_ui)
+        self.ui.cancelButton.setEnabled(val)
+
+        self.LOCK_UI(val)
 
     def UNLOCK(self) -> None:
         """
@@ -521,68 +531,6 @@ class BaseMainGui(QMainWindow):
                     pass
 
         return windows
-
-    def set_open_child_windows_locked(self, locked: bool) -> None:
-        """
-        Apply the main GUI lock state to every open child window.
-
-        :param locked: Whether child windows must reject user interaction.
-        :returns: None.
-        """
-        window: QtWidgets.QWidget
-        if locked:
-            for window in self.get_open_lock_managed_windows():
-                if window in self._locked_window_enabled_states:
-                    pass
-                else:
-                    self._locked_window_enabled_states[window] = window.isEnabled()
-                window.setEnabled(False)
-        else:
-            state_items: List[tuple[QtWidgets.QWidget, bool]] = list(self._locked_window_enabled_states.items())
-            window_state: tuple[QtWidgets.QWidget, bool]
-            for window_state in state_items:
-                window = window_state[0]
-                was_enabled: bool = window_state[1]
-                if shiboken6.isValid(window):
-                    window.setEnabled(was_enabled)
-                else:
-                    pass
-            self._locked_window_enabled_states.clear()
-
-    def set_menu_bar_actions_locked(self, locked: bool) -> None:
-        """
-        Apply the main GUI lock state to the menu-bar root actions.
-
-        :param locked: Whether menu-bar root actions must reject user interaction.
-        :returns: None.
-        """
-        menu_action: QtGui.QAction
-        menu: QtWidgets.QMenu | None
-        if locked:
-            for menu_action in self.ui.menuBar.actions():
-                menu = menu_action.menu()
-                if menu_action in self._locked_menu_action_enabled_states:
-                    pass
-                else:
-                    self._locked_menu_action_enabled_states[menu_action] = menu_action.isEnabled()
-                if menu is None:
-                    pass
-                else:
-                    menu.setEnabled(False)
-                menu_action.setEnabled(False)
-        else:
-            state_items: List[tuple[QtGui.QAction, bool]] = list(self._locked_menu_action_enabled_states.items())
-            action_state: tuple[QtGui.QAction, bool]
-            for action_state in state_items:
-                menu_action = action_state[0]
-                was_enabled: bool = action_state[1]
-                menu = menu_action.menu()
-                if menu is None:
-                    pass
-                else:
-                    menu.setEnabled(was_enabled)
-                menu_action.setEnabled(was_enabled)
-            self._locked_menu_action_enabled_states.clear()
 
     def close_open_child_windows(self, delete_windows: bool = False) -> bool:
         """
@@ -723,20 +671,18 @@ class BaseMainGui(QMainWindow):
 
     def open_dynamic_events(
             self,
-            api_object: ALL_DEV_TYPES,
             circuit: MultiCircuit,
             mode: DynamicSimulationMode,
             target_workspace: DynamicEditorWorkspaceWindow | None = None,
             show_tree: bool = False,
-    ) -> DynamicEventsPage | None:
-        """Open a device event page in the shared dynamic workspace.
+    ) -> DynamicEventsPage:
+        """Open a circuit-wide events page in the shared dynamic workspace.
 
-        :param api_object: Device whose events will be edited.
         :param circuit: Circuit that owns the device and event assets.
         :param mode: RMS or EMT event family requested by the caller.
         :param target_workspace: Preferred destination workspace.
         :param show_tree: Whether the destination workspace must expose its device tree.
-        :return: Open events page, or ``None`` when the device is unsupported.
+        :return: Open global events page.
         """
         workspace: DynamicEditorWorkspaceWindow | None = target_workspace
         if workspace is None:
@@ -751,7 +697,6 @@ class BaseMainGui(QMainWindow):
             workspace.raise_()
             workspace.activateWindow()
         return workspace.open_dynamic_events_for(
-            api_object=api_object,
             circuit=circuit,
             mode=mode,
             target_workspace=workspace,
@@ -805,6 +750,8 @@ class BaseMainGui(QMainWindow):
                 if isinstance(thread, GcThread):
                     thread.cancel()
                 elif isinstance(thread, RemoteJobDriver):
+                    thread.cancel()
+                elif isinstance(thread, ServerDriver):
                     thread.cancel()
                 else:
                     pass
@@ -1427,16 +1374,17 @@ class BaseMainGui(QMainWindow):
 
     def set_cancel_state(self) -> None:
         """
-        Cancel what ever's going on that can be cancelled
+        Cancel whatever's going on that can be canceled
         @return:
         """
 
-        reply = QtWidgets.QMessageBox.question(self, 'Message',
-                                               'Are you sure that you want to cancel the simulation?',
-                                               QtWidgets.QMessageBox.StandardButton.Yes,
-                                               QtWidgets.QMessageBox.StandardButton.No)
+        reply: bool = yes_no_question(
+            text=self.tr('Are you sure that you want to cancel the simulation?'),
+            title='Message',
+            parent=self,
+        )
 
-        if reply == QtWidgets.QMessageBox.StandardButton.Yes.value:
+        if reply:
             # send the cancel state to whatever it is being executed
 
             for drv in self.get_all_threads():
@@ -1536,7 +1484,7 @@ class BaseMainGui(QMainWindow):
         """
         contingency_planner_dialogue: ContingencyPlannerGUI = ContingencyPlannerGUI(parent=self, grid=self.circuit)
         try:
-            contingency_planner_dialogue.exec()
+            exec_dialog_safely(dialog=contingency_planner_dialogue)
             generated_results: bool = contingency_planner_dialogue.generated_results
             contingency_groups: list[object] = list(contingency_planner_dialogue.contingency_groups)
             contingencies: list[object] = list(contingency_planner_dialogue.contingencies)
@@ -1624,4 +1572,4 @@ class BaseMainGui(QMainWindow):
         """
         dlg = LogsDialogue(name=name, logger=logger, expand_all=expand_all)
         dlg.setModal(True)
-        dlg.exec()
+        exec_dialog_safely(dialog=dlg)

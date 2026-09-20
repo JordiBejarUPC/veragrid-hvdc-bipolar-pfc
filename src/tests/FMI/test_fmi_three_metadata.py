@@ -13,6 +13,7 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     resolve_fmi_three_configuration_float64_binding_layout,
     resolve_fmi_three_constant_float64_binding_layouts,
     resolve_fmi_three_scalar_binding_references,
+    resolve_fmi_three_scalar_int32_binding_references,
     resolve_fmi_three_variable_serialized_value_count,
 )
 from VeraGridEngine.IO.fmu.importer.errors import (
@@ -608,6 +609,9 @@ def test_fmi_three_constant_array_worker_acl_preserves_cardinality(
     initialization_value_counts: dict[int, int]
     configuration_value_counts: dict[int, int]
     configuration_uint64_references: frozenset[int]
+    readable_int32_references: frozenset[int]
+    writable_int32_references: frozenset[int]
+    initialization_int32_references: frozenset[int]
     cardinality_plans: dict[int, FmiThreeFloat64VariableCardinalityPlan]
     (
         readable_value_counts,
@@ -615,6 +619,9 @@ def test_fmi_three_constant_array_worker_acl_preserves_cardinality(
         initialization_value_counts,
         configuration_value_counts,
         configuration_uint64_references,
+        readable_int32_references,
+        writable_int32_references,
+        initialization_int32_references,
         cardinality_plans,
     ) = _resolve_fmi_three_worker_access_controls(
         metadata=metadata,
@@ -626,7 +633,189 @@ def test_fmi_three_constant_array_worker_acl_preserves_cardinality(
     assert initialization_value_counts == dict(((20, 6),))
     assert configuration_value_counts == dict()
     assert configuration_uint64_references == frozenset()
+    assert readable_int32_references == frozenset()
+    assert writable_int32_references == frozenset()
+    assert initialization_int32_references == frozenset()
     assert cardinality_plans[20].dimension_sizes == (3, 2)
+
+
+def test_fmi_three_int32_metadata_is_preserved(tmp_path: Path) -> None:
+    """Preserve scalar signed values and resolve ordered Int32 ACL bindings.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :return: None.
+    """
+
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "int32-metadata",
+        """<fmiModelDescription fmiVersion="3.0.2" modelName="Int32Model"
+            instantiationToken="int32-token">
+          <CoSimulation modelIdentifier="int32_model"
+              canHandleVariableCommunicationStepSize="false"/>
+          <ModelVariables>
+            <Int32 name="integer_input" valueReference="7" causality="input"
+                variability="discrete" initial="exact" start="-2"/>
+            <Int32 name="integer_output" valueReference="8" causality="output"
+                variability="discrete" initial="calculated"/>
+            <Float64 name="time" valueReference="9" causality="independent"
+                variability="continuous"/>
+          </ModelVariables>
+          <ModelStructure>
+            <Output valueReference="8"/>
+            <InitialUnknown valueReference="8"/>
+          </ModelStructure>
+        </fmiModelDescription>""",
+    )
+    metadata: FmuModelDescription = read_fmu_model_description(fmu_path)
+    integer_input: FmuVariableDescription = metadata.get_variable("integer_input")
+    integer_output: FmuVariableDescription = metadata.get_variable("integer_output")
+
+    assert integer_input.variable_type is FmuVariableType.INT32
+    assert integer_input.start == "-2"
+    assert integer_output.variable_type is FmuVariableType.INT32
+    initialization_references: tuple[int, ...]
+    readable_references: tuple[int, ...]
+    writable_references: tuple[int, ...]
+    (
+        initialization_references,
+        readable_references,
+        writable_references,
+    ) = resolve_fmi_three_scalar_int32_binding_references(
+        metadata=metadata,
+        initialization_variable_names=("integer_input",),
+        readable_variable_names=("integer_output", "integer_input"),
+        writable_variable_names=("integer_input",),
+    )
+    assert initialization_references == (7,)
+    assert readable_references == (8, 7)
+    assert writable_references == (7,)
+
+
+def test_fmi_three_worker_profile_accepts_scalar_int32_co_simulation(
+    tmp_path: Path,
+) -> None:
+    """Accept a scalar Int32 variable in every Float64 CS profile.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :return: None.
+    """
+
+    scalar_int32_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        '        <Float64 name="time" valueReference="4" causality="independent"',
+        '        <Int32 name="counter" valueReference="5" causality="local"\n'
+        '            variability="discrete" initial="exact" start="-2"/>\n'
+        '        <Float64 name="time" valueReference="4" causality="independent"',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "scalar-int32-cs-profile",
+        scalar_int32_xml,
+    )
+    metadata: FmuModelDescription = read_fmu_model_description(fmu_path)
+    float64_profile: FmiThreeWorkerFloat64Profile
+    for float64_profile in FmiThreeWorkerFloat64Profile:
+        validate_fmi_three_co_simulation_worker_profile(
+            metadata=metadata,
+            preferred_mode=FmuInterfaceMode.CO_SIMULATION,
+            float64_profile=float64_profile,
+        )
+
+
+def test_fmi_three_worker_profile_accepts_scalar_int32_model_exchange(
+    tmp_path: Path,
+) -> None:
+    """Accept a scalar Int32 variable in every Float64 ME profile.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :return: None.
+    """
+
+    scalar_int32_xml: str = _fmi3_derivative_fixture_xml().replace(
+        '        <Float64 name="time" valueReference="3" causality="independent"',
+        '        <Int32 name="counter" valueReference="4" causality="local"\n'
+        '            variability="discrete" initial="exact" start="-2"/>\n'
+        '        <Float64 name="time" valueReference="3" causality="independent"',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "scalar-int32-me-profile",
+        scalar_int32_xml,
+    )
+    metadata: FmuModelDescription = read_fmu_model_description(fmu_path)
+    float64_profile: FmiThreeWorkerFloat64Profile
+    for float64_profile in FmiThreeWorkerFloat64Profile:
+        validate_fmi_three_model_exchange_worker_profile(
+            metadata=metadata,
+            preferred_mode=FmuInterfaceMode.MODEL_EXCHANGE,
+            float64_profile=float64_profile,
+        )
+
+
+def test_fmi_three_worker_profile_rejects_int32_array(tmp_path: Path) -> None:
+    """Reject Int32 arrays at parsing and at both worker-profile boundaries.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :return: None.
+    """
+
+    array_int32_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        '        <Float64 name="time" valueReference="4" causality="independent"',
+        '        <Int32 name="counter" valueReference="5" causality="input"\n'
+        '            variability="discrete" initial="exact" start="-2 3">\n'
+        '          <Dimension start="2"/>\n'
+        '        </Int32>\n'
+        '        <Float64 name="time" valueReference="4" causality="independent"',
+        1,
+    )
+    array_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "array-int32-parser",
+        array_int32_xml,
+    )
+    with pytest.raises(FmuArchiveError, match="Int32 variable.*must be scalar"):
+        read_fmu_model_description(array_path)
+
+    cs_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "array-int32-cs-defense",
+        _scalar_fmi3_worker_profile_fixture_xml().replace(
+            '        <Float64 name="time" valueReference="4" causality="independent"',
+            '        <Int32 name="counter" valueReference="5" causality="local"\n'
+            '            variability="discrete" initial="exact" start="-2"/>\n'
+            '        <Float64 name="time" valueReference="4" causality="independent"',
+            1,
+        ),
+    )
+    cs_metadata: FmuModelDescription = read_fmu_model_description(cs_path)
+    cs_counter: FmuVariableDescription = cs_metadata.get_variable("counter")
+    cs_counter.dimensions = (FmiThreeVariableDimension(2, None),)
+
+    me_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "array-int32-me-defense",
+        _fmi3_derivative_fixture_xml().replace(
+            '        <Float64 name="time" valueReference="3" causality="independent"',
+            '        <Int32 name="counter" valueReference="4" causality="local"\n'
+            '            variability="discrete" initial="exact" start="-2"/>\n'
+            '        <Float64 name="time" valueReference="3" causality="independent"',
+            1,
+        ),
+    )
+    me_metadata: FmuModelDescription = read_fmu_model_description(me_path)
+    me_counter: FmuVariableDescription = me_metadata.get_variable("counter")
+    me_counter.dimensions = (FmiThreeVariableDimension(2, None),)
+
+    float64_profile: FmiThreeWorkerFloat64Profile
+    for float64_profile in FmiThreeWorkerFloat64Profile:
+        with pytest.raises(FmuModeError, match="arrays|scalar Int32"):
+            validate_fmi_three_co_simulation_worker_profile(
+                metadata=cs_metadata,
+                preferred_mode=FmuInterfaceMode.CO_SIMULATION,
+                float64_profile=float64_profile,
+            )
+        with pytest.raises(FmuModeError, match="arrays|scalar Int32"):
+            validate_fmi_three_model_exchange_worker_profile(
+                metadata=me_metadata,
+                preferred_mode=FmuInterfaceMode.MODEL_EXCHANGE,
+                float64_profile=float64_profile,
+            )
 
 
 def test_fmi_three_array_accepts_annotations_before_dimensions(tmp_path: Path) -> None:
@@ -684,11 +873,11 @@ def test_fmi_three_array_accepts_annotations_before_dimensions(tmp_path: Path) -
         ),
         (
             '<Alias name="alias" description="unsupported"/>',
-            "unsupported or out-of-order child elements",
+            "out-of-order children",
         ),
         (
             '<Dimension start="3"/><Annotations/>',
-            "unsupported or out-of-order child elements",
+            "out-of-order children",
         ),
     ),
 )
@@ -1478,6 +1667,159 @@ def test_fmi3_accepts_standard_generation_date_and_time(
     assert metadata.model_name == "VeraGridPhysicalCompositionContainerPFTimeLatticeV41"
 
 
+def test_fmi3_accepts_valid_log_categories(tmp_path: Path) -> None:
+    """Accept the complete represented FMI 3 log-category metadata surface.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :return: None.
+    """
+
+    # Exercise the retained Reference FMU categories together with the full
+    # normalizedString spacing envelope and the Annotation mixed-content point.
+    log_categories_xml: str = """      <LogCategories>
+        <Category name="logEvents" description="Log events"/>
+        <Category name="logStatusError" description="Log error messages"/>
+        <Category name=""/>
+        <Category name="   "/>
+        <Category name=" leading "/>
+        <Category name="a b"/>
+        <Category name="a  b"/>
+        <Category name="annotated">
+          <Annotations>
+            <Annotation type="">mixed<vendor:data xmlns:vendor="urn:vendor"/>content</Annotation>
+            <Annotation type="   ">spaced type</Annotation>
+          </Annotations>
+        </Category>
+      </LogCategories>
+"""
+    valid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        '      <DefaultExperiment startTime="0" stepSize="0.001"/>',
+        log_categories_xml
+        + '      <DefaultExperiment startTime="0" stepSize="0.001"/>',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "valid-log-categories",
+        valid_xml,
+    )
+
+    metadata: FmuModelDescription = read_fmu_model_description(fmu_path)
+
+    assert metadata.model_name == "VeraGridPhysicalCompositionContainerPFTimeLatticeV41"
+
+
+@pytest.mark.parametrize(
+    ("invalid_log_categories_xml", "expected_error"),
+    (
+        ("<LogCategories/>", "must contain a Category"),
+        (
+            '<LogCategories><Category name="first"/></LogCategories>'
+            '<LogCategories><Category name="second"/></LogCategories>',
+            "LogCategories is duplicated",
+        ),
+        (
+            '<LogCategories vendor="unsupported"><Category name="x"/></LogCategories>',
+            "attribute 'vendor'",
+        ),
+        (
+            "<LogCategories><Unexpected/></LogCategories>",
+            "Unexpected 'Unexpected'",
+        ),
+        (
+            "<LogCategories><Category/></LogCategories>",
+            "missing required attribute name",
+        ),
+        (
+            '<LogCategories><Category name="x" vendor="unsupported"/></LogCategories>',
+            "attribute 'vendor'",
+        ),
+        (
+            '<LogCategories><Category name="same"/><Category name="same"/></LogCategories>',
+            "name 'same' is duplicated",
+        ),
+        (
+            '<LogCategories><Category name="a b"/><Category name="a&#x9;b"/></LogCategories>',
+            "name 'a b' is duplicated",
+        ),
+        (
+            '<LogCategories><Category name="a b"/><Category name="a&#xD;b"/></LogCategories>',
+            "name 'a b' is duplicated",
+        ),
+        (
+            '<LogCategories><Category name="a b"/><Category name="a&#xA;b"/></LogCategories>',
+            "name 'a b' is duplicated",
+        ),
+        (
+            '<LogCategories>unexpected<Category name="x"/></LogCategories>',
+            "LogCategories.*non-whitespace text",
+        ),
+        (
+            '<LogCategories>&#xA0;<Category name="x"/></LogCategories>',
+            "LogCategories.*non-whitespace text",
+        ),
+        (
+            '<LogCategories><Category name="x">unexpected</Category></LogCategories>',
+            "Category.*non-whitespace text",
+        ),
+        (
+            '<LogCategories><Category name="x"/>unexpected'
+            '<Category name="y"/></LogCategories>',
+            "LogCategories.*non-whitespace text",
+        ),
+        (
+            '<LogCategories><Category name="x"><Annotations>unexpected'
+            '<Annotation type="valid"/></Annotations></Category></LogCategories>',
+                "Annotations.*non-whitespace character data",
+        ),
+        (
+            '<LogCategories><Category name="x"><Annotations>'
+            '<Annotation type="valid"/>unexpected</Annotations></Category></LogCategories>',
+                "Annotations.*non-whitespace character data",
+        ),
+        (
+            '<LogCategories><Category name="x"><Annotations/></Category></LogCategories>',
+            "must contain an Annotation",
+        ),
+        (
+            '<LogCategories><Category name="x"><Annotations><Annotation/>'
+            "</Annotations></Category></LogCategories>",
+            "missing required attribute type",
+        ),
+        (
+            '<LogCategories><Category name="x"><Unexpected/>'
+            "</Category></LogCategories>",
+            "contains unsupported child elements",
+        ),
+    ),
+)
+def test_fmi3_rejects_invalid_log_categories(
+    tmp_path: Path,
+    invalid_log_categories_xml: str,
+    expected_error: str,
+) -> None:
+    """Reject malformed FMI 3 log-category structures and lexical duplicates.
+
+    :param tmp_path: Isolated extracted-FMU directory provided by pytest.
+    :param invalid_log_categories_xml: Invalid complete LogCategories section.
+    :param expected_error: Stable validation error fragment.
+    :return: None.
+    """
+
+    invalid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        '      <DefaultExperiment startTime="0" stepSize="0.001"/>',
+        f"      {invalid_log_categories_xml}\n"
+        '      <DefaultExperiment startTime="0" stepSize="0.001"/>',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "invalid-log-categories",
+        invalid_xml,
+    )
+
+    with pytest.raises(FmuArchiveError, match=expected_error):
+        read_fmu_model_description(fmu_path)
+
+
 @pytest.mark.parametrize(
     ("valid_xml_fragment", "invalid_xml_fragment", "expected_error"),
     (
@@ -1597,16 +1939,16 @@ def test_fmi3_rejects_invalid_scalar_identity_and_lexical_values(
 @pytest.mark.parametrize(
     ("variable_change", "expected_error"),
     (
-        (' declaredType="DefinedFloat"/>', "attribute 'declaredType'"),
-        (' unit="rad"/>', "attribute 'unit'"),
+        (' declaredType="DefinedFloat"/>', "unknown declaredType"),
+        (' unit="rad"/>', "unknown unit"),
     ),
 )
-def test_fmi3_rejects_unrepresented_variable_metadata(
+def test_fmi3_rejects_unknown_variable_metadata_references(
     tmp_path: Path,
     variable_change: str,
     expected_error: str,
 ) -> None:
-    """Verify variable metadata is rejected before unsupported data can be lost.
+    """Verify declared metadata references fail closed when their owners are absent.
 
     :param tmp_path: Isolated fixture directory provided by pytest.
     :param variable_change: Unsupported variable XML inserted into the fixture.
@@ -1623,6 +1965,276 @@ def test_fmi3_rejects_unrepresented_variable_metadata(
         tmp_path / "unrepresented-variable",
         invalid_xml,
     )
+    with pytest.raises(FmuArchiveError, match=expected_error):
+        read_fmu_model_description(fmu_path)
+
+
+def test_fmi3_accepts_units_declared_types_bounds_and_dependencies(
+    tmp_path: Path,
+) -> None:
+    """Accept validated optional metadata without changing runtime bindings.
+
+    :param tmp_path: Isolated fixture directory provided by pytest.
+    :return: None.
+    """
+
+    optional_metadata: str = """      <UnitDefinitions>
+        <Unit name="rad">
+          <BaseUnit rad="1"/>
+          <DisplayUnit name="deg" factor="57.29577951308232"/>
+        </Unit>
+      </UnitDefinitions>
+      <TypeDefinitions>
+        <Float64Type name="Angle" unit="rad" displayUnit="deg"
+            min="-3.2" max="3.2" nominal="1"/>
+      </TypeDefinitions>
+"""
+    valid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        "      <DefaultExperiment",
+        optional_metadata + "      <DefaultExperiment",
+        1,
+    ).replace(
+        'name="speed" valueReference="0" causality="output"',
+        'name="speed" valueReference="0" causality="output" declaredType="Angle"',
+        1,
+    ).replace(
+        '<Output valueReference="0"/>',
+        '<Output valueReference="0" dependencies="4" dependenciesKind="constant"/>',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "valid-optional-metadata", valid_xml
+    )
+
+    metadata: FmuModelDescription = read_fmu_model_description(fmu_path)
+
+    assert metadata.variables[0].name == "speed"
+    assert metadata.variables[0].variable_type == FmuVariableType.FLOAT64
+
+
+@pytest.mark.parametrize(
+    ("output_change", "expected_error"),
+    (
+        ('dependencies="999"', "unknown valueReference 999"),
+        ('dependencies="4 4"', "duplicate dependency"),
+        ('dependencies="4" dependenciesKind="constant fixed"',
+         "dependenciesKind count"),
+        ('dependencies="4" dependenciesKind="arbitrary"', "dependency kind"),
+        ('dependenciesKind="constant"', "requires dependencies"),
+    ),
+)
+def test_fmi3_rejects_invalid_model_structure_dependencies(
+    tmp_path: Path,
+    output_change: str,
+    expected_error: str,
+) -> None:
+    """Reject unresolved, duplicate, unaligned, or non-normative dependencies.
+
+    :param tmp_path: Isolated fixture directory provided by pytest.
+    :param output_change: Dependency attributes inserted on the first output.
+    :param expected_error: Stable validation error fragment.
+    :return: None.
+    """
+
+    invalid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        '<Output valueReference="0"/>',
+        f'<Output valueReference="0" {output_change}/>',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "invalid-dependencies", invalid_xml
+    )
+
+    with pytest.raises(FmuArchiveError, match=expected_error):
+        read_fmu_model_description(fmu_path)
+
+
+@pytest.mark.parametrize(
+    ("attribute_text", "expected_error"),
+    (
+        ('min="2" max="1"', "min.*must not exceed max"),
+        ('nominal="0"', "nominal.*must be positive"),
+        ('nominal="NaN"', "nominal.*must be finite"),
+    ),
+)
+def test_fmi3_rejects_invalid_float_bounds(
+    tmp_path: Path,
+    attribute_text: str,
+    expected_error: str,
+) -> None:
+    """Reject inconsistent or non-finite floating-point metadata.
+
+    :param tmp_path: Isolated fixture directory provided by pytest.
+    :param attribute_text: Invalid Float64 metadata inserted into the fixture.
+    :param expected_error: Stable validation error fragment.
+    :return: None.
+    """
+
+    invalid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        'name="speed" valueReference="0" causality="output"',
+        f'name="speed" valueReference="0" causality="output" {attribute_text}',
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "invalid-float-bounds", invalid_xml
+    )
+
+    with pytest.raises(FmuArchiveError, match=expected_error):
+        read_fmu_model_description(fmu_path)
+
+
+@pytest.mark.parametrize(
+    ("metadata_section", "speed_variable", "expected_error"),
+    (
+        (
+            '<UnitDefinitions><Unit name="rad"><BaseUnit rad="1"/></Unit>'
+            '<Unit name="rad"><BaseUnit rad="1"/></Unit></UnitDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "unit 'rad' is duplicated",
+        ),
+        (
+            '<UnitDefinitions><Unit name="rad"><BaseUnit rad="1"/>'
+            '<DisplayUnit name="deg"/></Unit></UnitDefinitions>'
+            '<TypeDefinitions><Float64Type name="Angle" unit="rad" '
+            'displayUnit="grad"/></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "references invalid display unit",
+        ),
+        (
+            '<UnitDefinitions><Unit name="rad"><BaseUnit rad="1" factor="NaN"/>'
+            '</Unit></UnitDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "factor.*must be finite",
+        ),
+        (
+            '<TypeDefinitions><Int32Type name="Count"/></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated" declaredType="Count"/>',
+            "declaredType is incompatible",
+        ),
+        (
+            '<TypeDefinitions><Int32Type name="Count" '
+            'max="2147483648"/></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "exceeds its primitive range",
+        ),
+        (
+            "",
+            '<Boolean name="speed" valueReference="0" causality="input" '
+            'variability="discrete" start="maybe"/>',
+            "attribute start.*is not a valid FMI boolean",
+        ),
+        (
+            "",
+            '<Binary name="speed" valueReference="0" causality="input" '
+            'variability="discrete"><Start value="0G"/></Binary>',
+            "invalid hex start",
+        ),
+        (
+            '<TypeDefinitions><EnumerationType name="Mode">'
+            '<Item name="off" value="1"/><Item name="on" value="1"/>'
+            '</EnumerationType></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "duplicate item",
+        ),
+        (
+            '<TypeDefinitions><Float32Type name="Gain" '
+            'max="3.5e38"/></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "exceeds Float32 range",
+        ),
+        (
+            '<UnitDefinitions>unexpected<Unit name="rad"><BaseUnit rad="1"/>'
+            '</Unit></UnitDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "UnitDefinitions.*non-whitespace character data",
+        ),
+        (
+            '<TypeDefinitions><Float64Type name="Gain"/>unexpected'
+            '</TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "TypeDefinitions.*non-whitespace character data",
+        ),
+        (
+            '<UnitDefinitions><Unit name="rad"><Annotations>unexpected'
+            '<Annotation type="vendor"/></Annotations></Unit></UnitDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "Annotations for FMI 3 Unit 'rad'.*non-whitespace character data",
+        ),
+        (
+            '<UnitDefinitions><Unit name="rad"><Annotations>'
+            '<Annotation type="vendor"/>unexpected</Annotations></Unit>'
+            '</UnitDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "Annotations for FMI 3 Unit 'rad'.*non-whitespace character data",
+        ),
+        (
+            '<TypeDefinitions><Float64Type name="Gain"><Annotations>unexpected'
+            '<Annotation type="vendor"/></Annotations></Float64Type>'
+            '</TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "Annotations for FMI 3 declared type 'Gain'.*non-whitespace character data",
+        ),
+        (
+            '<TypeDefinitions><Float64Type name="Gain"><Annotations>'
+            '<Annotation type="vendor"/>unexpected</Annotations></Float64Type>'
+            '</TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "Annotations for FMI 3 declared type 'Gain'.*non-whitespace character data",
+        ),
+        (
+            '<TypeDefinitions><RealType name="Legacy"/></TypeDefinitions>',
+            '<Float64 name="speed" valueReference="0" causality="output" '
+            'variability="continuous" initial="calculated"/>',
+            "Unknown FMI 3 type definition",
+        ),
+    ),
+)
+def test_fmi3_rejects_invalid_unit_and_type_metadata(
+    tmp_path: Path,
+    metadata_section: str,
+    speed_variable: str,
+    expected_error: str,
+) -> None:
+    """Reject malformed units, declared types, ranges, and scalar starts.
+
+    :param tmp_path: Isolated fixture directory provided by pytest.
+    :param metadata_section: Optional unit or type metadata inserted in schema order.
+    :param speed_variable: Replacement for the fixture's first scalar variable.
+    :param expected_error: Stable validation error fragment.
+    :return: None.
+    """
+
+    original_speed_variable: str = (
+        '<Float64 name="speed" valueReference="0" causality="output"\n'
+        '            variability="continuous" initial="calculated"/>'
+    )
+    invalid_xml: str = _scalar_fmi3_worker_profile_fixture_xml().replace(
+        "      <DefaultExperiment",
+        f"      {metadata_section}\n      <DefaultExperiment",
+        1,
+    ).replace(
+        original_speed_variable,
+        speed_variable,
+        1,
+    )
+    fmu_path: Path = _write_extracted_fmi3_model_description(
+        tmp_path / "invalid-unit-or-type-metadata",
+        invalid_xml,
+    )
+
     with pytest.raises(FmuArchiveError, match=expected_error):
         read_fmu_model_description(fmu_path)
 
@@ -1675,8 +2287,6 @@ def test_fmi3_rejects_invalid_variable_semantics(
         ('<Output valueReference="0"/>', '<Output valueReference="4"/>', "output causality"),
         ('<Output valueReference="0"/>',
          '<Output valueReference="0"/><Output valueReference="0"/>', "duplicates"),
-        ('<Output valueReference="0"/>',
-         '<Output valueReference="0" dependencies="4"/>', "dependencies are outside"),
         ('        <InitialUnknown valueReference="3"/>\n', "", "initial unknowns do not match"),
     ),
 )

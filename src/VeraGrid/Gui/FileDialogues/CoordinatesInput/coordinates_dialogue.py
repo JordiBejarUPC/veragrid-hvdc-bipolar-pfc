@@ -322,7 +322,7 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
             msg.setWindowTitle(title)
             # msg.setDetailedText("The details are as follows:")
             msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-            msg.exec()
+            exec_dialog_safely(dialog=msg)
         finally:
             delete_dialog_safely(dialog=msg)
 
@@ -477,7 +477,7 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
                 # select the sheet from the file
                 excel_window: ExcelDialog = ExcelDialog(self, filename)
                 try:
-                    excel_window.exec()
+                    exec_dialog_safely(dialog=excel_window)
                     sheet_index: int | None = excel_window.excel_sheet
                 finally:
                     delete_dialog_safely(dialog=excel_window)
@@ -496,7 +496,8 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
                 for hdr in duplicate_hdr:
                     logger.add_error("Duplicated header", device=hdr)
 
-                logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Duplicated headers"), logger=logger, expand_all=True)
+                logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Duplicated headers"),
+                                                           logger=logger, expand_all=True)
                 exec_dialog_safely(dialog=logs_dialogue)
 
                 # filter the headers
