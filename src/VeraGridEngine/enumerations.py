@@ -4429,6 +4429,9 @@ class ParamPowerFlowReferenceType(Enum):
     generator_use_reactive_power_curve = "generator_use_reactive_power_curve"
     generator_device_sbase_mva = "generator_device_sbase_mva"
 
+    # PV EMT parameters derived from the owning static generator
+    pv_rated_power_pu = "pv_rated_power_pu"
+
     # Battery static parameters
     battery_enom_mwh = "battery_enom_mwh"
     battery_soc_0_pu = "battery_soc_0_pu"

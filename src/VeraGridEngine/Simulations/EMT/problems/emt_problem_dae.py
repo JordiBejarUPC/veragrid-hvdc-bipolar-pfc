@@ -2321,7 +2321,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     [float(const.value) for const in self.get_parameters_values()],
                     dtype=np.float64,
                 ),
-                include_existing=False,
+                include_existing=True,
             )
 
         # Replay preserved post-initialization guesses one last time after every
@@ -2358,6 +2358,27 @@ class EmtProblemDae(EmtProblemTemplate):
             0.0,
             seed_values=self._event_params_values,
         )
+        # PF post-init replay may replace model state/algebraic guesses after
+        # explicit initialization (notably transformer winding currents). Any
+        # derivative computed before that replay then belongs to the old state
+        # and creates a non-zero DAE residual at t=0. Re-evaluate every model-
+        # supplied differential equation from the final state and parameter
+        # vectors so dx0 remains owned by, and consistent with, the model.
+        if self.initialization_report is not None:
+            _compute_missing_dx0(
+                problem=self,
+                report=self.initialization_report,
+                x_full=self.get_x0(),
+                dx_full=self.get_dx0(),
+                runtime_params=self.event_params_values.copy(),
+                constant_params=np.asarray(
+                    [float(const.value) for const in self.get_parameters_values()],
+                    dtype=np.float64,
+                ),
+                include_existing=True,
+            )
+        else:
+            pass
         _drop_nonfinite_initialization_entries(self)
         nonfinite_entries: List[str] = _collect_nonfinite_problem_entries(self)
         if len(nonfinite_entries) == 0:
@@ -4291,6 +4312,16 @@ class EmtProblemDae(EmtProblemTemplate):
                     if owner_block is None:
                         pass
                     else:
+                        # PF seeding runs before the flat runtime arrays exist.
+                        # Persist the value in the owning working block first so
+                        # explicit initialization cannot fall back to the
+                        # template default (for example 1.0 instead of 0.1 pu).
+                        owner_parameter: Var
+                        for owner_parameter in owner_block.event_dict:
+                            if owner_parameter.uid == target.uid:
+                                owner_block.event_dict[owner_parameter] = Const(float(value))
+                            else:
+                                pass
                         self._set_runtime_parameter_value_by_uid(uid=target.uid, value=float(value))
                 else:
                     pass
@@ -5018,6 +5049,11 @@ class EmtProblemDae(EmtProblemTemplate):
             mdl=inj_working_mdl,
             problem_mapping=static_parameter_values_mapping,
             logger=self.logger,
+        )
+        self._assign_event_mapping_value_if_present(
+            mdl=inj_working_mdl,
+            key=ParamPowerFlowReferenceType.Sbase,
+            value=float(grid.Sbase),
         )
 
         _promote_child_static_parameters_to_wrapper_root(inj_working_mdl)
@@ -7992,11 +8028,13 @@ class EmtProblemDae(EmtProblemTemplate):
         series_phase_currents_inst: Dict[str, float] = dict()
         series_phase_current_derivatives_inst: Dict[str, float] = dict()
         z_series: complex = 0.0 + 0.0j
+        b_shunt: float = 0.0
 
         if not is_vsc:
             try:
                 line_device = self.grid.lines[branch_index]
                 z_series = complex(float(line_device.R), float(line_device.X))
+                b_shunt = float(line_device.B)
             except Exception:
                 z_series = 0.0 + 0.0j
         else:
@@ -8083,6 +8121,25 @@ class EmtProblemDae(EmtProblemTemplate):
                         st_ph = st_ph_value / sbase
                         i_t = 3.0 * np.conj(st_ph / vt_ph)
 
+                if ph in {"A", "B", "C"} and not is_vsc and abs(z_series) > 1.0e-15:
+                    vf_ph = _get_array_entry_if_in_range(voltage_from_array, f_bus_idx)
+                    vt_ph = _get_array_entry_if_in_range(voltage_to_array, t_bus_idx)
+                    if vf_ph is not None and vt_ph is not None:
+                        g_damp = 0.0
+                        for parameter_owner_block in mdl.get_all_blocks():
+                            for parameter_var, parameter_value in parameter_owner_block.parameters.items():
+                                if parameter_var.name == "G_damp":
+                                    g_damp = float(parameter_value.value)
+                                else:
+                                    pass
+                        i_ser_ph = (vf_ph - vt_ph) / z_series
+                        i_f = i_ser_ph + 1j * (b_shunt / 2.0) * vf_ph + g_damp * vf_ph
+                        i_t = -i_ser_ph + 1j * (b_shunt / 2.0) * vt_ph + g_damp * vt_ph
+                    else:
+                        pass
+                else:
+                    pass
+
                 i_f0: float = np.sqrt(2.0) * np.imag(i_f)
                 i_t0: float = np.sqrt(2.0) * np.imag(i_t)
 
@@ -8123,7 +8180,7 @@ class EmtProblemDae(EmtProblemTemplate):
             self.set_internal_init_if_exists(mdl, "i_t_B", to_phase_currents_inst.get("B", 0.0))
             self.set_internal_init_if_exists(mdl, "i_t_C", to_phase_currents_inst.get("C", 0.0))
         else:
-            if find_name_in_block("i_ser_A", mdl) is not None:
+            if find_name_in_block("i_ser_A", mdl) is not None and find_name_in_block("q_f_A", mdl) is None:
                 self.set_internal_init_if_exists(mdl, "i_ser_A", from_phase_currents_inst.get("A", 0.0))
                 self.set_internal_init_if_exists(mdl, "i_ser_B", from_phase_currents_inst.get("B", 0.0))
                 self.set_internal_init_if_exists(mdl, "i_ser_C", from_phase_currents_inst.get("C", 0.0))
@@ -8404,7 +8461,16 @@ class EmtProblemDae(EmtProblemTemplate):
                         i_ser = (vf_ph - vt_ph) / z_series
                         i_cap_f = 1j * (b_shunt / 2.0) * vf_ph
                         i_cap_t = 1j * (b_shunt / 2.0) * vt_ph
-                        g_damp = 1.0e-5
+                        g_damp = 0.0
+                        parameter_owner_block: Block
+                        parameter_var: Var
+                        parameter_value: Const
+                        for parameter_owner_block in mdl.get_all_blocks():
+                            for parameter_var, parameter_value in parameter_owner_block.parameters.items():
+                                if parameter_var.name == "G_damp":
+                                    g_damp = float(parameter_value.value)
+                                else:
+                                    pass
                         i_f = i_ser + i_cap_f + g_damp * vf_ph
                         i_t = -i_ser + i_cap_t + g_damp * vt_ph
                     else:
