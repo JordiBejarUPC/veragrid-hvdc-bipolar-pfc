@@ -522,7 +522,7 @@ def prepare_powerfactory_compatibility_cells(
     :return: Twelve runnable cells with only reviewed external paths substituted.
     """
     owner_rows: tuple[tuple[str, str], ...] = (
-        ("examples/fmi/veragrid_standard_examples/generate_standard_examples.py", "eb130ceb2aa2044a011e70744f5c26caa2005bbe16389ea1c92b0067d8314e1f"),
+        ("examples/fmi/veragrid_standard_examples/generate_standard_examples.py", "9fa600d96ca9f0929820463ed7fb81b5ec983762281b6dd611e0847133990ba4"),
         ("src/VeraGridEngine/IO/fmu/exporter/api.py", "276981d1c40d482fc6144fceeec1b3d58cbe20bd57570fb87deb599faad8e1ed"),
         ("src/VeraGridEngine/IO/fmu/exporter/config.py", "3bc32e73dfe472933498b453c3c62a2aacde630b2754a07659953feccf47b6d5"),
         ("src/VeraGridEngine/IO/fmu/exporter/build.py", "68def82a73b6fa964821c1d2ee11c8fe6896278c4106420420813f8254cc3f87"),

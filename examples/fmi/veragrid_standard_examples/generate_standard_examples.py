@@ -25,6 +25,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
+from VeraGridEngine.IO.fmu.export_platform import TargetPlatform
 from VeraGridEngine.IO.fmu.exporter.api import export_fmu
 from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
 from VeraGridEngine.IO.fmu.exporter.config import detect_target_platform as detect_cs_target_platform
@@ -276,10 +277,55 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_publication_layout(
+    repository_root: Path,
+    publication_root: Path,
+    cs_target_platform: TargetPlatform,
+    me_target_platform: TargetPlatform,
+) -> tuple[TargetPlatform, Path]:
+    """Validate one host-native publication destination before compilation.
+
+    :param repository_root: Exact VeraGrid checkout root.
+    :param publication_root: Requested catalog destination.
+    :param cs_target_platform: Platform selected by the CS exporter owner.
+    :param me_target_platform: Platform selected by the ME exporter owner.
+    :return: Shared host platform and adjacent atomic staging path.
+    """
+    # Both exporter owners must describe the same host before a catalog can
+    # claim one platform identity across all eighteen cells.
+    if cs_target_platform is me_target_platform:
+        target_platform: TargetPlatform = cs_target_platform
+    else:
+        raise RuntimeError("CS and ME exporters selected different host platforms")
+
+    platform_key: str = target_platform.value
+    expected_publication: Path = (
+        repository_root / "examples" / "fmi" / "veragrid_standard_examples"
+        / "published" / platform_key
+    ).resolve(strict=False)
+    stage_root: Path = expected_publication.parent / ("." + platform_key + "-stage")
+    if publication_root == expected_publication:
+        pass
+    else:
+        raise ValueError(
+            "Publication root must be the contracted published/" + platform_key + " path"
+        )
+    if not publication_root.exists():
+        pass
+    else:
+        raise FileExistsError("Publication root already exists")
+    if not stage_root.exists():
+        pass
+    else:
+        raise FileExistsError("Publication stage already exists")
+    return target_platform, stage_root
+
+
 def build_and_validate_cell(
     definition: ExampleDefinition,
     version: FmiVersion,
     interface: str,
+    target_platform: TargetPlatform,
     candidate_root: Path,
     build_root: Path,
     license_path: Path,
@@ -291,6 +337,7 @@ def build_and_validate_cell(
     :param definition: Sealed family experiment.
     :param version: FMI export version.
     :param interface: ``cs`` or ``me``.
+    :param target_platform: Shared host-native platform for the complete catalog.
     :param candidate_root: External candidate catalog root.
     :param build_root: External compiler workspace.
     :param license_path: Repository MPL license.
@@ -312,7 +359,7 @@ def build_and_validate_cell(
             model.block,
             CsExportConfig(
                 model_name=model_name, output_path=fmu_path,
-                target_platform=detect_cs_target_platform(), compile_binary=True,
+                target_platform=target_platform, compile_binary=True,
                 fixed_step=0.001, keep_build_dir=True,
                 build_dir=build_root / cell_id / "build",
                 staging_dir=build_root / cell_id / "staging",
@@ -326,7 +373,7 @@ def build_and_validate_cell(
             model.block,
             MeExportConfig(
                 model_name=model_name, output_path=fmu_path,
-                target_platform=detect_me_target_platform(), compile_binary=True,
+                target_platform=target_platform, compile_binary=True,
                 fixed_step=0.001, keep_build_dir=True,
                 build_dir=build_root / cell_id / "build",
                 staging_dir=build_root / cell_id / "staging",
@@ -417,7 +464,8 @@ def build_and_validate_cell(
     write_reference_options(cell_dir / f"{model_name}_ref.opt", definition.stop_time)
     (cell_dir / "README.md").write_text(
         f"# {model_name}\n\nLocal VeraGrid/FMPy preflight for {definition.family.value}, "
-        f"FMI {version.value} {fmi_type}, win64. This is not commercial or official certification evidence.\n",
+        f"FMI {version.value} {fmi_type}, {target_platform.value}. "
+        "This is not commercial or official certification evidence.\n",
         encoding="utf-8", newline="\n",
     )
     return ExampleCellResult(
@@ -589,6 +637,7 @@ def write_manifest(
     source_commit: str,
     source_tree_sha256: str,
     recipe_sha256: str,
+    platform_key: str,
     results: tuple[ExampleCellResult, ...],
     family_metrics: dict[str, dict[str, float]],
 ) -> None:
@@ -598,6 +647,7 @@ def write_manifest(
     :param source_commit: Git source commit.
     :param source_tree_sha256: Authenticated source tree digest.
     :param recipe_sha256: Executed recipe content hash.
+    :param platform_key: Existing ``TargetPlatform.value`` for this catalog.
     :param results: Eighteen validated cells.
     :param family_metrics: Pointwise cross-version comparisons.
     :return: None.
@@ -620,11 +670,11 @@ def write_manifest(
     manifest: dict[str, object] = {
         "schema_version": 1,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_origin": "https://github.com/eRoots-Analytics/VeraGrid.git",
+        "source_origin": "https://github.com/SanPen/VeraGrid",
         "source_commit": source_commit,
         "source_tree_sha256": source_tree_sha256,
         "recipe_sha256": recipe_sha256,
-        "platform": "win64",
+        "platform": platform_key,
         "distribution_status": "NOT_FOR_EXTERNAL_DISTRIBUTION",
         "local_status": "PASS",
         "commercial_status_for_new_families": "UNKNOWN",
@@ -651,15 +701,14 @@ def main() -> None:
     repository_root: Path = arguments.repository_root.resolve(strict=True)
     work_dir: Path = arguments.work_dir.resolve(strict=False)
     publication_root: Path = arguments.publication_root.resolve(strict=False)
-    expected_publication: Path = (
-        repository_root / "examples" / "fmi" / "veragrid_standard_examples"
-        / "published" / "win64"
-    ).resolve(strict=False)
-    stage_root: Path = expected_publication.parent / ".win64-stage"
-    if publication_root == expected_publication and not publication_root.exists() and not stage_root.exists():
-        pass
-    else:
-        raise ValueError("Publication root must be the absent contracted published/win64 path")
+    cs_target_platform: TargetPlatform = detect_cs_target_platform()
+    me_target_platform: TargetPlatform = detect_me_target_platform()
+    target_platform: TargetPlatform
+    stage_root: Path
+    target_platform, stage_root = resolve_publication_layout(
+        repository_root, publication_root, cs_target_platform, me_target_platform,
+    )
+    platform_key: str = target_platform.value
     if work_dir.is_relative_to(repository_root):
         raise ValueError("Work directory must be outside the repository")
     else:
@@ -689,6 +738,27 @@ def main() -> None:
         pass
     else:
         raise RuntimeError("Source-tree digest differs from the sealed contract")
+    # A matching tree object does not expose untracked or staged files. Native
+    # evidence therefore requires a detached and completely clean checkout.
+    detached_process: subprocess.CompletedProcess[bytes] = subprocess.run(
+        [str(arguments.git_executable.resolve(strict=True)), "symbolic-ref", "-q", "HEAD"],
+        cwd=repository_root, env=dict(), capture_output=True, check=False,
+    )
+    if detached_process.returncode == 1 and detached_process.stdout == b"":
+        pass
+    else:
+        raise RuntimeError("Native generation requires a detached Git checkout")
+    status_process: subprocess.CompletedProcess[bytes] = subprocess.run(
+        [
+            str(arguments.git_executable.resolve(strict=True)), "status",
+            "--porcelain=v1", "--untracked-files=all",
+        ],
+        cwd=repository_root, env=dict(), capture_output=True, check=False,
+    )
+    if status_process.returncode == 0 and status_process.stdout == b"":
+        pass
+    else:
+        raise RuntimeError("Native generation requires a clean Git checkout")
 
     recipe_path: Path = Path(__file__).resolve(strict=True)
     license_path: Path = repository_root / "LICENSE.md"
@@ -696,8 +766,8 @@ def main() -> None:
     source_text: str = (
         "# Corresponding source\n\n"
         "This FMU is a local pre-publication executable built from VeraGrid source under MPL-2.0.\n\n"
-        "Origin: https://github.com/eRoots-Analytics/VeraGrid.git\n"
-        f"Base source commit: {arguments.expected_head}\n"
+        "Origin: https://github.com/SanPen/VeraGrid\n"
+        f"Source commit: {arguments.expected_head}\n"
         f"Recipe SHA-256: {recipe_sha256}\n"
         "Relevant source: src/VeraGridEngine/IO/fmu and src/VeraGridEngine/Templates/Rms/international_standards.\n"
         "Recipe: examples/fmi/veragrid_standard_examples/generate_standard_examples.py\n\n"
@@ -722,7 +792,7 @@ def main() -> None:
             for version in versions:
                 for interface in interfaces:
                     cell_result: ExampleCellResult = build_and_validate_cell(
-                        definition, version, interface, candidate_root, build_root,
+                        definition, version, interface, target_platform, candidate_root, build_root,
                         license_path, source_text, compiler_session,
                     )
                     family_results.append(cell_result)
@@ -741,13 +811,15 @@ def main() -> None:
     (candidate_root / "SOURCE.md").write_text(source_text, encoding="utf-8", newline="\n")
     (candidate_root / "README.md").write_text(
         "# VeraGrid standard electrical FMU examples\n\n"
-        "Three physical families (GENSAL, TGOV1, ESDC2A), each exported as FMI 1/2/3 CS/ME for win64. "
+        "Three physical families (GENSAL, TGOV1, ESDC2A), each exported as FMI 1/2/3 CS/ME for "
+        f"{platform_key}. "
         "All 18 cells passed local FMPy preflight. Commercial validation remains UNKNOWN for these exact artifacts. "
         "The local catalog is NOT_FOR_EXTERNAL_DISTRIBUTION until its corresponding source and artifact revision is remotely available.\n\n"
         "Rebuild from a clean VeraGrid checkout with the generator at "
         "`examples/fmi/veragrid_standard_examples/generate_standard_examples.py`. "
         "Run it as a Python module with `--repository-root`, `--git-executable`, an empty `--work-dir` outside Git, "
-        "the exact `--publication-root` under `published/win64`, `--expected-head` from `git rev-parse HEAD`, "
+        f"the exact `--publication-root` under `published/{platform_key}`, "
+        "`--expected-head` from `git rev-parse HEAD`, "
         "and `--expected-source-tree-sha256` equal to SHA-256 of the binary `git ls-tree -r -z HEAD` output. "
         "The publication root must be absent. The generator checks all 18 executions and every staged file before publication.\n\n"
         "The `_in.csv` files retain right-continuous events; `_ref.csv` files retain raw 0.01 s output samples, "
@@ -759,7 +831,8 @@ def main() -> None:
     )
     write_manifest(
         candidate_root / "manifest.json", arguments.expected_head,
-        arguments.expected_source_tree_sha256, recipe_sha256, results, family_metrics,
+        arguments.expected_source_tree_sha256, recipe_sha256, platform_key,
+        results, family_metrics,
     )
     candidate_files: list[Path] = sorted(path for path in candidate_root.rglob("*") if path.is_file())
     checksum_lines: list[str] = [""] * len(candidate_files)
