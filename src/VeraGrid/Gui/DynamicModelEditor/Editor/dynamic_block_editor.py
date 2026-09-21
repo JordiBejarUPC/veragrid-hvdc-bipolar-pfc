@@ -4984,6 +4984,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self,
             obsolete_source_non_mutable_uid: int,
             canonical_source_non_mutable_uid: int,
+
     ) -> None:
         """
         Move downstream VarFactory edges to the canonical signal-pair identity.
@@ -4998,29 +4999,29 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param canonical_source_non_mutable_uid: Stable UID selected for the pair.
         :return: None.
         """
-        connection_graph: Dict[int, List[Connection]]
-        obsolete_connections: List[Connection] | None
-        canonical_connections: List[Connection] | None
-        obsolete_connection: Connection
-        canonical_connection: Connection
-        duplicate_target: bool
 
         if obsolete_source_non_mutable_uid == canonical_source_non_mutable_uid:
             pass
+        # if the above is false, we need to connect the variables and also propagate to the conections that the signal_to might have
         else:
             connection_graph = self.var_factory.get_connections_dict()
+            # get the connections that the signal_to has
             obsolete_connections = connection_graph.get(
                 obsolete_source_non_mutable_uid,
                 None,
             )
 
             if obsolete_connections is None:
+                #if it doesn't have any connection we don't need to propagate
                 pass
+
             else:
+                # get the connections that the signal_from has
                 canonical_connections = connection_graph.get(
                     canonical_source_non_mutable_uid,
                     None,
                 )
+                #initialize if needed
                 if canonical_connections is None:
                     canonical_connections = list()
                     connection_graph[canonical_source_non_mutable_uid] = canonical_connections
@@ -5031,6 +5032,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 # first saved restoration record and discard duplicate aliases.
                 for obsolete_connection in obsolete_connections:
                     duplicate_target = False
+                    # if the connection is already made
                     for canonical_connection in canonical_connections:
                         if (canonical_connection.non_mutable_uid
                                 == obsolete_connection.non_mutable_uid):
@@ -5041,6 +5043,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     if duplicate_target:
                         pass
                     else:
+                        # append connection
                         canonical_connections.append(obsolete_connection)
 
                 del connection_graph[obsolete_source_non_mutable_uid]
@@ -5057,49 +5060,44 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param signal_output_items: To/output tags exposing the same signal.
         :return: None.
         """
-        canonical_var: Var | None = signal_input_item.get_signal_var()
-        signal_output_item: graph.PairedItem
-        output_var: Var | None
+        canonical_var = signal_input_item.get_signal_var()
+
         bound_output_count: int = 0
 
-        if canonical_var is None or signal_input_item.subsys is None:
-            pass
-        else:
-            for signal_output_item in signal_output_items:
-                output_var = signal_output_item.get_signal_var()
-                if output_var is None or signal_output_item.subsys is None:
-                    pass
-                elif (len(signal_output_item.subsys.out_vars) == 1
-                      and len(signal_output_item.subsys.in_vars) == 0):
-                    # Preserve downstream edges created with a legacy To-side
-                    # stable UID before replacing the wrapper-local variable.
-                    self._merge_signal_pair_connection_sources(
-                        obsolete_source_non_mutable_uid=output_var.non_mutable_uid,
-                        canonical_source_non_mutable_uid=canonical_var.non_mutable_uid,
-                    )
-                    signal_output_item.subsys.out_vars[0] = canonical_var
-                    signal_input_item.set_paired_item(signal_output_item)
-                    signal_output_item.set_paired_item(signal_input_item)
-                    bound_output_count += 1
-                else:
-                    pass
 
-            if bound_output_count > 0:
-                # Replaying the canonical alias now reaches every migrated
-                # downstream edge and every detached working-copy variable.
-                self._propagate_alias_to_working_tree(
-                    source_non_mutable_uid=canonical_var.non_mutable_uid,
-                    incoming_uid=canonical_var.uid,
-                    incoming_name=canonical_var.name,
+        for signal_output_item in signal_output_items:
+            output_var = signal_output_item.get_signal_var()
+
+            if output_var.non_mutable_uid is not None and canonical_var.non_mutable_uid is not None:
+
+
+                self._merge_signal_pair_connection_sources(
+                    obsolete_source_non_mutable_uid=output_var.non_mutable_uid,
+                    canonical_source_non_mutable_uid=canonical_var.non_mutable_uid,
                 )
-                component_non_mutable_uids: set[int] = self._get_alias_component_stable_uids(
-                    starting_non_mutable_uids=set(list((canonical_var.non_mutable_uid,))),
-                )
-                self._refresh_alias_component_displays(
-                    component_non_mutable_uids=component_non_mutable_uids,
-                )
-            else:
-                pass
+                signal_output_item.subsys.out_vars[0] = canonical_var
+                signal_input_item.set_paired_item(signal_output_item)
+                signal_output_item.set_paired_item(signal_input_item)
+                bound_output_count += 1
+
+
+        if bound_output_count > 0:
+            # Replaying the canonical alias now reaches every migrated
+            # downstream edge and every detached working-copy variable.
+            # will not be necessary when all vars and connections are in var_factory
+            self._propagate_alias_to_working_tree(
+                source_non_mutable_uid=canonical_var.non_mutable_uid,
+                incoming_uid=canonical_var.uid,
+                incoming_name=canonical_var.name,
+            )
+            component_non_mutable_uids: set[int] = self._get_alias_component_stable_uids(
+                starting_non_mutable_uids=set(list((canonical_var.non_mutable_uid,))),
+            )
+            self._refresh_alias_component_displays(
+                component_non_mutable_uids=component_non_mutable_uids,
+            )
+        else:
+            pass
 
     def _restore_signal_pair_relationships(
             self,
@@ -5243,11 +5241,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             tpe="signal_out",
             device_uid=blk_out.uid
         )
-
+        # Not necessary at all
+        ################################################################################3
         self._bind_signal_pair_items(
             signal_input_item=item_in,
             signal_output_items=list((item_out,)),
         )
+        #####################################################################################
+        #we only need this:
+        # signal_input_item.set_paired_item(signal_output_item)
+        # signal_output_item.set_paired_item(signal_input_item)
 
         self.mark_unapplied_changes()
         return item_in, item_out
@@ -5396,6 +5399,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         # A rename can be initiated from a downstream block editor. Resolve the
         # upstream owner while retaining the established directional graph.
+        # we find the first connection going upstream
         source_non_mutable_uid = self.var_factory.get_connection_source_non_mutable_uid(
             variable_non_mutable_uid=source_non_mutable_uid,
         )
