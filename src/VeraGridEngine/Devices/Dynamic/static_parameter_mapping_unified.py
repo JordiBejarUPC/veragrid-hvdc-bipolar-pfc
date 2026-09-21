@@ -1935,7 +1935,13 @@ def compute_transformer_equivalent_circuit_values(
     if abs(transformer_b_pu) > eps_value:
         x_magnetizing = 1.0 / abs(transformer_b_pu)
     else:
-        x_magnetizing = max(1000.0, 100.0 * max(abs(transformer_x_pu), 1.0))
+        # A zero static shunt susceptance means that the PF model has no
+        # magnetizing branch.  Keep a finite value for the coupled-winding
+        # matrix, but make the approximation electrically negligible.  The
+        # former 1000 pu fallback injected 0.001 pu of unmodelled magnetizing
+        # current and produced a deterministic 0.2 MW peak-to-peak power ripple
+        # on a 100 MVA base immediately after EMT initialization.
+        x_magnetizing = max(1.0e7, 1.0e6 * max(abs(transformer_x_pu), 1.0))
 
     magnetizing_l_primary: float = x_magnetizing / (omega_base + eps_value)
     magnetizing_l_secondary: float = magnetizing_l_primary / (total_voltage_ratio_square + eps_value)
@@ -2866,6 +2872,14 @@ def assign_generator_static_api_mapping(
     )
     assign_api_mapping_value_if_present(
         mdl=mdl,
+        key=ParamPowerFlowReferenceType.pv_rated_power_pu,
+        value=float(generator.Snom) / float(grid.Sbase),
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
         key=ParamPowerFlowReferenceType.generator_r0_pu,
         value=float(generator.R0),
         logger=logger,
@@ -3332,7 +3346,7 @@ def assign_transformer2w_static_api_mapping(
     )
     assign_api_mapping_value_if_present(
         mdl=mdl,
-        key=ParamPowerFlowReferenceType.transformer_tap_ratio,
+        key=ParamPowerFlowReferenceType.tap_phase,
         value=float(transformer.tap_phase),
         logger=logger,
         device_name=transformer.name,

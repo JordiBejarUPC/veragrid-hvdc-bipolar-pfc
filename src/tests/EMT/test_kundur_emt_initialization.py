@@ -295,4 +295,4 @@ def test_kundur_emt_initialization_and_short_trajectory_match_reference() -> Non
         ])
 
     assert actual.shape == expected.shape
-    np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-9)
+    np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=3e-7)

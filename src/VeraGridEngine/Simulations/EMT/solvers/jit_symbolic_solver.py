@@ -590,7 +590,8 @@ class JitSymbolicSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer',
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer', '_trial_residual_evaluator',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time',
-        '_max_residual_inf_fail', '_max_state_residual_inf_fail', '_cancel_checker', '_progress_signal'
+        '_max_residual_inf_fail', '_max_state_residual_inf_fail', '_cancel_checker', '_progress_signal',
+        '_newton_tolerance'
     ]
 
     def __init__(self,
@@ -607,7 +608,8 @@ class JitSymbolicSolver:
                  max_residual_inf_fail: float = np.inf,
                  max_state_residual_inf_fail: float = np.inf,
                  progress_signal: DummySignal | None = None,
-                 cancel_checker: Callable[[], bool] | None = None)-> None:
+                 cancel_checker: Callable[[], bool] | None = None,
+                 newton_tolerance: float = 1.0e-6)-> None:
         """
         :param problem: The DAE problem definition.
         :param t0: Initial time.
@@ -618,6 +620,7 @@ class JitSymbolicSolver:
         :param dense_threshold: Threshold to switch between dense and sparse linear solvers.
         :param verbose: Print compilation and simulation timings.
         :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
         """
@@ -630,6 +633,9 @@ class JitSymbolicSolver:
         self.dense_threshold = dense_threshold
         self.verbose = verbose
         self.newton_max_iter: int = int(newton_max_iter)
+        self._newton_tolerance: float = float(newton_tolerance)
+        if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
+            raise ValueError("newton_tolerance must be finite and greater than zero.")
         self._max_residual_inf_fail: float = float(max_residual_inf_fail)
         self._max_state_residual_inf_fail: float = float(max_state_residual_inf_fail)
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -1240,7 +1246,7 @@ class JitSymbolicSolver:
                             iter_idx=k,
                         )
 
-                    if res_norm_inf < 1e-6:
+                    if res_norm_inf < self._newton_tolerance:
                         substep_converged = True
                         break
                     else:

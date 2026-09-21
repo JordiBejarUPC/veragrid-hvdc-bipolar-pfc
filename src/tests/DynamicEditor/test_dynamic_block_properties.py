@@ -85,7 +85,9 @@ from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
 from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
-    get_procedural_block_template_descriptors,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    get_dynamic_library_procedural_descriptors,
 )
 
 
@@ -2141,7 +2143,7 @@ def test_procedural_template_documentation_uses_engine_logic_type_after_rename()
     :return: None.
     """
     descriptor: ProceduralBlockTemplateDescriptor
-    for descriptor in get_procedural_block_template_descriptors():
+    for descriptor in get_dynamic_library_procedural_descriptors():
         template: EmtModelTemplate = build_procedural_block_catalog_template(
             descriptor=descriptor,
             var_factory=VarFactory(),
@@ -2228,6 +2230,10 @@ def test_property_tree_groups_symbols_without_migrating_unmapped_static_paramete
     assert dialogue.ui.property_tree.model() is dialogue._property_tree_model
     assert dialogue._property_tree_model.columnCount() == 4
     assert get_property_group_names(dialogue) == list(("Parameters", "Variables"))
+    first_group_index: QtCore.QModelIndex = dialogue._property_tree_model.index(0, 0)
+    assert dialogue._property_tree_model.columnCount(first_group_index) == 4
+    first_owner_index: QtCore.QModelIndex = dialogue._property_tree_model.index(0, 0, first_group_index)
+    assert first_owner_index.siblingAtColumn(3).isValid()
     assert find_property_index(dialogue, "x").isValid()
     assert find_property_index(dialogue, "gain").siblingAtColumn(2).data() == "Missing PF mapping"
     assert parameter_variable not in block.event_dict
