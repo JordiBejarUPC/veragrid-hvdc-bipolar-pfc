@@ -11,12 +11,14 @@ import hashlib
 import os
 import platform
 import shutil
+import ssl
 import subprocess
 import tempfile
 import threading
 import urllib.request
 
 import clang_tool_chain_bins
+import requests.certs
 from clang_tool_chain_bins import ToolMatch
 
 
@@ -270,7 +272,10 @@ def _download_verified_archive(media_url: str, download_path: Path, archive_path
     """
 
     download_path.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(media_url, timeout=120) as response_stream:
+    # Use the CA bundle shipped through the approved requests dependency so
+    # authenticated downloads behave consistently across pip installations.
+    certificate_context: ssl.SSLContext = ssl.create_default_context(cafile=requests.certs.where())
+    with urllib.request.urlopen(media_url, timeout=120, context=certificate_context) as response_stream:
         with download_path.open("wb") as download_stream:
             shutil.copyfileobj(response_stream, download_stream)
     if _archive_matches(download_path, expected_sha256):

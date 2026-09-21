@@ -9,11 +9,13 @@ import os
 import pickle
 import platform
 import shutil
+import ssl
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 import clang_tool_chain_bins
+import requests.certs
 from clang_tool_chain_bins import ToolMatch
 
 from VeraGridEngine.IO.fmu.compiler import (
@@ -235,6 +237,16 @@ def test_download_publishes_only_a_verified_archive(tmp_path: Path) -> None:
     expected_sha256: str = hashlib.sha256(source_bytes).hexdigest()
     download_path: Path = tmp_path / "build" / "download.tar.zst"
     archive_path: Path = tmp_path / "cache" / "archive.tar.zst"
+
+    # The downloader must bind urllib to the portable CA store while retaining
+    # certificate and hostname verification for HTTPS toolchain acquisition.
+    certificate_context: ssl.SSLContext = ssl.create_default_context(cafile=requests.certs.where())
+    assert certificate_context.check_hostname
+    assert certificate_context.verify_mode == ssl.CERT_REQUIRED
+    download_source: str = inspect.getsource(_download_verified_archive)
+    assert "ssl.create_default_context(cafile=requests.certs.where())" in download_source
+    assert "context=certificate_context" in download_source
+
     _download_verified_archive(source_path.as_uri(), download_path, archive_path, expected_sha256)
     assert archive_path.read_bytes() == source_bytes
     assert len(list(archive_path.parent.glob("*.tmp"))) == 0
