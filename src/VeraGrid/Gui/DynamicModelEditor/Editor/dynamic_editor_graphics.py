@@ -5102,11 +5102,11 @@ class DiagramScene(QGraphicsScene):
             pass
 
         source_block: BlockItem | GenericBlockItem | PairedItem | \
-            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem = source_port.subsystem
+            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem = source_port.subsystem
         target_block: BlockItem | GenericBlockItem | PairedItem | \
-            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem = target_port.subsystem
+            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem = target_port.subsystem
 
-        if source_block.subsys is not None and target_block.subsys is not None:
+        if source_block.subsys is not None and target_block.subsys is not None and self.editor is not None:
             connection: ConnectionItem = ConnectionItem(
                 source_port=source_port,
                 target_port=target_port,

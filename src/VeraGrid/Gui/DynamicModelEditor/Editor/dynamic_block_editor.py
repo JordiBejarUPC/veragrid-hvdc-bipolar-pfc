@@ -4179,6 +4179,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
+    # Todo: this function is not used anymore, why?
     def connect_items(self, items_list: List[graph.BlockItem | graph.GenericBlockItem]) -> None:
         """
         Create all visible connection lines shared by the supplied blocks.
