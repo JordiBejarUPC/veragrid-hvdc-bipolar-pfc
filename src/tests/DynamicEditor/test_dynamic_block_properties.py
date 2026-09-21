@@ -63,14 +63,16 @@ from VeraGridEngine.enumerations import (
     BlockType,
     DeviceType,
     DynamicSimulationMode,
+    EmtFaultPlacementSide,
     EquationExportSection,
+    FaultType,
     ParamPowerFlowReferenceType,
     ProceduralLogicType,
     VarPowerFlowReferenceType,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter_initialization
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars, symbolic_to_string
-from VeraGridEngine.Utils.procedural_logic import HardSaturationLogic
+from VeraGridEngine.Utils.procedural_logic import HardSaturationLogic, ProceduralLogicCodec
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
@@ -3282,6 +3284,63 @@ def test_lookup_and_jmarti_builders_expose_conditional_special_settings() -> Non
         else:
             assert dialogue._special_structural_model.rowCount() > 0
         dialogue.close()
+
+
+def test_fault_builder_recovers_all_settings_after_block_roundtrip() -> None:
+    """Restore fault topology, orientation, control, and values after reopening.
+
+    :return: None.
+    """
+    source_builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=VarFactory(),
+        block_type=BlockType.FAULT_EMT,
+        item_name="persisted_fault",
+    )
+    assert source_builder is not None
+    source_builder.params_dict["fault_type"].value = FaultType.LLG
+    source_builder.params_dict["placement_side"].value = EmtFaultPlacementSide.ToSide
+    source_builder.params_dict["phA"].value = False
+    source_builder.params_dict["phB"].value = True
+    source_builder.params_dict["phC"].value = True
+    source_builder.params_dict["signal_controlled"].value = True
+    source_builder.params_dict["initial_closed"].value = True
+    source_builder.params_dict["fault_resistance"].value = 0.021
+    source_builder.params_dict["ground_resistance"].value = 0.034
+    source_builder.params_dict["open_conductance"].value = 2.0e-7
+    source_builder.params_dict["fault_time_constant"].value = 2.5e-4
+    source_builder.params_dict["command_threshold"].value = 0.61
+    source_builder.params_dict["name"].value = "persisted_fault"
+    generated_template: EmtModelTemplate = source_builder.eval()
+    restored_block: Block = Block.parse(
+        data=generated_template.block.to_dict(),
+        procedural_logic_codec=ProceduralLogicCodec(),
+    )
+
+    restored_builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=VarFactory(),
+        block_type=BlockType.FAULT_EMT,
+        item_name=restored_block.name,
+    )
+    assert restored_builder is not None
+    initialize_template_builder_from_block(
+        builder=restored_builder,
+        block=restored_block,
+        block_type=BlockType.FAULT_EMT,
+    )
+
+    assert restored_builder.get_value("fault_type") is FaultType.LLG
+    assert restored_builder.get_value("placement_side") is EmtFaultPlacementSide.ToSide
+    assert not restored_builder.get_value("phA")
+    assert restored_builder.get_value("phB")
+    assert restored_builder.get_value("phC")
+    assert restored_builder.get_value("signal_controlled")
+    assert restored_builder.get_value("initial_closed")
+    assert restored_builder.get_value("fault_resistance") == pytest.approx(0.021)
+    assert restored_builder.get_value("ground_resistance") == pytest.approx(0.034)
+    assert restored_builder.get_value("open_conductance") == pytest.approx(2.0e-7)
+    assert restored_builder.get_value("fault_time_constant") == pytest.approx(2.5e-4)
+    assert restored_builder.get_value("command_threshold") == pytest.approx(0.61)
+    assert restored_builder.get_value("name") == "persisted_fault"
 
 
 def test_genraw_properties_dialogue_opens_with_absolute_value_latex() -> None:
