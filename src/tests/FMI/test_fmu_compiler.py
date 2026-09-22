@@ -10,6 +10,7 @@ import pickle
 import platform
 import shutil
 import ssl
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -24,6 +25,7 @@ from VeraGridEngine.IO.fmu.compiler import (
     _archive_matches,
     _binary_header_matches,
     _compile_command,
+    _validate_binary_header,
     _compiler_available,
     _close_owned_compiler_session,
     _create_compiler_session_tools,
@@ -299,8 +301,14 @@ def test_compile_command_binds_absolute_linker(tmp_path: Path) -> None:
     (
         ("file format coff-x86-64\narchitecture: x86_64", "win", "mingw-x86_64", True),
         ("file format elf64-x86-64\narchitecture: x86_64", "linux", "x86_64", True),
-        ("file format mach-o arm64\narchitecture: arm64", "darwin", "arm64", True),
-        ("file format mach-o 64-bit x86-64\narchitecture: x86-64", "darwin", "x86_64", True),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64\nMach header\nMH_MAGIC_64 ARM64 DYLIB", "darwin", "arm64", True),
+        ("/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64\nMach header", "darwin", "x86_64", True),
+        ("/tmp/arm64/probe.dylib:\tfile format mach-o 64-bit x86-64\nLoad command arm64", "darwin", "arm64", False),
+        ("/tmp/x86-64/probe.dylib:\tfile format mach-o arm64\nLoad command x86-64", "darwin", "x86_64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64\nLoad command arm64", "darwin", "arm64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64\n/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64", "darwin", "arm64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64 extra", "darwin", "arm64", False),
+        ("Mach header\nMH_MAGIC_64 ARM64 DYLIB", "darwin", "arm64", False),
         ("file format elf64-x86-64\narchitecture: x86_64", "win", "mingw-x86_64", False),
     ),
 )
@@ -320,6 +328,21 @@ def test_binary_header_matching(
     """
 
     assert _binary_header_matches(header_text, package_platform, package_arch) is expected
+
+
+def test_macos_header_inspection_uses_private_headers(tmp_path: Path) -> None:
+    """Reject a failed Darwin inspector before trusting any reported header.
+
+    :param tmp_path: Isolated path for a deliberately invalid Mach-O file.
+    :return: None.
+    """
+
+    # The interpreter is an executable which rejects the Darwin-only -p flag.
+    # This exercises the nonzero inspector gate without a shell or mock tool.
+    output_path: Path = tmp_path / "invalid.dylib"
+    output_path.write_bytes(b"not a Mach-O binary")
+    with pytest.raises(RuntimeError, match="Unable to inspect the FMU binary header"):
+        _validate_binary_header(output_path, Path(sys.executable), "darwin", "arm64")
 
 
 def test_fmi_symbol_inventories_are_complete_and_distinct() -> None:

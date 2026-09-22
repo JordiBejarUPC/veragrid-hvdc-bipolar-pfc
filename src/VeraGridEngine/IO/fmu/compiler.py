@@ -556,7 +556,7 @@ def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple
 def _binary_header_matches(header_text: str, package_platform: str, package_arch: str) -> bool:
     """Compare parsed binary header text with one reviewed host row.
 
-    :param header_text: ``llvm-objdump -f`` output.
+    :param header_text: ``llvm-objdump -f`` or Darwin ``-p`` output.
     :param package_platform: Reviewed package platform name.
     :param package_arch: Reviewed package architecture name.
     :return: Whether format and machine match.
@@ -570,10 +570,25 @@ def _binary_header_matches(header_text: str, package_platform: str, package_arch
             return "elf64-x86-64" in normalized_text and "architecture: x86_64" in normalized_text
         else:
             if package_platform == "darwin":
+                # The Darwin -p output includes the filename and load commands.
+                # Only its one file-format field may establish the machine.
+                format_text: str | None = None
+                header_line: str
+                for header_line in normalized_text.splitlines():
+                    if "\tfile format " in header_line:
+                        if format_text is None:
+                            format_text = header_line.rsplit("\tfile format ", 1)[1].strip()
+                        else:
+                            return False
+                    else:
+                        pass
                 if package_arch == "arm64":
-                    return "mach-o" in normalized_text and ("arm64" in normalized_text or "aarch64" in normalized_text)
+                    return format_text in ("mach-o arm64", "mach-o aarch64")
                 else:
-                    return "mach-o" in normalized_text and "x86-64" in normalized_text
+                    if package_arch == "x86_64":
+                        return format_text in ("mach-o 64-bit x86-64", "mach-o x86-64")
+                    else:
+                        return False
             else:
                 return False
 
@@ -588,7 +603,13 @@ def _validate_binary_header(output_path: Path, objdump_path: Path, package_platf
     :return: None.
     """
 
-    inspection: subprocess.CompletedProcess[str] = subprocess.run((str(objdump_path), "-f", str(output_path)), check=False, capture_output=True, text=True)
+    # The packaged LLVM -f rejects valid Mach-O dylibs; -p prints their
+    # format and load commands. Keep the established -f check elsewhere.
+    if package_platform == "darwin":
+        inspection_flag: str = "-p"
+    else:
+        inspection_flag = "-f"
+    inspection: subprocess.CompletedProcess[str] = subprocess.run((str(objdump_path), inspection_flag, str(output_path)), check=False, capture_output=True, text=True)
     if inspection.returncode == 0:
         pass
     else:
