@@ -143,7 +143,7 @@ However, there is a faster way of creating the generator block: add the complete
 
 #### 4.3.2. Line dynamic model
 
-Generally, the **EMT Pi line** template is used. However, to see real wave transmission across the lines, the **Bergeron line model** is preferred.
+Generally, the **Pi line** template is used. However, to see real wave transmission across the lines, the **Bergeron line model** is preferred.
 
 #### 4.3.3. Load dynamic model
 
@@ -173,7 +173,10 @@ This is the built model:
 
    ![Add injection menu](figures/dynamics/add_injection_menu.png)
 
-3. To add VSC or DC lines, first configure the DC buses as DC buses. To change the properties of a device or bus, use the left vertical bar and go to **Properties**. Set the DC buses as `is_dc = True`. Take this opportunity to change all parameters in all buses. See the parameter values in [Section 4](#4-device-parameters). After that, drag a line connecting the buses to create the VSC devices between the AC and DC buses and the DC line between the DC buses.
+3. To add VSC or DC lines, first configure the DC buses as DC buses. To change the properties of a device or bus, use the 
+left vertical bar and go to **Properties** or double-click on the device. Set the DC buses as `is_dc = True`. 
+Take this opportunity to change all parameters in all buses. See the parameter values in [Section 4](#4-device-parameters). 
+After that, drag a line connecting the buses to create the VSC devices between the AC and DC buses and the DC line between the DC buses.
 4. Add all static parameters in the left vertical bar for all devices. See the parameter values in [Section 4](#4-device-parameters).
 5. To build lines, there are two options:
    - Complete the `R`, `X` and `B` properties of the line object directly in the diagram. These are balanced values.
@@ -181,7 +184,7 @@ This is the built model:
 
    To build a tower configuration:
 
-   1. Add the towers and wires in the catalogue. Go to **Actions -> Add default catalogue** and select the required templates. RMS and EMT templates can also be added and used from this menu.
+   1. Add the towers and wires in the catalogue. Go to **Model -> Add default catalogue** and select the required templates. RMS and EMT templates can also be added and used from this menu.
 
       ![Add default catalogue](figures/dynamics/add_default_catalogue.png)
 
@@ -203,9 +206,9 @@ VeraGrid allows two different dynamic simulation modes: **RMS** and **EMT**. The
 
 There are two ways to assign dynamic models to a device:
 
-1. Assign an `rms_template` or `emt_template` from the **Properties** left vertical bar. This method does not currently allow the dynamic parameters to be edited, so it is not recommended when the controls and dynamic parameters must be correctly parametrised.
+1. Assign an `rms_template` or `emt_template` from the **Properties** left vertical bar. 
 
-   To use this option, the default EMT/RMS catalogue must be added from **Actions -> Add default catalogue**. Select the templates to be added. The added templates can be seen in **Database -> Templates -> RMS/EMT Template**.
+   To use this option, the default EMT/RMS catalogue must be added from **Model -> Add default catalogue**. Select the templates to be added. The added templates can be seen in **Database -> Templates -> RMS/EMT Template**.
 
 2. Open the **RMS/EMT editor** and create the model there. This is the option used in this practice.
 
@@ -226,11 +229,11 @@ When opening the EMT editor, some blocks are already in the main page. These are
 
 For AC variables, the three phases plus the neutral appear. Add devices by dragging them from the library into the main page.
 
-To inspect a model, select it and then use the left vertical bar:
+To inspect a model, double-click on it or select "Properties" on the right-click. There, three different pages appear:
 
-- **Variables:** all variables of the block are classified here. Their initial value or initial equation can be seen and edited if needed.
-- **Parameters:** all parameters of the block are classified here. Their values can be changed to fit the required model. These parameters can be tuned to the user's needs.
-- **Equations:** all state and algebraic equations of the block can be seen and edited if needed.
+- **General options**: Here the general options, parameters and variables of the model are seen. Moreover, one can see the initialization of the parameters and variables that come from the powerflow.
+- **DAE model**: All the equations, explicit initialization equations and procedural logic are seen and edited from here.
+- **LaTeX rendering**: All the equations can be exported in LaTeX format for a clear visualization if needed.
 
 This is the final model for the generator when selecting the Thevenin equivalent generator, for example:
 
@@ -240,26 +243,24 @@ The following is an example of building a generator with all its controllers:
 
 ![Full converter example](figures/dynamics/full_generator_example.png)
 
-In both cases, the neutral wire connections are not used. Leave them as they are; the solver will understand that there is no neutral wire for this model.
-
 ### 5.3. Events
 
-Adding events to the dynamic simulations is the way to test different grid scenarios. In this case, the system will be energised and de-energised.
+Adding events to the dynamic simulations is the way to test different grid scenarios. In this case, the resistance of the load will be changed.
 
 In VeraGrid, there are two objects to consider when adding events:
 
 - **RMS/EMT Events Group:** this is the simulation where events are applied. Each event group is a different simulation. All created event groups can be seen and edited in **Database -> Dynamic -> RMS/EMT Events Group**. This is useful to perform different simulations for the same grid, such as one with a short-circuit event and another with a fault.
 - **RMS/EMT Events:** this defines exactly what happens to a parameter. The user must select the parameter where the event is applied, its new value and the event time. There are two types of events available: **Steps** and **Ramps**. All created events can be seen and edited in **Database -> Dynamic -> RMS/EMT Event**.
 
-To add an event from the static model, click on the device where the event is configured and go to **Events -> Add EMT event to selected**. If there is no `EmtEventsGroup`, it must be created.
+To add an event from the static model, go to **Events -> Add EMT event to selected** or click on the EMT events button in the left bar. If there is no `EmtEventsGroup` in the list, it must be created.
+
+![EMT event editor](figures/dynamics/emt_event_editor.png)
 
 Create the `EmtEventsGroup` by giving it a name, for example `simulation1`.
 
-![Create EMT events group](figures/dynamics/create_emt_events_group.png)
-
 After that, add the new events and parametrise them according to [Section 4.4](#44-emt-events). These are, for example, some possible events to change the reference power of a VSC:
 
-![EMT event editor](figures/dynamics/emt_event_editor.png)
+![EMT event editor](figures/dynamics/events_added_in_events_editor.png)
 
 The RMS/EMT `EventsGroup` and RMS/EMT events can be seen and edited from **Database -> Dynamics**.
 
@@ -279,6 +280,8 @@ To see the results, go to **Results -> EMT Dynamic**. There are two main parts:
 - **Dynamic plots:** this section is used to create plots with more than one variable. Dynamic plots are added by clicking on the `+` sign in the upper-right corner. Variables from the dynamic results can be dragged to the plots and then plotted by double-clicking the plot.
 
 ![EMT dynamic results](figures/dynamics/emt_dynamic_results.png)
+
+![EMT dynamic results](figures/dynamics/plot_for_Rloads.png)
 
 ## 7. Suggestions
 
