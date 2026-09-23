@@ -18,6 +18,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtWidgets import QApplication
 
 from VeraGrid.Gui.DeviceEditors.LoadDesigner.load_designer_ui import Ui_Dialog
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 
 class LoadArchetype(Enum):
@@ -657,7 +658,7 @@ class LoadDesigner(QtWidgets.QDialog):
         msg.setText(text)
         msg.setWindowTitle(title)
         msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-        msg.exec()
+        exec_dialog_safely(dialog=msg)
 
     def process_by_peak(self) -> None:
         """
@@ -777,9 +778,28 @@ class LoadDesigner(QtWidgets.QDialog):
         :return: Nothing.
         """
         result_df: pd.DataFrame = pd.DataFrame(data=dict(P=self.P, Q=self.Q), index=self.time_array)
-        self.ui.plotwidget.clear()
-        axis = self.ui.plotwidget.get_axis()
-        result_df.plot(ax=axis)
+        x_values: np.ndarray = np.arange(len(result_df), dtype=float)
+        active_values: np.ndarray = result_df["P"].to_numpy(dtype=float)
+        reactive_values: np.ndarray = result_df["Q"].to_numpy(dtype=float)
+        series_data: list[tuple[np.ndarray, np.ndarray, str | None]] = [
+            (x_values, active_values, "#2563eb"),
+            (x_values, reactive_values, "#f97316"),
+        ]
+        updated: bool = self.ui.plotwidget.replace_xy_series_data(series_data=series_data)
+        if not updated:
+            self.ui.plotwidget.clear()
+            self.ui.plotwidget.add_line_series(name=self.tr("Active power"),
+                                               x_values=x_values,
+                                               y_values=active_values,
+                                               color="#2563eb")
+            self.ui.plotwidget.add_line_series(name=self.tr("Reactive power"),
+                                               x_values=x_values,
+                                               y_values=reactive_values,
+                                               color="#f97316")
+        else:
+            pass
+        self.ui.plotwidget.setTitle(self.tr("Generated load profile"))
+        self.ui.plotwidget.set_axis_titles(self.tr("Time index"), self.tr("Power"))
         self.ui.plotwidget.redraw()
         # Zero-length arrays mean that the circuit has no usable time profile yet,
         # so the designer must remain disabled even though the lengths match.

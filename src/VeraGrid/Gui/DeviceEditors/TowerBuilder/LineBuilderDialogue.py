@@ -6,10 +6,12 @@
 
 import sys
 from typing import List
+import numpy as np
 import pandas as pd
 from PySide6 import QtWidgets
 
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.tower_builder import Ui_TowerBuilderDialog
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 import VeraGridEngine.Devices as dev
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.table_models import TowerModel, WireInTower, WiresTable, Wire
 from VeraGrid.Gui.pandas_model import PandasModel
@@ -99,7 +101,7 @@ class TowerBuilderGUI(QtWidgets.QDialog):
         msg.setWindowTitle(title)
         # msg.setDetailedText("The details are as follows:")
         msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-        retval = msg.exec()
+        retval = exec_dialog_safely(dialog=msg)
 
     def name_changed(self):
         """
@@ -266,15 +268,26 @@ class TowerBuilderGUI(QtWidgets.QDialog):
 
     def plot(self):
         """
-        PLot the tower distribution
+        Plot the tower wire positions in the Qt Graphs view.
         """
-        self.ui.plotwidget.clear()
-
-        fig = self.ui.plotwidget.get_figure()
-        fig.set_facecolor('white')
-        ax = self.ui.plotwidget.get_axis()
-        self.tower_driver.tower.plot(ax=ax)
-        fig.tight_layout()
+        wires = self.tower_driver.tower.wires_in_tower.data
+        x_values: np.ndarray = np.asarray([wire.xpos for wire in wires], dtype=float)
+        y_values: np.ndarray = np.asarray([wire.ypos for wire in wires], dtype=float)
+        series_data: list[tuple[np.ndarray, np.ndarray, str | None]] = [
+            (x_values, y_values, "#2563eb"),
+        ]
+        updated: bool = self.ui.plotwidget.replace_xy_series_data(series_data=series_data)
+        if not updated:
+            self.ui.plotwidget.clear()
+            self.ui.plotwidget.add_scatter_series(name=self.tr("Wire positions"),
+                                                  x_values=x_values,
+                                                  y_values=y_values,
+                                                  color="#2563eb")
+        else:
+            pass
+        self.ui.plotwidget.setTitle(self.tr("Tower wire position"))
+        self.ui.plotwidget.set_axis_titles(self.tr("Horizontal position (m)"),
+                                           self.tr("Vertical position (m)"))
         self.ui.plotwidget.redraw()
 
     def compute_btn_click(self):
@@ -286,7 +299,7 @@ class TowerBuilderGUI(QtWidgets.QDialog):
 
         if not all_ok:
             logger_diag = LogsDialogue(name=self.tr('Tower computation'), logger=logs)
-            logger_diag.exec()
+            exec_dialog_safely(dialog=logger_diag)
 
     def example_1(self):
         name = '4/0 6/1 ACSR'

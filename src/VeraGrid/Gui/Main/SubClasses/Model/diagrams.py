@@ -12,8 +12,6 @@ import networkx as nx
 import numpy as np
 import shiboken6
 from PySide6 import QtGui, QtWidgets, QtCore
-from matplotlib import pyplot as plt
-from pandas.plotting import register_matplotlib_converters
 
 import VeraGridEngine.Devices.Diagrams.palettes as palettes
 from VeraGridEngine import ContingencyOperationTypes, MapDiagram
@@ -54,7 +52,7 @@ from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import S
 from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitSelector
 from VeraGrid.Gui.general_dialogues import (CheckListDialogue, StartEndSelectionDialogue,
                                             InputNumberDialogue)
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
 
 ALL_EDITORS = Union[SchematicWidget, GridMapWidget, BaseDiagramWidget]
 ALL_EDITORS_NONE = Union[None, SchematicWidget, GridMapWidget]
@@ -265,19 +263,7 @@ class DiagramsMain(CompiledArraysMain):
 
         self.available_results_steps_dict = None
 
-        # list of styles
-        self.ui.plt_style_comboBox.setModel(
-            gf.ComboModel(text_items=[(style, style) for style in plt.style.available])
-        )
-        if 'fivethirtyeight' in plt.style.available:
-            idx = self.ui.plt_style_comboBox.findData('fivethirtyeight')
-            if idx > -1:
-                self.ui.plt_style_comboBox.setCurrentIndex(idx)
-
         self.ui.diagramSearchLineEdit.setPlaceholderText(self.tr("Type to search in the current diagram"))
-
-        # configure matplotlib for pandas time series
-        register_matplotlib_converters()
 
         # task watcher for video export
         self.video_thread: VideoExportWorker | None = None
@@ -340,7 +326,6 @@ class DiagramsMain(CompiledArraysMain):
         self.ui.diagramsListView.clicked.connect(self.set_selected_diagram_on_click)
 
         # combobox change
-        self.ui.plt_style_comboBox.currentIndexChanged.connect(self.plot_style_change)
         self.ui.palette_comboBox.currentIndexChanged.connect(self.set_diagrams_palette)
         self.ui.tile_provider_comboBox.currentIndexChanged.connect(self.set_diagrams_map_tile_provider)
 
@@ -466,13 +451,13 @@ class DiagramsMain(CompiledArraysMain):
 
                 # if the ask, checkbox is checked, then ask
                 if self.ui.ask_before_appliying_layout_checkBox.isChecked():
-                    reply = QtWidgets.QMessageBox.question(self,
-                                                           self.tr("Message"),
-                                                           self.tr("Are you sure that you want to try an automatic layout?"),
-                                                           QtWidgets.QMessageBox.StandardButton.Yes,
-                                                           QtWidgets.QMessageBox.StandardButton.No)
+                    reply: bool = yes_no_question(
+                        text=self.tr("Are you sure that you want to try an automatic layout?"),
+                        title=self.tr("Message"),
+                        parent=self,
+                    )
 
-                    if reply == QtWidgets.QMessageBox.StandardButton.Yes.value:
+                    if reply:
                         do_it = True
                     else:
                         do_it = False
@@ -605,7 +590,7 @@ class DiagramsMain(CompiledArraysMain):
 
                 start_end_dialogue_window.setModal(True)
                 try:
-                    start_end_dialogue_window.exec()
+                    exec_dialog_safely(dialog=start_end_dialogue_window)
                     is_accepted: bool = start_end_dialogue_window.is_accepted
                     start_value: int = start_end_dialogue_window.start_value
                     end_value: int = start_end_dialogue_window.end_value
@@ -2564,7 +2549,7 @@ class DiagramsMain(CompiledArraysMain):
                                           title=self.tr('Vicinity diagram'),
                                           text=self.tr('Select the expansion level'))
 
-                if dlg.exec():
+                if exec_dialog_safely(dialog=dlg):
                     diagram = make_vicinity_diagram(circuit=self.circuit,
                                                     root_bus=root_bus,
                                                     max_level=dlg.value)
@@ -2598,7 +2583,7 @@ class DiagramsMain(CompiledArraysMain):
                                       bus_name=root_bus.name,
                                   ))
 
-        if dlg.exec():
+        if exec_dialog_safely(dialog=dlg):
             diagram = make_vicinity_diagram(circuit=self.circuit,
                                             root_bus=root_bus,
                                             max_level=dlg.value)
@@ -2736,7 +2721,7 @@ class DiagramsMain(CompiledArraysMain):
             )
 
             try:
-                new_se_dlg.exec()
+                exec_dialog_safely(dialog=new_se_dlg)
                 show_substations: bool = new_se_dlg.selected(DeviceType.SubstationDevice.value)
                 show_lines: bool = new_se_dlg.selected(DeviceType.LineDevice.value)
                 show_dc_lines: bool = new_se_dlg.selected(DeviceType.DCLineDevice.value)
@@ -2940,13 +2925,6 @@ class DiagramsMain(CompiledArraysMain):
 
         self.ui.defaultBusVoltageSpinBox.setValue(widget.diagram.default_bus_voltage)
         self._enable_setting_auto_upgrade = True
-
-    def plot_style_change(self):
-        """
-        Change the style
-        """
-        style = self.ui.plt_style_comboBox.currentData()
-        plt.style.use(style)
 
     def diagrams_time_slider_change(self) -> None:
         """
@@ -3234,7 +3212,7 @@ class DiagramsMain(CompiledArraysMain):
                                                                                group_text=group_text)
                 contingency_checks_diag.setModal(True)
                 try:
-                    contingency_checks_diag.exec()
+                    exec_dialog_safely(dialog=contingency_checks_diag)
                     is_accepted: bool = contingency_checks_diag.is_accepted
                     selected_indices: list[int] = list(contingency_checks_diag.selected_indices)
                     selected_group_text: str = contingency_checks_diag.get_group_text()
@@ -3281,7 +3259,7 @@ class DiagramsMain(CompiledArraysMain):
                                                                       group_text=group_text)
                 ra_checks_diag.setModal(True)
                 try:
-                    ra_checks_diag.exec()
+                    exec_dialog_safely(dialog=ra_checks_diag)
                     is_accepted: bool = ra_checks_diag.is_accepted
                     selected_indices: list[int] = list(ra_checks_diag.selected_indices)
                     selected_group_text: str = ra_checks_diag.get_group_text()
@@ -3331,7 +3309,7 @@ class DiagramsMain(CompiledArraysMain):
                                                                               group_text=group_name)
                 investment_checks_diag.setModal(True)
                 try:
-                    investment_checks_diag.exec()
+                    exec_dialog_safely(dialog=investment_checks_diag)
                     is_accepted: bool = investment_checks_diag.is_accepted
                     selected_indices: list[int] = list(investment_checks_diag.selected_indices)
                     selected_group_text: str = investment_checks_diag.get_group_text()
@@ -3406,7 +3384,7 @@ class DiagramsMain(CompiledArraysMain):
 
                 sc_selector_dialogue: ShortCircuitSelector = ShortCircuitSelector()
                 try:
-                    sc_selector_dialogue.exec()
+                    exec_dialog_safely(dialog=sc_selector_dialogue)
 
                     if sc_selector_dialogue.was_accepted:
 
@@ -3444,7 +3422,7 @@ class DiagramsMain(CompiledArraysMain):
                                                                           parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object: object | None = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3465,7 +3443,7 @@ class DiagramsMain(CompiledArraysMain):
                                                       parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3485,7 +3463,7 @@ class DiagramsMain(CompiledArraysMain):
                                                       parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3512,7 +3490,7 @@ class DiagramsMain(CompiledArraysMain):
                                                                   parent=self)
         object_select_window.setModal(True)
         try:
-            object_select_window.exec()
+            exec_dialog_safely(dialog=object_select_window)
             selected_object: object | None = object_select_window.selected_object
         finally:
             delete_dialog_safely(dialog=object_select_window)
@@ -3534,7 +3512,7 @@ class DiagramsMain(CompiledArraysMain):
                                                       parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3552,7 +3530,7 @@ class DiagramsMain(CompiledArraysMain):
                                                       parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3570,7 +3548,7 @@ class DiagramsMain(CompiledArraysMain):
                                                       parent=self)
             object_select_window.setModal(True)
             try:
-                object_select_window.exec()
+                exec_dialog_safely(dialog=object_select_window)
                 selected_object = object_select_window.selected_object
             finally:
                 delete_dialog_safely(dialog=object_select_window)
@@ -3594,7 +3572,7 @@ class DiagramsMain(CompiledArraysMain):
                                                 parent=self)
         object_select_window.setModal(True)
         try:
-            object_select_window.exec()
+            exec_dialog_safely(dialog=object_select_window)
             selected_object = object_select_window.selected_object
         finally:
             delete_dialog_safely(dialog=object_select_window)
@@ -3641,7 +3619,7 @@ class DiagramsMain(CompiledArraysMain):
                                                 parent=self)
         object_select_window.setModal(True)
         try:
-            object_select_window.exec()
+            exec_dialog_safely(dialog=object_select_window)
             selected_object = object_select_window.selected_object
         finally:
             delete_dialog_safely(dialog=object_select_window)
@@ -3932,7 +3910,7 @@ class DiagramsMain(CompiledArraysMain):
         )
 
         try:
-            select_bus_dlg.exec()
+            exec_dialog_safely(dialog=select_bus_dlg)
             selected_buses: List[dev.Bus] = select_bus_dlg.get_selected_buses()
         finally:
             delete_dialog_safely(dialog=select_bus_dlg)
@@ -4205,7 +4183,7 @@ class DiagramsMain(CompiledArraysMain):
                                       title=self.tr('Rotate diagram'),
                                       text=self.tr('Rotation angle (degrees)'))
 
-            if dlg.exec():
+            if exec_dialog_safely(dialog=dlg):
                 diagram_widget.rotate(dlg.value)
 
     def preset_1(self):

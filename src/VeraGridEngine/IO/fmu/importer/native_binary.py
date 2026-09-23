@@ -10,7 +10,6 @@ import platform
 from pathlib import PurePosixPath
 import sys
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuModeError
 from VeraGridEngine.IO.fmu.importer.inspection import FmuInspectionReceipt
 from VeraGridEngine.enumerations import FmiVersion
 
@@ -23,7 +22,7 @@ def _resolve_legacy_host_binary() -> tuple[str, str]:
     FMPy cannot load through the current VeraGrid integration.
 
     :return: Pair containing the legacy platform directory and library suffix.
-    :raises FmuModeError: If the current operating system is not supported.
+    :raises RuntimeError: If the current operating system is not supported.
     """
 
     # Legacy FMI platform names encode process bitness rather than a CPU tuple.
@@ -43,7 +42,7 @@ def _resolve_legacy_host_binary() -> tuple[str, str]:
         platform_name = f"darwin{bitness}"
         library_suffix = ".dylib"
     else:
-        raise FmuModeError(
+        raise RuntimeError(
             f"FMI 1/2 runtime is not supported on host platform {sys.platform!r}"
         )
 
@@ -65,7 +64,7 @@ def _resolve_fmi_three_binary_platform(
     :param is_32_bit_process: Whether the Python process uses a 32-bit ABI.
     :param python_platform_name: Platform spelling reported by Python.
     :return: Pair containing the FMI 3 platform tuple and library suffix.
-    :raises FmuModeError: If the process architecture or system is unsupported.
+    :raises RuntimeError: If the process architecture or system is unsupported.
     """
 
     # Normalize the machine spelling reported by the standard library, then
@@ -86,7 +85,7 @@ def _resolve_fmi_three_binary_platform(
         else:
             architecture_name = "x86_64"
     else:
-        raise FmuModeError(
+        raise RuntimeError(
             "FMI 3 native binary preflight is not defined for host architecture "
             f"{machine_name!r}"
         )
@@ -102,7 +101,7 @@ def _resolve_fmi_three_binary_platform(
         system_name = "darwin"
         library_suffix = ".dylib"
     else:
-        raise FmuModeError(
+        raise RuntimeError(
             "FMI 3 native binary preflight is not defined for host platform "
             f"{python_platform_name!r}"
         )
@@ -118,7 +117,7 @@ def resolve_fmi_three_host_binary() -> tuple[str, str]:
     loadable by the current process rather than merely matching the host OS.
 
     :return: Pair containing the FMI 3 platform tuple and library suffix.
-    :raises FmuModeError: If the process architecture or system is unsupported.
+    :raises RuntimeError: If the process architecture or system is unsupported.
     """
 
     # Read the active process identity once, then delegate the standard mapping
@@ -145,7 +144,7 @@ def _validate_exact_native_binary(
     :param binary_platform_directory: Version-specific current-host binary directory.
     :param library_suffix: Native library suffix for the current system.
     :return: None.
-    :raises FmuModeError: If no exact current-host library can be executed.
+    :raises RuntimeError: If no exact current-host library can be executed.
     """
 
     expected_name: str = f"{model_identifier}{library_suffix}"
@@ -170,11 +169,11 @@ def _validate_exact_native_binary(
         pass
     else:
         if receipt.get_contains_source_code():
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMU has no {expected_entry} binary; source compilation is not connected"
             )
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMU does not contain the required current-host binary {expected_entry}"
             )
 
@@ -193,7 +192,7 @@ def validate_fmi_two_native_binary(
     :param receipt: Bounded inspection receipt for the unchanged FMU source.
     :param model_identifier: FMI 2 interface model identifier from metadata.
     :return: None.
-    :raises FmuModeError: If no exact current-host binary can be executed.
+    :raises RuntimeError: If no exact current-host binary can be executed.
     """
 
     platform_name: str
@@ -220,7 +219,7 @@ def validate_fmi_three_native_binary(
     :param receipt: Bounded inspection receipt for the unchanged FMU source.
     :param model_identifier: FMI 3 interface model identifier from metadata.
     :return: None.
-    :raises FmuModeError: If no exact current-host binary can be executed.
+    :raises RuntimeError: If no exact current-host binary can be executed.
     """
 
     platform_tuple: str
@@ -245,7 +244,7 @@ def validate_native_binary(
     :param fmi_version_family: Parsed FMI version family controlling layout.
     :param model_identifier: Interface model identifier from parsed metadata.
     :return: None.
-    :raises FmuModeError: If the FMI family has no native preflight contract.
+    :raises RuntimeError: If the FMI family has no native preflight contract.
     """
 
     # FMI 1 and FMI 2 share the standard legacy directory convention, while
@@ -267,6 +266,6 @@ def validate_native_binary(
         if fmi_version_family == FmiVersion.FMI_3_0:
             validate_fmi_three_native_binary(receipt, model_identifier)
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMI {fmi_version_family.value} native binary preflight is not supported"
             )

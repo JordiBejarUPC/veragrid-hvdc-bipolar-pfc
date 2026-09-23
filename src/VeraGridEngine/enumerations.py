@@ -1955,6 +1955,7 @@ class DeviceType(Enum):
     ItMeasurementDevice = 'It Measurement'
 
     WireDevice = 'Wire'
+    UndergroundCableTypeDevice = 'Underground cable'
     DcCableTypeDevice = 'DC cable type'
     SequenceLineDevice = 'Sequence line'
     UnderGroundLineDevice = 'Underground line'
@@ -2078,6 +2079,7 @@ class SubObjectType(Enum):
     ObjectsList = "ObjectsList"
     Associations = "AssociationsList"
     ListOfWires = 'ListOfWires'
+    ListOfCables = 'ListOfCables'
     AdmittanceMatrix = "Admittance Matrix"
     ImpedanceTripletList = "Impedance Triplet List"
     DaeBlockType = "DaeBlock"
@@ -3065,6 +3067,7 @@ class ResultTypes(Enum):
 
     BaseFlowReport = 'Ntc: Base flow report'
     ContingencyFlowsReport = 'Ntc: Contingency flow report'
+    ContingencyFlowsRepresentativeReport = 'Ntc: Representative hours contingency flow report'
     ContingencyFlowsBranchReport = 'Ntc: Contingency flow report. (Branch)'
     ContingencyFlowsGenerationReport = 'Ntc: Contingency flow report. (Generation)'
     ContingencyFlowsHvdcReport = 'Ntc: Contingency flow report. (Hvdc)'
@@ -3085,6 +3088,7 @@ class ResultTypes(Enum):
 
     # Clustering
     ClusteringReport = 'Clustering time series report'
+    ClusteringMembershipReport = 'Clustering hour assignments report'
 
     # RMS Simulation
 
@@ -4437,6 +4441,9 @@ class ParamPowerFlowReferenceType(Enum):
     generator_use_reactive_power_curve = "generator_use_reactive_power_curve"
     generator_device_sbase_mva = "generator_device_sbase_mva"
 
+    # PV EMT parameters derived from the owning static generator
+    pv_rated_power_pu = "pv_rated_power_pu"
+
     # Battery static parameters
     battery_enom_mwh = "battery_enom_mwh"
     battery_soc_0_pu = "battery_soc_0_pu"
@@ -4685,6 +4692,7 @@ class ResultTablePlotType(Enum):
     """
 
     SERIES = "SERIES"
+    POLAR = "POLAR"
     COMPLEX_POINTS = "COMPLEX_POINTS"
     COMPLEX_VECTORS = "COMPLEX_VECTORS"
 

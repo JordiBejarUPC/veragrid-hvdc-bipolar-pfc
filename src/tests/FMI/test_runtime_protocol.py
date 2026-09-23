@@ -13,7 +13,6 @@ import struct
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 from VeraGridEngine.IO.fmu.importer.inspection import (
     FmuInspectionReceipt,
     inspect_fmu,
@@ -1964,7 +1963,7 @@ def test_fmi_three_worker_staging_identity_binds_fresh_inspection(
     child_receipt: FmuInspectionReceipt = inspect_fmu(staged_fmu_directory).receipt
     assert child_receipt.source_size == parent_receipt.source_size
     assert child_receipt.entry_count == parent_receipt.entry_count
-    with pytest.raises(FmuArchiveError, match="identity changed"):
+    with pytest.raises(ValueError, match="identity changed"):
         validate_fmi_three_worker_staging_identity(expected, child_receipt)
 
 

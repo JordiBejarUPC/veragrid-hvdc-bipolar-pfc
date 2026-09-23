@@ -3,10 +3,8 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
-import pandas as pd
 from typing import List
 from PySide6 import QtWidgets
-from matplotlib import pyplot as plt
 
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.basic_structures import Logger
@@ -19,8 +17,8 @@ from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.FileDialogues.ProfilesInput.models_dialogue import ModelsInputGUI
 from VeraGrid.Gui.FileDialogues.ProfilesInput.profile_dialogue import ProfileInputGUI, GeneratorsProfileOptionsDialogue
 from VeraGrid.Gui.profiles_model import ProfilesModel
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
-from VeraGrid.Gui.matplotlib_dialog import show_matplotlib_figure
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
+from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 
 
 class TimeEventsMain(DataBaseTableMain):
@@ -74,7 +72,7 @@ class TimeEventsMain(DataBaseTableMain):
         :return:
         """
         dlg = NewProfilesStructureDialogue()
-        if dlg.exec():
+        if exec_dialog_safely(dialog=dlg):
             steps, step_length, step_unit, time_base = dlg.get_values()
 
             self.ui.profiles_tableView.setModel(None)
@@ -96,11 +94,9 @@ class TimeEventsMain(DataBaseTableMain):
 
         if self.circuit.time_profile is not None:
             quit_msg = "Are you sure that you want to delete the profiles?"
-            reply = QtWidgets.QMessageBox.question(self, self.tr('Message'), quit_msg,
-                                                   QtWidgets.QMessageBox.StandardButton.Yes,
-                                                   QtWidgets.QMessageBox.StandardButton.No)
+            reply: bool = yes_no_question(text=quit_msg, title=self.tr('Message'), parent=self)
 
-            if reply == QtWidgets.QMessageBox.StandardButton.Yes.value:
+            if reply:
                 self.circuit.delete_profiles()
                 self.ui.profiles_tableView.setModel(None)
                 self.update_date_dependent_combos()
@@ -132,7 +128,7 @@ class TimeEventsMain(DataBaseTableMain):
 
                 profile_input_dialogue.resize(int(1.61 * 600.0), 550)  # golden ratio
                 try:
-                    profile_input_dialogue.exec()  # exec leaves the parent on hold
+                    exec_dialog_safely(dialog=profile_input_dialogue)  # exec leaves the parent on hold
 
                     # Note: the ProfileInputGUI will handle the profile assigning
                     if profile_input_dialogue.was_accepted:
@@ -149,7 +145,7 @@ class TimeEventsMain(DataBaseTableMain):
 
                                     dlg: GeneratorsProfileOptionsDialogue = GeneratorsProfileOptionsDialogue()
                                     try:
-                                        dlg.exec()
+                                        exec_dialog_safely(dialog=dlg)
                                         correct_active_profile: bool = dlg.correct_active_profile.isChecked()
                                         set_non_dispatchable: bool = dlg.set_non_dispatchable.isChecked()
                                     finally:
@@ -215,7 +211,7 @@ class TimeEventsMain(DataBaseTableMain):
 
                 start_end_dialogue_window.setModal(True)
                 try:
-                    start_end_dialogue_window.exec()
+                    exec_dialog_safely(dialog=start_end_dialogue_window)
                     start_end_accepted: bool = start_end_dialogue_window.is_accepted
                     start_value: int = start_end_dialogue_window.start_value
                     end_value: int = start_end_dialogue_window.end_value
@@ -419,11 +415,9 @@ class TimeEventsMain(DataBaseTableMain):
                 msg = "Are you sure that you want to overwrite the values " + magnitude_to + \
                       " with the values of " + magnitude_from + "?"
 
-                reply = QtWidgets.QMessageBox.question(self, self.tr('Message'), msg,
-                                                       QtWidgets.QMessageBox.StandardButton.Yes,
-                                                       QtWidgets.QMessageBox.StandardButton.No)
+                reply: bool = yes_no_question(text=msg, title=self.tr('Message'), parent=self)
 
-                if reply == QtWidgets.QMessageBox.StandardButton.Yes.value:
+                if reply:
                     objects: List[ALL_DEV_TYPES] = self.circuit.get_elements_by_type(dev_type)
 
                     # Assign profiles
@@ -458,7 +452,7 @@ class TimeEventsMain(DataBaseTableMain):
 
         dlg = TimeReIndexDialogue()
         dlg.setModal(True)
-        dlg.exec()
+        exec_dialog_safely(dialog=dlg)
 
         if dlg.is_accepted:
             self.circuit.re_index_time2(t0=dlg.date_time_editor.dateTime().toPython(),
@@ -489,43 +483,56 @@ class TimeEventsMain(DataBaseTableMain):
             t = self.circuit.time_profile
 
             # Assign profiles
-            if len(obj_idx):
-                fig = plt.figure(figsize=(12, 8))
-                ax = fig.add_subplot(111)
-
+            if len(obj_idx) > 0:
                 units_dict = {attr: pair.units for attr, pair in objects[0].registered_properties.items()}
-
                 data_tpe = objects[0].get_property_by_name(magnitude).tpe
                 unit = units_dict[magnitude]
-                ax.set_ylabel(unit)
 
                 # get the unique columns in the selected cells
                 cols = set()
                 for i in range(len(obj_idx)):
                     cols.add(obj_idx[i].column())
 
-                # plot every column
-                dta = dict()
+                # Copy selected profile buffers before constructing the child
+                # dialog so its paint code never references mutable device data.
+                series_names: list[str] = list()
+                series_values: list[np.ndarray] = list()
                 for k in cols:
                     arr = objects[k].get_profile(magnitude=magnitude).toarray()
 
                     if data_tpe == bool:
-                        dta[objects[k].name] = arr.astype(int)
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=int))
                     elif data_tpe == float:
-                        dta[objects[k].name] = arr
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=float))
                     elif data_tpe == int:
-                        dta[objects[k].name] = arr
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=float))
+                    else:
+                        pass
 
-                df = pd.DataFrame(data=dta, index=t)
-
-                try:
-                    df.plot(ax=ax)
-                    show_matplotlib_figure(figure=fig,
-                                           parent=self,
-                                           open_dialogs=self._open_plot_dialogs,
-                                           title=self.tr("Profiles plot"))
-                except TypeError as e:
-                    self.show_error_toast(str(e))
+                if len(series_values) > 0:
+                    plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Profiles plot"), parent=self)
+                    accepted: bool = plot_dialogue.set_time_series(
+                        time_values=np.asarray(t),
+                        series_names=series_names,
+                        series_values=series_values,
+                        title=self.tr("Profiles plot"),
+                        y_axis_title=unit,
+                    )
+                    if accepted:
+                        # BaseMainGui retains these modeless child dialogs and
+                        # closes them before its native main-window teardown.
+                        self._open_plot_dialogs.append(plot_dialogue)
+                        plot_dialogue.show()
+                    else:
+                        plot_dialogue.reject()
+                        self.show_error_toast(self.tr("Selected profiles cannot be charted"))
+                else:
+                    self.show_warning_toast(self.tr("Selected profile values are not numeric"))
+            else:
+                pass
 
     def import_profiles_from_models(self):
         """
@@ -542,7 +549,7 @@ class TimeEventsMain(DataBaseTableMain):
 
             models_input_dialogue.resize(int(1.61 * 600.0), 550)  # golden ratio
             try:
-                result = models_input_dialogue.exec()  # exec leaves the parent on hold
+                result = exec_dialog_safely(dialog=models_input_dialogue)  # exec leaves the parent on hold
                 logger = models_input_dialogue.process_logger
             finally:
                 delete_dialog_safely(dialog=models_input_dialogue)

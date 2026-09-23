@@ -7,9 +7,6 @@ from __future__ import annotations
 import numpy as np
 from typing import Union, List, Set, Tuple, Dict
 from PySide6 import QtGui, QtCore, QtWidgets
-from matplotlib import pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.figure import Figure
 
 from VeraGrid.Gui.associations_model import AssociationsModel
 from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap, VerticalHeaderWidthResizer
@@ -32,8 +29,10 @@ from VeraGrid.Gui.Analysis.object_plot_analysis import object_histogram_analysis
 from VeraGrid.Gui.messages import yes_no_question, warning_msg, info_msg
 from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.LineBuilderDialogue import TowerBuilderGUI
+from VeraGrid.Gui.DeviceEditors.UndergroundCableBuilder.underground_cable_builder import UndergroundCableBuilderGUI
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
-from VeraGrid.Gui.matplotlib_dialog import show_matplotlib_figure
+from VeraGrid.Gui.Visualization.visualization import NativeColorMap
+from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
@@ -693,7 +692,7 @@ class DataBaseTableMain(DiagramsMain):
             if len(logger):
                 dlg = LogsDialogue(name=self.tr("Add selected DB objects to current diagram"), logger=logger)
                 dlg.setModal(True)
-                dlg.exec()
+                exec_dialog_safely(dialog=dlg)
 
     def add_new_bus_diagram_from_selection(self):
         """
@@ -748,7 +747,7 @@ class DataBaseTableMain(DiagramsMain):
             if self.circuit.get_substation_number() > 0:
                 # showing this menu only makes sense if there is anything there
                 try:
-                    new_se_dlg.exec()
+                    exec_dialog_safely(dialog=new_se_dlg)
                     show_substations: bool = new_se_dlg.selected(DeviceType.SubstationDevice.value)
                     show_lines: bool = new_se_dlg.selected(DeviceType.LineDevice.value)
                     show_dc_lines: bool = new_se_dlg.selected(DeviceType.DCLineDevice.value)
@@ -852,7 +851,7 @@ class DataBaseTableMain(DiagramsMain):
                                                                              selected_buses_set=selected_buses)
 
             try:
-                grid_reduction_dialogue.exec()
+                exec_dialog_safely(dialog=grid_reduction_dialogue)
                 did_reduce: bool = grid_reduction_dialogue.did_reduce
                 reduction_logger: bs.Logger = grid_reduction_dialogue.logger
                 reduced_grid: dev.MultiCircuit | None = grid_reduction_dialogue.reduced_grid
@@ -909,7 +908,7 @@ class DataBaseTableMain(DiagramsMain):
             )
 
             try:
-                grid_reduction_dialogue.exec()
+                exec_dialog_safely(dialog=grid_reduction_dialogue)
                 did_reduce: bool = grid_reduction_dialogue.did_reduce
                 reduction_logger: bs.Logger = grid_reduction_dialogue.logger
                 reduced_grid: dev.MultiCircuit | None = grid_reduction_dialogue.reduced_grid
@@ -956,7 +955,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Load = dev.Load(name=dlg.get_name())
@@ -978,7 +977,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.StaticGenerator = dev.StaticGenerator(name=dlg.get_name())
@@ -1000,7 +999,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Generator = dev.Generator(name=dlg.get_name())
@@ -1022,7 +1021,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Battery = dev.Battery(name=dlg.get_name())
@@ -1044,7 +1043,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Shunt = dev.Shunt(name=dlg.get_name())
@@ -1066,7 +1065,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.ExternalGrid = dev.ExternalGrid(name=dlg.get_name())
@@ -1088,7 +1087,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.CurrentInjection = dev.CurrentInjection(name=dlg.get_name())
@@ -1110,7 +1109,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.ControllableShunt = dev.ControllableShunt(name=dlg.get_name())
@@ -1132,7 +1131,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.Line = dev.Line(name=dlg.get_name(),
@@ -1155,7 +1154,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.DcLine = dev.DcLine(name=dlg.get_name(),
@@ -1178,7 +1177,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.Transformer2W = dev.Transformer2W(name=dlg.get_name(),
@@ -1201,7 +1200,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None and selected_buses[2] is not None:
                             obj: dev.Transformer3W = dev.Transformer3W(name=dlg.get_name(),
@@ -1225,7 +1224,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None and selected_buses[2] is not None:
                             obj: dev.TransformerNW = dev.TransformerNW(name=dlg.get_name(),
@@ -1248,7 +1247,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.HvdcLine = dev.HvdcLine(name=dlg.get_name(),
@@ -1272,7 +1271,7 @@ class DataBaseTableMain(DiagramsMain):
                         parent=self,
                         allow_last_bus_none=True,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             bus_from: ALL_DEV_TYPES = selected_buses[0]
@@ -1317,7 +1316,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.UPFC = dev.UPFC(name=dlg.get_name(),
@@ -1340,7 +1339,7 @@ class DataBaseTableMain(DiagramsMain):
                         buses=buses,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
                             obj: dev.SeriesReactance = dev.SeriesReactance(name=dlg.get_name(),
@@ -1428,7 +1427,7 @@ class DataBaseTableMain(DiagramsMain):
                         allow_none=False,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
                             if len(self.circuit.contingency_groups) > 0:
@@ -1496,7 +1495,7 @@ class DataBaseTableMain(DiagramsMain):
                         allow_none=False,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
                             if len(self.circuit.remedial_action_groups) > 0:
@@ -1560,7 +1559,7 @@ class DataBaseTableMain(DiagramsMain):
                         allow_none=False,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
                             if len(self.circuit.investments_groups) > 0:
@@ -1595,7 +1594,7 @@ class DataBaseTableMain(DiagramsMain):
                         allow_none=False,
                         parent=self,
                     )
-                    if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                    if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, dev.Bus):
                             short_circuit_event: dev.ShortCircuitEvent = dev.ShortCircuitEvent(
@@ -1630,6 +1629,12 @@ class DataBaseTableMain(DiagramsMain):
                 name = f'Cable {len(self.circuit.underground_cable_types) + 1}'
                 obj = dev.UndergroundLineType(name=name)
                 self.circuit.add_underground_line(obj)
+
+            elif elm_type == DeviceType.UndergroundCableTypeDevice:
+
+                name = f'Underground cable {len(self.circuit.underground_cable_constructions) + 1}'
+                obj = dev.UndergroundCableType(name=name)
+                self.circuit.add_underground_cable(obj)
 
             elif elm_type == DeviceType.DcCableTypeDevice:
 
@@ -1801,6 +1806,16 @@ class DataBaseTableMain(DiagramsMain):
             tower_builder_window.setModal(True)
             tower_builder_window.resize(int(1.81 * 700.0), 700)
             exec_dialog_safely(dialog=tower_builder_window)
+
+        elif elm.device_type == DeviceType.UnderGroundLineDevice:
+            cable_builder_window: UndergroundCableBuilderGUI = UndergroundCableBuilderGUI(
+                system=elm,
+                cables_catalogue=self.circuit.underground_cable_constructions,
+                parent=self,
+            )
+            cable_builder_window.setModal(True)
+            cable_builder_window.resize(int(1.81 * 700.0), 700)
+            exec_dialog_safely(dialog=cable_builder_window)
 
         elif elm.device_type == DeviceType.RmsModelTemplateDevice:
             self.open_dynamic_editor(api_object=elm, circuit=self.circuit,
@@ -2096,7 +2111,7 @@ class DataBaseTableMain(DiagramsMain):
                         seq = [(0.0, 'gray'),
                                (0.5, 'orange'),
                                (1, 'red')]
-                        cmap = LinearSegmentedColormap.from_list('lcolors', seq)
+                        cmap: NativeColorMap = NativeColorMap(stops=seq)
                         mx = max(values)
 
                         if mx != 0:
@@ -2152,31 +2167,78 @@ class DataBaseTableMain(DiagramsMain):
 
                 if logger.size():
                     logs_window = LogsDialogue(self.tr("Assign to profile"), logger=logger)
-                    logs_window.exec()
+                    exec_dialog_safely(dialog=logs_window)
                 else:
                     lst = ", ".join(attr_list)
                     self.show_info_toast(f"{lst} assigned to profile")
         else:
             info_msg(self.tr("Select a cell or a column first"), self.tr("Assign to profile"))
 
-    def objects_histogram_analysis_plot(self):
-        """
-        Histogram analysis
-        :return:
+    def objects_histogram_analysis_plot(self) -> None:
+        """Open native histogram tabs for the selected device properties.
+
+        :return: None.
         """
         elm_type: DeviceType | None = self.get_db_object_selected_type()
 
         if elm_type is not None:
             if len(self.circuit.get_elements_by_type(device_type=elm_type)):
-                fig: Figure = plt.figure(figsize=(12, 6))
-                object_histogram_analysis(circuit=self.circuit,
-                                          object_type=elm_type.value,
-                                          t_idx=self.get_db_slider_index(),
-                                          fig=fig)
-                show_matplotlib_figure(figure=fig,
-                                       parent=self,
-                                       open_dialogs=self._open_plot_dialogs,
-                                       title=self.tr("Object histogram"))
+                histogram_data: tuple[list[str], list[np.ndarray]] | None = object_histogram_analysis(
+                    circuit=self.circuit,
+                    object_type=elm_type.value,
+                    t_idx=self.get_db_slider_index(),
+                )
+                if histogram_data is not None:
+                    property_names: list[str] = histogram_data[0]
+                    property_values: list[np.ndarray] = histogram_data[1]
+                    dialog_title: str = self.tr("{device_type} distributions").format(device_type=elm_type.value)
+                    plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self)
+                    has_histogram: bool = False
+                    property_index: int
+                    for property_index in range(len(property_names)):
+                        values: np.ndarray = property_values[property_index]
+                        finite_values: np.ndarray = values[np.isfinite(values)]
+                        if len(finite_values) > 0:
+                            bin_count: int = min(max(int(np.sqrt(len(finite_values))), 4), 32)
+                            chart_title: str = self.tr("{device_type} {property_name} distribution").format(
+                                device_type=elm_type.value,
+                                property_name=property_names[property_index],
+                            )
+                            accepted: bool
+                            if has_histogram:
+                                accepted = plot_dialogue.add_histogram_tab(
+                                    tab_title=property_names[property_index],
+                                    values=finite_values,
+                                    bin_count=bin_count,
+                                    title=chart_title,
+                                    x_axis_title=property_names[property_index],
+                                    y_axis_title=self.tr("Count"),
+                                )
+                            else:
+                                accepted = plot_dialogue.set_histogram(
+                                    values=finite_values,
+                                    bin_count=bin_count,
+                                    title=chart_title,
+                                    x_axis_title=property_names[property_index],
+                                    y_axis_title=self.tr("Count"),
+                                )
+                                if accepted:
+                                    plot_dialogue.set_current_tab_title(property_names[property_index])
+                                else:
+                                    pass
+                            if accepted:
+                                has_histogram = True
+                            else:
+                                pass
+                        else:
+                            pass
+                    if has_histogram:
+                        self._open_plot_dialogs.append(plot_dialogue)
+                        plot_dialogue.show()
+                    else:
+                        plot_dialogue.reject()
+                else:
+                    self.show_warning_toast(self.tr("This device type has no numeric histogram data."))
             else:
                 pass
         else:
@@ -2480,7 +2542,7 @@ class DataBaseTableMain(DiagramsMain):
 
         kv = self.get_default_voltage()
         dlg = SubstationDesigner(grid=self.circuit, default_voltage=kv)
-        dlg.exec()
+        exec_dialog_safely(dialog=dlg)
         if dlg.was_ok():
 
             se_object, voltage_levels = substation_wizards.create_substation(
@@ -2497,7 +2559,7 @@ class DataBaseTableMain(DiagramsMain):
                                           question=self.tr("How do you want to represent the merged grid?"),
                                           answer1=self.tr("Create new diagram"),
                                           answer2=self.tr("Add to current diagram"))
-            dlg3.exec()
+            exec_dialog_safely(dialog=dlg3)
 
             if dlg3.accepted_answer == 1:
                 # Create a blank diagram and add to it
