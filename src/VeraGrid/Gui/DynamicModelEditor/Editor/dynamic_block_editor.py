@@ -5832,7 +5832,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: Live working-tree variable, or ``None``.
         """
         block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem = port.subsystem
+                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.MeasurementsItem = port.subsystem
         block_model: Block | None = block_item.subsys
         port_var: Var | None = None
 
@@ -5849,32 +5849,34 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 port_var = block_model.out_vars[port.index]
             else:
                 pass
+        #
+        #Todo:Not necessary
 
-        # Root ovals are views over the root contract, so use the authoritative
-        # root variable rather than a stale wrapper-local copy from an old file.
-        if port_var is not None and isinstance(block_item, graph.ProtectedConnectionBlockItem):
-            block_type: BlockType
-            if port.is_input:
-                block_type = BlockType.OUTPUT_CONN
-            else:
-                block_type = BlockType.INPUT_CONN
-
-            authoritative_var: Var | None = self._get_authoritative_root_interface_var(
-                block_type=block_type,
-                block_model=block_model,
-            )
-            if authoritative_var is not None:
-                port_var = authoritative_var
-            else:
-                pass
-        else:
-            pass
+        # # Root ovals are views over the root contract, so use the authoritative
+        # # root variable rather than a stale wrapper-local copy from an old file.
+        # if port_var is not None and isinstance(block_item, graph.ProtectedConnectionBlockItem):
+        #     block_type: BlockType
+        #     if port.is_input:
+        #         block_type = BlockType.OUTPUT_CONN
+        #     else:
+        #         block_type = BlockType.INPUT_CONN
+        #
+        #     authoritative_var: Var | None = self._get_authoritative_root_interface_var(
+        #         block_type=block_type,
+        #         block_model=block_model,
+        #     )
+        #     if authoritative_var is not None:
+        #         port_var = authoritative_var
+        #     else:
+        #         pass
+        # else:
+        #     pass
 
         return port_var
 
     def _resolve_symbolic_connection_vars(self,
                                           source_port: graph.PortItem,
-                                          target_port: graph.PortItem) -> tuple[Var, Var] | None:
+                                          target_port: graph.PortItem) -> tuple[Var, Var]:
         """
         Resolve the substitution and incoming variables for one visible wire.
 
@@ -5890,9 +5892,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         source_var: Var | None = self._get_symbolic_var_for_port(source_port)
         target_var: Var | None = self._get_symbolic_var_for_port(target_port)
 
-        if source_var is None or target_var is None:
-            return None
-        elif target_var.network_conn:
+
+        if target_var.network_conn:
             return source_var, target_var
         else:
             return target_var, source_var
@@ -6312,18 +6313,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param target_port: Target input port.
         :return: None.
         """
-        resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
+        var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
             source_port=source_port,
-            target_port=target_port,
+            target_port=target_port
         )
-        if resolved_vars is None:
+        if var_to_substitute or incoming_var is None:
             return
         else:
             pass
 
-        var_to_substitute: Var
-        incoming_var: Var
-        var_to_substitute, incoming_var = resolved_vars
         existing_connection: Connection | None = self._find_var_factory_connection(
             incoming_non_mutable_uid=incoming_var.non_mutable_uid,
             substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
