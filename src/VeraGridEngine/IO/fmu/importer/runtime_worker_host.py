@@ -16,13 +16,6 @@ from pathlib import Path
 import time
 from typing import NoReturn
 
-from VeraGridEngine.IO.fmu.importer.errors import (
-    FmuArchiveError,
-    FmuBindingError,
-    FmuDependencyError,
-    FmuImportError,
-    FmuModeError,
-)
 from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
@@ -218,20 +211,20 @@ def _raise_worker_error_response(response: FmiThreeWorkerResponse) -> NoReturn:
     if failure_kind is not None and error_message is not None:
         diagnostic: str = f"FMI 3 worker {failure_kind.name}: {error_message}"
     else:
-        raise FmuImportError("FMI 3 worker returned an incomplete ERROR response")
+        raise RuntimeError("FMI 3 worker returned an incomplete ERROR response")
     if failure_kind == FmiThreeWorkerFailureKind.DEPENDENCY:
-        raise FmuDependencyError(diagnostic)
+        raise ImportError(diagnostic)
     else:
         if failure_kind == FmiThreeWorkerFailureKind.ARCHIVE:
-            raise FmuArchiveError(diagnostic)
+            raise ValueError(diagnostic)
         else:
             if failure_kind == FmiThreeWorkerFailureKind.LIFECYCLE:
-                raise FmuModeError(diagnostic)
+                raise RuntimeError(diagnostic)
             else:
                 if failure_kind == FmiThreeWorkerFailureKind.VARIABLE_ACCESS:
-                    raise FmuBindingError(diagnostic)
+                    raise ValueError(diagnostic)
                 else:
-                    raise FmuImportError(diagnostic)
+                    raise RuntimeError(diagnostic)
 
 
 class FmiThreeWorkerHost:
@@ -346,7 +339,7 @@ class FmiThreeWorkerHost:
         """
 
         if staging_area.is_closed():
-            raise FmuArchiveError("Closed FMI 3 staging cannot be supervised")
+            raise ValueError("Closed FMI 3 staging cannot be supervised")
         else:
             pass
         if instantiation_token.strip() != "" and model_identifier.strip() != "":
@@ -479,13 +472,13 @@ class FmiThreeWorkerHost:
         """Return the authenticated Model Exchange notification requirement.
 
         :return: Whether every accepted integrator step needs native notification.
-        :raises FmuModeError: If this host owns Co-Simulation.
+        :raises RuntimeError: If this host owns Co-Simulation.
         """
 
         if self._needs_completed_integrator_step is not None:
             return self._needs_completed_integrator_step
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 completed-integrator-step capability requires Model Exchange"
             )
 
@@ -544,7 +537,7 @@ class FmiThreeWorkerHost:
         if request_id > 0 and request_id <= 18446744073709551615:
             pass
         else:
-            raise FmuImportError("FMI 3 worker request identifiers are exhausted")
+            raise RuntimeError("FMI 3 worker request identifiers are exhausted")
         if request_id < 18446744073709551615:
             self._next_request_id = request_id + 1
         else:
@@ -619,9 +612,9 @@ class FmiThreeWorkerHost:
         process_stopped: bool = self._stop_worker_process(allow_graceful_join)
         if process_stopped:
             self._staging_area.close()
-            raise FmuImportError(failure_message)
+            raise RuntimeError(failure_message)
         else:
-            raise FmuImportError(
+            raise RuntimeError(
                 f"{failure_message}; staging retained because child death is unproven"
             )
 
@@ -772,7 +765,7 @@ class FmiThreeWorkerHost:
                 self._staging_area.close()
                 _raise_worker_error_response(response)
             else:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 3 worker staging retained because child death is unproven"
                 )
         else:
@@ -795,7 +788,7 @@ class FmiThreeWorkerHost:
         if self._state == FmiThreeWorkerHostState.CREATED:
             pass
         else:
-            raise FmuModeError("FMI 3 worker host START requires CREATED state")
+            raise RuntimeError("FMI 3 worker host START requires CREATED state")
         child_connection: Connection | None = None
         process_start_attempted: bool = False
         try:
@@ -841,7 +834,7 @@ class FmiThreeWorkerHost:
                 process.start()
             except (OSError, RuntimeError) as error:
                 self._release_incomplete_start(process_start_attempted)
-                raise FmuImportError(
+                raise RuntimeError(
                     "Could not spawn the FMI 3 worker process"
                 ) from error
             child_connection.close()
@@ -881,7 +874,7 @@ class FmiThreeWorkerHost:
         if self._state == FmiThreeWorkerHostState.READY:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host CONFIGURE_FLOAT64 requires READY state"
             )
         if self._float64_profile == FmiThreeWorkerFloat64Profile.SCALAR:
@@ -922,7 +915,7 @@ class FmiThreeWorkerHost:
         if references_are_allowed:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 worker host CONFIGURE_FLOAT64 reference is not writable "
                 "in Configuration Mode"
             )
@@ -955,7 +948,7 @@ class FmiThreeWorkerHost:
         if self._state == FmiThreeWorkerHostState.READY:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host CONFIGURE_UINT64 requires READY state"
             )
         configuration: FmiThreeWorkerConfigureUInt64Request = (
@@ -984,7 +977,7 @@ class FmiThreeWorkerHost:
         if references_are_allowed:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 worker host CONFIGURE_UINT64 reference is not writable "
                 "in Configuration Mode"
             )
@@ -1030,7 +1023,7 @@ class FmiThreeWorkerHost:
         if self._state == FmiThreeWorkerHostState.READY:
             pass
         else:
-            raise FmuModeError("FMI 3 worker host INITIALIZE requires READY state")
+            raise RuntimeError("FMI 3 worker host INITIALIZE requires READY state")
         if self._float64_profile == FmiThreeWorkerFloat64Profile.SCALAR:
             if len(initial_float64_value_references) == len(initial_float64_values):
                 pass
@@ -1102,7 +1095,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 worker host initial numeric reference is not writable in "
                 "Initialization Mode"
             )
@@ -1142,7 +1135,7 @@ class FmiThreeWorkerHost:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host SET_FLOAT64 requires Step Mode"
                 )
         else:
@@ -1152,7 +1145,7 @@ class FmiThreeWorkerHost:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host SET_FLOAT64 requires Model Exchange "
                     "Continuous-Time or Event Mode"
                 )
@@ -1217,12 +1210,12 @@ class FmiThreeWorkerHost:
                 pass
             else:
                 if self._state == FmiThreeWorkerHostState.INPUT_VALUES_PENDING_STEP:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 worker host GET_FLOAT64 must precede input writes at "
                         "the current communication point"
                     )
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 worker host GET_FLOAT64 requires Step Mode"
                     )
         else:
@@ -1233,7 +1226,7 @@ class FmiThreeWorkerHost:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host GET_FLOAT64 requires Model Exchange "
                     "Continuous-Time or Event Mode"
                 )
@@ -1302,14 +1295,14 @@ class FmiThreeWorkerHost:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host SET_INT32 requires Step Mode"
                 )
         else:
             if self._state == FmiThreeWorkerHostState.EVENT_MODE:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host SET_INT32 requires Model Exchange Event Mode"
                 )
         set_int32: FmiThreeWorkerSetInt32Request = FmiThreeWorkerSetInt32Request(
@@ -1337,7 +1330,7 @@ class FmiThreeWorkerHost:
         if references_are_writable:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 worker host SET_INT32 reference is not writable"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -1374,12 +1367,12 @@ class FmiThreeWorkerHost:
                 pass
             else:
                 if self._state == FmiThreeWorkerHostState.INPUT_VALUES_PENDING_STEP:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 worker host GET_INT32 must precede input writes at "
                         "the current communication point"
                     )
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 worker host GET_INT32 requires Step Mode"
                     )
         else:
@@ -1390,7 +1383,7 @@ class FmiThreeWorkerHost:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 worker host GET_INT32 requires Model Exchange "
                     "Continuous-Time or Event Mode"
                 )
@@ -1418,7 +1411,7 @@ class FmiThreeWorkerHost:
         if references_are_readable:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 worker host GET_INT32 reference is not readable"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -1464,7 +1457,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMI 3 worker host {request_kind.name} requires Model Exchange "
                 "Continuous-Time Mode"
             )
@@ -1580,7 +1573,7 @@ class FmiThreeWorkerHost:
         if vector_state_is_valid:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMI 3 worker host {request_kind.name} is invalid in the current mode"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -1846,7 +1839,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host ENTER_EVENT_MODE requires Model Exchange "
                 "Continuous-Time Mode or a completed-step event request"
             )
@@ -1874,7 +1867,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host UPDATE_DISCRETE_STATES requires Event Mode"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -1916,7 +1909,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host ENTER_CONTINUOUS_TIME_MODE requires Event Mode"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -1950,7 +1943,7 @@ class FmiThreeWorkerHost:
         if self._interface_mode == FmuInterfaceMode.CO_SIMULATION:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host DO_STEP requires Co-Simulation"
             )
         if self._state in (
@@ -1959,7 +1952,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError("FMI 3 worker host DO_STEP requires Step Mode")
+            raise RuntimeError("FMI 3 worker host DO_STEP requires Step Mode")
         do_step: FmiThreeWorkerDoStepRequest = FmiThreeWorkerDoStepRequest(
             current_communication_point=current_communication_point,
             communication_step_size=communication_step_size,
@@ -1970,7 +1963,7 @@ class FmiThreeWorkerHost:
         if do_step.current_communication_point == self._current_communication_time:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host DO_STEP communication point is not continuous"
             )
         can_handle_variable_step_size: bool | None = (
@@ -1979,7 +1972,7 @@ class FmiThreeWorkerHost:
         if can_handle_variable_step_size is not None:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host communication-step capability is unavailable"
             )
         if (
@@ -1989,7 +1982,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host requires a constant communication step size"
             )
         return do_step
@@ -2140,7 +2133,7 @@ class FmiThreeWorkerHost:
             if int32_references_are_writable:
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     "FMI 3 worker host SET_INT32 reference is not writable"
                 )
         else:
@@ -2206,7 +2199,7 @@ class FmiThreeWorkerHost:
         ):
             saved_host_state: FmiThreeWorkerHostState = self._state
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host SAVE_CHECKPOINT requires supported Step or Continuous-Time Mode"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -2258,7 +2251,7 @@ class FmiThreeWorkerHost:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host RESTORE_CHECKPOINT requires a compatible saved state"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -2284,7 +2277,7 @@ class FmiThreeWorkerHost:
         if self._can_get_and_set_fmu_state and self._checkpoint_host_state is not None:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 worker host DISCARD_CHECKPOINT requires a saved state"
             )
         request: FmiThreeWorkerRequest = FmiThreeWorkerRequest(
@@ -2345,13 +2338,13 @@ class FmiThreeWorkerHost:
                         self._state = FmiThreeWorkerHostState.CLOSED
                     else:
                         self._state = FmiThreeWorkerHostState.FAILED
-                        raise FmuImportError(
+                        raise RuntimeError(
                             "FMI 3 worker staging retained because child death is unproven"
                         )
                 else:
                     if self._state == FmiThreeWorkerHostState.FAILED:
                         if self._spawn_outcome_unknown:
-                            raise FmuImportError(
+                            raise RuntimeError(
                                 "FMI 3 worker staging remains retained because "
                                 "the START spawn outcome is unknown"
                             )
@@ -2363,11 +2356,11 @@ class FmiThreeWorkerHost:
                                 self._staging_area.close()
                                 self._state = FmiThreeWorkerHostState.CLOSED
                             else:
-                                raise FmuImportError(
+                                raise RuntimeError(
                                     "FMI 3 worker staging remains retained after cleanup retry"
                                 )
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 3 worker host cannot close during an active transition"
                         )
 
@@ -2418,11 +2411,11 @@ def prepare_fmi_three_worker_host(
             can_serialize_fmu_state: bool = capabilities.can_serialize_fmu_state
             needs_completed_integrator_step: bool | None = None
         else:
-            raise FmuModeError("FMI 3 Co-Simulation capabilities are unavailable")
+            raise RuntimeError("FMI 3 Co-Simulation capabilities are unavailable")
     else:
         if interface_mode == FmuInterfaceMode.MODEL_EXCHANGE:
             if early_return_allowed:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 Model Exchange cannot enable Co-Simulation early return"
                 )
             else:
@@ -2448,7 +2441,7 @@ def prepare_fmi_three_worker_host(
                     model_exchange_capabilities.needs_completed_integrator_step
                 )
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 Model Exchange capabilities are unavailable"
                 )
         else:
@@ -2456,11 +2449,11 @@ def prepare_fmi_three_worker_host(
     if metadata.inspection_receipt is not None:
         pass
     else:
-        raise FmuArchiveError("FMI 3 worker metadata has no inspection receipt")
+        raise ValueError("FMI 3 worker metadata has no inspection receipt")
     if metadata.instantiation_token is not None:
         instantiation_token: str = metadata.instantiation_token
     else:
-        raise FmuArchiveError("FMI 3 worker metadata has no instantiation token")
+        raise ValueError("FMI 3 worker metadata has no instantiation token")
     model_identifier: str = metadata.get_model_identifier(
         interface_mode
     )

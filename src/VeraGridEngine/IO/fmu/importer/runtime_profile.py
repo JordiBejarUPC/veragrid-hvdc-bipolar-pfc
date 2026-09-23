@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from enum import Enum
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuModeError
 from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
@@ -66,13 +65,13 @@ class FmuMeEvaluationBudget:
         """Reserve one runtime-boundary invocation before it is executed.
 
         :return: None.
-        :raises FmuModeError: If the configured limit is already exhausted.
+        :raises RuntimeError: If the configured limit is already exhausted.
         """
 
         if self._consumed_count < self._maximum_operations:
             self._consumed_count += 1
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME runtime evaluation budget was exhausted before the "
                 "next native call"
             )
@@ -294,7 +293,7 @@ def _validate_fmi_three_worker_variable_profile(
     :param float64_profile: Bounded scalar, constant-array, or configurable-array
         shape.
     :return: None.
-    :raises FmuModeError: If a variable cannot use the bounded worker transport.
+    :raises RuntimeError: If a variable cannot use the bounded worker transport.
     """
 
     # Every currently executable variable must use the one bounded primitive
@@ -317,7 +316,7 @@ def _validate_fmi_three_worker_variable_profile(
             if len(declared_variable.dimensions) == 0:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 arrays are outside the initial scalar worker profile"
                 )
         else:
@@ -335,7 +334,7 @@ def _validate_fmi_three_worker_variable_profile(
                 if dimensions_are_constant:
                     pass
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 dimensions controlled by valueReference remain "
                         "outside the constant-array worker profile"
                     )
@@ -346,7 +345,7 @@ def _validate_fmi_three_worker_variable_profile(
                 ):
                     pass
                 else:
-                    raise FmuModeError("Unsupported FMI 3 worker Float64 profile")
+                    raise RuntimeError("Unsupported FMI 3 worker Float64 profile")
         if declared_variable.variable_type == FmuVariableType.FLOAT64:
             pass
         else:
@@ -371,7 +370,7 @@ def _validate_fmi_three_worker_variable_profile(
             if int32_is_supported or uint64_is_supported:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "The FMI 3 worker profile supports Float64 variables, "
                     "scalar Int32 variables, and scalar structural UInt64 "
                     "parameters"
@@ -398,14 +397,14 @@ def validate_fmi_three_co_simulation_worker_profile(
     :param float64_profile: Bounded scalar, constant-array, or configurable-array
         shape.
     :return: None.
-    :raises FmuModeError: If the FMU requires an unsupported worker capability.
+    :raises RuntimeError: If the FMU requires an unsupported worker capability.
     """
 
     selected_mode: FmuInterfaceMode = metadata.select_declared_interface(preferred_mode)
     if selected_mode == FmuInterfaceMode.CO_SIMULATION:
         pass
     else:
-        raise FmuModeError(
+        raise RuntimeError(
             "The initial FMI 3 worker profile supports only Co-Simulation"
         )
     capabilities: FmiThreeCoSimulationCapabilities | None = (
@@ -414,9 +413,9 @@ def validate_fmi_three_co_simulation_worker_profile(
     if capabilities is not None:
         pass
     else:
-        raise FmuModeError("FMI 3 Co-Simulation capabilities are unavailable")
+        raise RuntimeError("FMI 3 Co-Simulation capabilities are unavailable")
     if capabilities.needs_execution_tool:
-        raise FmuModeError(
+        raise RuntimeError(
             "FMI 3 FMUs that need an external execution tool are not supported"
         )
     else:
@@ -445,23 +444,23 @@ def validate_fmi_three_model_exchange_worker_profile(
     :param float64_profile: Bounded scalar, constant-array, or configurable-array
         shape.
     :return: None.
-    :raises FmuModeError: If the FMU requires an unsupported worker capability.
+    :raises RuntimeError: If the FMU requires an unsupported worker capability.
     """
 
     selected_mode: FmuInterfaceMode = metadata.select_declared_interface(preferred_mode)
     if selected_mode == FmuInterfaceMode.MODEL_EXCHANGE:
         pass
     else:
-        raise FmuModeError("The FMI 3 worker profile requires Model Exchange")
+        raise RuntimeError("The FMI 3 worker profile requires Model Exchange")
     capabilities: FmiThreeModelExchangeCapabilities | None = (
         metadata.fmi_three_model_exchange_capabilities
     )
     if capabilities is not None:
         pass
     else:
-        raise FmuModeError("FMI 3 Model Exchange capabilities are unavailable")
+        raise RuntimeError("FMI 3 Model Exchange capabilities are unavailable")
     if capabilities.needs_execution_tool:
-        raise FmuModeError(
+        raise RuntimeError(
             "FMI 3 FMUs that need an external execution tool are not supported"
         )
     else:

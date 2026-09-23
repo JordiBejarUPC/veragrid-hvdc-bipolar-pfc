@@ -817,7 +817,7 @@ def build_vsc_dc_link_rms(
         # Pf is determined through the capacitor differential balance, while
         # this algebraic row enforces the physical bus/DC-link voltage. Keep
         # the coupled rows intact during editor decomposition.
-        is_decomposable=False,
+
         state_vars=list((vdc_state,)),
         state_eqs=list(((pf_vsc + inputs[1] - losses) / (cdc * vdc_state),)),
         algebraic_vars=list((pf_vsc,)),
