@@ -169,10 +169,21 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
 
     # The editor normalizes the symbolic variable object and migrates any
     # VarFactory propagation edges owned by a legacy output identity.
-    editor._bind_signal_pair_items(
-        signal_input_item=signal_input_item,
-        signal_output_items=list((new_item,)),
-    )
+
+    # Not necessary at all
+    ################################################################################3
+    # editor._bind_signal_pair_items(
+    #     signal_input_item=signal_input_item,
+    #     signal_output_items=list((new_item,)),
+    # )
+
+    #####################################################################################
+    # we only need this:
+
+    signal_input_item.set_paired_item(new_item)
+    new_item.set_paired_item(signal_input_item)
+
+
 
     editor.mark_unapplied_changes()
     return new_item

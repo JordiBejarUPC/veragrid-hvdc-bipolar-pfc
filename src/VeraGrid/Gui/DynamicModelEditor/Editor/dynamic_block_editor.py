@@ -5756,14 +5756,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         )
         # Not necessary at all
         ################################################################################3
-        self._bind_signal_pair_items(
-            signal_input_item=item_in,
-            signal_output_items=list((item_out,)),
-        )
+        # self._bind_signal_pair_items(
+        #     signal_input_item=item_in,
+        #     signal_output_items=list((item_out,)),
+        # )
         #####################################################################################
         #we only need this:
-        # signal_input_item.set_paired_item(signal_output_item)
-        # signal_output_item.set_paired_item(signal_input_item)
+
+        item_in.set_paired_item(item_out)
+        item_out.set_paired_item(item_in)
 
         self.mark_unapplied_changes()
         return item_in, item_out
