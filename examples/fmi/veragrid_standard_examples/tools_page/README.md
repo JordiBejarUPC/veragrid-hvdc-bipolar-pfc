@@ -19,33 +19,36 @@ requires separate explicit authorization.
 only fields accepted by the pinned upstream `tools.json` format. Its
 `examplesURL` selects the durable `examples/fmi` location on the public default
 branch; URL activation remains gated on CTO integration. The confirmed platform
-labels are `macOS`, `Linux`, `Windows`, and `Source Code`. They declare
-release/source support and are not a claim that this package contains or has
-executed native FMI binaries on every platform.
+labels are `macOS`, `Linux`, and `Windows`, matching the values documented by
+the pinned upstream guide. VeraGrid itself is an open-source project under
+MPL-2.0; source availability is stated here rather than encoded as a platform.
 
 The candidate references [`eroots-analytics.svg`](eroots-analytics.svg), the
-official full-colour eRoots Analytics mark (SHA-256
-`28d5a48d00f6b523dd7199b3d0eb90b2e0455a5cc9d054b917addfc2a86a6d60`).
+official full-colour eRoots Analytics mark.
 
-The separate
+The final local Woodpecker campaign at commit
+`4cc5fabf8891e41f96f2124419e63d2ba06e7955` generated, executed, and attested
+all 18 FMI 1/2/3 CS/ME cells independently on Windows, Linux, and macOS:
+54/54 cells passed. The macOS numerical digest is not identical to the other
+hosts, so this is an execution-equivalence result, not a cross-platform byte-
+or digest-identity claim. The earlier
 [`TOOLCHAIN_PLATFORM_EVIDENCE.md`](../../TOOLCHAIN_PLATFORM_EVIDENCE.md)
-documents a commit-scoped local dependency-resolution observation on Windows,
-Linux, and macOS. It did not execute FMUs and therefore does not expand the
-numerical interoperability evidence. It supports the release-platform labels,
-not an operating-system-specific FMI compatibility claim.
+remains a dependency-resolution observation only.
 
 ## Published example binary coverage
 
 The current 18 downloadable example FMUs contain `win64` binaries only and no
-FMI `sources/` directory. `Source Code` in the proposed tool entry refers to the
-maintained VeraGrid source distribution, not to C sources embedded in these
-archives. Native Linux and macOS examples must be generated and executed on the
-matching hosts before those binaries can be published or claimed; that work is
-an explicit gate in [`submission-gates.json`](submission-gates.json).
+FMI `sources/` directory. VeraGrid's maintained source distribution is public,
+but it is not represented as an extra platform value or as source embedded in
+these archives. Matching-host native generation and execution have passed on
+Windows, Linux, and macOS; publishing additional native example archives is
+optional hardening, not a tools-list submission gate. The only unresolved gate
+in [`submission-gates.json`](submission-gates.json) is activation of the stable
+public `examplesURL` after integration.
 
 ## VeraGrid as an exporting tool
 
-The candidate [`win64`](win64/README.md) tree contains three physical model
+The canonical [`published/win64`](../published/win64/README.md) tree contains three physical model
 families—GENSAL, TGOV1, and ESDC2A—each exported as FMI 1.0, 2.0, and 3.0 for
 Co-Simulation and Model Exchange, for a total of 18 FMUs. Every FMU retains
 the byte identity from the canonical catalog.
@@ -65,28 +68,25 @@ silently represented as changes to the canonical FMUs.
 
 ## VeraGrid as an importing tool
 
-The documented OpenModelica SMIB lane covers one external exporter and one FMI
-2.0 Co-Simulation model family. FMPy-backed, reference-runner, Simulink-import,
-and PowerFactory-import results are not counted as additional evidence that
-VeraGrid imports FMUs from other exporting tools. See the full
-[`INTEROPERABILITY_STATUS.md`](../../INTEROPERABILITY_STATUS.md) table for the
-exact role and boundary of every campaign.
+The reproducible [commercial-exporter cross-check](../../README.md#commercial-exporter-importer-cross-check)
+executes nine hash-pinned FMI 2.0 Co-Simulation win64 FMUs through VeraGrid:
 
-The current fmi-standard.org tools-list guide asks an importing tool to identify
-successfully tested exporting tools, versions and FMUs and to provide
-reproduction information. It does not require the archived Cross-Check 3x3
-matrix. Additional importer campaigns with genuinely new exporting tools are
-optional hardening; no unexecuted cell is presented as evidence or as a current
-listing gate.
+- Dymola 2019FD01: MixtureGases, Rectifier, and fullRobot — 3/3 PASS.
+- FMI Toolbox for MATLAB 2.3: Continuous, EmbeddedCode, and IntegrateSignal —
+  3/3 PASS.
+- MWorks 2021: MixtureGases and Rectifier pass; BouncingBall executes but is
+  `COMPLETED_WITH_FINDINGS` because the pinned FMU starts `y=10` while its
+  pinned reference starts `y=20`. Direct FMPy reproduces the same rejection.
+
+The authenticated campaign receipt is retained with the reproducibility
+evidence. The full [interoperability table](../../INTEROPERABILITY_STATUS.md) separates
+this importer evidence from VeraGrid-exporter, wrapper, static-validation, and
+native-platform campaigns. No 9/9 PASS, certification, or universal
+compatibility claim is made.
 
 ## Provenance and reproducibility
 
-The builder
-[`prepare_tools_page_examples.py`](../prepare_tools_page_examples.py) verifies
-the sealed 94-entry canonical inventory, checks exact FMU/CSV variable names,
-quotes CSV headers, retains repeated event timestamps without allowing time to
-decrease, preserves the canonical license, writes a truthful derived
-`SOURCE.md`, and atomically publishes only to an absent destination. The
-derived source notice binds the public origin, base source commit, recipe hash,
-and publication condition. The canonical `published/win64` evidence and its
-original `SOURCE.md` are never rewritten.
+`published/win64` is the single downloadable catalog. Its generator writes the
+required `Readme.txt` files and quoted CSV headers directly, preserves repeated
+event timestamps and numerical rows, records source provenance, and closes the
+complete package with `SHA256SUMS`. No parallel publication tree is maintained.

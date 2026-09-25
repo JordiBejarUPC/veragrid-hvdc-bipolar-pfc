@@ -46,7 +46,13 @@ def _copy_template_tree(cfg: ExportConfig, destination: Path) -> None:
     :return: None.
     """
 
-    runtime_root: Path = Path(__file__).parent / "c_runtime"
+    runtime_root: Path = (
+        Path(__file__).resolve().parents[3]
+        / "data"
+        / "fmu"
+        / "c_runtime"
+        / "co_simulation"
+    )
     common_root: Path = runtime_root / "common_template"
     if cfg.fmi_version == FmiVersion.FMI_1_0:
         version_name: str = "fmi1/co_simulation"
@@ -63,7 +69,9 @@ def _copy_template_tree(cfg: ExportConfig, destination: Path) -> None:
                 raise NotImplementedError(
                     f"FMI {cfg.fmi_version.value} C runtime is not implemented"
                 )
-    c_api_root: Path = Path(__file__).parent.parent / "c_api" / version_name
+    c_api_root: Path = (
+        Path(__file__).resolve().parents[3] / "data" / "fmu" / "c_api" / version_name
+    )
     shutil.copytree(common_root / "src", destination / "src", dirs_exist_ok=True)
     shutil.copytree(adapter_root / "src", destination / "src", dirs_exist_ok=True)
     shutil.copytree(c_api_root, destination / "include", dirs_exist_ok=True)

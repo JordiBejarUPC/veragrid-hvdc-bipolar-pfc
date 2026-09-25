@@ -310,10 +310,10 @@ def build_powerfactory_initialization_derivative(
     :return: Initialization derivative path and exact member/change receipt.
     """
     expected_rows: tuple[tuple[str, str, str, str, str, tuple[tuple[str, float], ...]], ...] = (
-        ("VGTGOV1_FMI20_CS", "TGOV1", "2.0", "4f7370e6f85244cc7abe219413055fd9ec7609d1a8e112fb4134a87006aee61a", "de07c9fb5dd4d321b4b294d499fbe16dc1b037d70d4c860cd44eab45ca0bb581", (("OmegaPu_TGOV1", 1.0), ("PRefPu_TGOV1", 0.5))),
-        ("VGTGOV1_FMI30_CS", "TGOV1", "3.0", "6d06925febf31d3e46d774167ca187455ee178967ff48b18faba7d91f6958ee1", "de07c9fb5dd4d321b4b294d499fbe16dc1b037d70d4c860cd44eab45ca0bb581", (("OmegaPu_TGOV1", 1.0), ("PRefPu_TGOV1", 0.5))),
-        ("VGESDC2A_FMI20_CS", "ESDC2A", "2.0", "9f0285f42d99a67c1861f98b421be0fe988b962b654427c7900e9bcbbe8b7134", "eea629c9604f2c03258ee08c8a790fc56ef8e44f903b2ef45b285de0d70ad816", (("UsPu_ESDC2A", 1.0), ("UsRefPu_ESDC2A", 1.0125))),
-        ("VGESDC2A_FMI30_CS", "ESDC2A", "3.0", "8bee82a53a103612179a36fb93e21d50522cc1143d5620878c78b59fd6b95545", "eea629c9604f2c03258ee08c8a790fc56ef8e44f903b2ef45b285de0d70ad816", (("UsPu_ESDC2A", 1.0), ("UsRefPu_ESDC2A", 1.0125))),
+        ("VGTGOV1_FMI20_CS", "TGOV1", "2.0", "4f7370e6f85244cc7abe219413055fd9ec7609d1a8e112fb4134a87006aee61a", "25e11bc2276a6037e8bcb95ed71a7fdb3672f4dd25414699ad436a6f35a0a710", (("OmegaPu_TGOV1", 1.0), ("PRefPu_TGOV1", 0.5))),
+        ("VGTGOV1_FMI30_CS", "TGOV1", "3.0", "6d06925febf31d3e46d774167ca187455ee178967ff48b18faba7d91f6958ee1", "25e11bc2276a6037e8bcb95ed71a7fdb3672f4dd25414699ad436a6f35a0a710", (("OmegaPu_TGOV1", 1.0), ("PRefPu_TGOV1", 0.5))),
+        ("VGESDC2A_FMI20_CS", "ESDC2A", "2.0", "9f0285f42d99a67c1861f98b421be0fe988b962b654427c7900e9bcbbe8b7134", "e90ee7b74a10735ed80d26533c942590a70ab13a2e09b3256b9c8d2a6e64bffa", (("UsPu_ESDC2A", 1.0), ("UsRefPu_ESDC2A", 1.0125))),
+        ("VGESDC2A_FMI30_CS", "ESDC2A", "3.0", "8bee82a53a103612179a36fb93e21d50522cc1143d5620878c78b59fd6b95545", "e90ee7b74a10735ed80d26533c942590a70ab13a2e09b3256b9c8d2a6e64bffa", (("UsPu_ESDC2A", 1.0), ("UsRefPu_ESDC2A", 1.0125))),
     )
     matching_rows: list[tuple[str, str, str, str, str, tuple[tuple[str, float], ...]]] = [
         row for row in expected_rows if row[0] == cell.model_name
@@ -326,12 +326,19 @@ def build_powerfactory_initialization_derivative(
     source_path: Path = source_fmu_path.resolve(strict=True)
     canonical_bytes: bytes = canonical_path.read_bytes()
     schedule_bytes: bytes = cell.schedule_path.resolve(strict=True).read_bytes()
+    schedule_sections: list[bytes] = schedule_bytes.split(b"\n", 1)
+    if len(schedule_sections) == 2:
+        schedule_body_sha256: str = hashlib.sha256(schedule_sections[1]).hexdigest()
+    else:
+        raise ValueError("Physical schedule does not contain a CSV header")
     if (
         cell.family == expected_row[1]
         and cell.version == expected_row[2]
         and hashlib.sha256(canonical_bytes).hexdigest() == expected_row[3]
         and cell.fmu_sha256 == expected_row[3]
-        and hashlib.sha256(schedule_bytes).hexdigest() == expected_row[4]
+        # Authenticate the numerical schedule independently from its required
+        # FMI tools-list header presentation.
+        and schedule_body_sha256 == expected_row[4]
     ):
         pass
     else:
@@ -497,6 +504,7 @@ def build_powerfactory_initialization_derivative(
         "source_fmu_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
         "derived_fmu_sha256": hashlib.sha256(output_bytes).hexdigest(),
         "schedule_sha256": hashlib.sha256(schedule_bytes).hexdigest(),
+        "schedule_body_sha256": schedule_body_sha256,
         "source_member_differences_from_canonical": source_differences,
         "derived_member_differences_from_source": derivative_differences_from_source,
         "derived_member_differences_from_canonical": derivative_differences_from_canonical,
