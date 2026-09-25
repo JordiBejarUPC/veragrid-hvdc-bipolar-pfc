@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
-
-from VeraGrid.Gui.Widgets.qt_rhi_line_chart_widget import RhiLineChartWidget
+import shiboken6
+from VeraGrid.Gui.PlotDialogue.qt_rhi_line_chart_widget import RhiLineChartWidget
 
 
 class ChartSeriesType(Enum):
@@ -42,6 +42,29 @@ class PolarAngleUnit(Enum):
 
     RADIANS = auto()
     DEGREES = auto()
+
+
+def calculate_tight_axis_padding(minimum: float, maximum: float) -> float:
+    """Calculate a proportional margin for one finite data interval.
+
+    :param minimum: Lowest finite data value represented on the axis.
+    :param maximum: Highest finite data value represented on the axis.
+    :return: Five-percent padding based on the span, or on the value magnitude for a constant interval.
+    """
+    # A varying signal is framed from its actual excursion so short time
+    # windows and small-amplitude results do not inherit an arbitrary margin.
+    span: float = maximum - minimum
+    if span > 0.0:
+        padding: float = span * 0.05
+    else:
+        # A constant signal still needs a non-degenerate axis. Its magnitude
+        # supplies a meaningful scale, with a small neutral range at zero.
+        magnitude: float = max(abs(minimum), abs(maximum))
+        if magnitude > 0.0:
+            padding = magnitude * 0.05
+        else:
+            padding = 0.05
+    return padding
 
 
 class ChartAxis:
@@ -178,6 +201,7 @@ class ChartSeries:
         "_x_data",
         "_y_data",
         "_color",
+        "_dashed",
         "_point_tooltips",
         "_visible",
         "_x_is_monotonic",
@@ -191,7 +215,8 @@ class ChartSeries:
                  color: QtGui.QColor,
                  point_tooltips: Sequence[str] | None = None,
                  copy_buffers: bool = True,
-                 x_is_monotonic: bool | None = None) -> None:
+                 x_is_monotonic: bool | None = None,
+                 dashed: bool = False) -> None:
         """Create a series whose buffers are owned by this Python object.
 
         :param series_type: Rendering primitive for the point buffers.
@@ -202,6 +227,7 @@ class ChartSeries:
         :param point_tooltips: Optional text paired with scatter points.
         :param copy_buffers: Whether data belongs to a caller and must be copied.
         :param x_is_monotonic: Known X ordering, when already established by a batch owner.
+        :param dashed: Whether a line series uses a dashed stroke.
         :return: None.
         """
         self._series_type: ChartSeriesType = series_type
@@ -209,6 +235,7 @@ class ChartSeries:
         self._x_data: np.ndarray = np.zeros(0, dtype=float)
         self._y_data: np.ndarray = np.zeros(0, dtype=float)
         self._color: QtGui.QColor = QtGui.QColor(color)
+        self._dashed: bool = dashed
         self._point_tooltips: list[str] = list()
         self._visible: bool = True
         self._x_is_monotonic: bool = True
@@ -255,6 +282,13 @@ class ChartSeries:
         :return: Series colour.
         """
         return QtGui.QColor(self._color)
+
+    def get_dashed(self) -> bool:
+        """Return whether this line uses a dashed stroke.
+
+        :return: Whether the painter renders this series with dashes.
+        """
+        return self._dashed
 
     def get_visible(self) -> bool:
         """Return whether the painter must draw this series.
@@ -428,9 +462,14 @@ def format_chart_value(value: float, is_datetime: bool) -> str:
     :return: Visible tick text.
     """
     if is_datetime:
-        date_value: QtCore.QDateTime = QtCore.QDateTime.fromMSecsSinceEpoch(int(value))
+        # Epoch coordinates are absolute values, so their labels must not move
+        # with the workstation time zone.
+        date_value: QtCore.QDateTime = QtCore.QDateTime.fromMSecsSinceEpoch(
+            int(value),
+            QtCore.Qt.TimeSpec.UTC,
+        )
         return date_value.toString("dd/MM/yyyy\nHH:mm:ss")
-    elif abs(value) >= 10000.0 or (abs(value) > 0.0 and abs(value) < 0.01):
+    elif abs(value) >= 10000.0 or (0.0 < abs(value) < 0.01):
         return f"{value:.2e}"
     else:
         return f"{value:.4g}"
@@ -525,6 +564,7 @@ class GraphsWidget(QtWidgets.QWidget):
         "_grid_color",
         "_legend_visible",
         "_legend_overlay",
+        "_equal_axis_scale",
         "_rhi_line_widget",
         "_rhi_selection_overlay",
         "_rhi_line_enabled",
@@ -535,6 +575,7 @@ class GraphsWidget(QtWidgets.QWidget):
         "_axis_limit_editor",
         "_editing_axis_index",
         "_editing_minimum",
+        "_tight_axis_layout",
     )
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
@@ -576,6 +617,7 @@ class GraphsWidget(QtWidgets.QWidget):
         self._grid_color: QtGui.QColor = QtGui.QColor("#cbd5e1")
         self._legend_visible: bool = True
         self._legend_overlay: bool = False
+        self._equal_axis_scale: bool = False
         self._rhi_line_widget: RhiLineChartWidget | None = None
         self._rhi_selection_overlay: ChartSelectionOverlay | None = None
         self._rhi_line_enabled: bool = False
@@ -592,6 +634,7 @@ class GraphsWidget(QtWidgets.QWidget):
         self._axis_limit_editor.editingFinished.connect(self._apply_axis_input_range)
         self._editing_axis_index: int = -1
         self._editing_minimum: bool = False
+        self._tight_axis_layout: bool = False
         self.apply_theme(dark=self.palette().color(QtGui.QPalette.ColorRole.Window).lightness() < 128)
         self._set_axis_ranges()
 
@@ -668,6 +711,18 @@ class GraphsWidget(QtWidgets.QWidget):
         else:
             pass
 
+    def set_equal_axis_scale(self, enabled: bool) -> None:
+        """Keep horizontal and vertical data units at the same visual scale.
+
+        :param enabled: Whether the XY plot area must be square.
+        :return: None.
+        """
+        if self._can_mutate() and self._equal_axis_scale != enabled:
+            self._equal_axis_scale = enabled
+            self.update()
+        else:
+            pass
+
     def reset_viewport(self) -> None:
         """Show every stored data point and clear the current pan offset.
 
@@ -691,8 +746,13 @@ class GraphsWidget(QtWidgets.QWidget):
         border_value: float = axis.get_visual_range()[0 if minimum else 1]
         is_datetime: bool = self._x_is_datetime and axis_index == 0
         if is_datetime:
-            editor_text: str = QtCore.QDateTime.fromMSecsSinceEpoch(int(border_value)).toString(
-                "dd/MM/yyyy HH:mm:ss")
+            # Use UTC both here and while parsing so editing a displayed limit
+            # returns exactly the same epoch coordinate on every workstation.
+            editor_date: QtCore.QDateTime = QtCore.QDateTime.fromMSecsSinceEpoch(
+                int(border_value),
+                QtCore.Qt.TimeSpec.UTC,
+            )
+            editor_text: str = editor_date.toString("dd/MM/yyyy HH:mm:ss")
             editor_width: int = 150
         else:
             editor_text = f"{border_value:.12g}"
@@ -752,9 +812,19 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: Finite border value, or ``None`` when invalid.
         """
         if is_datetime:
-            date_value: QtCore.QDateTime = QtCore.QDateTime.fromString(text, "dd/MM/yyyy HH:mm:ss")
-            if date_value.isValid():
-                return float(date_value.toMSecsSinceEpoch())
+            local_date_value: QtCore.QDateTime = QtCore.QDateTime.fromString(
+                text,
+                "dd/MM/yyyy HH:mm:ss",
+            )
+            if local_date_value.isValid():
+                # Rebuild the parsed calendar fields as UTC instead of letting
+                # Qt attach the machine's local time zone implicitly.
+                utc_date_value: QtCore.QDateTime = QtCore.QDateTime(
+                    local_date_value.date(),
+                    local_date_value.time(),
+                    QtCore.Qt.TimeSpec.UTC,
+                )
+                return float(utc_date_value.toMSecsSinceEpoch())
             else:
                 return None
         else:
@@ -841,6 +911,19 @@ class GraphsWidget(QtWidgets.QWidget):
         """
         if self._can_mutate() and self._legend_overlay != enabled:
             self._legend_overlay = enabled
+            self.update()
+        else:
+            pass
+
+    def set_tight_axis_layout(self, enabled: bool) -> None:
+        """Use data-scaled margins for both chart axes.
+
+        :param enabled: Whether both axis margins follow their finite data ranges.
+        :return: None.
+        """
+        if self._can_mutate():
+            self._tight_axis_layout = enabled
+            self._set_axis_ranges()
             self.update()
         else:
             pass
@@ -956,6 +1039,7 @@ class GraphsWidget(QtWidgets.QWidget):
 
             # Validate and allocate first, then replace every old buffer in one GUI-thread mutation.
             self.clear()
+            self._tight_axis_layout = True
             self._series = new_series
             self._has_points = has_points
             self._x_min = minimum_x
@@ -1041,6 +1125,7 @@ class GraphsWidget(QtWidgets.QWidget):
 
                 # Release the old Python buffers before swapping the chart mode.
                 self.clear()
+                self._tight_axis_layout = True
                 self._content_type = ChartContentType.CUMULATIVE_AREA
                 self._series = new_series
                 self._has_points = True
@@ -1166,6 +1251,8 @@ class GraphsWidget(QtWidgets.QWidget):
             self._y_max = 1.0
             self._x_is_datetime = False
             self._legend_visible = True
+            self._equal_axis_scale = False
+            self._tight_axis_layout = False
             self.axis_x.reset_viewport()
             self.axis_y.reset_viewport()
             self._set_axis_ranges()
@@ -1234,13 +1321,15 @@ class GraphsWidget(QtWidgets.QWidget):
                         name: str,
                         x_values: Sequence[float] | np.ndarray,
                         y_values: Sequence[float] | np.ndarray,
-                        color: str | None = None) -> None:
+                        color: str | None = None,
+                        dashed: bool = False) -> None:
         """Add one line series from paired finite numeric values.
 
         :param name: Series name used by the legend.
         :param x_values: Horizontal data values.
         :param y_values: Vertical data values.
         :param color: Optional line colour in Qt colour syntax.
+        :param dashed: Whether the line uses a dashed stroke.
         :return: None.
         """
         x_data: np.ndarray
@@ -1254,6 +1343,7 @@ class GraphsWidget(QtWidgets.QWidget):
             color=color,
             is_datetime=is_datetime,
             point_tooltips=None,
+            dashed=dashed,
         )
 
     def add_scatter_series(self,
@@ -1280,6 +1370,7 @@ class GraphsWidget(QtWidgets.QWidget):
             color=color,
             is_datetime=False,
             point_tooltips=point_tooltips,
+            dashed=False,
         )
 
     def set_series_point_tooltips(self, series_index: int, point_tooltips: Sequence[str] | None) -> bool:
@@ -1475,7 +1566,20 @@ class GraphsWidget(QtWidgets.QWidget):
             for chart_menu in self.findChildren(QtWidgets.QMenu):
                 chart_menu.close()
             if self._active_save_dialog is not None:
-                self._active_save_dialog.close()
+                if shiboken6.isValid(self._active_save_dialog):
+                    try:
+                        self._active_save_dialog.fileSelected.disconnect(self._save_chart_to_file)
+                    except (RuntimeError, TypeError):
+                        pass
+                    try:
+                        self._active_save_dialog.finished.disconnect(self._clear_active_save_dialog)
+                    except (RuntimeError, TypeError):
+                        pass
+                    try:
+                        self._active_save_dialog.destroyed.disconnect(self._clear_active_save_dialog)
+                    except (RuntimeError, TypeError):
+                        pass
+                    self._active_save_dialog.close()
                 self._active_save_dialog = None
             else:
                 pass
@@ -1737,6 +1841,7 @@ class GraphsWidget(QtWidgets.QWidget):
             file_dialog.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
             file_dialog.fileSelected.connect(self._save_chart_to_file)
             file_dialog.finished.connect(self._clear_active_save_dialog)
+            file_dialog.destroyed.connect(self._clear_active_save_dialog)
             self._active_save_dialog = file_dialog
             file_dialog.open()
         else:
@@ -1761,10 +1866,10 @@ class GraphsWidget(QtWidgets.QWidget):
         else:
             pass
 
-    def _clear_active_save_dialog(self, result: int) -> None:
+    def _clear_active_save_dialog(self, result: object = None) -> None:
         """Drop the reference after the child save dialog has finished.
 
-        :param result: Dialog result code.
+        :param result: Dialog result code or destroyed object.
         :return: None.
         """
         _ = result
@@ -1885,7 +1990,8 @@ class GraphsWidget(QtWidgets.QWidget):
             series: ChartSeries
             for series in self._series:
                 if (series.get_visible()
-                        and series.get_series_type() not in (ChartSeriesType.LINE,)):
+                        and (series.get_series_type() not in (ChartSeriesType.LINE,)
+                             or series.get_dashed())):
                     has_visible_non_line = True
                 else:
                     pass
@@ -2196,7 +2302,8 @@ class GraphsWidget(QtWidgets.QWidget):
                        y_values: Sequence[float] | np.ndarray,
                        color: str | None,
                        is_datetime: bool,
-                       point_tooltips: Sequence[str] | None) -> None:
+                       point_tooltips: Sequence[str] | None,
+                       dashed: bool) -> None:
         """Append one validated XY series and expand the shared data range.
 
         :param series_type: Line or scatter primitive.
@@ -2206,6 +2313,7 @@ class GraphsWidget(QtWidgets.QWidget):
         :param color: Optional Qt colour name.
         :param is_datetime: Whether horizontal values represent milliseconds.
         :param point_tooltips: Optional text in source-point order.
+        :param dashed: Whether a line series uses a dashed stroke.
         :return: None.
         """
         points: tuple[np.ndarray, np.ndarray] | None = prepare_chart_points(x_values=x_data, y_values=y_values)
@@ -2224,6 +2332,7 @@ class GraphsWidget(QtWidgets.QWidget):
                 y_data=points[1],
                 color=series_color,
                 point_tooltips=retained_tooltips,
+                dashed=dashed,
             )
             self._series.append(series)
             if len(points[0]) > 0:
@@ -2263,8 +2372,12 @@ class GraphsWidget(QtWidgets.QWidget):
 
         :return: None.
         """
-        x_padding: float = max((self._x_max - self._x_min) * 0.05, 0.5)
-        y_padding: float = max((self._y_max - self._y_min) * 0.05, 0.5)
+        if self._tight_axis_layout:
+            x_padding: float = calculate_tight_axis_padding(minimum=self._x_min, maximum=self._x_max)
+            y_padding: float = calculate_tight_axis_padding(minimum=self._y_min, maximum=self._y_max)
+        else:
+            x_padding = max((self._x_max - self._x_min) * 0.05, 0.5)
+            y_padding = max((self._y_max - self._y_min) * 0.05, 0.5)
         if self._content_type == ChartContentType.HORIZONTAL_BAR:
             self.axis_x.set_range(self._x_min - x_padding, self._x_max + x_padding)
             self.axis_y.set_range(self._y_min, self._y_max)
@@ -2346,9 +2459,25 @@ class GraphsWidget(QtWidgets.QWidget):
             20.0 if self._legend_visible and not self._legend_overlay
             and len(self._visible_legend_series()) > 0 else 0.0
         )
-        return QtCore.QRectF(self.rect()).adjusted(
+        plot_rect: QtCore.QRectF = QtCore.QRectF(self.rect()).adjusted(
             74.0, title_space + legend_space + 4.0, -20.0, -58.0
         )
+        if self._equal_axis_scale:
+            # Equal numeric axis ranges require a square viewport for one unit
+            # to occupy the same number of pixels in both directions. Center
+            # that square within the full area left after chart decorations.
+            plot_side: float = min(plot_rect.width(), plot_rect.height())
+            horizontal_offset: float = (plot_rect.width() - plot_side) * 0.5
+            vertical_offset: float = (plot_rect.height() - plot_side) * 0.5
+            plot_rect.setRect(
+                plot_rect.left() + horizontal_offset,
+                plot_rect.top() + vertical_offset,
+                plot_side,
+                plot_side,
+            )
+        else:
+            pass
+        return plot_rect
 
     def _visible_legend_series(self) -> list[ChartSeries]:
         """Return named series to be painted in the legend.
@@ -2470,8 +2599,12 @@ class GraphsWidget(QtWidgets.QWidget):
         painter.drawText(QtCore.QRectF(plot_rect.left(), plot_rect.bottom() + 36.0, plot_rect.width(), 20.0),
                          QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignTop,
                          self.axis_x.get_title())
+        # Preserve the standard distance to the Y axis when a square plot is
+        # horizontally centered inside a wider chart widget.
+        y_title_distance_from_plot: float = 59.0
+        y_title_x: float = max(15.0, plot_rect.left() - y_title_distance_from_plot)
         painter.save()
-        painter.translate(15.0, plot_rect.center().y())
+        painter.translate(y_title_x, plot_rect.center().y())
         painter.rotate(-90.0)
         painter.drawText(QtCore.QRectF(-plot_rect.height() * 0.5, -10.0, plot_rect.height(), 20.0),
                          QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignVCenter,
@@ -2567,7 +2700,11 @@ class GraphsWidget(QtWidgets.QWidget):
                 for point_index in range(1, len(indices)):
                     path.lineTo(float(x_positions[point_index]), float(y_positions[point_index]))
                 painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
-                painter.setPen(QtGui.QPen(series.get_color(), 1.8))
+                if series.get_dashed():
+                    line_style: QtCore.Qt.PenStyle = QtCore.Qt.PenStyle.DashLine
+                else:
+                    line_style = QtCore.Qt.PenStyle.SolidLine
+                painter.setPen(QtGui.QPen(series.get_color(), 1.8, line_style))
                 painter.drawPath(path)
             else:
                 pass

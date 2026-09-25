@@ -17,7 +17,7 @@ from VeraGrid.Gui.general_dialogues import fill_tree_from_logs
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.result_table_data import get_result_table_series
-from VeraGrid.Gui.Widgets.qt_chart_widget import GraphsWidget, PolarAngleUnit
+from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget, PolarAngleUnit
 import VeraGridEngine.Utils.Filtering as flt
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (ResultTypes, SimulationTypes, PlotSimulationType, DynamicPlotEntryKind,
@@ -1027,7 +1027,7 @@ class ResultsMain(SimulationsMain):
                 connect_points=False,
             )
             if accepted:
-                self._open_plot_dialogs.append(plot_dialogue)
+                self.register_open_plot_dialog(plot_dialogue)
                 plot_dialogue.show()
             else:
                 plot_dialogue.reject()
@@ -1087,7 +1087,7 @@ class ResultsMain(SimulationsMain):
                     y_axis_title=table.y_label,
                 )
             if accepted:
-                self._open_plot_dialogs.append(plot_dialogue)
+                self.register_open_plot_dialog(plot_dialogue)
                 plot_dialogue.show()
             else:
                 plot_dialogue.reject()
@@ -1140,6 +1140,10 @@ class ResultsMain(SimulationsMain):
             x_matches: np.ndarray = np.where(visible_column_names == x_column_name)[0]
             y_matches = np.where(visible_column_names == selected_y_name)[0]
             if len(x_matches) == 1 and len(y_matches) == 1:
+                selected_y_config_matches: np.ndarray = np.where(y_column_names == selected_y_name)[0]
+                selected_y_scale: float = float(
+                    table.complex_plot_y_scales[int(selected_y_config_matches[0])]
+                )
                 if selected_rows is None:
                     row_indices: np.ndarray = np.arange(table.r, dtype=np.int64)
                 else:
@@ -1168,17 +1172,126 @@ class ResultsMain(SimulationsMain):
                         dialog_title: str = self.tr("Results plot")
                         plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self)
                         chart: GraphsWidget = plot_dialogue.chart
-                        chart.add_scatter_series(
-                            name=self.tr("Modes"),
-                            x_values=finite_real_values,
-                            y_values=finite_imaginary_values,
-                            color="#0f766e",
-                            point_tooltips=tooltip_values,
+                        # Derive the viewport from the modes and the origin so
+                        # reference geometry cannot pull the useful data away.
+                        mode_x_limits: np.ndarray = np.array(
+                            [min(float(np.min(finite_real_values)), 0.0),
+                             max(float(np.max(finite_real_values)), 0.0)],
+                            dtype=float,
                         )
+                        mode_y_limits: np.ndarray = np.array(
+                            [min(float(np.min(finite_imaginary_values)), 0.0),
+                             max(float(np.max(finite_imaginary_values)), 0.0)],
+                            dtype=float,
+                        )
+                        x_span: float = float(mode_x_limits[1] - mode_x_limits[0])
+                        y_span: float = float(mode_y_limits[1] - mode_y_limits[0])
+                        if x_span > 0.0:
+                            x_padding: float = x_span * 0.05
+                        else:
+                            x_padding = 0.05
+                        if y_span > 0.0:
+                            y_padding: float = y_span * 0.05
+                        else:
+                            y_padding = 0.05
+                        plot_x_limits: np.ndarray = np.array(
+                            [mode_x_limits[0] - x_padding, mode_x_limits[1] + x_padding],
+                            dtype=float,
+                        )
+                        plot_y_limits: np.ndarray = np.array(
+                            [mode_y_limits[0] - y_padding, mode_y_limits[1] + y_padding],
+                            dtype=float,
+                        )
+
+                        # Extend both zero axes to the viewport boundary so no
+                        # visual gap remains between an axis and the plot frame.
+                        chart.add_line_series(
+                            name="",
+                            x_values=plot_x_limits,
+                            y_values=np.zeros(2, dtype=float),
+                            color="#64748b",
+                        )
+                        chart.add_line_series(
+                            name="",
+                            x_values=np.zeros(2, dtype=float),
+                            y_values=plot_y_limits,
+                            color="#64748b",
+                        )
+
+                        # A constant damping ratio is a pair of rays in the
+                        # stable half-plane. Clip the 5% rays to the mode-based
+                        # viewport instead of allowing them to affect its size.
+                        configured_damping_ratio: float | None = table.damping_ratio_boundary
+                        if (configured_damping_ratio is not None
+                                and 0.0 < configured_damping_ratio < 1.0):
+                            damping_ratio: float = configured_damping_ratio
+                        else:
+                            damping_ratio = 0.05
+                        damping_slope: float = float(
+                            selected_y_scale
+                            * np.sqrt(1.0 - damping_ratio * damping_ratio)
+                            / damping_ratio
+                        )
+                        upper_ray_x: float = max(
+                            float(plot_x_limits[0]),
+                            -float(plot_y_limits[1]) / damping_slope,
+                        )
+                        lower_ray_x: float = max(
+                            float(plot_x_limits[0]),
+                            float(plot_y_limits[0]) / damping_slope,
+                        )
+                        damping_x_values: np.ndarray = np.array(
+                            [upper_ray_x, 0.0, lower_ray_x],
+                            dtype=float,
+                        )
+                        damping_y_values: np.ndarray = np.array(
+                            [-upper_ray_x * damping_slope, 0.0, lower_ray_x * damping_slope],
+                            dtype=float,
+                        )
+                        chart.add_line_series(
+                            name=self.tr("5% damping ratio"),
+                            x_values=damping_x_values,
+                            y_values=damping_y_values,
+                            color="#94a3b8",
+                            dashed=True,
+                        )
+
+                        # Keep stable modes in the existing colour and make
+                        # positive-real modes visually identify instability.
+                        unstable_values: np.ndarray = finite_real_values > 0.0001
+                        stable_values: np.ndarray = ~unstable_values
+                        tooltip_array: np.ndarray = np.asarray(tooltip_values, dtype=str)
+                        if bool(np.any(stable_values)):
+                            chart.add_scatter_series(
+                                name=self.tr("Modes"),
+                                x_values=finite_real_values[stable_values],
+                                y_values=finite_imaginary_values[stable_values],
+                                color="#0f766e",
+                                point_tooltips=tooltip_array[stable_values],
+                            )
+                        else:
+                            pass
+                        if bool(np.any(unstable_values)):
+                            chart.add_scatter_series(
+                                name=self.tr("Unstable modes"),
+                                x_values=finite_real_values[unstable_values],
+                                y_values=finite_imaginary_values[unstable_values],
+                                color="#dc2626",
+                                point_tooltips=tooltip_array[unstable_values],
+                            )
+                        else:
+                            pass
+                        # Adding reference lines updates generic chart bounds;
+                        # restore the mode-derived viewport after all series.
+                        chart.axis_x.set_range(float(plot_x_limits[0]), float(plot_x_limits[1]))
+                        chart.axis_y.set_range(float(plot_y_limits[0]), float(plot_y_limits[1]))
+                        chart.axis_x.reset_viewport()
+                        chart.axis_y.reset_viewport()
+                        chart.redraw()
                         displayed_title: str = table.title if table.plot_title is None else table.plot_title
                         chart.setTitle(displayed_title)
                         chart.set_axis_titles(x_column_name, selected_y_name)
-                        self._open_plot_dialogs.append(plot_dialogue)
+                        self.register_open_plot_dialog(plot_dialogue)
                         plot_dialogue.show()
                     else:
                         error_msg(text=self.tr("The selected modes have no finite complex coordinates."),
@@ -1196,7 +1309,7 @@ class ResultsMain(SimulationsMain):
                                          mdl: ResultsModel,
                                          selected_columns: np.ndarray | None,
                                          selected_rows: np.ndarray | None) -> None:
-        """Open one labelled complex-mode scatter plot per tab.
+        """Open one labelled complex-mode vector plot per tab.
 
         :param mdl: Filtered table model currently displayed in the results view.
         :param selected_columns: Optional selected visible mode columns.
@@ -1232,7 +1345,10 @@ class ResultsMain(SimulationsMain):
             mode_position: int
             for mode_position in range(len(mode_indices)):
                 mode_index: int = int(mode_indices[mode_position])
-                mode_title: str = str(table.cols_c[mode_index])
+                # Results tables may use line breaks to make narrow column
+                # headers readable, but plot titles and tabs are single-line.
+                raw_mode_title: str = str(table.cols_c[mode_index])
+                mode_title: str = " ".join(raw_mode_title.split())
                 chart: GraphsWidget
                 if mode_position == 0:
                     chart = plot_dialogue.chart
@@ -1242,6 +1358,7 @@ class ResultsMain(SimulationsMain):
                 mode_values: np.ndarray = np.asarray(table.data_c[state_indices, mode_index], dtype=complex)
                 finite_values: np.ndarray = np.isfinite(mode_values.real) & np.isfinite(mode_values.imag)
                 chart.clear()
+                chart.set_equal_axis_scale(enabled=True)
                 chart.add_line_series(
                     name=self.tr("Unit circle"),
                     x_values=circle_x,
@@ -1259,26 +1376,58 @@ class ResultsMain(SimulationsMain):
                     else:
                         aligned_values = np.zeros_like(visible_values)
                     visible_states: np.ndarray = state_names[state_indices][finite_values]
-                    tooltip_values: list[str] = list()
                     state_position: int
                     for state_position in range(len(visible_states)):
-                        tooltip_values.append(
-                            f"{visible_states[state_position]}\n"
-                            f"Re={aligned_values[state_position].real:.6g}, "
-                            f"Im={aligned_values[state_position].imag:.6g}"
-                        )
-                    chart.add_scatter_series(
-                        name=self.tr("Components"),
-                        x_values=aligned_values.real,
-                        y_values=aligned_values.imag,
-                        color="#7c3aed",
-                        point_tooltips=tooltip_values,
-                    )
+                        # Give every state its own colour and legend entry so
+                        # the modal component can be identified directly.
+                        state_name: str = str(visible_states[state_position])
+                        aligned_value: complex = complex(aligned_values[state_position])
+                        magnitude: float = float(abs(aligned_value))
+                        state_hue: float = (0.60 + float(state_position) / float(len(visible_states))) % 1.0
+                        state_color: str = QtGui.QColor.fromHsvF(state_hue, 0.72, 0.90).name()
+                        if magnitude > 0.0:
+                            # Draw the shaft from the origin and finish it with
+                            # a small arrow head expressed in normalized units.
+                            unit_real: float = aligned_value.real / magnitude
+                            unit_imaginary: float = aligned_value.imag / magnitude
+                            arrow_length: float = min(0.04, magnitude * 0.35)
+                            arrow_half_width: float = arrow_length * 0.5
+                            arrow_left: complex = aligned_value + complex(
+                                -arrow_length * unit_real - arrow_half_width * unit_imaginary,
+                                -arrow_length * unit_imaginary + arrow_half_width * unit_real,
+                            )
+                            arrow_right: complex = aligned_value + complex(
+                                -arrow_length * unit_real + arrow_half_width * unit_imaginary,
+                                -arrow_length * unit_imaginary - arrow_half_width * unit_real,
+                            )
+                            arrow_points: np.ndarray = np.array(
+                                [0.0j, aligned_value, arrow_left, aligned_value, arrow_right],
+                                dtype=complex,
+                            )
+                            chart.add_line_series(
+                                name=state_name,
+                                x_values=arrow_points.real,
+                                y_values=arrow_points.imag,
+                                color=state_color,
+                            )
+                        else:
+                            chart.add_scatter_series(
+                                name=state_name,
+                                x_values=np.zeros(1, dtype=float),
+                                y_values=np.zeros(1, dtype=float),
+                                color=state_color,
+                            )
                 else:
                     pass
+                # The normalized eigenvector and its unit circle share an
+                # identical range on both square axes.
+                chart.axis_x.set_range(-1.05, 1.05)
+                chart.axis_y.set_range(-1.05, 1.05)
+                chart.axis_x.reset_viewport()
+                chart.axis_y.reset_viewport()
                 chart.setTitle(mode_title)
                 chart.set_axis_titles(self.tr("Real"), self.tr("Imaginary"))
-            self._open_plot_dialogs.append(plot_dialogue)
+            self.register_open_plot_dialog(plot_dialogue)
             plot_dialogue.show()
         else:
             error_msg(text=self.tr("Select at least one valid mode column and state row."),
