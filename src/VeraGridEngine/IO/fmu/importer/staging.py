@@ -15,7 +15,6 @@ from typing import BinaryIO
 import zipfile
 
 from VeraGridEngine.enumerations import FmuSourceKind
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 from VeraGridEngine.IO.fmu.importer.inspection import (
     FmuArchiveInspectionPolicy,
     FmuInspectionReceipt,
@@ -144,7 +143,7 @@ class FmuStagingArea:
             ):
                 pass
             else:
-                raise FmuArchiveError("FMU staging ownership boundary is invalid")
+                raise ValueError("FMU staging ownership boundary is invalid")
             try:
                 shutil.rmtree(self._root)
             except FileNotFoundError:
@@ -183,10 +182,10 @@ def _raise_staging_walk_error(error: OSError) -> None:
 
     :param error: Filesystem error raised while traversing a source or snapshot.
     :return: None.
-    :raises FmuArchiveError: Always, with the original error attached.
+    :raises ValueError: Always, with the original error attached.
     """
 
-    raise FmuArchiveError(f"Could not traverse an FMU during staging: {error}") from error
+    raise ValueError(f"Could not traverse an FMU during staging: {error}") from error
 
 
 def _validate_matching_receipts(
@@ -203,14 +202,14 @@ def _validate_matching_receipts(
     :param observed: Receipt obtained from the private or re-read source.
     :param operation: Human-readable operation used in validation errors.
     :return: None.
-    :raises FmuArchiveError: If the observed representation differs.
+    :raises ValueError: If the observed representation differs.
     """
 
     matches: bool = expected.has_same_source_content(observed)
     if matches:
         pass
     else:
-        raise FmuArchiveError(f"FMU content changed during {operation}")
+        raise ValueError(f"FMU content changed during {operation}")
 
 
 def _validate_source_receipt(source: Path, receipt: FmuInspectionReceipt) -> None:
@@ -219,13 +218,13 @@ def _validate_source_receipt(source: Path, receipt: FmuInspectionReceipt) -> Non
     :param source: Resolved regular archive or directory source.
     :param receipt: Earlier bounded-inspection receipt.
     :return: None.
-    :raises FmuArchiveError: If the receipt belongs to another path or kind.
+    :raises ValueError: If the receipt belongs to another path or kind.
     """
 
     if source == receipt.path:
         pass
     else:
-        raise FmuArchiveError("FMU staging receipt belongs to a different source path")
+        raise ValueError("FMU staging receipt belongs to a different source path")
     if source.is_file():
         actual_kind: FmuSourceKind = FmuSourceKind.ZIP
     else:
@@ -233,7 +232,7 @@ def _validate_source_receipt(source: Path, receipt: FmuInspectionReceipt) -> Non
     if actual_kind == receipt.source_kind:
         pass
     else:
-        raise FmuArchiveError("FMU staging receipt source kind does not match the source")
+        raise ValueError("FMU staging receipt source kind does not match the source")
 
 
 def _validate_path_components(path: Path, operation: str) -> None:
@@ -242,7 +241,7 @@ def _validate_path_components(path: Path, operation: str) -> None:
     :param path: Source or staging-parent path to validate without resolving links.
     :param operation: Human-readable path role used in validation errors.
     :return: None.
-    :raises FmuArchiveError: If an existing component redirects traversal.
+    :raises ValueError: If an existing component redirects traversal.
     """
 
     absolute_path: Path = path.absolute()
@@ -253,7 +252,7 @@ def _validate_path_components(path: Path, operation: str) -> None:
         current_path = current_path / path_parts[component_index]
         if current_path.exists() or current_path.is_symlink():
             if is_fmu_link_or_reparse_point(current_path):
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU {operation} path links are not accepted: {current_path}"
                 )
             else:
@@ -278,7 +277,7 @@ def _copy_stream_limited(
     :param chunk_size: Maximum bytes requested from the source per read.
     :param source_name: Source name included in validation errors.
     :return: Exact number of bytes copied.
-    :raises FmuArchiveError: If the stream exceeds its limit.
+    :raises ValueError: If the stream exceeds its limit.
     """
 
     copied_bytes: int = 0
@@ -293,7 +292,7 @@ def _copy_stream_limited(
             if copied_bytes <= byte_limit:
                 destination_stream.write(chunk)
             else:
-                raise FmuArchiveError(f"FMU staging byte limit exceeded: {source_name}")
+                raise ValueError(f"FMU staging byte limit exceeded: {source_name}")
     return copied_bytes
 
 
@@ -310,11 +309,11 @@ def _copy_regular_file(
     :param byte_limit: Maximum number of bytes permitted for the file.
     :param chunk_size: Maximum bytes copied per read.
     :return: Exact number of bytes copied.
-    :raises FmuArchiveError: If the source is not regular or copying fails.
+    :raises ValueError: If the source is not regular or copying fails.
     """
 
     if is_fmu_link_or_reparse_point(source) or not source.is_file():
-        raise FmuArchiveError(f"FMU staging source is not a regular file: {source}")
+        raise ValueError(f"FMU staging source is not a regular file: {source}")
     else:
         pass
     try:
@@ -326,10 +325,8 @@ def _copy_regular_file(
                 chunk_size,
                 str(source),
             )
-    except FmuArchiveError:
-        raise
     except OSError as error:
-        raise FmuArchiveError(f"Could not copy FMU staging source {source}") from error
+        raise ValueError(f"Could not copy FMU staging source {source}") from error
     return copied_bytes
 
 
@@ -344,7 +341,7 @@ def _validate_private_archive_identity(
     :param receipt: Receipt that defines the expected archive identity.
     :param policy: Bounded read limits used for the final hash.
     :return: None.
-    :raises FmuArchiveError: If the private archive changed or exceeds limits.
+    :raises ValueError: If the private archive changed or exceeds limits.
     """
 
     try:
@@ -357,14 +354,12 @@ def _validate_private_archive_identity(
                 policy.max_archive_bytes,
                 policy.read_chunk_bytes,
             )
-    except FmuArchiveError:
-        raise
     except OSError as error:
-        raise FmuArchiveError(f"Could not revalidate private FMU archive {archive_path}") from error
+        raise ValueError(f"Could not revalidate private FMU archive {archive_path}") from error
     if observed_sha256 == receipt.sha256 and observed_size == receipt.source_size:
         pass
     else:
-        raise FmuArchiveError("Private FMU archive changed after inspection")
+        raise ValueError("Private FMU archive changed after inspection")
 
 
 def _resolve_staging_target(destination: Path, entry_name: str) -> Path:
@@ -373,7 +368,7 @@ def _resolve_staging_target(destination: Path, entry_name: str) -> Path:
     :param destination: Private extraction directory.
     :param entry_name: Portable path returned by archive inspection validation.
     :return: Contained destination path.
-    :raises FmuArchiveError: If resolution escapes the private destination.
+    :raises ValueError: If resolution escapes the private destination.
     """
 
     relative_path: PurePosixPath = PurePosixPath(entry_name)
@@ -383,11 +378,11 @@ def _resolve_staging_target(destination: Path, entry_name: str) -> Path:
     try:
         common_path: str = os.path.commonpath((destination_text, target_text))
     except ValueError as error:
-        raise FmuArchiveError(f"FMU staging target escapes its root: {entry_name!r}") from error
+        raise ValueError(f"FMU staging target escapes its root: {entry_name!r}") from error
     if os.path.normcase(common_path) == os.path.normcase(destination_text):
         pass
     else:
-        raise FmuArchiveError(f"FMU staging target escapes its root: {entry_name!r}")
+        raise ValueError(f"FMU staging target escapes its root: {entry_name!r}")
     return target
 
 
@@ -402,7 +397,7 @@ def _extract_private_archive(
     :param destination: Empty directory to receive the FMU payload.
     :param policy: Bounded archive and payload limits.
     :return: None.
-    :raises FmuArchiveError: If extraction differs from inspected metadata.
+    :raises ValueError: If extraction differs from inspected metadata.
     """
 
     destination.mkdir(mode=0o700)
@@ -414,13 +409,13 @@ def _extract_private_archive(
             if len(entries) <= policy.max_entries:
                 pass
             else:
-                raise FmuArchiveError("FMU archive entry count changed before extraction")
+                raise ValueError("FMU archive entry count changed before extraction")
             info: zipfile.ZipInfo
             for info in entries:
                 entry_name: str = validate_fmu_zip_entry(info, policy)
                 portable_key: str = entry_name.casefold()
                 if portable_key in seen_names:
-                    raise FmuArchiveError(f"FMU archive contains a duplicate staging path: {entry_name!r}")
+                    raise ValueError(f"FMU archive contains a duplicate staging path: {entry_name!r}")
                 else:
                     seen_names.add(portable_key)
                 target: Path = _resolve_staging_target(destination, entry_name)
@@ -439,16 +434,14 @@ def _extract_private_archive(
                     if written_bytes == info.file_size:
                         pass
                     else:
-                        raise FmuArchiveError(f"FMU entry size changed during extraction: {entry_name!r}")
+                        raise ValueError(f"FMU entry size changed during extraction: {entry_name!r}")
                     total_written += written_bytes
                     if total_written <= policy.max_total_uncompressed_bytes:
                         pass
                     else:
-                        raise FmuArchiveError("FMU extraction exceeds the total byte limit")
-    except FmuArchiveError:
-        raise
+                        raise ValueError("FMU extraction exceeds the total byte limit")
     except (KeyError, NotImplementedError, OSError, RuntimeError, zipfile.BadZipFile) as error:
-        raise FmuArchiveError(f"Could not extract private FMU archive {archive_path}") from error
+        raise ValueError(f"Could not extract private FMU archive {archive_path}") from error
 
 
 def _add_expected_parent_directories(entry_name: str, expected_directories: set[str]) -> None:
@@ -482,7 +475,7 @@ def _compare_streams(
     :param chunk_size: Maximum bytes requested from each stream per read.
     :param entry_name: Portable entry name included in validation errors.
     :return: Exact number of compared bytes.
-    :raises FmuArchiveError: If bytes differ or exceed the limit.
+    :raises ValueError: If bytes differ or exceed the limit.
     """
 
     compared_bytes: int = 0
@@ -494,7 +487,7 @@ def _compare_streams(
         if archive_chunk == file_chunk:
             pass
         else:
-            raise FmuArchiveError(f"Extracted FMU entry differs from its archive: {entry_name!r}")
+            raise ValueError(f"Extracted FMU entry differs from its archive: {entry_name!r}")
         if len(archive_chunk) == 0:
             reading = False
         else:
@@ -502,7 +495,7 @@ def _compare_streams(
             if compared_bytes <= byte_limit:
                 pass
             else:
-                raise FmuArchiveError(f"FMU comparison byte limit exceeded: {entry_name!r}")
+                raise ValueError(f"FMU comparison byte limit exceeded: {entry_name!r}")
     return compared_bytes
 
 
@@ -513,7 +506,7 @@ def _collect_staged_tree(
 
     :param directory: Private staged FMU directory.
     :return: Portable file names and directory names.
-    :raises FmuArchiveError: If the tree contains links or special files.
+    :raises ValueError: If the tree contains links or special files.
     """
 
     actual_files: set[str] = set()
@@ -528,7 +521,7 @@ def _collect_staged_tree(
         for directory_name in directory_names:
             directory_path: Path = current_path / directory_name
             if is_fmu_link_or_reparse_point(directory_path) or not directory_path.is_dir():
-                raise FmuArchiveError(f"Staged FMU directory is not regular: {directory_path}")
+                raise ValueError(f"Staged FMU directory is not regular: {directory_path}")
             else:
                 relative_directory: str = directory_path.relative_to(directory).as_posix()
                 actual_directories.add(relative_directory)
@@ -536,7 +529,7 @@ def _collect_staged_tree(
         for file_name in file_names:
             file_path: Path = current_path / file_name
             if is_fmu_link_or_reparse_point(file_path) or not file_path.is_file():
-                raise FmuArchiveError(f"Staged FMU file is not regular: {file_path}")
+                raise ValueError(f"Staged FMU file is not regular: {file_path}")
             else:
                 relative_file: str = file_path.relative_to(directory).as_posix()
                 actual_files.add(relative_file)
@@ -554,7 +547,7 @@ def _verify_extracted_archive(
     :param directory: Private extracted FMU tree.
     :param policy: Bounded comparison limits.
     :return: None.
-    :raises FmuArchiveError: If any path, byte, or file type differs.
+    :raises ValueError: If any path, byte, or file type differs.
     """
 
     expected_files: set[str] = set()
@@ -591,13 +584,11 @@ def _verify_extracted_archive(
                         if total_compared <= policy.max_total_uncompressed_bytes:
                             pass
                         else:
-                            raise FmuArchiveError("FMU comparison exceeds the total byte limit")
+                            raise ValueError("FMU comparison exceeds the total byte limit")
                     else:
-                        raise FmuArchiveError(f"Extracted FMU entry is unavailable: {entry_name!r}")
-    except FmuArchiveError:
-        raise
+                        raise ValueError(f"Extracted FMU entry is unavailable: {entry_name!r}")
     except (KeyError, NotImplementedError, OSError, RuntimeError, zipfile.BadZipFile) as error:
-        raise FmuArchiveError(f"Could not verify extracted FMU archive {archive_path}") from error
+        raise ValueError(f"Could not verify extracted FMU archive {archive_path}") from error
 
     actual_files: set[str]
     actual_directories: set[str]
@@ -605,7 +596,7 @@ def _verify_extracted_archive(
     if actual_files == expected_files and actual_directories == expected_directories:
         pass
     else:
-        raise FmuArchiveError("Extracted FMU tree contains missing or unexpected paths")
+        raise ValueError("Extracted FMU tree contains missing or unexpected paths")
 
 
 def _copy_directory_snapshot(
@@ -619,7 +610,7 @@ def _copy_directory_snapshot(
     :param destination: New private directory to create.
     :param policy: Bounded directory and payload limits.
     :return: None.
-    :raises FmuArchiveError: If the source changes type or exceeds limits.
+    :raises ValueError: If the source changes type or exceeds limits.
     """
 
     destination.mkdir(mode=0o700)
@@ -640,7 +631,7 @@ def _copy_directory_snapshot(
         for directory_name in directory_names:
             source_directory: Path = current_path / directory_name
             if is_fmu_link_or_reparse_point(source_directory) or not source_directory.is_dir():
-                raise FmuArchiveError(f"FMU directory changed during staging: {source_directory}")
+                raise ValueError(f"FMU directory changed during staging: {source_directory}")
             else:
                 target_directory: Path = destination_root / directory_name
                 target_directory.mkdir(mode=0o700)
@@ -660,11 +651,11 @@ def _copy_directory_snapshot(
             if total_copied <= policy.max_total_uncompressed_bytes:
                 pass
             else:
-                raise FmuArchiveError("FMU directory staging exceeds the total byte limit")
+                raise ValueError("FMU directory staging exceeds the total byte limit")
         if entry_count <= policy.max_entries:
             pass
         else:
-            raise FmuArchiveError("FMU directory staging exceeds the entry limit")
+            raise ValueError("FMU directory staging exceeds the entry limit")
 
 
 def _create_temporary_root(
@@ -674,7 +665,7 @@ def _create_temporary_root(
 
     :param staging_parent: Parent that must remain untouched by cleanup.
     :return: Exact private child created for this staging operation.
-    :raises FmuArchiveError: If the requested parent is unsafe or unavailable.
+    :raises ValueError: If the requested parent is unsafe or unavailable.
     """
 
     requested_parent: Path = Path(staging_parent)
@@ -685,18 +676,16 @@ def _create_temporary_root(
         if requested_parent.is_dir():
             normalized_parent: Path = requested_parent.resolve()
         else:
-            raise FmuArchiveError(f"FMU staging parent is not a directory: {requested_parent}")
-    except FmuArchiveError:
-        raise
+            raise ValueError(f"FMU staging parent is not a directory: {requested_parent}")
     except OSError as error:
-        raise FmuArchiveError(f"Could not prepare FMU staging parent {requested_parent}") from error
+        raise ValueError(f"Could not prepare FMU staging parent {requested_parent}") from error
 
     try:
         temporary_path: str = tempfile.mkdtemp(
             prefix="veragrid_fmu_stage_", dir=str(normalized_parent)
         )
     except OSError as error:
-        raise FmuArchiveError("Could not create a private FMU staging child") from error
+        raise ValueError("Could not create a private FMU staging child") from error
     return Path(temporary_path).resolve()
 
 
@@ -712,7 +701,7 @@ def _validate_staging_parent_location(
     :param source: Resolved archive or directory source.
     :param staging_parent: Effective parent selected before any directory creation.
     :return: None.
-    :raises FmuArchiveError: If a directory source contains the staging parent.
+    :raises ValueError: If a directory source contains the staging parent.
     """
 
     if source.is_dir():
@@ -725,7 +714,7 @@ def _validate_staging_parent_location(
         except ValueError:
             parent_is_inside_source = False
         if parent_is_inside_source:
-            raise FmuArchiveError("FMU staging parent cannot be inside a directory source")
+            raise ValueError("FMU staging parent cannot be inside a directory source")
         else:
             pass
     else:
@@ -751,7 +740,7 @@ def stage_fmu_source(
         The resolved source parent is used when this value is ``None``.
     :param inspection_policy: Optional finite limits reused for staging validation.
     :return: Owner of the verified private snapshot.
-    :raises FmuArchiveError: If the source changed or staging cannot be verified.
+    :raises ValueError: If the source changed or staging cannot be verified.
     """
 
     requested_source: Path = Path(path)
@@ -760,11 +749,9 @@ def stage_fmu_source(
         if requested_source.is_file() or requested_source.is_dir():
             source: Path = requested_source.resolve()
         else:
-            raise FmuArchiveError(f"FMU staging source is unavailable: {requested_source}")
-    except FmuArchiveError:
-        raise
+            raise ValueError(f"FMU staging source is unavailable: {requested_source}")
     except OSError as error:
-        raise FmuArchiveError(f"Could not resolve FMU staging source {requested_source}") from error
+        raise ValueError(f"Could not resolve FMU staging source {requested_source}") from error
 
     _validate_source_receipt(source, expected_receipt)
     if inspection_policy is None:
@@ -796,7 +783,7 @@ def stage_fmu_source(
             if copied_size == expected_receipt.source_size:
                 pass
             else:
-                raise FmuArchiveError("FMU archive size changed before private staging")
+                raise ValueError("FMU archive size changed before private staging")
 
             # Inspection of the private copy binds every later operation to the
             # bytes that survived the copy rather than reopening the source.
@@ -816,7 +803,7 @@ def stage_fmu_source(
                 private_source_receipt = private_result.receipt
                 private_directory_receipt = private_result.receipt
             else:
-                raise FmuArchiveError(f"Unsupported FMU staging source kind {expected_receipt.source_kind!r}")
+                raise ValueError(f"Unsupported FMU staging source kind {expected_receipt.source_kind!r}")
         return FmuStagingArea(
             root=staging_root,
             staging_parent=normalized_staging_parent,
@@ -854,11 +841,11 @@ def revalidate_fmu_staging_area(
     :param staging: Active private staging owner to revalidate.
     :param inspection_policy: Optional finite limits used during revalidation.
     :return: Fresh receipt for the private runtime tree.
-    :raises FmuArchiveError: If the staging area is closed or content changed.
+    :raises ValueError: If the staging area is closed or content changed.
     """
 
     if staging.is_closed():
-        raise FmuArchiveError("Closed FMU staging areas cannot be revalidated")
+        raise ValueError("Closed FMU staging areas cannot be revalidated")
     else:
         pass
     if inspection_policy is None:
@@ -871,13 +858,13 @@ def revalidate_fmu_staging_area(
         if staging.get_source_receipt().source_kind == FmuSourceKind.DIRECTORY:
             pass
         else:
-            raise FmuArchiveError("FMU staging source receipt is inconsistent")
+            raise ValueError("FMU staging source receipt is inconsistent")
     else:
         if staging.get_source_receipt().source_kind == FmuSourceKind.ZIP:
             _validate_private_archive_identity(source_copy, staging.get_source_receipt(), policy)
             _verify_extracted_archive(source_copy, staging.get_fmu_directory(), policy)
         else:
-            raise FmuArchiveError("FMU staging archive receipt is inconsistent")
+            raise ValueError("FMU staging archive receipt is inconsistent")
 
     current_directory_result: FmuInspectionResult = inspect_fmu(
         staging.get_fmu_directory(),

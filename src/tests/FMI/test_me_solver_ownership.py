@@ -14,7 +14,6 @@ import pytest
 from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
 from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.importer.emt_boundary import CompositeEmtBoundaryUpdater
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.model_exchange import (
     FmuMeDomain,
     FmuMeDeviceAdapter,
@@ -777,7 +776,7 @@ def test_fmi_one_event_update_stops_on_termination_request() -> None:
     runtime_host: Mock = Mock()
     adapter.runtime_host = runtime_host
     adapter.fmi_three_coordinator = None
-    with pytest.raises(FmuImportError, match="requested simulation termination"):
+    with pytest.raises(RuntimeError, match="requested simulation termination"):
         adapter._settle_fmi_one_event(
             event_update=FmiOneEventUpdate(
                 iteration_converged=True,
@@ -1058,7 +1057,7 @@ def test_fmi_me_policy_rejects_unsupported_method_before_runtime() -> None:
     :return: None.
     """
 
-    with pytest.raises(FmuModeError, match="DaeBackEuler"):
+    with pytest.raises(RuntimeError, match="DaeBackEuler"):
         FmuMeSolverPolicy(
             integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
             absolute_tolerance=1.0e-8,
@@ -1079,7 +1078,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     evaluation_budget.consume()
     evaluation_budget.consume()
     assert evaluation_budget.get_consumed_count() == 2
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         evaluation_budget.consume()
     assert evaluation_budget.get_consumed_count() == 2
 
@@ -1219,7 +1218,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     assert retained_bound_readable_values == tuple()
     assert bound_coordinator.evaluate_probe.call_count == 2582
     assert retained_bound_budget.get_consumed_count() == 2582
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         retained_bound_budget.consume()
 
     # The FMI 3 retained candidate transaction adds exactly one charge after
@@ -1256,7 +1255,7 @@ def test_fmi_me_runtime_budget_call_mapping() -> None:
     default_operation_index: int
     for default_operation_index in range(100000):
         default_limit_budget.consume()
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         default_limit_budget.consume()
     raised_limit_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100001)
     raised_operation_index: int
@@ -1792,7 +1791,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
     nonfinite_adapter, nonfinite_coordinator = _build_mock_backward_euler_adapter()
     nonfinite_coordinator.evaluate_probe.side_effect = None
     nonfinite_coordinator.evaluate_probe.return_value = ((math.nan,), tuple())
-    with pytest.raises(FmuModeError, match="derivative vector"):
+    with pytest.raises(RuntimeError, match="derivative vector"):
         nonfinite_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1810,7 +1809,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
         ((1.0,), tuple()),
         ((1.0 + perturbation,), tuple()),
     ]
-    with pytest.raises(FmuModeError, match="Jacobian is singular"):
+    with pytest.raises(RuntimeError, match="Jacobian is singular"):
         singular_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1837,7 +1836,7 @@ def test_backward_euler_rejects_nonfinite_singular_and_exhausted() -> None:
         ((1.0,), tuple()),
         ((0.0,), tuple()),
     ]
-    with pytest.raises(FmuModeError, match="iteration limit was exhausted"):
+    with pytest.raises(RuntimeError, match="iteration limit was exhausted"):
         exhausted_adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=1.0,
@@ -1874,7 +1873,7 @@ def test_backward_euler_state_and_shared_evaluation_bounds() -> None:
 
     coordinator.reset_mock()
     rejected_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(2)
-    with pytest.raises(FmuModeError, match="state count exceeds"):
+    with pytest.raises(RuntimeError, match="state count exceeds"):
         adapter._solve_backward_euler_candidate(
             current_time=0.0,
             step_size=0.1,
@@ -1891,7 +1890,7 @@ def test_backward_euler_state_and_shared_evaluation_bounds() -> None:
         owner_budget.consume()
     assert operation_index == 99999
     assert owner_budget.get_consumed_count() == 100000
-    with pytest.raises(FmuModeError, match="before the next native call"):
+    with pytest.raises(RuntimeError, match="before the next native call"):
         owner_budget.consume()
     assert owner_budget.get_consumed_count() == 100000
 
@@ -2048,7 +2047,7 @@ def test_state_event_localization_supports_one_transition_per_indicator() -> Non
     coordinator.reset_mock()
     preflight_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100000)
     with pytest.raises(
-        FmuModeError,
+        RuntimeError,
         match="localization bound cannot meet its tolerance",
     ):
         adapter.get_pending_state_event_time(
@@ -2657,7 +2656,7 @@ def test_fmi_two_me_spec_rejects_non_continuous_runtime_inputs(
             '<ModelStructure/></fmiModelDescription>'
         )
         (source / "modelDescription.xml").write_text(xml_text, encoding="utf-8")
-        with pytest.raises(FmuModeError, match="runtime input must be continuous input"):
+        with pytest.raises(RuntimeError, match="runtime input must be continuous input"):
             build_fmu_me_device_spec(
                 domain=FmuMeDomain.RMS,
                 config=FmuImportConfig(
@@ -2736,7 +2735,7 @@ def test_fmi_three_me_spec_rejects_non_continuous_runtime_inputs(
             '</ModelVariables><ModelStructure/></fmiModelDescription>'
         )
         (source / "modelDescription.xml").write_text(xml_text, encoding="utf-8")
-        with pytest.raises(FmuModeError, match="runtime input must be continuous input"):
+        with pytest.raises(RuntimeError, match="runtime input must be continuous input"):
             build_fmu_me_device_spec(
                 domain=FmuMeDomain.RMS,
                 config=FmuImportConfig(

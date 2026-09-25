@@ -1605,8 +1605,27 @@ def _save_scalar_plot(file_path: Path,
     plt.close(figure)
 
 
+def _require_topology_check(label: str, value: float, maximum_value: float) -> None:
+    """Report and enforce one upper-bounded physical fault diagnostic.
+
+    :param label: Human-readable diagnostic label.
+    :param value: Computed non-negative error or magnitude.
+    :param maximum_value: Strict accepted upper bound.
+    :return: None.
+    :raises RuntimeError: If the diagnostic does not satisfy its bound.
+    """
+    if value < maximum_value:
+        print(f"PASS: {label}: {value:.6e}")
+    else:
+        print(f"FAIL: {label}: {value:.6e}")
+        raise RuntimeError(
+            f"Fault topology check '{label}' failed: "
+            f"value={value:.6e}, maximum={maximum_value:.6e}"
+        )
+
+
 def _run_topology_checks(config: FaultCaseConfig, fault_result_data: FaultResultData) -> None:
-    """Run one set of topology-specific PASS/FAIL diagnostics.
+    """Run and enforce one set of topology-specific physical diagnostics.
 
     :param config: Fault-case configuration.
     :param fault_result_data: Processed fault result data.
@@ -1631,29 +1650,29 @@ def _run_topology_checks(config: FaultCaseConfig, fault_result_data: FaultResult
         average_rms = float(np.mean(rms_values))
         balance_error = float(np.max(np.abs(rms_values - average_rms)) / max(average_rms, 1.0e-12))
         current_sum = float(np.max(np.abs(np.sum(fault_currents[fault_mask, :], axis=1))))
-        print(f"{'PASS' if balance_error < 5.0e-2 else 'FAIL'}: LLL balanced RMS: {balance_error:.6e}")
-        print(f"{'PASS' if current_sum < 5.0e-3 else 'FAIL'}: LLL sum current: {current_sum:.6e}")
+        _require_topology_check("LLL balanced RMS", balance_error, 5.0e-2)
+        _require_topology_check("LLL sum current", current_sum, 5.0e-3)
     elif config.fault_type == FaultType.LLLG:
         average_rms = float(np.mean(rms_values))
         balance_error = float(np.max(np.abs(rms_values - average_rms)) / max(average_rms, 1.0e-12))
         voltage_collapse = float(np.max(np.abs(fault_voltages[fault_mask, :])))
-        print(f"{'PASS' if balance_error < 5.0e-2 else 'FAIL'}: LLLG balanced RMS: {balance_error:.6e}")
-        print(f"{'PASS' if voltage_collapse < 0.3 else 'FAIL'}: LLLG voltage collapse: {voltage_collapse:.6e}")
+        _require_topology_check("LLLG balanced RMS", balance_error, 5.0e-2)
+        _require_topology_check("LLLG voltage collapse", voltage_collapse, 0.3)
     elif config.fault_type == FaultType.LG:
         phase_bc_rms = float(max(rms_values[1], rms_values[2]))
         phase_a_sag = float(np.max(np.abs(fault_voltages[fault_mask, 0])))
-        print(f"{'PASS' if phase_bc_rms < 1.0e-3 else 'FAIL'}: LG non-fault phases near zero current: {phase_bc_rms:.6e}")
-        print(f"{'PASS' if phase_a_sag < 0.4 else 'FAIL'}: LG phase-A voltage sag: {phase_a_sag:.6e}")
+        _require_topology_check("LG non-fault phases near zero current", phase_bc_rms, 1.0e-3)
+        _require_topology_check("LG phase-A voltage sag", phase_a_sag, 0.4)
     elif config.fault_type == FaultType.LL:
         ab_sum = float(np.max(np.abs(fault_currents[fault_mask, 0] + fault_currents[fault_mask, 1])))
         phase_c_rms = float(rms_values[2])
-        print(f"{'PASS' if ab_sum < 5.0e-3 else 'FAIL'}: LL opposite AB currents: {ab_sum:.6e}")
-        print(f"{'PASS' if phase_c_rms < 1.0e-3 else 'FAIL'}: LL phase-C direct current near zero: {phase_c_rms:.6e}")
+        _require_topology_check("LL opposite AB currents", ab_sum, 5.0e-3)
+        _require_topology_check("LL phase-C direct current near zero", phase_c_rms, 1.0e-3)
     elif config.fault_type == FaultType.LLG:
         phase_c_rms = float(rms_values[2])
         max_kcl = float(np.max(np.abs(kcl_residuals[fault_mask, :])))
-        print(f"{'PASS' if phase_c_rms < 1.0e-3 else 'FAIL'}: LLG phase-C direct current near zero: {phase_c_rms:.6e}")
-        print(f"{'PASS' if max_kcl < 1.0e-5 else 'FAIL'}: LLG fault-node KCL: {max_kcl:.6e}")
+        _require_topology_check("LLG phase-C direct current near zero", phase_c_rms, 1.0e-3)
+        _require_topology_check("LLG branch split KCL", max_kcl, 1.0e-5)
     else:
         raise ValueError(f"Unsupported EMT fault type '{config.fault_type}'")
 

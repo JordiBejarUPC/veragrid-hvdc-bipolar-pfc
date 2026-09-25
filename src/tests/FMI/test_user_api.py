@@ -31,7 +31,6 @@ from VeraGridEngine.IO.fmu.importer.device_config import (
     restore_fmu_me_spec_from_record,
 )
 from VeraGridEngine.IO.fmu.importer.device_api import attach_rms_fmu_cs_device
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.co_simulation import (
     FmuCsDeviceAdapter,
     FmuCsDeviceSpec,
@@ -161,7 +160,7 @@ def test_attach_fmu_parameter_validation_rolls_back_before_device_mutation(
             ),
         ),
     )
-    with pytest.raises(FmuImportError, match="was not found"):
+    with pytest.raises(ValueError, match="was not found"):
         attach_fmu_to_device(device, FakeGrid(), request)
     assert device.rms_model is original_block
     assert device.rms_fmu_import_config == original_config
@@ -681,7 +680,7 @@ def test_indexed_bindings_fail_before_any_runtime() -> None:
         spec=cs_spec,
         output_param_indices=dict(),
     )
-    with pytest.raises(FmuModeError, match="indexed device bindings"):
+    with pytest.raises(RuntimeError, match="indexed device bindings"):
         cs_adapter.initialize_outputs(
             time_value=0.0,
             x_snapshot=np.zeros(0, dtype=float),
@@ -710,7 +709,7 @@ def test_indexed_bindings_fail_before_any_runtime() -> None:
         spec=fmi_two_configuration_spec,
         output_param_indices=dict(),
     )
-    with pytest.raises(FmuModeError, match="require FMI 3"):
+    with pytest.raises(RuntimeError, match="require FMI 3"):
         fmi_two_configuration_adapter.initialize_outputs(
             time_value=0.0,
             x_snapshot=np.zeros(0, dtype=float),
@@ -735,7 +734,7 @@ def test_indexed_bindings_fail_before_any_runtime() -> None:
         me_spec,
         _build_test_me_solver_policy(),
     )
-    with pytest.raises(FmuModeError, match="indexed device bindings"):
+    with pytest.raises(RuntimeError, match="indexed device bindings"):
         me_adapter.initialize(start_time=0.0)
 
 
@@ -816,7 +815,7 @@ def test_fmi_three_cs_device_spec_owns_derived_worker_profile(
     finally:
         indexed_adapter.close()
 
-    with pytest.raises(FmuModeError, match="complete value provider"):
+    with pytest.raises(RuntimeError, match="complete value provider"):
         build_fmu_cs_device_spec(
             domain=FmuCsDomain.RMS,
             config=FmuImportConfig(
@@ -1025,7 +1024,7 @@ def test_fmi_three_cs_device_adapter_uses_isolated_session(
         adapter.apply_outputs(target, stepped_outputs)
         assert target.tolist() == pytest.approx([2.25])
 
-        with pytest.raises(FmuImportError, match="requested simulation termination"):
+        with pytest.raises(RuntimeError, match="requested simulation termination"):
             adapter.advance(
                 current_time=0.25,
                 step_size=0.25,
@@ -1459,7 +1458,7 @@ def test_fmi_three_me_device_spec_owns_derived_worker_profile(
                 maximum_event_iterations=rejected_event_bound,
             )
 
-    with pytest.raises(FmuModeError, match="array inputs require a complete"):
+    with pytest.raises(RuntimeError, match="array inputs require a complete"):
         build_fmu_me_device_spec(
             domain=FmuMeDomain.RMS,
             config=FmuImportConfig(
@@ -1623,7 +1622,7 @@ def test_fmi_three_me_device_adapter_uses_isolated_session(
             input_values=dict(control_input=5.0),
         )
         with pytest.raises(
-            FmuModeError,
+            RuntimeError,
             match="solver-owned localization path",
         ):
             direct_state_event_adapter.prepare_step(
@@ -1775,7 +1774,7 @@ def test_fmi_three_me_state_events_use_global_earliest_retry(
         )
 
         with pytest.raises(
-            FmuModeError,
+            RuntimeError,
             match="localization bound cannot meet its tolerance",
         ):
             first_wrapper.runtime_adapter.get_pending_state_event_time(

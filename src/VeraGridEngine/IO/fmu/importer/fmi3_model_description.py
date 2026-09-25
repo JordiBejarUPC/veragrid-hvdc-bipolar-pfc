@@ -12,7 +12,6 @@ import re
 from typing import cast
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 from VeraGridEngine.IO.fmu.importer.inspection import FmuInspectionReceipt
 from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
     FmiThreeCoSimulationCapabilities,
@@ -38,11 +37,11 @@ def _validate_fmi3_element_names(element: ET.Element, path: Path) -> None:
     :param element: FMI element whose subtree will be checked.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If an FMI element uses an XML namespace.
+    :raises ValueError: If an FMI element uses an XML namespace.
     """
 
     if element.tag.startswith("{"):
-        raise FmuArchiveError(f"XML namespaces are not accepted for FMI 3 elements in {path}")
+        raise ValueError(f"XML namespaces are not accepted for FMI 3 elements in {path}")
     else:
         if element.tag == "Annotation":
             pass
@@ -65,7 +64,7 @@ def _validate_attribute_subset(
     :param fmi_element_description: FMI element identified in validation errors.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If an unsupported attribute is present.
+    :raises ValueError: If an unsupported attribute is present.
     """
 
     declared_attribute_name: str
@@ -73,7 +72,7 @@ def _validate_attribute_subset(
         if declared_attribute_name in allowed_attribute_names:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_element_description} attribute {declared_attribute_name!r} in {path} "
                 "is outside the represented FMI 3 metadata subset"
             )
@@ -90,13 +89,13 @@ def _validate_annotations(
     :param fmi_owner_description: FMI element that owns the annotations.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If the annotation container is invalid.
+    :raises ValueError: If the annotation container is invalid.
     """
 
     if len(annotations_element.attrib) == 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"Annotations for {fmi_owner_description} in {path} cannot declare attributes"
         )
     _validate_fmi3_element_only_content(
@@ -108,7 +107,7 @@ def _validate_annotations(
     if len(annotation_elements) > 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"Annotations for {fmi_owner_description} in {path} must contain an Annotation"
         )
     annotation_element: ET.Element
@@ -116,7 +115,7 @@ def _validate_annotations(
         if annotation_element.tag == "Annotation":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unexpected {annotation_element.tag!r} in Annotations for "
                 f"{fmi_owner_description} in {path}"
             )
@@ -131,7 +130,7 @@ def _validate_annotations(
         # semantic identifiers elsewhere in the importer.
         annotation_type: str | None = annotation_element.attrib.get("type", None)
         if annotation_type is None:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Annotation for {fmi_owner_description} in {path} is missing "
                 "required attribute type"
             )
@@ -150,7 +149,7 @@ def _validate_optional_annotations(
     :param fmi_owner_description: FMI element identified in validation errors.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If another child element is present.
+    :raises ValueError: If another child element is present.
     """
 
     child_elements: list[ET.Element] = list(parent_element)
@@ -160,7 +159,7 @@ def _validate_optional_annotations(
         if len(child_elements) == 1 and child_elements[0].tag == "Annotations":
             _validate_annotations(child_elements[0], fmi_owner_description, path)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_owner_description} in {path} contains unsupported child elements"
             )
 
@@ -178,7 +177,7 @@ def _validate_fmi3_boolean_attributes(
     :param attribute_names: Boolean attributes defined for this element.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If a present value is not an FMI boolean.
+    :raises ValueError: If a present value is not an FMI boolean.
     """
 
     attribute_name: str
@@ -203,7 +202,7 @@ def _read_optional_fmi3_boolean(
     :param fmi_attribute_owner: FMI element that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed value, or ``False`` when the attribute is absent.
-    :raises FmuArchiveError: If a present value is not an FMI boolean.
+    :raises ValueError: If a present value is not an FMI boolean.
     """
 
     raw_attribute_value: str | None = element.attrib.get(attribute_name, None)
@@ -231,7 +230,7 @@ def _read_optional_finite_float(
     :param fmi_attribute_owner: FMI element that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed value, or ``None`` when the attribute is absent.
-    :raises FmuArchiveError: If a present value is not finite.
+    :raises ValueError: If a present value is not finite.
     """
 
     raw_attribute_value: str | None = element.attrib.get(attribute_name, None)
@@ -247,7 +246,7 @@ def _read_optional_finite_float(
         if math.isfinite(parsed_value):
             return parsed_value
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_attribute_owner} {attribute_name} in {path} must be finite"
             )
 
@@ -263,7 +262,7 @@ def _validate_optional_fmi3_generation_datetime(root: ET.Element, path: Path) ->
     :param root: FMI 3 ``fmiModelDescription`` element.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If the timestamp syntax, calendar, or timezone is
+    :raises ValueError: If the timestamp syntax, calendar, or timezone is
         outside the represented subset.
     """
 
@@ -292,7 +291,7 @@ def _validate_optional_fmi3_generation_datetime(root: ET.Element, path: Path) ->
             f"in {path} is not a supported xs:dateTime value"
         )
         if date_time_match is None:
-            raise FmuArchiveError(validation_error_message)
+            raise ValueError(validation_error_message)
         else:
             # The regular expression fixes field widths; datetime then owns
             # Gregorian month, leap-year, day, and clock-range validation.
@@ -305,7 +304,7 @@ def _validate_optional_fmi3_generation_datetime(root: ET.Element, path: Path) ->
             try:
                 datetime(year, month, day, hour, minute, second)
             except ValueError:
-                raise FmuArchiveError(validation_error_message) from None
+                raise ValueError(validation_error_message) from None
             else:
                 pass
 
@@ -321,7 +320,7 @@ def _validate_optional_fmi3_generation_datetime(root: ET.Element, path: Path) ->
                     offset_hour_text: str | None = date_time_match.group("offset_hour")
                     offset_minute_text: str | None = date_time_match.group("offset_minute")
                     if offset_hour_text is None or offset_minute_text is None:
-                        raise FmuArchiveError(validation_error_message)
+                        raise ValueError(validation_error_message)
                     else:
                         # XML Schema bounds signed zones at fourteen hours and
                         # permits no residual minutes at that outer boundary.
@@ -335,7 +334,7 @@ def _validate_optional_fmi3_generation_datetime(root: ET.Element, path: Path) ->
                         if offset_is_valid:
                             pass
                         else:
-                            raise FmuArchiveError(validation_error_message)
+                            raise ValueError(validation_error_message)
 
 
 def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
@@ -347,13 +346,13 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
     :param root: FMI 3 fmiModelDescription element.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If the declaration violates the represented FMI
+    :raises ValueError: If the declaration violates the represented FMI
         schema surface.
     """
 
     log_categories_elements: list[ET.Element] = root.findall("LogCategories")
     if len(log_categories_elements) > 1:
-        raise FmuArchiveError(f"FMI 3 LogCategories is duplicated in {path}")
+        raise ValueError(f"FMI 3 LogCategories is duplicated in {path}")
     else:
         if len(log_categories_elements) == 0:
             return
@@ -373,7 +372,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
     ):
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 LogCategories in {path} contains non-whitespace text"
         )
 
@@ -381,7 +380,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
     if len(category_elements) > 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 LogCategories in {path} must contain a Category"
         )
 
@@ -391,7 +390,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
         if category_element.tag == "Category":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unexpected {category_element.tag!r} in FMI 3 LogCategories in {path}"
             )
 
@@ -403,7 +402,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
         )
         raw_category_name: str | None = category_element.attrib.get("name", None)
         if raw_category_name is None:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 LogCategories Category in {path} is missing required attribute name"
             )
         else:
@@ -416,7 +415,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
                 .replace("\t", " ")
             )
         if normalized_category_name in normalized_category_names:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 LogCategories Category name {normalized_category_name!r} "
                 f"is duplicated in {path}"
             )
@@ -436,7 +435,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
         ):
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 LogCategories Category in {path} contains non-whitespace text"
             )
 
@@ -448,7 +447,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
             ):
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"Annotations for FMI 3 LogCategories Category in {path} "
                     "contains non-whitespace text"
                 )
@@ -461,7 +460,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
                 ):
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"Annotations for FMI 3 LogCategories Category in {path} "
                         "contains non-whitespace text"
                     )
@@ -472,7 +471,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
             ):
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 LogCategories Category in {path} contains non-whitespace text"
                 )
 
@@ -482,7 +481,7 @@ def _validate_fmi3_log_categories(root: ET.Element, path: Path) -> None:
         ):
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 LogCategories in {path} contains non-whitespace text"
             )
 
@@ -498,14 +497,14 @@ def _validate_fmi3_element_only_content(
     :param owner: Stable element description used in diagnostics.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If direct text or a child tail is not whitespace.
+    :raises ValueError: If direct text or a child tail is not whitespace.
     """
 
     direct_text: str | None = element.text
     if direct_text is None or len(direct_text.strip()) == 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{owner} in {path} contains non-whitespace character data"
         )
     # ElementTree stores character data following a child in that child's
@@ -517,7 +516,7 @@ def _validate_fmi3_element_only_content(
         if child_tail is None or len(child_tail.strip()) == 0:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{owner} in {path} contains non-whitespace character data"
             )
 
@@ -539,7 +538,7 @@ def _parse_fmi3_bounded_integer(
     :param maximum_value: Inclusive primitive upper bound.
     :param path: FMU source path included in validation errors.
     :return: Parsed bounded integer.
-    :raises FmuArchiveError: If the lexical form or range is invalid.
+    :raises ValueError: If the lexical form or range is invalid.
     """
 
     normalized_value: str = raw_value.strip()
@@ -548,7 +547,7 @@ def _parse_fmi3_bounded_integer(
     if re.fullmatch(r"[+-]?[0-9]+", normalized_value) is not None:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{owner} attribute {attribute_name} in {path} is not an integer"
         )
     unsigned_digits: str = normalized_value.lstrip("+-").lstrip("0")
@@ -559,13 +558,13 @@ def _parse_fmi3_bounded_integer(
     if len(unsigned_digits) <= 20:
         parsed_value: int = int(normalized_value)
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{owner} attribute {attribute_name} in {path} exceeds its primitive range"
         )
     if minimum_value <= parsed_value <= maximum_value:
         return parsed_value
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{owner} attribute {attribute_name} in {path} exceeds its primitive range"
         )
 
@@ -604,7 +603,7 @@ def _validate_fmi3_numeric_attributes(
     :param owner: FMI element identified in diagnostics.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If bounds or nominal metadata are invalid.
+    :raises ValueError: If bounds or nominal metadata are invalid.
     """
 
     minimum_text: str | None = element.attrib.get("min", None)
@@ -633,7 +632,7 @@ def _validate_fmi3_numeric_attributes(
                 if floating_value is None or abs(floating_value) <= maximum_float32:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"{owner} numeric metadata in {path} exceeds Float32 range"
                     )
         else:
@@ -641,7 +640,7 @@ def _validate_fmi3_numeric_attributes(
         if nominal_value is None or nominal_value > 0.0:
             pass
         else:
-            raise FmuArchiveError(f"{owner} nominal in {path} must be positive")
+            raise ValueError(f"{owner} nominal in {path} must be positive")
     else:
         if integer_range is None:
             minimum_value = None
@@ -662,7 +661,7 @@ def _validate_fmi3_numeric_attributes(
     if minimum_value is None or maximum_value is None or minimum_value <= maximum_value:
         pass
     else:
-        raise FmuArchiveError(f"{owner} min in {path} must not exceed max")
+        raise ValueError(f"{owner} min in {path} must not exceed max")
 
 
 def _parse_fmi3_unit_definitions(
@@ -674,7 +673,7 @@ def _parse_fmi3_unit_definitions(
     :param root: FMI 3 model-description root.
     :param path: FMU source path included in validation errors.
     :return: Unit names mapped to the display-unit names they declare.
-    :raises FmuArchiveError: If unit metadata is malformed or ambiguous.
+    :raises ValueError: If unit metadata is malformed or ambiguous.
     """
 
     unit_lookups: dict[str, set[str]] = dict()
@@ -682,7 +681,7 @@ def _parse_fmi3_unit_definitions(
     if len(containers) <= 1:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 UnitDefinitions is duplicated in {path}")
+        raise ValueError(f"FMI 3 UnitDefinitions is duplicated in {path}")
     if len(containers) == 0:
         return unit_lookups
     else:
@@ -694,13 +693,13 @@ def _parse_fmi3_unit_definitions(
     if len(container) > 0:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 UnitDefinitions in {path} must declare a Unit")
+        raise ValueError(f"FMI 3 UnitDefinitions in {path} must declare a Unit")
     unit_element: ET.Element
     for unit_element in container:
         if unit_element.tag == "Unit":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unexpected FMI 3 UnitDefinitions element {unit_element.tag!r} in {path}"
             )
         _validate_attribute_subset(unit_element, ("name",), "FMI 3 Unit", path)
@@ -709,7 +708,7 @@ def _parse_fmi3_unit_definitions(
             unit_element, f"FMI 3 Unit {unit_name!r}", path
         )
         if unit_name in unit_lookups:
-            raise FmuArchiveError(f"FMI 3 unit {unit_name!r} is duplicated in {path}")
+            raise ValueError(f"FMI 3 unit {unit_name!r} is duplicated in {path}")
         else:
             display_units: set[str] = set()
             unit_lookups[unit_name] = display_units
@@ -722,19 +721,19 @@ def _parse_fmi3_unit_definitions(
             if unit_child.tag in child_order:
                 child_index: int = child_order.index(unit_child.tag)
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"Unexpected FMI 3 Unit child {unit_child.tag!r} in {path}"
                 )
             if child_index >= previous_child_index:
                 previous_child_index = child_index
             else:
-                raise FmuArchiveError(f"FMI 3 Unit {unit_name!r} children are out of order")
+                raise ValueError(f"FMI 3 Unit {unit_name!r} children are out of order")
             if unit_child.tag == "BaseUnit":
                 base_unit_count += 1
                 if base_unit_count == 1:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 Unit {unit_name!r} duplicates BaseUnit"
                     )
                 _validate_attribute_subset(
@@ -764,7 +763,7 @@ def _parse_fmi3_unit_definitions(
                 if len(unit_child) == 0:
                     pass
                 else:
-                    raise FmuArchiveError(f"FMI 3 BaseUnit for {unit_name!r} has children")
+                    raise ValueError(f"FMI 3 BaseUnit for {unit_name!r} has children")
             else:
                 if unit_child.tag == "DisplayUnit":
                     _validate_attribute_subset(
@@ -778,7 +777,7 @@ def _parse_fmi3_unit_definitions(
                         unit_child, f"FMI 3 DisplayUnit {display_name!r}", path
                     )
                     if display_name in display_units:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 display unit {display_name!r} is duplicated for {unit_name!r}"
                         )
                     else:
@@ -800,7 +799,7 @@ def _parse_fmi3_unit_definitions(
                     if annotation_count == 1:
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 Unit {unit_name!r} duplicates Annotations"
                         )
                     _validate_annotations(unit_child, f"FMI 3 Unit {unit_name!r}", path)
@@ -818,7 +817,7 @@ def _parse_fmi3_type_definitions(
     :param unit_lookups: Validated unit and display-unit lookup.
     :param path: FMU source path included in validation errors.
     :return: Declared-type primitive lookup and effective unit lookup.
-    :raises FmuArchiveError: If a type definition is invalid.
+    :raises ValueError: If a type definition is invalid.
     """
 
     type_lookups: dict[str, FmuVariableType] = dict()
@@ -827,7 +826,7 @@ def _parse_fmi3_type_definitions(
     if len(containers) <= 1:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 TypeDefinitions is duplicated in {path}")
+        raise ValueError(f"FMI 3 TypeDefinitions is duplicated in {path}")
     if len(containers) == 0:
         return type_lookups, type_units
     else:
@@ -839,7 +838,7 @@ def _parse_fmi3_type_definitions(
     if len(container) > 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 TypeDefinitions in {path} must declare a type"
         )
     type_element: ET.Element
@@ -847,13 +846,13 @@ def _parse_fmi3_type_definitions(
         if type_element.tag.endswith("Type") and type_element.tag != "ClockType":
             primitive_name: str = type_element.tag[:-4]
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unsupported FMI 3 type definition {type_element.tag!r} in {path}"
             )
         try:
             variable_type: FmuVariableType = FmuVariableType(primitive_name)
         except ValueError as exc:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unknown FMI 3 type definition {type_element.tag!r} in {path}"
             ) from exc
         supported_type_definitions: tuple[FmuVariableType, ...] = (
@@ -875,7 +874,7 @@ def _parse_fmi3_type_definitions(
         if variable_type in supported_type_definitions:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unknown FMI 3 type definition {type_element.tag!r} in {path}"
             )
         type_name: str = read_required_attribute(
@@ -885,7 +884,7 @@ def _parse_fmi3_type_definitions(
             type_element, f"FMI 3 declared type {type_name!r}", path
         )
         if type_name in type_lookups:
-            raise FmuArchiveError(f"FMI 3 declared type {type_name!r} is duplicated in {path}")
+            raise ValueError(f"FMI 3 declared type {type_name!r} is duplicated in {path}")
         else:
             type_lookups[type_name] = variable_type
         common_attributes: tuple[str, ...] = ("name", "description")
@@ -914,7 +913,7 @@ def _parse_fmi3_type_definitions(
             if display_unit_name is None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 declared type {type_name!r} has displayUnit without unit"
                 )
         else:
@@ -922,13 +921,13 @@ def _parse_fmi3_type_definitions(
             if display_units is not None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 declared type {type_name!r} references unknown unit {unit_name!r}"
                 )
             if display_unit_name is None or display_unit_name in display_units:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 declared type {type_name!r} references invalid display unit "
                     f"{display_unit_name!r}"
                 )
@@ -960,14 +959,14 @@ def _parse_fmi3_type_definitions(
                             item_element, f"FMI 3 enumeration type {type_name!r}", path
                         )
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 enumeration type {type_name!r} misplaces Annotations"
                         )
                 else:
                     if item_element.tag == "Item":
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 enumeration type {type_name!r} contains "
                             f"{item_element.tag!r}"
                         )
@@ -991,7 +990,7 @@ def _parse_fmi3_type_definitions(
                         -9223372036854775808, 9223372036854775807, path,
                     )
                     if item_name in item_names or item_value in item_values:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 enumeration type {type_name!r} has a duplicate item"
                         )
                     else:
@@ -1003,7 +1002,7 @@ def _parse_fmi3_type_definitions(
             if len(item_values) > 0:
                 pass
             else:
-                raise FmuArchiveError(f"FMI 3 enumeration type {type_name!r} has no items")
+                raise ValueError(f"FMI 3 enumeration type {type_name!r} has no items")
         else:
             _validate_optional_annotations(
                 type_element, f"FMI 3 declared type {type_name!r}", path
@@ -1017,7 +1016,7 @@ def _validate_fmi3_root_structure(root: ET.Element, path: Path) -> None:
     :param root: FMI 3 ``fmiModelDescription`` element.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If the root contains unsupported or misplaced data.
+    :raises ValueError: If the root contains unsupported or misplaced data.
     """
 
     _validate_attribute_subset(
@@ -1036,12 +1035,12 @@ def _validate_fmi3_root_structure(root: ET.Element, path: Path) -> None:
         pass
     else:
         if variable_naming_convention == "structured":
-            raise FmuArchiveError(
+            raise ValueError(
                 "FMI 3 structured variable names are outside the represented "
                 "metadata subset"
             )
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variableNamingConvention {variable_naming_convention!r} in {path} "
                 "is invalid"
             )
@@ -1056,22 +1055,22 @@ def _validate_fmi3_root_structure(root: ET.Element, path: Path) -> None:
     if len(annotations_elements) <= 1:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 root Annotations is duplicated in {path}")
+        raise ValueError(f"FMI 3 root Annotations is duplicated in {path}")
     previous_element_index: int = -1
     root_child: ET.Element
     for root_child in root:
         if root_child.tag in root_element_order:
             current_element_index: int = root_element_order.index(root_child.tag)
         else:
-            raise FmuArchiveError(f"Unexpected FMI 3 root element {root_child.tag!r} in {path}")
+            raise ValueError(f"Unexpected FMI 3 root element {root_child.tag!r} in {path}")
         if current_element_index >= previous_element_index:
             previous_element_index = current_element_index
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 root element {root_child.tag!r} is out of schema order in {path}"
             )
         if root_child.tag in unsupported_root_elements:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 {root_child.tag} is outside the represented metadata subset"
             )
         else:
@@ -1088,12 +1087,12 @@ def _validate_default_experiment(root: ET.Element, path: Path) -> None:
     :param root: FMI 3 model-description root.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If values are duplicated or invalid.
+    :raises ValueError: If values are duplicated or invalid.
     """
 
     default_experiment_elements: list[ET.Element] = root.findall("DefaultExperiment")
     if len(default_experiment_elements) > 1:
-        raise FmuArchiveError(f"FMI 3 DefaultExperiment is duplicated in {path}")
+        raise ValueError(f"FMI 3 DefaultExperiment is duplicated in {path}")
     else:
         if len(default_experiment_elements) == 0:
             return
@@ -1121,15 +1120,15 @@ def _validate_default_experiment(root: ET.Element, path: Path) -> None:
     if tolerance is None or tolerance > 0.0:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 DefaultExperiment tolerance in {path} must be positive")
+        raise ValueError(f"FMI 3 DefaultExperiment tolerance in {path} must be positive")
     if step_size is None or step_size > 0.0:
         pass
     else:
-        raise FmuArchiveError(f"FMI 3 DefaultExperiment stepSize in {path} must be positive")
+        raise ValueError(f"FMI 3 DefaultExperiment stepSize in {path} must be positive")
     if start_time is None or stop_time is None or stop_time > start_time:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 DefaultExperiment stopTime in {path} must be greater than startTime"
         )
 
@@ -1148,7 +1147,7 @@ def _parse_fmi3_interfaces(
     :param root: FMI 3 model-description root.
     :param path: FMU source path included in validation errors.
     :return: Declared interfaces, identifiers, and lifecycle capabilities.
-    :raises FmuArchiveError: If an interface is duplicated, incomplete, or unsupported.
+    :raises ValueError: If an interface is duplicated, incomplete, or unsupported.
     """
 
     common_boolean_attributes: tuple[str, ...] = (
@@ -1175,7 +1174,7 @@ def _parse_fmi3_interfaces(
     for interface_mode, interface_element_name, interface_boolean_attributes in interface_definitions:
         interface_elements: list[ET.Element] = root.findall(interface_element_name)
         if len(interface_elements) > 1:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 {interface_element_name} interface is duplicated in {path}"
             )
         else:
@@ -1219,7 +1218,7 @@ def _parse_fmi3_interfaces(
                     path,
                 )
                 if can_serialize_fmu_state and not can_get_and_set_fmu_state:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 {interface_element_name} canSerializeFMUState "
                         f"in {path} requires canGetAndSetFMUState=true"
                     )
@@ -1272,7 +1271,7 @@ def _parse_fmi3_interfaces(
                         can_return_early_after_intermediate_update
                         and not provides_intermediate_update
                     ):
-                        raise FmuArchiveError(
+                        raise ValueError(
                             "FMI 3 CoSimulation canReturnEarlyAfterIntermediateUpdate "
                             f"in {path} requires providesIntermediateUpdate=true"
                         )
@@ -1307,7 +1306,7 @@ def _parse_fmi3_interfaces(
                         if math.isfinite(fixed_step_size) and fixed_step_size > 0.0:
                             fixed_internal_step_size = fixed_step_size
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMI 3 CoSimulation fixedInternalStepSize in {path} "
                                 "must be finite and positive"
                             )
@@ -1414,7 +1413,7 @@ def _parse_fmi3_interfaces(
             model_exchange_capabilities,
         )
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 model description in {path} declares neither ModelExchange nor CoSimulation"
         )
 
@@ -1434,7 +1433,7 @@ def _parse_fmi3_array_dimensions(
     :param valid_display_units: Display units inherited from the effective unit.
     :param path: FMU source path included in validation errors.
     :return: Ordered dimensions and String or Binary child start values.
-    :raises FmuArchiveError: If child order, attributes, or sizes are invalid.
+    :raises ValueError: If child order, attributes, or sizes are invalid.
     """
 
     child_elements: list[ET.Element] = list(variable_element)
@@ -1442,7 +1441,7 @@ def _parse_fmi3_array_dimensions(
     if variable_text is None or len(variable_text.strip()) == 0:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 variable {variable_name!r} in {path} contains text outside "
             "its child elements"
         )
@@ -1452,7 +1451,7 @@ def _parse_fmi3_array_dimensions(
         if child_tail is None or len(child_tail.strip()) == 0:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variable {variable_name!r} in {path} contains text outside "
                 "its child elements"
             )
@@ -1470,14 +1469,14 @@ def _parse_fmi3_array_dimensions(
         if child_element.tag in child_order:
             child_index: int = child_order.index(child_element.tag)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variable {variable_name!r} in {path} contains "
                 "unsupported child elements"
             )
         if child_index >= previous_child_index:
             previous_child_index = child_index
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variable {variable_name!r} in {path} contains out-of-order children"
             )
         if child_element.tag == "Annotations":
@@ -1487,7 +1486,7 @@ def _parse_fmi3_array_dimensions(
                     child_element, f"FMI 3 variable {variable_name!r}", path
                 )
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable_name!r} in {path} misplaces Annotations"
                 )
         else:
@@ -1504,14 +1503,14 @@ def _parse_fmi3_array_dimensions(
                 if len(child_element) == 0:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"{dimension_owner} in {path} must not contain child elements"
                     )
                 dimension_text: str | None = child_element.text
                 if dimension_text is None or len(dimension_text.strip()) == 0:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"{dimension_owner} in {path} must not contain text"
                     )
                 start_text: str | None = child_element.attrib.get("start", None)
@@ -1532,7 +1531,7 @@ def _parse_fmi3_array_dimensions(
                             value_reference=None,
                         )
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"{dimension_owner} in {path} must be positive"
                         )
                 else:
@@ -1548,7 +1547,7 @@ def _parse_fmi3_array_dimensions(
                             value_reference=dimension_value_reference,
                         )
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"{dimension_owner} in {path} must declare exactly one of "
                             "start or valueReference"
                         )
@@ -1558,7 +1557,7 @@ def _parse_fmi3_array_dimensions(
                     if variable_type in (FmuVariableType.STRING, FmuVariableType.BINARY):
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 {variable_type.value} variable {variable_name!r} "
                             "cannot contain Start children"
                         )
@@ -1569,7 +1568,7 @@ def _parse_fmi3_array_dimensions(
                     if len(child_element) == 0:
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 variable {variable_name!r} Start has children"
                         )
                     child_start_value: str = child_element.attrib.get("value", "")
@@ -1580,7 +1579,7 @@ def _parse_fmi3_array_dimensions(
                         ):
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMI 3 Binary variable {variable_name!r} has invalid hex start"
                             )
                     else:
@@ -1611,14 +1610,14 @@ def _parse_fmi3_array_dimensions(
                         ):
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMI 3 variable {variable_name!r} Alias references invalid "
                                 f"display unit {alias_display_unit!r}"
                             )
                     if len(child_element) == 0:
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 variable {variable_name!r} Alias has children"
                         )
     parsed_dimensions: tuple[FmiThreeVariableDimension, ...] = cast(
@@ -1647,7 +1646,7 @@ def _parse_fmi3_variable_semantics(
     :param child_start_values: Ordered String or Binary Start child values.
     :param path: FMU source path included in validation errors.
     :return: Effective causality, variability, initial condition, and start text.
-    :raises FmuArchiveError: If the semantic combination is invalid.
+    :raises ValueError: If the semantic combination is invalid.
     """
 
     causality: str = variable_element.attrib.get("causality", "local")
@@ -1711,7 +1710,7 @@ def _parse_fmi3_variable_semantics(
     if (causality, variability, initial) in legal_semantic_combinations:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 variable {variable_name!r} in {path} has invalid causality, "
             "variability, and initial semantics"
         )
@@ -1725,7 +1724,7 @@ def _parse_fmi3_variable_semantics(
     requires_start: bool = initial in ("exact", "approx") or causality == "input"
     if requires_start:
         if start_value is None:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variable {variable_name!r} in {path} requires a start value"
             )
         else:
@@ -1734,7 +1733,7 @@ def _parse_fmi3_variable_semantics(
         if start_value is None:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 variable {variable_name!r} in {path} cannot declare a start value"
             )
     if start_value is None:
@@ -1777,7 +1776,7 @@ def _parse_fmi3_variable_semantics(
                         if variable_type in (FmuVariableType.STRING, FmuVariableType.BINARY):
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"Unsupported FMI 3 start type for variable "
                                 f"{variable_name!r} in {path}"
                             )
@@ -1785,7 +1784,7 @@ def _parse_fmi3_variable_semantics(
             if len(start_values) == 1:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 scalar variable {variable_name!r} in {path} must "
                     "declare one start value"
                 )
@@ -1805,7 +1804,7 @@ def _resolve_fmi3_initial_dimension_sizes(
     :param variables_by_reference: Bounded lookup for referenced variables.
     :param path: FMU source path included in validation errors.
     :return: Positive initial UInt64 sizes in dimension order.
-    :raises FmuArchiveError: If a referenced dimension source is invalid.
+    :raises ValueError: If a referenced dimension source is invalid.
     """
 
     dimension_sizes: list[int] = [0] * len(variable.dimensions)
@@ -1819,7 +1818,7 @@ def _resolve_fmi3_initial_dimension_sizes(
             if value_reference is not None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable.name!r} in {path} has an invalid "
                     "dimension owner"
                 )
@@ -1829,21 +1828,21 @@ def _resolve_fmi3_initial_dimension_sizes(
             if source_variable is not None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable.name!r} in {path} has a Dimension "
                     f"referencing missing valueReference {value_reference}"
                 )
             if source_variable.variable_type == FmuVariableType.UINT64:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable.name!r} in {path} has a Dimension "
                     "whose valueReference is not UInt64"
                 )
             if len(source_variable.dimensions) == 0:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable.name!r} in {path} has a Dimension "
                     "whose UInt64 source is not scalar"
                 )
@@ -1854,7 +1853,7 @@ def _resolve_fmi3_initial_dimension_sizes(
             if source_is_legal:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable.name!r} in {path} has a Dimension "
                     "whose UInt64 source is neither constant nor a structural "
                     "parameter"
@@ -1867,14 +1866,14 @@ def _resolve_fmi3_initial_dimension_sizes(
                     path,
                 )
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 dimension source {source_variable.name!r} in {path} "
                     "requires a start value"
                 )
             if initial_size > 0:
                 dimension_sizes[dimension_index] = initial_size
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 dimension source {source_variable.name!r} in {path} "
                     "must have a positive initial size"
                 )
@@ -1890,7 +1889,7 @@ def _validate_fmi3_dimension_references_and_start_cardinalities(
     :param variables: Complete parsed FMI 3 variable collection.
     :param path: FMU source path included in validation errors.
     :return: None.
-    :raises FmuArchiveError: If dimension semantics or start counts are invalid.
+    :raises ValueError: If dimension semantics or start counts are invalid.
     """
 
     variables_by_reference: dict[int, FmuVariableDescription] = dict()
@@ -1902,7 +1901,7 @@ def _validate_fmi3_dimension_references_and_start_cardinalities(
             if len(variable.dimensions) == 0:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 structural parameter {variable.name!r} in {path} "
                     "must be scalar"
                 )
@@ -1930,7 +1929,7 @@ def _validate_fmi3_dimension_references_and_start_cardinalities(
                 if start_value_count == expected_value_count:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 array variable {variable.name!r} in {path} start "
                         "cardinality does not match its initial dimensions"
                     )
@@ -1953,14 +1952,14 @@ def _parse_fmi3_variables(
     :param unit_lookups: Validated unit and display-unit lookup.
     :param path: FMU source path included in validation errors.
     :return: Ordered supported primitive-variable metadata.
-    :raises FmuArchiveError: If variable metadata is unsupported or ambiguous.
+    :raises ValueError: If variable metadata is unsupported or ambiguous.
     """
 
     variable_elements: list[ET.Element] = list(model_variables)
     if len(variable_elements) > 0:
         variables: list[FmuVariableDescription | None] = [None] * len(variable_elements)
     else:
-        raise FmuArchiveError(f"FMI 3 ModelVariables in {path} must not be empty")
+        raise ValueError(f"FMI 3 ModelVariables in {path} must not be empty")
     supported_variable_types: tuple[FmuVariableType, ...] = (
         FmuVariableType.FLOAT32,
         FmuVariableType.FLOAT64,
@@ -1986,16 +1985,16 @@ def _parse_fmi3_variables(
         try:
             variable_type: FmuVariableType = FmuVariableType(variable_element.tag)
         except ValueError as exc:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unknown FMI 3 variable type {variable_element.tag!r} in {path}"
             ) from exc
         if variable_type == FmuVariableType.UNKNOWN:
-            raise FmuArchiveError(f"Unknown FMI 3 variable type {variable_element.tag!r} in {path}")
+            raise ValueError(f"Unknown FMI 3 variable type {variable_element.tag!r} in {path}")
         else:
             if variable_type in supported_variable_types:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable type {variable_element.tag!r} is outside "
                     "the represented CS and Model Exchange primitive subset"
                 )
@@ -2066,7 +2065,7 @@ def _parse_fmi3_variables(
         declared_type_name: str | None = variable_element.attrib.get("declaredType", None)
         if declared_type_name is None:
             if variable_type == FmuVariableType.ENUMERATION:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 Enumeration variable {variable_name!r} requires declaredType"
                 )
             else:
@@ -2076,7 +2075,7 @@ def _parse_fmi3_variables(
                 declared_type_name, None
             )
             if declared_variable_type is None:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable_name!r} references unknown declaredType "
                     f"{declared_type_name!r}"
                 )
@@ -2084,7 +2083,7 @@ def _parse_fmi3_variables(
                 if declared_variable_type == variable_type:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 variable {variable_name!r} declaredType is incompatible "
                         f"with {variable_type.value}"
                     )
@@ -2101,7 +2100,7 @@ def _parse_fmi3_variables(
             if valid_display_units is not None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable_name!r} references unknown unit "
                     f"{effective_unit_name!r}"
                 )
@@ -2112,7 +2111,7 @@ def _parse_fmi3_variables(
             if valid_display_units is not None and direct_display_unit in valid_display_units:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 variable {variable_name!r} references invalid display unit "
                     f"{direct_display_unit!r}"
                 )
@@ -2132,13 +2131,13 @@ def _parse_fmi3_variables(
             if len(dimensions) == 0:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 Int32 variable {variable_name!r} in {path} must be scalar"
                 )
         else:
             pass
         if variable_name in variable_names:
-            raise FmuArchiveError(f"FMI 3 variable name {variable_name!r} is duplicated in {path}")
+            raise ValueError(f"FMI 3 variable name {variable_name!r} is duplicated in {path}")
         else:
             variable_names.add(variable_name)
         value_reference: int = parse_fmi_uint32(
@@ -2153,7 +2152,7 @@ def _parse_fmi3_variables(
             path,
         )
         if value_reference in value_references:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 valueReference {value_reference} is ambiguous in {path}"
             )
         else:
@@ -2188,7 +2187,7 @@ def _parse_fmi3_variables(
             if state_value_reference is None and causality != "independent":
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 {variable_type.value} variable {variable_name!r} in {path} cannot "
                     "be independent or declare a derivative"
                 )
@@ -2209,7 +2208,7 @@ def _parse_fmi3_variables(
     if independent_variable_count == 1:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 3 ModelVariables in {path} must declare exactly one independent variable"
         )
     parsed_variables: tuple[FmuVariableDescription, ...] = cast(
@@ -2234,7 +2233,7 @@ def _parse_fmi3_variables(
                 state_value_reference, None
             )
             if state_variable is None:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 derivative variable {parsed_variable.name!r} references missing "
                     f"state valueReference {state_value_reference}"
                 )
@@ -2242,14 +2241,14 @@ def _parse_fmi3_variables(
                 if state_variable.variable_type == parsed_variable.variable_type:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 derivative variable {parsed_variable.name!r} and its state "
                         "must use the same floating-point type"
                     )
             if parsed_variable.variability == "continuous" and state_variable.variability == "continuous":
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 derivative variable {parsed_variable.name!r} and its state "
                     "must be continuous"
                 )
@@ -2259,18 +2258,18 @@ def _parse_fmi3_variables(
             ):
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 derivative variable {parsed_variable.name!r} and its state "
                     "must have local or output causality"
                 )
             if state_variable.state_value_reference is None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 derivative variable {parsed_variable.name!r} references another derivative"
                 )
             if state_value_reference in referenced_state_value_references:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 state valueReference {state_value_reference} has multiple derivatives"
                 )
             else:
@@ -2289,7 +2288,7 @@ def _parse_fmi3_model_structure(
     :param variables: Parsed variables addressed by value reference.
     :param path: FMU source path included in validation errors.
     :return: Number of serialized event-indicator values.
-    :raises FmuArchiveError: If references, order, or semantic sets are invalid.
+    :raises ValueError: If references, order, or semantic sets are invalid.
     """
 
     variables_by_reference: dict[int, FmuVariableDescription] = dict()
@@ -2344,13 +2343,13 @@ def _parse_fmi3_model_structure(
         if structure_element.tag in structure_order:
             structure_index: int = structure_order.index(structure_element.tag)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unexpected FMI 3 ModelStructure element {structure_element.tag!r} in {path}"
             )
         if structure_index >= previous_structure_index:
             previous_structure_index = structure_index
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 ModelStructure element {structure_element.tag!r} is out of schema order"
             )
         _validate_attribute_subset(
@@ -2369,7 +2368,7 @@ def _parse_fmi3_model_structure(
             if dependency_kinds_text is None:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 {structure_element.tag} dependenciesKind requires dependencies"
                 )
         else:
@@ -2386,12 +2385,12 @@ def _parse_fmi3_model_structure(
                 if dependency_reference in variables_by_reference:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 {structure_element.tag} dependency references unknown "
                         f"valueReference {dependency_reference}"
                     )
                 if dependency_reference in dependency_reference_set:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 {structure_element.tag} has duplicate dependency "
                         f"valueReference {dependency_reference}"
                     )
@@ -2404,7 +2403,7 @@ def _parse_fmi3_model_structure(
                 if len(dependency_kinds) == len(dependency_tokens):
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMI 3 {structure_element.tag} dependenciesKind count does not "
                         "match dependencies"
                     )
@@ -2415,7 +2414,7 @@ def _parse_fmi3_model_structure(
                     ):
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"FMI 3 {structure_element.tag} dependency kind "
                             f"{dependency_kind!r} is invalid"
                         )
@@ -2434,7 +2433,7 @@ def _parse_fmi3_model_structure(
             value_reference, None
         )
         if referenced_variable is None:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 {structure_element.tag} in {path} references unknown "
                 f"valueReference {value_reference}"
             )
@@ -2444,7 +2443,7 @@ def _parse_fmi3_model_structure(
             if referenced_variable.causality == "output":
                 target_references: set[int] = output_references
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 3 Output in {path} must reference a variable with output causality"
                 )
         else:
@@ -2452,13 +2451,13 @@ def _parse_fmi3_model_structure(
                 if referenced_variable.state_value_reference is not None:
                     target_references = derivative_references
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         "FMI 3 ContinuousStateDerivative must reference a variable with a "
                         "derivative attribute"
                     )
             else:
                 if structure_element.tag == "ClockedState":
-                    raise FmuArchiveError(
+                    raise ValueError(
                         "FMI 3 ClockedState is outside the represented metadata subset"
                     )
                 else:
@@ -2467,7 +2466,7 @@ def _parse_fmi3_model_structure(
                     else:
                         target_references = event_indicator_references
         if value_reference in target_references:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 3 {structure_element.tag} duplicates valueReference {value_reference}"
             )
         else:
@@ -2475,19 +2474,19 @@ def _parse_fmi3_model_structure(
     if output_references == expected_output_references:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMI 3 ModelStructure outputs do not match variables with output causality"
         )
     if derivative_references == expected_derivative_references:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMI 3 ModelStructure continuous-state derivatives do not match variable metadata"
         )
     if initial_unknown_references == expected_initial_unknown_references:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMI 3 ModelStructure initial unknowns do not match variable metadata"
         )
     # FMI 3 exposes this cardinality through size_t. Bound parser arithmetic to
@@ -2515,7 +2514,7 @@ def _parse_fmi3_model_structure(
             ):
                 serialized_value_count *= dimension_size
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     "FMI 3 event-indicator cardinality exceeds the represented "
                     "unsigned 64-bit size_t limit"
                 )
@@ -2525,7 +2524,7 @@ def _parse_fmi3_model_structure(
         ):
             number_of_event_indicators += serialized_value_count
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 "FMI 3 event-indicator cardinality exceeds the represented "
                 "unsigned 64-bit size_t limit"
             )
@@ -2547,7 +2546,7 @@ def parse_fmi3_model_description(
     :param platforms: Binary platform directories found during inspection.
     :param inspection_receipt: Content-bound inspection evidence.
     :return: Validated FMI 3 model-description metadata without runtime approval.
-    :raises FmuArchiveError: If required metadata is incomplete or unsupported.
+    :raises ValueError: If required metadata is incomplete or unsupported.
     """
 
     # Validate vocabulary and schema order before reading semantic fields.
@@ -2595,9 +2594,9 @@ def parse_fmi3_model_description(
         )
     else:
         if len(model_variables_elements) == 0:
-            raise FmuArchiveError(f"FMI 3 model description in {path} is missing ModelVariables")
+            raise ValueError(f"FMI 3 model description in {path} is missing ModelVariables")
         else:
-            raise FmuArchiveError(f"FMI 3 ModelVariables is duplicated in {path}")
+            raise ValueError(f"FMI 3 ModelVariables is duplicated in {path}")
 
     # Validate structural references before exposing the metadata object.
     model_structure_elements: list[ET.Element] = root.findall("ModelStructure")
@@ -2613,9 +2612,9 @@ def parse_fmi3_model_description(
         )
     else:
         if len(model_structure_elements) == 0:
-            raise FmuArchiveError(f"FMI 3 model description in {path} is missing ModelStructure")
+            raise ValueError(f"FMI 3 model description in {path} is missing ModelStructure")
         else:
-            raise FmuArchiveError(f"FMI 3 ModelStructure is duplicated in {path}")
+            raise ValueError(f"FMI 3 ModelStructure is duplicated in {path}")
     return FmuModelDescription(
         path=path,
         fmi_version=raw_fmi_version,

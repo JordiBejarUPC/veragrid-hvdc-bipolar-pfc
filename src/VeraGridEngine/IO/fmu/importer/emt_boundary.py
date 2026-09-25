@@ -12,7 +12,6 @@ import numpy as np
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.fmu.importer.co_simulation import FmuCsDeviceAdapter
 from VeraGridEngine.IO.fmu.importer.model_exchange import EmtFmuMeDeviceAdapter
-from VeraGridEngine.IO.fmu.importer.errors import FmuModeError
 from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
 
 
@@ -194,7 +193,7 @@ class CompositeEmtBoundaryUpdater:
         if evaluation_budget is not None:
             pass
         else:
-            raise FmuModeError("EMT FMI ME localization lost its evaluation budget")
+            raise RuntimeError("EMT FMI ME localization lost its evaluation budget")
         localized_times: list[float | None] = [None] * adapter_count
         earliest_event_time: float | None = None
         adapter_index: int
@@ -324,7 +323,7 @@ class CompositeEmtBoundaryUpdater:
         if evaluation_budget is not None:
             pass
         else:
-            raise FmuModeError("EMT FMI ME step lost its evaluation budget")
+            raise RuntimeError("EMT FMI ME step lost its evaluation budget")
         adapter: EmtFmuMeDeviceAdapter
         for adapter in self.me_adapters:
             outputs: dict[VarPowerFlowReferenceType, float] = (

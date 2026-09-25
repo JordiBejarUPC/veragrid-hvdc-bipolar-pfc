@@ -15,7 +15,6 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 from VeraGridEngine.enumerations import FmuSourceKind
 
 
@@ -281,15 +280,15 @@ def _portable_entry_name(raw_name: str, policy: FmuArchiveInspectionPolicy) -> s
     :param raw_name: Entry name supplied by the ZIP or directory.
     :param policy: Finite inspection limits.
     :return: Portable NFC-normalized relative path.
-    :raises FmuArchiveError: If the entry cannot be represented safely.
+    :raises ValueError: If the entry cannot be represented safely.
     """
 
     if "\x00" in raw_name:
-        raise FmuArchiveError("FMU entry names must not contain NUL bytes")
+        raise ValueError("FMU entry names must not contain NUL bytes")
     else:
         pass
     if "\\" in raw_name:
-        raise FmuArchiveError(f"FMU entry uses a non-portable path separator: {raw_name!r}")
+        raise ValueError(f"FMU entry uses a non-portable path separator: {raw_name!r}")
     else:
         pass
 
@@ -301,9 +300,9 @@ def _portable_entry_name(raw_name: str, policy: FmuArchiveInspectionPolicy) -> s
     if len(comparable_name) > 0 and len(comparable_name) <= policy.max_path_length:
         pass
     else:
-        raise FmuArchiveError(f"FMU entry path length is invalid: {raw_name!r}")
+        raise ValueError(f"FMU entry path length is invalid: {raw_name!r}")
     if comparable_name.startswith("/"):
-        raise FmuArchiveError(f"FMU entry path must be relative: {raw_name!r}")
+        raise ValueError(f"FMU entry path must be relative: {raw_name!r}")
     else:
         pass
 
@@ -312,22 +311,22 @@ def _portable_entry_name(raw_name: str, policy: FmuArchiveInspectionPolicy) -> s
     if len(parts) > 0 and len(parts) <= policy.max_path_depth:
         pass
     else:
-        raise FmuArchiveError(f"FMU entry path depth exceeds the inspection policy: {raw_name!r}")
+        raise ValueError(f"FMU entry path depth exceeds the inspection policy: {raw_name!r}")
     if "/".join(parts) == comparable_name:
         pass
     else:
-        raise FmuArchiveError(f"FMU entry path is not normalized: {raw_name!r}")
+        raise ValueError(f"FMU entry path is not normalized: {raw_name!r}")
 
     part: str
     for part in parts:
         if part == "" or part == "." or part == "..":
-            raise FmuArchiveError(f"FMU entry path is not normalized: {raw_name!r}")
+            raise ValueError(f"FMU entry path is not normalized: {raw_name!r}")
         else:
             pass
         if len(part) <= 255 and not part.endswith((" ", ".")):
             pass
         else:
-            raise FmuArchiveError(f"FMU entry has a non-portable component: {raw_name!r}")
+            raise ValueError(f"FMU entry has a non-portable component: {raw_name!r}")
         contains_control_character: bool = False
         contains_windows_reserved_character: bool = False
         character: str
@@ -341,12 +340,12 @@ def _portable_entry_name(raw_name: str, policy: FmuArchiveInspectionPolicy) -> s
             else:
                 pass
         if contains_windows_reserved_character or contains_control_character:
-            raise FmuArchiveError(f"FMU entry has a non-portable component: {raw_name!r}")
+            raise ValueError(f"FMU entry has a non-portable component: {raw_name!r}")
         else:
             pass
         reserved_stem: str = part.split(".", maxsplit=1)[0].casefold()
         if _is_windows_reserved_name(reserved_stem):
-            raise FmuArchiveError(f"FMU entry uses a reserved path component: {raw_name!r}")
+            raise ValueError(f"FMU entry uses a reserved path component: {raw_name!r}")
         else:
             pass
 
@@ -391,12 +390,12 @@ def _register_archive_path(
     :param seen_names: Case-folded paths already registered.
     :param file_names: Case-folded file paths already registered.
     :return: None.
-    :raises FmuArchiveError: If the path duplicates or conflicts with a file.
+    :raises ValueError: If the path duplicates or conflicts with a file.
     """
 
     portable_key: str = entry_name.casefold()
     if portable_key in seen_names:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMU archive contains a duplicate portable path: {entry_name!r}"
         )
     else:
@@ -407,7 +406,7 @@ def _register_archive_path(
     for part_index in range(1, len(parts)):
         ancestor: str = "/".join(parts[:part_index])
         if ancestor in file_names:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMU archive path has a file ancestor: {entry_name!r}"
             )
         else:
@@ -420,7 +419,7 @@ def _register_archive_path(
         registered_name: str
         for registered_name in seen_names:
             if registered_name.startswith(descendant_prefix):
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU archive file conflicts with an existing path: {entry_name!r}"
                 )
             else:
@@ -438,7 +437,7 @@ def validate_fmu_zip_entry(
     :param info: ZIP central-directory entry.
     :param policy: Finite inspection limits.
     :return: Validated portable entry name.
-    :raises FmuArchiveError: If encryption, compression, or file type is unsafe.
+    :raises ValueError: If encryption, compression, or file type is unsafe.
     """
 
     # ``zipfile`` normalizes backslashes in ``filename`` on Windows, while
@@ -446,34 +445,34 @@ def validate_fmu_zip_entry(
     # original spelling so safety does not depend on the inspection host.
     entry_name: str = _portable_entry_name(info.orig_filename, policy)
     if info.flag_bits & 0x1:
-        raise FmuArchiveError(f"Encrypted FMU entries are not accepted: {entry_name!r}")
+        raise ValueError(f"Encrypted FMU entries are not accepted: {entry_name!r}")
     else:
         pass
     if info.compress_type == zipfile.ZIP_STORED or info.compress_type == zipfile.ZIP_DEFLATED:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"Unsupported ZIP compression method {info.compress_type} for {entry_name!r}"
         )
 
     unix_mode: int = (info.external_attr >> 16) & 0xFFFF
     file_type: int = stat.S_IFMT(unix_mode)
     if file_type == stat.S_IFLNK:
-        raise FmuArchiveError(f"FMU archive links are not accepted: {entry_name!r}")
+        raise ValueError(f"FMU archive links are not accepted: {entry_name!r}")
     else:
         pass
     if file_type == 0 or file_type == stat.S_IFREG or file_type == stat.S_IFDIR:
         pass
     else:
-        raise FmuArchiveError(f"FMU archive special files are not accepted: {entry_name!r}")
+        raise ValueError(f"FMU archive special files are not accepted: {entry_name!r}")
     if file_type == stat.S_IFDIR and not info.is_dir():
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMU archive directory metadata conflicts with its path: {entry_name!r}"
         )
     else:
         pass
     if file_type == stat.S_IFREG and info.is_dir():
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMU archive file metadata conflicts with its path: {entry_name!r}"
         )
     else:
@@ -494,7 +493,7 @@ def _read_limited(
     :param chunk_size: Maximum bytes requested per read.
     :param entry_name: Entry name used in validation errors.
     :return: Complete payload bytes.
-    :raises FmuArchiveError: If the stream exceeds its byte limit.
+    :raises ValueError: If the stream exceeds its byte limit.
     """
 
     chunks: list[bytes] = list()
@@ -510,7 +509,7 @@ def _read_limited(
             if total <= limit:
                 pass
             else:
-                raise FmuArchiveError(f"FMU entry exceeds the inspection byte limit: {entry_name!r}")
+                raise ValueError(f"FMU entry exceeds the inspection byte limit: {entry_name!r}")
     return b"".join(chunks)
 
 
@@ -527,7 +526,7 @@ def _drain_limited(
     :param chunk_size: Maximum bytes requested per read.
     :param entry_name: Entry name used in validation errors.
     :return: Number of bytes consumed.
-    :raises FmuArchiveError: If the stream exceeds its byte limit.
+    :raises ValueError: If the stream exceeds its byte limit.
     """
 
     total: int = 0
@@ -541,7 +540,7 @@ def _drain_limited(
             if total <= limit:
                 pass
             else:
-                raise FmuArchiveError(f"FMU entry exceeds the inspection byte limit: {entry_name!r}")
+                raise ValueError(f"FMU entry exceeds the inspection byte limit: {entry_name!r}")
     return total
 
 
@@ -558,7 +557,7 @@ def hash_fmu_stream(
     :param limit: Maximum permitted bytes.
     :param chunk_size: Maximum bytes requested per read.
     :return: Hexadecimal digest and bytes consumed.
-    :raises FmuArchiveError: If the stream exceeds its byte limit.
+    :raises ValueError: If the stream exceeds its byte limit.
     """
 
     digest = hashlib.sha256()
@@ -573,7 +572,7 @@ def hash_fmu_stream(
             if total <= limit:
                 digest.update(chunk)
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU source exceeds the inspection byte limit: {source_name}"
                 )
     return digest.hexdigest(), total
@@ -592,18 +591,18 @@ def _read_exact_at(
     :param size: Exact number of bytes required.
     :param source_name: Source name used in validation errors.
     :return: Requested archive bytes.
-    :raises FmuArchiveError: If the region lies outside the archive.
+    :raises ValueError: If the region lies outside the archive.
     """
 
     if offset >= 0 and size >= 0:
         stream.seek(offset)
         data: bytes = stream.read(size)
     else:
-        raise FmuArchiveError(f"Invalid ZIP record offset in {source_name}")
+        raise ValueError(f"Invalid ZIP record offset in {source_name}")
     if len(data) == size:
         pass
     else:
-        raise FmuArchiveError(f"Truncated ZIP record in {source_name}")
+        raise ValueError(f"Truncated ZIP record in {source_name}")
     return data
 
 
@@ -627,7 +626,7 @@ def _count_central_directory_entries(
     :param policy: Finite inspection limits.
     :param source_name: Source name used in validation errors.
     :return: Number of structurally framed central-file headers.
-    :raises FmuArchiveError: If framing is invalid or has too many entries.
+    :raises ValueError: If framing is invalid or has too many entries.
     """
 
     current_offset: int = central_directory_offset
@@ -638,7 +637,7 @@ def _count_central_directory_entries(
         if header[:4] == b"PK\x01\x02":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Invalid ZIP central-file header in {source_name}"
             )
         variable_lengths: tuple[int, int, int] = struct.unpack_from("<3H", header, 28)
@@ -647,20 +646,20 @@ def _count_central_directory_entries(
         if next_offset <= end_offset:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"ZIP central-file header exceeds directory bounds in {source_name}"
             )
         entry_count += 1
         if entry_count <= policy.max_entries:
             current_offset = next_offset
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMU archive has more than {policy.max_entries} central-file headers"
             )
     if current_offset == end_offset:
         pass
     else:
-        raise FmuArchiveError(f"Invalid ZIP central-directory framing in {source_name}")
+        raise ValueError(f"Invalid ZIP central-directory framing in {source_name}")
     return entry_count
 
 
@@ -682,13 +681,13 @@ def _preflight_zip_central_directory(
     :param policy: Finite inspection limits.
     :param source_name: Source name used in validation errors.
     :return: Declared number of central-directory entries.
-    :raises FmuArchiveError: If ZIP metadata is malformed or exceeds policy.
+    :raises ValueError: If ZIP metadata is malformed or exceeds policy.
     """
 
     if archive_size >= 22:
         tail_size: int = min(archive_size, 22 + 65535)
     else:
-        raise FmuArchiveError(f"FMU source is too small to be a ZIP archive: {source_name}")
+        raise ValueError(f"FMU source is too small to be a ZIP archive: {source_name}")
     tail_offset: int = archive_size - tail_size
     tail: bytes = _read_exact_at(stream, tail_offset, tail_size, source_name)
 
@@ -719,7 +718,7 @@ def _preflight_zip_central_directory(
     if eocd_index >= 0:
         pass
     else:
-        raise FmuArchiveError(f"FMU source has no valid ZIP end record: {source_name}")
+        raise ValueError(f"FMU source has no valid ZIP end record: {source_name}")
 
     eocd: tuple[bytes, int, int, int, int, int, int, int] = struct.unpack_from(
         "<4s4H2LH",
@@ -747,7 +746,7 @@ def _preflight_zip_central_directory(
         if locator[0] == b"PK\x06\x07" and locator[1] == 0 and locator[3] == 1:
             zip64_offset: int = locator[2]
         else:
-            raise FmuArchiveError(f"Invalid ZIP64 locator in {source_name}")
+            raise ValueError(f"Invalid ZIP64 locator in {source_name}")
         zip64_data: bytes = _read_exact_at(stream, zip64_offset, 56, source_name)
         zip64: tuple[bytes, int, int, int, int, int, int, int, int, int] = struct.unpack(
             "<4sQ2H2L4Q",
@@ -767,29 +766,29 @@ def _preflight_zip_central_directory(
             central_directory_offset = zip64[9]
             central_directory_end_limit: int = zip64_offset
         else:
-            raise FmuArchiveError(f"Invalid ZIP64 end record in {source_name}")
+            raise ValueError(f"Invalid ZIP64 end record in {source_name}")
     else:
         if disk_number == 0 and central_directory_disk == 0 and disk_entry_count == entry_count:
             central_directory_end_limit = eocd_absolute_offset
         else:
-            raise FmuArchiveError(f"Multi-disk FMU archives are not accepted: {source_name}")
+            raise ValueError(f"Multi-disk FMU archives are not accepted: {source_name}")
 
     if entry_count <= policy.max_entries:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMU archive declares {entry_count} entries; policy maximum is {policy.max_entries}"
         )
     if central_directory_size <= policy.max_central_directory_bytes:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMU ZIP central directory exceeds the inspection byte limit"
         )
     if central_directory_offset + central_directory_size <= central_directory_end_limit:
         pass
     else:
-        raise FmuArchiveError(f"Invalid ZIP central-directory bounds in {source_name}")
+        raise ValueError(f"Invalid ZIP central-directory bounds in {source_name}")
     actual_central_directory_offset: int = (
         central_directory_end_limit - central_directory_size
     )
@@ -803,7 +802,7 @@ def _preflight_zip_central_directory(
     if actual_entry_count == entry_count:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMU ZIP central-file header count does not match its end record"
         )
     return actual_entry_count
@@ -818,7 +817,7 @@ def _inspect_zip(
     :param path: Resolved FMU ZIP path.
     :param policy: Finite inspection limits.
     :return: Validated XML bytes and an observed-source receipt.
-    :raises FmuArchiveError: If the archive violates any inspection rule.
+    :raises ValueError: If the archive violates any inspection rule.
     """
 
     platforms: set[str] = set()
@@ -856,18 +855,18 @@ def _inspect_zip(
                 if len(entries) > 0:
                     pass
                 else:
-                    raise FmuArchiveError(f"FMU archive is empty: {path}")
+                    raise ValueError(f"FMU archive is empty: {path}")
                 if len(entries) <= policy.max_entries:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"FMU archive has {len(entries)} entries; "
                         f"policy maximum is {policy.max_entries}"
                     )
                 if len(entries) == declared_entry_count:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         "FMU ZIP entry count does not match its end record"
                     )
 
@@ -888,14 +887,14 @@ def _inspect_zip(
                         if info.file_size <= policy.max_entry_uncompressed_bytes:
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMU entry {entry_name!r} exceeds the per-entry inspection limit"
                             )
                         total_uncompressed_size += int(info.file_size)
                         if total_uncompressed_size <= policy.max_total_uncompressed_bytes:
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 "FMU archive exceeds the total uncompressed byte limit"
                             )
                         ratio: float = float(info.file_size) / float(max(1, info.compress_size))
@@ -903,7 +902,7 @@ def _inspect_zip(
                         if ratio <= policy.max_compression_ratio:
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMU entry {entry_name!r} exceeds the compression-ratio limit"
                             )
                         _classify_payload(entry_name, platforms, binary_entries, source_entries)
@@ -915,11 +914,11 @@ def _inspect_zip(
                 if model_description_info is not None:
                     pass
                 else:
-                    raise FmuArchiveError("FMU archive does not contain root modelDescription.xml")
+                    raise ValueError("FMU archive does not contain root modelDescription.xml")
                 if model_description_info.file_size <= policy.max_model_description_bytes:
                     pass
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         "FMU modelDescription.xml exceeds the inspection byte limit"
                     )
 
@@ -946,7 +945,7 @@ def _inspect_zip(
                         if verified_total <= policy.max_total_uncompressed_bytes:
                             pass
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 "FMU archive exceeds the total verified byte limit"
                             )
 
@@ -962,11 +961,9 @@ def _inspect_zip(
             if final_sha256 == archive_sha256 and final_size == archive_size:
                 pass
             else:
-                raise FmuArchiveError(f"FMU archive changed during inspection: {path}")
-    except FmuArchiveError:
-        raise
+                raise ValueError(f"FMU archive changed during inspection: {path}")
     except (KeyError, NotImplementedError, OSError, RuntimeError, zipfile.BadZipFile) as exc:
-        raise FmuArchiveError(f"Could not inspect FMU archive {path}") from exc
+        raise ValueError(f"Could not inspect FMU archive {path}") from exc
 
     receipt: FmuInspectionReceipt = FmuInspectionReceipt(
         path=path,
@@ -991,10 +988,10 @@ def _raise_directory_walk_error(error: OSError) -> None:
 
     :param error: Filesystem error reported by ``os.walk``.
     :return: None.
-    :raises FmuArchiveError: Always, because a partial tree is not inspectable.
+    :raises ValueError: Always, because a partial tree is not inspectable.
     """
 
-    raise FmuArchiveError(f"Could not inspect FMU directory: {error}") from error
+    raise ValueError(f"Could not inspect FMU directory: {error}") from error
 
 
 def is_fmu_link_or_reparse_point(path: Path) -> bool:
@@ -1025,7 +1022,7 @@ def _inspect_directory(
     :param path: Resolved extracted FMU directory.
     :param policy: Finite inspection limits.
     :return: Validated XML bytes and deterministic directory receipt.
-    :raises FmuArchiveError: If the directory violates any inspection rule.
+    :raises ValueError: If the directory violates any inspection rule.
     """
 
     files: list[tuple[str, Path, int]] = list()
@@ -1047,14 +1044,14 @@ def _inspect_directory(
         for directory_name in directory_names:
             directory_path: Path = root_path / directory_name
             if is_fmu_link_or_reparse_point(directory_path):
-                raise FmuArchiveError(f"FMU directory links are not accepted: {directory_path}")
+                raise ValueError(f"FMU directory links are not accepted: {directory_path}")
             else:
                 pass
             relative_directory: str = directory_path.relative_to(path).as_posix()
             portable_directory: str = _portable_entry_name(relative_directory, policy)
             portable_key: str = portable_directory.casefold()
             if portable_key in seen_names:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU directory contains a duplicate portable path: {portable_directory!r}"
                 )
             else:
@@ -1064,7 +1061,7 @@ def _inspect_directory(
             if entry_count <= policy.max_entries:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU directory has more than {policy.max_entries} entries"
                 )
 
@@ -1072,14 +1069,14 @@ def _inspect_directory(
         for file_name in file_names:
             file_path: Path = root_path / file_name
             if is_fmu_link_or_reparse_point(file_path) or not file_path.is_file():
-                raise FmuArchiveError(f"FMU directory special files are not accepted: {file_path}")
+                raise ValueError(f"FMU directory special files are not accepted: {file_path}")
             else:
                 pass
             relative_file: str = file_path.relative_to(path).as_posix()
             portable_file: str = _portable_entry_name(relative_file, policy)
             portable_file_key: str = portable_file.casefold()
             if portable_file_key in seen_names:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU directory contains a duplicate portable path: {portable_file!r}"
                 )
             else:
@@ -1088,7 +1085,7 @@ def _inspect_directory(
             if file_size <= policy.max_entry_uncompressed_bytes:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU entry {portable_file!r} exceeds the per-entry inspection limit"
                 )
             files.append((portable_file, file_path, file_size))
@@ -1096,19 +1093,19 @@ def _inspect_directory(
             if entry_count <= policy.max_entries:
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMU directory has more than {policy.max_entries} entries"
                 )
             total_uncompressed_size += file_size
             if total_uncompressed_size <= policy.max_total_uncompressed_bytes:
                 pass
             else:
-                raise FmuArchiveError("FMU directory exceeds the total byte limit")
+                raise ValueError("FMU directory exceeds the total byte limit")
 
     if entry_count > 0:
         pass
     else:
-        raise FmuArchiveError(f"FMU directory is empty: {path}")
+        raise ValueError(f"FMU directory is empty: {path}")
 
     digest = hashlib.sha256()
     model_description_xml: bytes | None = None
@@ -1161,25 +1158,25 @@ def _inspect_directory(
                         if consumed_bytes <= policy.max_entry_uncompressed_bytes:
                             digest.update(chunk)
                         else:
-                            raise FmuArchiveError(
+                            raise ValueError(
                                 f"FMU entry exceeds the inspection byte limit: {entry_name!r}"
                             )
         if consumed_bytes == file_size:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMU directory entry changed during inspection: {entry_name!r}"
             )
         verified_total_size += consumed_bytes
         if verified_total_size <= policy.max_total_uncompressed_bytes:
             pass
         else:
-            raise FmuArchiveError("FMU directory exceeds the verified total byte limit")
+            raise ValueError("FMU directory exceeds the verified total byte limit")
 
     if model_description_xml is not None:
         pass
     else:
-        raise FmuArchiveError(f"Directory {path} does not contain root modelDescription.xml")
+        raise ValueError(f"Directory {path} does not contain root modelDescription.xml")
 
     receipt: FmuInspectionReceipt = FmuInspectionReceipt(
         path=path,
@@ -1208,24 +1205,22 @@ def inspect_fmu(
     :param path: FMU ZIP or already extracted directory.
     :param policy: Optional finite inspection policy.
     :return: Validated model-description bytes and an observed-source receipt.
-    :raises FmuArchiveError: If the source is missing, linked, or unsafe.
+    :raises ValueError: If the source is missing, linked, or unsafe.
     """
 
     source_path: Path = Path(path)
     try:
         if is_fmu_link_or_reparse_point(source_path):
-            raise FmuArchiveError(f"FMU source links are not accepted: {source_path}")
+            raise ValueError(f"FMU source links are not accepted: {source_path}")
         else:
             pass
         if source_path.exists():
             pass
         else:
-            raise FmuArchiveError(f"FMU source not found: {source_path}")
+            raise ValueError(f"FMU source not found: {source_path}")
         normalized_path: Path = source_path.resolve(strict=True)
-    except FmuArchiveError:
-        raise
     except OSError as exc:
-        raise FmuArchiveError(f"Could not inspect FMU source {source_path}") from exc
+        raise ValueError(f"Could not inspect FMU source {source_path}") from exc
     if policy is None:
         effective_policy: FmuArchiveInspectionPolicy = FmuArchiveInspectionPolicy()
     else:
@@ -1237,11 +1232,9 @@ def inspect_fmu(
         elif normalized_path.is_file():
             result = _inspect_zip(normalized_path, effective_policy)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMU source is not a regular file or directory: {normalized_path}"
             )
-    except FmuArchiveError:
-        raise
     except OSError as exc:
-        raise FmuArchiveError(f"Could not inspect FMU source {normalized_path}") from exc
+        raise ValueError(f"Could not inspect FMU source {normalized_path}") from exc
     return result

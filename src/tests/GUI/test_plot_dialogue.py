@@ -7,7 +7,7 @@ from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.Main.SubClasses.Results.results import ResultsMain
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
-from VeraGrid.Gui.Widgets.qt_chart_widget import ChartContentType, PolarAngleUnit
+from VeraGrid.Gui.PlotDialogue.qt_chart_widget import ChartContentType, PolarAngleUnit
 from VeraGrid.Gui.results_model import ResultsModel
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.Simulations.results_table import ResultsTable
@@ -25,6 +25,19 @@ class ResultsPlotOwner(QtWidgets.QWidget):
         """
         super().__init__()
         self._open_plot_dialogs: list[PlotDialogue] = list()
+
+    def register_open_plot_dialog(self, dialog: QtWidgets.QDialog) -> None:
+        """
+        Track one open plot dialog in the owner.
+
+        :param dialog: Plot dialog to track.
+        :return: None.
+        """
+        if dialog in self._open_plot_dialogs:
+            pass
+        else:
+            self._open_plot_dialogs.append(dialog)
+
 
 
 def close_plot_dialogue(dialog: PlotDialogue, app: QtWidgets.QApplication) -> None:
@@ -358,3 +371,20 @@ def test_results_wide_time_series_stays_on_qpainter(
     owner.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     app.processEvents()
+
+
+def test_plot_dialogue_native_close_releases_chart_once(
+        qt_app: QtWidgets.QApplication) -> None:
+    """Release chart resources when the native window close button is used.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    dialog: PlotDialogue = PlotDialogue(title='Native close')
+    chart: GraphsWidget = dialog.chart
+    dialog.show()
+    qt_app.processEvents()
+    dialog.close()
+    qt_app.processEvents()
+    assert dialog._closed
+    assert chart._disposed

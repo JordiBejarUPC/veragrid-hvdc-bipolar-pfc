@@ -12,7 +12,6 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 import struct
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 from VeraGridEngine.IO.fmu.importer.inspection import FmuInspectionReceipt
 from VeraGridEngine.IO.fmu.importer.runtime_profile import (
     FmiThreeWorkerFloat64Profile,
@@ -4166,13 +4165,13 @@ def build_fmi_three_worker_staging_identity(
 
     :param receipt: Inspection receipt for a private staged directory.
     :return: Typed staging identity suitable for a START request.
-    :raises FmuArchiveError: If the receipt does not describe a directory tree.
+    :raises ValueError: If the receipt does not describe a directory tree.
     """
 
     if receipt.source_kind == FmuSourceKind.DIRECTORY:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMI 3 worker staging identity requires a directory inspection receipt"
         )
     identity: FmiThreeWorkerStagingIdentity = FmiThreeWorkerStagingIdentity(
@@ -4193,7 +4192,7 @@ def validate_fmi_three_worker_staging_identity(
     :param expected: Identity sent by the parent in the START request.
     :param observed_receipt: Fresh receipt produced in the worker process.
     :return: None.
-    :raises FmuArchiveError: If kind, digests, size, or cardinality differ.
+    :raises ValueError: If kind, digests, size, or cardinality differ.
     """
 
     observed: FmiThreeWorkerStagingIdentity = (
@@ -4208,7 +4207,7 @@ def validate_fmi_three_worker_staging_identity(
     if identity_matches:
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             "FMI 3 worker staging identity changed before native construction"
         )
 

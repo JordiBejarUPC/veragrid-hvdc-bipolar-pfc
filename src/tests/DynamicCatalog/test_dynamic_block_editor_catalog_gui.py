@@ -1111,3 +1111,65 @@ def test_ground_emt_block_is_available_from_library() -> None:
 
     editor.has_unapplied_changes = False
     editor.close()
+
+
+def test_fault_library_branch_is_emt_only_and_creates_valid_default() -> None:
+    """Expose one directly usable fault leaf only in the EMT catalogue.
+
+    :return: None.
+    """
+    emt_editor: DynamicBlockEditorGUI = _build_editor(DynamicSimulationMode.EMT)
+    source_root: QtGui.QStandardItem = emt_editor.library.library_model.invisibleRootItem()
+    source_top_level_labels: list[str] = list()
+    source_row: int
+    for source_row in range(source_root.rowCount()):
+        source_top_level_labels.append(source_root.child(source_row).text())
+    assert source_top_level_labels[:3] == list(("Basic", "Faults", "Devices"))
+
+    faults_root: QtCore.QModelIndex = _find_index_by_label(
+        emt_editor.library.library_model,
+        "Faults",
+    )
+    assert faults_root.isValid()
+    assert _collect_leaf_labels(
+        emt_editor.library.library_model,
+        faults_root,
+    ) == list(("Fault EMT",))
+
+    proxy_faults_root: QtCore.QModelIndex = _find_index_by_label(
+        emt_editor.library_proxy_model,
+        "Faults",
+    )
+    assert proxy_faults_root.isValid()
+    assert _collect_leaf_labels(
+        emt_editor.library_proxy_model,
+        proxy_faults_root,
+    ) == list(("Fault EMT",))
+
+    emt_editor.on_library_search_text_changed("LLG")
+    searched_fault_leaf: QtCore.QModelIndex = _find_index_by_label(
+        emt_editor.library_proxy_model,
+        "Fault EMT",
+    )
+    assert searched_fault_leaf.isValid()
+    emt_editor.on_library_search_text_changed("")
+
+    block_item: graph.GenericBlockItem | None = emt_editor.create_library_payload_item(
+        BlockType.FAULT_EMT,
+        10.0,
+        20.0,
+    )
+    assert block_item is not None
+    assert len(block_item.inputs) == 6
+    assert len(block_item.outputs) == 6
+    emt_editor.has_unapplied_changes = False
+    emt_editor.close()
+
+    rms_editor: DynamicBlockEditorGUI = _build_editor(DynamicSimulationMode.RMS)
+    rms_faults_root: QtCore.QModelIndex = _find_index_by_label(
+        rms_editor.library.library_model,
+        "Faults",
+    )
+    assert not rms_faults_root.isValid()
+    rms_editor.has_unapplied_changes = False
+    rms_editor.close()

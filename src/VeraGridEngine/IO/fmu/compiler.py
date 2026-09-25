@@ -5,14 +5,18 @@
 from __future__ import annotations
 
 from enum import Enum
+from importlib import metadata
 from pathlib import Path
 import hashlib
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
 import threading
+
+import clang_tool_chain
 
 
 class FmuBinaryInterface(Enum):
@@ -26,150 +30,104 @@ class FmuBinaryInterface(Enum):
     FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
 
 
-def _toolchain_tool_path(tool_name: str) -> Path:
-    """Return one executable exposed by the approved Clang distribution.
+def _dependency_versions_match(distribution_name: str = "clang-tool-chain") -> bool:
+    """Check that the approved top-level toolchain distribution is installed.
 
-    :param tool_name: Logical tool name used by the FMI compiler.
-    :return: Absolute executable path.
-    :raises FileNotFoundError: If the approved command is not installed.
+    The package installer owns the ``>=1.5.9`` constraint and its transitive
+    dependency closure and native toolchain installation.
+
+    :param distribution_name: Distribution queried by the focused positive
+        and negative tests.
+    :return: ``True`` when the requested distribution is installed.
     """
 
-    if tool_name == "clang":
-        binary_name: str = "clang"
-        command_name: str = "clang-tool-chain-clang"
+    try:
+        installed_version: str = metadata.version(distribution_name)
+    except metadata.PackageNotFoundError:
+        return False
     else:
-        if tool_name == "ld.lld":
-            binary_name = "ld.lld"
-            command_name = "clang-tool-chain-ld"
-        else:
-            if tool_name == "llvm-nm":
-                binary_name = "llvm-nm"
-                command_name = "clang-tool-chain-nm"
-            else:
-                if tool_name == "llvm-objdump":
-                    binary_name = "llvm-objdump"
-                    command_name = "clang-tool-chain-objdump"
-                else:
-                    if tool_name == "ld64.lld":
-                        binary_name = "ld64.lld"
-                        command_name = "clang-tool-chain-ld"
-                    else:
-                        raise ValueError("Unsupported Clang tool: " + tool_name)
-    package_platform: str
-    package_arch: str
-    selection: tuple[str, str, str, str, str] = _host_toolchain_selection(
-        platform.system().lower(), platform.machine().lower()
-    )
-    package_platform = selection[0]
-    package_arch = selection[1]
-    if platform.system().lower() == "windows":
-        binary_path: Path = (
-            Path.home()
-            / ".clang-tool-chain"
-            / "clang"
-            / "win"
-            / package_arch
-            / "bin"
-            / (binary_name + ".exe")
-        )
-    else:
-        binary_path = (
-            Path.home()
-            / ".clang-tool-chain"
-            / "clang"
-            / package_platform
-            / package_arch
-            / "bin"
-            / binary_name
-        )
-    if binary_path.is_file() and not binary_path.is_symlink():
-        return binary_path.resolve()
-    else:
-        pass
-    executable: str | None = shutil.which(command_name)
-    if executable is not None:
-        return Path(executable).resolve()
-    else:
-        raise FileNotFoundError(
-            "The approved clang-tool-chain command is unavailable: " + command_name
-        )
+        return len(installed_version) > 0
 
 
 def _host_toolchain_selection(system_name: str, machine_name: str) -> tuple[str, str, str, str, str]:
-    """Select the host-native compiler ABI and executable names.
+    """Select the native host architecture, ABI target, and exact linker.
 
     :param system_name: Lowercase operating-system name.
     :param machine_name: Lowercase machine architecture name.
-    :return: Package platform, package architecture, target triple, library
-        suffix, and linker tool name.
+    :return: Package platform, normalized architecture, target triple,
+        library suffix, and linker tool name. The macOS target is resolved
+        from the package-managed native compiler during session creation.
     """
 
     if system_name == "windows":
         if machine_name == "amd64" or machine_name == "x86_64":
-            return (
-                "win", "mingw-x86_64", "x86_64-w64-windows-gnu", ".dll", "ld.lld",
-            )
+            return "win", "x86_64", "x86_64-w64-windows-gnu", ".dll", "ld.lld"
         else:
             raise RuntimeError("FMI export compilation supports only AMD64 Windows hosts")
     else:
         if system_name == "linux":
             if machine_name == "x86_64" or machine_name == "amd64":
-                return (
-                    "linux", "x86_64", "x86_64-unknown-linux-gnu", ".so", "ld.lld",
-                )
+                return "linux", "x86_64", "x86_64-unknown-linux-gnu", ".so", "ld.lld"
             else:
                 raise RuntimeError("FMI export compilation supports only x86_64 Linux hosts")
         else:
             if system_name == "darwin":
                 if machine_name == "x86_64" or machine_name == "amd64":
-                    return (
-                        "darwin", "x86_64", "x86_64-apple-macos11.0", ".dylib", "ld64.lld",
-                    )
+                    return "darwin", "x86_64", "", ".dylib", "ld64.lld"
                 else:
                     if machine_name == "arm64" or machine_name == "aarch64":
-                        return (
-                            "darwin", "arm64", "arm64-apple-macos11.0", ".dylib", "ld64.lld",
-                        )
+                        return "darwin", "arm64", "", ".dylib", "ld64.lld"
                     else:
                         raise RuntimeError("FMI export compilation supports only x86_64 or arm64 macOS hosts")
             else:
                 raise RuntimeError("FMI export compilation does not support this operating system")
 
 
-def fmu_compiler_available() -> bool:
-    """Return whether the approved Clang command set is available.
+def _compiler_available(system_name: str, machine_name: str) -> bool:
+    """Inspect distribution metadata and host support without acquisition.
 
-    This probe is side-effect free because test collection and UI capability
-    checks must not download or execute a compiler.
-
-    :return: ``True`` when the host row and all required wrapper commands exist.
+    :param system_name: Lowercase operating-system name.
+    :param machine_name: Lowercase machine architecture name.
+    :return: True only when the approved distribution is installed and the
+        current host is supported.
     """
 
     try:
-        selection: tuple[str, str, str, str, str] = _host_toolchain_selection(
-            platform.system().lower(), platform.machine().lower()
-        )
-        compiler_path: Path = _toolchain_tool_path("clang")
-        linker_path: Path = _toolchain_tool_path(selection[4])
-        nm_path: Path = _toolchain_tool_path("llvm-nm")
-        objdump_path: Path = _toolchain_tool_path("llvm-objdump")
-    except (FileNotFoundError, OSError, RuntimeError, ValueError):
+        dependencies_match: bool = _dependency_versions_match()
+        if dependencies_match:
+            selection: tuple[str, str, str, str, str] = _host_toolchain_selection(system_name, machine_name)
+            selection_complete: bool = (
+                len(selection[0]) > 0
+                and len(selection[1]) > 0
+                and len(selection[3]) > 0
+                and len(selection[4]) > 0
+            )
+        else:
+            selection_complete = False
+    except (OSError, RuntimeError, ValueError):
         return False
     else:
-        return all(
-            (
-                compiler_path.is_file(),
-                linker_path.is_file(),
-                nm_path.is_file(),
-                objdump_path.is_file(),
-            )
-        )
+        return dependencies_match and selection_complete
 
 
-def _resolve_toolchain_tools() -> tuple[Path, Path, Path, Path, str, str, str, str]:
-    """Resolve the compiler, linker, and inspectors from the approved package.
+def fmu_compiler_available() -> bool:
+    """Return whether the approved compiler package supports this host.
 
-    :return: Absolute tools followed by platform, architecture, target, suffix.
+    This capability probe is side-effect free: it reads only installed
+    distribution metadata and host identifiers. It never acquires or executes
+    compiler tools.
+
+    :return: True when the dependency is installed on a supported host.
+    """
+
+    return _compiler_available(platform.system().lower(), platform.machine().lower())
+
+
+def _resolve_toolchain_tools() -> tuple[Path, Path, Path, Path, Path, str, str, str, str]:
+    """Resolve and authenticate the four exact package-managed native tools.
+
+    :return: Managed binary root, four absolute tools, platform, architecture,
+        explicit target triple, and shared-library suffix.
     """
 
     system_name: str = platform.system().lower()
@@ -178,19 +136,77 @@ def _resolve_toolchain_tools() -> tuple[Path, Path, Path, Path, str, str, str, s
     package_arch: str
     target_triple: str
     library_suffix: str
-    linker: str
-    (
-        package_platform,
-        package_arch,
-        target_triple,
-        library_suffix,
-        linker,
-    ) = _host_toolchain_selection(system_name, machine_name)
-    compiler_path: Path = _toolchain_tool_path("clang")
-    linker_path: Path = _toolchain_tool_path(linker)
-    nm_path: Path = _toolchain_tool_path("llvm-nm")
-    objdump_path: Path = _toolchain_tool_path("llvm-objdump")
+    linker_name: str
+    package_platform, package_arch, target_triple, library_suffix, linker_name = _host_toolchain_selection(
+        system_name,
+        machine_name,
+    )
+
+    # The approved package owns download, version selection, and cache integrity.
+    # One session crosses that public acquisition boundary exactly once.
+    reported_binary_root: Path = Path(clang_tool_chain.get_platform_binary_dir())
+    if reported_binary_root.is_dir():
+        toolchain_root: Path = reported_binary_root.resolve()
+    else:
+        raise FileNotFoundError("The package-managed Clang binary directory is unavailable")
+
+    if package_platform == "win":
+        tool_names: tuple[str, ...] = ("clang.exe", linker_name + ".exe", "llvm-nm.exe", "llvm-objdump.exe")
+    else:
+        tool_names = ("clang", linker_name, "llvm-nm", "llvm-objdump")
+    resolved_tools: list[Path | None] = [None] * len(tool_names)
+    tool_index: int
+    tool_name: str
+    for tool_index, tool_name in enumerate(tool_names):
+        candidate_path: Path = toolchain_root / tool_name
+        canonical_tool: Path = candidate_path.resolve()
+        trusted_tool: bool = bool(
+            not candidate_path.is_symlink()
+            and candidate_path.is_file()
+            and canonical_tool.is_relative_to(toolchain_root)
+        )
+        if trusted_tool:
+            resolved_tools[tool_index] = canonical_tool
+        else:
+            raise FileNotFoundError("A required package-managed compiler tool is missing or untrusted: " + tool_name)
+
+    compiler_path: Path | None = resolved_tools[0]
+    linker_path: Path | None = resolved_tools[1]
+    nm_path: Path | None = resolved_tools[2]
+    objdump_path: Path | None = resolved_tools[3]
+    if compiler_path is not None and linker_path is not None and nm_path is not None and objdump_path is not None:
+        pass
+    else:
+        raise RuntimeError("The package-managed compiler tool set is incomplete")
+
+    if package_platform == "darwin":
+        target_result: subprocess.CompletedProcess[str] = subprocess.run(
+            (str(compiler_path), "-dumpmachine"),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if target_result.returncode == 0:
+            target_output: str = target_result.stdout
+            if target_output.endswith("\n"):
+                observed_target: str = target_output[:-1]
+            else:
+                observed_target = target_output
+            target_match: re.Match[str] | None = re.fullmatch(
+                r"(x86_64|arm64)-apple-darwin[0-9]+(?:\.[0-9]+)*",
+                observed_target,
+            )
+            if target_match is not None and target_match.group(1) == package_arch:
+                target_triple = observed_target
+            else:
+                raise RuntimeError("The package-managed Clang reported an invalid native macOS target")
+        else:
+            raise RuntimeError("The package-managed Clang could not report its native macOS target")
+    else:
+        pass
+
     return (
+        toolchain_root,
         compiler_path,
         linker_path,
         nm_path,
@@ -204,17 +220,18 @@ def _resolve_toolchain_tools() -> tuple[Path, Path, Path, Path, str, str, str, s
 
 def _create_compiler_session_tools(
     workspace_parent: Path,
-) -> tuple[Path, Path, Path, Path, Path, str, str, str, str, tuple[str, ...]]:
-    """Create one private workspace and authenticate the selected tool paths.
+) -> tuple[Path, Path, Path, Path, Path, Path, str, str, str, str, tuple[str, ...]]:
+    """Create session-owned state and authenticate shared package-managed tools.
 
     :param workspace_parent: Existing parent for the session-owned temporary root.
-    :return: Workspace, four tools, host metadata, and ordered tool digests.
+    :return: Workspace, managed root, four tools, host metadata, and ordered
+        tool digests.
     """
 
     workspace_root: Path = Path(tempfile.mkdtemp(prefix="veragrid_fmu_compiler_session_", dir=workspace_parent))
     try:
-        resolved: tuple[Path, Path, Path, Path, str, str, str, str] = _resolve_toolchain_tools()
-        tool_paths: tuple[Path, ...] = resolved[:4]
+        resolved: tuple[Path, Path, Path, Path, Path, str, str, str, str] = _resolve_toolchain_tools()
+        tool_paths: tuple[Path, ...] = resolved[1:5]
         tool_hashes: list[str] = [""] * len(tool_paths)
         tool_index: int
         tool_path: Path
@@ -237,6 +254,7 @@ def _create_compiler_session_tools(
         resolved[5],
         resolved[6],
         resolved[7],
+        resolved[8],
         tuple(tool_hashes),
     )
 
@@ -244,8 +262,8 @@ def _create_compiler_session_tools(
 def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple[Path, ...], include_directories: tuple[Path, ...], output_path: Path, package_platform: str, target_triple: str) -> tuple[str, ...]:
     """Build the single explicit Clang compile-and-link command.
 
-    :param compiler_path: Absolute build-scoped Clang executable.
-    :param linker_path: Absolute build-scoped LLD executable.
+    :param compiler_path: Absolute package-managed Clang executable.
+    :param linker_path: Absolute package-managed LLD executable.
     :param source_files: Ordered generated C translation units.
     :param include_directories: Ordered generated and runtime include roots.
     :param output_path: Expected host-native shared library.
@@ -263,7 +281,7 @@ def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple
         if sdk_result.returncode == 0 and len(sdk_result.stdout.strip()) > 0:
             sdk_path: Path = Path(sdk_result.stdout.strip())
             if sdk_path.is_dir():
-                command.extend(("-dynamiclib", "-fPIC", "-mmacosx-version-min=11.0", "-isysroot", str(sdk_path)))
+                command.extend(("-dynamiclib", "-fPIC", "-isysroot", str(sdk_path)))
             else:
                 raise FileNotFoundError("The macOS SDK reported by xcrun does not exist")
         else:
@@ -286,7 +304,9 @@ def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple
     for source_file in source_files:
         command.append(str(source_file.resolve()))
     if package_platform == "win":
-        pass
+        # The package ships compiler-rt, while its native Windows bundle does
+        # not contain an external MinGW libgcc installation.
+        command.append("-rtlib=compiler-rt")
     else:
         command.append("-lm")
     return tuple(command)
@@ -295,7 +315,7 @@ def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple
 def _binary_header_matches(header_text: str, package_platform: str, package_arch: str) -> bool:
     """Compare parsed binary header text with one reviewed host row.
 
-    :param header_text: ``llvm-objdump -f`` output.
+    :param header_text: ``llvm-objdump -f`` or Darwin ``-p`` output.
     :param package_platform: Reviewed package platform name.
     :param package_arch: Reviewed package architecture name.
     :return: Whether format and machine match.
@@ -309,10 +329,25 @@ def _binary_header_matches(header_text: str, package_platform: str, package_arch
             return "elf64-x86-64" in normalized_text and "architecture: x86_64" in normalized_text
         else:
             if package_platform == "darwin":
+                # The Darwin -p output includes the filename and load commands.
+                # Only its one file-format field may establish the machine.
+                format_text: str | None = None
+                header_line: str
+                for header_line in normalized_text.splitlines():
+                    if "\tfile format " in header_line:
+                        if format_text is None:
+                            format_text = header_line.rsplit("\tfile format ", 1)[1].strip()
+                        else:
+                            return False
+                    else:
+                        pass
                 if package_arch == "arm64":
-                    return "mach-o" in normalized_text and ("arm64" in normalized_text or "aarch64" in normalized_text)
+                    return format_text in ("mach-o arm64", "mach-o aarch64")
                 else:
-                    return "mach-o" in normalized_text and "x86-64" in normalized_text
+                    if package_arch == "x86_64":
+                        return format_text in ("mach-o 64-bit x86-64", "mach-o x86-64")
+                    else:
+                        return False
             else:
                 return False
 
@@ -327,7 +362,13 @@ def _validate_binary_header(output_path: Path, objdump_path: Path, package_platf
     :return: None.
     """
 
-    inspection: subprocess.CompletedProcess[str] = subprocess.run((str(objdump_path), "-f", str(output_path)), check=False, capture_output=True, text=True)
+    # The packaged LLVM -f rejects valid Mach-O dylibs; -p prints their
+    # format and load commands. Keep the established -f check elsewhere.
+    if package_platform == "darwin":
+        inspection_flag: str = "-p"
+    else:
+        inspection_flag = "-f"
+    inspection: subprocess.CompletedProcess[str] = subprocess.run((str(objdump_path), inspection_flag, str(output_path)), check=False, capture_output=True, text=True)
     if inspection.returncode == 0:
         pass
     else:
@@ -724,17 +765,17 @@ def _validate_runtime_dependencies(output_path: Path, objdump_path: Path, packag
 
 
 class FmuCompilerSession:
-    """Own one authenticated compiler command session for a sequential FMI batch."""
+    """Own authenticated package-managed tools for a sequential FMI batch."""
 
     __slots__ = (
-        "_workspace_root", "_compiler_path", "_linker_path", "_nm_path",
+        "_workspace_root", "_toolchain_root", "_compiler_path", "_linker_path", "_nm_path",
         "_objdump_path", "_package_platform", "_package_arch", "_target_triple",
         "_library_suffix", "_tool_hashes", "_creator_pid", "_creator_thread",
         "_compile_active", "_closed",
     )
 
     def __init__(self) -> None:
-        """Create and authenticate one private compiler session.
+        """Create and authenticate one package-managed compiler session.
 
         :return: None.
         """
@@ -745,6 +786,7 @@ class FmuCompilerSession:
         self._closed: bool = False
         (
             self._workspace_root,
+            self._toolchain_root,
             self._compiler_path,
             self._linker_path,
             self._nm_path,
@@ -798,7 +840,7 @@ class FmuCompilerSession:
             valid_path: bool = bool(
                 not tool_path.is_symlink()
                 and tool_path.is_file()
-                and canonical_tool == tool_path
+                and canonical_tool.is_relative_to(self._toolchain_root)
             )
             if valid_path:
                 with tool_path.open("rb") as tool_stream:
@@ -811,7 +853,7 @@ class FmuCompilerSession:
                 raise RuntimeError("An FMI compiler session tool path is no longer trusted")
 
     def close(self) -> None:
-        """Remove the exact session-owned workspace and mark the session closed.
+        """Remove only session-owned state and mark the session closed.
 
         :return: None.
         """
@@ -956,28 +998,10 @@ def compile_fmu_shared_library(
     :param output_path: Expected host-native shared-library path.
     :param interface: FMI interface whose complete symbols must be present.
     :param model_identifier: Explicit FMI 1 symbol prefix, when required.
-    :param compiler_session: Optional authenticated session reused by an explicit batch.
+    :param compiler_session: Optional authenticated extraction reused by an explicit batch.
     :return: Validated shared-library path.
     """
 
-    if len(source_files) > 0 and len(include_directories) > 0:
-        pass
-    else:
-        raise ValueError("FMI compilation requires source files and include directories")
-    source_file: Path
-    for source_file in source_files:
-        if source_file.is_file():
-            pass
-        else:
-            raise FileNotFoundError("FMI compilation source is missing: " + str(source_file))
-    include_directory: Path
-    for include_directory in include_directories:
-        if include_directory.is_dir():
-            pass
-        else:
-            raise FileNotFoundError(
-                "FMI compilation include directory is missing: " + str(include_directory)
-            )
     if compiler_session is None:
         owned_session: FmuCompilerSession = FmuCompilerSession()
         try:

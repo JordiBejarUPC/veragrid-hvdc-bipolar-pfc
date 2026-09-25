@@ -34,7 +34,6 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     resolve_fmi_three_float64_session_value_selectors,
 )
 from VeraGridEngine.IO.fmu.importer.device_config import load_fmu_cs_device_config, restore_fmu_cs_spec_from_record
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
@@ -292,7 +291,7 @@ class FmuCsDeviceAdapter:
                     or len(self.spec.configuration_uint64_values) > 0
                 )
                 if has_fmi_three_configuration:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 Configuration Mode declarations require FMI 3"
                     )
                 else:
@@ -315,7 +314,7 @@ class FmuCsDeviceAdapter:
                 input_value: float
                 for input_name, input_value in input_values.items():
                     if input_name in initialization_values:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMU parameter collides with a Co-Simulation input"
                         )
                     else:
@@ -526,7 +525,7 @@ class FmuCsDeviceAdapter:
                 # The worker already rejected Event Mode, early return, and a
                 # mismatched endpoint before returning this typed result.
                 if step_result.terminate_simulation:
-                    raise FmuImportError(
+                    raise RuntimeError(
                         "FMI 3 Co-Simulation requested simulation termination"
                     )
                 else:
@@ -685,7 +684,7 @@ def build_fmu_cs_device_spec(
             or len(configuration_uint64_values) > 0
         )
         if has_fmi_three_configuration:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Configuration Mode declarations require FMI 3"
             )
         else:
@@ -750,7 +749,7 @@ def build_fmu_cs_device_spec(
                     if len(input_variable.dimensions) == 0:
                         pass
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 3 CS device array inputs require a complete "
                             "value provider"
                         )

@@ -11,8 +11,9 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.Icons.icon_associations import device_type_icons
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import create_dynamic_events_group_with_dialog
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
+from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
 from VeraGridEngine.Devices.Events.dynamic_plot_entry import DynamicPlotEntry
@@ -5319,15 +5320,33 @@ class DynamicsResultsHandler:
         """
         return len(self.source_labels) > 1
 
+    def _cleanup_plot_dialogue(self, destroyed_obj: QtCore.QObject | None = None) -> None:
+        """Remove destroyed plot dialogues from the active list.
+
+        :param destroyed_obj: Qt object being destroyed, or None.
+        :return: None.
+        """
+        self._open_plot_dialogues = [
+            dlg for dlg in self._open_plot_dialogues
+            if dlg is not destroyed_obj and is_dialog_available(dlg)
+        ]
+
     def close_plot_dialogs(self) -> None:
         """Close and release every native plot dialog owned by this handler.
 
         :return: None.
         """
         plot_dialogue: PlotDialogue
-        for plot_dialogue in self._open_plot_dialogues:
-            plot_dialogue.reject()
-            plot_dialogue.deleteLater()
+        for plot_dialogue in list(self._open_plot_dialogues):
+            if is_dialog_available(plot_dialogue):
+                try:
+                    plot_dialogue.reject()
+                except Exception:
+                    pass
+                try:
+                    plot_dialogue.deleteLater()
+                except Exception:
+                    pass
         self._open_plot_dialogues.clear()
 
     def _show_plot_dialogue(self, plot_dialogue: PlotDialogue) -> None:
@@ -5337,6 +5356,7 @@ class DynamicsResultsHandler:
         :return: None.
         """
         self._open_plot_dialogues.append(plot_dialogue)
+        plot_dialogue.destroyed.connect(self._cleanup_plot_dialogue)
         plot_dialogue.show()
 
     def plot_series(self, series: DynamicResultSeries) -> None:
@@ -5406,7 +5426,8 @@ class DynamicsResultsHandler:
             pass
 
         plot_dialogue: PlotDialogue = PlotDialogue(title=plot_group_name, parent=self.dialog_parent)
-        chart = plot_dialogue.chart
+        chart: GraphsWidget = plot_dialogue.chart
+        chart.set_tight_axis_layout(enabled=True)
         plotted_anything: bool = False
         variable: DynamicResultSeries | DynamicPlotEntry | Var
         for variable in variables:
@@ -5550,6 +5571,32 @@ class DynamicsResultsHandler:
                 chart.add_scatter_series(name='', x_values=x_plot, y_values=y_plot, color='#2563eb')
             else:
                 chart.add_line_series(name='', x_values=x_plot, y_values=y_plot, color='#2563eb')
+
+            # Dynamic XY coordinates can occupy a very small numeric interval.
+            # The generic chart keeps a half-unit minimum margin for ordinary
+            # plots, which can leave more empty space than visible data here.
+            # Use a proportional margin so centring the view restores a tight,
+            # symmetric frame around every available XY coordinate.
+            x_minimum: float = float(np.min(x_plot))
+            x_maximum: float = float(np.max(x_plot))
+            x_span: float = x_maximum - x_minimum
+            x_padding: float
+            if x_span > 0.0:
+                x_padding = x_span * 0.05
+            else:
+                x_padding = max(abs(x_minimum), 1.0) * 0.05
+
+            y_minimum: float = float(np.min(y_plot))
+            y_maximum: float = float(np.max(y_plot))
+            y_span: float = y_maximum - y_minimum
+            y_padding: float
+            if y_span > 0.0:
+                y_padding = y_span * 0.05
+            else:
+                y_padding = max(abs(y_minimum), 1.0) * 0.05
+
+            chart.axis_x.set_range(x_minimum - x_padding, x_maximum + x_padding)
+            chart.axis_y.set_range(y_minimum - y_padding, y_maximum + y_padding)
             chart.setTitle(plot_group.get_name())
             chart.set_axis_titles(x_label, y_label)
             self._show_plot_dialogue(plot_dialogue=plot_dialogue)
@@ -5686,7 +5733,7 @@ class DynamicsResultsHandler:
                     xlabel="Time [s]",
                     ylabel="",
                     cols_device_type=DeviceType.NoDevice,
-                    idx_device_type=DeviceType.NoDevice
+                    idx_device_type=DeviceType.NoDevice,
                 )
 
                 mdl = ResultsModel(table=table)

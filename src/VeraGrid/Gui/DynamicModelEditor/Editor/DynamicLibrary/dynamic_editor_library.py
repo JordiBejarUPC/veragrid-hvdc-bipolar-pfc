@@ -1327,12 +1327,22 @@ def build_dynamic_library_structure(
     """
     structure: Dict[str, object] = dict()
     structure["Basic"] = build_basic_library_branch()
+    if mode == DynamicSimulationMode.EMT:
+        # Fault insertion is a mode-wide composition tool rather than a full
+        # network-device drawing. Keep it near the top of the visible Library
+        # so the large device and control trees cannot obscure its presence.
+        structure["Faults"] = list((LibraryLeafSpec(
+            label="Fault EMT",
+            payload=BlockType.FAULT_EMT,
+            search_text="EMT fault short circuit LG LL LLG LLL LLLG ground",
+        ),))
+    else:
+        pass
     structure["Devices"] = build_device_library_branch(mode=mode, device_type=device_type)
     if mode == DynamicSimulationMode.RMS:
         structure["Controls"] = build_rms_control_library_branch()
     elif mode == DynamicSimulationMode.EMT:
         structure["Controls"] = build_emt_control_library_branch()
-        structure["Faults"] = list((LibraryLeafSpec("Fault EMT", BlockType.FAULT_EMT),))
     else:
         pass
     structure["Procedural logic"] = build_procedural_library_branch()
