@@ -2013,6 +2013,7 @@ class ElmSite(DGSElement):
         "sType",
         "GPSlat",
         "GPSlon",
+        "pDiagram",
     )
     element_type = 'ElmSite'
     properties_list = [
@@ -2050,6 +2051,9 @@ class ElmSubstat(DGSElement):
         "sType",
         "GPSlat",
         "GPSlon",
+        "cpArea",
+        "cpZone",
+        "pDiagram",
     )
     element_type = 'ElmSubstat'
     properties_list = [

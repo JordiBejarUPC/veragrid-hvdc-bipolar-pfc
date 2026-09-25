@@ -3475,8 +3475,6 @@ def convert_dgs_to_line(
     is_ac_topological_link: bool = (
         np.round(float(line.R), decimals=6) == 0.0
         and np.round(float(line.X), decimals=6) == 0.0
-        and ohl_template is None
-        and underground_template is None
     )
     if is_ac_topological_link:
         line.reducible = True
