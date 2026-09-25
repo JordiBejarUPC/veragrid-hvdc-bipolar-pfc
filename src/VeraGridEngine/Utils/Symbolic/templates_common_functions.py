@@ -2787,9 +2787,9 @@ def connect_bus_variables_rms(device: Any,
     :return: None.
     """
     if device.device_type == DeviceType.VscDevice:
-        # A VeraGrid VSC is oriented from its DC bus to its AC bus. Its RMS
-        # template therefore combines a direct Vdc terminal on the from side
-        # with the conventional Vmt/Vat pair on the to side.
+        # A VeraGrid VSC is oriented from its positive DC bus to its AC bus.
+        # Its RMS template therefore combines Vf_dc (and, for a bipolar VSC,
+        # Vt_dc) with the conventional Vmt/Vat AC terminal pair.
         if var_factory is None:
             raise ValueError("var factory not associated to grid element")
         else:
@@ -2804,13 +2804,41 @@ def connect_bus_variables_rms(device: Any,
         else:
             pass
 
-        _connect_rms_bus_voltage_reference(
+        vdc_connected: bool = _connect_rms_bus_voltage_reference(
             bus_model=device.bus_from.rms_model,
             device_model=model,
             bus_reference=VarPowerFlowReferenceType.Vdc,
-            device_reference=VarPowerFlowReferenceType.Vdc,
+            device_reference=VarPowerFlowReferenceType.Vf_dc,
             var_factory=var_factory,
         )
+        if vdc_connected:
+            pass
+        else:
+            # Models saved before the side-specific VSC terminal contract can
+            # expose the DC terminal directly as Vdc.
+            _connect_rms_bus_voltage_reference(
+                bus_model=device.bus_from.rms_model,
+                device_model=model,
+                bus_reference=VarPowerFlowReferenceType.Vdc,
+                device_reference=VarPowerFlowReferenceType.Vdc,
+                var_factory=var_factory,
+            )
+
+        if device.bus_dc_n is None:
+            pass
+        else:
+            if device.bus_dc_n.rms_model.empty():
+                initialize_bus_rms(device.bus_dc_n, var_factory)
+            else:
+                pass
+            _connect_rms_bus_voltage_reference(
+                bus_model=device.bus_dc_n.rms_model,
+                device_model=model,
+                bus_reference=VarPowerFlowReferenceType.Vdc,
+                device_reference=VarPowerFlowReferenceType.Vt_dc,
+                var_factory=var_factory,
+            )
+
         vm_connected: bool = _connect_rms_bus_voltage_reference(
             bus_model=device.bus_to.rms_model,
             device_model=model,
