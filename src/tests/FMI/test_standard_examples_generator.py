@@ -87,7 +87,15 @@ def test_manifest_platform_contract() -> None:
         assert isinstance(manifest_value, dict)
         assert manifest_value["platform"] == TargetPlatform.LINUX64.value
         assert manifest_value["source_origin"] == "https://github.com/SanPen/VeraGrid"
-        assert manifest_value["distribution_status"] == "NOT_FOR_EXTERNAL_DISTRIBUTION"
+        assert manifest_value["distribution_status"] == (
+            "PENDING_PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION"
+        )
+        assert manifest_value["presentation_status"] == (
+            "FMI_TOOLS_GUIDE_CONFORMANT"
+        )
+        assert manifest_value["interoperability_evidence"] == (
+            "../../../INTEROPERABILITY_STATUS.md"
+        )
 
 
 def test_generated_metadata_contract() -> None:

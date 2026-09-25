@@ -10,8 +10,7 @@
   "platforms": [
     "macOS",
     "Linux",
-    "Windows",
-    "Source Code"
+    "Windows"
   ],
   "interfaces": [
     "GUI",

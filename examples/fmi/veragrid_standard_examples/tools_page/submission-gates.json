@@ -4,11 +4,9 @@
   "distribution_status": "PENDING_PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION",
   "candidate_entry": "tools-list-entry.candidate.json",
   "unresolved_gates": [
-    "PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION",
-    "NATIVE_LINUX_AND_MACOS_EXAMPLE_PACKAGES"
+    "PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION"
   ],
   "deferred_actions": [
-    "NATIVE_PLATFORM_PUBLICATION_CASE",
     "UPSTREAM_PULL_REQUEST_AUTHORIZATION"
   ],
   "pinned_upstream": {

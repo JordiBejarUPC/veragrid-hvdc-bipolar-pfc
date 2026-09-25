@@ -1,0 +1,73 @@
+{
+  "schema": "veragrid.fmi-industrial-figures/1",
+  "visibility": "PRIVATE_INTERNAL_ONLY",
+  "public_sync": "EXCLUDED_FROM_PUBLIC_VERAGRID_AND_FMI_PULL_REQUESTS",
+  "public_disclosure_authorized": false,
+  "sealed_dossier_sha256": "d90cbd000f3a32bcfe4bca35e1336999e9557f2db8b1e5874c353d4773d459ea",
+  "source_evidence": [
+    {
+      "id": "simulink-pass-name-set",
+      "sha256": "f260730b40b1c4338be57b68d6dc3727d76e8cb4d771c8cd4b548d4fea7526a4",
+      "semantics": "PASS receipt binds the complete figure-name set; it does not contain per-file hashes"
+    },
+    {
+      "id": "simulink-current-png-bytes",
+      "sha256": "144b80da874c515192df30f650aad499d3032d0edae53efd8919ac7636c189bc",
+      "semantics": "Dossier-bound measurement manifest for the current 12 PNG byte streams"
+    },
+    {
+      "id": "powerfactory-pass-per-file-hashes",
+      "sha256": "40dbba58a7abd8e5e4490f4508603d83864419c26b9deef85dd4d74eefc8d75a",
+      "semantics": "PASS receipt binds the six selected PNG hashes"
+    },
+    {
+      "id": "native-platform-pipeline-64",
+      "sha256": "3c6a8d639a77c7fc148f9e21fe7f5881ef13426a15473ce5f7a9dc101b7bfe9b",
+      "semantics": "18/18 PASS on each of Windows, Linux and macOS"
+    },
+    {
+      "id": "commercial-exporter-importer-cross-check",
+      "sha256": "028dbc3b8f570d4d5deae341c06b39f3f60f3e109dddeb9825410df835eac94b",
+      "semantics": "Nine VeraGrid executions: eight official comparator passes and one retained MWorks BouncingBall source-reference finding"
+    }
+  ],
+  "visual_corroboration": [
+    {
+      "path": "figures/multiplatform/pipeline-64-native-windows-linux-macos.png",
+      "sha256": "743d33e4d2e6c0fd56477181aedb7dcbaf38e80ac65ebbf8b1e66d3d236f54c6",
+      "semantics": "User-supplied screenshot only; authenticated pipeline JSON remains authoritative"
+    }
+  ],
+  "pull_request_payload": [
+    {
+      "path": "pull_request/tools-list-entry.candidate.json",
+      "sha256": "ba668f25ce5eee945067ce8bc68d9850993190fcbd59239576bf8a2f50283bd4",
+      "upstream_target": "object inserted into static/assets/tools.json"
+    },
+    {
+      "path": "pull_request/eroots-analytics.svg",
+      "sha256": "28d5a48d00f6b523dd7199b3d0eb90b2e0455a5cc9d054b917addfc2a86a6d60",
+      "upstream_target": "static/assets/images/logos/eroots-analytics.svg"
+    }
+  ],
+  "figures": [
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/ESDC2A_cs_error.png", "sha256": "2073a00c8d73005e7924cbc33b25a45ba5c591636e8468d1144b443fca883761"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/ESDC2A_cs_waves.png", "sha256": "7d8a6a596135ca732a6bb5fd5aa0fd728f28ff1197438e4a1a6fa66e0858d95f"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/ESDC2A_me_error.png", "sha256": "f32ec726fa62a966e33edb1cbdbdfc273caf4f07f4d75688270f969ccc7f9bcf"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/ESDC2A_me_waves.png", "sha256": "52a8eb9ae41d404f63495e9bd824503adde024caff8ee0c23b5b75d26bcc00fc"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/GENSAL_cs_error.png", "sha256": "38af5385166afa1cecfd83cd2c11fbe762432603e283e649e538d92c20f2f74e"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/GENSAL_cs_waves.png", "sha256": "aa1c3fdf48a9fa12bd9eafee3e53a7c74206746979a4e4bda73a7be78b3a2ac0"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/GENSAL_me_error.png", "sha256": "46ad5f20b3c5f4d10e93957d0d9fa99d453812ab2fb432cf8f8091b10a4f7879"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/GENSAL_me_waves.png", "sha256": "0ceda5972e53f8e14882bddfcaace4ece2a5a527a4fee5428a70e52bbdf04948"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/TGOV1_cs_error.png", "sha256": "4a6488b816475f056a7d7c21599556e0bbc7b468a4b2585981cb20529820bcf3"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/TGOV1_cs_waves.png", "sha256": "fbdac4d84364588737792ad6bb3d7286f4a49e0d5481f69021c6f9fe2533df6d"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/TGOV1_me_error.png", "sha256": "cb547261f7b145b1bf07a05447bb20079ca693369c97333eeae90013d577483d"},
+    {"tool": "Simulink R2025b Update 1", "path": "figures/simulink/TGOV1_me_waves.png", "sha256": "0ccb0891993f329349727272ef63873a67aa035079563e81bb1e1aed98944cec"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/ESDC2A_cs_comparison.png", "sha256": "e10baa8658ec42bbff38f12f2cfd5b8da9e8d3ab82a47e83ae78c1743d4be1f9"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/ESDC2A_me_comparison.png", "sha256": "ae48f214ebba39c7868ff4e55d0582664710afc1e9ed413d7e6dada01ec99a69"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/GENSAL_cs_comparison.png", "sha256": "df453c87463f7ea554ecd4444df8e666a7d59857184436dd804f8abe451d3d89"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/GENSAL_me_comparison.png", "sha256": "8ea233e31fdfe885315fa0a8fd41a3b8addae8c377d507ba315b5e5913187347"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/TGOV1_cs_comparison.png", "sha256": "ce0cc73fe25963da61a4c8406ceeed322dbdd9bc2f190b84fee1efcfa290e7c5"},
+    {"tool": "PowerFactory 2025 SP4", "path": "figures/powerfactory/TGOV1_me_comparison.png", "sha256": "ec72a85479ea82f3cd20a0e1266226bb528b439b43e2c7f4277c3a937a182a18"}
+  ]
+}

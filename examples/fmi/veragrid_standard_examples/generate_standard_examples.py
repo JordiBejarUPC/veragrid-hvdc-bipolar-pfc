@@ -231,8 +231,12 @@ def write_input_csv(path: Path, definition: ExampleDefinition) -> None:
     :return: None.
     """
     with path.open("w", encoding="utf-8", newline="") as stream:
+        # The FMI tools-list compatibility format requires every variable name
+        # in the header to be quoted while numeric samples remain unquoted.
+        header_names: tuple[str, ...] = ("time",) + definition.input_names
+        quoted_header: str = ",".join(f'"{header_name}"' for header_name in header_names)
+        stream.write(quoted_header + "\n")
         writer: csv.writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(("time",) + definition.input_names)
         writer.writerows(definition.input_rows)
 
 
@@ -244,7 +248,10 @@ def write_reference_csv(path: Path, output_names: tuple[str, ...], trace: np.nda
     :param trace: Time in column zero and outputs in remaining columns.
     :return: None.
     """
-    header: str = ",".join(("time",) + output_names)
+    # Keep reference values byte-stable while emitting the quoted header
+    # required for FMI tools-list compatibility information.
+    header_names: tuple[str, ...] = ("time",) + output_names
+    header: str = ",".join(f'"{header_name}"' for header_name in header_names)
     np.savetxt(path, trace, delimiter=",", header=header, comments="", fmt="%.17g")
 
 
@@ -462,10 +469,16 @@ def build_and_validate_cell(
     write_input_csv(cell_dir / f"{model_name}_in.csv", definition)
     write_reference_csv(cell_dir / f"{model_name}_ref.csv", definition.output_names, trace)
     write_reference_options(cell_dir / f"{model_name}_ref.opt", definition.stop_time)
-    (cell_dir / "README.md").write_text(
-        f"# {model_name}\n\nLocal VeraGrid/FMPy preflight for {definition.family.value}, "
-        f"FMI {version.value} {fmi_type}, {target_platform.value}. "
-        "This is not commercial or official certification evidence.\n",
+    (cell_dir / "Readme.txt").write_text(
+        f"{model_name}\n\n"
+        f"VeraGrid {definition.family.value} standard electrical example exported as "
+        f"FMI {version.value} {fmi_type} for {target_platform.value}.\n\n"
+        "The input trajectory exercises physical events and the reference solution "
+        "contains the expected VeraGrid/FMPy response. Compatibility results are "
+        "vendor-provided evidence, not official certification by the Modelica "
+        "Association or FMI Project.\n\n"
+        "See the root README.md, LICENSE.md and SOURCE.md for validation, licensing "
+        "and corresponding-source information.\n",
         encoding="utf-8", newline="\n",
     )
     return ExampleCellResult(
@@ -675,9 +688,10 @@ def write_manifest(
         "source_tree_sha256": source_tree_sha256,
         "recipe_sha256": recipe_sha256,
         "platform": platform_key,
-        "distribution_status": "NOT_FOR_EXTERNAL_DISTRIBUTION",
+        "distribution_status": "PENDING_PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION",
         "local_status": "PASS",
-        "commercial_status_for_new_families": "UNKNOWN",
+        "presentation_status": "FMI_TOOLS_GUIDE_CONFORMANT",
+        "interoperability_evidence": "../../../INTEROPERABILITY_STATUS.md",
         "family_metrics": family_metrics,
         "cells": cells,
     }
@@ -765,13 +779,13 @@ def main() -> None:
     recipe_sha256: str = sha256_file(recipe_path)
     source_text: str = (
         "# Corresponding source\n\n"
-        "This FMU is a local pre-publication executable built from VeraGrid source under MPL-2.0.\n\n"
+        "This catalog contains vendor-provided FMU examples built from VeraGrid source under MPL-2.0.\n\n"
         "Origin: https://github.com/SanPen/VeraGrid\n"
         f"Source commit: {arguments.expected_head}\n"
         f"Recipe SHA-256: {recipe_sha256}\n"
-        "Relevant source: src/VeraGridEngine/IO/fmu and src/VeraGridEngine/Templates/Rms/international_standards.\n"
+        "Relevant source: src/VeraGridEngine/data/fmu and src/VeraGridEngine/Templates/Rms/international_standards.\n"
         "Recipe: examples/fmi/veragrid_standard_examples/generate_standard_examples.py\n\n"
-        "Distribution status: NOT_FOR_EXTERNAL_DISTRIBUTION until the commit containing this exact recipe and artifact is available from the origin.\n"
+        "Distribution status: PENDING_PUBLIC_URL_ACTIVATION_AFTER_INTEGRATION.\n"
     )
     candidate_root: Path = work_dir / "candidate"
     build_root: Path = work_dir / "build"
@@ -812,9 +826,13 @@ def main() -> None:
     (candidate_root / "README.md").write_text(
         "# VeraGrid standard electrical FMU examples\n\n"
         "Three physical families (GENSAL, TGOV1, ESDC2A), each exported as FMI 1/2/3 CS/ME for "
-        f"{platform_key}. "
-        "All 18 cells passed local FMPy preflight. Commercial validation remains UNKNOWN for these exact artifacts. "
-        "The local catalog is NOT_FOR_EXTERNAL_DISTRIBUTION until its corresponding source and artifact revision is remotely available.\n\n"
+        f"{platform_key}. All 18 cells passed local FMPy preflight. "
+        "Measured commercial-tool and VeraGrid-importer results are maintained in "
+        "`../../../INTEROPERABILITY_STATUS.md`. The catalog becomes reachable from "
+        "the FMI tools list after its stable public examplesURL is active.\n\n"
+        f"These downloadable archives contain {platform_key} binaries. Native generation and "
+        "execution are verified separately on Windows, Linux, and macOS; this catalog "
+        "does not claim downloadable Linux or macOS binaries.\n\n"
         "Rebuild from a clean VeraGrid checkout with the generator at "
         "`examples/fmi/veragrid_standard_examples/generate_standard_examples.py`. "
         "Run it as a Python module with `--repository-root`, `--git-executable`, an empty `--work-dir` outside Git, "
@@ -825,8 +843,9 @@ def main() -> None:
         "The `_in.csv` files retain right-continuous events; `_ref.csv` files retain raw 0.01 s output samples, "
         "including CS pre-first-step visibility at t=0. The manifest records same-interface all-sample errors, "
         "cross-interface non-boundary errors, both pre/post errors and causal-envelope gates at each event. "
-        "CS t=0 is reported but is not claimed as initialized physical output. These are FMPy local references, "
-        "not Simulink, PowerFactory, or official certification results.\n",
+        "CS t=0 is reported but is not claimed as initialized physical output. "
+        "Each cell uses the FMI tools-list Readme.txt and CSV presentation rules. "
+        "These are vendor-provided compatibility results, not official certification.\n",
         encoding="utf-8", newline="\n",
     )
     write_manifest(
