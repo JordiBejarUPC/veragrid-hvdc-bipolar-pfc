@@ -477,20 +477,53 @@ def read_pypirc() -> Tuple[str, str]:
     return user, pwd
 
 
-def check_all_folders_contain_init_py(directory, exceptions=('__pycache__')):
-    """
+def check_all_folders_contain_init_py(
+        directory: str,
+        exceptions: tuple[str, ...] = ('__pycache__',),
+) -> bool:
+    """Validate package folders while pruning explicitly excluded subtrees.
 
-    :param directory:
-    :param exceptions:
-    :return:
-    """
-    for root, dirs, files in os.walk(directory):
+    A one-part exception matches an exact directory name at any depth. An
+    exception containing multiple path parts matches one exact path relative
+    to the package root. Descendants of a matched directory are not inspected.
 
-        root_name = os.path.basename(root)
-        if root_name not in exceptions:
-            # Check if current folder is not the root folder
-            if '__init__.py' not in files:
-                raise Exception(f"Missing __init__.py in {root}")
+    :param directory: Package root to validate, relative to this module or absolute.
+    :param exceptions: Exact directory names or package-relative subtree paths to prune.
+    :return: ``True`` when every non-excluded directory is a Python package.
+    :raises Exception: If a non-excluded directory has no ``__init__.py`` file.
+    """
+    module_root: Path = Path(__file__).resolve().parent
+    package_root: Path = module_root / directory
+    excluded_names: set[str] = set()
+    excluded_relative_paths: set[Path] = set()
+
+    # Preserve exact-name exclusions while allowing one precise resource subtree.
+    for exception in exceptions:
+        exception_path: Path = Path(exception)
+        if len(exception_path.parts) == 1:
+            excluded_names.add(exception)
+        else:
+            excluded_relative_paths.add(exception_path)
+
+    for root, directories, files in os.walk(package_root):
+        current_root: Path = Path(root)
+        relative_root: Path = current_root.relative_to(package_root)
+        retained_directories: list[str] = list()
+
+        # Pruning here prevents excluded resource descendants from being visited.
+        for directory_name in directories:
+            relative_directory: Path = relative_root / directory_name
+            if directory_name in excluded_names or relative_directory in excluded_relative_paths:
+                pass
+            else:
+                retained_directories.append(directory_name)
+        directories[:] = retained_directories
+
+        # Every directory that remains in the traversal must be importable.
+        if '__init__.py' not in files:
+            raise Exception(f"Missing __init__.py in {root}")
+        else:
+            pass
     return True
 
 

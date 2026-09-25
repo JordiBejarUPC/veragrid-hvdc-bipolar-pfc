@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
@@ -131,7 +130,7 @@ class FmiThreeModelExchangeCoordinator:
 
         :return: Time, states, inputs, readable values, event indicators,
             continuous-state nominals, and accepted derivatives.
-        :raises FmuModeError: If initialization has not established a point.
+        :raises RuntimeError: If initialization has not established a point.
         """
 
         if (
@@ -154,7 +153,7 @@ class FmiThreeModelExchangeCoordinator:
                 self._accepted_derivatives,
             )
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 coordinator has no initialized accepted point"
             )
 
@@ -186,8 +185,8 @@ class FmiThreeModelExchangeCoordinator:
         :param entry_time: Exact finite time at which Event Mode was entered.
         :param evaluation_budget: Optional owner-provided runtime-call budget.
         :return: States, readable values, event indicators, and state nominals.
-        :raises FmuImportError: If the FMU requests simulation termination.
-        :raises FmuModeError: If the discrete-state fixpoint exceeds its bound.
+        :raises RuntimeError: If the FMU requests simulation termination.
+        :raises RuntimeError: If the discrete-state fixpoint exceeds its bound.
         """
 
         normalized_entry_time: float = float(entry_time)
@@ -207,7 +206,7 @@ class FmiThreeModelExchangeCoordinator:
                 self._session.update_model_exchange_discrete_states()
             )
             if discrete_result.terminate_simulation:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 3 Model Exchange requested termination in Event Mode"
                 )
             else:
@@ -222,7 +221,7 @@ class FmiThreeModelExchangeCoordinator:
                 ):
                     self._next_event_time = normalized_next_event_time
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 nextEventTime must be finite and follow Event Mode entry"
                     )
             else:
@@ -235,7 +234,7 @@ class FmiThreeModelExchangeCoordinator:
         if converged:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Model Exchange Event Mode exceeded its iteration bound"
             )
         # Only a converged discrete state may return to continuous evaluation.
@@ -288,7 +287,7 @@ class FmiThreeModelExchangeCoordinator:
         """
 
         if self._initialized:
-            raise FmuModeError("FMI 3 coordinator is already initialized")
+            raise RuntimeError("FMI 3 coordinator is already initialized")
         else:
             pass
         if evaluation_budget is not None:
@@ -386,7 +385,7 @@ class FmiThreeModelExchangeCoordinator:
         :param expected_event_indicators: Previously observed indicators.
         :param evaluation_budget: Optional owner-provided runtime-call budget.
         :return: None.
-        :raises FmuImportError: If any visible value differs after reconstruction.
+        :raises RuntimeError: If any visible value differs after reconstruction.
         """
 
         if evaluation_budget is not None:
@@ -416,7 +415,7 @@ class FmiThreeModelExchangeCoordinator:
         ):
             pass
         else:
-            raise FmuImportError(
+            raise RuntimeError(
                 "FMI 3 no-checkpoint visible reconstruction detected "
                 "unsupported observable state leakage"
             )
@@ -448,7 +447,7 @@ class FmiThreeModelExchangeCoordinator:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 candidate evaluation requires one free initialized slot"
             )
         normalized_time: float = float(time_value)
@@ -528,7 +527,7 @@ class FmiThreeModelExchangeCoordinator:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 probe evaluation requires an initialized accepted point"
             )
         normalized_time: float = float(time_value)
@@ -574,7 +573,7 @@ class FmiThreeModelExchangeCoordinator:
         :param point_is_presented: Whether the preceding BE solve left this exact point visible.
         :param evaluation_budget: Optional owner-provided runtime-call budget.
         :return: Event indicators at the probe point.
-        :raises FmuModeError: If no complete candidate interval is available.
+        :raises RuntimeError: If no complete candidate interval is available.
         """
 
         accepted_time: float | None = self._accepted_time
@@ -604,7 +603,7 @@ class FmiThreeModelExchangeCoordinator:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 event-indicator probe requires a complete candidate interval"
             )
 
@@ -682,7 +681,7 @@ class FmiThreeModelExchangeCoordinator:
             ):
                 pass
             else:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 3 checkpoint restoration did not re-establish the "
                     "pending endpoint"
                 )
@@ -706,7 +705,7 @@ class FmiThreeModelExchangeCoordinator:
 
         :param evaluation_budget: Optional owner-provided runtime-call budget.
         :return: None.
-        :raises FmuModeError: If no complete accepted point exists.
+        :raises RuntimeError: If no complete accepted point exists.
         """
 
         accepted_time: float | None = self._accepted_time
@@ -748,7 +747,7 @@ class FmiThreeModelExchangeCoordinator:
                 )
             self._clear_candidate()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 rejection requires a complete accepted point"
             )
 
@@ -763,7 +762,7 @@ class FmiThreeModelExchangeCoordinator:
             the candidate point.
         :param evaluation_budget: Optional owner-provided runtime-call budget.
         :return: Accepted continuous states and readable values after events.
-        :raises FmuImportError: If the FMU requests simulation termination.
+        :raises RuntimeError: If the FMU requests simulation termination.
         """
 
         candidate_time: float | None = self._candidate_time
@@ -791,7 +790,7 @@ class FmiThreeModelExchangeCoordinator:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 candidate acceptance requires a complete candidate"
             )
         if self._session.needs_completed_integrator_step():
@@ -807,7 +806,7 @@ class FmiThreeModelExchangeCoordinator:
                 )
             )
             if completed_result.terminate_simulation:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 3 Model Exchange requested simulation termination"
                 )
             else:
@@ -855,7 +854,7 @@ class FmiThreeModelExchangeCoordinator:
             if evaluated_readable_values == accepted_readable_values:
                 pass
             else:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 3 post-event readable values changed while capturing "
                     "accepted derivatives"
                 )

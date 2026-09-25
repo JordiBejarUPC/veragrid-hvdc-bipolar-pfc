@@ -41,7 +41,6 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     resolve_fmi_three_float64_session_value_selectors,
 )
 from VeraGridEngine.IO.fmu.importer.device_config import load_fmu_me_device_config, restore_fmu_me_spec_from_record
-from VeraGridEngine.IO.fmu.importer.errors import FmuImportError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.co_simulation import (
     _build_template_block,
     _ensure_emt_external_mapping_keys,
@@ -126,7 +125,7 @@ class FmuMeSolverPolicy:
         if integration_method == DynamicIntegrationMethod.DaeBackEuler:
             self.integration_method: DynamicIntegrationMethod = integration_method
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "Attached FMI Model Exchange devices currently require "
                 "DynamicIntegrationMethod.DaeBackEuler"
             )
@@ -337,14 +336,14 @@ class FmuMeDeviceAdapter:
         if solver_policy.integration_method == DynamicIntegrationMethod.DaeBackEuler:
             self.solver_policy: FmuMeSolverPolicy = solver_policy
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "Attached FMI Model Exchange devices require Backward Euler"
             )
         state_count: int = len(spec.state_variable_names)
         if state_count <= solver_policy.maximum_continuous_states:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME continuous-state count exceeds the configured dense "
                 "Backward Euler limit"
             )
@@ -399,7 +398,7 @@ class FmuMeDeviceAdapter:
 
         :return: True only when every candidate and accepted-point field is
             present.
-        :raises FmuModeError: If candidate state is partial or disagrees with
+        :raises RuntimeError: If candidate state is partial or disagrees with
             the FMI 3 coordinator.
         """
 
@@ -443,14 +442,14 @@ class FmuMeDeviceAdapter:
                 if coordinator is None or coordinator_candidate_present:
                     return True
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 ME local candidate has no coordinator candidate"
                     )
             else:
-                raise FmuModeError("FMI ME pending candidate snapshot is partial")
+                raise RuntimeError("FMI ME pending candidate snapshot is partial")
         else:
             if coordinator_candidate_present:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 ME coordinator candidate has no local candidate"
                 )
             else:
@@ -507,7 +506,7 @@ class FmuMeDeviceAdapter:
         if len(unique_output_names) == len(self.spec.output_variable_names):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "The named ME output API cannot represent repeated "
                 "array-variable bindings"
             )
@@ -626,14 +625,14 @@ class FmuMeDeviceAdapter:
         :param entry_time: Exact time at which Event Mode was entered.
         :param evaluation_budget: Shared initialization or step call budget.
         :return: None.
-        :raises FmuImportError: If the FMU requests termination.
-        :raises FmuModeError: If the event fixpoint or next time is invalid.
+        :raises RuntimeError: If the FMU requests termination.
+        :raises RuntimeError: If the event fixpoint or next time is invalid.
         """
 
         if self.runtime_host is not None:
             runtime_host: FmuRuntimeHost = self.runtime_host
         else:
-            raise FmuModeError("FMI 2 Event Mode requires an initialized host")
+            raise RuntimeError("FMI 2 Event Mode requires an initialized host")
         normalized_entry_time: float = float(entry_time)
         if math.isfinite(normalized_entry_time):
             pass
@@ -646,7 +645,7 @@ class FmuMeDeviceAdapter:
             evaluation_budget.consume()
             event_update: FmiTwoEventUpdate = runtime_host.new_discrete_states()
             if event_update.terminate_simulation:
-                raise FmuImportError(
+                raise RuntimeError(
                     "FMI 2 Model Exchange requested termination in Event Mode"
                 )
             else:
@@ -661,7 +660,7 @@ class FmuMeDeviceAdapter:
                 ):
                     self.fmi_two_next_event_time = normalized_next_event_time
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 2 nextEventTime must be finite and follow Event Mode entry"
                     )
             else:
@@ -675,7 +674,7 @@ class FmuMeDeviceAdapter:
             evaluation_budget.consume()
             runtime_host.enter_continuous_time_mode()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 2 Model Exchange Event Mode exceeded its iteration bound"
             )
 
@@ -691,14 +690,14 @@ class FmuMeDeviceAdapter:
         :param entry_time: Exact time at which event iteration started.
         :param evaluation_budget: Shared initialization or step call budget.
         :return: Whether the FMI 1 event iteration has converged.
-        :raises FmuImportError: If the FMU requests termination.
-        :raises FmuModeError: If refreshed state metadata is inconsistent.
+        :raises RuntimeError: If the FMU requests termination.
+        :raises RuntimeError: If refreshed state metadata is inconsistent.
         """
 
         if self.runtime_host is not None:
             runtime_host: FmuRuntimeHost = self.runtime_host
         else:
-            raise FmuModeError("FMI 1 event update requires an initialized host")
+            raise RuntimeError("FMI 1 event update requires an initialized host")
         normalized_entry_time: float = float(entry_time)
         if math.isfinite(normalized_entry_time):
             pass
@@ -709,7 +708,7 @@ class FmuMeDeviceAdapter:
             # native instance immediately so no later solver probe can use it.
             runtime_host.close()
             self.runtime_host = None
-            raise FmuImportError(
+            raise RuntimeError(
                 "FMI 1 Model Exchange requested simulation termination"
             )
         else:
@@ -722,7 +721,7 @@ class FmuMeDeviceAdapter:
             if len(refreshed_references) == len(self.spec.state_variable_names):
                 self._fmi_one_state_value_references = refreshed_references
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 1 refreshed state references do not match the "
                     "declared continuous-state count"
                 )
@@ -741,7 +740,7 @@ class FmuMeDeviceAdapter:
             if states_are_valid:
                 self.state_vector = refreshed_state_values
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 1 refreshed continuous states are not finite or do "
                     "not match the declared state count"
                 )
@@ -755,7 +754,7 @@ class FmuMeDeviceAdapter:
             ):
                 self.fmi_two_next_event_time = normalized_next_event_time
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 1 nextEventTime must be finite and follow event entry"
                 )
         else:
@@ -774,7 +773,7 @@ class FmuMeDeviceAdapter:
         :param entry_time: Exact time at which the sequence started.
         :param evaluation_budget: Shared initialization or step call budget.
         :return: None.
-        :raises FmuModeError: If the event fixpoint exceeds its bound.
+        :raises RuntimeError: If the event fixpoint exceeds its bound.
         """
 
         active_update: FmiOneEventUpdate = event_update
@@ -793,13 +792,13 @@ class FmuMeDeviceAdapter:
                     evaluation_budget.consume()
                     active_update = self.runtime_host.event_update_fmi_one()
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 event iteration lost its initialized host"
                     )
         if converged:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 1 Model Exchange event update exceeded its iteration bound"
             )
 
@@ -867,7 +866,7 @@ class FmuMeDeviceAdapter:
                 or len(self.spec.configuration_uint64_values) > 0
             )
             if has_fmi_three_configuration:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 3 Configuration Mode declarations require FMI 3"
                 )
             else:
@@ -899,7 +898,7 @@ class FmuMeDeviceAdapter:
                             initial_state_references
                         )
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 1 initial state references do not match the "
                             "declared continuous-state count"
                         )
@@ -909,7 +908,7 @@ class FmuMeDeviceAdapter:
                         evaluation_budget=active_budget,
                     )
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 Model Exchange initialization lost event information"
                     )
             else:
@@ -949,7 +948,7 @@ class FmuMeDeviceAdapter:
             if initial_readable_values is not None:
                 pass
             else:
-                raise FmuModeError("FMI 2 initialization lost readable values")
+                raise RuntimeError("FMI 2 initialization lost readable values")
             active_budget.consume()
             initial_event_indicators: tuple[float, ...] = tuple(
                 self.runtime_host.get_event_indicators()
@@ -1236,7 +1235,7 @@ class FmuMeDeviceAdapter:
         :param expected_size: Exact required element count.
         :param vector_name: Stable diagnostic name.
         :return: None.
-        :raises FmuModeError: If shape, size, or finiteness is invalid.
+        :raises RuntimeError: If shape, size, or finiteness is invalid.
         """
 
         if (
@@ -1246,7 +1245,7 @@ class FmuMeDeviceAdapter:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 f"FMI ME {vector_name} must contain exactly {expected_size} "
                 "finite values"
             )
@@ -1275,7 +1274,7 @@ class FmuMeDeviceAdapter:
         if math.isfinite(normalized_time):
             pass
         else:
-            raise FmuModeError("FMI ME derivative evaluation time must be finite")
+            raise RuntimeError("FMI ME derivative evaluation time must be finite")
         self._validate_finite_vector(
             values=state_values,
             expected_size=expected_size,
@@ -1464,7 +1463,7 @@ class FmuMeDeviceAdapter:
         :param input_values: Inputs frozen at the accepted network point.
         :param evaluation_budget: Shared runtime-call budget.
         :return: Converged candidate, endpoint derivatives, and FMI 3 outputs.
-        :raises FmuModeError: If dimensions, data, linear solve, or convergence fail.
+        :raises RuntimeError: If dimensions, data, linear solve, or convergence fail.
         """
 
         normalized_time: float = float(current_time)
@@ -1473,11 +1472,11 @@ class FmuMeDeviceAdapter:
         if math.isfinite(normalized_time):
             pass
         else:
-            raise FmuModeError("FMI ME accepted time must be finite")
+            raise RuntimeError("FMI ME accepted time must be finite")
         if math.isfinite(normalized_step) and normalized_step > 0.0:
             pass
         else:
-            raise FmuModeError("FMI ME Backward Euler step must be finite and positive")
+            raise RuntimeError("FMI ME Backward Euler step must be finite and positive")
         self._validate_finite_vector(
             values=accepted_state_values,
             expected_size=state_count,
@@ -1486,7 +1485,7 @@ class FmuMeDeviceAdapter:
         if state_count <= self.solver_policy.maximum_continuous_states:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME continuous-state count exceeds the configured dense "
                 "Backward Euler limit"
             )
@@ -1495,7 +1494,7 @@ class FmuMeDeviceAdapter:
         if math.isfinite(target_time):
             pass
         else:
-            raise FmuModeError("FMI ME Backward Euler target time must be finite")
+            raise RuntimeError("FMI ME Backward Euler target time must be finite")
         if state_count == 0:
             endpoint_derivatives: np.ndarray
             endpoint_readable_values: tuple[float, ...] | None
@@ -1581,7 +1580,7 @@ class FmuMeDeviceAdapter:
                     -residual_values,
                 )
             except np.linalg.LinAlgError as linear_error:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI ME Backward Euler residual Jacobian is singular"
                 ) from linear_error
             self._validate_finite_vector(
@@ -1627,7 +1626,7 @@ class FmuMeDeviceAdapter:
                 endpoint_readable_values,
             )
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME Backward Euler Newton iteration limit was exhausted"
             )
 
@@ -1639,7 +1638,7 @@ class FmuMeDeviceAdapter:
 
         :param evaluation_budget: Shared owner-provided runtime-call budget.
         :return: Readable values recomputed at the restored accepted point.
-        :raises FmuModeError: If the minimal pending snapshot is incomplete.
+        :raises RuntimeError: If the minimal pending snapshot is incomplete.
         """
 
         accepted_time: float | None = self.pending_accepted_time
@@ -1670,7 +1669,7 @@ class FmuMeDeviceAdapter:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 2 ME rollback requires a complete accepted point"
             )
 
@@ -1736,7 +1735,7 @@ class FmuMeDeviceAdapter:
         if derivatives_match and readable_values_match and event_indicators_match:
             self.state_vector = restored_state_values
         else:
-            raise FmuImportError(
+            raise RuntimeError(
                 "FMI 2 visible rollback did not reproduce the accepted point "
                 f"(derivatives={derivatives_match}, "
                 f"readable_values={readable_values_match}, "
@@ -1826,7 +1825,7 @@ class FmuMeDeviceAdapter:
                     if candidate_input_values is not None:
                         pass
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 2 acceptance lost its candidate input vector"
                         )
                     completed_step_requested_event: bool = False
@@ -1839,7 +1838,7 @@ class FmuMeDeviceAdapter:
                             terminate_simulation,
                         ) = runtime_host.completed_integrator_step()
                         if terminate_simulation:
-                            raise FmuImportError(
+                            raise RuntimeError(
                                 "FMI 2 Model Exchange requested simulation termination"
                             )
                         else:
@@ -1868,7 +1867,7 @@ class FmuMeDeviceAdapter:
                         if self.pending_time is not None:
                             accepted_event_time: float = self.pending_time
                         else:
-                            raise FmuModeError(
+                            raise RuntimeError(
                                 "FMI 2 event acceptance lost its candidate time"
                             )
                         if runtime_is_fmi_one:
@@ -1938,7 +1937,7 @@ class FmuMeDeviceAdapter:
                     if resolved_readable_values is not None:
                         pass
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 2 acceptance lost its candidate readable values"
                         )
                     # Promote inputs only after the complete candidate,
@@ -2055,7 +2054,7 @@ class FmuMeDeviceAdapter:
         ):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME state-event localization requires a finite positive-width "
                 "candidate interval"
             )
@@ -2095,7 +2094,7 @@ class FmuMeDeviceAdapter:
         if required_iterations <= maximum_iterations:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME state-event localization bound cannot meet its tolerance"
             )
 
@@ -2213,18 +2212,18 @@ class FmuMeDeviceAdapter:
                             ):
                                 pass
                             else:
-                                raise FmuImportError(
+                                raise RuntimeError(
                                     "FMI 2 event localization did not restore "
                                     "the pending endpoint"
                                 )
                         else:
-                            raise FmuModeError(
+                            raise RuntimeError(
                                 "FMI ME localization lost its runtime"
                             )
                     if len(midpoint_indicators) == len(accepted_indicators):
                         pass
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI ME event-indicator cardinality changed during localization"
                         )
                     midpoint_is_positive: bool = (
@@ -2246,7 +2245,7 @@ class FmuMeDeviceAdapter:
                 else:
                     pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI ME state-event localization exceeded its iteration bound"
                 )
         return earliest_event_time
@@ -2276,13 +2275,13 @@ class FmuMeDeviceAdapter:
         if accepted_indicators is not None and candidate_indicators is not None:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME state-event detection lost its candidate indicators"
             )
         if len(accepted_indicators) == len(candidate_indicators):
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME event-indicator cardinality changed inside one step"
             )
 
@@ -2328,13 +2327,13 @@ class FmuMeDeviceAdapter:
                     evaluation_budget=evaluation_budget
                 )
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI ME state-event retry requires a pending candidate"
                 )
         if restored_readable_values is not None:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI ME state-event retry did not restore readable values"
             )
         if event_time is None:
@@ -2532,7 +2531,7 @@ class FmuMeDeviceAdapter:
                 accepted=False,
                 evaluation_budget=active_budget,
             )
-            raise FmuModeError(
+            raise RuntimeError(
                 "Direct FMI ME stepping cannot accept a state event; use the "
                 "RMS or EMT solver-owned localization path"
             )
@@ -2814,7 +2813,7 @@ def build_fmu_me_device_spec(
             or len(configuration_uint64_values) > 0
         )
         if has_fmi_three_configuration:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Configuration Mode declarations require FMI 3"
             )
         else:
@@ -2885,7 +2884,7 @@ def build_fmu_me_device_spec(
                     if input_variable.variability is not None:
                         input_variability = input_variable.variability
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 3 ME input metadata lost its effective variability"
                         )
                 if (
@@ -2894,7 +2893,7 @@ def build_fmu_me_device_spec(
                 ):
                     pass
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI ME runtime input must be continuous input "
                         f"{input_variable_name!r} "
                         f"(causality={input_causality!r}, "
@@ -2903,7 +2902,7 @@ def build_fmu_me_device_spec(
                 if len(input_variable.dimensions) == 0:
                     pass
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 3 ME device array inputs require a complete "
                         "value provider"
                     )
@@ -2925,7 +2924,7 @@ def build_fmu_me_device_spec(
                         if has_typed_output_bindings:
                             pass
                         else:
-                            raise FmuModeError(
+                            raise RuntimeError(
                                 "FMI 3 ME array outputs require typed device "
                                 "bindings"
                             )
@@ -3719,7 +3718,7 @@ def resolve_rms_fmu_me_devices(
     if evaluation_budget is not None:
         pass
     else:
-        raise FmuModeError("RMS FMI ME step lost its evaluation budget")
+        raise RuntimeError("RMS FMI ME step lost its evaluation budget")
     adapter: RmsFmuMeDeviceAdapter
     for adapter in problem._fmu_me_adapters:
         outputs: dict[VarPowerFlowReferenceType, float] = adapter.resolve_step(
@@ -3762,7 +3761,7 @@ def _prepare_rms_fmu_me_state_event_retry(
     if evaluation_budget is not None:
         pass
     else:
-        raise FmuModeError("RMS FMI ME localization lost its evaluation budget")
+        raise RuntimeError("RMS FMI ME localization lost its evaluation budget")
     localized_times: list[float | None] = [None] * adapter_count
     earliest_event_time: float | None = None
     adapter_index: int

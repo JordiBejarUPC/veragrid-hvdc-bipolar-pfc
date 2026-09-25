@@ -10,7 +10,6 @@ from typing import Optional
 import warnings
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.inspection import (
     FmuArchiveInspectionPolicy,
     FmuInspectionResult,
@@ -42,7 +41,7 @@ def _validate_fmi_one_co_simulation_interface(
     :param interface_node: Stand-alone or tool interface element.
     :param path: FMU source path used in diagnostics.
     :return: None.
-    :raises FmuArchiveError: If required interface children are missing.
+    :raises ValueError: If required interface children are missing.
     """
 
     interface_children: list[ET.Element] = list(interface_node)
@@ -50,7 +49,7 @@ def _validate_fmi_one_co_simulation_interface(
         if len(interface_children) == 1 and interface_children[0].tag == "Capabilities":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI 1 CoSimulation_StandAlone in {path} requires one Capabilities element"
             )
     else:
@@ -73,11 +72,11 @@ def _validate_fmi_one_co_simulation_interface(
                     path,
                 )
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 1 CoSimulation_Tool in {path} requires Capabilities and Model elements"
                 )
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unknown FMI 1 Co-Simulation interface {interface_node.tag!r} in {path}"
             )
 
@@ -91,7 +90,7 @@ def _parse_fmi_one_co_simulation_capabilities(
     :param interface_node: Validated stand-alone or tool interface element.
     :param path: FMU source path used in diagnostics.
     :return: Typed interface identity and XSD-defaulted capability values.
-    :raises FmuArchiveError: If a capability name or lexical value is invalid.
+    :raises ValueError: If a capability name or lexical value is invalid.
     """
 
     # The structural validator guarantees that Capabilities is the first child
@@ -113,7 +112,7 @@ def _parse_fmi_one_co_simulation_capabilities(
         if attribute_name in allowed_attributes:
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Unknown FMI 1 Co-Simulation capability {attribute_name!r} in {path}"
             )
 
@@ -177,12 +176,12 @@ def _parse_fmi_one_interface_modes(
     :param model_identifier: Required root model identifier.
     :param path: FMU source path used in diagnostics.
     :return: Declared interface, model identifier, and optional CS capabilities.
-    :raises FmuArchiveError: If the interface declaration is ambiguous.
+    :raises ValueError: If the interface declaration is ambiguous.
     """
 
     implementation_nodes: list[ET.Element] = root.findall("Implementation")
     if len(implementation_nodes) > 1:
-        raise FmuArchiveError(f"FMI 1 Implementation element is duplicated in {path}")
+        raise ValueError(f"FMI 1 Implementation element is duplicated in {path}")
     else:
         identifiers: dict[FmuInterfaceMode, str] = dict()
         capabilities: FmiOneCoSimulationCapabilities | None = None
@@ -214,11 +213,11 @@ def _parse_fmi_one_interface_modes(
                         )
                         interface_mode = FmuInterfaceMode.CO_SIMULATION
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"Unknown FMI 1 Implementation interface {implementation_kind!r} in {path}"
                         )
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"FMI 1 Implementation in {path} must declare exactly one interface"
                 )
         identifiers[interface_mode] = model_identifier
@@ -234,8 +233,8 @@ def _parse_fmi_two_interface_modes(
     :param root: XML root element.
     :param path: FMU source path used to identify validation failures.
     :return: Supported modes and their model identifiers.
-    :raises FmuArchiveError: If an interface declaration is duplicated or incomplete.
-    :raises FmuModeError: If Co-Simulation requires an external execution tool.
+    :raises ValueError: If an interface declaration is duplicated or incomplete.
+    :raises RuntimeError: If Co-Simulation requires an external execution tool.
     """
 
     modes: list[FmuInterfaceMode] = list()
@@ -243,7 +242,7 @@ def _parse_fmi_two_interface_modes(
 
     co_simulation_nodes: list[ET.Element] = root.findall("CoSimulation")
     if len(co_simulation_nodes) > 1:
-        raise FmuArchiveError(f"FMI 2 CoSimulation interface is duplicated in {path}")
+        raise ValueError(f"FMI 2 CoSimulation interface is duplicated in {path}")
     else:
         if len(co_simulation_nodes) == 1:
             co_simulation_node: ET.Element = co_simulation_nodes[0]
@@ -267,7 +266,7 @@ def _parse_fmi_two_interface_modes(
                     path,
                 )
             if needs_execution_tool:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 2 Co-Simulation models that require an external execution tool are not supported"
                 )
             else:
@@ -278,7 +277,7 @@ def _parse_fmi_two_interface_modes(
 
     model_exchange_nodes: list[ET.Element] = root.findall("ModelExchange")
     if len(model_exchange_nodes) > 1:
-        raise FmuArchiveError(f"FMI 2 ModelExchange interface is duplicated in {path}")
+        raise ValueError(f"FMI 2 ModelExchange interface is duplicated in {path}")
     else:
         if len(model_exchange_nodes) == 1:
             model_exchange_node: ET.Element = model_exchange_nodes[0]
@@ -309,7 +308,7 @@ def _parse_fmi_two_interface_modes(
     if len(modes) > 0:
         return tuple(modes), identifiers
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI 2 model description in {path} declares no supported interface"
         )
 
@@ -325,11 +324,11 @@ def _validate_fmi_one_variable_semantics(
     :param variable_name: Validated variable name for diagnostics.
     :param path: FMU source path used in diagnostics.
     :return: Effective causality and variability with XSD defaults applied.
-    :raises FmuArchiveError: If FMI 2 metadata or an invalid FMI 1 enum appears.
+    :raises ValueError: If FMI 2 metadata or an invalid FMI 1 enum appears.
     """
 
     if "initial" in scalar_variable_node.attrib:
-        raise FmuArchiveError(
+        raise ValueError(
             f"ScalarVariable {variable_name!r} in {path} declares initial outside FMI 2"
         )
     else:
@@ -338,7 +337,7 @@ def _validate_fmi_one_variable_semantics(
     if causality in ("input", "output", "internal", "none"):
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"ScalarVariable {variable_name!r} in {path} has invalid FMI 1 causality "
             f"{causality!r}"
         )
@@ -346,7 +345,7 @@ def _validate_fmi_one_variable_semantics(
     if variability in ("constant", "parameter", "discrete", "continuous"):
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"ScalarVariable {variable_name!r} in {path} has invalid FMI 1 variability "
             f"{variability!r}"
         )
@@ -366,7 +365,7 @@ def _parse_variable_type(
     :param fmi_version_family: FMI family that defines trailing child elements.
     :param path: FMU source path used to identify validation failures.
     :return: Primitive FMI type and matching child node.
-    :raises FmuArchiveError: If the variable has no unique known primitive type.
+    :raises ValueError: If the variable has no unique known primitive type.
     """
 
     variable_type: FmuVariableType = FmuVariableType.UNKNOWN
@@ -385,7 +384,7 @@ def _parse_variable_type(
         if fmi_version_family == FmiVersion.FMI_2_0:
             trailing_element_name = "Annotations"
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"FMI {fmi_version_family.value} scalar-variable parsing is not supported"
             )
 
@@ -393,13 +392,13 @@ def _parse_variable_type(
     for child_node in variable_node:
         if child_node.tag == trailing_element_name:
             if type_node is None:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"ScalarVariable {variable_name!r} in {path} declares "
                     f"{trailing_element_name} before its primitive type"
                 )
             else:
                 if trailing_element_seen:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"ScalarVariable {variable_name!r} in {path} duplicates "
                         f"{trailing_element_name}"
                     )
@@ -407,7 +406,7 @@ def _parse_variable_type(
                     trailing_element_seen = True
         else:
             if trailing_element_seen:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"ScalarVariable {variable_name!r} in {path} declares a child "
                     f"after {trailing_element_name}"
                 )
@@ -416,11 +415,11 @@ def _parse_variable_type(
             try:
                 candidate_type: FmuVariableType = FmuVariableType(child_node.tag)
             except ValueError as exc:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"ScalarVariable {variable_name!r} in {path} has unknown type {child_node.tag!r}"
                 ) from exc
             if candidate_type not in scalar_variable_types:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"ScalarVariable {variable_name!r} in {path} has unknown type {child_node.tag!r}"
                 )
             else:
@@ -428,12 +427,12 @@ def _parse_variable_type(
                     variable_type = candidate_type
                     type_node = child_node
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"ScalarVariable {variable_name!r} in {path} declares multiple primitive types"
                     )
 
     if type_node is None:
-        raise FmuArchiveError(
+        raise ValueError(
             f"ScalarVariable {variable_name!r} in {path} does not declare a primitive type"
         )
     else:
@@ -451,7 +450,7 @@ def _parse_variables(
     :param fmi_version_family: FMI family that defines variable semantics.
     :param path: FMU source path used to identify validation failures.
     :return: Ordered scalar-variable descriptions.
-    :raises FmuArchiveError: If variable identity, type or derivative metadata is invalid.
+    :raises ValueError: If variable identity, type or derivative metadata is invalid.
     """
 
     variables: list[FmuVariableDescription] = list()
@@ -468,12 +467,12 @@ def _parse_variables(
                 pass
             else:
                 if model_variable_child.tag.startswith("{"):
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"XML namespaces are not accepted for FMI "
                         f"{fmi_version_family.value} variables in {path}"
                     )
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"Unexpected ModelVariables element {model_variable_child.tag!r} in {path}"
                     )
 
@@ -486,7 +485,7 @@ def _parse_variables(
                 path,
             )
             if variable_name in variable_names:
-                raise FmuArchiveError(
+                raise ValueError(
                     f"ScalarVariable name {variable_name!r} is duplicated in {path}"
                 )
             else:
@@ -524,12 +523,12 @@ def _parse_variables(
                             path,
                         )
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"ScalarVariable {variable_name!r} in {path} declares "
                             "derivative on a non-Real type"
                         )
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"ScalarVariable {variable_name!r} in {path} declares "
                         "derivative outside FMI 2"
                     )
@@ -576,12 +575,12 @@ def _parse_variables(
                     if state_variable.variable_type == FmuVariableType.REAL:
                         pass
                     else:
-                        raise FmuArchiveError(
+                        raise ValueError(
                             f"ScalarVariable {variable.name!r} derivative index in {path} "
                             "does not reference a Real variable"
                         )
                 else:
-                    raise FmuArchiveError(
+                    raise ValueError(
                         f"ScalarVariable {variable.name!r} derivative index in {path} "
                         "is outside the 1-based variable range"
                     )
@@ -600,7 +599,7 @@ def _parse_supported_fmi_version(
     :param root: Parsed ``fmiModelDescription`` XML root.
     :param path: FMU path used to identify validation failures.
     :return: Exact declared version and its canonical FMI family.
-    :raises FmuArchiveError: If the declaration is missing, invalid, or unsupported.
+    :raises ValueError: If the declaration is missing, invalid, or unsupported.
     """
 
     # Preserve the source declaration exactly because it is provenance, while
@@ -610,11 +609,11 @@ def _parse_supported_fmi_version(
         try:
             fmi_version_family: FmiVersion = parse_declared_fmi_version(raw_fmi_version)
         except (TypeError, ValueError) as exc:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Invalid FMI version declaration in {path}: {raw_fmi_version!r}"
             ) from exc
     else:
-        raise FmuArchiveError(f"modelDescription.xml in {path} is missing fmiVersion")
+        raise ValueError(f"modelDescription.xml in {path} is missing fmiVersion")
 
     if (
         fmi_version_family == FmiVersion.FMI_1_0
@@ -623,7 +622,7 @@ def _parse_supported_fmi_version(
     ):
         pass
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"FMI {raw_fmi_version} model-description parsing is not supported"
         )
 
@@ -653,7 +652,7 @@ def read_fmu_model_description(
     # expansion; removing NUL bytes also covers UTF-16/32 ASCII declarations.
     comparable_xml: bytes = xml_bytes.replace(b"\x00", b"").upper()
     if b"<!DOCTYPE" in comparable_xml or b"<!ENTITY" in comparable_xml:
-        raise FmuArchiveError(
+        raise ValueError(
             f"DTD and entity declarations are not accepted in {normalized_path}"
         )
     else:
@@ -663,7 +662,7 @@ def read_fmu_model_description(
     try:
         root: ET.Element = ET.fromstring(xml_bytes)
     except ET.ParseError as exc:
-        raise FmuArchiveError(f"Invalid modelDescription.xml in {normalized_path}") from exc
+        raise ValueError(f"Invalid modelDescription.xml in {normalized_path}") from exc
 
     # Version dispatch precedes every FMI-family-specific structural lookup so
     # FMI 1 or FMI 3 can never be partially interpreted as FMI 2.
@@ -675,7 +674,7 @@ def read_fmu_model_description(
     )
 
     if root.tag.startswith("{"):
-        raise FmuArchiveError(
+        raise ValueError(
             f"XML namespaces are not accepted for FMI {raw_fmi_version} "
             f"model descriptions in {normalized_path}"
         )
@@ -683,7 +682,7 @@ def read_fmu_model_description(
         if root.tag == "fmiModelDescription":
             pass
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"Invalid modelDescription.xml root element in {normalized_path}: {root.tag!r}"
             )
 
@@ -704,7 +703,7 @@ def read_fmu_model_description(
     root_child: ET.Element
     for root_child in root:
         if root_child.tag.startswith("{"):
-            raise FmuArchiveError(
+            raise ValueError(
                 f"XML namespaces are not accepted for FMI {raw_fmi_version} "
                 f"elements in {normalized_path}"
             )
@@ -729,7 +728,7 @@ def read_fmu_model_description(
     )
     if number_of_event_indicators_raw is None:
         if fmi_version_family == FmiVersion.FMI_1_0:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"fmiModelDescription in {normalized_path} is missing required "
                 "attribute numberOfEventIndicators"
             )
@@ -833,7 +832,7 @@ def select_declared_fmu_interface(
     :param preferred_interface: Preferred FMI interface, when specified.
     :param inspection_policy: Optional finite archive-inspection limits.
     :return: Interface selected from the model description.
-    :raises FmuModeError: If the preferred interface is absent or no represented
+    :raises RuntimeError: If the preferred interface is absent or no represented
         interface is declared.
     """
 
@@ -859,7 +858,7 @@ def choose_fmu_mode(
     :param preferred_mode: Preferred declared FMI interface, when specified.
     :param inspection_policy: Optional finite archive-inspection limits.
     :return: Interface selected from the model description.
-    :raises FmuModeError: If the preferred interface is absent or no represented
+    :raises RuntimeError: If the preferred interface is absent or no represented
         interface is declared.
     """
 

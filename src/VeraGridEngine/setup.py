@@ -71,7 +71,14 @@ for package in packages:
     if not excluded:
         packages2.append(package)
 
-package_data = {'VeraGridEngine': ['LICENSE.txt', 'setup.py'], }
+package_data = {
+    'VeraGridEngine': [
+        'LICENSE.txt',
+        'setup.py',
+        'data/fmu/**/*.c',
+        'data/fmu/**/*.h',
+    ],
+}
 
 dependencies = ["numpy>=2.2.0",
                 "autograd>=1.7.0",
@@ -81,7 +88,6 @@ dependencies = ["numpy>=2.2.0",
                 "highspy>=1.8.0",
                 "xlwt>=1.3.0",
                 "xlrd>=2.0.2",
-                "matplotlib>=3.10.0",
                 "openpyxl>=3.1.5",
                 "chardet>=5.2.0",  # for the psse files character detection
                 "scikit-learn>=1.5.0",
@@ -99,7 +105,8 @@ dependencies = ["numpy>=2.2.0",
                 "websockets>=9.1",
                 "brotli>=1.2.0",
                 "opencv-python>=4.10.0.84",
-                "fmpy>=0.3.22"
+                "fmpy>=0.3.22",
+                "clang-tool-chain>=1.5.9"
                 ]
 
 extras_require = {

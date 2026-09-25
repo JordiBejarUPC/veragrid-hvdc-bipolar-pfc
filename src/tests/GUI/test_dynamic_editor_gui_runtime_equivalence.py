@@ -735,11 +735,11 @@ def test_rms_editor_reopen_preserves_persisted_connection_arrows(
         editor.deleteLater()
     qt_app.processEvents()
 
-    # Confirm the symbolic tree and its fallback dictionary boundary contain
-    # no GUI-only wrapper state before exercising the persisted diagram path.
+    # Confirm the symbolic tree schema and serialized state contain no GUI-only
+    # wrapper state before exercising the persisted diagram path.
     for device in devices:
         for child_block in device.rms_model.children:
-            assert "is_root_interface_wrapper" not in child_block.__dict__
+            assert "is_root_interface_wrapper" not in Block.__slots__
             assert "is_root_interface_wrapper" not in child_block.to_dict()
 
     reopened_editors: List[DynamicBlockEditorGUI] = list()
@@ -994,7 +994,12 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
     :return: None.
     """
     circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Generic EMT bus", Vnom=10.0)
     generator: Generator = Generator(name="Generic owner")
+    circuit.add_bus(bus)
+    circuit.add_generator(bus=bus, api_obj=generator)
+    get_bus_emt_template(grid=circuit, bus=bus)
+
     generic_block: Block = create_generic_block(
         var_factory=circuit.var_factory,
         inputs=3,
@@ -1020,7 +1025,7 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
         current_block=generic_block,
         api_object=generator,
         circuit=circuit,
-        mode=DynamicSimulationMode.RMS,
+        mode=DynamicSimulationMode.EMT,
         current_theme=DynEditorGraphicsModes.LIGHT,
         templates_list=list(),
         is_root_editor=False,

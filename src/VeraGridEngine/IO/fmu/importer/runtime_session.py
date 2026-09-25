@@ -22,11 +22,6 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     resolve_fmi_three_scalar_binding_references,
     resolve_fmi_three_scalar_int32_binding_references,
 )
-from VeraGridEngine.IO.fmu.importer.errors import (
-    FmuArchiveError,
-    FmuBindingError,
-    FmuModeError,
-)
 from VeraGridEngine.IO.fmu.importer.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
@@ -180,7 +175,7 @@ class FmiThreeNumericSession:
         """Return the Model Exchange completed-step notification requirement.
 
         :return: Whether every accepted integrator step needs notification.
-        :raises FmuModeError: If this session owns Co-Simulation.
+        :raises RuntimeError: If this session owns Co-Simulation.
         """
 
         return self._worker_host.needs_completed_integrator_step()
@@ -275,7 +270,7 @@ class FmiThreeNumericSession:
         if len(serialized_values) == self._readable_layout.serialized_value_count:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 readable value count differs from the bound layout"
             )
         if len(self._readable_value_selectors) > 0:
@@ -539,7 +534,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.CO_SIMULATION:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session Co-Simulation initialization requires Co-Simulation"
             )
         self._initialize_bound_values(
@@ -584,19 +579,19 @@ class FmiThreeNumericSession:
             self.update_model_exchange_discrete_states()
         )
         if discrete_states_result.terminate_simulation:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Model Exchange requested termination during initialization"
             )
         else:
             pass
         if discrete_states_result.discrete_states_need_update:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Model Exchange requires multiple initial discrete-state iterations"
             )
         else:
             pass
         if discrete_states_result.next_event_time_defined:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 Model Exchange scheduled an unsupported time event"
             )
         else:
@@ -626,7 +621,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session Model Exchange initialization requires Model Exchange"
             )
         self._initialize_bound_values(
@@ -648,7 +643,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             pass
         else:
-            raise FmuModeError("FMI 3 session state read requires Model Exchange")
+            raise RuntimeError("FMI 3 session state read requires Model Exchange")
         state_values: tuple[float, ...] = self._worker_host.get_continuous_states()
         readable_values: tuple[float, ...] = self._read_bound_values()
         return state_values, readable_values
@@ -662,7 +657,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             self._worker_host.enter_event_mode()
         else:
-            raise FmuModeError("FMI 3 session Event Mode requires Model Exchange")
+            raise RuntimeError("FMI 3 session Event Mode requires Model Exchange")
 
     def get_model_exchange_event_indicators(self) -> tuple[float, ...]:
         """Read event indicators for sign-change localization.
@@ -673,7 +668,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             return self._worker_host.get_event_indicators()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session event-indicator read requires Model Exchange"
             )
 
@@ -686,7 +681,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             return self._worker_host.get_nominals_of_continuous_states()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session state-nominal read requires Model Exchange"
             )
 
@@ -701,7 +696,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             return self._worker_host.update_discrete_states()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session discrete-state update requires Model Exchange"
             )
 
@@ -714,7 +709,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             self._worker_host.enter_continuous_time_mode()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session Continuous-Time Mode requires Model Exchange"
             )
 
@@ -738,7 +733,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session evaluation requires Model Exchange"
             )
         validated_states: FmiThreeWorkerFloat64Values = FmiThreeWorkerFloat64Values(
@@ -786,7 +781,7 @@ class FmiThreeNumericSession:
         if self._worker_host.get_interface_mode() == FmuInterfaceMode.MODEL_EXCHANGE:
             pass
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "FMI 3 session integrator notification requires Model Exchange"
             )
         completed_result: FmiThreeWorkerCompletedIntegratorStepResult = (
@@ -961,11 +956,11 @@ def open_fmi_three_numeric_session(
                 float64_profile=float64_profile,
             )
         else:
-            raise FmuModeError("FMI 3 session interface mode is unsupported")
+            raise RuntimeError("FMI 3 session interface mode is unsupported")
     if metadata.instantiation_token is not None:
         instantiation_token: str = metadata.instantiation_token
     else:
-        raise FmuArchiveError("FMI 3 worker metadata has no instantiation token")
+        raise ValueError("FMI 3 worker metadata has no instantiation token")
     model_identifier: str = metadata.get_model_identifier(
         interface_mode
     )

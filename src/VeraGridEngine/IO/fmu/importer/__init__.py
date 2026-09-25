@@ -4,13 +4,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Static public entry points for the FMU importer package."""
 
-from VeraGridEngine.IO.fmu.importer.errors import (
-    FmuArchiveError,
-    FmuBindingError,
-    FmuDependencyError,
-    FmuImportError,
-    FmuModeError,
-)
 from VeraGridEngine.IO.fmu.importer.bindings import (
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
@@ -90,11 +83,6 @@ from VeraGridEngine.IO.fmu.importer.user_api import (
 )
 
 __all__ = [
-    "FmuArchiveError",
-    "FmuBindingError",
-    "FmuDependencyError",
-    "FmuImportError",
-    "FmuModeError",
     "FmiThreeFloat64ConfigurationValue",
     "FmiThreeUInt64ConfigurationValue",
     "FmuBindingDirection",

@@ -9,7 +9,6 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError
 
 
 def read_required_attribute(
@@ -25,19 +24,19 @@ def read_required_attribute(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Exact non-empty attribute text.
-    :raises FmuArchiveError: If the attribute is absent or only whitespace.
+    :raises ValueError: If the attribute is absent or only whitespace.
     """
 
     attribute_value: str | None = element.attrib.get(attribute_name, None)
     if attribute_value is None:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} in {path} is missing required attribute {attribute_name}"
         )
     else:
         if len(attribute_value.strip()) > 0:
             return attribute_value
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_attribute_owner} in {path} has empty required attribute {attribute_name}"
             )
 
@@ -57,12 +56,12 @@ def _normalize_fmi_unsigned_decimal(
     :param path: FMU source path included in validation errors.
     :param bit_width: Unsigned integer width used in the lexical diagnostic.
     :return: Canonical unsigned digits without a sign or redundant leading zeros.
-    :raises FmuArchiveError: If the lexical form is invalid.
+    :raises ValueError: If the lexical form is invalid.
     """
 
     normalized_value: str = raw_attribute_value.strip()
     if re.fullmatch(r"\+?[0-9]+", normalized_value) is None:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} attribute {attribute_name} in {path} is not an unsigned "
             f"{bit_width}-bit integer"
         )
@@ -93,7 +92,7 @@ def parse_fmi_uint32(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed unsigned 32-bit integer.
-    :raises FmuArchiveError: If the lexical form or value is invalid.
+    :raises ValueError: If the lexical form or value is invalid.
     """
 
     significant_digits: str = _normalize_fmi_unsigned_decimal(
@@ -113,7 +112,7 @@ def parse_fmi_uint32(
         if len(significant_digits) == 10 and significant_digits <= "4294967295":
             return int(significant_digits)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_attribute_owner} attribute {attribute_name} in {path} exceeds unsigned "
                 "32-bit range"
             )
@@ -132,7 +131,7 @@ def parse_fmi_uint64(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed unsigned 64-bit integer.
-    :raises FmuArchiveError: If the lexical form or value is invalid.
+    :raises ValueError: If the lexical form or value is invalid.
     """
 
     significant_digits: str = _normalize_fmi_unsigned_decimal(
@@ -153,7 +152,7 @@ def parse_fmi_uint64(
         ):
             return int(significant_digits)
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_attribute_owner} attribute {attribute_name} in {path} exceeds unsigned "
                 "64-bit range"
             )
@@ -172,7 +171,7 @@ def parse_fmi_boolean(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed boolean value.
-    :raises FmuArchiveError: If the value is not ``true``, ``false``, ``1`` or ``0``.
+    :raises ValueError: If the value is not ``true``, ``false``, ``1`` or ``0``.
     """
 
     normalized_value: str = raw_attribute_value.strip()
@@ -182,7 +181,7 @@ def parse_fmi_boolean(
         if normalized_value == "false" or normalized_value == "0":
             return False
         else:
-            raise FmuArchiveError(
+            raise ValueError(
                 f"{fmi_attribute_owner} attribute {attribute_name} in {path} is not a valid "
                 "FMI boolean"
             )
@@ -201,12 +200,12 @@ def parse_fmi_int32(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed signed 32-bit integer.
-    :raises FmuArchiveError: If the lexical form or value is invalid.
+    :raises ValueError: If the lexical form or value is invalid.
     """
 
     normalized_value: str = raw_attribute_value.strip()
     if re.fullmatch(r"[+-]?[0-9]+", normalized_value) is None:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} attribute {attribute_name} in {path} is not a signed "
             "32-bit integer"
         )
@@ -230,7 +229,7 @@ def parse_fmi_int32(
             bounded_decimal_value = significant_digits
         parsed_value: int = int(bounded_decimal_value)
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} attribute {attribute_name} in {path} exceeds signed "
             "32-bit range"
         )
@@ -238,7 +237,7 @@ def parse_fmi_int32(
     if -2147483648 <= parsed_value <= 2147483647:
         return parsed_value
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} attribute {attribute_name} in {path} exceeds signed "
             "32-bit range"
         )
@@ -257,7 +256,7 @@ def parse_fmi_float(
     :param fmi_attribute_owner: FMI element or variable that owns the attribute.
     :param path: FMU source path included in validation errors.
     :return: Parsed floating-point value.
-    :raises FmuArchiveError: If the lexical form is not an FMI floating-point value.
+    :raises ValueError: If the lexical form is not an FMI floating-point value.
     """
 
     normalized_value: str = raw_attribute_value.strip()
@@ -278,7 +277,7 @@ def parse_fmi_float(
             else:
                 return float(normalized_value)
     else:
-        raise FmuArchiveError(
+        raise ValueError(
             f"{fmi_attribute_owner} attribute {attribute_name} in {path} is not a valid "
             "FMI floating-point value"
         )

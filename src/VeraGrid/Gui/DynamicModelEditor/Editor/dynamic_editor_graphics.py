@@ -169,10 +169,21 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
 
     # The editor normalizes the symbolic variable object and migrates any
     # VarFactory propagation edges owned by a legacy output identity.
-    editor._bind_signal_pair_items(
-        signal_input_item=signal_input_item,
-        signal_output_items=list((new_item,)),
-    )
+
+    # Not necessary at all
+    ################################################################################3
+    # editor._bind_signal_pair_items(
+    #     signal_input_item=signal_input_item,
+    #     signal_output_items=list((new_item,)),
+    # )
+
+    #####################################################################################
+    # we only need this:
+
+    signal_input_item.set_paired_item(new_item)
+    new_item.set_paired_item(signal_input_item)
+
+
 
     editor.mark_unapplied_changes()
     return new_item
@@ -5102,11 +5113,11 @@ class DiagramScene(QGraphicsScene):
             pass
 
         source_block: BlockItem | GenericBlockItem | PairedItem | \
-            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem = source_port.subsystem
+            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem = source_port.subsystem
         target_block: BlockItem | GenericBlockItem | PairedItem | \
-            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem = target_port.subsystem
+            RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem = target_port.subsystem
 
-        if source_block.subsys is not None and target_block.subsys is not None:
+        if source_block.subsys is not None and target_block.subsys is not None and self.editor is not None:
             connection: ConnectionItem = ConnectionItem(
                 source_port=source_port,
                 target_port=target_port,

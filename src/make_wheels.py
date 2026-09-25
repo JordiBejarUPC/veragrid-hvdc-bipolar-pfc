@@ -96,7 +96,12 @@ if __name__ == "__main__":
                     requires_pyhon=_requires_pyhon,
                     description_content_type=_description_content_type,
                     provides_extra=_provides_extra,
-                    long_description=_long_description
+                    long_description=_long_description,
+                    extra_files=collect_extra_package_files(
+                        pkg_name='VeraGridEngine',
+                        relative_folder=os.path.join('data', 'fmu'),
+                        suffixes=['.c', '.h'],
+                    )
                     )
 
         build_wheel(pkg_name='VeraGridServer',

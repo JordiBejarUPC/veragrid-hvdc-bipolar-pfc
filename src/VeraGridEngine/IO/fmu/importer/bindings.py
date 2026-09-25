@@ -9,7 +9,6 @@ import math
 from pathlib import Path
 from typing import cast
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuBindingError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
     FmiOneCoSimulationCapabilities,
     FmiThreeVariableDimension,
@@ -120,7 +119,7 @@ def _validate_fmu_float64_parameter_values(
         normal parameters in the same request.
     :return: None.
     :raises ValueError: If names or values are invalid, repeated or reserved.
-    :raises FmuBindingError: If metadata does not expose an eligible parameter.
+    :raises ValueError: If metadata does not expose an eligible parameter.
     """
 
     observed_names: set[str] = set()
@@ -153,19 +152,19 @@ def _validate_fmu_float64_parameter_values(
                     validated_value.variable_name
                 )
             except KeyError as exc:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMU parameter {validated_value.variable_name!r} was not found"
                 ) from exc
             if variable.causality == "parameter":
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMU variable {variable.name!r} is not a normal parameter"
                 )
             if len(variable.dimensions) == 0:
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMU parameter {variable.name!r} must be scalar"
                 )
             if metadata.fmi_version_family == FmiVersion.FMI_2_0:
@@ -177,7 +176,7 @@ def _validate_fmu_float64_parameter_values(
                 if fmi_two_parameter_is_eligible:
                     pass
                 else:
-                    raise FmuBindingError(
+                    raise ValueError(
                         f"FMI 2 parameter {variable.name!r} is not an exact "
                         "scalar Real fixed/tunable parameter"
                     )
@@ -191,12 +190,12 @@ def _validate_fmu_float64_parameter_values(
                     if fmi_three_parameter_is_eligible:
                         pass
                     else:
-                        raise FmuBindingError(
+                        raise ValueError(
                             f"FMI 3 parameter {variable.name!r} is not an exact "
                             "scalar Float64 fixed/tunable parameter"
                         )
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMU parameter initialization supports FMI 2 and FMI 3"
                     )
 
@@ -307,7 +306,7 @@ class FmiThreeFloat64SessionValueSelector:
 
         :param layout: Current complete Float64 layout owned by the session.
         :return: Absolute index in the concatenated serialized value vector.
-        :raises FmuBindingError: If the variable or element is outside the layout.
+        :raises ValueError: If the variable or element is outside the layout.
         """
 
         if self.variable_index < len(layout.serialized_value_counts):
@@ -315,21 +314,21 @@ class FmiThreeFloat64SessionValueSelector:
                 self.variable_index
             ]
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 selected variable is outside the readable layout"
             )
         if self.flat_index is None:
             if variable_value_count == 1:
                 variable_flat_index: int = 0
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     "FMI 3 array device bindings require an explicit flat index"
                 )
         else:
             if self.flat_index < variable_value_count:
                 variable_flat_index = self.flat_index
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     "FMI 3 device binding flat index exceeds array cardinality"
                 )
         serialized_index: int = variable_flat_index
@@ -421,7 +420,7 @@ def _reject_indexed_fmu_ref_bindings(
         else:
             has_indexed_binding = True
     if has_indexed_binding:
-        raise FmuModeError(
+        raise RuntimeError(
             "FMI 3 indexed device bindings require a connected array consumer"
         )
     else:
@@ -761,7 +760,7 @@ class FmiThreeFloat64VariableCardinalityPlan:
 
         :param maximum_serialized_value_count: Maximum values in one native call.
         :return: One for a scalar or the row-major product of current dimensions.
-        :raises FmuBindingError: If the current cardinality exceeds the bound.
+        :raises ValueError: If the current cardinality exceeds the bound.
         """
 
         validate_fmi_three_worker_float64_value_limit(
@@ -786,7 +785,7 @@ class FmiThreeFloat64VariableCardinalityPlan:
             ):
                 serialized_value_count *= dimension_size
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     "FMI 3 Float64 variable exceeds the serialized value bound"
                 )
         return serialized_value_count
@@ -1020,7 +1019,7 @@ class FmuImportConfig:
 
         :param metadata: Parsed FMU model description.
         :return: Selected Co-Simulation or Model Exchange interface.
-        :raises FmuModeError: If the FMI version family is unsupported.
+        :raises RuntimeError: If the FMI version family is unsupported.
         """
 
         if metadata.fmi_version_family == FmiVersion.FMI_1_0:
@@ -1032,13 +1031,13 @@ class FmuImportConfig:
                     metadata.fmi_one_co_simulation_capabilities
                 )
                 if capabilities is None:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 Co-Simulation execution requires capability metadata"
                     )
                 else:
                     pass
                 if capabilities.needs_execution_tool:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 CoSimulation_Tool execution requires the original external tool"
                     )
                 else:
@@ -1046,11 +1045,11 @@ class FmuImportConfig:
                 if capabilities.can_handle_variable_communication_step_size:
                     pass
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 Co-Simulation execution requires variable communication step support"
                     )
                 if capabilities.can_run_asynchronuously:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 asynchronous Co-Simulation execution is not supported"
                     )
                 else:
@@ -1065,7 +1064,7 @@ class FmuImportConfig:
             ):
                 return metadata.select_declared_interface(self.preferred_mode)
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"FMI {metadata.fmi_version} execution is not supported yet"
                 )
 
@@ -1097,7 +1096,7 @@ def _validate_fmi_three_binding_worker_profile(
                 float64_profile=float64_profile,
             )
         else:
-            raise FmuModeError("Unsupported FMI 3 binding interface")
+            raise RuntimeError("Unsupported FMI 3 binding interface")
 
 
 def resolve_fmi_three_scalar_binding_references(
@@ -1116,9 +1115,9 @@ def resolve_fmi_three_scalar_binding_references(
     :param writable_variable_names: Ordered names that will be written in Step Mode.
     :param interface_mode: Authenticated interface owning the scalar bindings.
     :return: Readable references followed by writable references in binding order.
-    :raises FmuBindingError: If a name is absent, repeated within one access
+    :raises ValueError: If a name is absent, repeated within one access
         direction, or not writable when requested for writing.
-    :raises FmuModeError: If the FMU is outside the supported scalar worker
+    :raises RuntimeError: If the FMU is outside the supported scalar worker
         profile.
     """
 
@@ -1138,7 +1137,7 @@ def resolve_fmi_three_scalar_binding_references(
     for writable_index in range(len(writable_variable_names)):
         writable_name: str = writable_variable_names[writable_index]
         if writable_name in writable_names_seen:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate writable FMI 3 binding for variable {writable_name!r}"
             )
         else:
@@ -1150,13 +1149,13 @@ def resolve_fmi_three_scalar_binding_references(
         if writable_variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {writable_name!r} was not found"
             )
         if is_fmi_three_input_or_tunable_parameter(writable_variable):
             writable_references[writable_index] = writable_variable.value_reference
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {writable_name!r} is not writable in "
                 "Step Mode"
             )
@@ -1167,7 +1166,7 @@ def resolve_fmi_three_scalar_binding_references(
     for readable_index in range(len(readable_variable_names)):
         readable_name: str = readable_variable_names[readable_index]
         if readable_name in readable_names_seen:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate readable FMI 3 binding for variable {readable_name!r}"
             )
         else:
@@ -1179,7 +1178,7 @@ def resolve_fmi_three_scalar_binding_references(
         if readable_variable is not None:
             readable_references[readable_index] = readable_variable.value_reference
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {readable_name!r} was not found"
             )
     return tuple(readable_references), tuple(writable_references)
@@ -1208,9 +1207,9 @@ def resolve_fmi_three_scalar_int32_binding_references(
     :param float64_profile: Float64 scalar or array profile sharing the worker.
     :param interface_mode: Authenticated FMI interface owning the bindings.
     :return: Initialization, readable, and writable Int32 reference tuples.
-    :raises FmuBindingError: If a name is missing, repeated, mistyped, an
+    :raises ValueError: If a name is missing, repeated, mistyped, an
         array, or invalid for the requested write phase.
-    :raises FmuModeError: If the complete FMU is outside the worker profile.
+    :raises RuntimeError: If the complete FMU is outside the worker profile.
     """
 
     _validate_fmi_three_binding_worker_profile(
@@ -1231,7 +1230,7 @@ def resolve_fmi_three_scalar_int32_binding_references(
     for variable_index in range(len(initialization_variable_names)):
         variable_name: str = initialization_variable_names[variable_index]
         if variable_name in initialization_names_seen:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate FMI 3 Int32 initialization binding {variable_name!r}"
             )
         else:
@@ -1243,25 +1242,25 @@ def resolve_fmi_three_scalar_int32_binding_references(
         if variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} was not found"
             )
         if variable.variable_type == FmuVariableType.INT32:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not Int32"
             )
         if len(variable.dimensions) == 0:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 Int32 binding variable {variable_name!r} is not scalar"
             )
         if is_fmi_three_initialization_mode_writable(variable):
             initialization_references[variable_index] = variable.value_reference
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not writable in "
                 "Initialization Mode"
             )
@@ -1271,7 +1270,7 @@ def resolve_fmi_three_scalar_int32_binding_references(
     for variable_index in range(len(readable_variable_names)):
         variable_name = readable_variable_names[variable_index]
         if variable_name in readable_names_seen:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate readable FMI 3 Int32 binding {variable_name!r}"
             )
         else:
@@ -1280,19 +1279,19 @@ def resolve_fmi_three_scalar_int32_binding_references(
         if variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} was not found"
             )
         if variable.variable_type == FmuVariableType.INT32:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not Int32"
             )
         if len(variable.dimensions) == 0:
             readable_references[variable_index] = variable.value_reference
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 Int32 binding variable {variable_name!r} is not scalar"
             )
 
@@ -1301,7 +1300,7 @@ def resolve_fmi_three_scalar_int32_binding_references(
     for variable_index in range(len(writable_variable_names)):
         variable_name = writable_variable_names[variable_index]
         if variable_name in writable_names_seen:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate writable FMI 3 Int32 binding {variable_name!r}"
             )
         else:
@@ -1310,25 +1309,25 @@ def resolve_fmi_three_scalar_int32_binding_references(
         if variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} was not found"
             )
         if variable.variable_type == FmuVariableType.INT32:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not Int32"
             )
         if len(variable.dimensions) == 0:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 Int32 binding variable {variable_name!r} is not scalar"
             )
         if is_fmi_three_input_or_tunable_parameter(variable):
             writable_references[variable_index] = variable.value_reference
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not writable in "
                 "Step Mode"
             )
@@ -1348,7 +1347,7 @@ def resolve_fmi_three_variable_serialized_value_count(
     :param variable: Parsed FMI 3 Float64 variable.
     :param maximum_serialized_value_count: Maximum values accepted by the caller.
     :return: One for a scalar or the product of ordered constant dimensions.
-    :raises FmuBindingError: If the declared cardinality exceeds the bound.
+    :raises ValueError: If the declared cardinality exceeds the bound.
     """
 
     dimension_sizes: list[int] = [0] * len(variable.dimensions)
@@ -1363,7 +1362,7 @@ def resolve_fmi_three_variable_serialized_value_count(
         if dimension_size is not None:
             dimension_sizes[dimension_index] = dimension_size
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable.name!r} requires a "
                 "Configuration Mode dimension value"
             )
@@ -1394,13 +1393,13 @@ def resolve_fmi_three_float64_variable_cardinality_plan(
     :param variables_by_reference: Import-local lookup for dimension owners.
     :param maximum_serialized_value_count: Maximum values in one native call.
     :return: Bounded initial cardinality plan.
-    :raises FmuBindingError: If metadata cannot form one bounded plan.
+    :raises ValueError: If metadata cannot form one bounded plan.
     """
 
     if variable.variable_type == FmuVariableType.FLOAT64:
         pass
     else:
-        raise FmuBindingError("FMI 3 cardinality plans require Float64 variables")
+        raise ValueError("FMI 3 cardinality plans require Float64 variables")
     dimension_sizes: list[int] = [0] * len(variable.dimensions)
     dimension_value_references: list[int | None] = [None] * len(
         variable.dimensions
@@ -1415,7 +1414,7 @@ def resolve_fmi_three_float64_variable_cardinality_plan(
             if dimension_value_reference is not None:
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMI 3 binding variable {variable.name!r} has no dimension owner"
                 )
             source_variable: FmuVariableDescription | None = (
@@ -1424,7 +1423,7 @@ def resolve_fmi_three_float64_variable_cardinality_plan(
             if source_variable is not None:
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMI 3 binding variable {variable.name!r} has a missing "
                     "dimension owner"
                 )
@@ -1440,12 +1439,12 @@ def resolve_fmi_three_float64_variable_cardinality_plan(
                 try:
                     initial_dimension_size: int = int(source_variable.start)
                 except ValueError as error:
-                    raise FmuBindingError(
+                    raise ValueError(
                         f"FMI 3 binding variable {variable.name!r} has an invalid "
                         "dimension start"
                     ) from error
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMI 3 binding variable {variable.name!r} has an invalid "
                     "dimension owner"
                 )
@@ -1455,7 +1454,7 @@ def resolve_fmi_three_float64_variable_cardinality_plan(
                     dimension_value_reference
                 )
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMI 3 binding variable {variable.name!r} has a vanished "
                     "initial dimension"
                 )
@@ -1513,7 +1512,7 @@ def resolve_fmi_three_configured_float64_binding_layout(
         if configured_total <= maximum_serialized_value_count - configured_count:
             configured_total += configured_count
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 "FMI 3 configured binding layout exceeds the serialized value bound"
             )
         configured_plans[plan_index] = configured_plan
@@ -1542,7 +1541,7 @@ def _build_fmi_three_float64_binding_layout(
     :param access: Lifecycle access required for every selected variable.
     :param maximum_serialized_value_count: Maximum concatenated Float64 count.
     :return: Minimal layout containing no names or model-description objects.
-    :raises FmuBindingError: If a target is absent, repeated, inaccessible, or too large.
+    :raises ValueError: If a target is absent, repeated, inaccessible, or too large.
     """
 
     validate_fmi_three_worker_float64_value_limit(
@@ -1565,7 +1564,7 @@ def _build_fmi_three_float64_binding_layout(
     for variable_index in range(len(variable_names)):
         variable_name: str = variable_names[variable_index]
         if variable_name in observed_names:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate FMI 3 Float64 binding for variable {variable_name!r}"
             )
         else:
@@ -1577,20 +1576,20 @@ def _build_fmi_three_float64_binding_layout(
         if variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} was not found"
             )
         if variable.variable_type == FmuVariableType.FLOAT64:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not Float64"
             )
         if access == _FmiThreeFloat64BindingAccess.STEP_WRITABLE:
             if is_fmi_three_input_or_tunable_parameter(variable):
                 pass
             else:
-                raise FmuBindingError(
+                raise ValueError(
                     f"FMI 3 binding variable {variable_name!r} is not writable "
                     "in Step Mode"
                 )
@@ -1599,7 +1598,7 @@ def _build_fmi_three_float64_binding_layout(
                 if is_fmi_three_configuration_mode_writable(variable):
                     pass
                 else:
-                    raise FmuBindingError(
+                    raise ValueError(
                         f"FMI 3 binding variable {variable_name!r} is not a "
                         "structural parameter writable in Configuration Mode"
                     )
@@ -1608,7 +1607,7 @@ def _build_fmi_three_float64_binding_layout(
                     if is_fmi_three_initialization_mode_writable(variable):
                         pass
                     else:
-                        raise FmuBindingError(
+                        raise ValueError(
                             f"FMI 3 binding variable {variable_name!r} is not "
                             "writable in Initialization Mode"
                         )
@@ -1632,7 +1631,7 @@ def _build_fmi_three_float64_binding_layout(
         if serialized_value_count <= maximum_serialized_value_count - variable_value_count:
             serialized_value_count += variable_value_count
         else:
-            raise FmuBindingError("FMI 3 binding layout exceeds the serialized value bound")
+            raise ValueError("FMI 3 binding layout exceeds the serialized value bound")
         value_references[variable_index] = variable.value_reference
         variable_cardinality_plans[variable_index] = variable_cardinality_plan
         serialized_value_counts[variable_index] = variable_value_count
@@ -1814,7 +1813,7 @@ def resolve_fmi_three_configuration_uint64_binding_references(
     :param float64_profile: Scalar or constant-array Float64 binding profile.
     :param interface_mode: Authenticated FMI interface owning Configuration Mode.
     :return: Minimal ordered UInt32 references with no retained names.
-    :raises FmuBindingError: If a name is absent, repeated, mistyped, or unwritable.
+    :raises ValueError: If a name is absent, repeated, mistyped, or unwritable.
     """
 
     _validate_fmi_three_binding_worker_profile(
@@ -1832,7 +1831,7 @@ def resolve_fmi_three_configuration_uint64_binding_references(
     for variable_index in range(len(configuration_variable_names)):
         variable_name: str = configuration_variable_names[variable_index]
         if variable_name in observed_names:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate FMI 3 UInt64 binding for variable {variable_name!r}"
             )
         else:
@@ -1844,25 +1843,25 @@ def resolve_fmi_three_configuration_uint64_binding_references(
         if variable is not None:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} was not found"
             )
         if variable.variable_type == FmuVariableType.UINT64:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not UInt64"
             )
         if len(variable.dimensions) == 0:
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 UInt64 configuration variable {variable_name!r} is not scalar"
             )
         if is_fmi_three_configuration_mode_writable(variable):
             pass
         else:
-            raise FmuBindingError(
+            raise ValueError(
                 f"FMI 3 binding variable {variable_name!r} is not a structural "
                 "parameter writable in Configuration Mode"
             )
@@ -1878,7 +1877,7 @@ def validate_bindings(metadata: FmuModelDescription, bindings: tuple[FmuVariable
     for binding in bindings:
         key: tuple[str, FmuBindingDirection] = (binding.signal_name, binding.direction)
         if key in seen_signal_names:
-            raise FmuBindingError(
+            raise ValueError(
                 f"Duplicate FMU binding for signal {binding.signal_name!r} and direction {binding.direction.value!r}"
             )
         else:
@@ -1888,7 +1887,7 @@ def validate_bindings(metadata: FmuModelDescription, bindings: tuple[FmuVariable
         causality: str = variable.causality or "local"
         if binding.direction == FmuBindingDirection.INPUT:
             if causality not in {"input", "parameter"}:
-                raise FmuBindingError(
+                raise ValueError(
                     f"Variable {binding.variable_name!r} is not bindable as FMU input (causality={causality!r})"
                 )
             else:
@@ -1896,7 +1895,7 @@ def validate_bindings(metadata: FmuModelDescription, bindings: tuple[FmuVariable
         else:
             if binding.direction == FmuBindingDirection.OUTPUT:
                 if causality not in {"output", "local"}:
-                    raise FmuBindingError(
+                    raise ValueError(
                         f"Variable {binding.variable_name!r} is not bindable as FMU output (causality={causality!r})"
                     )
                 else:
@@ -1904,10 +1903,10 @@ def validate_bindings(metadata: FmuModelDescription, bindings: tuple[FmuVariable
             else:
                 if binding.direction == FmuBindingDirection.PARAMETER:
                     if causality != "parameter":
-                        raise FmuBindingError(
+                        raise ValueError(
                             f"Variable {binding.variable_name!r} is not bindable as FMU parameter (causality={causality!r})"
                         )
                     else:
                         pass
                 else:
-                    raise FmuBindingError(f"Unsupported FMU binding direction {binding.direction!r}")
+                    raise ValueError(f"Unsupported FMU binding direction {binding.direction!r}")

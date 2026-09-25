@@ -13,7 +13,6 @@ from typing import Any, Optional
 import shutil
 
 from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.errors import FmuArchiveError, FmuDependencyError, FmuModeError
 from VeraGridEngine.IO.fmu.importer.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
@@ -43,7 +42,7 @@ def _require_fmpy_module() -> Any:
     """
 
     if fmpy is None:
-        raise FmuDependencyError("FMPy is required to execute imported FMUs")
+        raise ImportError("FMPy is required to execute imported FMUs")
     else:
         return fmpy
 
@@ -405,7 +404,7 @@ class FmuRuntimeHost:
         :param values: Ordered signed Int32 values.
         :return: Ordered value references and normalized integer values.
         :raises ValueError: If cardinality, uniqueness, or value typing is invalid.
-        :raises FmuModeError: If metadata does not permit initialization writes.
+        :raises RuntimeError: If metadata does not permit initialization writes.
         """
 
         if len(variable_names) == len(values):
@@ -440,7 +439,7 @@ class FmuRuntimeHost:
             if variable.variable_type == FmuVariableType.INTEGER:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"FMI 2 variable {variable_name!r} is not Integer"
                 )
             initialization_writable: bool = (
@@ -453,7 +452,7 @@ class FmuRuntimeHost:
             if initialization_writable:
                 value_references[variable_index] = variable.value_reference
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"FMI 2 Integer variable {variable_name!r} is not writable "
                     "during Initialization Mode"
                 )
@@ -516,7 +515,7 @@ class FmuRuntimeHost:
         :param variable_names: Ordered input or tunable-parameter names.
         :param values: Ordered signed Int32 values.
         :return: None.
-        :raises FmuModeError: If lifecycle or metadata forbids the write.
+        :raises RuntimeError: If lifecycle or metadata forbids the write.
         :raises ValueError: If the batch is malformed.
         """
 
@@ -529,7 +528,7 @@ class FmuRuntimeHost:
         if access_is_live:
             pass
         else:
-            raise FmuModeError("FMI 2 Integer write requires a live initialized runtime")
+            raise RuntimeError("FMI 2 Integer write requires a live initialized runtime")
         # Runtime execution has a narrower write matrix than Initialization
         # Mode. Check that matrix first so a rejected output or fixed parameter
         # is reported against the phase the caller is actually using.
@@ -548,7 +547,7 @@ class FmuRuntimeHost:
             if operationally_writable:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"FMI 2 Integer variable {variable.name!r} is not writable "
                     "during runtime execution"
                 )
@@ -578,7 +577,7 @@ class FmuRuntimeHost:
 
         :param variable_names: Ordered FMI 2 Integer variable names.
         :return: Integer values in the same order as ``variable_names``.
-        :raises FmuModeError: If lifecycle or metadata forbids the read.
+        :raises RuntimeError: If lifecycle or metadata forbids the read.
         :raises ValueError: If a variable name is duplicated.
         """
 
@@ -591,7 +590,7 @@ class FmuRuntimeHost:
         if access_is_live:
             pass
         else:
-            raise FmuModeError("FMI 2 Integer read requires a live initialized runtime")
+            raise RuntimeError("FMI 2 Integer read requires a live initialized runtime")
         value_references: list[int] = [0] * len(variable_names)
         names_seen: set[str] = set()
         variable_index: int
@@ -609,7 +608,7 @@ class FmuRuntimeHost:
             if variable.variable_type == FmuVariableType.INTEGER:
                 value_references[variable_index] = variable.value_reference
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"FMI 2 variable {variable_name!r} is not Integer"
                 )
         if len(value_references) > 0:
@@ -629,7 +628,7 @@ class FmuRuntimeHost:
                 return tuple(normalized_values)
             else:
                 self.close()
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI 2 Integer runtime returned an invalid cardinality"
                 )
         else:
@@ -647,7 +646,7 @@ class FmuRuntimeHost:
             if math.isfinite(current_time) and math.isfinite(step_size) and step_size > 0.0:
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMI Co-Simulation steps require finite time and positive finite size"
                 )
             try:
@@ -663,7 +662,7 @@ class FmuRuntimeHost:
                         pass
                     else:
                         self.close()
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 1 synchronous doStep returned terminal status "
                             f"{status}; retry and pending completion are not supported"
                         )
@@ -671,7 +670,7 @@ class FmuRuntimeHost:
                 self.close()
                 raise
         else:
-            raise FmuModeError("do_step() is only valid for Co-Simulation FMUs")
+            raise RuntimeError("do_step() is only valid for Co-Simulation FMUs")
 
     def set_time(self, time_value: float) -> None:
         """Set the current time of a Model Exchange FMU.
@@ -683,7 +682,7 @@ class FmuRuntimeHost:
         if self.mode == FmuInterfaceMode.MODEL_EXCHANGE:
             self.runtime.setTime(time_value)
         else:
-            raise FmuModeError("set_time() is only valid for Model Exchange FMUs")
+            raise RuntimeError("set_time() is only valid for Model Exchange FMUs")
 
     def set_continuous_states(self, values: list[float]) -> None:
         """Set the continuous states of a Model Exchange FMU.
@@ -696,7 +695,7 @@ class FmuRuntimeHost:
             state_buffer = (c_double * len(values))(*[float(value) for value in values])
             self.runtime.setContinuousStates(state_buffer, len(values))
         else:
-            raise FmuModeError("set_continuous_states() is only valid for Model Exchange FMUs")
+            raise RuntimeError("set_continuous_states() is only valid for Model Exchange FMUs")
 
     def get_continuous_state_count(self) -> int:
         """Return the number of continuous states declared by the FMU.
@@ -707,7 +706,7 @@ class FmuRuntimeHost:
         if self.mode == FmuInterfaceMode.MODEL_EXCHANGE:
             return self.metadata.number_of_continuous_states
         else:
-            raise FmuModeError("get_continuous_state_count() is only valid for Model Exchange FMUs")
+            raise RuntimeError("get_continuous_state_count() is only valid for Model Exchange FMUs")
 
     def get_continuous_states(self) -> list[float]:
         """Read the continuous-state vector of a Model Exchange FMU.
@@ -728,7 +727,7 @@ class FmuRuntimeHost:
             else:
                 return list()
         else:
-            raise FmuModeError("get_continuous_states() is only valid for Model Exchange FMUs")
+            raise RuntimeError("get_continuous_states() is only valid for Model Exchange FMUs")
 
     def get_derivatives(self) -> list[float]:
         """Read the continuous derivatives of a Model Exchange FMU.
@@ -749,13 +748,13 @@ class FmuRuntimeHost:
             else:
                 return list()
         else:
-            raise FmuModeError("get_derivatives() is only valid for Model Exchange FMUs")
+            raise RuntimeError("get_derivatives() is only valid for Model Exchange FMUs")
 
     def get_event_indicators(self) -> list[float]:
         """Read the complete finite FMI 2 event-indicator vector.
 
         :return: Indicators in model-description order.
-        :raises FmuModeError: If cardinality or finiteness is invalid.
+        :raises RuntimeError: If cardinality or finiteness is invalid.
         """
 
         if self.mode == FmuInterfaceMode.MODEL_EXCHANGE:
@@ -775,14 +774,14 @@ class FmuRuntimeHost:
                     if math.isfinite(indicator_value):
                         indicator_values[indicator_index] = indicator_value
                     else:
-                        raise FmuModeError(
+                        raise RuntimeError(
                             "FMI 1/2 event indicators must be finite"
                         )
                 return indicator_values
             else:
                 return list()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "get_event_indicators() is only valid for Model Exchange FMUs"
             )
 
@@ -801,7 +800,7 @@ class FmuRuntimeHost:
                 )
                 return not completed_step_not_needed
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "needs_completed_integrator_step() is only valid for Model Exchange FMUs"
             )
 
@@ -821,13 +820,13 @@ class FmuRuntimeHost:
                 enter_event_mode, terminate_simulation = self.runtime.completedIntegratorStep()
                 return bool(enter_event_mode), bool(terminate_simulation)
         else:
-            raise FmuModeError("completed_integrator_step() is only valid for Model Exchange FMUs")
+            raise RuntimeError("completed_integrator_step() is only valid for Model Exchange FMUs")
 
     def event_update_fmi_one(self) -> FmiOneEventUpdate:
         """Perform one FMI 1 event iteration and detach its event information.
 
         :return: Complete typed FMI 1 event-update result.
-        :raises FmuModeError: If the host is not an FMI 1 Model Exchange runtime.
+        :raises RuntimeError: If the host is not an FMI 1 Model Exchange runtime.
         """
 
         if (
@@ -845,7 +844,7 @@ class FmuRuntimeHost:
                 next_event_time=float(event_info[5]) if event_info[4] else None,
             )
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "event_update_fmi_one() requires an FMI 1 Model Exchange runtime"
             )
 
@@ -853,7 +852,7 @@ class FmuRuntimeHost:
         """Read and validate the FMI 1 continuous-state value references.
 
         :return: Ordered distinct UInt32 state value references.
-        :raises FmuModeError: If the host is not FMI 1 ME or references are invalid.
+        :raises RuntimeError: If the host is not FMI 1 ME or references are invalid.
         """
 
         if (
@@ -871,13 +870,13 @@ class FmuRuntimeHost:
                 if len(set(references)) == state_count:
                     return tuple(references)
                 else:
-                    raise FmuModeError(
+                    raise RuntimeError(
                         "FMI 1 state value references must remain distinct"
                     )
             else:
                 return tuple()
         else:
-            raise FmuModeError(
+            raise RuntimeError(
                 "get_state_value_references() requires an FMI 1 Model Exchange runtime"
             )
 
@@ -893,7 +892,7 @@ class FmuRuntimeHost:
         ):
             self.runtime.enterEventMode()
         else:
-            raise FmuModeError("enter_event_mode() is only valid for Model Exchange FMUs")
+            raise RuntimeError("enter_event_mode() is only valid for Model Exchange FMUs")
 
     def new_discrete_states(self) -> FmiTwoEventUpdate:
         """Advance the discrete-event iteration of a Model Exchange FMU.
@@ -920,7 +919,7 @@ class FmuRuntimeHost:
                 next_event_time=next_event_time,
             )
         else:
-            raise FmuModeError("new_discrete_states() is only valid for Model Exchange FMUs")
+            raise RuntimeError("new_discrete_states() is only valid for Model Exchange FMUs")
 
     def enter_continuous_time_mode(self) -> None:
         """Return a Model Exchange FMU to continuous-time mode.
@@ -934,7 +933,7 @@ class FmuRuntimeHost:
         ):
             self.runtime.enterContinuousTimeMode()
         else:
-            raise FmuModeError("enter_continuous_time_mode() is only valid for Model Exchange FMUs")
+            raise RuntimeError("enter_continuous_time_mode() is only valid for Model Exchange FMUs")
 
     def close(self) -> None:
         """Release the FMI runtime and its private staging area exactly once.
@@ -1001,7 +1000,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
 
     :param config: Runtime configuration for the FMU host.
     :return: Open runtime host.
-    :raises FmuModeError: If the FMU is outside the in-process FMI 1/2 profile.
+    :raises RuntimeError: If the FMU is outside the in-process FMI 1/2 profile.
     """
 
     metadata: FmuModelDescription = read_fmu_model_description(config.fmu_path)
@@ -1014,13 +1013,13 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
     ):
         pass
     else:
-        raise FmuModeError(
+        raise RuntimeError(
             f"FmuRuntimeHost supports FMI 1/2 execution only, got FMI {metadata.fmi_version}"
         )
     mode: FmuInterfaceMode = config.resolve_execution_mode(metadata)
     fmpy_module: Any = _require_fmpy_module()
     if metadata.inspection_receipt is None:
-        raise FmuArchiveError("FMU runtime metadata does not include an inspection receipt")
+        raise ValueError("FMU runtime metadata does not include an inspection receipt")
     else:
         pass
     model_identifier: str = metadata.get_model_identifier(mode)
@@ -1055,7 +1054,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
         if common_metadata_matches:
             pass
         else:
-            raise FmuArchiveError("FMPy metadata differs from the inspected FMU metadata")
+            raise ValueError("FMPy metadata differs from the inspected FMU metadata")
         if mode == FmuInterfaceMode.MODEL_EXCHANGE:
             if (
                 int(model_description.numberOfContinuousStates)
@@ -1063,7 +1062,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
             ):
                 pass
             else:
-                raise FmuArchiveError(
+                raise ValueError(
                     "FMPy continuous-state count differs from inspected FMU metadata"
                 )
         else:
@@ -1075,7 +1074,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
             ):
                 pass
             else:
-                raise FmuArchiveError("FMPy Co-Simulation metadata differs from the inspected FMU")
+                raise ValueError("FMPy Co-Simulation metadata differs from the inspected FMU")
         else:
             if mode == FmuInterfaceMode.MODEL_EXCHANGE:
                 if (
@@ -1084,9 +1083,9 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
                 ):
                     pass
                 else:
-                    raise FmuArchiveError("FMPy Model Exchange metadata differs from the inspected FMU")
+                    raise ValueError("FMPy Model Exchange metadata differs from the inspected FMU")
             else:
-                raise FmuModeError(f"Unsupported FMI mode {mode.value}")
+                raise RuntimeError(f"Unsupported FMI mode {mode.value}")
 
         # The staged tree is revalidated after XML parsing and immediately
         # before the FMPy constructor can load its native library.
@@ -1113,7 +1112,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
                         instance_name=model_description.modelName,
                     )
                 else:
-                    raise FmuModeError(f"Unsupported FMI mode {mode.value}")
+                    raise RuntimeError(f"Unsupported FMI mode {mode.value}")
         else:
             fmi2_module: Any = fmpy_module.fmi2
             if mode == FmuInterfaceMode.CO_SIMULATION:
@@ -1134,7 +1133,7 @@ def open_fmu_runtime_host(config: FmuImportConfig) -> FmuRuntimeHost:
                         instance_name=model_description.modelName,
                     )
                 else:
-                    raise FmuModeError(f"Unsupported FMI mode {mode.value}")
+                    raise RuntimeError(f"Unsupported FMI mode {mode.value}")
 
         # The FMU instance is created immediately so callers always receive a ready-to-init host.
         if (

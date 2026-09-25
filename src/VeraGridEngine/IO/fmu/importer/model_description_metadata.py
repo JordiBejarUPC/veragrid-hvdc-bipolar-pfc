@@ -8,7 +8,6 @@ from __future__ import annotations
 from pathlib import Path
 import warnings
 
-from VeraGridEngine.IO.fmu.importer.errors import FmuModeError
 from VeraGridEngine.IO.fmu.importer.inspection import FmuInspectionReceipt
 from VeraGridEngine.IO.fmu.versions import parse_declared_fmi_version
 from VeraGridEngine.enumerations import FmiVersion, FmuInterfaceMode, FmuVariableType
@@ -593,12 +592,12 @@ class FmuModelDescription:
 
         :param mode: Requested FMI execution mode.
         :return: The FMI model identifier.
-        :raises FmuModeError: If the FMU does not declare the requested interface.
+        :raises RuntimeError: If the FMU does not declare the requested interface.
         """
 
         model_identifier: str | None = self.model_identifiers.get(mode, None)
         if model_identifier is None:
-            raise FmuModeError(f"The FMU does not support mode {mode.value}")
+            raise RuntimeError(f"The FMU does not support mode {mode.value}")
         else:
             return model_identifier
 
@@ -716,7 +715,7 @@ class FmuModelDescription:
 
         :param preferred_interface: Preferred FMI interface, when specified.
         :return: Declared interface selected from the metadata.
-        :raises FmuModeError: If the preferred interface is absent or no supported
+        :raises RuntimeError: If the preferred interface is absent or no supported
             interface is declared.
         """
 
@@ -724,7 +723,7 @@ class FmuModelDescription:
             if preferred_interface in self.interface_modes:
                 return preferred_interface
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     f"The FMU does not declare preferred interface {preferred_interface.value}"
                 )
         else:
@@ -737,7 +736,7 @@ class FmuModelDescription:
                     if FmuInterfaceMode.MODEL_EXCHANGE in self.interface_modes:
                         return FmuInterfaceMode.MODEL_EXCHANGE
                     else:
-                        raise FmuModeError("The FMU does not declare Co-Simulation or Model Exchange")
+                        raise RuntimeError("The FMU does not declare Co-Simulation or Model Exchange")
 
     def resolve_mode(
         self,
@@ -751,7 +750,7 @@ class FmuModelDescription:
 
         :param preferred_mode: Preferred FMI interface, when specified.
         :return: Declared interface selected from the metadata.
-        :raises FmuModeError: If the preferred interface is absent or no supported
+        :raises RuntimeError: If the preferred interface is absent or no supported
             interface is declared.
         """
 

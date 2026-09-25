@@ -52,7 +52,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_latex_render
     LatexRenderer,
     RenderedEquation,
     RenderedSvgEquation,
-    normalize_mathtext_latex,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
@@ -63,14 +62,16 @@ from VeraGridEngine.enumerations import (
     BlockType,
     DeviceType,
     DynamicSimulationMode,
+    EmtFaultPlacementSide,
     EquationExportSection,
+    FaultType,
     ParamPowerFlowReferenceType,
     ProceduralLogicType,
     VarPowerFlowReferenceType,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter_initialization
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars, symbolic_to_string
-from VeraGridEngine.Utils.procedural_logic import HardSaturationLogic
+from VeraGridEngine.Utils.procedural_logic import HardSaturationLogic, ProceduralLogicCodec
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
@@ -3189,16 +3190,20 @@ def test_rendered_pdf_equations_wrap_before_scaling() -> None:
     rendered_line: RenderedSvgEquation
     for rendered_line in rendered_lines:
         assert rendered_line.get_size().width() <= maximum_width
-    with pytest.raises(ValueError, match="Invalid LaTeX equation"):
-        render_wrapped_equation(
-            renderer,
-            r"\command_that_mathtext_does_not_support{Vm}",
-            maximum_width,
-        )
+    unsupported_latex: str = r"\command_that_mathtext_does_not_support{Vm}"
+    unsupported_lines: list[RenderedSvgEquation] = render_wrapped_equation(
+        renderer,
+        unsupported_latex,
+        maximum_width,
+    )
+    assert len(unsupported_lines) == 1
+    assert unsupported_lines[0].get_uses_mathtext() is False
+    assert unsupported_latex.encode("utf-8") in unsupported_lines[0].get_data().data()
+    assert unsupported_lines[0].get_size().width() <= maximum_width
 
 
-def test_genqec_equations_compile_as_mathtext_and_wrap_long_roots() -> None:
-    """GENQEC export must never expose raw LaTeX or clip a long radicand."""
+def test_genqec_equations_render_as_literal_text_and_wrap_long_roots() -> None:
+    """GENQEC equation SVGs keep their source text and wrap long radicands."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     block: Block = get_genqec_rms(VarFactory()).block.children[0]
@@ -3227,8 +3232,10 @@ def test_genqec_equations_compile_as_mathtext_and_wrap_long_roots() -> None:
     assert r"\mathrm{j}" in entries[28].get_latex()
     entry: EquationExportEntry
     for entry in entries:
-        rendered: RenderedEquation = renderer.render(entry.get_latex())
-        assert rendered.get_uses_mathtext(), entry.get_latex()
+        latex_source: str = entry.get_latex()
+        rendered: RenderedSvgEquation = renderer.render_svg(latex_source)
+        assert not rendered.get_uses_mathtext(), latex_source
+        assert latex_source.encode("utf-8") in rendered.get_data().data(), latex_source
 
     long_root: str = entries[28].get_latex()
     wrapped_root: str = expand_latex_square_roots_for_wrapping(long_root)
@@ -3282,6 +3289,63 @@ def test_lookup_and_jmarti_builders_expose_conditional_special_settings() -> Non
         else:
             assert dialogue._special_structural_model.rowCount() > 0
         dialogue.close()
+
+
+def test_fault_builder_recovers_all_settings_after_block_roundtrip() -> None:
+    """Restore fault topology, orientation, control, and values after reopening.
+
+    :return: None.
+    """
+    source_builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=VarFactory(),
+        block_type=BlockType.FAULT_EMT,
+        item_name="persisted_fault",
+    )
+    assert source_builder is not None
+    source_builder.params_dict["fault_type"].value = FaultType.LLG
+    source_builder.params_dict["placement_side"].value = EmtFaultPlacementSide.ToSide
+    source_builder.params_dict["phA"].value = False
+    source_builder.params_dict["phB"].value = True
+    source_builder.params_dict["phC"].value = True
+    source_builder.params_dict["signal_controlled"].value = True
+    source_builder.params_dict["initial_closed"].value = True
+    source_builder.params_dict["fault_resistance"].value = 0.021
+    source_builder.params_dict["ground_resistance"].value = 0.034
+    source_builder.params_dict["open_conductance"].value = 2.0e-7
+    source_builder.params_dict["fault_time_constant"].value = 2.5e-4
+    source_builder.params_dict["command_threshold"].value = 0.61
+    source_builder.params_dict["name"].value = "persisted_fault"
+    generated_template: EmtModelTemplate = source_builder.eval()
+    restored_block: Block = Block.parse(
+        data=generated_template.block.to_dict(),
+        procedural_logic_codec=ProceduralLogicCodec(),
+    )
+
+    restored_builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=VarFactory(),
+        block_type=BlockType.FAULT_EMT,
+        item_name=restored_block.name,
+    )
+    assert restored_builder is not None
+    initialize_template_builder_from_block(
+        builder=restored_builder,
+        block=restored_block,
+        block_type=BlockType.FAULT_EMT,
+    )
+
+    assert restored_builder.get_value("fault_type") is FaultType.LLG
+    assert restored_builder.get_value("placement_side") is EmtFaultPlacementSide.ToSide
+    assert not restored_builder.get_value("phA")
+    assert restored_builder.get_value("phB")
+    assert restored_builder.get_value("phC")
+    assert restored_builder.get_value("signal_controlled")
+    assert restored_builder.get_value("initial_closed")
+    assert restored_builder.get_value("fault_resistance") == pytest.approx(0.021)
+    assert restored_builder.get_value("ground_resistance") == pytest.approx(0.034)
+    assert restored_builder.get_value("open_conductance") == pytest.approx(2.0e-7)
+    assert restored_builder.get_value("fault_time_constant") == pytest.approx(2.5e-4)
+    assert restored_builder.get_value("command_threshold") == pytest.approx(0.61)
+    assert restored_builder.get_value("name") == "persisted_fault"
 
 
 def test_genraw_properties_dialogue_opens_with_absolute_value_latex() -> None:
@@ -3348,13 +3412,12 @@ def test_genraw_rendered_pdf_accepts_absolute_value_initialization(tmp_path: Pat
     assert len(payload) > 1000
 
 
-def test_latex_renderer_separates_delimiters_and_falls_back_for_unsupported_mathtext() -> None:
-    """LaTeX limitations must degrade to readable text instead of escaping into Qt."""
+def test_latex_renderer_keeps_unsupported_and_oversized_text_readable() -> None:
+    """Unsupported commands and oversized sources use Qt's readable text fallback."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     renderer: LatexRenderer = LatexRenderer()
 
-    assert normalize_mathtext_latex(r"\lvertVm\rvert") == r"\left|Vm\right|"
     rendered: RenderedEquation = renderer.render(r"\command_that_mathtext_does_not_support{Vm}")
     assert not rendered.get_pixmap().isNull()
     assert rendered.get_size().height() >= 24

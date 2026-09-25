@@ -8,8 +8,11 @@ import inspect
 import os
 import pickle
 import platform
+import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -18,16 +21,255 @@ from VeraGridEngine.IO.fmu.compiler import (
     FmuCompilerSession,
     _binary_header_matches,
     _compile_command,
+    _validate_binary_header,
+    _compiler_available,
     _close_owned_compiler_session,
     _create_compiler_session_tools,
+    _dependency_versions_match,
     _host_toolchain_selection,
     _missing_exported_symbols,
+    _resolve_toolchain_tools,
     _required_fmi_symbols,
     _runtime_dependency_violations,
     compile_fmu_shared_library,
     fmu_compiler_available,
 )
 
+
+def test_dependency_probe_accepts_approved_top_level_distribution() -> None:
+    """Accept the installed top-level distribution without pinning its closure.
+
+    :return: None.
+    """
+
+    assert _dependency_versions_match()
+
+
+def test_dependency_probe_rejects_missing_top_level_distribution() -> None:
+    """Fail closed when the requested top-level distribution is absent.
+
+    :return: None.
+    """
+
+    assert not _dependency_versions_match("veragrid-intentionally-missing-toolchain-distribution")
+
+
+def test_compiler_availability_does_not_acquire_tools() -> None:
+    """Keep capability checks read-only at the package acquisition boundary.
+
+    :return: None.
+    """
+
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Windows"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="AMD64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                side_effect=AssertionError("capability probe attempted acquisition"),
+            ):
+                assert fmu_compiler_available()
+
+
+def test_session_requests_package_tools_once_and_keeps_shared_root(tmp_path: Path) -> None:
+    """Acquire once per session and leave package-owned tools intact.
+
+    :param tmp_path: Isolated package and session roots.
+    :return: None.
+    """
+
+    binary_root: Path = tmp_path / "managed-bin"
+    binary_root.mkdir()
+    tool_name: str
+    for tool_name in ("clang.exe", "ld.lld.exe", "llvm-nm.exe", "llvm-objdump.exe"):
+        (binary_root / tool_name).write_bytes(b"managed tool")
+    acquisition: Mock = Mock(return_value=str(binary_root))
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Windows"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="AMD64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                resolved: tuple[Path, Path, Path, Path, Path, Path, str, str, str, str, tuple[str, ...]] = (
+                    _create_compiler_session_tools(tmp_path)
+                )
+    assert acquisition.call_count == 1
+    assert resolved[1] == binary_root.resolve()
+    assert resolved[0].is_dir()
+    resolved[0].rmdir()
+    assert binary_root.is_dir()
+
+
+def test_session_propagates_acquisition_failure_and_cleans_workspace(tmp_path: Path) -> None:
+    """Propagate package acquisition failure and remove session-owned state.
+
+    :param tmp_path: Isolated session parent.
+    :return: None.
+    """
+
+    acquisition: Mock = Mock(side_effect=RuntimeError("package acquisition failed"))
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Windows"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="AMD64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                with pytest.raises(RuntimeError, match="package acquisition failed"):
+                    _create_compiler_session_tools(tmp_path)
+    assert acquisition.call_count == 1
+    assert list(tmp_path.iterdir()) == list()
+
+
+def test_resolver_rejects_missing_exact_package_tool(tmp_path: Path) -> None:
+    """Fail closed when one exact package-managed tool name is absent.
+
+    :param tmp_path: Isolated incomplete binary root.
+    :return: None.
+    """
+
+    binary_root: Path = tmp_path / "managed-bin"
+    binary_root.mkdir()
+    tool_name: str
+    for tool_name in ("clang.exe", "ld.lld.exe", "llvm-nm.exe"):
+        (binary_root / tool_name).write_bytes(b"managed tool")
+    acquisition: Mock = Mock(return_value=str(binary_root))
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Windows"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="AMD64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                with pytest.raises(FileNotFoundError, match="llvm-objdump.exe"):
+                    _resolve_toolchain_tools()
+
+
+def test_resolver_rejects_exact_tool_symlink_escape(tmp_path: Path) -> None:
+    """Reject an exact tool name that links outside the managed binary root.
+
+    :param tmp_path: Isolated managed and external paths.
+    :return: None.
+    """
+
+    binary_root: Path = tmp_path / "managed-bin"
+    binary_root.mkdir()
+    tool_name: str
+    for tool_name in ("clang.exe", "ld.lld.exe", "llvm-nm.exe", "llvm-objdump.exe"):
+        (binary_root / tool_name).write_bytes(b"managed tool")
+    acquisition: Mock = Mock(return_value=str(binary_root))
+    symlink_status: Mock = Mock(side_effect=(False, False, False, True))
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Windows"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="AMD64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                with patch.object(Path, "is_symlink", new=symlink_status):
+                    with pytest.raises(FileNotFoundError, match="llvm-objdump.exe"):
+                        _resolve_toolchain_tools()
+    assert symlink_status.call_count == 4
+
+
+def test_macos_target_uses_native_package_compiler(tmp_path: Path) -> None:
+    """Accept the native Apple Darwin target and preserve it exactly.
+
+    :param tmp_path: Isolated package-managed binary root.
+    :return: None.
+    """
+
+    binary_root: Path = tmp_path / "managed-bin"
+    binary_root.mkdir()
+    tool_name: str
+    for tool_name in ("clang", "ld64.lld", "llvm-nm", "llvm-objdump"):
+        (binary_root / tool_name).write_bytes(b"managed tool")
+    acquisition: Mock = Mock(return_value=str(binary_root))
+    target_probe: Mock = Mock(
+        return_value=subprocess.CompletedProcess(
+            args=(str(binary_root / "clang"), "-dumpmachine"),
+            returncode=0,
+            stdout="arm64-apple-darwin25.2.0\n",
+            stderr="",
+        )
+    )
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Darwin"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value="arm64"):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                with patch("VeraGridEngine.IO.fmu.compiler.subprocess.run", new=target_probe):
+                    resolved: tuple[Path, Path, Path, Path, Path, str, str, str, str] = _resolve_toolchain_tools()
+    assert acquisition.call_count == 1
+    assert target_probe.call_count == 1
+    assert resolved[7] == "arm64-apple-darwin25.2.0"
+    sdk_probe: Mock = Mock(
+        return_value=subprocess.CompletedProcess(
+            args=("/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"),
+            returncode=0,
+            stdout=str(tmp_path) + "\n",
+            stderr="",
+        )
+    )
+    with patch("VeraGridEngine.IO.fmu.compiler.subprocess.run", new=sdk_probe):
+        command: tuple[str, ...] = _compile_command(
+            resolved[1],
+            resolved[2],
+            (tmp_path / "model.c",),
+            (tmp_path,),
+            tmp_path / "model.dylib",
+            "darwin",
+            resolved[7],
+        )
+    assert command.count("--target=arm64-apple-darwin25.2.0") == 1
+    assert "-mmacosx-version-min=11.0" not in command
+
+
+@pytest.mark.parametrize(
+    ("machine_name", "target_output"),
+    (
+        ("arm64", ""),
+        ("arm64", "arm64-apple-darwin25.2.0\nextra\n"),
+        ("arm64", " arm64-apple-darwin25.2.0\n"),
+        ("arm64", "x86_64-apple-darwin25.2.0\n"),
+        ("arm64", "arm64-vendor-darwin25.2.0\n"),
+        ("arm64", "arm64-apple-macos25.2.0\n"),
+        ("arm64", "arm64-apple-darwin\n"),
+        ("arm64", "arm64-apple-darwinlatest\n"),
+    ),
+)
+def test_macos_target_rejects_ambiguous_or_foreign_values(
+    tmp_path: Path,
+    machine_name: str,
+    target_output: str,
+) -> None:
+    """Reject target output that cannot identify this native Mac exactly.
+
+    :param tmp_path: Isolated package-managed binary root.
+    :param machine_name: Synthetic detected host architecture.
+    :param target_output: Synthetic Clang target output.
+    :return: None.
+    """
+
+    binary_root: Path = tmp_path / "managed-bin"
+    binary_root.mkdir()
+    tool_name: str
+    for tool_name in ("clang", "ld64.lld", "llvm-nm", "llvm-objdump"):
+        (binary_root / tool_name).write_bytes(b"managed tool")
+    acquisition: Mock = Mock(return_value=str(binary_root))
+    target_probe: Mock = Mock(
+        return_value=subprocess.CompletedProcess(
+            args=(str(binary_root / "clang"), "-dumpmachine"),
+            returncode=0,
+            stdout=target_output,
+            stderr="",
+        )
+    )
+    with patch("VeraGridEngine.IO.fmu.compiler.platform.system", return_value="Darwin"):
+        with patch("VeraGridEngine.IO.fmu.compiler.platform.machine", return_value=machine_name):
+            with patch(
+                "VeraGridEngine.IO.fmu.compiler.clang_tool_chain.get_platform_binary_dir",
+                new=acquisition,
+            ):
+                with patch("VeraGridEngine.IO.fmu.compiler.subprocess.run", new=target_probe):
+                    with pytest.raises(RuntimeError, match="invalid native macOS target"):
+                        _resolve_toolchain_tools()
 
 def _write_complete_fmi_two_cs_stub(source_path: Path) -> None:
     """Write a minimal C translation unit exporting every FMI 2 CS symbol.
@@ -61,6 +303,7 @@ def _build_synthetic_session_for_cleanup_failure(tmp_path: Path) -> FmuCompilerS
     workspace_path.write_bytes(b"not a directory")
     compiler_session: FmuCompilerSession = FmuCompilerSession.__new__(FmuCompilerSession)
     compiler_session._workspace_root = workspace_path
+    compiler_session._toolchain_root = workspace_path
     compiler_session._compiler_path = workspace_path
     compiler_session._linker_path = workspace_path
     compiler_session._nm_path = workspace_path
@@ -78,27 +321,12 @@ def _build_synthetic_session_for_cleanup_failure(tmp_path: Path) -> FmuCompilerS
 
 
 @pytest.mark.parametrize(
+    ("system_name", "machine_name", "package_platform", "package_arch", "target_triple", "suffix", "linker"),
     (
-        "system_name", "machine_name", "package_platform", "package_arch",
-        "target_triple", "suffix", "linker",
-    ),
-    (
-        (
-            "windows", "amd64", "win", "mingw-x86_64",
-            "x86_64-w64-windows-gnu", ".dll", "ld.lld",
-        ),
-        (
-            "linux", "x86_64", "linux", "x86_64",
-            "x86_64-unknown-linux-gnu", ".so", "ld.lld",
-        ),
-        (
-            "darwin", "x86_64", "darwin", "x86_64",
-            "x86_64-apple-macos11.0", ".dylib", "ld64.lld",
-        ),
-        (
-            "darwin", "arm64", "darwin", "arm64",
-            "arm64-apple-macos11.0", ".dylib", "ld64.lld",
-        ),
+        ("windows", "amd64", "win", "x86_64", "x86_64-w64-windows-gnu", ".dll", "ld.lld"),
+        ("linux", "x86_64", "linux", "x86_64", "x86_64-unknown-linux-gnu", ".so", "ld.lld"),
+        ("darwin", "x86_64", "darwin", "x86_64", "", ".dylib", "ld64.lld"),
+        ("darwin", "arm64", "darwin", "arm64", "", ".dylib", "ld64.lld"),
     ),
 )
 def test_host_selection_is_explicit(
@@ -110,24 +338,20 @@ def test_host_selection_is_explicit(
     suffix: str,
     linker: str,
 ) -> None:
-    """Map every supported native host to its sealed compiler row.
+    """Map every supported native host to its ABI policy.
 
     :param system_name: Explicit operating-system test value.
     :param machine_name: Explicit machine test value.
     :param package_platform: Expected package platform.
-    :param package_arch: Expected package architecture.
-    :param target_triple: Expected host-native LLVM target triple.
+    :param package_arch: Expected normalized architecture.
+    :param target_triple: Expected explicit target, empty only before Mac probing.
     :param suffix: Expected shared-library suffix.
-    :param linker: Expected linker.
+    :param linker: Expected exact package-managed linker.
     :return: None.
     """
 
     selection: tuple[str, str, str, str, str] = _host_toolchain_selection(system_name, machine_name)
-    assert selection[0] == package_platform
-    assert selection[1] == package_arch
-    assert selection[2] == target_triple
-    assert selection[3] == suffix
-    assert selection[4] == linker
+    assert selection == (package_platform, package_arch, target_triple, suffix, linker)
 
 
 @pytest.mark.parametrize(
@@ -147,7 +371,7 @@ def test_host_selection_rejects_unreviewed_pairs(system_name: str, machine_name:
 
 
 def test_compile_command_binds_absolute_linker(tmp_path: Path) -> None:
-    """Bind compilation to the selected build-scoped linker path.
+    """Bind compilation to the selected package-managed linker path.
 
     :param tmp_path: Isolated path owner supplied by pytest.
     :return: None.
@@ -168,7 +392,9 @@ def test_compile_command_binds_absolute_linker(tmp_path: Path) -> None:
     )
     assert command[0] == str(compiler_path)
     assert command[2] == "--ld-path=" + str(linker_path)
+    assert command.count("--target=x86_64-w64-windows-gnu") == 1
     assert "-shared" in command
+    assert "-rtlib=compiler-rt" in command
 
 
 @pytest.mark.parametrize(
@@ -176,8 +402,14 @@ def test_compile_command_binds_absolute_linker(tmp_path: Path) -> None:
     (
         ("file format coff-x86-64\narchitecture: x86_64", "win", "mingw-x86_64", True),
         ("file format elf64-x86-64\narchitecture: x86_64", "linux", "x86_64", True),
-        ("file format mach-o arm64\narchitecture: arm64", "darwin", "arm64", True),
-        ("file format mach-o 64-bit x86-64\narchitecture: x86-64", "darwin", "x86_64", True),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64\nMach header\nMH_MAGIC_64 ARM64 DYLIB", "darwin", "arm64", True),
+        ("/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64\nMach header", "darwin", "x86_64", True),
+        ("/tmp/arm64/probe.dylib:\tfile format mach-o 64-bit x86-64\nLoad command arm64", "darwin", "arm64", False),
+        ("/tmp/x86-64/probe.dylib:\tfile format mach-o arm64\nLoad command x86-64", "darwin", "x86_64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64\nLoad command arm64", "darwin", "arm64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64\n/tmp/probe.dylib:\tfile format mach-o 64-bit x86-64", "darwin", "arm64", False),
+        ("/tmp/probe.dylib:\tfile format mach-o arm64 extra", "darwin", "arm64", False),
+        ("Mach header\nMH_MAGIC_64 ARM64 DYLIB", "darwin", "arm64", False),
         ("file format elf64-x86-64\narchitecture: x86_64", "win", "mingw-x86_64", False),
     ),
 )
@@ -197,6 +429,21 @@ def test_binary_header_matching(
     """
 
     assert _binary_header_matches(header_text, package_platform, package_arch) is expected
+
+
+def test_macos_header_inspection_uses_private_headers(tmp_path: Path) -> None:
+    """Reject a failed Darwin inspector before trusting any reported header.
+
+    :param tmp_path: Isolated path for a deliberately invalid Mach-O file.
+    :return: None.
+    """
+
+    # The interpreter is an executable which rejects the Darwin-only -p flag.
+    # This exercises the nonzero inspector gate without a shell or mock tool.
+    output_path: Path = tmp_path / "invalid.dylib"
+    output_path.write_bytes(b"not a Mach-O binary")
+    with pytest.raises(RuntimeError, match="Unable to inspect the FMU binary header"):
+        _validate_binary_header(output_path, Path(sys.executable), "darwin", "arm64")
 
 
 def test_fmi_symbol_inventories_are_complete_and_distinct() -> None:
@@ -313,7 +560,7 @@ def test_compiler_rejects_missing_source(tmp_path: Path) -> None:
         compile_fmu_shared_library((missing_source,), (tmp_path,), tmp_path / "missing.dll", FmuBinaryInterface.FMI_TWO_MODEL_EXCHANGE)
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler command set is unavailable on this host")
+@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
 def test_compiler_rejects_binary_without_fmi_symbols(tmp_path: Path) -> None:
     """Compile a valid shared library and reject its absent FMI 1 contract.
 
@@ -333,7 +580,7 @@ def test_compiler_rejects_binary_without_fmi_symbols(tmp_path: Path) -> None:
             if system_name == "darwin":
                 library_suffix = ".dylib"
             else:
-                pytest.fail("The provisioned compiler reports an unsupported host")
+                pytest.fail("The approved compiler package reports an unsupported host")
                 library_suffix = ""
     with pytest.raises(RuntimeError, match="missing required symbols"):
         compile_fmu_shared_library(
@@ -366,7 +613,7 @@ def test_macho_dependency_parser_rejects_weak_external_library() -> None:
 
 @pytest.mark.skipif(
     not fmu_compiler_available(),
-    reason="The approved compiler command set is unavailable on this host",
+    reason="The approved compiler package is unavailable on this host",
 )
 def test_compiler_rejects_foreign_library_suffix(tmp_path: Path) -> None:
     """Reject a foreign output suffix before compiling generated source.
@@ -391,9 +638,9 @@ def test_compiler_rejects_foreign_library_suffix(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler command set is unavailable on this host")
-def test_compiler_session_reuses_one_workspace_and_closes(tmp_path: Path) -> None:
-    """Compile twice through one session and remove its workspace exactly once.
+@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
+def test_compiler_session_reuses_one_extraction_and_closes(tmp_path: Path) -> None:
+    """Compile twice through shared tools and remove only session state.
 
     :param tmp_path: Isolated source and binary directory.
     :return: None.
@@ -404,6 +651,7 @@ def test_compiler_session_reuses_one_workspace_and_closes(tmp_path: Path) -> Non
     library_suffix: str = _host_toolchain_selection(platform.system().lower(), platform.machine().lower())[3]
     compiler_session: FmuCompilerSession = FmuCompilerSession()
     workspace_root: Path = compiler_session._workspace_root
+    toolchain_root: Path = compiler_session._toolchain_root
     try:
         first_path: Path = compiler_session.compile_shared_library(
             (source_path,), (tmp_path,), tmp_path / ("first" + library_suffix), FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
@@ -417,6 +665,7 @@ def test_compiler_session_reuses_one_workspace_and_closes(tmp_path: Path) -> Non
     finally:
         compiler_session.close()
     assert not workspace_root.exists()
+    assert toolchain_root.is_dir()
     compiler_session.close()
     assert compiler_session._closed
 
@@ -512,21 +761,20 @@ def test_compiler_session_rejects_symlinked_tool(tmp_path: Path) -> None:
     compiler_session: FmuCompilerSession = _build_synthetic_session_for_cleanup_failure(tmp_path)
     compiler_session._workspace_root.unlink()
     compiler_session._workspace_root.mkdir()
-    target_path: Path = compiler_session._workspace_root / "target"
     link_path: Path = compiler_session._workspace_root / "link"
+    target_path: Path = compiler_session._workspace_root / "target"
+    link_path.write_bytes(b"reviewed")
     target_path.write_bytes(b"reviewed")
-    try:
-        link_path.symlink_to(target_path)
-    except OSError:
-        pytest.skip("This host does not permit test symbolic links")
     compiler_session._compiler_path = link_path
     compiler_session._linker_path = target_path
     compiler_session._nm_path = target_path
     compiler_session._objdump_path = target_path
     tool_hash: str = hashlib.sha256(b"reviewed").hexdigest()
     compiler_session._tool_hashes = (tool_hash, tool_hash, tool_hash, tool_hash)
-    with pytest.raises(RuntimeError, match="no longer trusted"):
-        compiler_session._assert_tools_unchanged()
+    symlink_status: Mock = Mock(return_value=True)
+    with patch.object(Path, "is_symlink", new=symlink_status):
+        with pytest.raises(RuntimeError, match="no longer trusted"):
+            compiler_session._assert_tools_unchanged()
 
 
 def test_compiler_session_rejects_reentry_and_close_during_compile(tmp_path: Path) -> None:
@@ -575,7 +823,7 @@ def test_owned_session_cleanup_failure_preserves_primary_error(tmp_path: Path) -
     assert isinstance(captured.value.__cause__, OSError)
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler command set is unavailable on this host")
+@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
 def test_compiler_session_remains_reusable_after_compile_failure(tmp_path: Path) -> None:
     """Clear active state after failure so a valid compile can follow.
 

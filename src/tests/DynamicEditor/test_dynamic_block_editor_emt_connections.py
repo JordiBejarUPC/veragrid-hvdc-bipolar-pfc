@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import sys
 
 import pytest
@@ -362,8 +363,24 @@ def _dispose_editor(editor: DynamicBlockEditorGUI) -> None:
     :param editor: Editor instance to release.
     :return: None.
     """
+    app: QtWidgets.QApplication = _get_app()
+
+    # Release the editor-owned models and graphics objects before detaching the
+    # top-level widget, matching the ordering used by production editor tabs.
     editor.prepare_to_delete()
     editor.close()
+    editor.setParent(None)
+    editor.deleteLater()
+
+    # Complete every deferred Qt deletion while the application and the test's
+    # Python wrappers are still alive. This prevents a later test allocation
+    # from triggering garbage collection over a half-destroyed QObject tree.
+    QtCore.QCoreApplication.sendPostedEvents(
+        None,
+        QtCore.QEvent.Type.DeferredDelete,
+    )
+    app.processEvents()
+    gc.collect()
 
 
 def _build_phase_bus_block(name: str,

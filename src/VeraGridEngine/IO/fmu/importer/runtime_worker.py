@@ -18,11 +18,6 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     FmiThreeFloat64VariableCardinalityPlan,
     resolve_fmi_three_float64_variable_cardinality_plan,
 )
-from VeraGridEngine.IO.fmu.importer.errors import (
-    FmuArchiveError,
-    FmuBindingError,
-    FmuModeError,
-)
 from VeraGridEngine.IO.fmu.importer.inspection import FmuInspectionResult, inspect_fmu
 from VeraGridEngine.IO.fmu.importer.model_description import (
     FmuModelDescription,
@@ -171,7 +166,7 @@ def _resolve_fmi_three_worker_access_controls(
                 if existing_readable_count == serialized_value_count:
                     pass
                 else:
-                    raise FmuBindingError(
+                    raise ValueError(
                         "FMI 3 aliases have inconsistent serialized cardinalities"
                     )
             if is_fmi_three_input_or_tunable_parameter(declared_variable):
@@ -285,7 +280,7 @@ def _construct_fmi_three_runtime(
                 instanceName=start.instance_name,
             )
         else:
-            raise FmuModeError("Unsupported FMI 3 worker interface mode")
+            raise RuntimeError("Unsupported FMI 3 worker interface mode")
     try:
         if runtime.fmi3GetVersion() == b"3.0":
             pass
@@ -443,26 +438,36 @@ class _FmiThreeWorkerSession:
             metadata: FmuModelDescription = read_fmu_model_description(
                 start.extracted_fmu_directory
             )
-            if metadata.inspection_receipt is not None:
-                validate_fmi_three_worker_staging_identity(
-                    expected=start.staging_identity,
-                    observed_receipt=metadata.inspection_receipt,
-                )
-            else:
-                raise FmuArchiveError(
-                    "FMI 3 worker metadata has no directory inspection receipt"
-                )
-        except (FmuArchiveError, ValueError):
+        except ValueError:
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.ARCHIVE,
                 "FMI 3 worker rejected the staged FMU identity or metadata",
             )
-        except FmuModeError:
+        except RuntimeError:
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.LIFECYCLE,
                 "FMI 3 worker rejected the staged FMU execution mode",
+            )
+        if metadata.inspection_receipt is None:
+            return self._error_response(
+                request.request_id,
+                FmiThreeWorkerFailureKind.ARCHIVE,
+                "FMI 3 worker metadata has no directory inspection receipt",
+            )
+        else:
+            pass
+        try:
+            validate_fmi_three_worker_staging_identity(
+                expected=start.staging_identity,
+                observed_receipt=metadata.inspection_receipt,
+            )
+        except ValueError:
+            return self._error_response(
+                request.request_id,
+                FmiThreeWorkerFailureKind.ARCHIVE,
+                "FMI 3 worker rejected the staged FMU identity or metadata",
             )
 
         # The selected interface owns its distinct lifecycle capabilities while
@@ -484,47 +489,55 @@ class _FmiThreeWorkerSession:
                         float64_profile=start.float64_profile,
                     )
                 else:
-                    raise FmuModeError("Unsupported FMI 3 worker interface mode")
+                    return self._error_response(
+                        request.request_id,
+                        FmiThreeWorkerFailureKind.LIFECYCLE,
+                        "FMI 3 worker rejected the declared interface profile",
+                    )
             declared_model_identifier: str = metadata.get_model_identifier(
                 start.interface_mode
             )
-            if start.interface_mode == FmuInterfaceMode.CO_SIMULATION:
-                if metadata.fmi_three_co_simulation_capabilities is not None:
-                    co_simulation_capabilities: (
-                        FmiThreeCoSimulationCapabilities | None
-                    ) = metadata.fmi_three_co_simulation_capabilities
-                    can_get_and_set_fmu_state: bool = (
-                        co_simulation_capabilities.can_get_and_set_fmu_state
-                    )
-                    can_serialize_fmu_state: bool = (
-                        co_simulation_capabilities.can_serialize_fmu_state
-                    )
-                else:
-                    raise FmuModeError(
-                        "FMI 3 worker Co-Simulation capabilities are unavailable"
-                    )
-            else:
-                if metadata.fmi_three_model_exchange_capabilities is not None:
-                    model_exchange_capabilities: FmiThreeModelExchangeCapabilities = (
-                        metadata.fmi_three_model_exchange_capabilities
-                    )
-                    co_simulation_capabilities = None
-                    can_get_and_set_fmu_state = (
-                        model_exchange_capabilities.can_get_and_set_fmu_state
-                    )
-                    can_serialize_fmu_state = (
-                        model_exchange_capabilities.can_serialize_fmu_state
-                    )
-                else:
-                    raise FmuModeError(
-                        "FMI 3 worker Model Exchange capabilities are unavailable"
-                    )
-        except FmuModeError:
+        except RuntimeError:
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.LIFECYCLE,
                 "FMI 3 worker rejected the declared interface profile",
             )
+        if start.interface_mode == FmuInterfaceMode.CO_SIMULATION:
+            co_simulation_capabilities: FmiThreeCoSimulationCapabilities | None = (
+                metadata.fmi_three_co_simulation_capabilities
+            )
+            if co_simulation_capabilities is None:
+                return self._error_response(
+                    request.request_id,
+                    FmiThreeWorkerFailureKind.LIFECYCLE,
+                    "FMI 3 worker Co-Simulation capabilities are unavailable",
+                )
+            else:
+                can_get_and_set_fmu_state: bool = (
+                    co_simulation_capabilities.can_get_and_set_fmu_state
+                )
+                can_serialize_fmu_state: bool = (
+                    co_simulation_capabilities.can_serialize_fmu_state
+                )
+        else:
+            model_exchange_capabilities: FmiThreeModelExchangeCapabilities | None = (
+                metadata.fmi_three_model_exchange_capabilities
+            )
+            if model_exchange_capabilities is None:
+                return self._error_response(
+                    request.request_id,
+                    FmiThreeWorkerFailureKind.LIFECYCLE,
+                    "FMI 3 worker Model Exchange capabilities are unavailable",
+                )
+            else:
+                co_simulation_capabilities = None
+                can_get_and_set_fmu_state = (
+                    model_exchange_capabilities.can_get_and_set_fmu_state
+                )
+                can_serialize_fmu_state = (
+                    model_exchange_capabilities.can_serialize_fmu_state
+                )
         identity_matches: bool = (
             metadata.fmi_version_family == FmiVersion.FMI_3_0
             and metadata.instantiation_token == start.instantiation_token
@@ -569,7 +582,7 @@ class _FmiThreeWorkerSession:
                     self.maximum_float64_values_per_request
                 ),
             )
-        except (FmuBindingError, FmuModeError, ValueError):
+        except (ValueError, RuntimeError):
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.LIFECYCLE,
@@ -630,7 +643,7 @@ class _FmiThreeWorkerSession:
                 expected=start.staging_identity,
                 observed_receipt=native_inspection.receipt,
             )
-        except FmuArchiveError:
+        except ValueError:
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.ARCHIVE,
@@ -655,7 +668,7 @@ class _FmiThreeWorkerSession:
             ):
                 pass
             else:
-                raise FmuModeError(
+                raise RuntimeError(
                     "FMPy and VeraGrid resolve different FMI 3 host binaries"
                 )
             self.runtime = _construct_fmi_three_runtime(start)
@@ -850,7 +863,7 @@ class _FmiThreeWorkerSession:
                         self.maximum_float64_values_per_request
                     )
                 )
-        except (FmuBindingError, ValueError):
+        except ValueError:
             return self._error_response(
                 request.request_id,
                 FmiThreeWorkerFailureKind.VARIABLE_ACCESS,

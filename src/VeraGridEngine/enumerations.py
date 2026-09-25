@@ -1909,6 +1909,8 @@ class DeviceType(Enum):
     Device types
     """
     NoDevice = 'NoDevice'
+    PhysicalDeviceType = 'PhysicalDeviceType'
+
     TimeDevice = 'Time'
     CircuitDevice = 'Circuit'
     BusDevice = 'Bus'
@@ -1955,6 +1957,7 @@ class DeviceType(Enum):
     ItMeasurementDevice = 'It Measurement'
 
     WireDevice = 'Wire'
+    UndergroundCableTypeDevice = 'Underground cable'
     DcCableTypeDevice = 'DC cable type'
     SequenceLineDevice = 'Sequence line'
     UnderGroundLineDevice = 'Underground line'
@@ -2013,6 +2016,8 @@ class DeviceType(Enum):
     ModellingAuthority = "Modelling Authority"
 
     FacilityDevice = "Facility"
+
+    MarketUnitsGroupDevice = "Market units group"
     MarketUnitDevice = "Market unit"
 
     SimulationOptionsDevice = "SimulationOptionsDevice"
@@ -2078,6 +2083,7 @@ class SubObjectType(Enum):
     ObjectsList = "ObjectsList"
     Associations = "AssociationsList"
     ListOfWires = 'ListOfWires'
+    ListOfCables = 'ListOfCables'
     AdmittanceMatrix = "Admittance Matrix"
     ImpedanceTripletList = "Impedance Triplet List"
     DaeBlockType = "DaeBlock"
@@ -4690,6 +4696,8 @@ class ResultTablePlotType(Enum):
     """
 
     SERIES = "SERIES"
+    XY = "XY"
+    POLAR = "POLAR"
     COMPLEX_POINTS = "COMPLEX_POINTS"
     COMPLEX_VECTORS = "COMPLEX_VECTORS"
 
