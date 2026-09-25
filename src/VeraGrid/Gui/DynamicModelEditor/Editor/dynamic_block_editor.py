@@ -5876,7 +5876,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def _resolve_symbolic_connection_vars(self,
                                           source_port: graph.PortItem,
-                                          target_port: graph.PortItem) -> tuple[Var, Var]:
+                                          target_port: graph.PortItem) -> tuple[Var | None, Var | None]:
         """
         Resolve the substitution and incoming variables for one visible wire.
 
@@ -5892,11 +5892,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         source_var: Var | None = self._get_symbolic_var_for_port(source_port)
         target_var: Var | None = self._get_symbolic_var_for_port(target_port)
 
-
-        if target_var.network_conn:
-            return source_var, target_var
+        if source_var is not None and target_var is not None:
+            if target_var.network_conn:
+                return source_var, target_var
+            else:
+                return target_var, source_var
         else:
-            return target_var, source_var
+            return None, None
 
     def resolve_connection_signal_var(self, item: graph.ConnectionItem) -> Var | None:
         """
@@ -6313,25 +6315,30 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param target_port: Target input port.
         :return: None.
         """
+
+        self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
+
+        ##########################################3
         var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
             source_port=source_port,
             target_port=target_port
         )
-        if var_to_substitute or incoming_var is None:
-            return
-        else:
-            pass
-
-        existing_connection: Connection | None = self._find_var_factory_connection(
-            incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-            substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        )
-
-        # Add the graph edge only once, but replay it for every working-copy rebuild.
-        if existing_connection is None:
-            self.var_factory.add_connection(var_to_substitute, incoming_var)
-        else:
-            pass
+        # if var_to_substitute is None or incoming_var is None:
+        #     return
+        # else:
+        #     pass
+        #
+        # existing_connection: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        # )
+        #
+        # # Add the graph edge only once, but replay it for every working-copy rebuild.
+        # if existing_connection is None:
+        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
+        # else:
+        #     pass
+        ##############################################################
 
         self._propagate_alias_to_working_tree(
             source_non_mutable_uid=incoming_var.non_mutable_uid,

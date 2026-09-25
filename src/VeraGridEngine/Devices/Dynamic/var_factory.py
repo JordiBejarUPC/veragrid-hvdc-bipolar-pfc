@@ -433,6 +433,100 @@ class VarFactory(EditableDevice):
         else:
             pass
 
+    def _find_connection(
+            self,
+            incoming_non_mutable_uid: int,
+            substituted_non_mutable_uid: int,
+    ) -> Connection | None:
+        """
+        Return one saved factory edge and remove duplicate reopen records.
+
+        :param incoming_non_mutable_uid: Stable identity owning the edge list.
+        :param substituted_non_mutable_uid: Stable identity of the target variable.
+        :return: Existing connection record, or ``None``.
+        """
+        connection_graph: Dict[int, List[Connection]] = self.get_connections_dict()
+        connections: List[Connection] | None = connection_graph.get(incoming_non_mutable_uid, None)
+        first_match: Connection | None = None
+        deduplicated: List[Connection] = list()
+        connection_record: Connection
+
+        if connections is None:
+            return None
+        else:
+            pass
+
+        # Reopening is idempotent: retain the first matching edge and remove
+        # duplicate records left by older restore cycles.
+        for connection_record in connections:
+            if connection_record.non_mutable_uid == substituted_non_mutable_uid:
+                if first_match is None:
+                    first_match = connection_record
+                    deduplicated.append(connection_record)
+                else:
+                    pass
+            else:
+                deduplicated.append(connection_record)
+
+        if len(deduplicated) != len(connections):
+            connections[:] = deduplicated
+        else:
+            pass
+
+        return first_match
+
+    def _resolve_connection_vars(self, source_var: Var | None, target_var: Var | None):
+        """
+        find variable roles in the connection
+        :param source_var:
+        :type source_var:
+        :param target_var:
+        :type target_var:
+        :return:
+        :rtype:
+        """
+
+        if source_var is not None and target_var is not None:
+            if target_var.network_conn:
+                return source_var, target_var
+            else:
+                return target_var, source_var
+        else:
+            return None, None
+
+
+    def register_symbolic_connection(self, source_var: Var | None, target_var: Var | None) -> None:
+        """
+        function to create a symbolic connection between two variables
+        :param source_var:
+        :type source_var:
+        :param target_var:
+        :type target_var:
+        :return:
+        :rtype:
+        """
+
+        var_to_substitute, incoming_var = self._resolve_connection_vars(
+            source_var=source_var,
+            target_var=target_var
+        )
+
+        if var_to_substitute is None or incoming_var is None:
+            return
+        else:
+            pass
+
+        existing_connection: Connection | None = self._find_connection(
+            incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+            substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        )
+
+        # Add the graph edge only once, but replay it for every working-copy rebuild.
+        if existing_connection is None:
+            self.add_connection(var_to_substitute, incoming_var)
+        else:
+            pass
+
     def add_connection(self, var_to_subs: Var, incoming_var: Var) -> None:
         """
         Register and propagate one directed symbolic-variable connection.
@@ -455,6 +549,7 @@ class VarFactory(EditableDevice):
 
         connections = self._vars_connected_dict[incoming_var.non_mutable_uid]
         for existing_connection in connections:
+            # if connection already exists
             if existing_connection.non_mutable_uid == var_to_subs.non_mutable_uid:
                 self.connect_variables_by_uid(var_to_subs.non_mutable_uid,
                                               incoming_var.uid,
