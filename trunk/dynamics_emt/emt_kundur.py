@@ -708,7 +708,7 @@ _validate_three_wire_emt_interfaces()
 
 
 
-
+gce.save_file(grid=grid, filename="kundur_emt_upc_28_9.veragrid")
 # ==============================================================================
 # THREE-PHASE POWER FLOW
 # ==============================================================================
