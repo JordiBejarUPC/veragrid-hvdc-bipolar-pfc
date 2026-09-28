@@ -109,6 +109,8 @@ except KeyError as exc:
 EMT_TOLERANCE = float(os.environ.get("VERAGRID_KUNDUR_EMT_TOLERANCE", "1e-6"))
 ENABLE_PLOTS = os.environ.get("VERAGRID_KUNDUR_EMT_PLOTS", "1") != "0"
 SHOW_PLOTS = os.environ.get("VERAGRID_KUNDUR_EMT_SHOW_PLOTS", "0") == "1"
+INITIAL_SNAPSHOT_PATH = os.environ.get("VERAGRID_KUNDUR_EMT_INITIAL_SNAPSHOT", "")
+RESULT_SNAPSHOT_PATH = os.environ.get("VERAGRID_KUNDUR_EMT_RESULT_SNAPSHOT", "")
 PLOT_DIRECTORY = Path(os.environ.get(
     "VERAGRID_KUNDUR_EMT_PLOT_DIR",
     str(Path(__file__).with_name("kundur_emt_plots")),
@@ -708,7 +710,7 @@ _validate_three_wire_emt_interfaces()
 
 
 
-
+gce.save_file(grid=grid, filename="kundur_emt_upc_28_9.veragrid")
 # ==============================================================================
 # THREE-PHASE POWER FLOW
 # ==============================================================================
@@ -849,6 +851,16 @@ problem_build_t0 = perf_counter()
 problem = create_problem()
 problem_build_s = perf_counter() - problem_build_t0
 
+if INITIAL_SNAPSHOT_PATH:
+    snapshot_path = Path(INITIAL_SNAPSHOT_PATH)
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        snapshot_path,
+        x0=problem.get_x0(),
+        dx0=problem.get_dx0(),
+        runtime_params=problem.event_params_values,
+    )
+
 print("\nEMT problem built")
 print(f"  build time: {problem_build_s:.6f} s")
 print(f"  states: {problem.get_states_number()}")
@@ -887,6 +899,27 @@ t, y, dy, well_initialized, converged = solver.simulate(
     boundary_updater=boundary_updater
 )
 simulation_s = perf_counter() - simulation_t0
+
+if RESULT_SNAPSHOT_PATH:
+    result_snapshot_path = Path(RESULT_SNAPSHOT_PATH)
+    result_snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    variable_names = np.full(problem.get_all_vars_number(), "", dtype="U128")
+    for variable in problem.get_state_vars() + problem.get_algebraic_vars():
+        variable_names[problem.get_var_idx(variable)] = variable.name
+    differential_names = np.full(problem.get_diff_var_number(), "", dtype="U128")
+    for differential in problem.get_diff_vars():
+        differential_names[problem.get_diff_var_idx(differential)] = differential.name
+    np.savez_compressed(
+        result_snapshot_path,
+        time=t,
+        values=y,
+        derivatives=dy,
+        variable_names=variable_names,
+        differential_names=differential_names,
+        well_initialized=np.asarray(well_initialized),
+        converged=np.asarray(converged),
+        frequency_hz=np.asarray(grid.fBase),
+    )
 
 print("\nEMT simulation finished")
 print(f"  well_initialized: {well_initialized}")

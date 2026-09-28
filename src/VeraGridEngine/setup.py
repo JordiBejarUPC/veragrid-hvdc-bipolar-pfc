@@ -71,7 +71,14 @@ for package in packages:
     if not excluded:
         packages2.append(package)
 
-package_data = {'VeraGridEngine': ['LICENSE.txt', 'setup.py'], }
+package_data = {
+    'VeraGridEngine': [
+        'LICENSE.txt',
+        'setup.py',
+        'data/fmu/**/*.c',
+        'data/fmu/**/*.h',
+    ],
+}
 
 dependencies = ["numpy>=2.2.0",
                 "autograd>=1.7.0",

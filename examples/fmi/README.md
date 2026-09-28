@@ -5,9 +5,6 @@ The concise evidence views are:
 - [Interoperability status](INTEROPERABILITY_STATUS.md): the master inventory
   of open-source and commercial test campaigns, including direction, evidence
   currency, result and known limits.
-- [Official listing readiness](OFFICIAL_LISTING_READINESS.md): the current FMI
-  tools-list process and a separate, explicitly historical 3x3 cross-check gap
-  analysis.
 - [Local toolchain platform evidence](TOOLCHAIN_PLATFORM_EVIDENCE.md): a
   commit-scoped Windows, Linux, and macOS dependency-resolution observation,
   kept separate from FMI execution and release-platform claims.
@@ -19,6 +16,34 @@ certification or listing.
 This package owns reproducible FMI examples and interoperability evidence under
 the repository's public `examples/fmi` tree. It remains outside
 `VeraGridEngine` because benchmark evidence is not part of the runtime API.
+
+## Commercial-exporter importer cross-check
+
+The declarative [case manifest](importer_cross_check_cases.json) pins three FMI
+2.0 Co-Simulation win64 FMUs from each of Dymola 2019FD01, FMI Toolbox for
+MATLAB 2.3, and MWorks 2021 at archived `fmi-cross-check` commit
+`55c6704bbcaed3e0f4f788a02af0aba08b7faa4a`. Every FMU, reference CSV,
+option file, README, and the one optional input CSV has an exact SHA-256.
+
+After obtaining that exact corpus, run all nine cases through VeraGrid's
+existing importer:
+
+```text
+python -m examples.fmi.importer_cross_check ^
+  --manifest examples/fmi/importer_cross_check_cases.json ^
+  --corpus-root <fmi-cross-check>/fmus/2.0/cs/win64 ^
+  --output <new-output-directory>
+```
+
+The retained campaign executed all nine FMUs to their declared stop times.
+Eight passed `fmpy.cross_check.validate_result`: all three Dymola cases, all
+three FMI Toolbox cases, and MWorks MixtureGases and Rectifier. MWorks
+BouncingBall is `COMPLETED_WITH_FINDINGS` because its pinned FMU starts output
+`y` at 10 while its pinned reference starts `y` at 20; direct FMPy reproduces
+the same rejection. The closed receipt has SHA-256
+`028dbc3b8f570d4d5deae341c06b39f3f60f3e109dddeb9825410df835eac94b`.
+This is bounded importer evidence, not certification or universal
+compatibility.
 
 ## Standard electrical FMU examples (local preflight)
 
@@ -41,24 +66,23 @@ Windows host. Their traces are compared pointwise on a 0.01 s grid against FMI
 every non-boundary sample and each event against a pre/post ME envelope, and
 reports the raw initial CS visibility separately. This local preflight is
 separate from the later licensed Simulink and PowerFactory replays of these
-exact families. The immutable preflight manifest retains its earlier
-`commercial_status_for_new_families: UNKNOWN` field; subsequent authenticated
-evidence records Simulink 18/18 and PowerFactory 12/12 applicable cells as
-`PASS`. PowerFactory FMI 2 uses the standard FMUs, while its passing FMI 3
-cells use the documented bounded importer-only derivatives. None of these
-campaigns is official FMI certification.
-The catalog is marked `NOT_FOR_EXTERNAL_DISTRIBUTION` until its corresponding
-source and artifact revision is remotely available; no remote publication is
-implied by this local build.
+exact families. The historical manifest remains bound to the original local
+preflight, while the authenticated interoperability evidence records Simulink
+18/18 and PowerFactory 12/12 applicable cells as `PASS`. PowerFactory FMI 2 uses
+the standard FMUs, while its passing FMI 3 cells use the documented bounded
+importer-only derivatives. None of these campaigns is official FMI
+certification. The catalog is ready for public use after its stable
+`examplesURL` becomes active in the public default branch.
 
 The committed sample archives currently contain native `win64` binaries only;
 they do not contain an FMI `sources/` payload. VeraGrid's exporter separately
 supports host-native Windows, Linux, Intel macOS, and Apple Silicon macOS
-targets, while the tools-list `Source Code` label refers to the maintained
-VeraGrid source distribution. Native Linux and macOS example packages require
-generation and execution on their matching hosts and remain a separate
-publication gate. This Windows catalog must not be presented as cross-platform
-binary evidence.
+targets, and VeraGrid itself is an MPL-2.0 open-source project. The prospective
+tools entry uses the operating-system platform labels only; source availability
+is documented in the vendor compatibility page. Matching-host generation and
+execution passed 18/18 cells on each of Windows, Linux, and macOS. The committed
+Windows catalog must still not be presented as containing cross-platform
+binaries or as proof of bit-identical host results.
 
 Commercial first-order replays are maintained beside the open-source lanes.
 The [PowerFactory FMI 2/3 CS/ME recipe](powerfactory_first_order/README.md)
