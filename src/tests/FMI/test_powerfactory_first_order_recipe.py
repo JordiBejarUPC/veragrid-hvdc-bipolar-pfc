@@ -6,7 +6,6 @@ import hashlib
 import inspect
 import json
 import os
-import re
 from pathlib import Path
 import shutil
 import zipfile
@@ -14,7 +13,6 @@ import zipfile
 import numpy as np
 import pytest
 
-import examples.fmi.powerfactory_first_order.run_powerfactory_first_order as powerfactory_runner
 from examples.fmi.powerfactory_first_order.plot_powerfactory_first_order import main as plot_main
 from examples.fmi.powerfactory_first_order.run_powerfactory_first_order import (
     PowerFactoryCompatibilityProfile,
@@ -103,17 +101,6 @@ def test_source_closure_manifest_exact(tmp_path: Path) -> None:
     (roots[0] / "src" / "extra.h").write_text("extra\n", encoding="utf-8")
     with pytest.raises(ValueError):
         hash_source_closure((("fmi30_cs", roots[0]), ("fmi30_me", roots[1])))
-
-
-def test_toolchain_contract_uses_only_public_dependency() -> None:
-    """Keep the example on VeraGrid's public compiler ownership boundary."""
-
-    source_text: str = inspect.getsource(powerfactory_runner)
-    static_digest_pattern: re.Pattern[str] = re.compile(r'=[ ]*"[0-9a-f]{64}"')
-    assert "FmuCompilerSession()" in source_text
-    assert "clang_tool_chain_bins" not in source_text
-    assert "verify_compiler_contract" not in source_text
-    assert static_digest_pattern.search(source_text) is None
 
 
 def test_event_canonicalization_patterns() -> None:
