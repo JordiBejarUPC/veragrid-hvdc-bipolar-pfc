@@ -113,15 +113,15 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Dependencies</source>
-        <translation type="vanished">Dependències</translation>
+        <translation>Dependències</translation>
     </message>
     <message>
         <source>Installation Path</source>
-        <translation type="vanished">Caminada d&apos;instal·lació</translation>
+        <translation>Caminada d&apos;instal·lació</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -129,15 +129,15 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Package</source>
-        <translation type="vanished">Paquet</translation>
+        <translation>Paquet</translation>
     </message>
     <message>
         <source>True</source>
-        <translation type="vanished">Veritat</translation>
+        <translation>Veritat</translation>
     </message>
     <message>
         <source>Version</source>
-        <translation type="vanished">Versió</translation>
+        <translation>Versió</translation>
     </message>
     <message>
         <source>licensed</source>
@@ -149,67 +149,67 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Action</source>
-        <translation type="vanished">Acció</translation>
+        <translation>Acció</translation>
     </message>
     <message>
         <source>Command output:</source>
-        <translation type="vanished">Resultat del comando:</translation>
+        <translation>Resultat del comando:</translation>
     </message>
     <message>
         <source>Exit code: {code}</source>
-        <translation type="vanished">Codi d&apos;èxit: {code}</translation>
+        <translation>Codi d&apos;èxit: {code}</translation>
     </message>
     <message>
         <source>False</source>
-        <translation type="vanished">Fals</translation>
+        <translation>Fals</translation>
     </message>
     <message>
         <source>Information</source>
-        <translation type="vanished">Informació</translation>
+        <translation>Informació</translation>
     </message>
     <message>
         <source>Install</source>
-        <translation type="vanished">Instalar</translation>
+        <translation>Instalar</translation>
     </message>
     <message>
         <source>Installed</source>
-        <translation type="vanished">Instal·lat</translation>
+        <translation>Instal·lat</translation>
     </message>
     <message>
         <source>Installed version</source>
-        <translation type="vanished">Versió instal·lada</translation>
+        <translation>Versió instal·lada</translation>
     </message>
     <message>
         <source>Licensed</source>
-        <translation type="vanished">Llicenciada</translation>
+        <translation>Llicenciada</translation>
     </message>
     <message>
         <source>Newest version</source>
-        <translation type="vanished">Versió més recent</translation>
+        <translation>Versió més recent</translation>
     </message>
     <message>
         <source>Supported version</source>
-        <translation type="vanished">Versió suportada</translation>
+        <translation>Versió suportada</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="vanished">Desconull</translation>
+        <translation>Desconull</translation>
     </message>
     <message>
         <source>Update</source>
-        <translation type="vanished">Actualitzar</translation>
+        <translation>Actualitzar</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="vanished">Avís</translation>
+        <translation>Avís</translation>
     </message>
     <message>
         <source>{name} update failed after {attempts} attempt(s).</source>
-        <translation type="vanished">L&apos;actualització de {name} ha fallat després de {attempts} intent(s).</translation>
+        <translation>L&apos;actualització de {name} ha fallat després de {attempts} intent(s).</translation>
     </message>
     <message>
         <source>{name} updated successfully after {attempts} attempt(s)</source>
-        <translation type="vanished">L&apos;actualització de {name} ha estat exitosa després de {attempts} intent(s).</translation>
+        <translation>L&apos;actualització de {name} ha estat exitosa després de {attempts} intent(s).</translation>
     </message>
 </context>
 <context>
@@ -432,7 +432,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>AiChatDialogue</name>
     <message>
         <source>VeraGrid AI dialogue</source>
-        <translation type="vanished">Diàleg d&apos;IA de VeraGrid</translation>
+        <translation>Diàleg d&apos;IA de VeraGrid</translation>
     </message>
     <message>
         <source>Pick or type a GGUF file name</source>
@@ -444,7 +444,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>VeraGrid AI</source>
-        <translation type="vanished">VeraGrid AI</translation>
+        <translation>VeraGrid AI</translation>
     </message>
     <message>
         <source>Scan the configured path for GGUF files.</source>
@@ -464,182 +464,182 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Type a message before sending.</source>
-        <translation type="vanished">Escriviu un missatge abans d&apos;enviar-lo.</translation>
+        <translation>Escriviu un missatge abans d&apos;enviar-lo.</translation>
     </message>
     <message>
         <source>Resolve the pending tool approval or clear the chat first.</source>
-        <translation type="vanished">Resol l&apos;aprovació de l&apos;eina pendent o esborra primer el xat.</translation>
+        <translation>Resol l&apos;aprovació de l&apos;eina pendent o esborra primer el xat.</translation>
     </message>
     <message>
         <source>Stopping AI turn...</source>
-        <translation type="vanished">S&apos;està aturant el gir de AI...</translation>
+        <translation>S&apos;està aturant el gir de AI...</translation>
     </message>
     <message>
         <source>There is no running AI turn to stop.</source>
-        <translation type="vanished">No hi ha cap gir AI en funcionament per aturar-se.</translation>
+        <translation>No hi ha cap gir AI en funcionament per aturar-se.</translation>
     </message>
     <message>
         <source>Running simulation and analyzing the results...</source>
-        <translation type="vanished">Execució de la simulació i anàlisi dels resultats...</translation>
+        <translation>Execució de la simulació i anàlisi dels resultats...</translation>
     </message>
     <message>
         <source>There is no pending tool call to approve.</source>
-        <translation type="vanished">No hi ha cap convocatòria d&apos;eina pendent per aprovar.</translation>
+        <translation>No hi ha cap convocatòria d&apos;eina pendent per aprovar.</translation>
     </message>
     <message>
         <source>Wait for the current AI turn to finish.</source>
-        <translation type="vanished">Espereu que finalitzi el torn actual de AI.</translation>
+        <translation>Espereu que finalitzi el torn actual de AI.</translation>
     </message>
     <message>
         <source>Running AI turn...</source>
-        <translation type="vanished">S&apos;està executant el gir AI...</translation>
+        <translation>S&apos;està executant el gir AI...</translation>
     </message>
     <message>
         <source>Generating response</source>
-        <translation type="vanished">Generant resposta</translation>
+        <translation>Generant resposta</translation>
     </message>
     <message>
         <source>Running AI turn</source>
-        <translation type="vanished">Executant el torn AI</translation>
+        <translation>Executant el torn AI</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="vanished">Atureu-vos</translation>
+        <translation>Atureu-vos</translation>
     </message>
     <message>
         <source>Send</source>
-        <translation type="vanished">Enviar</translation>
+        <translation>Enviar</translation>
     </message>
     <message>
         <source>You</source>
-        <translation type="vanished">tu</translation>
+        <translation>tu</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation type="vanished">Eina</translation>
+        <translation>Eina</translation>
     </message>
     <message>
         <source>AI turn failed: {error_message}</source>
-        <translation type="vanished">L&apos;esdeveniment d&apos;IA ha fallat: {error_message}</translation>
+        <translation>L&apos;esdeveniment d&apos;IA ha fallat: {error_message}</translation>
     </message>
     <message>
         <source>Checking automatically when the chat opens.</source>
-        <translation type="vanished">Comprovació automàtica quan s&apos;obre el xat.</translation>
+        <translation>Comprovació automàtica quan s&apos;obre el xat.</translation>
     </message>
     <message>
         <source>Could not refresh models: {error_message}</source>
-        <translation type="vanished">No s&apos;han pogut refrescar els models: {error_message}</translation>
+        <translation>No s&apos;han pogut refrescar els models: {error_message}</translation>
     </message>
     <message>
         <source>Loaded {model_count} models from the backend.</source>
-        <translation type="vanished">S&apos;han carregat {model_count} models del backend.</translation>
+        <translation>S&apos;han carregat {model_count} models del backend.</translation>
     </message>
     <message>
         <source>Not ready. {error_message}</source>
-        <translation type="vanished">No preparat. {error_message}</translation>
+        <translation>No preparat. {error_message}</translation>
     </message>
     <message>
         <source>Ollama base URL</source>
-        <translation type="vanished">URL base d&apos;Ollama</translation>
+        <translation>URL base d&apos;Ollama</translation>
     </message>
     <message>
         <source>Ollama did not report models: {error_message}</source>
-        <translation type="vanished">Ollama no ha reportat models: {error_message}</translation>
+        <translation>Ollama no ha reportat models: {error_message}</translation>
     </message>
     <message>
         <source>Ollama is ready.</source>
-        <translation type="vanished">Ollama està preparat.</translation>
+        <translation>Ollama està preparat.</translation>
     </message>
     <message>
         <source>Ollama is running, but it reported no installed models.</source>
-        <translation type="vanished">Ollama està executant, però no ha reportat models instal·lats.</translation>
+        <translation>Ollama està executant, però no ha reportat models instal·lats.</translation>
     </message>
     <message>
         <source>Ollama is running. Loaded {model_count} models.</source>
-        <translation type="vanished">Ollama està executant. S&apos;han carregat {model_count} models.</translation>
+        <translation>Ollama està executant. S&apos;han carregat {model_count} models.</translation>
     </message>
     <message>
         <source>Ollama model</source>
-        <translation type="vanished">Model de Ollama</translation>
+        <translation>Model de Ollama</translation>
     </message>
     <message>
         <source>Ollama reports installed models automatically</source>
-        <translation type="vanished">Ollama reporta els models instal·lats automàticament</translation>
+        <translation>Ollama reporta els models instal·lats automàticament</translation>
     </message>
     <message>
         <source>Ollama will be detected and checked automatically when the chat opens.</source>
-        <translation type="vanished">Ollama s&apos;detectarà i es comprovarà automàticament quan s&apos;obre el xat.</translation>
+        <translation>Ollama s&apos;detectarà i es comprovarà automàticament quan s&apos;obre el xat.</translation>
     </message>
     <message>
         <source>Pick or type an Ollama model</source>
-        <translation type="vanished">Seleccioneu o digueu un model d&apos;Ollama</translation>
+        <translation>Seleccioneu o digueu un model d&apos;Ollama</translation>
     </message>
     <message>
         <source>Query Ollama for models.</source>
-        <translation type="vanished">Consultar Ollama per models.</translation>
+        <translation>Consultar Ollama per models.</translation>
     </message>
     <message>
         <source>Refreshing models from Ollama...</source>
-        <translation type="vanished">Refrescant models des d&apos;Ollama...</translation>
+        <translation>Refrescant models des d&apos;Ollama...</translation>
     </message>
     <message>
         <source>Refreshing models from the configured backend...</source>
-        <translation type="vanished">Refrescant models des del backend configurat...</translation>
+        <translation>Refrescant models des del backend configurat...</translation>
     </message>
     <message>
         <source>Reply with one short greeting sentence. Say that VeraGrid AI is ready and Ollama is working with model {model_name}. Do not ask a question.</source>
-        <translation type="vanished">Responeu amb una frase de salutació curta. Diu que VeraGrid AI està preparat i que Ollama està funcionant amb el model {model_name}. No preguntis res.</translation>
+        <translation>Responeu amb una frase de salutació curta. Diu que VeraGrid AI està preparat i que Ollama està funcionant amb el model {model_name}. No preguntis res.</translation>
     </message>
     <message>
         <source>Running, but no installed models were reported.</source>
-        <translation type="vanished">Està executant, però no s&apos;han reportat models instal·lats.</translation>
+        <translation>Està executant, però no s&apos;han reportat models instal·lats.</translation>
     </message>
     <message>
         <source>Running. Using {model_name}.</source>
-        <translation type="vanished">Està executant. Utilitzant {model_name}.</translation>
+        <translation>Està executant. Utilitzant {model_name}.</translation>
     </message>
     <message>
         <source>Running. {model_count} installed models reported.</source>
-        <translation type="vanished">Està executant. {model_count} models instal·lats reportats.</translation>
+        <translation>Està executant. {model_count} models instal·lats reportats.</translation>
     </message>
     <message>
         <source>The Ollama base URL field is empty.</source>
-        <translation type="vanished">El camp d&apos;URL base d&apos;Ollama està buit.</translation>
+        <translation>El camp d&apos;URL base d&apos;Ollama està buit.</translation>
     </message>
     <message>
         <source>The base URL field is empty.</source>
-        <translation type="vanished">El camp d&apos;URL base està buit.</translation>
+        <translation>El camp d&apos;URL base està buit.</translation>
     </message>
     <message>
         <source>The model field is empty.</source>
-        <translation type="vanished">El camp de model està buit.</translation>
+        <translation>El camp de model està buit.</translation>
     </message>
     <message>
         <source>Turn completed.</source>
-        <translation type="vanished">Esdeveniment completat.</translation>
+        <translation>Esdeveniment completat.</translation>
     </message>
     <message>
         <source>VeraGrid checks Ollama automatically and uses the model reported by the local server.</source>
-        <translation type="vanished">VeraGrid comprova Ollama automàticament i utilitza el model reportat pel servidor local.</translation>
+        <translation>VeraGrid comprova Ollama automàticament i utilitza el model reportat pel servidor local.</translation>
     </message>
     <message>
         <source>http://localhost:11434/v1</source>
-        <translation type="vanished">http://localhost:11434/v1</translation>
+        <translation>http://localhost:11434/v1</translation>
     </message>
 </context>
 <context>
     <name>ArrayEditor</name>
     <message>
         <source>Add</source>
-        <translation type="vanished">Afegeix</translation>
+        <translation>Afegeix</translation>
     </message>
     <message>
         <source>Array Editor</source>
-        <translation type="vanished">Editor d&apos;arrel</translation>
+        <translation>Editor d&apos;arrel</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="vanished">Suprimeix</translation>
+        <translation>Suprimeix</translation>
     </message>
 </context>
 <context>
@@ -650,11 +650,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>Overwrite the active profile</source>
-        <translation type="vanished">Sobrescrireu el perfil actiu</translation>
+        <translation>Sobrescrireu el perfil actiu</translation>
     </message>
     <message>
         <source>Overwrite the profile</source>
-        <translation type="vanished">Sobrescrireu el perfil</translation>
+        <translation>Sobrescrireu el perfil</translation>
     </message>
     <message>
         <source>{device_name} results plot</source>
@@ -662,34 +662,34 @@ li.checked::marker { content: &quot;\2612&quot;; }
     </message>
     <message>
         <source>OPF Time Series</source>
-        <translation type="vanished">Sèries temporals OPF</translation>
+        <translation>Sèries temporals OPF</translation>
     </message>
     <message>
         <source>Power Flow Time Series</source>
-        <translation type="vanished">Sèries temporals de flux de potència</translation>
+        <translation>Sèries temporals de flux de potència</translation>
     </message>
     <message>
         <source>Profile Inputs</source>
-        <translation type="vanished">Entrades de perfil</translation>
+        <translation>Entrades de perfil</translation>
     </message>
     <message>
         <source>This device has no numeric profiles or time-series results to plot.</source>
-        <translation type="vanished">Aquest dispositiu no té perfils numèrics ni resultats de sèries temporals per graficar.</translation>
+        <translation>Aquest dispositiu no té perfils numèrics ni resultats de sèries temporals per graficar.</translation>
     </message>
     <message>
         <source>{device_name} plot</source>
-        <translation type="vanished">Grafic de {device_name}</translation>
+        <translation>Grafic de {device_name}</translation>
     </message>
 </context>
 <context>
     <name>BaseMainGui</name>
     <message>
         <source>Are you sure that you want to cancel the simulation?</source>
-        <translation type="vanished">¿És segur que vols cancel·lar la simulació?</translation>
+        <translation>¿És segur que vols cancel·lar la simulació?</translation>
     </message>
     <message>
         <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
-        <translation type="vanished">Desblocar la UI pot causar un col·lapse depenent de les condicions. Voleu estar segur?</translation>
+        <translation>Desblocar la UI pot causar un col·lapse depenent de les condicions. Voleu estar segur?</translation>
     </message>
 </context>
 <context>
@@ -781,61 +781,61 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>BlockParameterDraftModel</name>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>Numeric value. Changes are staged until Apply changes is pressed.</source>
-        <translation type="vanished">Valor numèric. Els canvis es posen en espera fins a fer clic a Aplicar canvis.</translation>
+        <translation>Valor numèric. Els canvis es posen en espera fins a fer clic a Aplicar canvis.</translation>
     </message>
     <message>
         <source>Real value or symbolic initialization expression. Changes are staged until Apply changes is pressed.</source>
-        <translation type="vanished">Valor real o expressió d&apos;inicialització simbòlica. Els canvis es posen en espera fins a fer clic a Aplicar canvis.</translation>
+        <translation>Valor real o expressió d&apos;inicialització simbòlica. Els canvis es posen en espera fins a fer clic a Aplicar canvis.</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="vanished">Tipus</translation>
+        <translation>Tipus</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
     <name>BlockPropertyTreeModel</name>
     <message>
         <source>Missing PF mapping</source>
-        <translation type="vanished">Mancant mapeig PF</translation>
+        <translation>Mancant mapeig PF</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>Output</source>
-        <translation type="vanished">Sortida</translation>
+        <translation>Sortida</translation>
     </message>
     <message>
         <source>Power-flow reference; variable mappings are used for initialization.</source>
-        <translation type="vanished">Referència de flux de potència; els mapeig de variables es fan servir per a l&apos;inicialització.</translation>
+        <translation>Referència de flux de potència; els mapeig de variables es fan servir per a l&apos;inicialització.</translation>
     </message>
     <message>
         <source>Template issue: static parameters require api_obj_mapping. An independently editable parameter should be in event_dict. This refactor does not migrate templates automatically.</source>
-        <translation type="vanished">Problema de la plantilla: els paràmetres estàtics requereixen api_obj_mapping. Un paràmetre editable independentment hauria de ser en event_dict. Aquesta refactorització no migra les plantilles automàticament.</translation>
+        <translation>Problema de la plantilla: els paràmetres estàtics requereixen api_obj_mapping. Un paràmetre editable independentment hauria de ser en event_dict. Aquesta refactorització no migra les plantilles automàticament.</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="vanished">Tipus</translation>
+        <translation>Tipus</translation>
     </message>
     <message>
         <source>Value / PF reference</source>
-        <translation type="vanished">Valor / Referència PF</translation>
+        <translation>Valor / Referència PF</translation>
     </message>
 </context>
 <context>
     <name>BlockPropertyValueDelegate</name>
     <message>
         <source>None</source>
-        <translation type="vanished">Cap</translation>
+        <translation>Cap</translation>
     </message>
 </context>
 <context>
@@ -861,26 +861,26 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>BusGraphicItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>The api object is none :(</source>
-        <translation type="vanished">L&apos;objecte API és null :(</translation>
+        <translation>L&apos;objecte API és null :(</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
     <message>
         <source>No API object available :(</source>
-        <translation type="vanished">No object API disponible :(</translation>
+        <translation>No object API disponible :(</translation>
     </message>
 </context>
 <context>
     <name>BusSelectorDialogue</name>
     <message>
         <source>Bus selection</source>
-        <translation type="vanished">Selecció de busos</translation>
+        <translation>Selecció de busos</translation>
     </message>
 </context>
 <context>
@@ -910,11 +910,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>CatalogueGUI</name>
     <message>
         <source>Can&apos;t upload file</source>
-        <translation type="vanished">No es pot carregar el fitxer</translation>
+        <translation>No es pot carregar el fitxer</translation>
     </message>
     <message>
         <source>Custom Catalogue</source>
-        <translation type="vanished">Catàleg Personalitzat</translation>
+        <translation>Catàleg Personalitzat</translation>
     </message>
 </context>
 <context>
@@ -1014,11 +1014,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>CgmesExportDialogue</name>
     <message>
         <source>CGMES export</source>
-        <translation type="vanished">Exportació CGMES</translation>
+        <translation>Exportació CGMES</translation>
     </message>
     <message>
         <source>Export to CGMES</source>
-        <translation type="vanished">Exportar a CGMES</translation>
+        <translation>Exportar a CGMES</translation>
     </message>
 </context>
 <context>
@@ -1068,687 +1068,687 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>CgmesImportDialogue</name>
     <message>
         <source>CGMES import</source>
-        <translation type="vanished">Importació CGMES</translation>
+        <translation>Importació CGMES</translation>
     </message>
 </context>
 <context>
     <name>CgmesOptionsSelector</name>
     <message>
         <source>CGMES Version:</source>
-        <translation type="vanished">Versió CGMES:</translation>
+        <translation>Versió CGMES:</translation>
     </message>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>Select the CGMES options</source>
-        <translation type="vanished">Seleccionar les opcions de CGMES</translation>
+        <translation>Seleccionar les opcions de CGMES</translation>
     </message>
 </context>
 <context>
     <name>CompiledArraysMain</name>
     <message>
         <source>Array plot</source>
-        <translation type="vanished">Gràfic d&apos;arrei</translation>
+        <translation>Gràfic d&apos;arrei</translation>
     </message>
     <message>
         <source>Array sparsity pattern</source>
-        <translation type="vanished">Patró de dispersió de l&apos;array</translation>
+        <translation>Patró de dispersió de l&apos;array</translation>
     </message>
     <message>
         <source>Array values</source>
-        <translation type="vanished">Valors de l&apos;array</translation>
+        <translation>Valors de l&apos;array</translation>
     </message>
     <message>
         <source>Column index</source>
-        <translation type="vanished">Índex de columna</translation>
+        <translation>Índex de columna</translation>
     </message>
     <message>
         <source>Complex array values</source>
-        <translation type="vanished">Valors d&apos;array complexos</translation>
+        <translation>Valors d&apos;array complexos</translation>
     </message>
     <message>
         <source>Imaginary</source>
-        <translation type="vanished">Imaginari</translation>
+        <translation>Imaginari</translation>
     </message>
     <message>
         <source>Nonzero entries</source>
-        <translation type="vanished">Entrades no nuls</translation>
+        <translation>Entrades no nuls</translation>
     </message>
     <message>
         <source>Position</source>
-        <translation type="vanished">Posició</translation>
+        <translation>Posició</translation>
     </message>
     <message>
         <source>Real</source>
-        <translation type="vanished">Real</translation>
+        <translation>Real</translation>
     </message>
     <message>
         <source>Row index</source>
-        <translation type="vanished">Índex de fila</translation>
+        <translation>Índex de fila</translation>
     </message>
     <message>
         <source>The selected array has no nonzero entries to plot.</source>
-        <translation type="vanished">L&apos;array seleccionat no té entrades no nuls per graficar.</translation>
+        <translation>L&apos;array seleccionat no té entrades no nuls per graficar.</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
     <name>ConfigurationMain</name>
     <message>
         <source>Language</source>
-        <translation type="vanished">Llengua</translation>
+        <translation>Llengua</translation>
     </message>
     <message>
         <source>System default</source>
-        <translation type="vanished">Sistema predeterminat</translation>
+        <translation>Sistema predeterminat</translation>
     </message>
     <message>
         <source>English</source>
-        <translation type="vanished">Anglès</translation>
+        <translation>Anglès</translation>
     </message>
     <message>
         <source>Español</source>
-        <translation type="vanished">Espanyol</translation>
+        <translation>Espanyol</translation>
     </message>
     <message>
         <source>French</source>
-        <translation type="vanished">Francès</translation>
+        <translation>Francès</translation>
     </message>
     <message>
         <source>Portuguese</source>
-        <translation type="vanished">Portuguès</translation>
+        <translation>Portuguès</translation>
     </message>
     <message>
         <source>Chinese</source>
-        <translation type="vanished">Xinès</translation>
+        <translation>Xinès</translation>
     </message>
     <message>
         <source>German</source>
-        <translation type="vanished">Alemany</translation>
+        <translation>Alemany</translation>
     </message>
     <message>
         <source>Catalan</source>
-        <translation type="vanished">Català</translation>
+        <translation>Català</translation>
     </message>
     <message>
         <source>Basque</source>
-        <translation type="vanished">Basc</translation>
+        <translation>Basc</translation>
     </message>
     <message>
         <source>Galician</source>
-        <translation type="vanished">Gallec</translation>
+        <translation>Gallec</translation>
     </message>
     <message>
         <source>Arabic</source>
-        <translation type="vanished">Àrab</translation>
+        <translation>Àrab</translation>
     </message>
     <message>
         <source>Italian</source>
-        <translation type="vanished">Italià</translation>
+        <translation>Italià</translation>
     </message>
     <message>
         <source>Greek</source>
-        <translation type="vanished">Grec</translation>
+        <translation>Grec</translation>
     </message>
     <message>
         <source>Dutch</source>
-        <translation type="vanished">Holandès</translation>
+        <translation>Holandès</translation>
     </message>
     <message>
         <source>Japanese</source>
-        <translation type="vanished">Japonès</translation>
+        <translation>Japonès</translation>
     </message>
 </context>
 <context>
     <name>ConsoleMainWindow</name>
     <message>
         <source>PySide6 Python Console</source>
-        <translation type="vanished">Consola Python PySide6</translation>
+        <translation>Consola Python PySide6</translation>
     </message>
 </context>
 <context>
     <name>ContextMenu</name>
     <message>
         <source>3w-Transformer</source>
-        <translation type="vanished">Transformador de 3 debanats</translation>
+        <translation>Transformador de 3 debanats</translation>
     </message>
     <message>
         <source>Active</source>
-        <translation type="vanished">Actius</translation>
+        <translation>Actius</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation type="vanished">Afegeix</translation>
+        <translation>Afegeix</translation>
     </message>
     <message>
         <source>Add Equation</source>
-        <translation type="vanished">Afegeix l&apos;equació</translation>
+        <translation>Afegeix l&apos;equació</translation>
     </message>
     <message>
         <source>Add Parameter</source>
-        <translation type="vanished">Afegeix un paràmetre</translation>
+        <translation>Afegeix un paràmetre</translation>
     </message>
     <message>
         <source>Add Variable</source>
-        <translation type="vanished">Afegeix una variable</translation>
+        <translation>Afegeix una variable</translation>
     </message>
     <message>
         <source>Add bus</source>
-        <translation type="vanished">Afegir bus</translation>
+        <translation>Afegir bus</translation>
     </message>
     <message>
         <source>Add child scenario</source>
-        <translation type="vanished">Afegeix un escenari secundari</translation>
+        <translation>Afegeix un escenari secundari</translation>
     </message>
     <message>
         <source>Add point</source>
-        <translation type="vanished">Afegeix punt</translation>
+        <translation>Afegeix punt</translation>
     </message>
     <message>
         <source>Add to catalogue</source>
-        <translation type="vanished">Afegeix al catàleg</translation>
+        <translation>Afegeix al catàleg</translation>
     </message>
     <message>
         <source>Add to current diagram</source>
-        <translation type="vanished">Afegeix al diagrama actual</translation>
+        <translation>Afegeix al diagrama actual</translation>
     </message>
     <message>
         <source>Add voltage level</source>
-        <translation type="vanished">Afegiu el nivell de tensió</translation>
+        <translation>Afegiu el nivell de tensió</translation>
     </message>
     <message>
         <source>Arrange</source>
-        <translation type="vanished">Organitzar</translation>
+        <translation>Organitzar</translation>
     </message>
     <message>
         <source>Assign active state to profile</source>
-        <translation type="vanished">Assigna l&apos;estat actiu al perfil</translation>
+        <translation>Assigna l&apos;estat actiu al perfil</translation>
     </message>
     <message>
         <source>Assign rate to profile</source>
-        <translation type="vanished">Assigna una tarifa al perfil</translation>
+        <translation>Assigna una tarifa al perfil</translation>
     </message>
     <message>
         <source>Assign to profile</source>
-        <translation type="vanished">Assigna al perfil</translation>
+        <translation>Assigna al perfil</translation>
     </message>
     <message>
         <source>Battery</source>
-        <translation type="vanished">Bateria</translation>
+        <translation>Bateria</translation>
     </message>
     <message>
         <source>Bus</source>
-        <translation type="vanished">Bus</translation>
+        <translation>Bus</translation>
     </message>
     <message>
         <source>Calculate total length</source>
-        <translation type="vanished">Calcula la longitud total</translation>
+        <translation>Calcula la longitud total</translation>
     </message>
     <message>
         <source>Change Color</source>
-        <translation type="vanished">Canvia el color</translation>
+        <translation>Canvia el color</translation>
     </message>
     <message>
         <source>Change bus</source>
-        <translation type="vanished">Canviar bus</translation>
+        <translation>Canviar bus</translation>
     </message>
     <message>
         <source>Change bus connection for the generator</source>
-        <translation type="vanished">Canviar la connexió del bus del generador</translation>
+        <translation>Canviar la connexió del bus del generador</translation>
     </message>
     <message>
         <source>Change substation connection of the line</source>
-        <translation type="vanished">Canviar la connexió de la subestació de la línia</translation>
+        <translation>Canviar la connexió de la subestació de la línia</translation>
     </message>
     <message>
         <source>Colour branches like this</source>
-        <translation type="vanished">Acoloreix branques com aquesta</translation>
+        <translation>Acoloreix branques com aquesta</translation>
     </message>
     <message>
         <source>Commit scenario</source>
-        <translation type="vanished">Escenari de compromís</translation>
+        <translation>Escenari de compromís</translation>
     </message>
     <message>
         <source>Connect line to selected substation (T-joint) at this waypoint</source>
-        <translation type="vanished">Connecteu la línia a la subestació seleccionada (unió en T) en aquest punt de referència</translation>
+        <translation>Connecteu la línia a la subestació seleccionada (unió en T) en aquest punt de referència</translation>
     </message>
     <message>
         <source>Consolidate coordinates</source>
-        <translation type="vanished">Consolidar les coordenades</translation>
+        <translation>Consolidar les coordenades</translation>
     </message>
     <message>
         <source>Consolidate selected objects coordinates</source>
-        <translation type="vanished">Consolidar les coordenades dels objectes seleccionats</translation>
+        <translation>Consolidar les coordenades dels objectes seleccionats</translation>
     </message>
     <message>
         <source>Control V AC from AC</source>
-        <translation type="vanished">Control V AC des de AC</translation>
+        <translation>Control V AC des de AC</translation>
     </message>
     <message>
         <source>Control V AC from DC+</source>
-        <translation type="vanished">Control V AC des de DC+</translation>
+        <translation>Control V AC des de DC+</translation>
     </message>
     <message>
         <source>Control V from</source>
-        <translation type="vanished">Control V des de</translation>
+        <translation>Control V des de</translation>
     </message>
     <message>
         <source>Control V to</source>
-        <translation type="vanished">Control V a</translation>
+        <translation>Control V a</translation>
     </message>
     <message>
         <source>Controllable shunt</source>
-        <translation type="vanished">Shunt controlable</translation>
+        <translation>Shunt controlable</translation>
     </message>
     <message>
         <source>Convert to</source>
-        <translation type="vanished">Converteix a</translation>
+        <translation>Converteix a</translation>
     </message>
     <message>
         <source>Convert to VSC multi-terminal</source>
-        <translation type="vanished">Converteix a VSC multiterminal</translation>
+        <translation>Converteix a VSC multiterminal</translation>
     </message>
     <message>
         <source>Convert to battery</source>
-        <translation type="vanished">Convertir a bateria</translation>
+        <translation>Convertir a bateria</translation>
     </message>
     <message>
         <source>Convert to impedances circuit</source>
-        <translation type="vanished">Converteix en circuit d&apos;impedàncies</translation>
+        <translation>Converteix en circuit d&apos;impedàncies</translation>
     </message>
     <message>
         <source>Convert to line</source>
-        <translation type="vanished">Converteix en línia</translation>
+        <translation>Converteix en línia</translation>
     </message>
     <message>
         <source>Convert to voltage level</source>
-        <translation type="vanished">Convertir a nivell de tensió</translation>
+        <translation>Convertir a nivell de tensió</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="vanished">Còpia</translation>
+        <translation>Còpia</translation>
     </message>
     <message>
         <source>Copy idtag</source>
-        <translation type="vanished">Copia idtag</translation>
+        <translation>Copia idtag</translation>
     </message>
     <message>
         <source>Copy table</source>
-        <translation type="vanished">Copia la taula</translation>
+        <translation>Copia la taula</translation>
     </message>
     <message>
         <source>Create line from here</source>
-        <translation type="vanished">Crea una línia des d&apos;aquí</translation>
+        <translation>Crea una línia des d&apos;aquí</translation>
     </message>
     <message>
         <source>Crop model to buses selection</source>
-        <translation type="vanished">Retallar el model a la selecció de busos</translation>
+        <translation>Retallar el model a la selecció de busos</translation>
     </message>
     <message>
         <source>Current injection</source>
-        <translation type="vanished">Injecció de corrent</translation>
+        <translation>Injecció de corrent</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="vanished">Suprimeix</translation>
+        <translation>Suprimeix</translation>
     </message>
     <message>
         <source>Delete all the connections</source>
-        <translation type="vanished">Suprimeix totes les connexions</translation>
+        <translation>Suprimeix totes les connexions</translation>
     </message>
     <message>
         <source>Draw labels</source>
-        <translation type="vanished">Dibuixa etiquetes</translation>
+        <translation>Dibuixa etiquetes</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="vanished">Duplicat</translation>
+        <translation>Duplicat</translation>
     </message>
     <message>
         <source>Duplicate object</source>
-        <translation type="vanished">Objecte duplicat</translation>
+        <translation>Objecte duplicat</translation>
     </message>
     <message>
         <source>EMT Editor</source>
-        <translation type="vanished">EMT Editor</translation>
+        <translation>EMT Editor</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation type="vanished">Edita</translation>
+        <translation>Edita</translation>
     </message>
     <message>
         <source>Edit tap changer</source>
-        <translation type="vanished">Editar el canviador de preses</translation>
+        <translation>Editar el canviador de preses</translation>
     </message>
     <message>
         <source>Editor</source>
-        <translation type="vanished">Editor</translation>
+        <translation>Editor</translation>
     </message>
     <message>
         <source>Enable/Disable</source>
-        <translation type="vanished">Activa/Desactiva</translation>
+        <translation>Activa/Desactiva</translation>
     </message>
     <message>
         <source>Expand schematic</source>
-        <translation type="vanished">Ampliar l&apos;esquema</translation>
+        <translation>Ampliar l&apos;esquema</translation>
     </message>
     <message>
         <source>External grid</source>
-        <translation type="vanished">Xarxa externa</translation>
+        <translation>Xarxa externa</translation>
     </message>
     <message>
         <source>Flip</source>
-        <translation type="vanished">Flip</translation>
+        <translation>Flip</translation>
     </message>
     <message>
         <source>Fluid node</source>
-        <translation type="vanished">Node fluid</translation>
+        <translation>Node fluid</translation>
     </message>
     <message>
         <source>FluidPath</source>
-        <translation type="vanished">FluidPath</translation>
+        <translation>FluidPath</translation>
     </message>
     <message>
         <source>Generator</source>
-        <translation type="vanished">Generador</translation>
+        <translation>Generador</translation>
     </message>
     <message>
         <source>Grid reduction</source>
-        <translation type="vanished">Reducció de la xarxa</translation>
+        <translation>Reducció de la xarxa</translation>
     </message>
     <message>
         <source>HVDC</source>
-        <translation type="vanished">HVDC</translation>
+        <translation>HVDC</translation>
     </message>
     <message>
         <source>HVDC line</source>
-        <translation type="vanished">Línia HVDC</translation>
+        <translation>Línia HVDC</translation>
     </message>
     <message>
         <source>Highlight based on property</source>
-        <translation type="vanished">Ressaltar en funció de la propietat</translation>
+        <translation>Ressaltar en funció de la propietat</translation>
     </message>
     <message>
         <source>Highlight buses selection</source>
-        <translation type="vanished">Ressaltar la selecció de busos</translation>
+        <translation>Ressaltar la selecció de busos</translation>
     </message>
     <message>
         <source>Is a DC bus</source>
-        <translation type="vanished">És un bus de CC</translation>
+        <translation>És un bus de CC</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="vanished">Línia</translation>
+        <translation>Línia</translation>
     </message>
     <message>
         <source>Load</source>
-        <translation type="vanished">Carrega</translation>
+        <translation>Carrega</translation>
     </message>
     <message>
         <source>Load profile wizard</source>
-        <translation type="vanished">Assistent de càrrega del perfil</translation>
+        <translation>Assistent de càrrega del perfil</translation>
     </message>
     <message>
         <source>Merge</source>
-        <translation type="vanished">Fusionar</translation>
+        <translation>Fusionar</translation>
     </message>
     <message>
         <source>Merge children into scenario</source>
-        <translation type="vanished">Combina els nens en l&apos;escenari</translation>
+        <translation>Combina els nens en l&apos;escenari</translation>
     </message>
     <message>
         <source>Merge selected lines</source>
-        <translation type="vanished">Combina les línies seleccionades</translation>
+        <translation>Combina les línies seleccionades</translation>
     </message>
     <message>
         <source>Merge selected substations here</source>
-        <translation type="vanished">Combina les subestacions seleccionades aquí</translation>
+        <translation>Combina les subestacions seleccionades aquí</translation>
     </message>
     <message>
         <source>Move behind converter</source>
-        <translation type="vanished">Mou-te darrere del convertidor</translation>
+        <translation>Mou-te darrere del convertidor</translation>
     </message>
     <message>
         <source>New diagram from selection</source>
-        <translation type="vanished">Nou diagrama de la selecció</translation>
+        <translation>Nou diagrama de la selecció</translation>
     </message>
     <message>
         <source>New map</source>
-        <translation type="vanished">Mapa nou</translation>
+        <translation>Mapa nou</translation>
     </message>
     <message>
         <source>New map from selection</source>
-        <translation type="vanished">Nou mapa de la selecció</translation>
+        <translation>Nou mapa de la selecció</translation>
     </message>
     <message>
         <source>New schematic</source>
-        <translation type="vanished">Nou esquema</translation>
+        <translation>Nou esquema</translation>
     </message>
     <message>
         <source>New schematic from selection</source>
-        <translation type="vanished">Nou esquema de selecció</translation>
+        <translation>Nou esquema de selecció</translation>
     </message>
     <message>
         <source>New vicinity diagram</source>
-        <translation type="vanished">Nou esquema de rodalies</translation>
+        <translation>Nou esquema de rodalies</translation>
     </message>
     <message>
         <source>Open in Street view</source>
-        <translation type="vanished">Obre a Street View</translation>
+        <translation>Obre a Street View</translation>
     </message>
     <message>
         <source>Open in street view</source>
-        <translation type="vanished">Obre a Street View</translation>
+        <translation>Obre a Street View</translation>
     </message>
     <message>
         <source>P2X</source>
-        <translation type="vanished">P2X</translation>
+        <translation>P2X</translation>
     </message>
     <message>
         <source>Plot</source>
-        <translation type="vanished">Trama</translation>
+        <translation>Trama</translation>
     </message>
     <message>
         <source>Plot electrical profiles</source>
-        <translation type="vanished">Traçar perfils elèctrics</translation>
+        <translation>Traçar perfils elèctrics</translation>
     </message>
     <message>
         <source>Plot fluid profiles</source>
-        <translation type="vanished">Traçar perfils de fluids</translation>
+        <translation>Traçar perfils de fluids</translation>
     </message>
     <message>
         <source>Plot profiles</source>
-        <translation type="vanished">Perfils de trama</translation>
+        <translation>Perfils de trama</translation>
     </message>
     <message>
         <source>Power2X</source>
-        <translation type="vanished">Power2X</translation>
+        <translation>Power2X</translation>
     </message>
     <message>
         <source>Pump</source>
-        <translation type="vanished">Bomba</translation>
+        <translation>Bomba</translation>
     </message>
     <message>
         <source>Qcurve edit</source>
-        <translation type="vanished">Qcurve edició</translation>
+        <translation>Qcurve edició</translation>
     </message>
     <message>
         <source>RMS Editor</source>
-        <translation type="vanished">RMS Editor</translation>
+        <translation>RMS Editor</translation>
     </message>
     <message>
         <source>Reload</source>
-        <translation type="vanished">Torna a carregar</translation>
+        <translation>Torna a carregar</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="vanished">Eliminar</translation>
+        <translation>Eliminar</translation>
     </message>
     <message>
         <source>Remove Selected</source>
-        <translation type="vanished">Elimina els seleccionats</translation>
+        <translation>Elimina els seleccionats</translation>
     </message>
     <message>
         <source>Remove scenario</source>
-        <translation type="vanished">Elimina l&apos;escenari</translation>
+        <translation>Elimina l&apos;escenari</translation>
     </message>
     <message>
         <source>Remove substation</source>
-        <translation type="vanished">Eliminar la subestació</translation>
+        <translation>Eliminar la subestació</translation>
     </message>
     <message>
         <source>Rename scenario</source>
-        <translation type="vanished">Canvia el nom de l&apos;escenari</translation>
+        <translation>Canvia el nom de l&apos;escenari</translation>
     </message>
     <message>
         <source>Reticular</source>
-        <translation type="vanished">Reticular</translation>
+        <translation>Reticular</translation>
     </message>
     <message>
         <source>Rotate 90</source>
-        <translation type="vanished">Gira 90</translation>
+        <translation>Gira 90</translation>
     </message>
     <message>
         <source>Series reactance</source>
-        <translation type="vanished">La reactància en sèrie</translation>
+        <translation>La reactància en sèrie</translation>
     </message>
     <message>
         <source>Set Control dev 1</source>
-        <translation type="vanished">Estableix Control dev 1</translation>
+        <translation>Estableix Control dev 1</translation>
     </message>
     <message>
         <source>Set Control dev 2</source>
-        <translation type="vanished">Estableix Control dev 2</translation>
+        <translation>Estableix Control dev 2</translation>
     </message>
     <message>
         <source>Set as current scenario</source>
-        <translation type="vanished">Estableix com a escenari actual</translation>
+        <translation>Estableix com a escenari actual</translation>
     </message>
     <message>
         <source>Set coordinates to DB</source>
-        <translation type="vanished">Estableix les coordenades a DB</translation>
+        <translation>Estableix les coordenades a DB</translation>
     </message>
     <message>
         <source>Set regulation bus</source>
-        <translation type="vanished">Establir el bus de regulació</translation>
+        <translation>Establir el bus de regulació</translation>
     </message>
     <message>
         <source>Set value to column</source>
-        <translation type="vanished">Estableix el valor a la columna</translation>
+        <translation>Estableix el valor a la columna</translation>
     </message>
     <message>
         <source>Shunt</source>
-        <translation type="vanished">Shunt</translation>
+        <translation>Shunt</translation>
     </message>
     <message>
         <source>Solar photovoltaic wizard</source>
-        <translation type="vanished">Assistent solar fotovoltaic</translation>
+        <translation>Assistent solar fotovoltaic</translation>
     </message>
     <message>
         <source>Split line</source>
-        <translation type="vanished">Línia dividida</translation>
+        <translation>Línia dividida</translation>
     </message>
     <message>
         <source>Split line to selected substation (In-Out)</source>
-        <translation type="vanished">Dividir la línia a la subestació seleccionada (entrada-sortida)</translation>
+        <translation>Dividir la línia a la subestació seleccionada (entrada-sortida)</translation>
     </message>
     <message>
         <source>Split line with in/out</source>
-        <translation type="vanished">Línia dividida amb entrada/sortida</translation>
+        <translation>Línia dividida amb entrada/sortida</translation>
     </message>
     <message>
         <source>Static generator</source>
-        <translation type="vanished">Generador estàtic</translation>
+        <translation>Generador estàtic</translation>
     </message>
     <message>
         <source>Straight</source>
-        <translation type="vanished">Recte</translation>
+        <translation>Recte</translation>
     </message>
     <message>
         <source>Substation diagram</source>
-        <translation type="vanished">Diagrama de la subestació</translation>
+        <translation>Diagrama de la subestació</translation>
     </message>
     <message>
         <source>Switch</source>
-        <translation type="vanished">Interruptor</translation>
+        <translation>Interruptor</translation>
     </message>
     <message>
         <source>Tap changer</source>
-        <translation type="vanished">Canviador de preses</translation>
+        <translation>Canviador de preses</translation>
     </message>
     <message>
         <source>Tap down</source>
-        <translation type="vanished">Baixar presa</translation>
+        <translation>Baixar presa</translation>
     </message>
     <message>
         <source>Tap up</source>
-        <translation type="vanished">Pujar presa</translation>
+        <translation>Pujar presa</translation>
     </message>
     <message>
         <source>Transform waypoint into substation</source>
-        <translation type="vanished">Transformar waypoint en subestació</translation>
+        <translation>Transformar waypoint en subestació</translation>
     </message>
     <message>
         <source>Transformer</source>
-        <translation type="vanished">Transformador</translation>
+        <translation>Transformador</translation>
     </message>
     <message>
         <source>Transformer NW</source>
-        <translation type="vanished">Transformador NW</translation>
+        <translation>Transformador NW</translation>
     </message>
     <message>
         <source>Turbine</source>
-        <translation type="vanished">Turbina</translation>
+        <translation>Turbina</translation>
     </message>
     <message>
         <source>UPFC</source>
-        <translation type="vanished">UPFC</translation>
+        <translation>UPFC</translation>
     </message>
     <message>
         <source>VSC</source>
-        <translation type="vanished">VSC</translation>
+        <translation>VSC</translation>
     </message>
     <message>
         <source>Vicinity diagram from here</source>
-        <translation type="vanished">Diagrama de rodalies des d&apos;aquí</translation>
+        <translation>Diagrama de rodalies des d&apos;aquí</translation>
     </message>
     <message>
         <source>Wind farm wizard</source>
-        <translation type="vanished">Assistent del parc eòlic</translation>
+        <translation>Assistent del parc eòlic</translation>
     </message>
     <message>
         <source>Winding</source>
-        <translation type="vanished">Devanat</translation>
+        <translation>Devanat</translation>
     </message>
     <message>
         <source>add Short circuit</source>
-        <translation type="vanished">afegir curtcircuit</translation>
+        <translation>afegir curtcircuit</translation>
     </message>
 </context>
 <context>
     <name>ContingencyPlannerGUI</name>
     <message>
         <source>Contingency planner</source>
-        <translation type="vanished">Planificador de contingències</translation>
+        <translation>Planificador de contingències</translation>
     </message>
 </context>
 <context>
     <name>ControllableShuntDeviceEditor</name>
     <message>
         <source>Controllable shunt editor</source>
-        <translation type="vanished">Editor de derivacions controlable</translation>
+        <translation>Editor de derivacions controlable</translation>
     </message>
 </context>
 <context>
     <name>ControllableShuntEditor</name>
     <message>
         <source>Controllable shunt editor</source>
-        <translation type="vanished">Editor de derivacions controlable</translation>
+        <translation>Editor de derivacions controlable</translation>
     </message>
 </context>
 <context>
@@ -1778,285 +1778,285 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>CoordinatesInputGUI</name>
     <message>
         <source>Coordinates import dialogue</source>
-        <translation type="vanished">Diàleg de importació de coordenades</translation>
+        <translation>Diàleg de importació de coordenades</translation>
     </message>
     <message>
         <source>Duplicated headers</source>
-        <translation type="vanished">Capçaleres duplicades</translation>
+        <translation>Capçaleres duplicades</translation>
     </message>
     <message>
         <source>Only one file accepted :(</source>
-        <translation type="vanished">Només s&apos;accepta un fitxer :(</translation>
+        <translation>Només s&apos;accepta un fitxer :(</translation>
     </message>
     <message>
         <source>Open file</source>
-        <translation type="vanished">Obre el fitxer</translation>
+        <translation>Obre el fitxer</translation>
     </message>
     <message>
         <source>The file type {file_extension} is not accepted :(</source>
-        <translation type="vanished">El tipus de fitxer {file_extension} no s&apos;accepta :(</translation>
+        <translation>El tipus de fitxer {file_extension} no s&apos;accepta :(</translation>
     </message>
 </context>
 <context>
     <name>CorrectInconsistenciesDialogue</name>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>Correct inconsistencies</source>
-        <translation type="vanished">Corregir inconsistències</translation>
+        <translation>Corregir inconsistències</translation>
     </message>
     <message>
         <source>Maximum generator set point</source>
-        <translation type="vanished">Punt de configuració màxim del generador</translation>
+        <translation>Punt de configuració màxim del generador</translation>
     </message>
     <message>
         <source>Maximum virtual tap difference</source>
-        <translation type="vanished">Diferència virtual màxima de tap</translation>
+        <translation>Diferència virtual màxima de tap</translation>
     </message>
     <message>
         <source>Minimum generator set point</source>
-        <translation type="vanished">Punt de configuració mínim del generador</translation>
+        <translation>Punt de configuració mínim del generador</translation>
     </message>
 </context>
 <context>
     <name>DataBaseTableMain</name>
     <message>
         <source>Add</source>
-        <translation type="vanished">Afegeix</translation>
+        <translation>Afegeix</translation>
     </message>
     <message>
         <source>Add to current diagram</source>
-        <translation type="vanished">Afegeix al diagrama actual</translation>
+        <translation>Afegeix al diagrama actual</translation>
     </message>
     <message>
         <source>Assign to profile</source>
-        <translation type="vanished">Assigna al perfil</translation>
+        <translation>Assigna al perfil</translation>
     </message>
     <message>
         <source>Colour branches like this</source>
-        <translation type="vanished">Acoloreix branques com aquesta</translation>
+        <translation>Acoloreix branques com aquesta</translation>
     </message>
     <message>
         <source>Copy idtag</source>
-        <translation type="vanished">Copia idtag</translation>
+        <translation>Copia idtag</translation>
     </message>
     <message>
         <source>Copy table</source>
-        <translation type="vanished">Copia la taula</translation>
+        <translation>Copia la taula</translation>
     </message>
     <message>
         <source>Crop model to buses selection</source>
-        <translation type="vanished">Retallar el model a la selecció de busos</translation>
+        <translation>Retallar el model a la selecció de busos</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="vanished">Suprimeix</translation>
+        <translation>Suprimeix</translation>
     </message>
     <message>
         <source>Duplicate object</source>
-        <translation type="vanished">Objecte duplicat</translation>
+        <translation>Objecte duplicat</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation type="vanished">Edita</translation>
+        <translation>Edita</translation>
     </message>
     <message>
         <source>Grid reduction</source>
-        <translation type="vanished">Reducció de la xarxa</translation>
+        <translation>Reducció de la xarxa</translation>
     </message>
     <message>
         <source>Highlight based on property</source>
-        <translation type="vanished">Ressaltar en funció de la propietat</translation>
+        <translation>Ressaltar en funció de la propietat</translation>
     </message>
     <message>
         <source>Highlight buses selection</source>
-        <translation type="vanished">Ressaltar la selecció de busos</translation>
+        <translation>Ressaltar la selecció de busos</translation>
     </message>
     <message>
         <source>Merge</source>
-        <translation type="vanished">Fusionar</translation>
+        <translation>Fusionar</translation>
     </message>
     <message>
         <source>New diagram from selection</source>
-        <translation type="vanished">Nou diagrama de la selecció</translation>
+        <translation>Nou diagrama de la selecció</translation>
     </message>
     <message>
         <source>New map from selection</source>
-        <translation type="vanished">Nou mapa de la selecció</translation>
+        <translation>Nou mapa de la selecció</translation>
     </message>
     <message>
         <source>New vicinity diagram</source>
-        <translation type="vanished">Nou esquema de rodalies</translation>
+        <translation>Nou esquema de rodalies</translation>
     </message>
     <message>
         <source>Set value to column</source>
-        <translation type="vanished">Estableix el valor a la columna</translation>
+        <translation>Estableix el valor a la columna</translation>
     </message>
     <message>
         <source>Type the object name or a smart filter expression ...</source>
-        <translation type="vanished">Escriviu el nom de l&apos;objecte o una expressió de filtre intel·ligent...</translation>
+        <translation>Escriviu el nom de l&apos;objecte o una expressió de filtre intel·ligent...</translation>
     </message>
     <message>
         <source>Add selected DB objects to current diagram</source>
-        <translation type="vanished">Afegir objectes DB seleccionats al diagrama actual</translation>
+        <translation>Afegir objectes DB seleccionats al diagrama actual</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete_with_dialogue the selected elements?</source>
-        <translation type="vanished">Combreu que voleu eliminar_with_dialogue els elements seleccionats?</translation>
+        <translation>Combreu que voleu eliminar_with_dialogue els elements seleccionats?</translation>
     </message>
     <message>
         <source>Are you sure that you want to duplicate the selected elements?</source>
-        <translation type="vanished">Combreu que voleu duplicar els elements seleccionats?</translation>
+        <translation>Combreu que voleu duplicar els elements seleccionats?</translation>
     </message>
     <message>
         <source>Are you sure that you want to merge the selected substations?</source>
-        <translation type="vanished">Combreu que voleu fusionar les subestacions seleccionades?</translation>
+        <translation>Combreu que voleu fusionar les subestacions seleccionades?</translation>
     </message>
     <message>
         <source>Choose an element from the table</source>
-        <translation type="vanished">Triar un element de la taula</translation>
+        <translation>Triar un element de la taula</translation>
     </message>
     <message>
         <source>Copy profile to clipboard</source>
-        <translation type="vanished">Copia el perfil al porta-retalls</translation>
+        <translation>Copia el perfil al porta-retalls</translation>
     </message>
     <message>
         <source>Create new diagram</source>
-        <translation type="vanished">Crea un diagrama nou</translation>
+        <translation>Crea un diagrama nou</translation>
     </message>
     <message>
         <source>Crop model to buses selection?</source>
-        <translation type="vanished">Recortar el model a la selecció de busos?</translation>
+        <translation>Recortar el model a la selecció de busos?</translation>
     </message>
     <message>
         <source>DB clean</source>
-        <translation type="vanished">Netgeja DB</translation>
+        <translation>Netgeja DB</translation>
     </message>
     <message>
         <source>DB clean logger</source>
-        <translation type="vanished">Logger de netgeja DB</translation>
+        <translation>Logger de netgeja DB</translation>
     </message>
     <message>
         <source>Delete inconsistencies</source>
-        <translation type="vanished">Elimina les incoherències</translation>
+        <translation>Elimina les incoherències</translation>
     </message>
     <message>
         <source>Detect facilities</source>
-        <translation type="vanished">Detectar instal·lacions</translation>
+        <translation>Detectar instal·lacions</translation>
     </message>
     <message>
         <source>Detect substations</source>
-        <translation type="vanished">Detectar subestacions</translation>
+        <translation>Detectar subestacions</translation>
     </message>
     <message>
         <source>Do you want to try to detect facilities in the grid model?</source>
-        <translation type="vanished">Voleu intentar detectar instal·lacions al model de la xarxa?</translation>
+        <translation>Voleu intentar detectar instal·lacions al model de la xarxa?</translation>
     </message>
     <message>
         <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
-        <translation type="vanished">Voleu intentar detectar subestacions i nivells de tensió al model de la xarxa?</translation>
+        <translation>Voleu intentar detectar subestacions i nivells de tensió al model de la xarxa?</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="vanished">Duplicat</translation>
+        <translation>Duplicat</translation>
     </message>
     <message>
         <source>Highlight</source>
-        <translation type="vanished">Ressaltar</translation>
+        <translation>Ressaltar</translation>
     </message>
     <message>
         <source>How do you want to represent the merged grid?</source>
-        <translation type="vanished">Com voleu representar la graella combinada?</translation>
+        <translation>Com voleu representar la graella combinada?</translation>
     </message>
     <message>
         <source>New substation</source>
-        <translation type="vanished">Nova subestació</translation>
+        <translation>Nova subestació</translation>
     </message>
     <message>
         <source>No editor available.
 The values can be changed from the table or via context menus in the graphical interface.</source>
-        <translation type="vanished">No hi ha editor disponible.
+        <translation>No hi ha editor disponible.
 Els valors es poden canviar des de la taula o mitjançant menús de context a la interfície gràfica.</translation>
     </message>
     <message>
         <source>No object found :(</source>
-        <translation type="vanished">No s&apos;ha trobat objecte :(</translation>
+        <translation>No s&apos;ha trobat objecte :(</translation>
     </message>
     <message>
         <source>Restore investments</source>
-        <translation type="vanished">Recuperar les inversions</translation>
+        <translation>Recuperar les inversions</translation>
     </message>
     <message>
         <source>Select a catalogue element and then a catalogue object</source>
-        <translation type="vanished">Seleccioneu un element del catàleg i després un objecte del catàleg</translation>
+        <translation>Seleccioneu un element del catàleg i després un objecte del catàleg</translation>
     </message>
     <message>
         <source>Select a cell or a column first</source>
-        <translation type="vanished">Seleccioneu una celda o una columna primer</translation>
+        <translation>Seleccioneu una celda o una columna primer</translation>
     </message>
     <message>
         <source>Select a data structure</source>
-        <translation type="vanished">Seleccioneu una estructura de dades</translation>
+        <translation>Seleccioneu una estructura de dades</translation>
     </message>
     <message>
         <source>Select some element to serve as source to copy</source>
-        <translation type="vanished">Seleccioneu un element per servir com a font per copiar</translation>
+        <translation>Seleccioneu un element per servir com a font per copiar</translation>
     </message>
     <message>
         <source>Select some elements to highlight</source>
-        <translation type="vanished">Seleccioneu els elements a ressaltar</translation>
+        <translation>Seleccioneu els elements a ressaltar</translation>
     </message>
     <message>
         <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
-        <translation type="vanished">Estableixer la posició x,y dels busos de la base de dades a partir dels seus valors de latitud i longitud canviarà els valors dels busos, però no els diagrames actuals. Els nous diagrames utilitzaran els nous valors.</translation>
+        <translation>Estableixer la posició x,y dels busos de la base de dades a partir dels seus valors de latitud i longitud canviarà els valors dels busos, però no els diagrames actuals. Els nous diagrames utilitzaran els nous valors.</translation>
     </message>
     <message>
         <source>The maximum value is 0, so the coloring cannot be applied</source>
-        <translation type="vanished">El valor màxim és 0, per tant, no es pot aplicar la coloració.</translation>
+        <translation>El valor màxim és 0, per tant, no es pot aplicar la coloració.</translation>
     </message>
     <message>
         <source>The selected property must be of a numeric type</source>
-        <translation type="vanished">La propietat seleccionada ha de ser de tipus numèric</translation>
+        <translation>La propietat seleccionada ha de ser de tipus numèric</translation>
     </message>
     <message>
         <source>There is no data displayed, please display one</source>
-        <translation type="vanished">No hi ha dades mostrades, si us plau, mostreu-ne unes</translation>
+        <translation>No hi ha dades mostrades, si us plau, mostreu-ne unes</translation>
     </message>
     <message>
         <source>This action may delete_with_dialogue unused objects and references, 
 Are you sure?</source>
-        <translation type="vanished">Aquesta acció pot eliminar_with_dialogue objectes i referències no utilitzats, 
+        <translation>Aquesta acció pot eliminar_with_dialogue objectes i referències no utilitzats, 
 Combreu?</translation>
     </message>
     <message>
         <source>This action removes all disconnected devices with no active profile and delete all small islands</source>
-        <translation type="vanished">Aquesta acció elimina tots els dispositius desconectats sense perfil actiu i elimina totes les petites illes.</translation>
+        <translation>Aquesta acció elimina tots els dispositius desconectats sense perfil actiu i elimina totes les petites illes.</translation>
     </message>
     <message>
         <source>This action will restore the circuit to the state before the last investment modification. Do you want to proceed?</source>
-        <translation type="vanished">Aquesta acció restaurarà el circuit a l&apos;estat anterior a la última modificació d&apos;inversió. Voleu continuar?</translation>
+        <translation>Aquesta acció restaurarà el circuit a l&apos;estat anterior a la última modificació d&apos;inversió. Voleu continuar?</translation>
     </message>
     <message>
         <source>This object does not support table-like addition.
 Use the schematic instead.</source>
-        <translation type="vanished">Aquest objecte no suporta addició de tipus taula.
+        <translation>Aquest objecte no suporta addició de tipus taula.
 Utilitzeu el esquemà en canvi.</translation>
     </message>
     <message>
         <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
-        <translation type="vanished">Això eliminarà tots els busos i els elements connectats que no fos seleccionats. Això no es pot desfer i és perillós si no sabeu el que heu de fer. 
+        <translation>Això eliminarà tots els busos i els elements connectats que no fos seleccionats. Això no es pot desfer i és perillós si no sabeu el que heu de fer. 
 Combreu?</translation>
     </message>
     <message>
         <source>The proprty {property_name} cannot be found :(</source>
-        <translation type="vanished">No es pot trobar la proprty {property_name} :(</translation>
+        <translation>No es pot trobar la proprty {property_name} :(</translation>
     </message>
     <message>
         <source>There are no buses to connect this device.</source>
-        <translation type="vanished">No hi ha busos per connectar aquest dispositiu.</translation>
+        <translation>No hi ha busos per connectar aquest dispositiu.</translation>
     </message>
     <message>
         <source>VSC devices need one AC bus and two DC buses.</source>
@@ -2064,19 +2064,19 @@ Combreu?</translation>
     </message>
     <message>
         <source>There are no devices to target.</source>
-        <translation type="vanished">No hi ha dispositius a objectivar.</translation>
+        <translation>No hi ha dispositius a objectivar.</translation>
     </message>
     <message>
         <source>There are no supported devices to target.</source>
-        <translation type="vanished">No hi ha dispositius suportats per objectivar.</translation>
+        <translation>No hi ha dispositius suportats per objectivar.</translation>
     </message>
     <message>
         <source>VSC devices need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation type="vanished">Els dispositius VSC necessiten un bus CA, un bus CC i un bus CC opcional.</translation>
+        <translation>Els dispositius VSC necessiten un bus CA, un bus CC i un bus CC opcional.</translation>
     </message>
     <message>
         <source>Nothing to paste</source>
-        <translation type="vanished">No hi ha res que enganxar</translation>
+        <translation>No hi ha res que enganxar</translation>
     </message>
     <message>
         <source>Paste</source>
@@ -2084,27 +2084,27 @@ Combreu?</translation>
     </message>
     <message>
         <source>Paste data</source>
-        <translation type="vanished">Enganxa dades</translation>
+        <translation>Enganxa dades</translation>
     </message>
     <message>
         <source>Pasted!</source>
-        <translation type="vanished">Enganxat!</translation>
+        <translation>Enganxat!</translation>
     </message>
     <message>
         <source>Paste column</source>
-        <translation type="vanished">Pastar columna</translation>
+        <translation>Pastar columna</translation>
     </message>
     <message>
         <source>Index column width</source>
-        <translation type="vanished">Amplitud de la columna d&apos;índex</translation>
+        <translation>Amplitud de la columna d&apos;índex</translation>
     </message>
     <message>
         <source>Set index width</source>
-        <translation type="vanished">Establir amplitud d&apos;índex</translation>
+        <translation>Establir amplitud d&apos;índex</translation>
     </message>
     <message>
         <source>Width in pixels</source>
-        <translation type="vanished">Amplitud en pixels</translation>
+        <translation>Amplitud en pixels</translation>
     </message>
     <message>
         <source>Object histogram</source>
@@ -2112,45 +2112,45 @@ Combreu?</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation type="vanished">Compte</translation>
+        <translation>Compte</translation>
     </message>
     <message>
         <source>This device type has no numeric histogram data.</source>
-        <translation type="vanished">Aquest tipus de dispositiu no té dades de histograma numèriques.</translation>
+        <translation>Aquest tipus de dispositiu no té dades de histograma numèriques.</translation>
     </message>
     <message>
         <source>{device_type} distributions</source>
-        <translation type="vanished">Distribució de {device_type}</translation>
+        <translation>Distribució de {device_type}</translation>
     </message>
     <message>
         <source>{device_type} {property_name} distribution</source>
-        <translation type="vanished">Distribució de {property_name} de {device_type}</translation>
+        <translation>Distribució de {property_name} de {device_type}</translation>
     </message>
 </context>
 <context>
     <name>DcLineDeviceEditor</name>
     <message>
         <source>DC line design widget is not available</source>
-        <translation type="vanished">El widget de disseny de línia CC no està disponible</translation>
+        <translation>El widget de disseny de línia CC no està disponible</translation>
     </message>
     <message>
         <source>DC line editor</source>
-        <translation type="vanished">Editor de línia CC</translation>
+        <translation>Editor de línia CC</translation>
     </message>
 </context>
 <context>
     <name>DcLineEditor</name>
     <message>
         <source>Line editor</source>
-        <translation type="vanished">Editor de línies</translation>
+        <translation>Editor de línies</translation>
     </message>
     <message>
         <source>Load template</source>
-        <translation type="vanished">Carregar plantilla</translation>
+        <translation>Carregar plantilla</translation>
     </message>
     <message>
         <source>The template {template_name} contains errors</source>
-        <translation type="vanished">La plantilla {template_name} conté errors</translation>
+        <translation>La plantilla {template_name} conté errors</translation>
     </message>
 </context>
 <context>
@@ -2195,7 +2195,7 @@ Combreu?</translation>
     <name>DeviceSelectorDialogue</name>
     <message>
         <source>Device selection</source>
-        <translation type="vanished">Selecció de dispositius</translation>
+        <translation>Selecció de dispositius</translation>
     </message>
     <message>
         <source>None</source>
@@ -2210,11 +2210,11 @@ Combreu?</translation>
     <name>DeviceSelectorPanel</name>
     <message>
         <source>None</source>
-        <translation type="vanished">Cap</translation>
+        <translation>Cap</translation>
     </message>
     <message>
         <source>Search</source>
-        <translation type="vanished">Cerca</translation>
+        <translation>Cerca</translation>
     </message>
 </context>
 <context>
@@ -2249,11 +2249,11 @@ Combreu?</translation>
     <name>DgsExportDialogue</name>
     <message>
         <source>DGS export</source>
-        <translation type="vanished">Exportació DGS</translation>
+        <translation>Exportació DGS</translation>
     </message>
     <message>
         <source>Export to Power Factory</source>
-        <translation type="vanished">Exportar a Power Factory</translation>
+        <translation>Exportar a Power Factory</translation>
     </message>
 </context>
 <context>
@@ -2288,33 +2288,33 @@ Combreu?</translation>
     <name>DgsImportDialogue</name>
     <message>
         <source>DGS import</source>
-        <translation type="vanished">Importació DGS</translation>
+        <translation>Importació DGS</translation>
     </message>
     <message>
         <source>EMT</source>
-        <translation type="vanished">EMT</translation>
+        <translation>EMT</translation>
     </message>
     <message>
         <source>RMS</source>
-        <translation type="vanished">RMS</translation>
+        <translation>RMS</translation>
     </message>
 </context>
 <context>
     <name>DiagramBusSelectorDialogue</name>
     <message>
         <source>Bus selection by diagram</source>
-        <translation type="vanished">Selecció de bus per diagrama</translation>
+        <translation>Selecció de bus per diagrama</translation>
     </message>
     <message>
         <source>Select</source>
-        <translation type="vanished">Seleccioneu</translation>
+        <translation>Seleccioneu</translation>
     </message>
 </context>
 <context>
     <name>DiagramScene</name>
     <message>
         <source>Block info</source>
-        <translation type="vanished">Informació del bloc</translation>
+        <translation>Informació del bloc</translation>
     </message>
     <message>
         <source>Edit block</source>
@@ -2322,118 +2322,118 @@ Combreu?</translation>
     </message>
     <message>
         <source>Change Color</source>
-        <translation type="vanished">Canvia el color</translation>
+        <translation>Canvia el color</translation>
     </message>
     <message>
         <source>Change Name</source>
-        <translation type="vanished">Canvi Nom</translation>
+        <translation>Canvi Nom</translation>
     </message>
     <message>
         <source>Change Variable Name</source>
-        <translation type="vanished">Canviar nom de la variable</translation>
+        <translation>Canviar nom de la variable</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="vanished">Duplicat</translation>
+        <translation>Duplicat</translation>
     </message>
     <message>
         <source>Edit</source>
-        <translation type="vanished">Edita</translation>
+        <translation>Edita</translation>
     </message>
     <message>
         <source>Open internals</source>
-        <translation type="vanished">Obrir internals</translation>
+        <translation>Obrir internals</translation>
     </message>
     <message>
         <source>Properties</source>
-        <translation type="vanished">Propietats</translation>
+        <translation>Propietats</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="vanished">Eliminar</translation>
+        <translation>Eliminar</translation>
     </message>
     <message>
         <source>Add to plot...</source>
-        <translation type="vanished">Afegir a la graf...</translation>
+        <translation>Afegir a la graf...</translation>
     </message>
 </context>
 <context>
     <name>DiagramsMain</name>
     <message>
         <source>Are you sure that you want to try an automatic layout?</source>
-        <translation type="vanished">¿És segur que vols intentar un disseny automàtic?</translation>
+        <translation>¿És segur que vols intentar un disseny automàtic?</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="vanished">Duplicat</translation>
+        <translation>Duplicat</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="vanished">Missatge</translation>
+        <translation>Missatge</translation>
     </message>
     <message>
         <source>New map</source>
-        <translation type="vanished">Mapa nou</translation>
+        <translation>Mapa nou</translation>
     </message>
     <message>
         <source>New schematic</source>
-        <translation type="vanished">Nou esquema</translation>
+        <translation>Nou esquema</translation>
     </message>
     <message>
         <source>New schematic from selection</source>
-        <translation type="vanished">Nou esquema de selecció</translation>
+        <translation>Nou esquema de selecció</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="vanished">Eliminar</translation>
+        <translation>Eliminar</translation>
     </message>
     <message>
         <source>Save image file</source>
-        <translation type="vanished">Guardar fitxer d&apos;imatge</translation>
+        <translation>Guardar fitxer d&apos;imatge</translation>
     </message>
     <message>
         <source>Save video file</source>
-        <translation type="vanished">Guardar fitxer de vídeo</translation>
+        <translation>Guardar fitxer de vídeo</translation>
     </message>
     <message>
         <source>Type to search in the current diagram</source>
-        <translation type="vanished">Escriviu per buscar al diagrama actual</translation>
+        <translation>Escriviu per buscar al diagrama actual</translation>
     </message>
     <message>
         <source>Add selected to contingency</source>
-        <translation type="vanished">Afegir seleccionat a contingència</translation>
+        <translation>Afegir seleccionat a contingència</translation>
     </message>
     <message>
         <source>Add selected to investment</source>
-        <translation type="vanished">Afegir seleccionat a inversió</translation>
+        <translation>Afegir seleccionat a inversió</translation>
     </message>
     <message>
         <source>Add selected to remedial action</source>
-        <translation type="vanished">Afegir seleccionat a acció correctiva</translation>
+        <translation>Afegir seleccionat a acció correctiva</translation>
     </message>
     <message>
         <source>All buses will be positioned to a 2D plane projection of their latitude and longitude. This updates the current diagram and the stored bus x, y, so diagrams created afterwards use the new positions. Are you sure of this?</source>
-        <translation type="vanished">Tots els busos es posicionaran en una projecció de pla 2D de la seva latitud i longitud. Això actualitza el diagrama actual i els busos x, y emmagatzemats, així que els diagrames creats després utilitzaran les noves posicions. Combreu?</translation>
+        <translation>Tots els busos es posicionaran en una projecció de pla 2D de la seva latitud i longitud. Això actualitza el diagrama actual i els busos x, y emmagatzemats, així que els diagrames creats després utilitzaran les noves posicions. Combreu?</translation>
     </message>
     <message>
         <source>Choose some elements from the schematic</source>
-        <translation type="vanished">Triar alguns elements de l&apos;esquemà</translation>
+        <translation>Triar alguns elements de l&apos;esquemà</translation>
     </message>
     <message>
         <source>Consolidate diagram coordinates into the DB</source>
-        <translation type="vanished">Consolidar les coordenades del diagrama a la DB</translation>
+        <translation>Consolidar les coordenades del diagrama a la DB</translation>
     </message>
     <message>
         <source>Duplicate diagram</source>
-        <translation type="vanished">Duplicar diagrama</translation>
+        <translation>Duplicar diagrama</translation>
     </message>
     <message>
         <source>Fix buses locations</source>
-        <translation type="vanished">Fixar les ubicacions dels busos</translation>
+        <translation>Fixar les ubicacions dels busos</translation>
     </message>
     <message>
         <source>New schematic from substation</source>
-        <translation type="vanished">Nou esquemà des de subestació</translation>
+        <translation>Nou esquemà des de subestació</translation>
     </message>
     <message>
         <source>No EMT Events Group</source>
@@ -2453,123 +2453,143 @@ Combreu?</translation>
     </message>
     <message>
         <source>No substations selected. Please select some substations</source>
-        <translation type="vanished">No hi ha subestacions seleccionades. Si us plau, seleccioneu algunes subestacions</translation>
+        <translation>No hi ha subestacions seleccionades. Si us plau, seleccioneu algunes subestacions</translation>
     </message>
     <message>
         <source>Remove diagram</source>
-        <translation type="vanished">Eliminar diagrama</translation>
+        <translation>Eliminar diagrama</translation>
     </message>
     <message>
         <source>Reset diagram coordinates using the DB</source>
-        <translation type="vanished">Reinicialitzar les coordenades del diagrama utilitzant la DB</translation>
+        <translation>Reinicialitzar les coordenades del diagrama utilitzant la DB</translation>
     </message>
     <message>
         <source>Rotate diagram</source>
-        <translation type="vanished">Rotar diagrama</translation>
+        <translation>Rotar diagrama</translation>
     </message>
     <message>
         <source>Select a valid diagram</source>
-        <translation type="vanished">Seleccionar un diagrama vàlid</translation>
+        <translation>Seleccionar un diagrama vàlid</translation>
     </message>
     <message>
         <source>Select some cells</source>
-        <translation type="vanished">Seleccionar cel·les</translation>
+        <translation>Seleccionar cel·les</translation>
     </message>
     <message>
         <source>Select some elements in the schematic first</source>
-        <translation type="vanished">Seleccioneu alguns elements de l&apos;esquemà primer</translation>
+        <translation>Seleccioneu alguns elements de l&apos;esquemà primer</translation>
     </message>
     <message>
         <source>Select the expansion level</source>
-        <translation type="vanished">Seleccionar el nivell d&apos;expansió</translation>
+        <translation>Seleccionar el nivell d&apos;expansió</translation>
     </message>
     <message>
         <source>Substations schematic</source>
-        <translation type="vanished">Esquemà de subestacions</translation>
+        <translation>Esquemà de subestacions</translation>
     </message>
     <message>
         <source>The current diagram cannot be automatically layed out</source>
-        <translation type="vanished">El diagrama actual no es pot disposar automàticament</translation>
+        <translation>El diagrama actual no es pot disposar automàticament</translation>
     </message>
     <message>
         <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
-        <translation type="vanished">Les coordenades del diagrama es reinicialitzaran als seus valors de base de dades. Voleu fer-ho?</translation>
+        <translation>Les coordenades del diagrama es reinicialitzaran als seus valors de base de dades. Voleu fer-ho?</translation>
     </message>
     <message>
         <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
-        <translation type="vanished">Les coordenades del diagrama es guardaran a les propietats corresponents de la base de dades, sobreescrivint les existents. Voleu fer-ho?</translation>
+        <translation>Les coordenades del diagrama es guardaran a les propietats corresponents de la base de dades, sobreescrivint les existents. Voleu fer-ho?</translation>
     </message>
     <message>
         <source>Vicinity diagram</source>
-        <translation type="vanished">Diagrama de proximitat</translation>
+        <translation>Diagrama de proximitat</translation>
     </message>
     <message>
         <source>No buses were found associated with the substation {substation_name}</source>
-        <translation type="vanished">No s&apos;han trobat busos associats a la subestació {substation_name}</translation>
+        <translation>No s&apos;han trobat busos associats a la subestació {substation_name}</translation>
     </message>
     <message>
         <source>No buses were found associated with the substations</source>
-        <translation type="vanished">No s&apos;han trobat busos associats a les subestacions</translation>
+        <translation>No s&apos;han trobat busos associats a les subestacions</translation>
     </message>
     <message>
         <source>Rotation angle (degrees)</source>
-        <translation type="vanished">Angle de rotació (degrès)</translation>
+        <translation>Angle de rotació (degrès)</translation>
     </message>
     <message>
         <source>Set the expansion level from {bus_name}</source>
-        <translation type="vanished">Establir el nivell d&apos;expansió des de {bus_name}</translation>
+        <translation>Establir el nivell d&apos;expansió des de {bus_name}</translation>
     </message>
     <message>
         <source>Unrecognized option {option_name}</source>
-        <translation type="vanished">Opció {option_name} no reconeguda</translation>
+        <translation>Opció {option_name} no reconeguda</translation>
     </message>
     <message>
         <source> only has values for the snapshot</source>
-        <translation type="vanished">només té valors per a l&apos;instantània</translation>
+        <translation>només té valors per a l&apos;instantània</translation>
     </message>
     <message>
         <source>No NTC time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals NTC per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals NTC per mostrar :/</translation>
     </message>
     <message>
         <source>No OPF time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals OPF per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals OPF per mostrar :/</translation>
     </message>
     <message>
         <source>No contingencies to show :/</source>
-        <translation type="vanished">No hi ha contingències per mostrar :/</translation>
+        <translation>No hi ha contingències per mostrar :/</translation>
     </message>
     <message>
         <source>No contingency time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals de contingència per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals de contingència per mostrar :/</translation>
     </message>
     <message>
         <source>No continuation power flow values to show :/</source>
-        <translation type="vanished">No hi ha valors de flux de potència de continuació per mostrar :/</translation>
+        <translation>No hi ha valors de flux de potència de continuació per mostrar :/</translation>
     </message>
     <message>
         <source>No linear analysis time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals d&apos;anàlisi lineal per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals d&apos;anàlisi lineal per mostrar :/</translation>
     </message>
     <message>
         <source>No nodal capacity time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals de capacitat nodal per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals de capacitat nodal per mostrar :/</translation>
     </message>
     <message>
         <source>No stochastic power flow values to show :/</source>
-        <translation type="vanished">No hi ha valors de flux de potència estocàstic per mostrar :/</translation>
+        <translation>No hi ha valors de flux de potència estocàstic per mostrar :/</translation>
     </message>
     <message>
         <source>No time series values to show :/</source>
-        <translation type="vanished">No hi ha valors de sèries temporals per mostrar :/</translation>
+        <translation>No hi ha valors de sèries temporals per mostrar :/</translation>
     </message>
     <message>
         <source>does not have values for the snapshot</source>
-        <translation type="vanished">no té valors per a l&apos;instantània</translation>
+        <translation>no té valors per a l&apos;instantània</translation>
     </message>
     <message>
         <source>only has values for the snapshot</source>
-        <translation type="vanished">només té valors per a l&apos;instantània</translation>
+        <translation>només té valors per a l&apos;instantània</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -3034,15 +3054,15 @@ Combreu?</translation>
     <name>DynamicBlockEditorGUI</name>
     <message>
         <source>Block name already exists</source>
-        <translation type="vanished">El nom del bloc ja existeix</translation>
+        <translation>El nom del bloc ja existeix</translation>
     </message>
     <message>
         <source>Block name cannot be empty</source>
-        <translation type="vanished">El nom del bloc no pot estar buit</translation>
+        <translation>El nom del bloc no pot estar buit</translation>
     </message>
     <message>
         <source>Block name is invalid</source>
-        <translation type="vanished">El nom del bloc és no vàlid</translation>
+        <translation>El nom del bloc és no vàlid</translation>
     </message>
     <message>
         <source>Change Block Name</source>
@@ -3050,31 +3070,31 @@ Combreu?</translation>
     </message>
     <message>
         <source>Change Variable Name</source>
-        <translation type="vanished">Canviar nom de la variable</translation>
+        <translation>Canviar nom de la variable</translation>
     </message>
     <message>
         <source>Dynamic Model Editor</source>
-        <translation type="vanished">Editor de Model Dinàmic</translation>
+        <translation>Editor de Model Dinàmic</translation>
     </message>
     <message>
         <source>Dynamic Model Editor [{mode}]</source>
-        <translation type="vanished">Editor de Model Dinàmic [{mode}]</translation>
+        <translation>Editor de Model Dinàmic [{mode}]</translation>
     </message>
     <message>
         <source>Library</source>
-        <translation type="vanished">Biblioteca</translation>
+        <translation>Biblioteca</translation>
     </message>
     <message>
         <source>Variable name already exists</source>
-        <translation type="vanished">El nom de la variable ja existeix</translation>
+        <translation>El nom de la variable ja existeix</translation>
     </message>
     <message>
         <source>Variable name cannot be empty</source>
-        <translation type="vanished">El nom de la variable no pot estar buit</translation>
+        <translation>El nom de la variable no pot estar buit</translation>
     </message>
     <message>
         <source>Variable name is invalid</source>
-        <translation type="vanished">El nom de la variable és no vàlid</translation>
+        <translation>El nom de la variable és no vàlid</translation>
     </message>
     <message>
         <source>Delete all</source>
@@ -3086,11 +3106,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>There are unapplied changes. Do you want to close without applying them?</source>
-        <translation type="vanished">Hi ha canvis no aplicats. Voleu tancar sense aplicar-los?</translation>
+        <translation>Hi ha canvis no aplicats. Voleu tancar sense aplicar-los?</translation>
     </message>
     <message>
         <source>Unsaved changes</source>
-        <translation type="vanished">Canvis no guardats</translation>
+        <translation>Canvis no guardats</translation>
     </message>
     <message>
         <source>You are going to delete the complete model and start from scratch. Are you sure?</source>
@@ -3098,63 +3118,63 @@ Combreu?</translation>
     </message>
     <message>
         <source>Block info</source>
-        <translation type="vanished">Informació del bloc</translation>
+        <translation>Informació del bloc</translation>
     </message>
     <message>
         <source>No online catalogue documentation is available for this custom block.</source>
-        <translation type="vanished">No hi ha documentació de catàleg online disponible per a aquest bloc personalitzat.</translation>
+        <translation>No hi ha documentació de catàleg online disponible per a aquest bloc personalitzat.</translation>
     </message>
     <message>
         <source>The online block documentation could not be opened.</source>
-        <translation type="vanished">No s&apos;ha pogut obrir la documentació del bloc online.</translation>
+        <translation>No s&apos;ha pogut obrir la documentació del bloc online.</translation>
     </message>
     <message>
         <source>Add to plot</source>
-        <translation type="vanished">Afegir a la graf</translation>
+        <translation>Afegir a la graf</translation>
     </message>
     <message>
         <source>Added {symbol} to {plot}</source>
-        <translation type="vanished">S&apos;ha afegit {symbol} a {plot}</translation>
+        <translation>S&apos;ha afegit {symbol} a {plot}</translation>
     </message>
     <message>
         <source>Dynamic plots are available only for RMS and EMT models.</source>
-        <translation type="vanished">Els grafics dinàmics només estan disponibles per models RMS i EMT.</translation>
+        <translation>Els grafics dinàmics només estan disponibles per models RMS i EMT.</translation>
     </message>
     <message>
         <source>Measurement block</source>
-        <translation type="vanished">Bloc de mesura</translation>
+        <translation>Bloc de mesura</translation>
     </message>
     <message>
         <source>No matching dynamic event group is available.</source>
-        <translation type="vanished">No hi ha grup d&apos;esdeveniment dinàmic que coincideixi.</translation>
+        <translation>No hi ha grup d&apos;esdeveniment dinàmic que coincideixi.</translation>
     </message>
     <message>
         <source>No {mode} plots available. Create a plot in {mode} Plots first.</source>
-        <translation type="vanished">No hi ha grafics {mode} disponibles. Crea un grafic a {mode} Plots abans.</translation>
+        <translation>No hi ha grafics {mode} disponibles. Crea un grafic a {mode} Plots abans.</translation>
     </message>
     <message>
         <source>Remove item&apos;s connections to edit</source>
-        <translation type="vanished">Eliminar les connexions de l&apos;element per editar</translation>
+        <translation>Eliminar les connexions de l&apos;element per editar</translation>
     </message>
     <message>
         <source>Runtime mode parameters are not available as dynamic plot entries.</source>
-        <translation type="vanished">Els paràmetres del mode d&apos;execució no estan disponibles com a entrades de grafic dinàmic.</translation>
+        <translation>Els paràmetres del mode d&apos;execució no estan disponibles com a entrades de grafic dinàmic.</translation>
     </message>
     <message>
         <source>The selected event group does not provide this symbol.</source>
-        <translation type="vanished">El grup d&apos;esdeveniment seleccionat no proporciona aquest símbol.</translation>
+        <translation>El grup d&apos;esdeveniment seleccionat no proporciona aquest símbol.</translation>
     </message>
     <message>
         <source>The signal transmitted by this connection could not be resolved.</source>
-        <translation type="vanished">No s&apos;ha pogut resoldre el senyal transmitat per aquesta connexió.</translation>
+        <translation>No s&apos;ha pogut resoldre el senyal transmitat per aquesta connexió.</translation>
     </message>
     <message>
         <source>This symbol is already present in the selected plot.</source>
-        <translation type="vanished">Aquest símbol ja és present al grafic seleccionat.</translation>
+        <translation>Aquest símbol ja és present al grafic seleccionat.</translation>
     </message>
     <message>
         <source>This symbol is not available in dynamic results. Apply and save model changes before adding a new symbol to a plot.</source>
-        <translation type="vanished">Aquest símbol no està disponible en els resultats dinàmics. Applica i guarda els canvis del model abans d&apos;afegir un nou símbol a un grafic.</translation>
+        <translation>Aquest símbol no està disponible en els resultats dinàmics. Applica i guarda els canvis del model abans d&apos;afegir un nou símbol a un grafic.</translation>
     </message>
 </context>
 <context>
@@ -3174,7 +3194,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>1 / {count}</source>
-        <translation type="vanished">1 / {count}</translation>
+        <translation>1 / {count}</translation>
     </message>
     <message>
         <source>Add symbol</source>
@@ -3190,7 +3210,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Apply structural settings separately from DAE-code or symbol-interface changes.</source>
-        <translation type="vanished">Aplicar configuracions estructurals separat del codi DAE o dels canvis d&apos;interfície de símbol.</translation>
+        <translation>Aplicar configuracions estructurals separat del codi DAE o dels canvis d&apos;interfície de símbol.</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="405"/>
@@ -3207,11 +3227,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>Block properties - {name}</source>
-        <translation type="vanished">Propietats del bloc - {name}</translation>
+        <translation>Propietats del bloc - {name}</translation>
     </message>
     <message>
         <source>Block structure rebuilt with the selected settings.</source>
-        <translation type="vanished">La estructura del bloc s&apos;ha reconstruït amb les configuracions seleccionades.</translation>
+        <translation>La estructura del bloc s&apos;ha reconstruït amb les configuracions seleccionades.</translation>
     </message>
     <message>
         <source>Catalogue type</source>
@@ -3219,11 +3239,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>Changes applied to the editor working copy.</source>
-        <translation type="vanished">Canvis aplicats a la còpia de treball de l&apos;editor.</translation>
+        <translation>Canvis aplicats a la còpia de treball de l&apos;editor.</translation>
     </message>
     <message>
         <source>Changes applied. Advanced inequalities/discrete/boolean logic was preserved unchanged.</source>
-        <translation type="vanished">Canvis aplicats. Les desigualtats avançades/lògica discreta/booleana s&apos;han conservat sense canvis.</translation>
+        <translation>Canvis aplicats. Les desigualtats avançades/lògica discreta/booleana s&apos;han conservat sense canvis.</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -3235,7 +3255,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>DAE and runtime-logic changes applied to the editor working copy.</source>
-        <translation type="vanished">Canvis de DAE i lògica de temps de treball aplicats a la còpia de treball de l&apos;editor.</translation>
+        <translation>Canvis de DAE i lògica de temps de treball aplicats a la còpia de treball de l&apos;editor.</translation>
     </message>
     <message>
         <source>DAE code is valid.</source>
@@ -3248,11 +3268,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>DAE validation failed at line {line}: {message}</source>
-        <translation type="vanished">La validació DAE ha fallat a la línia {line}: {message}</translation>
+        <translation>La validació DAE ha fallat a la línia {line}: {message}</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="vanished">Suprimeix</translation>
+        <translation>Suprimeix</translation>
     </message>
     <message>
         <source>Download rendered PDF</source>
@@ -3264,11 +3284,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>Enter a valid Python symbol name.</source>
-        <translation type="vanished">Introduir un nom de símbol Python vàlid.</translation>
+        <translation>Introduir un nom de símbol Python vàlid.</translation>
     </message>
     <message>
         <source>Equation PDF created: {path}</source>
-        <translation type="vanished">PDF d&apos;equació creat: {path}</translation>
+        <translation>PDF d&apos;equació creat: {path}</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="188"/>
@@ -3335,7 +3355,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Invalid DAE code.</source>
-        <translation type="vanished">Codi DAE no vàlid.</translation>
+        <translation>Codi DAE no vàlid.</translation>
     </message>
     <message>
         <source>LaTeX</source>
@@ -3359,7 +3379,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>No matches</source>
-        <translation type="vanished">Cap coincidència</translation>
+        <translation>Cap coincidència</translation>
     </message>
     <message>
         <source>No online catalogue documentation is available for this custom block.</source>
@@ -3367,11 +3387,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="vanished">Cap</translation>
+        <translation>Cap</translation>
     </message>
     <message>
         <source>Nothing was applied: {message}</source>
-        <translation type="vanished">No s&apos;ha aplicat res: {message}</translation>
+        <translation>No s&apos;ha aplicat res: {message}</translation>
     </message>
     <message>
         <source>Online documentation</source>
@@ -3395,11 +3415,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>PDF documents (*.pdf)</source>
-        <translation type="vanished">Documents PDF (*.pdf)</translation>
+        <translation>Documents PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Parameter whose value may change during the simulation.</source>
-        <translation type="vanished">Paràmetre que el seu valor pot canviar durant la simulació.</translation>
+        <translation>Paràmetre que el seu valor pot canviar durant la simulació.</translation>
     </message>
     <message>
         <source>Parameters</source>
@@ -3431,7 +3451,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Save dynamic equations PDF</source>
-        <translation type="vanished">Guardar PDF d&apos;equacions dinàmiques</translation>
+        <translation>Guardar PDF d&apos;equacions dinàmiques</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="241"/>
@@ -3448,11 +3468,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>Select a valid owner block.</source>
-        <translation type="vanished">Triar un bloc propietari vàlid.</translation>
+        <translation>Triar un bloc propietari vàlid.</translation>
     </message>
     <message>
         <source>Select a valid symbol type.</source>
-        <translation type="vanished">Triar un tipus de símbol vàlid.</translation>
+        <translation>Triar un tipus de símbol vàlid.</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="319"/>
@@ -3461,7 +3481,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Select at least one non-empty equation group.</source>
-        <translation type="vanished">Triar almenys un grup d&apos;equacions no buit.</translation>
+        <translation>Triar almenys un grup d&apos;equacions no buit.</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="439"/>
@@ -3487,7 +3507,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>The PDF could not be created: {message}</source>
-        <translation type="vanished">No s&apos;ha pogut crear el PDF: {message}</translation>
+        <translation>No s&apos;ha pogut crear el PDF: {message}</translation>
     </message>
     <message>
         <source>The online block documentation could not be opened in the system browser.</source>
@@ -3500,7 +3520,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>This block has no safe structural rebuild adapter.</source>
-        <translation type="vanished">Aquest bloc no té adaptador de reconstrucció estructural segur.</translation>
+        <translation>Aquest bloc no té adaptador de reconstrucció estructural segur.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -3512,7 +3532,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Variable renamed to &apos;{name}&apos;.</source>
-        <translation type="vanished">Variable renombrada a &apos;{name}&apos;.</translation>
+        <translation>Variable renombrada a &apos;{name}&apos;.</translation>
     </message>
     <message>
         <source>Variables</source>
@@ -3520,7 +3540,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>{active} / {count}</source>
-        <translation type="vanished">{active} / {count}</translation>
+        <translation>{active} / {count}</translation>
     </message>
     <message>
         <source>+ Add procedural logic</source>
@@ -3541,19 +3561,19 @@ Combreu?</translation>
     </message>
     <message>
         <source>Model code is valid.</source>
-        <translation type="vanished">El codi del model és vàlid.</translation>
+        <translation>El codi del model és vàlid.</translation>
     </message>
     <message>
         <source>Model is valid. Warning: {message}</source>
-        <translation type="vanished">El model és vàlid. Advertència: {message}</translation>
+        <translation>El model és vàlid. Advertència: {message}</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="vanished">Renominar</translation>
+        <translation>Renominar</translation>
     </message>
     <message>
         <source>Retained mode</source>
-        <translation type="vanished">Mode conservat</translation>
+        <translation>Mode conservat</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="82"/>
@@ -3562,7 +3582,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Select a valid procedural logic type.</source>
-        <translation type="vanished">Seleccioneu un tipus de lògica procedural vàlid.</translation>
+        <translation>Seleccioneu un tipus de lògica procedural vàlid.</translation>
     </message>
     <message>
         <source>Show or hide Python code and LaTeX rendering tool</source>
@@ -3575,11 +3595,11 @@ Combreu?</translation>
     </message>
     <message>
         <source>The retained mode owner has no Python-code buffer.</source>
-        <translation type="vanished">El propietari en mode conservat no té buffer de codi Python.</translation>
+        <translation>El propietari en mode conservat no té buffer de codi Python.</translation>
     </message>
     <message>
         <source>The selected owner has no Python-code buffer.</source>
-        <translation type="vanished">El propietari seleccionat no té buffer de codi Python.</translation>
+        <translation>El propietari seleccionat no té buffer de codi Python.</translation>
     </message>
     <message>
         <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="502"/>
@@ -3588,42 +3608,42 @@ Combreu?</translation>
     </message>
     <message>
         <source>Block Properties contains changes that have not been applied. Discard those changes and close the editor?</source>
-        <translation type="vanished">Propietats del bloc conté canvis que no s&apos;han aplicats. Descartar aquests canvis i tancar l&apos;editor?</translation>
+        <translation>Propietats del bloc conté canvis que no s&apos;han aplicats. Descartar aquests canvis i tancar l&apos;editor?</translation>
     </message>
     <message>
         <source>Unsaved Block Properties changes</source>
-        <translation type="vanished">Canvis no guardats de Propietats del bloc</translation>
+        <translation>Canvis no guardats de Propietats del bloc</translation>
     </message>
     <message>
         <source>Add parameter...</source>
-        <translation type="vanished">Afegir paràmetre...</translation>
+        <translation>Afegir paràmetre...</translation>
     </message>
     <message>
         <source>Add retained mode...</source>
-        <translation type="vanished">Afegir mode de manteniment...</translation>
+        <translation>Afegir mode de manteniment...</translation>
     </message>
     <message>
         <source>Add variable...</source>
-        <translation type="vanished">Afegir variable...</translation>
+        <translation>Afegir variable...</translation>
     </message>
     <message>
         <source>Nothing was added: {message}</source>
-        <translation type="vanished">No s&apos;ha afegit res: {message}</translation>
+        <translation>No s&apos;ha afegit res: {message}</translation>
     </message>
     <message>
         <source>Add to plot...</source>
-        <translation type="vanished">Afegir a la graf...</translation>
+        <translation>Afegir a la graf...</translation>
     </message>
     <message>
         <source>Apply the new symbol before adding it to a plot</source>
-        <translation type="vanished">Applica el nou símbol abans d&apos;afegir-lo a un grafic</translation>
+        <translation>Applica el nou símbol abans d&apos;afegir-lo a un grafic</translation>
     </message>
 </context>
 <context>
     <name>DynamicDeviceTreeWidget</name>
     <message>
         <source>EMT editor</source>
-        <translation type="vanished">Editor EMT</translation>
+        <translation>Editor EMT</translation>
     </message>
     <message>
         <source>EMT events</source>
@@ -3631,7 +3651,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>RMS editor</source>
-        <translation type="vanished">Editor RMS</translation>
+        <translation>Editor RMS</translation>
     </message>
     <message>
         <source>RMS events</source>
@@ -3639,64 +3659,64 @@ Combreu?</translation>
     </message>
     <message>
         <source>Type to search the device</source>
-        <translation type="vanished">Escriviu per cercar el dispositiu</translation>
+        <translation>Escriviu per cercar el dispositiu</translation>
     </message>
 </context>
 <context>
     <name>DynamicEditorAddButton</name>
     <message>
         <source>Open another Dynamic Editor</source>
-        <translation type="vanished">Obrir un altre Editor Dinàmic</translation>
+        <translation>Obrir un altre Editor Dinàmic</translation>
     </message>
 </context>
 <context>
     <name>DynamicEditorGraphics</name>
     <message>
         <source>{direction} {index}: {name}</source>
-        <translation type="vanished">{direction} {index}: {name}</translation>
+        <translation>{direction} {index}: {name}</translation>
     </message>
 </context>
 <context>
     <name>DynamicEditorPickerDialog</name>
     <message>
         <source>Mode</source>
-        <translation type="vanished">Mode</translation>
+        <translation>Mode</translation>
     </message>
     <message>
         <source>Modes</source>
-        <translation type="vanished">Modes</translation>
+        <translation>Modes</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>Open</source>
-        <translation type="vanished">Obrir</translation>
+        <translation>Obrir</translation>
     </message>
     <message>
         <source>Open the current block in the other mode.</source>
-        <translation type="vanished">Obrir el bloc actual en l&apos;altre mode.</translation>
+        <translation>Obrir el bloc actual en l&apos;altre mode.</translation>
     </message>
     <message>
         <source>Open the current block in {mode}.</source>
-        <translation type="vanished">Obrir el bloc actual en {mode}.</translation>
+        <translation>Obrir el bloc actual en {mode}.</translation>
     </message>
     <message>
         <source>Open {mode}</source>
-        <translation type="vanished">Obreu {mode}</translation>
+        <translation>Obreu {mode}</translation>
     </message>
     <message>
         <source>Quick Open</source>
-        <translation type="vanished">Obertura ràpida</translation>
+        <translation>Obertura ràpida</translation>
     </message>
     <message>
         <source>Search dynamic editors</source>
-        <translation type="vanished">Cercar editors dinàmics</translation>
+        <translation>Cercar editors dinàmics</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="vanished">Tipus</translation>
+        <translation>Tipus</translation>
     </message>
 </context>
 <context>
@@ -3854,7 +3874,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Dynamic Editor - {title}</source>
-        <translation type="vanished">Editor Dinàmic - {title}</translation>
+        <translation>Editor Dinàmic - {title}</translation>
     </message>
     <message>
         <source>Open EMT editor</source>
@@ -3952,7 +3972,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>No EMT Events Group</source>
-        <translation type="vanished">Cap grup d&apos;esdeveniments EMT</translation>
+        <translation>Cap grup d&apos;esdeveniments EMT</translation>
     </message>
     <message>
         <source>No EMT Events Group found, please create one before adding an event.</source>
@@ -3964,7 +3984,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>No RMS Events Group</source>
-        <translation type="vanished">Cap grup d&apos;esdeveniments RMS</translation>
+        <translation>Cap grup d&apos;esdeveniments RMS</translation>
     </message>
     <message>
         <source>No RMS Events Group found, please create one before adding an event.</source>
@@ -4060,7 +4080,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>{prefix}: {group_name}</source>
-        <translation type="vanished">{prefix}: {group_name}</translation>
+        <translation>{prefix}: {group_name}</translation>
     </message>
     <message>
         <source>✅ Add Events</source>
@@ -4090,7 +4110,7 @@ Combreu?</translation>
     <name>DynamicEventParametersTreeModel</name>
     <message>
         <source>Parameters</source>
-        <translation type="vanished">Paràmetres</translation>
+        <translation>Paràmetres</translation>
     </message>
 </context>
 <context>
@@ -4139,27 +4159,27 @@ Combreu?</translation>
     <name>DynamicEventsGroupsDialog</name>
     <message>
         <source>Create EMT Events Group</source>
-        <translation type="vanished">Crear grup d&apos;esdeveniments EMT</translation>
+        <translation>Crear grup d&apos;esdeveniments EMT</translation>
     </message>
     <message>
         <source>Create RMS Events Group</source>
-        <translation type="vanished">Crear grup d&apos;esdeveniments RMS</translation>
+        <translation>Crear grup d&apos;esdeveniments RMS</translation>
     </message>
     <message>
         <source>Enter group name</source>
-        <translation type="vanished">Introduir nom de grup</translation>
+        <translation>Introduir nom de grup</translation>
     </message>
     <message>
         <source>Invalid name</source>
-        <translation type="vanished">Nom no vàlid</translation>
+        <translation>Nom no vàlid</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation type="vanished">Nom:</translation>
+        <translation>Nom:</translation>
     </message>
     <message>
         <source>The name cannot be empty.</source>
-        <translation type="vanished">El nom no pot estar buit.</translation>
+        <translation>El nom no pot estar buit.</translation>
     </message>
 </context>
 <context>
@@ -4295,7 +4315,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Invalid event group</source>
-        <translation type="vanished">Grup d&apos;esdeveniments no vàlid</translation>
+        <translation>Grup d&apos;esdeveniments no vàlid</translation>
     </message>
     <message>
         <source>Invalid parameter</source>
@@ -4311,7 +4331,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Remove event</source>
-        <translation type="vanished">Eliminar esdeveniment</translation>
+        <translation>Eliminar esdeveniment</translation>
     </message>
     <message>
         <source>Remove events group</source>
@@ -4368,7 +4388,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>An event group with this name already exists.</source>
-        <translation type="vanished">Ja existeix un grup d&apos;esdeveniments amb aquest nom.</translation>
+        <translation>Ja existeix un grup d&apos;esdeveniments amb aquest nom.</translation>
     </message>
     <message>
         <source>Delete all device events</source>
@@ -4380,27 +4400,27 @@ Combreu?</translation>
     </message>
     <message>
         <source>Group name:</source>
-        <translation type="vanished">Nom del grup:</translation>
+        <translation>Nom del grup:</translation>
     </message>
     <message>
         <source>Remove &apos;{name}&apos; and all events in this group?</source>
-        <translation type="vanished">Eliminar &apos;{name}&apos; i tots els esdeveniments d&apos;aquest grup?</translation>
+        <translation>Eliminar &apos;{name}&apos; i tots els esdeveniments d&apos;aquest grup?</translation>
     </message>
     <message>
         <source>Remove event group</source>
-        <translation type="vanished">Eliminar grup d&apos;esdeveniments</translation>
+        <translation>Eliminar grup d&apos;esdeveniments</translation>
     </message>
     <message>
         <source>Remove the selected event?</source>
-        <translation type="vanished">Eliminar l&apos;esdeveniment seleccionat?</translation>
+        <translation>Eliminar l&apos;esdeveniment seleccionat?</translation>
     </message>
     <message>
         <source>Select an event group before adding an event.</source>
-        <translation type="vanished">Seleccioneu un grup d&apos;esdeveniments abans d&apos;afegir un esdeveniment.</translation>
+        <translation>Seleccioneu un grup d&apos;esdeveniments abans d&apos;afegir un esdeveniment.</translation>
     </message>
     <message>
         <source>Select an event or event group to remove.</source>
-        <translation type="vanished">Seleccioneu un esdeveniment o grup d&apos;esdeveniments per eliminar.</translation>
+        <translation>Seleccioneu un esdeveniment o grup d&apos;esdeveniments per eliminar.</translation>
     </message>
     <message>
         <source>The dynamic model has no event parameters.</source>
@@ -4408,7 +4428,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>No device exposes event parameters in this mode.</source>
-        <translation type="vanished">Cap dispositiu exposa paràmetres d&apos;esdeveniment en aquest mode.</translation>
+        <translation>Cap dispositiu exposa paràmetres d&apos;esdeveniment en aquest mode.</translation>
     </message>
 </context>
 <context>
@@ -4435,7 +4455,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Parameter</source>
-        <translation type="vanished">Paràmetre</translation>
+        <translation>Paràmetre</translation>
     </message>
     <message>
         <source>These persisted events do not reference a valid events group and can only be removed.</source>
@@ -4443,7 +4463,7 @@ Combreu?</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Transition</source>
@@ -4459,31 +4479,31 @@ Combreu?</translation>
     </message>
     <message>
         <source>Device</source>
-        <translation type="vanished">Dispositiu</translation>
+        <translation>Dispositiu</translation>
     </message>
     <message>
         <source>End time</source>
-        <translation type="vanished">Temps final</translation>
+        <translation>Temps final</translation>
     </message>
     <message>
         <source>Force step</source>
-        <translation type="vanished">Pas forçat</translation>
+        <translation>Pas forçat</translation>
     </message>
     <message>
         <source>Missing device</source>
-        <translation type="vanished">Dispositiu faltant</translation>
+        <translation>Dispositiu faltant</translation>
     </message>
     <message>
         <source>Missing parameter</source>
-        <translation type="vanished">Paràmetre faltant</translation>
+        <translation>Paràmetre faltant</translation>
     </message>
     <message>
         <source>Transition type</source>
-        <translation type="vanished">Tipus de transició</translation>
+        <translation>Tipus de transició</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
@@ -4525,39 +4545,39 @@ Combreu?</translation>
     </message>
     <message>
         <source>Assign value to column</source>
-        <translation type="vanished">Assignar valor a columna</translation>
+        <translation>Assignar valor a columna</translation>
     </message>
     <message>
         <source>Devices assigned to the same native template</source>
-        <translation type="vanished">Dispositius assignats al mateix estàndard natiu</translation>
+        <translation>Dispositius assignats al mateix estàndard natiu</translation>
     </message>
     <message>
         <source>Double-click or press F2 to rename this structural model family</source>
-        <translation type="vanished">Doble clic o premeu F2 per renombrar aquesta família de model estructural</translation>
+        <translation>Doble clic o premeu F2 per renombrar aquesta família de model estructural</translation>
     </message>
     <message>
         <source>Invalid model-family name</source>
-        <translation type="vanished">Nom de família de model no vàlid</translation>
+        <translation>Nom de família de model no vàlid</translation>
     </message>
     <message>
         <source>Model types</source>
-        <translation type="vanished">Tipus de models</translation>
+        <translation>Tipus de models</translation>
     </message>
     <message>
         <source>Model-family names must be non-empty and unique within the device type.</source>
-        <translation type="vanished">Els noms de família de model han de ser no buids i únics dins del tipus de dispositiu.</translation>
+        <translation>Els noms de família de model han de ser no buids i únics dins del tipus de dispositiu.</translation>
     </message>
     <message>
         <source>There are unapplied changes. Do you want to close without applying them?</source>
-        <translation type="vanished">Hi ha canvis no aplicats. Voleu tancar sense aplicar-los?</translation>
+        <translation>Hi ha canvis no aplicats. Voleu tancar sense aplicar-los?</translation>
     </message>
     <message>
         <source>Unsaved changes</source>
-        <translation type="vanished">Canvis no guardats</translation>
+        <translation>Canvis no guardats</translation>
     </message>
     <message>
         <source>{mode} comparison</source>
-        <translation type="vanished">Comparació de {mode}</translation>
+        <translation>Comparació de {mode}</translation>
     </message>
 </context>
 <context>
@@ -4599,122 +4619,122 @@ Combreu?</translation>
     </message>
     <message>
         <source>Dynamic plots</source>
-        <translation type="vanished">Gràfics dinàmics</translation>
+        <translation>Gràfics dinàmics</translation>
     </message>
     <message>
         <source>New dynamic plot</source>
-        <translation type="vanished">Nova trama dinàmica</translation>
+        <translation>Nova trama dinàmica</translation>
     </message>
     <message>
         <source>No {mode} dynamic model variables are available in this circuit</source>
-        <translation type="vanished">No hi ha variables de model dinàmic {mode} disponibles en aquest circuit</translation>
+        <translation>No hi ha variables de model dinàmic {mode} disponibles en aquest circuit</translation>
     </message>
     <message>
         <source>Plot mode</source>
-        <translation type="vanished">Mode de trama</translation>
+        <translation>Mode de trama</translation>
     </message>
     <message>
         <source>Plot name</source>
-        <translation type="vanished">Nom de la trama</translation>
+        <translation>Nom de la trama</translation>
     </message>
     <message>
         <source>Rename dynamic plot</source>
-        <translation type="vanished">Canvia el nom de la trama dinàmica</translation>
+        <translation>Canvia el nom de la trama dinàmica</translation>
     </message>
     <message>
         <source>Rename dynamic variable</source>
-        <translation type="vanished">Canvia el nom de la variable dinàmica</translation>
+        <translation>Canvia el nom de la variable dinàmica</translation>
     </message>
     <message>
         <source>Rename group</source>
-        <translation type="vanished">Canvia el nom del grup</translation>
+        <translation>Canvia el nom del grup</translation>
     </message>
     <message>
         <source>Rename variable</source>
-        <translation type="vanished">Canvia el nom de la variable</translation>
+        <translation>Canvia el nom de la variable</translation>
     </message>
     <message>
         <source>Select a plot group first.</source>
-        <translation type="vanished">Seleccioneu primer un grup de trames.</translation>
+        <translation>Seleccioneu primer un grup de trames.</translation>
     </message>
     <message>
         <source>Select a plot group or variable first.</source>
-        <translation type="vanished">Seleccioneu primer un grup de trames o una variable.</translation>
+        <translation>Seleccioneu primer un grup de trames o una variable.</translation>
     </message>
     <message>
         <source>Select a variable first.</source>
-        <translation type="vanished">Seleccioneu una variable abans.</translation>
+        <translation>Seleccioneu una variable abans.</translation>
     </message>
     <message>
         <source>The plot group name is empty or already exists.</source>
-        <translation type="vanished">El nom del grup de trames està buit o ja existeix.</translation>
+        <translation>El nom del grup de trames està buit o ja existeix.</translation>
     </message>
     <message>
         <source>The selected dynamic plot entry could not be deleted.</source>
-        <translation type="vanished">L&apos;entrada de trama dinàmica seleccionada no s&apos;ha pogut suprimir.</translation>
+        <translation>L&apos;entrada de trama dinàmica seleccionada no s&apos;ha pogut suprimir.</translation>
     </message>
     <message>
         <source>The variable name is empty or could not be changed.</source>
-        <translation type="vanished">El nom de la variable està buit o no s&apos;ha pogut canviar.</translation>
+        <translation>El nom de la variable està buit o no s&apos;ha pogut canviar.</translation>
     </message>
     <message>
         <source>Time Series (Y vs Time)</source>
-        <translation type="vanished">Sèries temporals (Y vs Temps)</translation>
+        <translation>Sèries temporals (Y vs Temps)</translation>
     </message>
     <message>
         <source>Variable name</source>
-        <translation type="vanished">Nom de la variable</translation>
+        <translation>Nom de la variable</translation>
     </message>
     <message>
         <source>X-Y Plot (Y vs X)</source>
-        <translation type="vanished">Gràfic X-Y (Y vs X)</translation>
+        <translation>Gràfic X-Y (Y vs X)</translation>
     </message>
     <message>
         <source>{mode} plots</source>
-        <translation type="vanished">Gràfics {mode}</translation>
+        <translation>Gràfics {mode}</translation>
     </message>
 </context>
 <context>
     <name>DynamicsResultsHandler</name>
     <message>
         <source>X-Y plot slot</source>
-        <translation type="vanished">Ranura de trama X-Y</translation>
+        <translation>Ranura de trama X-Y</translation>
     </message>
     <message>
         <source>Choose whether to place the dropped signal on the X axis or Y axis.</source>
-        <translation type="vanished">Trieu si voleu col·locar el senyal caigut a l&apos;eix X o a l&apos;eix Y.</translation>
+        <translation>Trieu si voleu col·locar el senyal caigut a l&apos;eix X o a l&apos;eix Y.</translation>
     </message>
     <message>
         <source>X axis</source>
-        <translation type="vanished">eix X</translation>
+        <translation>eix X</translation>
     </message>
     <message>
         <source>Y axis</source>
-        <translation type="vanished">Eix Y</translation>
+        <translation>Eix Y</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Cancel·la</translation>
+        <translation>Cancel·la</translation>
     </message>
     <message>
         <source>This X-Y plot already has X and Y signals. Replace X, replace Y, or cancel?</source>
-        <translation type="vanished">Aquesta trama X-Y ja té senyals X i Y. Substituir X, substituir Y o cancel·lar?</translation>
+        <translation>Aquesta trama X-Y ja té senyals X i Y. Substituir X, substituir Y o cancel·lar?</translation>
     </message>
     <message>
         <source>Replace X</source>
-        <translation type="vanished">Substitueix X</translation>
+        <translation>Substitueix X</translation>
     </message>
     <message>
         <source>Replace Y</source>
-        <translation type="vanished">Substitueix Y</translation>
+        <translation>Substitueix Y</translation>
     </message>
     <message>
         <source>Dynamic plots</source>
-        <translation type="vanished">Gràfics dinàmics</translation>
+        <translation>Gràfics dinàmics</translation>
     </message>
     <message>
         <source>Dynamics results</source>
-        <translation type="vanished">Resultats dinàmics</translation>
+        <translation>Resultats dinàmics</translation>
     </message>
 </context>
 <context>
@@ -4740,26 +4760,26 @@ Combreu?</translation>
     <name>FileTypeSelector</name>
     <message>
         <source>Format:</source>
-        <translation type="vanished">Format:</translation>
+        <translation>Format:</translation>
     </message>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>Select how to load the file</source>
-        <translation type="vanished">Triar com carregar el fitxer</translation>
+        <translation>Triar com carregar el fitxer</translation>
     </message>
     <message>
         <source>You&apos;ve passed a generic list of files
 select the expected processing format</source>
-        <translation type="vanished">Heu passat una llista genèrica de fitxers
+        <translation>Heu passat una llista genèrica de fitxers
 triar el format de processament esperat</translation>
     </message>
     <message>
         <source>You&apos;ve passed a generic of file
 select the expected processing format</source>
-        <translation type="vanished">Heu passat un genèric de fitxer
+        <translation>Heu passat un genèric de fitxer
 triar el format de processament esperat</translation>
     </message>
 </context>
@@ -4767,87 +4787,87 @@ triar el format de processament esperat</translation>
     <name>FluidNodeGraphicItem</name>
     <message>
         <source>Are you sure that you want to delete this fluid node</source>
-        <translation type="vanished">¿Està segur que vol eliminar aquest node de fluid?</translation>
+        <translation>¿Està segur que vol eliminar aquest node de fluid?</translation>
     </message>
     <message>
         <source>No DB object attached :/</source>
-        <translation type="vanished">No hi ha objecte DB adjuntat :/</translation>
+        <translation>No hi ha objecte DB adjuntat :/</translation>
     </message>
     <message>
         <source>No electrical bus attached :/</source>
-        <translation type="vanished">No hi ha bus elèctric adjuntat :/</translation>
+        <translation>No hi ha bus elèctric adjuntat :/</translation>
     </message>
     <message>
         <source>Remove fluid node</source>
-        <translation type="vanished">Eliminar node de fluid</translation>
+        <translation>Eliminar node de fluid</translation>
     </message>
 </context>
 <context>
     <name>FluidPathGraphicItem</name>
     <message>
         <source>Are you sure that you want to convert this fluid path into a line?</source>
-        <translation type="vanished">¿Està segur que vol convertir aquest camí de fluid en una línia?</translation>
+        <translation>¿Està segur que vol convertir aquest camí de fluid en una línia?</translation>
     </message>
     <message>
         <source>Convert fluid path</source>
-        <translation type="vanished">Convertir camí de fluid</translation>
+        <translation>Convertir camí de fluid</translation>
     </message>
 </context>
 <context>
     <name>FmuTemplateEditorDialog</name>
     <message>
         <source>FMU Template Editor</source>
-        <translation type="vanished">Editor de plantilles FMU</translation>
+        <translation>Editor de plantilles FMU</translation>
     </message>
     <message>
         <source>Browse...</source>
-        <translation type="vanished">Navega...</translation>
+        <translation>Navega...</translation>
     </message>
     <message>
         <source>Choose an FMU archive to load its metadata and build the visual block.</source>
-        <translation type="vanished">Trieu un arxiu FMU per carregar les seves metadades i crear el bloc visual.</translation>
+        <translation>Trieu un arxiu FMU per carregar les seves metadades i crear el bloc visual.</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>FMU file</source>
-        <translation type="vanished">Fitxer FMU</translation>
+        <translation>Fitxer FMU</translation>
     </message>
     <message>
         <source>Device type</source>
-        <translation type="vanished">Tipus de dispositiu</translation>
+        <translation>Tipus de dispositiu</translation>
     </message>
     <message>
         <source>Domain</source>
-        <translation type="vanished">Domini</translation>
+        <translation>Domini</translation>
     </message>
     <message>
         <source>Mode</source>
-        <translation type="vanished">Mode</translation>
+        <translation>Mode</translation>
     </message>
     <message>
         <source>Metadata</source>
-        <translation type="vanished">Metadades</translation>
+        <translation>Metadades</translation>
     </message>
     <message>
         <source>Select FMU file</source>
-        <translation type="vanished">Seleccioneu el fitxer FMU</translation>
+        <translation>Seleccioneu el fitxer FMU</translation>
     </message>
     <message>
         <source>FMU files (*.fmu)</source>
-        <translation type="vanished">Fitxers FMU (*.fmu)</translation>
+        <translation>Fitxers FMU (*.fmu)</translation>
     </message>
     <message>
         <source>FMU file not found:
 {path}</source>
-        <translation type="vanished">No s&apos;ha trobat el fitxer FMU:
+        <translation>No s&apos;ha trobat el fitxer FMU:
 {path}</translation>
     </message>
     <message>
         <source>Choose an FMU file first.</source>
-        <translation type="vanished">Trieu primer un fitxer FMU.</translation>
+        <translation>Trieu primer un fitxer FMU.</translation>
     </message>
 </context>
 <context>
@@ -4927,57 +4947,57 @@ triar el format de processament esperat</translation>
     <name>GeneratorEditor</name>
     <message>
         <source>Generate a solar profile first</source>
-        <translation type="vanished">Generar un perfil solar abans</translation>
+        <translation>Generar un perfil solar abans</translation>
     </message>
     <message>
         <source>Generate a wind profile first</source>
-        <translation type="vanished">Generar un perfil eolènic abans</translation>
+        <translation>Generar un perfil eolènic abans</translation>
     </message>
     <message>
         <source>Generator editor</source>
-        <translation type="vanished">Editor de generador</translation>
+        <translation>Editor de generador</translation>
     </message>
     <message>
         <source>Solar editor is not available</source>
-        <translation type="vanished">L&apos;editor solar no està disponible</translation>
+        <translation>L&apos;editor solar no està disponible</translation>
     </message>
     <message>
         <source>Solar profile applied to generator</source>
-        <translation type="vanished">Perfil solar aplicat al generador</translation>
+        <translation>Perfil solar aplicat al generador</translation>
     </message>
     <message>
         <source>Wind editor is not available</source>
-        <translation type="vanished">L&apos;editor eolènic no està disponible</translation>
+        <translation>L&apos;editor eolènic no està disponible</translation>
     </message>
     <message>
         <source>Wind profile applied to generator</source>
-        <translation type="vanished">Perfil eolènic aplicat al generador</translation>
+        <translation>Perfil eolènic aplicat al generador</translation>
     </message>
     <message>
         <source>Wrong solar profile length</source>
-        <translation type="vanished">Longitud incorrecta del perfil solar</translation>
+        <translation>Longitud incorrecta del perfil solar</translation>
     </message>
     <message>
         <source>Wrong wind profile length</source>
-        <translation type="vanished">Longitud incorrecta del perfil eolènic</translation>
+        <translation>Longitud incorrecta del perfil eolènic</translation>
     </message>
 </context>
 <context>
     <name>GeneratorGraphicItem</name>
     <message>
         <source>Are you sure that you want to convert this generator into a battery?</source>
-        <translation type="vanished">¿Està segur que vol convertir aquest generador en una bateria?</translation>
+        <translation>¿Està segur que vol convertir aquest generador en una bateria?</translation>
     </message>
     <message>
         <source>Convert generator</source>
-        <translation type="vanished">Convertir generador</translation>
+        <translation>Convertir generador</translation>
     </message>
 </context>
 <context>
     <name>GeneratorQCurveEditor</name>
     <message>
         <source>Reactive power curve editor</source>
-        <translation type="vanished">Editor de corbes de potència reactiva</translation>
+        <translation>Editor de corbes de potència reactiva</translation>
     </message>
 </context>
 <context>
@@ -4990,12 +5010,12 @@ triar el format de processament esperat</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="75"/>
         <source>Add entry</source>
-        <translation type="unfinished">Afegir entrada</translation>
+        <translation>Afegir entrada</translation>
     </message>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="89"/>
         <source>Delete selected</source>
-        <translation type="unfinished">Suprimeix el seleccionat</translation>
+        <translation>Suprimeix el seleccionat</translation>
     </message>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
@@ -5015,45 +5035,45 @@ triar el format de processament esperat</translation>
     <name>GeneratorsProfileOptionsDialogue</name>
     <message>
         <source>Generator active power options</source>
-        <translation type="vanished">Opció de potència activa del generador</translation>
+        <translation>Opció de potència activa del generador</translation>
     </message>
 </context>
 <context>
     <name>GenericDiagramWidget</name>
     <message>
         <source>Device editor</source>
-        <translation type="vanished">Editor de dispositius</translation>
+        <translation>Editor de dispositius</translation>
     </message>
     <message>
         <source>Editor launch is not implemented for {class_name}</source>
-        <translation type="vanished">El llançament de l&apos;editor no està implementat per a {class_name}</translation>
+        <translation>El llançament de l&apos;editor no està implementat per a {class_name}</translation>
     </message>
 </context>
 <context>
     <name>GraphsWidget</name>
     <message>
         <source>Center data</source>
-        <translation type="vanished">Centrar dades</translation>
+        <translation>Centrar dades</translation>
     </message>
     <message>
         <source>Edit X maximum…</source>
-        <translation type="vanished">Editar X màxim…</translation>
+        <translation>Editar X màxim…</translation>
     </message>
     <message>
         <source>Edit X minimum…</source>
-        <translation type="vanished">Editar X mínim…</translation>
+        <translation>Editar X mínim…</translation>
     </message>
     <message>
         <source>Edit Y maximum…</source>
-        <translation type="vanished">Editar Y màxim…</translation>
+        <translation>Editar Y màxim…</translation>
     </message>
     <message>
         <source>Edit Y minimum…</source>
-        <translation type="vanished">Editar Y mínim…</translation>
+        <translation>Editar Y mínim…</translation>
     </message>
     <message>
         <source>Enter a finite axis limit and press Enter</source>
-        <translation type="vanished">Introduïu un límit d&apos;eix finit i premeu Enter</translation>
+        <translation>Introduïu un límit d&apos;eix finit i premeu Enter</translation>
     </message>
     <message>
         <source>Mouse wheel: zoom
@@ -5061,7 +5081,7 @@ Left drag: select zoom area
 Ctrl + left drag: pan
 Right-click: chart options
 Double-click: reset view</source>
-        <translation type="vanished">Rull de ratolí: fer zoom
+        <translation>Rull de ratolí: fer zoom
 Arrastre a esquerra: seleccionar àrea de zoom
 Ctrl + arrastre a esquerra: desplaçar
 Clic dret: opcions del diagrama
@@ -5069,134 +5089,134 @@ Doble clic: resetejar la vista</translation>
     </message>
     <message>
         <source>Negative</source>
-        <translation type="vanished">Negatiu</translation>
+        <translation>Negatiu</translation>
     </message>
     <message>
         <source>PNG image (*.png)</source>
-        <translation type="vanished">Imatge PNG (*.png)</translation>
+        <translation>Imatge PNG (*.png)</translation>
     </message>
     <message>
         <source>Positive</source>
-        <translation type="vanished">Positiu</translation>
+        <translation>Positiu</translation>
     </message>
     <message>
         <source>SVG image (*.svg)</source>
-        <translation type="vanished">Imatge SVG (*.svg)</translation>
+        <translation>Imatge SVG (*.svg)</translation>
     </message>
     <message>
         <source>Save chart</source>
-        <translation type="vanished">Guardar diagrama</translation>
+        <translation>Guardar diagrama</translation>
     </message>
     <message>
         <source>Save image…</source>
-        <translation type="vanished">Guardar imatge…</translation>
+        <translation>Guardar imatge…</translation>
     </message>
 </context>
 <context>
     <name>GridDiffDialogue</name>
     <message>
         <source>Errors while computing the differential :(</source>
-        <translation type="vanished">Errors al calcular la diferència :(</translation>
+        <translation>Errors al calcular la diferència :(</translation>
     </message>
     <message>
         <source>File not found</source>
-        <translation type="vanished">Fitxer no trobat</translation>
+        <translation>Fitxer no trobat</translation>
     </message>
     <message>
         <source>Grid differential</source>
-        <translation type="vanished">Diferència de la xarxa</translation>
+        <translation>Diferència de la xarxa</translation>
     </message>
     <message>
         <source>No diff</source>
-        <translation type="vanished">Cap diferència</translation>
+        <translation>Cap diferència</translation>
     </message>
     <message>
         <source>No differential created :(
 Did you load a base grid to compare?</source>
-        <translation type="vanished">No s&apos;ha creat diferència :(
+        <translation>No s&apos;ha creat diferència :(
 Ha carregat una xarxa base per comparar?</translation>
     </message>
     <message>
         <source>Open base grid</source>
-        <translation type="vanished">Obrir xarxa base</translation>
+        <translation>Obrir xarxa base</translation>
     </message>
     <message>
         <source>Save file</source>
-        <translation type="vanished">Desa el fitxer</translation>
+        <translation>Desa el fitxer</translation>
     </message>
     <message>
         <source>The circuit has duplicated idtags and cannot be differentiated :(</source>
-        <translation type="vanished">El circuit té idtags duplicades i no es pot diferenciar :(</translation>
+        <translation>El circuit té idtags duplicades i no es pot diferenciar :(</translation>
     </message>
     <message>
         <source>VeraGrid diff (*.dveragrid)</source>
-        <translation type="vanished">VeraGrid diff (*.dveragrid)</translation>
+        <translation>VeraGrid diff (*.dveragrid)</translation>
     </message>
     <message>
         <source>Wait for the differential worker to finish before closing this window.</source>
-        <translation type="vanished">Esperi que el treballador de diferència termini abans de tancar aquesta finestra.</translation>
+        <translation>Esperi que el treballador de diferència termini abans de tancar aquesta finestra.</translation>
     </message>
     <message>
         <source>{file_name} not found :(</source>
-        <translation type="vanished">{file_name} no trobat :(</translation>
+        <translation>{file_name} no trobat :(</translation>
     </message>
 </context>
 <context>
     <name>GridGeneratorGUI</name>
     <message>
         <source>Grid Generator</source>
-        <translation type="vanished">Generador de xarxa</translation>
+        <translation>Generador de xarxa</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="vanished">Avís</translation>
+        <translation>Avís</translation>
     </message>
     <message>
         <source>Buses</source>
-        <translation type="vanished">Buses</translation>
+        <translation>Buses</translation>
     </message>
     <message>
         <source>Generated grid</source>
-        <translation type="vanished">Red recomanada</translation>
+        <translation>Red recomanada</translation>
     </message>
     <message>
         <source>Latitude</source>
-        <translation type="vanished">Latitud</translation>
+        <translation>Latitud</translation>
     </message>
     <message>
         <source>Longitude</source>
-        <translation type="vanished">Longitud</translation>
+        <translation>Longitud</translation>
     </message>
 </context>
 <context>
     <name>GridMapWidget</name>
     <message>
         <source>Connection Error</source>
-        <translation type="vanished">Error de connexió</translation>
+        <translation>Error de connexió</translation>
     </message>
     <message>
         <source>No suitable voltage level ({voltage:.2f} kV) found in substation &quot;{substation_name}&quot;.</source>
-        <translation type="vanished">No s&apos;ha trobat nivell de tensió adequat ({voltage:.2f} kV) a la subestació &quot;{substation_name}&quot;.</translation>
+        <translation>No s&apos;ha trobat nivell de tensió adequat ({voltage:.2f} kV) a la subestació &quot;{substation_name}&quot;.</translation>
     </message>
     <message>
         <source>Operation Successful</source>
-        <translation type="vanished">Operació exitosa</translation>
+        <translation>Operació exitosa</translation>
     </message>
     <message>
         <source>Please select exactly one line and one substation.</source>
-        <translation type="vanished">Si us plau, seleccioneu exactament una línia i una subestació.</translation>
+        <translation>Si us plau, seleccioneu exactament una línia i una subestació.</translation>
     </message>
     <message>
         <source>Selection Error</source>
-        <translation type="vanished">Error de selecció</translation>
+        <translation>Error de selecció</translation>
     </message>
     <message>
         <source>T-joint connection created between {substation_name} and {line_name}.</source>
-        <translation type="vanished">S&apos;ha creat una connexió en T entre {substation_name} i {line_name}.</translation>
+        <translation>S&apos;ha creat una connexió en T entre {substation_name} i {line_name}.</translation>
     </message>
     <message>
         <source>The line cannot be connected. Please ensure the target substation has a bus with a matching nominal voltage.</source>
-        <translation type="vanished">No es pot connectar la línia. Si us plau, assegureu-vos que la subestació de destinació té un bus amb una tensió nominal que coincideixi.</translation>
+        <translation>No es pot connectar la línia. Si us plau, assegureu-vos que la subestació de destinació té un bus amb una tensió nominal que coincideixi.</translation>
     </message>
     <message>
         <source>Waypoint replaced with new substation &apos;{substation_name}&apos;.
@@ -5204,7 +5224,7 @@ Original line split into two segments:
 - {line1_name}: {length1:.2f} km
 - {line2_name}: {length2:.2f} km
 New connection line: {distance:.2f} km</source>
-        <translation type="vanished">Punt de pas substituït per la nova subestació &apos;{substation_name}&apos;.
+        <translation>Punt de pas substituït per la nova subestació &apos;{substation_name}&apos;.
 La línia original s&apos;ha dividit en dos segments:
 - {line1_name}: {length1:.2f} km
 - {line2_name}: {length2:.2f} km
@@ -5212,131 +5232,131 @@ Nova línia de connexió: {distance:.2f} km</translation>
     </message>
     <message>
         <source>Circuit ID</source>
-        <translation type="vanished">ID del Circuit</translation>
+        <translation>ID del Circuit</translation>
     </message>
     <message>
         <source>Create new line</source>
-        <translation type="vanished">Crear nova línia</translation>
+        <translation>Crear nova línia</translation>
     </message>
     <message>
         <source>Do you want to delete the substation where the lines were connecting? This will open the substation deletion menu, with the information of the items that would be removed.</source>
-        <translation type="vanished">¿Voleu eliminar la subestació on es connectaven les línies? Això obrirà el menú de eliminació de subestacions, amb la informació dels elements que s&apos;eliminarien.</translation>
+        <translation>¿Voleu eliminar la subestació on es connectaven les línies? Això obrirà el menú de eliminació de subestacions, amb la informació dels elements que s&apos;eliminarien.</translation>
     </message>
     <message>
         <source>Do you want to finalize the editing of the substation in the schematic?</source>
-        <translation type="vanished">¿Voleu finalitzar l&apos;edició de la subestació al esquemàtic?</translation>
+        <translation>¿Voleu finalitzar l&apos;edició de la subestació al esquemàtic?</translation>
     </message>
     <message>
         <source>Do you want to transform to substation the selected waypoint? This operation will split the line at the selected location, and will connect the new ends to the new substation.</source>
-        <translation type="vanished">¿Voleu transformar el punt de pas de la seleccionat en subestació? Aquesta operació dividirà la línia en la ubicació seleccionada i connectarà els nous extrems a la nova subestació.</translation>
+        <translation>¿Voleu transformar el punt de pas de la seleccionat en subestació? Aquesta operació dividirà la línia en la ubicació seleccionada i connectarà els nous extrems a la nova subestació.</translation>
     </message>
     <message>
         <source>Do you want to update lengths of lines? 
 IMPORTANT: This will take into account every movement of substation and line locations. If you are unsure of the effects of this updating, click no and perform the individual length update in a new map or in the specific line.</source>
-        <translation type="vanished">¿Voleu actualitzar les longituds de les línies? 
+        <translation>¿Voleu actualitzar les longituds de les línies? 
 IMPORTANT: Això tindrà en compte cada moviment de les ubicacions de les subestacions i les línies. Si no és segur dels efectes d&apos;aquesta actualització, cliqueu no i formateu l&apos;actualització de longitud individual en una nova mapa o a la línia específica.</translation>
     </message>
     <message>
         <source>Please select two substations</source>
-        <translation type="vanished">Si us plau, seleccioneu dues subestacions</translation>
+        <translation>Si us plau, seleccioneu dues subestacions</translation>
     </message>
     <message>
         <source>Remove substation?</source>
-        <translation type="vanished">¿Eliminar subestació?</translation>
+        <translation>¿Eliminar subestació?</translation>
     </message>
     <message>
         <source>Select circuit ID</source>
-        <translation type="vanished">Seleccionar ID de circuit</translation>
+        <translation>Seleccionar ID de circuit</translation>
     </message>
     <message>
         <source>Some of the buses was None :(</source>
-        <translation type="vanished">Alguns dels busos eren None :(</translation>
+        <translation>Alguns dels busos eren None :(</translation>
     </message>
     <message>
         <source>Somehow the two substations are the same :(</source>
-        <translation type="vanished">De alguna manera, les dues subestacions són les mateixes :(</translation>
+        <translation>De alguna manera, les dues subestacions són les mateixes :(</translation>
     </message>
     <message>
         <source>The nominal voltage of the two connecting substations is not the same :(</source>
-        <translation type="vanished">La tensió nominal de les dues subestacions de connexió no és la mateixa :(</translation>
+        <translation>La tensió nominal de les dues subestacions de connexió no és la mateixa :(</translation>
     </message>
     <message>
         <source>Transform waypoint to substation?</source>
-        <translation type="vanished">¿Transformar punt de pas en subestació?</translation>
+        <translation>¿Transformar punt de pas en subestació?</translation>
     </message>
     <message>
         <source>Update lengths?</source>
-        <translation type="vanished">¿Actualitzar longituds?</translation>
+        <translation>¿Actualitzar longituds?</translation>
     </message>
     <message>
         <source>create substation diagram</source>
-        <translation type="vanished">crear diagrama de subestació</translation>
+        <translation>crear diagrama de subestació</translation>
     </message>
     <message>
         <source>{device_name} profiles plot</source>
-        <translation type="vanished">Gràfic de perfils de {device_name}</translation>
+        <translation>Gràfic de perfils de {device_name}</translation>
     </message>
     <message>
         <source>Injection power</source>
-        <translation type="vanished">Potència d&apos;injecció</translation>
+        <translation>Potència d&apos;injecció</translation>
     </message>
     <message>
         <source>Injections</source>
-        <translation type="vanished">Injeccions</translation>
+        <translation>Injeccions</translation>
     </message>
     <message>
         <source>Injections [MW]</source>
-        <translation type="vanished">Injeccions [MW]</translation>
+        <translation>Injeccions [MW]</translation>
     </message>
     <message>
         <source>Optimal power flow</source>
-        <translation type="vanished">Flux de potència òptim</translation>
+        <translation>Flux de potència òptim</translation>
     </message>
     <message>
         <source>Power flow</source>
-        <translation type="vanished">Flux de potència</translation>
+        <translation>Flux de potència</translation>
     </message>
     <message>
         <source>There are no finite time-series values to plot.</source>
-        <translation type="vanished">No hi ha valors de sèrie de temps finits per graficar.</translation>
+        <translation>No hi ha valors de sèrie de temps finits per graficar.</translation>
     </message>
     <message>
         <source>There are no time series, so nothing to plot.</source>
-        <translation type="vanished">No hi ha sèries de temps, per tant, res que graficar.</translation>
+        <translation>No hi ha sèries de temps, per tant, res que graficar.</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Voltage</source>
-        <translation type="vanished">Tensió</translation>
+        <translation>Tensió</translation>
     </message>
 </context>
 <context>
     <name>GridMergeDialogue</name>
     <message>
         <source>Grid merges &amp; acquisitions</source>
-        <translation type="vanished">Fusió i adquisicions de xarxes</translation>
+        <translation>Fusió i adquisicions de xarxes</translation>
     </message>
     <message>
         <source>The base circuit has duplicated idtags and cannot be merged :(</source>
-        <translation type="vanished">El circuit base té idtags duplicades i no es pot fusionar :(</translation>
+        <translation>El circuit base té idtags duplicades i no es pot fusionar :(</translation>
     </message>
     <message>
         <source>The diff circuit has duplicated idtags and cannot be merged :(</source>
-        <translation type="vanished">El circuit de diferència té idtags duplicades i no es pot fusionar :(</translation>
+        <translation>El circuit de diferència té idtags duplicades i no es pot fusionar :(</translation>
     </message>
 </context>
 <context>
     <name>GridReduceDialogue</name>
     <message>
         <source>Grid reduction</source>
-        <translation type="vanished">Reducció de la xarxa</translation>
+        <translation>Reducció de la xarxa</translation>
     </message>
     <message>
         <source>Grid reduction?</source>
-        <translation type="vanished">¿Reducció de la xarxa?</translation>
+        <translation>¿Reducció de la xarxa?</translation>
     </message>
     <message>
         <source>Import profiles</source>
@@ -5344,33 +5364,33 @@ IMPORTANT: Això tindrà en compte cada moviment de les ubicacions de les subest
     </message>
     <message>
         <source>No reduction happened</source>
-        <translation type="vanished">No s&apos;ha produït reducció</translation>
+        <translation>No s&apos;ha produït reducció</translation>
     </message>
     <message>
         <source>Run a power flow first! or select another method</source>
-        <translation type="vanished">Executar un flux de potència abans! o seleccionar un altre mètode</translation>
+        <translation>Executar un flux de potència abans! o seleccionar un altre mètode</translation>
     </message>
 </context>
 <context>
     <name>HvdcGraphicItem</name>
     <message>
         <source>Change by a VSC system</source>
-        <translation type="vanished">Canvi per un sistema VSC</translation>
+        <translation>Canvi per un sistema VSC</translation>
     </message>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
-        <translation type="vanished">Voleu canviar la línia Hvdc per 2 convertidors VSC + 1 Línia CC?</translation>
+        <translation>Voleu canviar la línia Hvdc per 2 convertidors VSC + 1 Línia CC?</translation>
     </message>
 </context>
 <context>
     <name>InjectionTemplateGraphicItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
 </context>
 <context>
@@ -5392,103 +5412,103 @@ IMPORTANT: Això tindrà en compte cada moviment de les ubicacions de les subest
     <name>IoMain</name>
     <message>
         <source>The file type {file_extension} is not accepted :(</source>
-        <translation type="vanished">El tipus de fitxer {file_extension} no s&apos;accepta :(</translation>
+        <translation>El tipus de fitxer {file_extension} no s&apos;accepta :(</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="vanished">Missatge</translation>
+        <translation>Missatge</translation>
     </message>
     <message>
         <source>Are you sure that you want to quit the current grid and open a new one?
  If the process is cancelled the grid will remain.</source>
-        <translation type="vanished">Esteu segur que voleu sortir de la graella actual i obrir-ne una de nova?
+        <translation>Esteu segur que voleu sortir de la graella actual i obrir-ne una de nova?
  Si el procés es cancel·la, la graella es mantindrà.</translation>
     </message>
     <message>
         <source>Are you sure that you want to quit the current grid and create a new one?</source>
-        <translation type="vanished">Esteu segur que voleu sortir de la graella actual i crear-ne una de nova?</translation>
+        <translation>Esteu segur que voleu sortir de la graella actual i crear-ne una de nova?</translation>
     </message>
     <message>
         <source>There is a file being processed now.</source>
-        <translation type="vanished">Ara s&apos;està processant un fitxer.</translation>
+        <translation>Ara s&apos;està processant un fitxer.</translation>
     </message>
     <message>
         <source>Formats ({files_types})</source>
-        <translation type="vanished">Formats ({files_types})</translation>
+        <translation>Formats ({files_types})</translation>
     </message>
     <message>
         <source>The file does not exist :( 
  {file_name}</source>
-        <translation type="vanished">El fitxer no existeix :( 
+        <translation>El fitxer no existeix :( 
  {file_name}</translation>
     </message>
     <message>
         <source>File opening</source>
-        <translation type="vanished">Obertura del fitxer</translation>
+        <translation>Obertura del fitxer</translation>
     </message>
     <message>
         <source>No grid to load :(</source>
-        <translation type="vanished">No hi ha quadrícula per carregar :(</translation>
+        <translation>No hi ha quadrícula per carregar :(</translation>
     </message>
     <message>
         <source>Current: {circuit_name}</source>
-        <translation type="vanished">Actual: {circuit_name}</translation>
+        <translation>Actual: {circuit_name}</translation>
     </message>
     <message>
         <source>The grid is quite big, no diagram is automatically created</source>
-        <translation type="vanished">La graella és bastant gran, no es crea cap diagrama automàticament</translation>
+        <translation>La graella és bastant gran, no es crea cap diagrama automàticament</translation>
     </message>
     <message>
         <source>Sessions</source>
-        <translation type="vanished">Sessions</translation>
+        <translation>Sessions</translation>
     </message>
     <message>
         <source>Show Rosetta</source>
-        <translation type="vanished">Mostra Rosetta</translation>
+        <translation>Mostra Rosetta</translation>
     </message>
     <message>
         <source>Do you want to open the Rosetta CGMES browser?</source>
-        <translation type="vanished">Voleu obrir el navegador Rosetta CGMES?</translation>
+        <translation>Voleu obrir el navegador Rosetta CGMES?</translation>
     </message>
     <message>
         <source>Open CGMES file logger</source>
-        <translation type="vanished">Obriu el registrador de fitxers CGMES</translation>
+        <translation>Obriu el registrador de fitxers CGMES</translation>
     </message>
     <message>
         <source>Open file logger</source>
-        <translation type="vanished">Obre el registrador de fitxers</translation>
+        <translation>Obre el registrador de fitxers</translation>
     </message>
     <message>
         <source>Error while loading the file(s)</source>
-        <translation type="vanished">S&apos;ha produït un error en carregar els fitxers</translation>
+        <translation>S&apos;ha produït un error en carregar els fitxers</translation>
     </message>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
-        <translation type="vanished">{name} {version} requereix VeraGrid {veragrid_version}</translation>
+        <translation>{name} {version} requereix VeraGrid {veragrid_version}</translation>
     </message>
     <message>
         <source>Plugin install</source>
-        <translation type="vanished">Instal·lació del connector</translation>
+        <translation>Instal·lació del connector</translation>
     </message>
     <message>
         <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
-        <translation type="vanished">Ja hi ha un connector: {plugin_name} {plugin_version}. El nou connector és {new_version}. Instal·lar?</translation>
+        <translation>Ja hi ha un connector: {plugin_name} {plugin_version}. El nou connector és {new_version}. Instal·lar?</translation>
     </message>
     <message>
         <source>{name} {version} installed!</source>
-        <translation type="vanished">{name} {version} instal·lat!</translation>
+        <translation>{name} {version} instal·lat!</translation>
     </message>
     <message>
         <source>There is no manifest :(</source>
-        <translation type="vanished">No hi ha cap manifest :(</translation>
+        <translation>No hi ha cap manifest :(</translation>
     </message>
     <message>
         <source>Does not seem to be a plugin :/</source>
-        <translation type="vanished">No sembla ser un connector :/</translation>
+        <translation>No sembla ser un connector :/</translation>
     </message>
     <message>
         <source>CSV (*.csv)</source>
-        <translation type="vanished">CSV (*.csv)</translation>
+        <translation>CSV (*.csv)</translation>
     </message>
     <message>
         <source>Open CSV file</source>
@@ -5496,31 +5516,31 @@ IMPORTANT: Això tindrà en compte cada moviment de les ubicacions de les subest
     </message>
     <message>
         <source>Grid merge</source>
-        <translation type="vanished">Combinació de graella</translation>
+        <translation>Combinació de graella</translation>
     </message>
     <message>
         <source>How do you want to represent the merged grid?</source>
-        <translation type="vanished">Com voleu representar la graella combinada?</translation>
+        <translation>Com voleu representar la graella combinada?</translation>
     </message>
     <message>
         <source>Create new diagram</source>
-        <translation type="vanished">Crea un diagrama nou</translation>
+        <translation>Crea un diagrama nou</translation>
     </message>
     <message>
         <source>Add to current diagram</source>
-        <translation type="vanished">Afegeix al diagrama actual</translation>
+        <translation>Afegeix al diagrama actual</translation>
     </message>
     <message>
         <source>No schematic diagram was selected...</source>
-        <translation type="vanished">No s&apos;ha seleccionat cap diagrama esquemàtic...</translation>
+        <translation>No s&apos;ha seleccionat cap diagrama esquemàtic...</translation>
     </message>
     <message>
         <source>Save file</source>
-        <translation type="vanished">Desa el fitxer</translation>
+        <translation>Desa el fitxer</translation>
     </message>
     <message>
         <source>VeraGrid zip (*.veragrid)</source>
-        <translation type="vanished">VeraGrid zip (*.veragrid)</translation>
+        <translation>VeraGrid zip (*.veragrid)</translation>
     </message>
     <message>
         <source>There is a saving procedure running.
@@ -5530,227 +5550,227 @@ Cancel·lar i tornar-ho a provar?</translation>
     </message>
     <message>
         <source>There is a file being processed..</source>
-        <translation type="vanished">S&apos;està processant un fitxer...</translation>
+        <translation>S&apos;està processant un fitxer...</translation>
     </message>
     <message>
         <source>Save file logger</source>
-        <translation type="vanished">Guarda el registre de fitxers</translation>
+        <translation>Guarda el registre de fitxers</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete the current grid and replace it?</source>
-        <translation type="vanished">Esteu segur que voleu suprimir la graella actual i substituir-la?</translation>
+        <translation>Esteu segur que voleu suprimir la graella actual i substituir-la?</translation>
     </message>
     <message>
         <source>Model v. {model_version}</source>
-        <translation type="vanished">Model v. {model_version}</translation>
+        <translation>Model v. {model_version}</translation>
     </message>
     <message>
         <source>idtag. {idtag}</source>
-        <translation type="vanished">identificador. {idtag}</translation>
+        <translation>identificador. {idtag}</translation>
     </message>
     <message>
         <source>Random grid {bus_count} buses</source>
-        <translation type="vanished">Autobusos {bus_count} de graella aleatòria</translation>
+        <translation>Autobusos {bus_count} de graella aleatòria</translation>
     </message>
     <message>
         <source>Grid generated randomly using the RPGM algorithm.</source>
-        <translation type="vanished">Quadrícula generada aleatòriament mitjançant l&apos;algoritme RPGM.</translation>
+        <translation>Quadrícula generada aleatòriament mitjançant l&apos;algoritme RPGM.</translation>
     </message>
     <message>
         <source>Excel file (*.xlsx)</source>
-        <translation type="vanished">Fitxer Excel (*.xlsx)</translation>
+        <translation>Fitxer Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>profiles of </source>
-        <translation type="vanished">perfils de </translation>
+        <translation>perfils de </translation>
     </message>
     <message>
         <source>There are no profiles!</source>
-        <translation type="vanished">No hi ha perfils!</translation>
+        <translation>No hi ha perfils!</translation>
     </message>
     <message>
         <source>Export object profiles</source>
-        <translation type="vanished">Exporta perfils d&apos;objectes</translation>
+        <translation>Exporta perfils d&apos;objectes</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
-        <translation type="vanished">Fitxer zip (*.zip)</translation>
+        <translation>Fitxer zip (*.zip)</translation>
     </message>
     <message>
         <source>Results of </source>
-        <translation type="vanished">Resultats de </translation>
+        <translation>Resultats de </translation>
     </message>
     <message>
         <source>There are no results available :/</source>
-        <translation type="vanished">No hi ha resultats disponibles :/</translation>
+        <translation>No hi ha resultats disponibles :/</translation>
     </message>
     <message>
         <source>Export all</source>
-        <translation type="vanished">Exportar-ho tot</translation>
+        <translation>Exportar-ho tot</translation>
     </message>
     <message>
         <source>Done!</source>
-        <translation type="vanished">Fet!</translation>
+        <translation>Fet!</translation>
     </message>
     <message>
         <source>Results parsing</source>
-        <translation type="vanished">Anàlisi de resultats</translation>
+        <translation>Anàlisi de resultats</translation>
     </message>
     <message>
         <source>Loaded &apos;{study_name}&apos; results from disk</source>
-        <translation type="vanished">S&apos;han carregat els resultats &quot;{study_name}&quot; des del disc</translation>
+        <translation>S&apos;han carregat els resultats &quot;{study_name}&quot; des del disc</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
-        <translation type="vanished">No s&apos;ha declarat cap controlador de fitxer :/</translation>
+        <translation>No s&apos;ha declarat cap controlador de fitxer :/</translation>
     </message>
     <message>
         <source>Select a driver inside a session</source>
-        <translation type="vanished">Seleccioneu un controlador dins d&apos;una sessió</translation>
+        <translation>Seleccioneu un controlador dins d&apos;una sessió</translation>
     </message>
     <message>
         <source>Driver load from disk</source>
-        <translation type="vanished">Càrrega del controlador des del disc</translation>
+        <translation>Càrrega del controlador des del disc</translation>
     </message>
     <message>
         <source>Load results from disk</source>
-        <translation type="vanished">Carregueu els resultats des del disc</translation>
+        <translation>Carregueu els resultats des del disc</translation>
     </message>
     <message>
         <source>Formats (*.json)</source>
-        <translation type="vanished">Formats (*.json)</translation>
+        <translation>Formats (*.json)</translation>
     </message>
     <message>
         <source>Open file</source>
-        <translation type="vanished">Obre el fitxer</translation>
+        <translation>Obre el fitxer</translation>
     </message>
     <message>
         <source>Contingencies import</source>
-        <translation type="vanished">Importació de contingències</translation>
+        <translation>Importació de contingències</translation>
     </message>
     <message>
         <source>JSON file (*.json)</source>
-        <translation type="vanished">Fitxer JSON (*.json)</translation>
+        <translation>Fitxer JSON (*.json)</translation>
     </message>
     <message>
         <source>Catalogue added!</source>
-        <translation type="vanished">Catàleg afegit!</translation>
+        <translation>Catàleg afegit!</translation>
     </message>
     <message>
         <source>Load catalogue</source>
-        <translation type="vanished">Carrega el catàleg</translation>
+        <translation>Carrega el catàleg</translation>
     </message>
     <message>
         <source>Open catalogue logger</source>
-        <translation type="vanished">Obre el registre del catàleg</translation>
+        <translation>Obre el registre del catàleg</translation>
     </message>
     <message>
         <source>Catalogue loaded!</source>
-        <translation type="vanished">Catàleg carregat!</translation>
+        <translation>Catàleg carregat!</translation>
     </message>
     <message>
         <source>Catalogue file (*.xlsx)</source>
-        <translation type="vanished">Fitxer de catàleg (*.xlsx)</translation>
+        <translation>Fitxer de catàleg (*.xlsx)</translation>
     </message>
     <message>
         <source>Catalogue Excel file (*.xlsx)</source>
-        <translation type="vanished">Fitxer Excel del catàleg (*.xlsx)</translation>
+        <translation>Fitxer Excel del catàleg (*.xlsx)</translation>
     </message>
     <message>
         <source>Save catalogue</source>
-        <translation type="vanished">Guarda el catàleg</translation>
+        <translation>Guarda el catàleg</translation>
     </message>
     <message>
         <source>Catalogue saved!</source>
-        <translation type="vanished">Catàleg guardat!</translation>
+        <translation>Catàleg guardat!</translation>
     </message>
     <message>
         <source>CIM (*.xml)</source>
-        <translation type="vanished">CIM (*.xml)</translation>
+        <translation>CIM (*.xml)</translation>
     </message>
     <message>
         <source>Export to CIM</source>
-        <translation type="vanished">Exporta a CIM</translation>
+        <translation>Exporta a CIM</translation>
     </message>
     <message>
         <source>Power Grid Models (*.pgm)</source>
-        <translation type="vanished">Models de xarxa elèctrica (*.pgm)</translation>
+        <translation>Models de xarxa elèctrica (*.pgm)</translation>
     </message>
     <message>
         <source>Export to Power Grid Models</source>
-        <translation type="vanished">Exportació a models de xarxa elèctrica</translation>
+        <translation>Exportació a models de xarxa elèctrica</translation>
     </message>
     <message>
         <source>Power Grid Models not installed :/</source>
-        <translation type="vanished">Models de xarxa elèctrica no instal·lats :/</translation>
+        <translation>Models de xarxa elèctrica no instal·lats :/</translation>
     </message>
     <message>
         <source>Electrical Json V3 (*.ejson3)</source>
-        <translation type="vanished">Json V3 elèctric (*.ejson3)</translation>
+        <translation>Json V3 elèctric (*.ejson3)</translation>
     </message>
     <message>
         <source>Export to JSON</source>
-        <translation type="vanished">Exporta a JSON</translation>
+        <translation>Exporta a JSON</translation>
     </message>
     <message>
         <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation type="vanished">VeraGrid HDF5 (*.gch5)</translation>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
     </message>
     <message>
         <source>Export to VeraGrid HDF5</source>
-        <translation type="vanished">Exporta a VeraGrid HDF5</translation>
+        <translation>Exporta a VeraGrid HDF5</translation>
     </message>
     <message>
         <source>Excel (*.xlsx)</source>
-        <translation type="vanished">Excel (*.xlsx)</translation>
+        <translation>Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Export to Microsoft Excel</source>
-        <translation type="vanished">Exporta a Microsoft Excel</translation>
+        <translation>Exporta a Microsoft Excel</translation>
     </message>
     <message>
         <source>Sqlite (*.sqlite)</source>
-        <translation type="vanished">Sqlite (*.sqlite)</translation>
+        <translation>Sqlite (*.sqlite)</translation>
     </message>
     <message>
         <source>Export to Sqlite</source>
-        <translation type="vanished">Exporta a Sqlite</translation>
+        <translation>Exporta a Sqlite</translation>
     </message>
     <message>
         <source>VeraGrid (*.veragrid)</source>
-        <translation type="vanished">VeraGrid (*.veragrid)</translation>
+        <translation>VeraGrid (*.veragrid)</translation>
     </message>
     <message>
         <source>Export VeraGrid scenario</source>
-        <translation type="vanished">Exporta l&apos;escenari VeraGrid</translation>
+        <translation>Exporta l&apos;escenari VeraGrid</translation>
     </message>
     <message>
         <source>Server file deleted.</source>
-        <translation type="vanished">Fitxer del servidor eliminat.</translation>
+        <translation>Fitxer del servidor eliminat.</translation>
     </message>
     <message>
         <source>Server file saved.</source>
-        <translation type="vanished">Fitxer del servidor guardat.</translation>
+        <translation>Fitxer del servidor guardat.</translation>
     </message>
     <message>
         <source>Server model deleted.</source>
-        <translation type="vanished">Model del servidor eliminat.</translation>
+        <translation>Model del servidor eliminat.</translation>
     </message>
     <message>
         <source>Server save cancelled.</source>
-        <translation type="vanished">Guardar el servidor cancelat.</translation>
+        <translation>Guardar el servidor cancelat.</translation>
     </message>
     <message>
         <source>The file was loaded but the current project was kept because closing a dynamic editor was cancelled.</source>
-        <translation type="vanished">El fitxer es va carregar, però es va mantenir el projecte actual perquè es va cancelar el tancament d&apos;un editor dinàmic.</translation>
+        <translation>El fitxer es va carregar, però es va mantenir el projecte actual perquè es va cancelar el tancament d&apos;un editor dinàmic.</translation>
     </message>
     <message>
         <source>Some operations are still stopping. Try again after they finish.</source>
-        <translation type="vanished">Algunes operacions encara estan s&apos;aturant. Intenta de nou quan acabin.</translation>
+        <translation>Algunes operacions encara estan s&apos;aturant. Intenta de nou quan acabin.</translation>
     </message>
     <message>
         <source>The current save is still finishing. Please retry when it is done.</source>
-        <translation type="vanished">El guaredat actual encara està acabant. Si us plau, reintenta quan estigui fet.</translation>
+        <translation>El guaredat actual encara està acabant. Si us plau, reintenta quan estigui fet.</translation>
     </message>
 </context>
 <context>
@@ -5804,57 +5824,57 @@ Cancel·lar i tornar-ho a provar?</translation>
     <name>LineDeviceEditor</name>
     <message>
         <source>Line design widget is not available</source>
-        <translation type="vanished">El widget de disseny de línia no està disponible</translation>
+        <translation>El widget de disseny de línia no està disponible</translation>
     </message>
     <message>
         <source>Line editor</source>
-        <translation type="vanished">Editor de línies</translation>
+        <translation>Editor de línies</translation>
     </message>
 </context>
 <context>
     <name>LineEditor</name>
     <message>
         <source>Accept line design values</source>
-        <translation type="vanished">Acceptar valors de disseny de línia</translation>
+        <translation>Acceptar valors de disseny de línia</translation>
     </message>
     <message>
         <source>Line editor</source>
-        <translation type="vanished">Editor de línies</translation>
+        <translation>Editor de línies</translation>
     </message>
     <message>
         <source>Line editor initialization</source>
-        <translation type="vanished">Inicialització de l&apos;editor de línia</translation>
+        <translation>Inicialització de l&apos;editor de línia</translation>
     </message>
     <message>
         <source>Load template</source>
-        <translation type="vanished">Carregar plantilla</translation>
+        <translation>Carregar plantilla</translation>
     </message>
     <message>
         <source>No Template Selected</source>
-        <translation type="vanished">No hiha plantilla seleccionada</translation>
+        <translation>No hiha plantilla seleccionada</translation>
     </message>
     <message>
         <source>The length cannot be 0!</source>
-        <translation type="vanished">L&apos;ús no pot ser 0!</translation>
+        <translation>L&apos;ús no pot ser 0!</translation>
     </message>
     <message>
         <source>Warning: You did not load template values. The circuit index will not be updated. Line parameters will be based on the provided values for Length, Max Current, Resistance, Reactance, and Susceptance.
 
 Do you want to continue without a template?</source>
-        <translation type="vanished">Advertència: No heu carregat valors de plantilla. L&apos;índex del circuit no s&apos;actualitzarà. Els paràmetres de la línia es basaran en els valors proporcionats per a Lús, Corrent Màxim, Resistència, Reactància i Susceptància.
+        <translation>Advertència: No heu carregat valors de plantilla. L&apos;índex del circuit no s&apos;actualitzarà. Els paràmetres de la línia es basaran en els valors proporcionats per a Lús, Corrent Màxim, Resistència, Reactància i Susceptància.
 
 Voleu continuar sense una plantilla?</translation>
     </message>
     <message>
         <source>The template {template_name} contains errors</source>
-        <translation type="vanished">La plantilla {template_name} conté errors</translation>
+        <translation>La plantilla {template_name} conté errors</translation>
     </message>
     <message>
         <source>Vnom in bus {bus_name} is {voltage_from}
 That causes an infinite base admittance.
 The process has been aborted.
 Please correct the data and try again.</source>
-        <translation type="vanished">Vnom al bus {bus_name} és {voltage_from}
+        <translation>Vnom al bus {bus_name} és {voltage_from}
 Esto causa una admitància de base infinita.
 El procés ha estat abortat.
 Si us plau, corregiu les dades i proveu de nou.</translation>
@@ -5943,65 +5963,65 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     <name>LineGraphicItem</name>
     <message>
         <source>A template will be generated using this line values per unit of length</source>
-        <translation type="vanished">Es generarà una plantilla utilitzant aquests valors de línia per unitat de longitud</translation>
+        <translation>Es generarà una plantilla utilitzant aquests valors de línia per unitat de longitud</translation>
     </message>
     <message>
         <source>Add sequence line type</source>
-        <translation type="vanished">Afegir tipus de línia de seqüència</translation>
+        <translation>Afegir tipus de línia de seqüència</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a HVDC line?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en una línia Hvdc?</translation>
+        <translation>És segur que voleu convertir aquesta línia en una línia Hvdc?</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a UPFC device?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en un dispositiu UPFC?</translation>
+        <translation>És segur que voleu convertir aquesta línia en un dispositiu UPFC?</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a VSC device?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en un dispositiu VSC?</translation>
+        <translation>És segur que voleu convertir aquesta línia en un dispositiu VSC?</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a series reactance device?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en un dispositiu de reactància en sèrie?</translation>
+        <translation>És segur que voleu convertir aquesta línia en un dispositiu de reactància en sèrie?</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a switch device?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en un dispositiu de interruptor?</translation>
+        <translation>És segur que voleu convertir aquesta línia en un dispositiu de interruptor?</translation>
     </message>
     <message>
         <source>Are you sure that you want to convert this line into a transformer?</source>
-        <translation type="vanished">És segur que voleu convertir aquesta línia en un transformador?</translation>
+        <translation>És segur que voleu convertir aquesta línia en un transformador?</translation>
     </message>
     <message>
         <source>Convert line</source>
-        <translation type="vanished">Convertir línia</translation>
+        <translation>Convertir línia</translation>
     </message>
     <message>
         <source>Unable to convert to VSC. One of the buses must be DC and the other AC.</source>
-        <translation type="vanished">Impossible convertir a VSC. Un dels busos ha de ser CC i l&apos;altre CA.</translation>
+        <translation>Impossible convertir a VSC. Un dels busos ha de ser CC i l&apos;altre CA.</translation>
     </message>
 </context>
 <context>
     <name>LineGraphicTemplateItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
 </context>
 <context>
     <name>LineLocationGraphicItem</name>
     <message>
         <source>Move substation graphics</source>
-        <translation type="vanished">Moure gràfics de subestació</translation>
+        <translation>Moure gràfics de subestació</translation>
     </message>
     <message>
         <source>Move substation {substation_name} graphics to it&apos;s database coordinates?</source>
-        <translation type="vanished">¿Moure els gràfics de la subestació {substation_name} a les seves coordenades de la base de dades?</translation>
+        <translation>¿Moure els gràfics de la subestació {substation_name} a les seves coordenades de la base de dades?</translation>
     </message>
 </context>
 <context>
@@ -6038,116 +6058,116 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     </message>
     <message>
         <source>CSV files (*.csv);;All files (*)</source>
-        <translation type="vanished">Fitxers CSV (*.csv);;Tots els fitxers (*)</translation>
+        <translation>Fitxers CSV (*.csv);;Tots els fitxers (*)</translation>
     </message>
     <message>
         <source>CSV files (*.csv);;Text files (*.txt);;All files (*)</source>
-        <translation type="vanished">Fitxers CSV (*.csv);;Fitxers de text (*.txt);;Tots els fitxers (*)</translation>
+        <translation>Fitxers CSV (*.csv);;Fitxers de text (*.txt);;Tots els fitxers (*)</translation>
     </message>
     <message>
         <source>Export coordinates</source>
-        <translation type="vanished">Exportar coordenades</translation>
+        <translation>Exportar coordenades</translation>
     </message>
     <message>
         <source>Import coordinates</source>
-        <translation type="vanished">Importar coordenades</translation>
+        <translation>Importar coordenades</translation>
     </message>
     <message>
         <source>Locations</source>
-        <translation type="vanished">Ubicacions</translation>
+        <translation>Ubicacions</translation>
     </message>
 </context>
 <context>
     <name>LoadDesigner</name>
     <message>
         <source>Load designer</source>
-        <translation type="vanished">Dissenyador de càrrega</translation>
+        <translation>Dissenyador de càrrega</translation>
     </message>
     <message>
         <source>Active power</source>
-        <translation type="vanished">Potència activa</translation>
+        <translation>Potència activa</translation>
     </message>
     <message>
         <source>Generated load profile</source>
-        <translation type="vanished">Perfil de càrrega generat</translation>
+        <translation>Perfil de càrrega generat</translation>
     </message>
     <message>
         <source>Power</source>
-        <translation type="vanished">Poder</translation>
+        <translation>Poder</translation>
     </message>
     <message>
         <source>Reactive power</source>
-        <translation type="vanished">Potència reactiva</translation>
+        <translation>Potència reactiva</translation>
     </message>
     <message>
         <source>Time index</source>
-        <translation type="vanished">Índex de temps</translation>
+        <translation>Índex de temps</translation>
     </message>
 </context>
 <context>
     <name>LoadDeviceEditor</name>
     <message>
         <source>Generate a profile before applying it</source>
-        <translation type="vanished">Generar un perfil abans d&apos;aplicarlo</translation>
+        <translation>Generar un perfil abans d&apos;aplicarlo</translation>
     </message>
     <message>
         <source>Load designer is not available</source>
-        <translation type="vanished">El dissenyador de càrrega no està disponible</translation>
+        <translation>El dissenyador de càrrega no està disponible</translation>
     </message>
     <message>
         <source>Load editor</source>
-        <translation type="vanished">Editor de càrrega</translation>
+        <translation>Editor de càrrega</translation>
     </message>
     <message>
         <source>Wrong load profile length</source>
-        <translation type="vanished">Longitud incorrecta del perfil de càrrega</translation>
+        <translation>Longitud incorrecta del perfil de càrrega</translation>
     </message>
 </context>
 <context>
     <name>LogsDialogue</name>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>CSV (*.csv);;Excel files (*.xlsx)</source>
-        <translation type="vanished">CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
+        <translation>CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Class</source>
-        <translation type="vanished">Classe</translation>
+        <translation>Classe</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="vanished">Còpia</translation>
+        <translation>Còpia</translation>
     </message>
     <message>
         <source>Device</source>
-        <translation type="vanished">Dispositiu</translation>
+        <translation>Dispositiu</translation>
     </message>
     <message>
         <source>Expected value</source>
-        <translation type="vanished">Valor esperat</translation>
+        <translation>Valor esperat</translation>
     </message>
     <message>
         <source>Export results</source>
-        <translation type="vanished">Exportar resultats</translation>
+        <translation>Exportar resultats</translation>
     </message>
     <message>
         <source>Property</source>
-        <translation type="vanished">Proprietat</translation>
+        <translation>Proprietat</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="vanished">Desa</translation>
+        <translation>Desa</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
@@ -6181,59 +6201,59 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     <name>LookupMatrixEditorDialog</name>
     <message>
         <source>At least two X breakpoints are required.</source>
-        <translation type="vanished">S&apos;estan requerits almenys dos punts de ruptura X.</translation>
+        <translation>S&apos;estan requerits almenys dos punts de ruptura X.</translation>
     </message>
     <message>
         <source>At least two Y breakpoints are required.</source>
-        <translation type="vanished">S&apos;estan requerits almenys dos punts de ruptura Y.</translation>
+        <translation>S&apos;estan requerits almenys dos punts de ruptura Y.</translation>
     </message>
     <message>
         <source>Invalid X breakpoints</source>
-        <translation type="vanished">Punts de ruptura X no vàlids</translation>
+        <translation>Punts de ruptura X no vàlids</translation>
     </message>
     <message>
         <source>Invalid Y breakpoints</source>
-        <translation type="vanished">Punts de ruptura Y no vàlids</translation>
+        <translation>Punts de ruptura Y no vàlids</translation>
     </message>
     <message>
         <source>Invalid number of X points</source>
-        <translation type="vanished">Nombre invàlid de punts X</translation>
+        <translation>Nombre invàlid de punts X</translation>
     </message>
     <message>
         <source>Invalid number of Y points</source>
-        <translation type="vanished">Nombre invàlid de punts Y</translation>
+        <translation>Nombre invàlid de punts Y</translation>
     </message>
     <message>
         <source>Lookup matrix editor</source>
-        <translation type="vanished">Editor de matriu de consulta</translation>
+        <translation>Editor de matriu de consulta</translation>
     </message>
     <message>
         <source>X values must be strictly increasing.</source>
-        <translation type="vanished">Els valors x han de ser estrictament creixents.</translation>
+        <translation>Els valors x han de ser estrictament creixents.</translation>
     </message>
     <message>
         <source>Y values must be strictly increasing.</source>
-        <translation type="vanished">Els valors y han de ser estrictament creixents.</translation>
+        <translation>Els valors y han de ser estrictament creixents.</translation>
     </message>
     <message>
         <source>Lookup surface plot</source>
-        <translation type="vanished">Gràfic de superfície de consulta</translation>
+        <translation>Gràfic de superfície de consulta</translation>
     </message>
     <message>
         <source>Show plot</source>
-        <translation type="vanished">Mostrar gràfic</translation>
+        <translation>Mostrar gràfic</translation>
     </message>
     <message>
         <source>X</source>
-        <translation type="vanished">X</translation>
+        <translation>X</translation>
     </message>
     <message>
         <source>Y = {value}</source>
-        <translation type="vanished">Y = {value}</translation>
+        <translation>Y = {value}</translation>
     </message>
     <message>
         <source>Z</source>
-        <translation type="vanished">Z</translation>
+        <translation>Z</translation>
     </message>
 </context>
 <context>
@@ -6978,709 +6998,709 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     </message>
     <message>
         <source>&lt;b&gt;{error_count}&lt;/b&gt; errors and &lt;b&gt;{divergence_count}&lt;/b&gt; divergences are blocking the score most strongly.</source>
-        <translation type="vanished">&lt;b&gt;{error_count}&lt;/b&gt; errors i &lt;b&gt;{divergence_count}&lt;/b&gt; divergences estan bloquejant el punt de manera més forta.</translation>
+        <translation>&lt;b&gt;{error_count}&lt;/b&gt; errors i &lt;b&gt;{divergence_count}&lt;/b&gt; divergences estan bloquejant el punt de manera més forta.</translation>
     </message>
     <message>
         <source>&lt;b&gt;{fixable_count}&lt;/b&gt; findings can be auto-corrected safely from this dashboard.</source>
-        <translation type="vanished">&lt;b&gt;{fixable_count}&lt;/b&gt; incompliments es poden autocorregir de manera segura des d&apos;aquest panell de control.</translation>
+        <translation>&lt;b&gt;{fixable_count}&lt;/b&gt; incompliments es poden autocorregir de manera segura des d&apos;aquest panell de control.</translation>
     </message>
     <message>
         <source>&lt;b&gt;{warning_count}&lt;/b&gt; warnings and &lt;b&gt;{information_count}&lt;/b&gt; informational findings still reduce confidence.</source>
-        <translation type="vanished">&lt;b&gt;{warning_count}&lt;/b&gt; advertències i &lt;b&gt;{information_count}&lt;/b&gt; incompliments informatius encara redueixen la confiança.</translation>
+        <translation>&lt;b&gt;{warning_count}&lt;/b&gt; advertències i &lt;b&gt;{information_count}&lt;/b&gt; incompliments informatius encara redueixen la confiança.</translation>
     </message>
     <message>
         <source>Action Narrative</source>
-        <translation type="vanished">Narrativa d&apos;acció</translation>
+        <translation>Narrativa d&apos;acció</translation>
     </message>
     <message>
         <source>Aggregation</source>
-        <translation type="vanished">Agregació</translation>
+        <translation>Agregació</translation>
     </message>
     <message>
         <source>All object types</source>
-        <translation type="vanished">Tots els tipus d&apos;objectes</translation>
+        <translation>Tots els tipus d&apos;objectes</translation>
     </message>
     <message>
         <source>All severities</source>
-        <translation type="vanished">Tots els nivells de gravetat</translation>
+        <translation>Tots els nivells de gravetat</translation>
     </message>
     <message>
         <source>Analyzed assets</source>
-        <translation type="vanished">Actius analitzats</translation>
+        <translation>Actius analitzats</translation>
     </message>
     <message>
         <source>Apply fixes to time series</source>
-        <translation type="vanished">Aplicar correccions a series temporals</translation>
+        <translation>Aplicar correccions a series temporals</translation>
     </message>
     <message>
         <source>Area</source>
-        <translation type="vanished">Àrea</translation>
+        <translation>Àrea</translation>
     </message>
     <message>
         <source>Auto-fix</source>
-        <translation type="vanished">Auto-correcció</translation>
+        <translation>Auto-correcció</translation>
     </message>
     <message>
         <source>Auto-fix ready</source>
-        <translation type="vanished">Preparat per l&apos;autocorrecció</translation>
+        <translation>Preparat per l&apos;autocorrecció</translation>
     </message>
     <message>
         <source>Balance Explorer</source>
-        <translation type="vanished">Explorer de Balanç</translation>
+        <translation>Explorer de Balanç</translation>
     </message>
     <message>
         <source>Collapse All</source>
-        <translation type="vanished">Col·lapsar tot</translation>
+        <translation>Col·lapsar tot</translation>
     </message>
     <message>
         <source>Community</source>
-        <translation type="vanished">Community</translation>
+        <translation>Community</translation>
     </message>
     <message>
         <source>Converged</source>
-        <translation type="vanished">Convergit</translation>
+        <translation>Convergit</translation>
     </message>
     <message>
         <source>Country</source>
-        <translation type="vanished">Country</translation>
+        <translation>Country</translation>
     </message>
     <message>
         <source>Critical findings</source>
-        <translation type="vanished">Resultats crítics</translation>
+        <translation>Resultats crítics</translation>
     </message>
     <message>
         <source>Dashboard refreshed: {issue_count} findings, score {overall_score}/100.</source>
-        <translation type="vanished">Panell de control actualitzat: {issue_count} resultats, puntuació {overall_score}/100.</translation>
+        <translation>Panell de control actualitzat: {issue_count} resultats, puntuació {overall_score}/100.</translation>
     </message>
     <message>
         <source>Divergence</source>
-        <translation type="vanished">Divergència</translation>
+        <translation>Divergència</translation>
     </message>
     <message>
         <source>Divergences</source>
-        <translation type="vanished">Divergències</translation>
+        <translation>Divergències</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="vanished">Error</translation>
+        <translation>Error</translation>
     </message>
     <message>
         <source>Errors</source>
-        <translation type="vanished">Errors</translation>
+        <translation>Errors</translation>
     </message>
     <message>
         <source>Excel (*.xlsx)</source>
-        <translation type="vanished">Excel (*.xlsx)</translation>
+        <translation>Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Excel (*.xlsx);;HTML (*.html);;PDF (*.pdf)</source>
-        <translation type="vanished">Excel (*.xlsx);;HTML (*.html);;PDF (*.pdf)</translation>
+        <translation>Excel (*.xlsx);;HTML (*.html);;PDF (*.pdf)</translation>
     </message>
     <message>
         <source>Executive Overview</source>
-        <translation type="vanished">Resum executiu</translation>
+        <translation>Resum executiu</translation>
     </message>
     <message>
         <source>Expand All</source>
-        <translation type="vanished">Expandir tot</translation>
+        <translation>Expandir tot</translation>
     </message>
     <message>
         <source>Export the full report once the score and findings reflect the scenario you want to share.</source>
-        <translation type="vanished">Exporta l&apos;informe complet quan la puntuació i els resultats reflecteixin lo scenario que vols compartir.</translation>
+        <translation>Exporta l&apos;informe complet quan la puntuació i els resultats reflecteixin lo scenario que vols compartir.</translation>
     </message>
     <message>
         <source>Field</source>
-        <translation type="vanished">Camp</translation>
+        <translation>Camp</translation>
     </message>
     <message>
         <source>Findings ({count})</source>
-        <translation type="vanished">Resultats ({count})</translation>
+        <translation>Resultats ({count})</translation>
     </message>
     <message>
         <source>Findings Explorer</source>
-        <translation type="vanished">Explorer de Resultats</translation>
+        <translation>Explorer de Resultats</translation>
     </message>
     <message>
         <source>Findings Explorer ({count})</source>
-        <translation type="vanished">Explorer de Resultats ({count})</translation>
+        <translation>Explorer de Resultats ({count})</translation>
     </message>
     <message>
         <source>Fixed issues</source>
-        <translation type="vanished">Problemes corregits</translation>
+        <translation>Problemes corregits</translation>
     </message>
     <message>
         <source>Full dashboard report exported to {file_name}.</source>
-        <translation type="vanished">Informe complet del panell de control exportat a {file_name}.</translation>
+        <translation>Informe complet del panell de control exportat a {file_name}.</translation>
     </message>
     <message>
         <source>Generator Vset max</source>
-        <translation type="vanished">Vset del generador màxim</translation>
+        <translation>Vset del generador màxim</translation>
     </message>
     <message>
         <source>Generator Vset min</source>
-        <translation type="vanished">Vset del generador mínim</translation>
+        <translation>Vset del generador mínim</translation>
     </message>
     <message>
         <source>Global</source>
-        <translation type="vanished">Global</translation>
+        <translation>Global</translation>
     </message>
     <message>
         <source>Grade</source>
-        <translation type="vanished">Nota</translation>
+        <translation>Nota</translation>
     </message>
     <message>
         <source>Grade {grade}</source>
-        <translation type="vanished">Nota {grade}</translation>
+        <translation>Nota {grade}</translation>
     </message>
     <message>
         <source>Grid Health Dashboard Report</source>
-        <translation type="vanished">Informe del Panell de Control de Salut de la Xarxa</translation>
+        <translation>Informe del Panell de Control de Salut de la Xarxa</translation>
     </message>
     <message>
         <source>Index</source>
-        <translation type="vanished">Índex</translation>
+        <translation>Índex</translation>
     </message>
     <message>
         <source>Information</source>
-        <translation type="vanished">Informació</translation>
+        <translation>Informació</translation>
     </message>
     <message>
         <source>Inputs analysis is unavailable for the current grid.</source>
-        <translation type="vanished">L&apos;anàlisi d&apos;inputs no està disponible per la xarxa actual.</translation>
+        <translation>L&apos;anàlisi d&apos;inputs no està disponible per la xarxa actual.</translation>
     </message>
     <message>
         <source>Inputs analysis pending.</source>
-        <translation type="vanished">L&apos;anàlisi d&apos;inputs pendents.</translation>
+        <translation>L&apos;anàlisi d&apos;inputs pendents.</translation>
     </message>
     <message>
         <source>Inputs analysis unavailable</source>
-        <translation type="vanished">L&apos;anàlisi d&apos;inputs no disponible</translation>
+        <translation>L&apos;anàlisi d&apos;inputs no disponible</translation>
     </message>
     <message>
         <source>Investigate buses with the smallest sigma distances because the current stability margin is tight.</source>
-        <translation type="vanished">Investiga els busos amb les distàncies sigma més petites perquè el marge de estabilitat actual és ajustat.</translation>
+        <translation>Investiga els busos amb les distàncies sigma més petites perquè el marge de estabilitat actual és ajustat.</translation>
     </message>
     <message>
         <source>Issue score</source>
-        <translation type="vanished">Puntuació de problema</translation>
+        <translation>Puntuació de problema</translation>
     </message>
     <message>
         <source>Issue score {issue_score:.1f}/100 • sigma score unavailable.</source>
-        <translation type="vanished">Puntuació de problema {issue_score:.1f}/100 • puntuació sigma no disponible.</translation>
+        <translation>Puntuació de problema {issue_score:.1f}/100 • puntuació sigma no disponible.</translation>
     </message>
     <message>
         <source>Issue score {issue_score:.1f}/100 • sigma score {sigma_score:.1f}/100.</source>
-        <translation type="vanished">Puntuació de problema {issue_score:.1f}/100 • puntuació sigma {sigma_score:.1f}/100.</translation>
+        <translation>Puntuació de problema {issue_score:.1f}/100 • puntuació sigma {sigma_score:.1f}/100.</translation>
     </message>
     <message>
         <source>Issues</source>
-        <translation type="vanished">Problemes</translation>
+        <translation>Problemes</translation>
     </message>
     <message>
         <source>Issues exported to {file_name}.</source>
-        <translation type="vanished">Problemes exportats a {file_name}.</translation>
+        <translation>Problemes exportats a {file_name}.</translation>
     </message>
     <message>
         <source>Item</source>
-        <translation type="vanished">Element</translation>
+        <translation>Element</translation>
     </message>
     <message>
         <source>Lower</source>
-        <translation type="vanished">Inferior</translation>
+        <translation>Inferior</translation>
     </message>
     <message>
         <source>Make the grid simulation-ready and rerun the dashboard so sigma margin can join the report.</source>
-        <translation type="vanished">Prepara la xarxa per a la simulació i reexecuta el panell de control perquè el marge sigma pugui formar part de l&apos;informe.</translation>
+        <translation>Prepara la xarxa per a la simulació i reexecuta el panell de control perquè el marge sigma pugui formar part de l&apos;informe.</translation>
     </message>
     <message>
         <source>Mean sigma distance</source>
-        <translation type="vanished">Distància sigma mitjana</translation>
+        <translation>Distància sigma mitjana</translation>
     </message>
     <message>
         <source>Mean {mean_distance:.3f} p.u.</source>
-        <translation type="vanished">Mitjana {mean_distance:.3f} p.u.</translation>
+        <translation>Mitjana {mean_distance:.3f} p.u.</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="vanished">Missatge</translation>
+        <translation>Missatge</translation>
     </message>
     <message>
         <source>Metric</source>
-        <translation type="vanished">Mètrica</translation>
+        <translation>Mètrica</translation>
     </message>
     <message>
         <source>Minimum distance {min_distance:.3f} p.u. • mean distance {mean_distance:.3f} p.u.</source>
-        <translation type="vanished">Distància mínima {min_distance:.3f} p.u. • distància mitjana {mean_distance:.3f} p.u.</translation>
+        <translation>Distància mínima {min_distance:.3f} p.u. • distància mitjana {mean_distance:.3f} p.u.</translation>
     </message>
     <message>
         <source>Minimum sigma distance</source>
-        <translation type="vanished">Distància sigma mínima</translation>
+        <translation>Distància sigma mínima</translation>
     </message>
     <message>
         <source>Most Repeated Finding</source>
-        <translation type="vanished">Resultat més repetit</translation>
+        <translation>Resultat més repetit</translation>
     </message>
     <message>
         <source>Most repeated finding</source>
-        <translation type="vanished">Resultat més repetit</translation>
+        <translation>Resultat més repetit</translation>
     </message>
     <message>
         <source>Most repeated finding count</source>
-        <translation type="vanished">Comptatge de resultats més repetits</translation>
+        <translation>Comptatge de resultats més repetits</translation>
     </message>
     <message>
         <source>Municipality</source>
-        <translation type="vanished">Municipi</translation>
+        <translation>Municipi</translation>
     </message>
     <message>
         <source>N/A</source>
-        <translation type="vanished">N/A</translation>
+        <translation>N/A</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>Net balance (MW)</source>
-        <translation type="vanished">Balanc net (MW)</translation>
+        <translation>Balanc net (MW)</translation>
     </message>
     <message>
         <source>No</source>
-        <translation type="vanished">No</translation>
+        <translation>No</translation>
     </message>
     <message>
         <source>No balance series available</source>
-        <translation type="vanished">No hi ha sèrie de balanç disponible</translation>
+        <translation>No hi ha sèrie de balanç disponible</translation>
     </message>
     <message>
         <source>No findings were produced by the current analysis settings.</source>
-        <translation type="vanished">No s&apos;han generat resultats amb les configuracions d&apos;anàlisi actuals.</translation>
+        <translation>No s&apos;han generat resultats amb les configuracions d&apos;anàlisi actuals.</translation>
     </message>
     <message>
         <source>No safe automatic fixes were detected, so the next step is a manual review of the highest-severity findings.</source>
-        <translation type="vanished">No s&apos;han detectat correccions automàtiques segures, així que el pas següent és una revisió manual dels resultats de més severitat.</translation>
+        <translation>No s&apos;han detectat correccions automàtiques segures, així que el pas següent és una revisió manual dels resultats de més severitat.</translation>
     </message>
     <message>
         <source>No snapshot balances available</source>
-        <translation type="vanished">No hi ha saldos de instantàni disponibles</translation>
+        <translation>No hi ha saldos de instantàni disponibles</translation>
     </message>
     <message>
         <source>No {aggregation} balances are available to plot.</source>
-        <translation type="vanished">No hi ha saldos de {aggregation} disponibles per graficar.</translation>
+        <translation>No hi ha saldos de {aggregation} disponibles per graficar.</translation>
     </message>
     <message>
         <source>Object</source>
-        <translation type="vanished">Objecte</translation>
+        <translation>Objecte</translation>
     </message>
     <message>
         <source>Overall score</source>
-        <translation type="vanished">Puntuació global</translation>
+        <translation>Puntuació global</translation>
     </message>
     <message>
         <source>Prioritize errors and divergences before warnings, especially the rows tagged with severe numerical or connectivity issues.</source>
-        <translation type="vanished">Prioritza els errors i les divergències abans que les advertències, especialment les files etiquetades amb problemes numèrics o de connectivitat greus.</translation>
+        <translation>Prioritza els errors i les divergències abans que les advertències, especialment les files etiquetades amb problemes numèrics o de connectivitat greus.</translation>
     </message>
     <message>
         <source>Property</source>
-        <translation type="vanished">Proprietat</translation>
+        <translation>Proprietat</translation>
     </message>
     <message>
         <source>Recommended Next Actions</source>
-        <translation type="vanished">Accions recomanades següents</translation>
+        <translation>Accions recomanades següents</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="vanished">Regió</translation>
+        <translation>Regió</translation>
     </message>
     <message>
         <source>Safe corrections available</source>
-        <translation type="vanished">Correccions segures disponibles</translation>
+        <translation>Correccions segures disponibles</translation>
     </message>
     <message>
         <source>Score Rationale</source>
-        <translation type="vanished">Racional de la puntuació</translation>
+        <translation>Racional de la puntuació</translation>
     </message>
     <message>
         <source>Severity</source>
-        <translation type="vanished">Severitat</translation>
+        <translation>Severitat</translation>
     </message>
     <message>
         <source>Showing the {count} strongest {aggregation} balance traces. Largest absolute balance: {column_name} at {column_value:.3f} MW.</source>
-        <translation type="vanished">Mostrant les {count} traces de saldos {aggregation} més fortes. El saldo absolut més gran: {column_name} a {column_value:.3f} MW.</translation>
+        <translation>Mostrant les {count} traces de saldos {aggregation} més fortes. El saldo absolut més gran: {column_name} a {column_value:.3f} MW.</translation>
     </message>
     <message>
         <source>Sigma</source>
-        <translation type="vanished">Sigma</translation>
+        <translation>Sigma</translation>
     </message>
     <message>
         <source>Sigma Plot</source>
-        <translation type="vanished">Grafic Sigma</translation>
+        <translation>Grafic Sigma</translation>
     </message>
     <message>
         <source>Sigma Table</source>
-        <translation type="vanished">Taula Sigma</translation>
+        <translation>Taula Sigma</translation>
     </message>
     <message>
         <source>Sigma analysis</source>
-        <translation type="vanished">Anàlisi Sigma</translation>
+        <translation>Anàlisi Sigma</translation>
     </message>
     <message>
         <source>Sigma analysis converged.</source>
-        <translation type="vanished">L&apos;anàlisi Sigma ha convergit.</translation>
+        <translation>L&apos;anàlisi Sigma ha convergit.</translation>
     </message>
     <message>
         <source>Sigma analysis could not be produced for the current grid state.</source>
-        <translation type="vanished">No es pot generar l&apos;anàlisi Sigma per l&apos;estat actual de la xarxa.</translation>
+        <translation>No es pot generar l&apos;anàlisi Sigma per l&apos;estat actual de la xarxa.</translation>
     </message>
     <message>
         <source>Sigma analysis did not converge</source>
-        <translation type="vanished">L&apos;anàlisi Sigma no ha convergit</translation>
+        <translation>L&apos;anàlisi Sigma no ha convergit</translation>
     </message>
     <message>
         <source>Sigma analysis failed: {exception}</source>
-        <translation type="vanished">L&apos;anàlisi Sigma ha fallat: {exception}</translation>
+        <translation>L&apos;anàlisi Sigma ha fallat: {exception}</translation>
     </message>
     <message>
         <source>Sigma analysis returned no results.</source>
-        <translation type="vanished">L&apos;anàlisi Sigma no ha retornat resultats.</translation>
+        <translation>L&apos;anàlisi Sigma no ha retornat resultats.</translation>
     </message>
     <message>
         <source>Sigma analysis unavailable because the grid is not valid for simulation.</source>
-        <translation type="vanished">L&apos;anàlisi Sigma no està disponible perquè la xarxa no és vàlida per la simulació.</translation>
+        <translation>L&apos;anàlisi Sigma no està disponible perquè la xarxa no és vàlida per la simulació.</translation>
     </message>
     <message>
         <source>Sigma available</source>
-        <translation type="vanished">Sigma disponible</translation>
+        <translation>Sigma disponible</translation>
     </message>
     <message>
         <source>Sigma coefficients did not fully converge.</source>
-        <translation type="vanished">Els coeficients Sigma no han convergit completament.</translation>
+        <translation>Els coeficients Sigma no han convergit completament.</translation>
     </message>
     <message>
         <source>Sigma data unavailable</source>
-        <translation type="vanished">Dades Sigma no disponibles</translation>
+        <translation>Dades Sigma no disponibles</translation>
     </message>
     <message>
         <source>Sigma distance</source>
-        <translation type="vanished">Distància Sigma</translation>
+        <translation>Distància Sigma</translation>
     </message>
     <message>
         <source>Sigma distance is not available</source>
-        <translation type="vanished">La distància Sigma no està disponible</translation>
+        <translation>La distància Sigma no està disponible</translation>
     </message>
     <message>
         <source>Sigma margin is acceptable, so focus on structural cleanup before attempting aggressive operational studies.</source>
-        <translation type="vanished">El marge Sigma és acceptable, així que centra&apos;t en la neteja estructural abans de intentar estudis operacionals agressius.</translation>
+        <translation>El marge Sigma és acceptable, així que centra&apos;t en la neteja estructural abans de intentar estudis operacionals agressius.</translation>
     </message>
     <message>
         <source>Sigma plot</source>
-        <translation type="vanished">Grafic Sigma</translation>
+        <translation>Grafic Sigma</translation>
     </message>
     <message>
         <source>Sigma plot is unavailable for the current grid state.</source>
-        <translation type="vanished">El grafic Sigma no està disponible per l&apos;estat actual de la xarxa.</translation>
+        <translation>El grafic Sigma no està disponible per l&apos;estat actual de la xarxa.</translation>
     </message>
     <message>
         <source>Sigma point is outside the stability curve</source>
-        <translation type="vanished">El punt Sigma està fora de la curva de estabilitat</translation>
+        <translation>El punt Sigma està fora de la curva de estabilitat</translation>
     </message>
     <message>
         <source>Sigma score</source>
-        <translation type="vanished">Puntuació Sigma</translation>
+        <translation>Puntuació Sigma</translation>
     </message>
     <message>
         <source>Sigma stability could not be included in the score because the simulation could not be produced.</source>
-        <translation type="vanished">No es pot incloure la estabilitat Sigma a la puntuació perquè no es pot generar la simulació.</translation>
+        <translation>No es pot incloure la estabilitat Sigma a la puntuació perquè no es pot generar la simulació.</translation>
     </message>
     <message>
         <source>Sigma stability margin is available with minimum distance &lt;b&gt;{min_distance:.3f} p.u.&lt;/b&gt; and mean distance &lt;b&gt;{mean_distance:.3f} p.u.&lt;/b&gt;.</source>
-        <translation type="vanished">El marge de estabilitat Sigma està disponible amb una distància mínima &lt;b&gt;{min_distance:.3f} p.u.&lt;/b&gt; i una distància mitjana &lt;b&gt;{mean_distance:.3f} p.u.&lt;/b&gt;.</translation>
+        <translation>El marge de estabilitat Sigma està disponible amb una distància mínima &lt;b&gt;{min_distance:.3f} p.u.&lt;/b&gt; i una distància mitjana &lt;b&gt;{mean_distance:.3f} p.u.&lt;/b&gt;.</translation>
     </message>
     <message>
         <source>Sigma status</source>
-        <translation type="vanished">Estatut Sigma</translation>
+        <translation>Estatut Sigma</translation>
     </message>
     <message>
         <source>Sigma table</source>
-        <translation type="vanished">Taula Sigma</translation>
+        <translation>Taula Sigma</translation>
     </message>
     <message>
         <source>Sigma table copied to clipboard.</source>
-        <translation type="vanished">Taula Sigma copiada al portapapeles.</translation>
+        <translation>Taula Sigma copiada al portapapeles.</translation>
     </message>
     <message>
         <source>Snapshot net balances by {aggregation}. Largest exporter: {exporter_name} ({exporter_value:.3f} MW). Largest importer: {importer_name} ({importer_value:.3f} MW).</source>
-        <translation type="vanished">Saldos nets d&apos;instantàni per {aggregation}. L&apos;exportador més gran: {exporter_name} ({exporter_value:.3f} MW). L&apos;importador més gran: {importer_name} ({importer_value:.3f} MW).</translation>
+        <translation>Saldos nets d&apos;instantàni per {aggregation}. L&apos;exportador més gran: {exporter_name} ({exporter_value:.3f} MW). L&apos;importador més gran: {importer_name} ({importer_value:.3f} MW).</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="vanished">Estatut</translation>
+        <translation>Estatut</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation type="vanished">Resum</translation>
+        <translation>Resum</translation>
     </message>
     <message>
         <source>The current dashboard state does not expose any safe automatic fixes.</source>
-        <translation type="vanished">L&apos;estat actual del panell no mostra cap correcció automàtica segura.</translation>
+        <translation>L&apos;estat actual del panell no mostra cap correcció automàtica segura.</translation>
     </message>
     <message>
         <source>The grid scores &lt;b&gt;{overall_score}/100&lt;/b&gt; (&lt;b&gt;grade {grade}&lt;/b&gt;) across &lt;b&gt;{asset_count}&lt;/b&gt; analyzed assets.</source>
-        <translation type="vanished">La xarxa obté &lt;b&gt;{overall_score}/100&lt;/b&gt; (&lt;b&gt;nota {grade}&lt;/b&gt;) en &lt;b&gt;{asset_count}&lt;/b&gt; actius analitzats.</translation>
+        <translation>La xarxa obté &lt;b&gt;{overall_score}/100&lt;/b&gt; (&lt;b&gt;nota {grade}&lt;/b&gt;) en &lt;b&gt;{asset_count}&lt;/b&gt; actius analitzats.</translation>
     </message>
     <message>
         <source>There are no critical findings, so the remaining work is mainly quality hardening and model cleanup.</source>
-        <translation type="vanished">No hi ha resultats crítics, així que el treball restant consisteix principalment en el reforç de la qualitat i la neteja del model.</translation>
+        <translation>No hi ha resultats crítics, així que el treball restant consisteix principalment en el reforç de la qualitat i la neteja del model.</translation>
     </message>
     <message>
         <source>There is no sigma table available to copy.</source>
-        <translation type="vanished">No hi ha taula Sigma disponible per copiar.</translation>
+        <translation>No hi ha taula Sigma disponible per copiar.</translation>
     </message>
     <message>
         <source>Threshold</source>
-        <translation type="vanished">Umbral</translation>
+        <translation>Umbral</translation>
     </message>
     <message>
         <source>Thresholds</source>
-        <translation type="vanished">Umbrals</translation>
+        <translation>Umbrals</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Top N</source>
-        <translation type="vanished">Top N</translation>
+        <translation>Top N</translation>
     </message>
     <message>
         <source>Top {count} {aggregation} balances over time</source>
-        <translation type="vanished">Els {count} saldos {aggregation} més alts al llarg del temps</translation>
+        <translation>Els {count} saldos {aggregation} més alts al llarg del temps</translation>
     </message>
     <message>
         <source>Top {count} {aggregation} snapshot balances</source>
-        <translation type="vanished">Els {count} saldos instantàneus {aggregation} més alts</translation>
+        <translation>Els {count} saldos instantàneus {aggregation} més alts</translation>
     </message>
     <message>
         <source>Total findings</source>
-        <translation type="vanished">Resultats totals</translation>
+        <translation>Resultats totals</translation>
     </message>
     <message>
         <source>Transformer Vcc max (%)</source>
-        <translation type="vanished">Max Vcc del transformador (%)</translation>
+        <translation>Max Vcc del transformador (%)</translation>
     </message>
     <message>
         <source>Transformer Vcc min (%)</source>
-        <translation type="vanished">Min Vcc del transformador (%)</translation>
+        <translation>Min Vcc del transformador (%)</translation>
     </message>
     <message>
         <source>Transformer tap module max</source>
-        <translation type="vanished">Màxim del mòdul de tap del transformador</translation>
+        <translation>Màxim del mòdul de tap del transformador</translation>
     </message>
     <message>
         <source>Transformer tap module min</source>
-        <translation type="vanished">Mínim del mòdul de tap del transformador</translation>
+        <translation>Mínim del mòdul de tap del transformador</translation>
     </message>
     <message>
         <source>Unnamed grid</source>
-        <translation type="vanished">Red no anomenada</translation>
+        <translation>Red no anomenada</translation>
     </message>
     <message>
         <source>Upper</source>
-        <translation type="vanished">Superior</translation>
+        <translation>Superior</translation>
     </message>
     <message>
         <source>Use &lt;b&gt;Fix Safe Issues&lt;/b&gt; to correct the problems already covered by automatic repairs, then refresh the score.</source>
-        <translation type="vanished">Utilitzeu &lt;b&gt;Fix Safe Issues&lt;/b&gt; per corregir els problemes ja cobertos per les reparacions automàtiques i després actualitzeu el punt.</translation>
+        <translation>Utilitzeu &lt;b&gt;Fix Safe Issues&lt;/b&gt; per corregir els problemes ja cobertos per les reparacions automàtiques i després actualitzeu el punt.</translation>
     </message>
     <message>
         <source>Use the tabs below to review the executive overview, detailed findings, action narrative, sigma stability view and threshold controls.</source>
-        <translation type="vanished">Utilitzeu les pestanyes de més avall per revisar la visió general executiva, els resultats detallats, la narrativa d&apos;acció, la vista de estabilitat sigma i els controls de seuil·la.</translation>
+        <translation>Utilitzeu les pestanyes de més avall per revisar la visió general executiva, els resultats detallats, la narrativa d&apos;acció, la vista de estabilitat sigma i els controls de seuil·la.</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
     <message>
         <source>VoltageLevel</source>
-        <translation type="vanished">Nivell de tensió</translation>
+        <translation>Nivell de tensió</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="vanished">Avís</translation>
+        <translation>Avís</translation>
     </message>
     <message>
         <source>Warnings</source>
-        <translation type="vanished">Advertències</translation>
+        <translation>Advertències</translation>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="vanished">Sí</translation>
+        <translation>Sí</translation>
     </message>
     <message>
         <source>Zone</source>
-        <translation type="vanished">Zona</translation>
+        <translation>Zona</translation>
     </message>
     <message>
         <source>{critical_count} critical findings</source>
-        <translation type="vanished">{critical_count} resultats crítics</translation>
+        <translation>{critical_count} resultats crítics</translation>
     </message>
     <message>
         <source>{grid_name}  •  {bus_count} buses  •  {line_count} lines  •  {transformer_count} transformers</source>
-        <translation type="vanished">{grid_name} • {bus_count} busos • {line_count} línies • {transformer_count} transformadors</translation>
+        <translation>{grid_name} • {bus_count} busos • {line_count} línies • {transformer_count} transformadors</translation>
     </message>
     <message>
         <source>{status_text} Min distance {min_distance:.3f} p.u. • mean distance {mean_distance:.3f} p.u.</source>
-        <translation type="vanished">{status_text} Distància mín {min_distance:.3f} p.u. • distància mitjana {mean_distance:.3f} p.u.</translation>
+        <translation>{status_text} Distància mín {min_distance:.3f} p.u. • distància mitjana {mean_distance:.3f} p.u.</translation>
     </message>
     <message>
         <source>Open-Meteo did not return hourly weather data</source>
-        <translation type="vanished">Open-Meteo no ha retornat dades meteorològiques per hores</translation>
+        <translation>Open-Meteo no ha retornat dades meteorològiques per hores</translation>
     </message>
     <message>
         <source>PVGIS did not return photovoltaic power data</source>
-        <translation type="vanished">PVGIS no ha retornat dades de potència fotovoltaica</translation>
+        <translation>PVGIS no ha retornat dades de potència fotovoltaica</translation>
     </message>
     <message>
         <source>PVGIS returned data, but it could not be interpolated to the circuit time profile</source>
-        <translation type="vanished">PVGIS ha retornat dades, però no s&apos;han pogut interpolar al perfil temporal del circuit</translation>
+        <translation>PVGIS ha retornat dades, però no s&apos;han pogut interpolar al perfil temporal del circuit</translation>
     </message>
     <message>
         <source>The hub height must be greater than zero</source>
-        <translation type="vanished">L&apos;altura del hub ha de ser superior a zero</translation>
+        <translation>L&apos;altura del hub ha de ser superior a zero</translation>
     </message>
     <message>
         <source>The latitude must be between -90 and 90 degrees</source>
-        <translation type="vanished">La latitud ha de ser entre -90 i 90 graus</translation>
+        <translation>La latitud ha de ser entre -90 i 90 graus</translation>
     </message>
     <message>
         <source>The longitude must be between -180 and 180 degrees</source>
-        <translation type="vanished">La longitud ha de ser entre -180 i 180 graus</translation>
+        <translation>La longitud ha de ser entre -180 i 180 graus</translation>
     </message>
     <message>
         <source>The photovoltaic peak power must be greater than zero</source>
-        <translation type="vanished">La potència de punta fotovoltaica ha de ser superior a zero</translation>
+        <translation>La potència de punta fotovoltaica ha de ser superior a zero</translation>
     </message>
     <message>
         <source>The roughness length must be zero or greater</source>
-        <translation type="vanished">La longitud de rugositat ha de ser zero o superior</translation>
+        <translation>La longitud de rugositat ha de ser zero o superior</translation>
     </message>
     <message>
         <source>The wind generator peak power must be greater than zero</source>
-        <translation type="vanished">La potència de punta del generador eolènic ha de ser superior a zero</translation>
+        <translation>La potència de punta del generador eolènic ha de ser superior a zero</translation>
     </message>
     <message>
         <source>Open-Meteo weather request failed :(
 {error_text}</source>
-        <translation type="vanished">La sol·licitat meteorològica d&apos;Open-Meteo ha fallat :(
+        <translation>La sol·licitat meteorològica d&apos;Open-Meteo ha fallat :(
 {error_text}</translation>
     </message>
     <message>
         <source>The time span of your profile is {year_span} year(s), Pvlib&apos;s span is 10 years maximum</source>
-        <translation type="vanished">L&apos;interval de temps del vostre perfil és {year_span} any/s, l&apos;interval de Pvlib és de 10 anys màxim.</translation>
+        <translation>L&apos;interval de temps del vostre perfil és {year_span} any/s, l&apos;interval de Pvlib és de 10 anys màxim.</translation>
     </message>
     <message>
         <source>pvlib&apos;s http request failed :(
 {error_text}</source>
-        <translation type="vanished">La sol·licitat http de pvlib ha fallat :(
+        <translation>La sol·licitat http de pvlib ha fallat :(
 {error_text}</translation>
     </message>
     <message>
         <source>windpowerlib is required to generate wind power profiles:
 {error_text}</source>
-        <translation type="vanished">Es requereix windpowerlib per generar perfils de potència eòlica:
+        <translation>Es requereix windpowerlib per generar perfils de potència eòlica:
 {error_text}</translation>
     </message>
     <message>
         <source>windpowerlib is required to load turbine templates:
 {error_text}</source>
-        <translation type="vanished">Es requereix windpowerlib per carregar plantilles de turbines:
+        <translation>Es requereix windpowerlib per carregar plantilles de turbines:
 {error_text}</translation>
     </message>
     <message>
         <source>windpowerlib turbine template loading failed :(
 {error_text}</source>
-        <translation type="vanished">windpowerlib fallida el carregament de la plantilla de turbina :(
+        <translation>windpowerlib fallida el carregament de la plantilla de turbina :(
 {error_text}</translation>
     </message>
     <message>
         <source>windpowerlib wind calculation failed :(
 {error_text}</source>
-        <translation type="vanished">windpowerlib fallida el càlcul del vent :(
+        <translation>windpowerlib fallida el càlcul del vent :(
 {error_text}</translation>
     </message>
     <message>
         <source>Buses</source>
-        <translation type="vanished">Buses</translation>
+        <translation>Buses</translation>
     </message>
     <message>
         <source>Stability boundary</source>
-        <translation type="vanished">Frontera de estabilitat</translation>
+        <translation>Frontera de estabilitat</translation>
     </message>
 </context>
 <context>
     <name>MapGeneratorGraphicItem</name>
     <message>
         <source>Are you sure that you want to convert this generator into a battery?</source>
-        <translation type="vanished">¿Està segur que vol convertir aquest generador en una bateria?</translation>
+        <translation>¿Està segur que vol convertir aquest generador en una bateria?</translation>
     </message>
     <message>
         <source>Convert generator</source>
-        <translation type="vanished">Convertir generador</translation>
+        <translation>Convertir generador</translation>
     </message>
 </context>
 <context>
     <name>MapLibraryModel</name>
     <message>
         <source>Drag &amp; drop {name} into the schematic</source>
-        <translation type="vanished">Arrascar i deixar {name} al esquemàtic</translation>
+        <translation>Arrascar i deixar {name} al esquemàtic</translation>
     </message>
     <message>
         <source>Substation</source>
-        <translation type="vanished">Subestació</translation>
+        <translation>Subestació</translation>
     </message>
 </context>
 <context>
     <name>MapLineContainer</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Index out of range or invalid</source>
-        <translation type="vanished">Índex fora de rang o invàlid</translation>
+        <translation>Índex fora de rang o invàlid</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
     <message>
         <source>split line</source>
-        <translation type="vanished">divisió de línia</translation>
+        <translation>divisió de línia</translation>
     </message>
 </context>
 <context>
     <name>MapLineSegment</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
 </context>
 <context>
     <name>MapView</name>
     <message>
         <source>Bottom Left Label</source>
-        <translation type="vanished">Etiqueta Inferior Esquerra</translation>
+        <translation>Etiqueta Inferior Esquerra</translation>
     </message>
 </context>
 <context>
     <name>MapWarningDialog</name>
     <message>
         <source>Action Required</source>
-        <translation type="vanished">Acció requerida</translation>
+        <translation>Acció requerida</translation>
     </message>
 </context>
 <context>
@@ -7715,11 +7735,11 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     <name>MatpowerExportDialogue</name>
     <message>
         <source>Export to MATPOWER</source>
-        <translation type="vanished">Exportar a MATPOWER</translation>
+        <translation>Exportar a MATPOWER</translation>
     </message>
     <message>
         <source>MATPOWER export</source>
-        <translation type="vanished">Exportació MATPOWER</translation>
+        <translation>Exportació MATPOWER</translation>
     </message>
 </context>
 <context>
@@ -7764,24 +7784,24 @@ Si us plau, corregiu les dades i proveu de nou.</translation>
     <name>ModelsInputGUI</name>
     <message>
         <source>Add files</source>
-        <translation type="vanished">Afegir fitxeres</translation>
+        <translation>Afegir fitxeres</translation>
     </message>
     <message>
         <source>Do you want to clear the import data?</source>
-        <translation type="vanished">¿Desitja netejar les dades d&apos;importació?</translation>
+        <translation>¿Desitja netejar les dades d&apos;importació?</translation>
     </message>
     <message>
         <source>Models import dialogue</source>
-        <translation type="vanished">Diàlegue de importació de models</translation>
+        <translation>Diàlegue de importació de models</translation>
     </message>
     <message>
         <source>Select file</source>
-        <translation type="vanished">Seleccionar fitxer</translation>
+        <translation>Seleccionar fitxer</translation>
     </message>
     <message>
         <source>There is an import procedure running.
 Cancel it and close the window?</source>
-        <translation type="vanished">Hi ha un procés d&apos;importació en execució.
+        <translation>Hi ha un procés d&apos;importació en execució.
 Esc el procés i tanca la finestra?</translation>
     </message>
 </context>
@@ -7789,80 +7809,80 @@ Esc el procés i tanca la finestra?</translation>
     <name>NewConnectedDeviceDialogue</name>
     <message>
         <source>Name</source>
-        <translation type="vanished">Nom</translation>
+        <translation>Nom</translation>
     </message>
     <message>
         <source>New device</source>
-        <translation type="vanished">Nou dispositiu</translation>
+        <translation>Nou dispositiu</translation>
     </message>
 </context>
 <context>
     <name>NewMapLineDialogue</name>
     <message>
         <source>New line</source>
-        <translation type="vanished">Nova línia</translation>
+        <translation>Nova línia</translation>
     </message>
 </context>
 <context>
     <name>NewProfilesStructureDialogue</name>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>New profiles structure</source>
-        <translation type="vanished">Nova estructura de perfils</translation>
+        <translation>Nova estructura de perfils</translation>
     </message>
     <message>
         <source>Number of time steps</source>
-        <translation type="vanished">Número de passos de temps</translation>
+        <translation>Número de passos de temps</translation>
     </message>
     <message>
         <source>Start date</source>
-        <translation type="vanished">Data de inici</translation>
+        <translation>Data de inici</translation>
     </message>
     <message>
         <source>Time step length</source>
-        <translation type="vanished">Durada del pas de temps</translation>
+        <translation>Durada del pas de temps</translation>
     </message>
     <message>
         <source>Time units</source>
-        <translation type="vanished">Unitats de temps</translation>
+        <translation>Unitats de temps</translation>
     </message>
 </context>
 <context>
     <name>ObjectColumnFilterDialog</name>
     <message>
         <source>Apply</source>
-        <translation type="vanished">Aplicar</translation>
+        <translation>Aplicar</translation>
     </message>
     <message>
         <source>Cancel filter</source>
-        <translation type="vanished">Anular filtre</translation>
+        <translation>Anular filtre</translation>
     </message>
     <message>
         <source>Clear filter</source>
-        <translation type="vanished">Netejar filtre</translation>
+        <translation>Netejar filtre</translation>
     </message>
     <message>
         <source>Search</source>
-        <translation type="vanished">Cerca</translation>
+        <translation>Cerca</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation type="vanished">Seleccionar tot visible</translation>
+        <translation>Seleccionar tot visible</translation>
     </message>
     <message>
         <source>Select no visible</source>
-        <translation type="vanished">No seleccionar visible</translation>
+        <translation>No seleccionar visible</translation>
     </message>
     <message>
         <source>Sort A to Z</source>
-        <translation type="vanished">Ordenar de A a Z</translation>
+        <translation>Ordenar de A a Z</translation>
     </message>
     <message>
         <source>Sort Z to A</source>
-        <translation type="vanished">Ordenar de Z a A</translation>
+        <translation>Ordenar de Z a A</translation>
     </message>
 </context>
 <context>
@@ -7930,134 +7950,134 @@ Esc el procés i tanca la finestra?</translation>
     </message>
     <message>
         <source>No unit</source>
-        <translation type="vanished">Sense unitat</translation>
+        <translation>Sense unitat</translation>
     </message>
     <message>
         <source>OPF Time Series</source>
-        <translation type="vanished">Sèries temporals OPF</translation>
+        <translation>Sèries temporals OPF</translation>
     </message>
     <message>
         <source>PNG image (*.png)</source>
-        <translation type="vanished">Imatge PNG (*.png)</translation>
+        <translation>Imatge PNG (*.png)</translation>
     </message>
     <message>
         <source>Plot {number}</source>
-        <translation type="vanished">Gràfic {number}</translation>
+        <translation>Gràfic {number}</translation>
     </message>
     <message>
         <source>Power Flow Time Series</source>
-        <translation type="vanished">Sèries temporals de flux de potència</translation>
+        <translation>Sèries temporals de flux de potència</translation>
     </message>
     <message>
         <source>Profile Inputs</source>
-        <translation type="vanished">Entrades de perfil</translation>
+        <translation>Entrades de perfil</translation>
     </message>
     <message>
         <source>SVG image (*.svg)</source>
-        <translation type="vanished">Imatge SVG (*.svg)</translation>
+        <translation>Imatge SVG (*.svg)</translation>
     </message>
     <message>
         <source>Save plot image</source>
-        <translation type="vanished">Guardar imatge del gràfic</translation>
+        <translation>Guardar imatge del gràfic</translation>
     </message>
     <message>
         <source>Series</source>
-        <translation type="vanished">Seris</translation>
+        <translation>Seris</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
 </context>
 <context>
     <name>PopupResizeGrip</name>
     <message>
         <source>Resize</source>
-        <translation type="vanished">Redimensionar</translation>
+        <translation>Redimensionar</translation>
     </message>
 </context>
 <context>
     <name>ProceduralGridWindow</name>
     <message>
         <source>Procedural grid expansion</source>
-        <translation type="vanished">Ampliació de graella procedimental</translation>
+        <translation>Ampliació de graella procedimental</translation>
     </message>
     <message>
         <source>Procedural grid expansion log</source>
-        <translation type="vanished">Registre de expansió de la xarxa procedural</translation>
+        <translation>Registre de expansió de la xarxa procedural</translation>
     </message>
     <message>
         <source>Existing buses</source>
-        <translation type="vanished">Busos existents</translation>
+        <translation>Busos existents</translation>
     </message>
     <message>
         <source>Latitude</source>
-        <translation type="vanished">Latitud</translation>
+        <translation>Latitud</translation>
     </message>
     <message>
         <source>Longitude</source>
-        <translation type="vanished">Longitud</translation>
+        <translation>Longitud</translation>
     </message>
     <message>
         <source>New buses</source>
-        <translation type="vanished">Busos nous</translation>
+        <translation>Busos nous</translation>
     </message>
     <message>
         <source>Procedural grid preview</source>
-        <translation type="vanished">Previsualització procedural de la xarxa</translation>
+        <translation>Previsualització procedural de la xarxa</translation>
     </message>
 </context>
 <context>
     <name>ProfileInputGUI</name>
     <message>
         <source>Error</source>
-        <translation type="vanished">Error</translation>
+        <translation>Error</translation>
     </message>
     <message>
         <source>File open</source>
-        <translation type="vanished">Fitxer obert</translation>
+        <translation>Fitxer obert</translation>
     </message>
     <message>
         <source>Import issues</source>
-        <translation type="vanished">Problemes d&apos;importació</translation>
+        <translation>Problemes d&apos;importació</translation>
     </message>
     <message>
         <source>Make sure this is a proper comma-separated-value file.
  Otherwise use excel.</source>
-        <translation type="vanished">Assegureu-vos que és un fitxer adequat de valors separats per coma.
+        <translation>Assegureu-vos que és un fitxer adequat de valors separats per coma.
  Com que no, utilitzeu excel.</translation>
     </message>
     <message>
         <source>No time profile</source>
-        <translation type="vanished">No hi ha perfil temporal</translation>
+        <translation>No hi ha perfil temporal</translation>
     </message>
     <message>
         <source>No time profile.
 Consider loading a valid source of data.</source>
-        <translation type="vanished">No hi ha perfil temporal.
+        <translation>No hi ha perfil temporal.
 Considerar carregar una font de dades vàlida.</translation>
     </message>
     <message>
         <source>Open file</source>
-        <translation type="vanished">Obre el fitxer</translation>
+        <translation>Obre el fitxer</translation>
     </message>
     <message>
         <source>Value error loading CSV file</source>
-        <translation type="vanished">Error de valor al carregar fitxer CSV</translation>
+        <translation>Error de valor al carregar fitxer CSV</translation>
     </message>
     <message>
         <source>Could not open:
 {file_name}</source>
-        <translation type="vanished">No s&apos;ha pogut obrir:
+        <translation>No s&apos;ha pogut obrir:
 {file_name}</translation>
     </message>
     <message>
         <source>Profile plot</source>
-        <translation type="vanished">Gràfic de perfils</translation>
+        <translation>Gràfic de perfils</translation>
     </message>
     <message>
         <source>Profile data cannot be charted</source>
-        <translation type="vanished">No es pot graficar dades de perfil</translation>
+        <translation>No es pot graficar dades de perfil</translation>
     </message>
 </context>
 <context>
@@ -8112,11 +8132,11 @@ Considerar carregar una font de dades vàlida.</translation>
     <name>PsseExportDialogue</name>
     <message>
         <source>Export to PSS/e</source>
-        <translation type="vanished">Exportar a PSS/e</translation>
+        <translation>Exportar a PSS/e</translation>
     </message>
     <message>
         <source>PSS/e export</source>
-        <translation type="vanished">Exportació PSS/e</translation>
+        <translation>Exportació PSS/e</translation>
     </message>
 </context>
 <context>
@@ -8166,14 +8186,14 @@ Considerar carregar una font de dades vàlida.</translation>
     <name>PsseImportDialogue</name>
     <message>
         <source>PSS/e import</source>
-        <translation type="vanished">Importació PSS/e</translation>
+        <translation>Importació PSS/e</translation>
     </message>
 </context>
 <context>
     <name>PythonConsole</name>
     <message>
         <source>Copy</source>
-        <translation type="vanished">Còpia</translation>
+        <translation>Còpia</translation>
     </message>
 </context>
 <context>
@@ -8213,93 +8233,93 @@ Considerar carregar una font de dades vàlida.</translation>
     <name>ResultsMain</name>
     <message>
         <source>Delete driver</source>
-        <translation type="vanished">Esborra el controlador</translation>
+        <translation>Esborra el controlador</translation>
     </message>
     <message>
         <source>Rename group</source>
-        <translation type="vanished">Canvia el nom del grup</translation>
+        <translation>Canvia el nom del grup</translation>
     </message>
     <message>
         <source>Rename variable</source>
-        <translation type="vanished">Canvia el nom de la variable</translation>
+        <translation>Canvia el nom de la variable</translation>
     </message>
     <message>
         <source>Rename dynamic plot</source>
-        <translation type="vanished">Canvia el nom de la trama dinàmica</translation>
+        <translation>Canvia el nom de la trama dinàmica</translation>
     </message>
     <message>
         <source>Plot name</source>
-        <translation type="vanished">Nom de la trama</translation>
+        <translation>Nom de la trama</translation>
     </message>
     <message>
         <source>The plot group name is empty or already exists.</source>
-        <translation type="vanished">El nom del grup de trames està buit o ja existeix.</translation>
+        <translation>El nom del grup de trames està buit o ja existeix.</translation>
     </message>
     <message>
         <source>Select a plot group first.</source>
-        <translation type="vanished">Seleccioneu primer un grup de trames.</translation>
+        <translation>Seleccioneu primer un grup de trames.</translation>
     </message>
     <message>
         <source>There are no RMS dynamics results loaded.</source>
-        <translation type="vanished">No hi ha resultats de dinàmiques RMS carregats.</translation>
+        <translation>No hi ha resultats de dinàmiques RMS carregats.</translation>
     </message>
     <message>
         <source>Rename dynamic variable</source>
-        <translation type="vanished">Canvia el nom de la variable dinàmica</translation>
+        <translation>Canvia el nom de la variable dinàmica</translation>
     </message>
     <message>
         <source>Variable name</source>
-        <translation type="vanished">Nom de la variable</translation>
+        <translation>Nom de la variable</translation>
     </message>
     <message>
         <source>The variable name is empty or could not be changed.</source>
-        <translation type="vanished">El nom de la variable està buit o no s&apos;ha pogut canviar.</translation>
+        <translation>El nom de la variable està buit o no s&apos;ha pogut canviar.</translation>
     </message>
     <message>
         <source>New dynamic plot</source>
-        <translation type="vanished">Nova trama dinàmica</translation>
+        <translation>Nova trama dinàmica</translation>
     </message>
     <message>
         <source>Plot mode</source>
-        <translation type="vanished">Mode de trama</translation>
+        <translation>Mode de trama</translation>
     </message>
     <message>
         <source>Time Series (Y vs Time)</source>
-        <translation type="vanished">Sèries temporals (Y vs Temps)</translation>
+        <translation>Sèries temporals (Y vs Temps)</translation>
     </message>
     <message>
         <source>X-Y Plot (Y vs X)</source>
-        <translation type="vanished">Gràfic X-Y (Y vs X)</translation>
+        <translation>Gràfic X-Y (Y vs X)</translation>
     </message>
     <message>
         <source>The selected dynamic plot entry could not be deleted.</source>
-        <translation type="vanished">L&apos;entrada de trama dinàmica seleccionada no s&apos;ha pogut suprimir.</translation>
+        <translation>L&apos;entrada de trama dinàmica seleccionada no s&apos;ha pogut suprimir.</translation>
     </message>
     <message>
         <source>Select a plot group or variable first.</source>
-        <translation type="vanished">Seleccioneu primer un grup de trames o una variable.</translation>
+        <translation>Seleccioneu primer un grup de trames o una variable.</translation>
     </message>
     <message>
         <source>The selected dynamic plot entry could not be plotted.</source>
-        <translation type="vanished">No s&apos;ha pogut representar l&apos;entrada de traçat dinàmic seleccionada.</translation>
+        <translation>No s&apos;ha pogut representar l&apos;entrada de traçat dinàmic seleccionada.</translation>
     </message>
     <message>
         <source>There are {columns} columns, the plot might take a lot to render.
 Are you ok with potentially waiting a lot?</source>
-        <translation type="vanished">Hi ha columnes {columns}, la trama pot trigar molt a representar-se.
+        <translation>Hi ha columnes {columns}, la trama pot trigar molt a representar-se.
 Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>Plot</source>
-        <translation type="vanished">Trama</translation>
+        <translation>Trama</translation>
     </message>
     <message>
         <source>Export results</source>
-        <translation type="vanished">Exportar resultats</translation>
+        <translation>Exportar resultats</translation>
     </message>
     <message>
         <source>CSV (*.csv);;Excel files (*.xlsx)</source>
-        <translation type="vanished">CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
+        <translation>CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
     </message>
     <message>
         <source> is not valid :(</source>
@@ -8307,75 +8327,75 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>There is no profile displayed, please display one</source>
-        <translation type="vanished">No es mostra cap perfil, si us plau, mostreu-ne un</translation>
+        <translation>No es mostra cap perfil, si us plau, mostreu-ne un</translation>
     </message>
     <message>
         <source>Copy profile to clipboard</source>
-        <translation type="vanished">Copia el perfil al porta-retalls</translation>
+        <translation>Copia el perfil al porta-retalls</translation>
     </message>
     <message>
         <source>Copied!</source>
-        <translation type="vanished">Copiat!</translation>
+        <translation>Copiat!</translation>
     </message>
     <message>
         <source>Filter parse</source>
-        <translation type="vanished">Anàlisi del filtre</translation>
+        <translation>Anàlisi del filtre</translation>
     </message>
     <message>
         <source>Do you want to delete the results driver {study_name}?</source>
-        <translation type="vanished">Voleu suprimir el controlador de resultats {study_name}?</translation>
+        <translation>Voleu suprimir el controlador de resultats {study_name}?</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="vanished">Missatge</translation>
+        <translation>Missatge</translation>
     </message>
     <message>
         <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
-        <translation type="vanished">Esteu segur que voleu sobreescriure la generació, les bateries i els valors de la instantània de càrrega amb els resultats de OPF?</translation>
+        <translation>Esteu segur que voleu sobreescriure la generació, les bateries i els valors de la instantània de càrrega amb els resultats de OPF?</translation>
     </message>
     <message>
         <source>Overwrite profiles with OPF results</source>
-        <translation type="vanished">Sobreescriu els perfils amb els resultats de OPF</translation>
+        <translation>Sobreescriu els perfils amb els resultats de OPF</translation>
     </message>
     <message>
         <source>P snapshot set from the OPF results</source>
-        <translation type="vanished">P instantània conjunta dels resultats de OPF</translation>
+        <translation>P instantània conjunta dels resultats de OPF</translation>
     </message>
     <message>
         <source>The OPF time series has no results :(</source>
-        <translation type="vanished">La sèrie temporal OPF no té resultats :(</translation>
+        <translation>La sèrie temporal OPF no té resultats :(</translation>
     </message>
     <message>
         <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
-        <translation type="vanished">Esteu segur que voleu sobreescriure els perfils de generació, bateries i càrrega amb els resultats de la sèrie temporal OPF?</translation>
+        <translation>Esteu segur que voleu sobreescriure els perfils de generació, bateries i càrrega amb els resultats de la sèrie temporal OPF?</translation>
     </message>
     <message>
         <source>P profiles set from the OPF results</source>
-        <translation type="vanished">Perfils P establerts a partir dels resultats de OPF</translation>
+        <translation>Perfils P establerts a partir dels resultats de OPF</translation>
     </message>
     <message>
         <source>Export logs</source>
-        <translation type="vanished">Exportar registres</translation>
+        <translation>Exportar registres</translation>
     </message>
     <message>
         <source>Plot results</source>
-        <translation type="vanished">Traçar resultats</translation>
+        <translation>Traçar resultats</translation>
     </message>
     <message>
         <source>Select a variable first.</source>
-        <translation type="vanished">Seleccioneu una variable abans.</translation>
+        <translation>Seleccioneu una variable abans.</translation>
     </message>
     <message>
         <source>There are no results available to plot.</source>
-        <translation type="vanished">No hi ha resultats disponibles per traçar.</translation>
+        <translation>No hi ha resultats disponibles per traçar.</translation>
     </message>
     <message>
         <source>{file_name} is not valid :(</source>
-        <translation type="vanished">{file_name} no és vàlid :(</translation>
+        <translation>{file_name} no és vàlid :(</translation>
     </message>
     <message>
         <source>Results plot</source>
-        <translation type="vanished">Gràfic de resultats</translation>
+        <translation>Gràfic de resultats</translation>
     </message>
     <message>
         <source>Components</source>
@@ -8383,71 +8403,83 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>Dynamic parameter unavailable</source>
-        <translation type="vanished">Paràmetre dinàmic no disponible</translation>
+        <translation>Paràmetre dinàmic no disponible</translation>
     </message>
     <message>
         <source>Imaginary</source>
-        <translation type="vanished">Imaginari</translation>
+        <translation>Imaginari</translation>
     </message>
     <message>
         <source>Modes</source>
-        <translation type="vanished">Modes</translation>
+        <translation>Modes</translation>
     </message>
     <message>
         <source>Plotting error</source>
-        <translation type="vanished">Error de graficació</translation>
+        <translation>Error de graficació</translation>
     </message>
     <message>
         <source>Real</source>
-        <translation type="vanished">Real</translation>
+        <translation>Real</translation>
     </message>
     <message>
         <source>Select at least one valid mode column and state row.</source>
-        <translation type="vanished">Seleccioneu almenys una columna de mode i una fila d&apos;estat vàlides.</translation>
+        <translation>Seleccioneu almenys una columna de mode i una fila d&apos;estat vàlides.</translation>
     </message>
     <message>
         <source>Select at least one valid result row and column.</source>
-        <translation type="vanished">Seleccioneu almenys una fila i una columna de resultat vàlides.</translation>
+        <translation>Seleccioneu almenys una fila i una columna de resultat vàlides.</translation>
     </message>
     <message>
         <source>Select the Real column and one configured Imaginary column.</source>
-        <translation type="vanished">Seleccioneu la columna Real i una columna Imaginària configurada.</translation>
+        <translation>Seleccioneu la columna Real i una columna Imaginària configurada.</translation>
     </message>
     <message>
         <source>Select valid mode rows to plot.</source>
-        <translation type="vanished">Seleccioneu les files de mode vàlides per graficar.</translation>
+        <translation>Seleccioneu les files de mode vàlides per graficar.</translation>
     </message>
     <message>
         <source>Select valid rows and a complete magnitude-angle table.</source>
-        <translation type="vanished">Seleccioneu files vàlides i una taula completa de magnitud-angle.</translation>
+        <translation>Seleccioneu files vàlides i una taula completa de magnitud-angle.</translation>
     </message>
     <message>
         <source>The selected modes have no finite complex coordinates.</source>
-        <translation type="vanished">Els modes seleccionats no tenen coordenades complexes finites.</translation>
+        <translation>Els modes seleccionats no tenen coordenades complexes finites.</translation>
     </message>
     <message>
         <source>The selected parameter has no numerical value in these dynamic results.</source>
-        <translation type="vanished">El paràmetre seleccionat no té valor numèric en aquests resultats dinàmics.</translation>
+        <translation>El paràmetre seleccionat no té valor numèric en aquests resultats dinàmics.</translation>
     </message>
     <message>
         <source>The selected polar values cannot be plotted.</source>
-        <translation type="vanished">No es poden graficar els valors polars seleccionats.</translation>
+        <translation>No es poden graficar els valors polars seleccionats.</translation>
     </message>
     <message>
         <source>The selected results no longer contain a complex coordinate pair.</source>
-        <translation type="vanished">Els resultats seleccionats ja no contenen una parella de coordenades complexes.</translation>
+        <translation>Els resultats seleccionats ja no contenen una parella de coordenades complexes.</translation>
     </message>
     <message>
         <source>The selected values cannot be plotted.</source>
-        <translation type="vanished">No es poden graficar els valors seleccionats.</translation>
+        <translation>No es poden graficar els valors seleccionats.</translation>
     </message>
     <message>
         <source>This results table has no supported native plot mode.</source>
-        <translation type="vanished">Aquesta taula de resultats no té mode de graficació natiu suportat.</translation>
+        <translation>Aquesta taula de resultats no té mode de graficació natiu suportat.</translation>
     </message>
     <message>
         <source>Unit circle</source>
-        <translation type="vanished">Círcul unitari</translation>
+        <translation>Círcul unitari</translation>
+    </message>
+    <message>
+        <source>5% damping ratio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select at least one valid X and Y column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unstable modes</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8461,26 +8493,26 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     <name>RetainedModeDraftTableModel</name>
     <message>
         <source>Retained mode</source>
-        <translation type="vanished">Mode conservat</translation>
+        <translation>Mode conservat</translation>
     </message>
     <message>
         <source>Select one retained mode.</source>
-        <translation type="vanished">Seleccioneu un mode retenit.</translation>
+        <translation>Seleccioneu un mode retenit.</translation>
     </message>
 </context>
 <context>
     <name>RmsPlotDialog</name>
     <message>
         <source>Add</source>
-        <translation type="vanished">Afegeix</translation>
+        <translation>Afegeix</translation>
     </message>
     <message>
         <source>Device:</source>
-        <translation type="vanished">Dispositiu:</translation>
+        <translation>Dispositiu:</translation>
     </message>
     <message>
         <source>Plot Variables</source>
-        <translation type="vanished">Traçar variables</translation>
+        <translation>Traçar variables</translation>
     </message>
     <message>
         <source>Plot Window</source>
@@ -8488,7 +8520,7 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>Remove variable</source>
-        <translation type="vanished">Eliminar variable</translation>
+        <translation>Eliminar variable</translation>
     </message>
     <message>
         <source>Rms Simulation Results</source>
@@ -8496,11 +8528,11 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>Show in new window</source>
-        <translation type="vanished">Mostrar en nova finestra</translation>
+        <translation>Mostrar en nova finestra</translation>
     </message>
     <message>
         <source>Variable:</source>
-        <translation type="vanished">Variable:</translation>
+        <translation>Variable:</translation>
     </message>
     <message>
         <source>time (s)</source>
@@ -8508,7 +8540,7 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>RMS variables</source>
-        <translation type="vanished">Variables RMS</translation>
+        <translation>Variables RMS</translation>
     </message>
 </context>
 <context>
@@ -8574,35 +8606,35 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     <name>RosetaExplorerGUI</name>
     <message>
         <source>Copy</source>
-        <translation type="vanished">Còpia</translation>
+        <translation>Còpia</translation>
     </message>
     <message>
         <source>Copied table to clipboard!</source>
-        <translation type="vanished">Taula copiada al portapapeles!</translation>
+        <translation>Taula copiada al portapapeles!</translation>
     </message>
     <message>
         <source>Excel files (*.xlsx)</source>
-        <translation type="vanished">Fitxers Excel (*.xlsx)</translation>
+        <translation>Fitxers Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Export logs</source>
-        <translation type="vanished">Exportar registres</translation>
+        <translation>Exportar registres</translation>
     </message>
     <message>
         <source>Logger</source>
-        <translation type="vanished">Registrador</translation>
+        <translation>Registrador</translation>
     </message>
     <message>
         <source>There no logs :)</source>
-        <translation type="vanished">No hi ha logs :)</translation>
+        <translation>No hi ha logs :)</translation>
     </message>
     <message>
         <source>The documentation could not be found under {index_path}</source>
-        <translation type="vanished">No es pot trobar la documentació a {index_path}</translation>
+        <translation>No es pot trobar la documentació a {index_path}</translation>
     </message>
     <message>
         <source>{file_name} is not valid :(</source>
-        <translation type="vanished">{file_name} no és vàlid :(</translation>
+        <translation>{file_name} no és vàlid :(</translation>
     </message>
 </context>
 <context>
@@ -8708,283 +8740,283 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     <name>ScenariosMain</name>
     <message>
         <source>Add child scenario</source>
-        <translation type="vanished">Afegeix un escenari secundari</translation>
+        <translation>Afegeix un escenari secundari</translation>
     </message>
     <message>
         <source>Commit scenario</source>
-        <translation type="vanished">Escenari de compromís</translation>
+        <translation>Escenari de compromís</translation>
     </message>
     <message>
         <source>Merge children into scenario</source>
-        <translation type="vanished">Combina els nens en l&apos;escenari</translation>
+        <translation>Combina els nens en l&apos;escenari</translation>
     </message>
     <message>
         <source>Remove scenario</source>
-        <translation type="vanished">Elimina l&apos;escenari</translation>
+        <translation>Elimina l&apos;escenari</translation>
     </message>
     <message>
         <source>Rename scenario</source>
-        <translation type="vanished">Canvia el nom de l&apos;escenari</translation>
+        <translation>Canvia el nom de l&apos;escenari</translation>
     </message>
     <message>
         <source>Set as current scenario</source>
-        <translation type="vanished">Estableix com a escenari actual</translation>
+        <translation>Estableix com a escenari actual</translation>
     </message>
     <message>
         <source>Add Child Scenario</source>
-        <translation type="vanished">Afegir Escenari Infantil</translation>
+        <translation>Afegir Escenari Infantil</translation>
     </message>
     <message>
         <source>Commit Scenario</source>
-        <translation type="vanished">Confirmar Escenari</translation>
+        <translation>Confirmar Escenari</translation>
     </message>
     <message>
         <source>Enter scenario name:</source>
-        <translation type="vanished">Introduir nom d&apos;escenari:</translation>
+        <translation>Introduir nom d&apos;escenari:</translation>
     </message>
     <message>
         <source>Failed to merge child scenarios</source>
-        <translation type="vanished">Error al fusionar escenaris infants</translation>
+        <translation>Error al fusionar escenaris infants</translation>
     </message>
     <message>
         <source>Failed to remove scenario</source>
-        <translation type="vanished">Error al eliminar escenari</translation>
+        <translation>Error al eliminar escenari</translation>
     </message>
     <message>
         <source>Invalid parent scenario selected</source>
-        <translation type="vanished">Escenari pare incorrecte seleccionat</translation>
+        <translation>Escenari pare incorrecte seleccionat</translation>
     </message>
     <message>
         <source>Invalid scenario selected</source>
-        <translation type="vanished">Escenari incorrecte seleccionat</translation>
+        <translation>Escenari incorrecte seleccionat</translation>
     </message>
     <message>
         <source>Merge Children</source>
-        <translation type="vanished">Fusionar Infants</translation>
+        <translation>Fusionar Infants</translation>
     </message>
     <message>
         <source>Only the current scenario can be committed. Activate it first.</source>
-        <translation type="vanished">Només l&apos;escenari actual pot ser confirmat. Actíveu-lo primer.</translation>
+        <translation>Només l&apos;escenari actual pot ser confirmat. Actíveu-lo primer.</translation>
     </message>
     <message>
         <source>Please select a parent scenario first</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari pare primer</translation>
+        <translation>Si us plau, seleccioneu un escenari pare primer</translation>
     </message>
     <message>
         <source>Please select a scenario to commit</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari per confirmar</translation>
+        <translation>Si us plau, seleccioneu un escenari per confirmar</translation>
     </message>
     <message>
         <source>Please select a scenario to merge into</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari per fusionar-hi</translation>
+        <translation>Si us plau, seleccioneu un escenari per fusionar-hi</translation>
     </message>
     <message>
         <source>Please select a scenario to remove</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari per eliminar</translation>
+        <translation>Si us plau, seleccioneu un escenari per eliminar</translation>
     </message>
     <message>
         <source>Please select a scenario to rename</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari per renombrar</translation>
+        <translation>Si us plau, seleccioneu un escenari per renombrar</translation>
     </message>
     <message>
         <source>Please select a scenario to set as current</source>
-        <translation type="vanished">Si us plau, seleccioneu un escenari per configurar com a actual</translation>
+        <translation>Si us plau, seleccioneu un escenari per configurar com a actual</translation>
     </message>
     <message>
         <source>Remove Scenario</source>
-        <translation type="vanished">Eliminar Escenari</translation>
+        <translation>Eliminar Escenari</translation>
     </message>
     <message>
         <source>Rename Scenario</source>
-        <translation type="vanished">Renomunar Escenari</translation>
+        <translation>Renomunar Escenari</translation>
     </message>
     <message>
         <source>Scenario name cannot be empty</source>
-        <translation type="vanished">El nom de l&apos;escenari no pot estar buit</translation>
+        <translation>El nom de l&apos;escenari no pot estar buit</translation>
     </message>
     <message>
         <source>Set Current Scenario</source>
-        <translation type="vanished">Establir Escenari Actual</translation>
+        <translation>Establir Escenari Actual</translation>
     </message>
     <message>
         <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation type="vanished">¿Mergear {child_count} escenari(s) filials en &apos;{scenario_name}&apos;?
+        <translation>¿Mergear {child_count} escenari(s) filials en &apos;{scenario_name}&apos;?
 
 Esto eliminarà els escenaris filials directes després d&apos;aplicar-ne els canvis.</translation>
     </message>
     <message>
         <source>Wait until the running operations finish before changing scenario.</source>
-        <translation type="vanished">Espera fins que les operacions en execució acabin abans de canviar lo scenario.</translation>
+        <translation>Espera fins que les operacions en execució acabin abans de canviar lo scenario.</translation>
     </message>
 </context>
 <context>
     <name>SchematicLibraryModel</name>
     <message>
         <source>3W-Transformer</source>
-        <translation type="vanished">Transformador 3W</translation>
+        <translation>Transformador 3W</translation>
     </message>
     <message>
         <source>Bus</source>
-        <translation type="vanished">Bus</translation>
+        <translation>Bus</translation>
     </message>
     <message>
         <source>Connectivity bus</source>
-        <translation type="vanished">Bus de connectivitat</translation>
+        <translation>Bus de connectivitat</translation>
     </message>
     <message>
         <source>Drag &amp; drop {name} into the schematic</source>
-        <translation type="vanished">Arrascar i deixar {name} al esquemàtic</translation>
+        <translation>Arrascar i deixar {name} al esquemàtic</translation>
     </message>
     <message>
         <source>Fluid-node</source>
-        <translation type="vanished">Nod de fluid</translation>
+        <translation>Nod de fluid</translation>
     </message>
     <message>
         <source>NW-Transformer</source>
-        <translation type="vanished">Transformador NW</translation>
+        <translation>Transformador NW</translation>
     </message>
     <message>
         <source>VSC</source>
-        <translation type="vanished">VSC</translation>
+        <translation>VSC</translation>
     </message>
 </context>
 <context>
     <name>SchematicWidget</name>
     <message>
         <source> %</source>
-        <translation type="vanished"> %</translation>
+        <translation> %</translation>
     </message>
     <message>
         <source> km</source>
-        <translation type="vanished"> km</translation>
+        <translation> km</translation>
     </message>
     <message>
         <source>Add extra buses?</source>
-        <translation type="vanished">¿Afegir busos addicionals?</translation>
+        <translation>¿Afegir busos addicionals?</translation>
     </message>
     <message>
         <source>Branch results length differs from the number of branch results. 
 Did you change the number of devices? If so, re-run the simulation.</source>
-        <translation type="vanished">La longitud dels resultats de la ramal difereix del nombre de resultats de la ramal. 
+        <translation>La longitud dels resultats de la ramal difereix del nombre de resultats de la ramal. 
 Viuu canviat el nombre de dispositius? Si és així, reexecuteu la simulació.</translation>
     </message>
     <message>
         <source>Bus results length differs from the number of Bus results. 
 Did you change the number of devices? If so, re-run the simulation.</source>
-        <translation type="vanished">La longitud dels resultats del bus difereix del nombre de resultats del bus. 
+        <translation>La longitud dels resultats del bus difereix del nombre de resultats del bus. 
 Viuu canviat el nombre de dispositius? Si és així, reexecuteu la simulació.</translation>
     </message>
     <message>
         <source>Change bus</source>
-        <translation type="vanished">Canviar bus</translation>
+        <translation>Canviar bus</translation>
     </message>
     <message>
         <source>Distance from the splitting point</source>
-        <translation type="vanished">Distància del punt de divisió</translation>
+        <translation>Distància del punt de divisió</translation>
     </message>
     <message>
         <source>Enter the distance from the beginning of the 
 line as a percentage of the total length</source>
-        <translation type="vanished">Introduïu la distància des del començ de la 
+        <translation>Introduïu la distància des del començ de la 
 línia com a percentatge de la longitud total</translation>
     </message>
     <message>
         <source>HVDC results length differs from the number of HVDC results. 
 Did you change the number of devices? If so, re-run the simulation.</source>
-        <translation type="vanished">La longitud dels resultats HVDC difereix del nombre de resultats HVDC. 
+        <translation>La longitud dels resultats HVDC difereix del nombre de resultats HVDC. 
 Viuu canviat el nombre de dispositius? Si és així, reexecuteu la simulació.</translation>
     </message>
     <message>
         <source>Incorrect position</source>
-        <translation type="vanished">Posició incorrecta</translation>
+        <translation>Posició incorrecta</translation>
     </message>
     <message>
         <source>Line split</source>
-        <translation type="vanished">Divisió de línia</translation>
+        <translation>Divisió de línia</translation>
     </message>
     <message>
         <source>Move behind converter</source>
-        <translation type="vanished">Mou-te darrere del convertidor</translation>
+        <translation>Mou-te darrere del convertidor</translation>
     </message>
     <message>
         <source>NW transformer</source>
-        <translation type="vanished">Transformador NW</translation>
+        <translation>Transformador NW</translation>
     </message>
     <message>
         <source>Select the number of windings</source>
-        <translation type="vanished">Seleccioneu el nombre de envoltures</translation>
+        <translation>Seleccioneu el nombre de envoltures</translation>
     </message>
     <message>
         <source>Set VSC control device 1</source>
-        <translation type="vanished">Establir dispositiu de control VSC 1</translation>
+        <translation>Establir dispositiu de control VSC 1</translation>
     </message>
     <message>
         <source>Set regulation bus</source>
-        <translation type="vanished">Establir el bus de regulació</translation>
+        <translation>Establir el bus de regulació</translation>
     </message>
     <message>
         <source>Split line</source>
-        <translation type="vanished">Línia dividida</translation>
+        <translation>Línia dividida</translation>
     </message>
     <message>
         <source>The &apos;from&apos; or &apos;to&apos; bus to change has not been selected!</source>
-        <translation type="vanished">No s&apos;ha seleccionat el bus &apos;de&apos; o &apos;a&apos; que s&apos;ha de canviar!</translation>
+        <translation>No s&apos;ha seleccionat el bus &apos;de&apos; o &apos;a&apos; que s&apos;ha de canviar!</translation>
     </message>
     <message>
         <source>The bus to change has not been selected!</source>
-        <translation type="vanished">No s&apos;ha seleccionat el bus que s&apos;ha de canviar!</translation>
+        <translation>No s&apos;ha seleccionat el bus que s&apos;ha de canviar!</translation>
     </message>
     <message>
         <source>VSC results length differs from the number of VSC results. 
 Did you change the number of devices? If so, re-run the simulation.</source>
-        <translation type="vanished">La longitud dels resultats VSC difereix del nombre de resultats VSC. 
+        <translation>La longitud dels resultats VSC difereix del nombre de resultats VSC. 
 Viuu canviat el nombre de dispositius? Si és així, reexecuteu la simulació.</translation>
     </message>
     <message>
         <source>You need to select exactly one bus to be set as the generator regulation bus</source>
-        <translation type="vanished">Ha de seleccionar exactament un bus per configurar-lo com a bus de regulació del generador</translation>
+        <translation>Ha de seleccionar exactament un bus per configurar-lo com a bus de regulació del generador</translation>
     </message>
     <message>
         <source>you have to select the origin and destination buses!</source>
-        <translation type="vanished">teneu en compte seleccionar els bus d&apos;origen i destinació!</translation>
+        <translation>teneu en compte seleccionar els bus d&apos;origen i destinació!</translation>
     </message>
     <message>
         <source>you must select the origin and destination buses!</source>
-        <translation type="vanished">ha de seleccionar els bus d&apos;origen i destinació!</translation>
+        <translation>ha de seleccionar els bus d&apos;origen i destinació!</translation>
     </message>
     <message>
         <source>Are you sure that you want to relocate the bus from {old_bus_name} to {new_bus_name}?</source>
-        <translation type="vanished">¿És segur que vols reubicar l&apos;autobús de {old_bus_name} a {new_bus_name}?</translation>
+        <translation>¿És segur que vols reubicar l&apos;autobús de {old_bus_name} a {new_bus_name}?</translation>
     </message>
     <message>
         <source>Are you sure that you want to relocate {device_name} behind a converter?</source>
-        <translation type="vanished">¿És segur que vols reubicar {device_name} darrere d&apos;un conversor?</translation>
+        <translation>¿És segur que vols reubicar {device_name} darrere d&apos;un conversor?</translation>
     </message>
     <message>
         <source>You need to select exactly one bus to be set as the VSC control device {control_index}</source>
-        <translation type="vanished">Has de seleccionar exactament un autobus per configurar-lo com a dispositiu de control VSC {control_index}</translation>
+        <translation>Has de seleccionar exactament un autobus per configurar-lo com a dispositiu de control VSC {control_index}</translation>
     </message>
     <message>
         <source>{bus_name} was not found in the diagram</source>
-        <translation type="vanished">{bus_name} no s&apos;ha trobat al diagrama</translation>
+        <translation>{bus_name} no s&apos;ha trobat al diagrama</translation>
     </message>
     <message>
         <source>{bus_name} was not found in the graphics manager</source>
-        <translation type="vanished">{bus_name} no s&apos;ha trobat al gestor gràfic</translation>
+        <translation>{bus_name} no s&apos;ha trobat al gestor gràfic</translation>
     </message>
     <message>
         <source>{device_name} profiles plot</source>
-        <translation type="vanished">Gràfic de perfils de {device_name}</translation>
+        <translation>Gràfic de perfils de {device_name}</translation>
     </message>
     <message>
         <source>Profile Inputs</source>
-        <translation type="vanished">Entrades de perfil</translation>
+        <translation>Entrades de perfil</translation>
     </message>
     <message>
         <source>There are no finite time-series values to plot.</source>
-        <translation type="vanished">No hi ha valors de sèrie de temps finits per graficar.</translation>
+        <translation>No hi ha valors de sèrie de temps finits per graficar.</translation>
     </message>
 </context>
 <context>
@@ -9279,129 +9311,129 @@ Resultats del flux d&apos;energia de Montecarlo:</translation>
     </message>
     <message>
         <source>Open script</source>
-        <translation type="vanished">Guió obert</translation>
+        <translation>Guió obert</translation>
     </message>
     <message>
         <source>Are you sure you want to clear source code?</source>
-        <translation type="vanished">Esteu segur que voleu esborrar el codi font?</translation>
+        <translation>Esteu segur que voleu esborrar el codi font?</translation>
     </message>
     <message>
         <source>Clear source code</source>
-        <translation type="vanished">Esborra el codi font</translation>
+        <translation>Esborra el codi font</translation>
     </message>
     <message>
         <source>Please enter a name for the script</source>
-        <translation type="vanished">Introduïu un nom per a l&apos;script</translation>
+        <translation>Introduïu un nom per a l&apos;script</translation>
     </message>
     <message>
         <source>Save script</source>
-        <translation type="vanished">Desa l&apos;script</translation>
+        <translation>Desa l&apos;script</translation>
     </message>
     <message>
         <source>Do you want to delete {path}?</source>
-        <translation type="vanished">Voleu suprimir {path}?</translation>
+        <translation>Voleu suprimir {path}?</translation>
     </message>
     <message>
         <source>Delete source code file</source>
-        <translation type="vanished">Suprimeix el fitxer de codi font</translation>
+        <translation>Suprimeix el fitxer de codi font</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="vanished">Suprimeix</translation>
+        <translation>Suprimeix</translation>
     </message>
     <message>
         <source>{path} does not exist :/</source>
-        <translation type="vanished">{path} no existeix :/</translation>
+        <translation>{path} no existeix :/</translation>
     </message>
 </context>
 <context>
     <name>SelectionDialog</name>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Cancel·la</translation>
+        <translation>Cancel·la</translation>
     </message>
     <message>
         <source>Click on a substation to reconnect branch {branch_name}</source>
-        <translation type="vanished">Cliqueu en una subestació per reconectar la branca {branch_name}</translation>
+        <translation>Cliqueu en una subestació per reconectar la branca {branch_name}</translation>
     </message>
     <message>
         <source>The substation should have a compatible voltage level ({voltage} kV)</source>
-        <translation type="vanished">La subestació hauria de tenir un nivell de tensió compatible ({voltage} kV)</translation>
+        <translation>La subestació hauria de tenir un nivell de tensió compatible ({voltage} kV)</translation>
     </message>
     <message>
         <source>Waiting for Selection</source>
-        <translation type="vanished">Esperant selecció</translation>
+        <translation>Esperant selecció</translation>
     </message>
     <message>
         <source>Waiting for selection...</source>
-        <translation type="vanished">Esperant selecció...</translation>
+        <translation>Esperant selecció...</translation>
     </message>
 </context>
 <context>
     <name>SequenceEditorDialog</name>
     <message>
         <source>Arbitrary source waveform times must be strictly increasing.</source>
-        <translation type="vanished">Els temps de forma d&apos;onda de font arbitràries han de ser estrictament creixents.</translation>
+        <translation>Els temps de forma d&apos;onda de font arbitràries han de ser estrictament creixents.</translation>
     </message>
     <message>
         <source>At least two points are required.</source>
-        <translation type="vanished">S&apos;estan requerits almenys dos punts.</translation>
+        <translation>S&apos;estan requerits almenys dos punts.</translation>
     </message>
     <message>
         <source>Invalid number of points</source>
-        <translation type="vanished">Nombre de punts invàlid</translation>
+        <translation>Nombre de punts invàlid</translation>
     </message>
     <message>
         <source>Invalid points</source>
-        <translation type="vanished">Punts invàlids</translation>
+        <translation>Punts invàlids</translation>
     </message>
     <message>
         <source>Invalid values</source>
-        <translation type="vanished">Valors invàlids</translation>
+        <translation>Valors invàlids</translation>
     </message>
     <message>
         <source>Invalid waveform</source>
-        <translation type="vanished">Forma d&apos;onda invàlida</translation>
+        <translation>Forma d&apos;onda invàlida</translation>
     </message>
     <message>
         <source>Sequence editor</source>
-        <translation type="vanished">Editor de seqüències</translation>
+        <translation>Editor de seqüències</translation>
     </message>
     <message>
         <source>y points must be strictly increasing.</source>
-        <translation type="vanished">Els punts y han de ser estrictament creixents.</translation>
+        <translation>Els punts y han de ser estrictament creixents.</translation>
     </message>
     <message>
         <source>Non-numeric value in column 0 at row {row_number}.</source>
-        <translation type="vanished">Valor no numèric a la columna 0 a la fila {row_number}.</translation>
+        <translation>Valor no numèric a la columna 0 a la fila {row_number}.</translation>
     </message>
     <message>
         <source>Current</source>
-        <translation type="vanished">Corrent</translation>
+        <translation>Corrent</translation>
     </message>
     <message>
         <source>Sequence</source>
-        <translation type="vanished">Seqüència</translation>
+        <translation>Seqüència</translation>
     </message>
     <message>
         <source>Sequence plot</source>
-        <translation type="vanished">Gràfic de seqüència</translation>
+        <translation>Gràfic de seqüència</translation>
     </message>
     <message>
         <source>Show plot</source>
-        <translation type="vanished">Mostrar gràfic</translation>
+        <translation>Mostrar gràfic</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="vanished">Valor</translation>
+        <translation>Valor</translation>
     </message>
     <message>
         <source>Voltage</source>
-        <translation type="vanished">Tensió</translation>
+        <translation>Tensió</translation>
     </message>
 </context>
 <context>
@@ -9537,57 +9569,57 @@ Resultats del flux d&apos;energia de Montecarlo:</translation>
     <name>ServerFileDialogue</name>
     <message>
         <source>Delete server file</source>
-        <translation type="vanished">Eliminar fitxer del servidor</translation>
+        <translation>Eliminar fitxer del servidor</translation>
     </message>
     <message>
         <source>Delete server model</source>
-        <translation type="vanished">Eliminar model del servidor</translation>
+        <translation>Eliminar model del servidor</translation>
     </message>
     <message>
         <source>Delete the selected file and every model inside it?</source>
-        <translation type="vanished">¿Eliminar el fitxer seleccionat i tots els models que hi conté?</translation>
+        <translation>¿Eliminar el fitxer seleccionat i tots els models que hi conté?</translation>
     </message>
     <message>
         <source>Delete the selected model from the server database?</source>
-        <translation type="vanished">¿Eliminar el model seleccionat de la base de dades del servidor?</translation>
+        <translation>¿Eliminar el model seleccionat de la base de dades del servidor?</translation>
     </message>
 </context>
 <context>
     <name>ServerMain</name>
     <message>
         <source>Server config file was erroneous, wrote a new one</source>
-        <translation type="vanished">El fitxer de configuració del servidor era erroni, en va escriure un de nou</translation>
+        <translation>El fitxer de configuració del servidor era erroni, en va escriure un de nou</translation>
     </message>
     <message>
         <source>The server connection is running, are you sure that you want to stop it?</source>
-        <translation type="vanished">La connexió del servidor s&apos;està executant, esteu segur que voleu aturar-la?</translation>
+        <translation>La connexió del servidor s&apos;està executant, esteu segur que voleu aturar-la?</translation>
     </message>
     <message>
         <source>Stop Server</source>
-        <translation type="vanished">Atura el servidor</translation>
+        <translation>Atura el servidor</translation>
     </message>
     <message>
         <source>Could not connect to the server :/</source>
-        <translation type="vanished">No s&apos;ha pogut connectar al servidor :/</translation>
+        <translation>No s&apos;ha pogut connectar al servidor :/</translation>
     </message>
     <message>
         <source>Connected!</source>
-        <translation type="vanished">Connectat!</translation>
+        <translation>Connectat!</translation>
     </message>
     <message>
         <source>Results received!</source>
-        <translation type="vanished">Resultats rebuts!</translation>
+        <translation>Resultats rebuts!</translation>
     </message>
     <message>
         <source>Could not connect to the server: {error}</source>
-        <translation type="vanished">No s&apos;ha pogut connectar al servidor: {error}</translation>
+        <translation>No s&apos;ha pogut connectar al servidor: {error}</translation>
     </message>
 </context>
 <context>
     <name>ShortCircuitSelector</name>
     <message>
         <source>Short Circuit Configuration</source>
-        <translation type="vanished">Configuració de curtcircuit</translation>
+        <translation>Configuració de curtcircuit</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -9823,837 +9855,837 @@ Resultats del flux d&apos;energia de Montecarlo:</translation>
     <name>SigmaAnalysisGUI</name>
     <message>
         <source>CSV (*.csv);;Excel files (*.xlsx)</source>
-        <translation type="vanished">CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
+        <translation>CSV (*.csv);;Fitxers Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Export results</source>
-        <translation type="vanished">Exportar resultats</translation>
+        <translation>Exportar resultats</translation>
     </message>
     <message>
         <source>HELM-Sigma analysis dialogue</source>
-        <translation type="vanished">Diàleg de l&apos;anàlisi HELM-Sigma</translation>
+        <translation>Diàleg de l&apos;anàlisi HELM-Sigma</translation>
     </message>
     <message>
         <source>Sigma analysis completed</source>
-        <translation type="vanished">Anàlisi Sigma completada</translation>
+        <translation>Anàlisi Sigma completada</translation>
     </message>
     <message>
         <source>Sigma analysis did not return results</source>
-        <translation type="vanished">L&apos;anàlisi Sigma no ha retornat resultats</translation>
+        <translation>L&apos;anàlisi Sigma no ha retornat resultats</translation>
     </message>
     <message>
         <source>Sigma coefficients did not converge :(</source>
-        <translation type="vanished">Els coeficients Sigma no han convergit :(</translation>
+        <translation>Els coeficients Sigma no han convergit :(</translation>
     </message>
     <message>
         <source>Snapshot</source>
-        <translation type="vanished">Instantània</translation>
+        <translation>Instantània</translation>
     </message>
     <message>
         <source>This window was opened without a circuit/options rerun context.</source>
-        <translation type="vanished">Aquesta finestra s&apos;ha obert sense un context de reexecució de circuit/opcions.</translation>
+        <translation>Aquesta finestra s&apos;ha obert sense un context de reexecució de circuit/opcions.</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="vanished">Avís</translation>
+        <translation>Avís</translation>
     </message>
     <message>
         <source>Buses</source>
-        <translation type="vanished">Buses</translation>
+        <translation>Buses</translation>
     </message>
     <message>
         <source>Sigma plot</source>
-        <translation type="vanished">Grafic Sigma</translation>
+        <translation>Grafic Sigma</translation>
     </message>
     <message>
         <source>Stability boundary</source>
-        <translation type="vanished">Frontera de estabilitat</translation>
+        <translation>Frontera de estabilitat</translation>
     </message>
 </context>
 <context>
     <name>SimulationsMain</name>
     <message>
         <source>Compiling the grid...</source>
-        <translation type="vanished">Compilant la xarxa...</translation>
+        <translation>Compilant la xarxa...</translation>
     </message>
     <message>
         <source>Model v. {model_version}</source>
-        <translation type="vanished">Model v. {model_version}</translation>
+        <translation>Model v. {model_version}</translation>
     </message>
     <message>
         <source>Pareto combination</source>
-        <translation type="vanished">Combinació de Pareto</translation>
+        <translation>Combinació de Pareto</translation>
     </message>
     <message>
         <source>Pareto combination {index}</source>
-        <translation type="vanished">Combinació de Pareto {index}</translation>
+        <translation>Combinació de Pareto {index}</translation>
     </message>
     <message>
         <source>Running power flow...</source>
-        <translation type="vanished">Executant el flux de potència...</translation>
+        <translation>Executant el flux de potència...</translation>
     </message>
     <message>
         <source>Short circuits</source>
-        <translation type="vanished">Cortcircuits</translation>
+        <translation>Cortcircuits</translation>
     </message>
     <message>
         <source>User: {user_name}</source>
-        <translation type="vanished">Usuari: {user_name}</translation>
+        <translation>Usuari: {user_name}</translation>
     </message>
     <message>
         <source>idtag. {idtag}</source>
-        <translation type="vanished">identificador. {idtag}</translation>
+        <translation>identificador. {idtag}</translation>
     </message>
     <message>
         <source>Another PTDF time series is being executed now...</source>
-        <translation type="vanished">Es pot executar una altra sèrie de temps PTDF ara...</translation>
+        <translation>Es pot executar una altra sèrie de temps PTDF ara...</translation>
     </message>
     <message>
         <source>Another short circuit is being executed now...</source>
-        <translation type="vanished">Es pot executar un curt circuit ara...</translation>
+        <translation>Es pot executar un curt circuit ara...</translation>
     </message>
     <message>
         <source>Catalogue optimization</source>
-        <translation type="vanished">Catalogue optimization</translation>
+        <translation>Catalogue optimization</translation>
     </message>
     <message>
         <source>Catalogue optimization requires an active schematic diagram with a selection.</source>
-        <translation type="vanished">L&apos;optimització del catàleg requereix un diagrama esquemàtic actiu amb una selecció.</translation>
+        <translation>L&apos;optimització del catàleg requereix un diagrama esquemàtic actiu amb una selecció.</translation>
     </message>
     <message>
         <source>Clustering</source>
-        <translation type="vanished">Agrupació</translation>
+        <translation>Agrupació</translation>
     </message>
     <message>
         <source>Continuation Power Flow</source>
-        <translation type="vanished">Flux de Potència de Continuació</translation>
+        <translation>Flux de Potència de Continuació</translation>
     </message>
     <message>
         <source>Emt simulation</source>
-        <translation type="vanished">Simulació EMT</translation>
+        <translation>Simulació EMT</translation>
     </message>
     <message>
         <source>For this simulation, you need to select some buses from the interface</source>
-        <translation type="vanished">Per a aquesta simulació, ha de seleccionar alguns busos de la interfície</translation>
+        <translation>Per a aquesta simulació, ha de seleccionar alguns busos de la interfície</translation>
     </message>
     <message>
         <source>Fuse devices</source>
-        <translation type="vanished">Dispositius de fusibles</translation>
+        <translation>Dispositius de fusibles</translation>
     </message>
     <message>
         <source>No problems were detected, therefore no storage is suggested</source>
-        <translation type="vanished">No s&apos;han detectat problemes, per tant, no es suggereix emmagatzemar</translation>
+        <translation>No s&apos;han detectat problemes, per tant, no es suggereix emmagatzemar</translation>
     </message>
     <message>
         <source>Nodal hosting capacity</source>
-        <translation type="vanished">Capacitat d&apos;allotjament nodal</translation>
+        <translation>Capacitat d&apos;allotjament nodal</translation>
     </message>
     <message>
         <source>Power flow</source>
-        <translation type="vanished">Flux de potència</translation>
+        <translation>Flux de potència</translation>
     </message>
     <message>
         <source>RMS pre simulation check</source>
-        <translation type="vanished">Comprovació pre-simulació RMS</translation>
+        <translation>Comprovació pre-simulació RMS</translation>
     </message>
     <message>
         <source>Rms simulation</source>
-        <translation type="vanished">Simulació RMS</translation>
+        <translation>Simulació RMS</translation>
     </message>
     <message>
         <source>Run a power flow simulation first.
 The results are needed to initialize this simulation.</source>
-        <translation type="vanished">Executeu una simulació de flux de potència primer.
+        <translation>Executeu una simulació de flux de potència primer.
 Els resultats són necessaris per inicialitzar aquesta simulació.</translation>
     </message>
     <message>
         <source>Select at least one AC line or two-winding transformer in the schematic before running the catalogue optimization.</source>
-        <translation type="vanished">Seleccioneu almenys una línia CA o un transformador de doble envoltura al diagrama esquemàtic abans de executar l&apos;optimització del catàleg.</translation>
+        <translation>Seleccioneu almenys una línia CA o un transformador de doble envoltura al diagrama esquemàtic abans de executar l&apos;optimització del catàleg.</translation>
     </message>
     <message>
         <source>Small-Signal Stability analysis EMT</source>
-        <translation type="vanished">Anàlisi de Estabilitat de Petit Signal EMT</translation>
+        <translation>Anàlisi de Estabilitat de Petit Signal EMT</translation>
     </message>
     <message>
         <source>Small-Signal Stability analysis RMS</source>
-        <translation type="vanished">Anàlisi de Estabilitat de Petit Signal RMS</translation>
+        <translation>Anàlisi de Estabilitat de Petit Signal RMS</translation>
     </message>
     <message>
         <source>Small-signal stability EMT pre simulation check</source>
-        <translation type="vanished">Comprovació pre-simulació de l&apos;estabilitat de petit signal EMT</translation>
+        <translation>Comprovació pre-simulació de l&apos;estabilitat de petit signal EMT</translation>
     </message>
     <message>
         <source>Small-signal stability RMS pre simulation check</source>
-        <translation type="vanished">Comprovació pre-simulació de l&apos;estabilitat de petit signal RMS</translation>
+        <translation>Comprovació pre-simulació de l&apos;estabilitat de petit signal RMS</translation>
     </message>
     <message>
         <source>Something went wrong, There are no power short circuit results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, No hi ha resultats de curt circuit de potència.</translation>
+        <translation>Alguna cosa va anar mal, No hi ha resultats de curt circuit de potència.</translation>
     </message>
     <message>
         <source>State estimation</source>
-        <translation type="vanished">Estimació de l&apos;estat</translation>
+        <translation>Estimació de l&apos;estat</translation>
     </message>
     <message>
         <source>Storage location</source>
-        <translation type="vanished">Ubicació d&apos;emmagatzematge</translation>
+        <translation>Ubicació d&apos;emmagatzematge</translation>
     </message>
     <message>
         <source>The &quot;from&quot; aggregation has no buses!</source>
-        <translation type="vanished">L&apos;agregació &quot;de&quot; no té busos!</translation>
+        <translation>L&apos;agregació &quot;de&quot; no té busos!</translation>
     </message>
     <message>
         <source>The area &quot;from&quot; has no buses!</source>
-        <translation type="vanished">La zona &quot;de&quot; no té busos!</translation>
+        <translation>La zona &quot;de&quot; no té busos!</translation>
     </message>
     <message>
         <source>The area &quot;to&quot; has no buses!</source>
-        <translation type="vanished">La zona &quot;a&quot; no té busos!</translation>
+        <translation>La zona &quot;a&quot; no té busos!</translation>
     </message>
     <message>
         <source>The number of clusters in the stored results is different from the specified :(
 Run another clustering analysis.</source>
-        <translation type="vanished">El nombre de clusters als resultats emmagatzemats és diferent del especificat :(
+        <translation>El nombre de clusters als resultats emmagatzemats és diferent del especificat :(
 Executeu una altra anàlisi de clustering.</translation>
     </message>
     <message>
         <source>The simulation time is 0. Change it to a proper time in settings.</source>
-        <translation type="vanished">El temps de simulació és 0. Modifiqueu-ho per un temps adequat a la configuració.</translation>
+        <translation>El temps de simulació és 0. Modifiqueu-ho per un temps adequat a la configuració.</translation>
     </message>
     <message>
         <source>There are no OPF results, therefore this operation will not use OPF information.</source>
-        <translation type="vanished">No hi ha resultats OPF, per tant, aquesta operació no utilitzarà informació OPF.</translation>
+        <translation>No hi ha resultats OPF, per tant, aquesta operació no utilitzarà informació OPF.</translation>
     </message>
     <message>
         <source>There are no OPF time series, therefore this operation will not use OPF information.</source>
-        <translation type="vanished">No hi ha sèries de temps OPF, per tant, aquesta operació no utilitzarà informació OPF.</translation>
+        <translation>No hi ha sèries de temps OPF, per tant, aquesta operació no utilitzarà informació OPF.</translation>
     </message>
     <message>
         <source>There are no Small-Signal Stability analysis EMT results.</source>
-        <translation type="vanished">No hi ha resultats d&apos;Anàlisi de Estabilitat de Petit Signal EMT.</translation>
+        <translation>No hi ha resultats d&apos;Anàlisi de Estabilitat de Petit Signal EMT.</translation>
     </message>
     <message>
         <source>There are no Small-Signal Stability analysis RMS results.</source>
-        <translation type="vanished">No hi ha resultats d&apos;Anàlisi de Estabilitat de Petit Signal RMS.</translation>
+        <translation>No hi ha resultats d&apos;Anàlisi de Estabilitat de Petit Signal RMS.</translation>
     </message>
     <message>
         <source>There are no compatible areas</source>
-        <translation type="vanished">No hi ha zones compatibles</translation>
+        <translation>No hi ha zones compatibles</translation>
     </message>
     <message>
         <source>There are no emt simulation results.</source>
-        <translation type="vanished">No hi ha resultats de simulació EMT.</translation>
+        <translation>No hi ha resultats de simulació EMT.</translation>
     </message>
     <message>
         <source>There are no inter-area Branches!</source>
-        <translation type="vanished">No hi ha Rames interzonals!</translation>
+        <translation>No hi ha Rames interzonals!</translation>
     </message>
     <message>
         <source>There are no investment groups, you need to create some so that VeraGrid can evaluate them ;)</source>
-        <translation type="vanished">No hi ha grups d&apos;inversió, ha de crear-ne alguns perquè VeraGrid els pugui valorar ;)</translation>
+        <translation>No hi ha grups d&apos;inversió, ha de crear-ne alguns perquè VeraGrid els pugui valorar ;)</translation>
     </message>
     <message>
         <source>There are no power flow results.
 Is there any slack bus or generator?</source>
-        <translation type="vanished">No hi ha resultats de flux de potència.
+        <translation>No hi ha resultats de flux de potència.
 Hi ha algun bus o generador de relajament?</translation>
     </message>
     <message>
         <source>There are no rms simulation results.</source>
-        <translation type="vanished">No hi ha resultats de simulació RMS.</translation>
+        <translation>No hi ha resultats de simulació RMS.</translation>
     </message>
     <message>
         <source>There are no state estimation results.
 Is there any slack bus or generator?</source>
-        <translation type="vanished">No hi ha resultats d&apos;estimació d&apos;estat.
+        <translation>No hi ha resultats d&apos;estimació d&apos;estat.
 Hi ha algun bus o generador de relajament?</translation>
     </message>
     <message>
         <source>There is no time series simulation.
  It is needed for this functionality.</source>
-        <translation type="vanished">No hi ha simulació de sèrie de temps.
+        <translation>No hi ha simulació de sèrie de temps.
  És necessària per aquesta funcionalitat.</translation>
     </message>
     <message>
         <source>There were no power flow values available. Linear flows will be used.</source>
-        <translation type="vanished">No hi havia valors de flux de potència disponibles. Es faran servir fluxos linears.</translation>
+        <translation>No hi havia valors de flux de potència disponibles. Es faran servir fluxos linears.</translation>
     </message>
     <message>
         <source>This action will fuse all the devices per node and per category. Are you sure?</source>
-        <translation type="vanished">Aquesta acció fusionarà tots els dispositius per node i per categoria. És segur?</translation>
+        <translation>Aquesta acció fusionarà tots els dispositius per node i per categoria. És segur?</translation>
     </message>
     <message>
         <source>You have selected a group of buses with no power injection.
 this will result in an infinite continuation, since the loading variation of buses with zero injection will be infinite.</source>
-        <translation type="vanished">Ha seleccionat un grup de busos sense injecció de potència.
+        <translation>Ha seleccionat un grup de busos sense injecció de potència.
  això resultarà en una continuació infinita, ja que la variació de càrrega dels busos amb zero injecció serà infinita.</translation>
     </message>
     <message>
         <source>No EMT Events Group was added. The EMT simulation can&apos;t run.</source>
-        <translation type="vanished">No s&apos;ha afegit cap Grup d&apos;Esdeveniments EMT. La simulació EMT no pot executar-se.</translation>
+        <translation>No s&apos;ha afegit cap Grup d&apos;Esdeveniments EMT. La simulació EMT no pot executar-se.</translation>
     </message>
     <message>
         <source>No RMS Events Group was added. The RMS simulation can&apos;t run.</source>
-        <translation type="vanished">No s&apos;ha afegit cap Grup d&apos;Esdeveniments RMS. La simulació RMS no pot executar-se.</translation>
+        <translation>No s&apos;ha afegit cap Grup d&apos;Esdeveniments RMS. La simulació RMS no pot executar-se.</translation>
     </message>
     <message>
         <source>You need to define short circuits in the Database.
 Add them by right click on a bus and selecting on the context menu.</source>
-        <translation type="vanished">Has de definir curts-circuits a la Base de Dades.
+        <translation>Has de definir curts-circuits a la Base de Dades.
 Afegeu-los fent clic dret sobre un autobus i seleccionant al menú de context.</translation>
     </message>
     <message>
         <source>{missing_results}
 The results are needed to initialize this simulation.</source>
-        <translation type="vanished">{missing_results}
+        <translation>{missing_results}
 Els resultats són necessaris per inicialitzar aquesta simulació.</translation>
     </message>
     <message>
         <source>The power flow did not converge.
 Resolve the operating point before running this RMS simulation.</source>
-        <translation type="vanished">El flux de potència no convergeix.
+        <translation>El flux de potència no convergeix.
 Resolgueu el punt operatiu abans de executar aquesta simulació RMS.</translation>
     </message>
     <message>
         <source>Adequacy studies need time data...</source>
-        <translation type="vanished">Els estudis d&apos;adequació necessiten dades temporals...</translation>
+        <translation>Els estudis d&apos;adequació necessiten dades temporals...</translation>
     </message>
     <message>
         <source>Another ATC time series is being executed now...</source>
-        <translation type="vanished">S&apos;està executant una altra sèrie de temps ATC...</translation>
+        <translation>S&apos;està executant una altra sèrie de temps ATC...</translation>
     </message>
     <message>
         <source>Another EMT simulation is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra simulació EMT...</translation>
+        <translation>Ja s&apos;està executant una altra simulació EMT...</translation>
     </message>
     <message>
         <source>Another LODF is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre LODF ara...</translation>
+        <translation>S&apos;està executant un altre LODF ara...</translation>
     </message>
     <message>
         <source>Another Monte Carlo simulation is running...</source>
-        <translation type="vanished">S&apos;està executant una altra simulació de Monte Carlo...</translation>
+        <translation>S&apos;està executant una altra simulació de Monte Carlo...</translation>
     </message>
     <message>
         <source>Another OPF is being run...</source>
-        <translation type="vanished">S&apos;està executant un altre OPF...</translation>
+        <translation>S&apos;està executant un altre OPF...</translation>
     </message>
     <message>
         <source>Another OPF time series is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra sèrie de temps OPF...</translation>
+        <translation>Ja s&apos;està executant una altra sèrie de temps OPF...</translation>
     </message>
     <message>
         <source>Another Optimal NCT time series is being run...</source>
-        <translation type="vanished">S&apos;està executant una altra sèrie de temps NCT Optimal...</translation>
+        <translation>S&apos;està executant una altra sèrie de temps NCT Optimal...</translation>
     </message>
     <message>
         <source>Another PTDF is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre PTDF ara...</translation>
+        <translation>S&apos;està executant un altre PTDF ara...</translation>
     </message>
     <message>
         <source>Another Small-Signal stability analysis EMT simulation is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra simulació EMT d&apos;anàlisi de estabilitat de petit senyal...</translation>
+        <translation>Ja s&apos;està executant una altra simulació EMT d&apos;anàlisi de estabilitat de petit senyal...</translation>
     </message>
     <message>
         <source>Another Small-Signal stability analysis simulation is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra simulació d&apos;anàlisi de estabilitat de petit senyal...</translation>
+        <translation>Ja s&apos;està executant una altra simulació d&apos;anàlisi de estabilitat de petit senyal...</translation>
     </message>
     <message>
         <source>Another catalogue optimization is already running...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra optimització de catàleg...</translation>
+        <translation>Ja s&apos;està executant una altra optimització de catàleg...</translation>
     </message>
     <message>
         <source>Another clustering is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre agrupament ara...</translation>
+        <translation>S&apos;està executant un altre agrupament ara...</translation>
     </message>
     <message>
         <source>Another contingency analysis is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre anàlisi de contingència ara...</translation>
+        <translation>S&apos;està executant un altre anàlisi de contingència ara...</translation>
     </message>
     <message>
         <source>Another inputs analysis is being run...</source>
-        <translation type="vanished">S&apos;està executant un altre anàlisi d&apos;inputs...</translation>
+        <translation>S&apos;està executant un altre anàlisi d&apos;inputs...</translation>
     </message>
     <message>
         <source>Another nodal capacity study is being run...</source>
-        <translation type="vanished">S&apos;està executant un altre estudi de capacitat nodal...</translation>
+        <translation>S&apos;està executant un altre estudi de capacitat nodal...</translation>
     </message>
     <message>
         <source>Another reliability study is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant un altre estudi de fiabilitat...</translation>
+        <translation>Ja s&apos;està executant un altre estudi de fiabilitat...</translation>
     </message>
     <message>
         <source>Another rms simulation is running already...</source>
-        <translation type="vanished">Ja s&apos;està executant una altra simulació rms...</translation>
+        <translation>Ja s&apos;està executant una altra simulació rms...</translation>
     </message>
     <message>
         <source>Another simulation of the same type is running...</source>
-        <translation type="vanished">S&apos;està executant una altra simulació del mateix tipus...</translation>
+        <translation>S&apos;està executant una altra simulació del mateix tipus...</translation>
     </message>
     <message>
         <source>Another three-phase time series power flow is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre flux de potència de sèrie de temps trifàs ara...</translation>
+        <translation>S&apos;està executant un altre flux de potència de sèrie de temps trifàs ara...</translation>
     </message>
     <message>
         <source>Another time series power flow is being executed now...</source>
-        <translation type="vanished">S&apos;està executant un altre flux de potència de sèrie de temps ara...</translation>
+        <translation>S&apos;està executant un altre flux de potència de sèrie de temps ara...</translation>
     </message>
     <message>
         <source>Another voltage collapse simulation is running...</source>
-        <translation type="vanished">S&apos;està executant una altra simulació de col·lapse de tensió...</translation>
+        <translation>S&apos;està executant una altra simulació de col·lapse de tensió...</translation>
     </message>
     <message>
         <source>Cannot colour because the PTDF results have zero time steps :/</source>
-        <translation type="vanished">No es pot colorar perquè els resultats PTDF tenen zero passos de temps :/</translation>
+        <translation>No es pot colorar perquè els resultats PTDF tenen zero passos de temps :/</translation>
     </message>
     <message>
         <source>Check the selected start and finnish time series indices.</source>
-        <translation type="vanished">Verifiqueu els indices de sèrie de temps de inici i final seleccionats.</translation>
+        <translation>Verifiqueu els indices de sèrie de temps de inici i final seleccionats.</translation>
     </message>
     <message>
         <source>Linear OPF investment studies need time data...</source>
-        <translation type="vanished">Els estudis d&apos;inversió OPF lineal necessiten dades temporals...</translation>
+        <translation>Els estudis d&apos;inversió OPF lineal necessiten dades temporals...</translation>
     </message>
     <message>
         <source>No from areas!</source>
-        <translation type="vanished">No hi ha zones!</translation>
+        <translation>No hi ha zones!</translation>
     </message>
     <message>
         <source>No results for the three-phase time series simulation.</source>
-        <translation type="vanished">No hi ha resultats per la simulació de sèrie de temps trifàs.</translation>
+        <translation>No hi ha resultats per la simulació de sèrie de temps trifàs.</translation>
     </message>
     <message>
         <source>No results for the time series simulation.</source>
-        <translation type="vanished">No hi ha resultats per la simulació de sèrie de temps.</translation>
+        <translation>No hi ha resultats per la simulació de sèrie de temps.</translation>
     </message>
     <message>
         <source>No to areas!</source>
-        <translation type="vanished">No hi ha zones!</translation>
+        <translation>No hi ha zones!</translation>
     </message>
     <message>
         <source>Nothing to simulate...</source>
-        <translation type="vanished">Res que simular...</translation>
+        <translation>Res que simular...</translation>
     </message>
     <message>
         <source>Objective not supported yet :/</source>
-        <translation type="vanished">Objectiu encara no suportat :/</translation>
+        <translation>Objectiu encara no suportat :/</translation>
     </message>
     <message>
         <source>Optimal power flow converged :)</source>
-        <translation type="vanished">Flux de potència òptim convergit :)</translation>
+        <translation>Flux de potència òptim convergit :)</translation>
     </message>
     <message>
         <source>Optimal power flow not converged :/
 Check that all Branches have rating and 
 that the generator bounds are ok.
 You may also use the diagnostic tool (F8)</source>
-        <translation type="vanished">Flux de potència òptim no convergent :/
+        <translation>Flux de potència òptim no convergent :/
 Verifiqueu que totes les Rames tenen classificació i 
 que els límits del generador estan correctes.
 També podeu utilitzar l&apos;eina de diagnòstic (F8)</translation>
     </message>
     <message>
         <source>Power flow 3ph converged :)</source>
-        <translation type="vanished">Flux de potència 3f convergit :)</translation>
+        <translation>Flux de potència 3f convergit :)</translation>
     </message>
     <message>
         <source>Power flow 3ph not converged :/</source>
-        <translation type="vanished">Flux de potència 3f no convergent :/</translation>
+        <translation>Flux de potència 3f no convergent :/</translation>
     </message>
     <message>
         <source>Power flow converged :)</source>
-        <translation type="vanished">Flux de potència convergent :)</translation>
+        <translation>Flux de potència convergent :)</translation>
     </message>
     <message>
         <source>Power flow not converged :/</source>
-        <translation type="vanished">Flux de potència no convergent :/</translation>
+        <translation>Flux de potència no convergent :/</translation>
     </message>
     <message>
         <source>Reliability studies need time data...</source>
-        <translation type="vanished">Els estudis de fiabilitat necessiten dades temporals...</translation>
+        <translation>Els estudis de fiabilitat necessiten dades temporals...</translation>
     </message>
     <message>
         <source>Remote results received!</source>
-        <translation type="vanished">Resultats remots rebuts!</translation>
+        <translation>Resultats remots rebuts!</translation>
     </message>
     <message>
         <source>Run a linear analysis to enable filter contingencies by sensitivity</source>
-        <translation type="vanished">Executeu un anàlisi lineal per habilitar contingències de filtre per sensibilitat</translation>
+        <translation>Executeu un anàlisi lineal per habilitar contingències de filtre per sensibilitat</translation>
     </message>
     <message>
         <source>Simulation converged for all active simulation groups :)</source>
-        <translation type="vanished">La simulació ha convergit per a tots els grups de simulació actius :)</translation>
+        <translation>La simulació ha convergit per a tots els grups de simulació actius :)</translation>
     </message>
     <message>
         <source>Simulation well initialized for all active simulation groups :)</source>
-        <translation type="vanished">La simulació està ben inicialitzada per a tots els grups de simulació actius :)</translation>
+        <translation>La simulació està ben inicialitzada per a tots els grups de simulació actius :)</translation>
     </message>
     <message>
         <source>Small-Signal stability analysis EMT has finished correctly!</source>
-        <translation type="vanished">L&apos;anàlisi de estabilitat de petit senyal EMT ha acabat correctament!</translation>
+        <translation>L&apos;anàlisi de estabilitat de petit senyal EMT ha acabat correctament!</translation>
     </message>
     <message>
         <source>Small-signal stability analysis RMS has finished correctly!</source>
-        <translation type="vanished">L&apos;anàlisi de estabilitat de petit senyal RMS ha acabat correctament!</translation>
+        <translation>L&apos;anàlisi de estabilitat de petit senyal RMS ha acabat correctament!</translation>
     </message>
     <message>
         <source>Something went wrong, There are no ATC results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, No hi ha resultats ATC.</translation>
+        <translation>Alguna cosa va anar mal, No hi ha resultats ATC.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no ATC time series results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, No hi ha resultats de sèrie de temps ATC.</translation>
+        <translation>Alguna cosa va anar mal, No hi ha resultats de sèrie de temps ATC.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no PTDF Time series results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, No hi ha resultats de sèrie de temps PTDF.</translation>
+        <translation>Alguna cosa va anar mal, No hi ha resultats de sèrie de temps PTDF.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no PTDF results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, No hi ha resultats PTDF.</translation>
+        <translation>Alguna cosa va anar mal, No hi ha resultats PTDF.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no contingency analysis results.</source>
-        <translation type="vanished">Es va produir un error, no hi ha resultats d&apos;anàlisi de contingències.</translation>
+        <translation>Es va produir un error, no hi ha resultats d&apos;anàlisi de contingències.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no contingency time series results.</source>
-        <translation type="vanished">Es va produir un error, no hi ha resultats de sèries temporals de contingències.</translation>
+        <translation>Es va produir un error, no hi ha resultats de sèries temporals de contingències.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no investments evaluation results.</source>
-        <translation type="vanished">Es va produir un error, no hi ha resultats d&apos;avaluació d&apos;inversions.</translation>
+        <translation>Es va produir un error, no hi ha resultats d&apos;avaluació d&apos;inversions.</translation>
     </message>
     <message>
         <source>Something went wrong, There are no voltage stability results.</source>
-        <translation type="vanished">Es va produir un error, no hi ha resultats de estabilitat de tensió.</translation>
+        <translation>Es va produir un error, no hi ha resultats de estabilitat de tensió.</translation>
     </message>
     <message>
         <source>State estimation converged :)</source>
-        <translation type="vanished">L&apos;estimació d&apos;estat ha convergit :)</translation>
+        <translation>L&apos;estimació d&apos;estat ha convergit :)</translation>
     </message>
     <message>
         <source>State estimation not converged :/</source>
-        <translation type="vanished">L&apos;estimació d&apos;estat no ha convergit :/</translation>
+        <translation>L&apos;estimació d&apos;estat no ha convergit :/</translation>
     </message>
     <message>
         <source>Stochastic power flow needs at least one time-series sample.</source>
-        <translation type="vanished">El flux de potència estocàstic necessita almenys una mostra de sèrie temporal.</translation>
+        <translation>El flux de potència estocàstic necessita almenys una mostra de sèrie temporal.</translation>
     </message>
     <message>
         <source>The grid doesn&apos;t have time series :/</source>
-        <translation type="vanished">La xarxa no té sèries temporals :/</translation>
+        <translation>La xarxa no té sèries temporals :/</translation>
     </message>
     <message>
         <source>The voltage stability did not converge.
 Is this case already at the collapse limit?</source>
-        <translation type="vanished">La estabilitat de tensió no ha convergit.
+        <translation>La estabilitat de tensió no ha convergit.
 ¿Està aquest cas ja al límit de col·lapse?</translation>
     </message>
     <message>
         <source>There are no PTDF results :/</source>
-        <translation type="vanished">No hi ha resultats PTDF :/</translation>
+        <translation>No hi ha resultats PTDF :/</translation>
     </message>
     <message>
         <source>There are no active RMS event groups to report.</source>
-        <translation type="vanished">No hi ha grups d&apos;esdeveniment RMS actius de reportar.</translation>
+        <translation>No hi ha grups d&apos;esdeveniment RMS actius de reportar.</translation>
     </message>
     <message>
         <source>There are no contingency groups declared...</source>
-        <translation type="vanished">No hi ha grups de contingències declarats...</translation>
+        <translation>No hi ha grups de contingències declarats...</translation>
     </message>
     <message>
         <source>There are no time series!</source>
-        <translation type="vanished">No hi ha sèries temporals!</translation>
+        <translation>No hi ha sèries temporals!</translation>
     </message>
     <message>
         <source>There are no time series.</source>
-        <translation type="vanished">No hi ha sèries temporals.</translation>
+        <translation>No hi ha sèries temporals.</translation>
     </message>
     <message>
         <source>There are no time series...</source>
-        <translation type="vanished">No hi ha sèries temporals...</translation>
+        <translation>No hi ha sèries temporals...</translation>
     </message>
     <message>
         <source>You cannot find {0} clusters for {1} time steps.
 Modify the number of clusters in the ML settings.</source>
-        <translation type="vanished">No es poden trobar {0} clusters per a {1} passos temporals.
+        <translation>No es poden trobar {0} clusters per a {1} passos temporals.
 Modifica el nombre de clusters a la configuració d&apos;ML.</translation>
     </message>
     <message>
         <source>An EMT simulation cannot run without an EMT Events Group. Go to Events -&gt; Add EMT event and add a group, even if it contains no events.</source>
-        <translation type="vanished">Una simulació EMT no pot executar-se sense un Grup d&apos;Esdeveniments EMT. Navegueu a Events -&gt; Add EMT event i afegiu un grup, encara que no continguixi esdeveniments.</translation>
+        <translation>Una simulació EMT no pot executar-se sense un Grup d&apos;Esdeveniments EMT. Navegueu a Events -&gt; Add EMT event i afegiu un grup, encara que no continguixi esdeveniments.</translation>
     </message>
     <message>
         <source>An RMS simulation cannot run without an RMS Events Group. Go to Events -&gt; Add RMS event and add a group, even if it contains no events.</source>
-        <translation type="vanished">Una simulació RMS no pot executar-se sense un Grup d&apos;Esdeveniments RMS. Navegueu a Events -&gt; Add RMS event i afegiu un grup, encara que no continguixi esdeveniments.</translation>
+        <translation>Una simulació RMS no pot executar-se sense un Grup d&apos;Esdeveniments RMS. Navegueu a Events -&gt; Add RMS event i afegiu un grup, encara que no continguixi esdeveniments.</translation>
     </message>
     <message>
         <source>Fluid nodes are ignored for nonlinear OPF</source>
-        <translation type="vanished">Els nodes fluidos són ignorats per a l&apos;OPF no lineal</translation>
+        <translation>Els nodes fluidos són ignorats per a l&apos;OPF no lineal</translation>
     </message>
     <message>
         <source>Fluid nodes are ignored for this simulation</source>
-        <translation type="vanished">Els nodes fluidos són ignorats per a aquesta simulació</translation>
+        <translation>Els nodes fluidos són ignorats per a aquesta simulació</translation>
     </message>
     <message>
         <source>Investments evaluation failed. Check the logs for details.</source>
-        <translation type="vanished">L&apos;avaluació d&apos;inversions ha fallat. Comprueba els logs per detalls.</translation>
+        <translation>L&apos;avaluació d&apos;inversions ha fallat. Comprueba els logs per detalls.</translation>
     </message>
     <message>
         <source>Investments evaluation finished without results.</source>
-        <translation type="vanished">L&apos;avaluació d&apos;inversions s&apos;ha acabat sense resultats.</translation>
+        <translation>L&apos;avaluació d&apos;inversions s&apos;ha acabat sense resultats.</translation>
     </message>
     <message>
         <source>Nodal capacity failed to start</source>
-        <translation type="vanished">La capacitat nodal no ha pogut començar</translation>
+        <translation>La capacitat nodal no ha pogut començar</translation>
     </message>
     <message>
         <source>Nodal capacity logs</source>
-        <translation type="vanished">Logs de capacitat nodal</translation>
+        <translation>Logs de capacitat nodal</translation>
     </message>
     <message>
         <source>Nodal capacity time series failed to start</source>
-        <translation type="vanished">La sèrie de temps de capacitat nodal no ha pogut començar</translation>
+        <translation>La sèrie de temps de capacitat nodal no ha pogut començar</translation>
     </message>
     <message>
         <source>Nodal capacity time series logs</source>
-        <translation type="vanished">Logs de sèrie de temps de capacitat nodal</translation>
+        <translation>Logs de sèrie de temps de capacitat nodal</translation>
     </message>
     <message>
         <source>OPF time series failed to start</source>
-        <translation type="vanished">La sèrie de temps OPF no ha pogut començar</translation>
+        <translation>La sèrie de temps OPF no ha pogut començar</translation>
     </message>
     <message>
         <source>OPF time series logs</source>
-        <translation type="vanished">Logs de sèrie de temps OPF</translation>
+        <translation>Logs de sèrie de temps OPF</translation>
     </message>
     <message>
         <source>Optimal power flow failed to start</source>
-        <translation type="vanished">El flux de potència òptim no ha pogut començar</translation>
+        <translation>El flux de potència òptim no ha pogut començar</translation>
     </message>
     <message>
         <source>Optimal power flow logs</source>
-        <translation type="vanished">Logs del flux de potència òptim</translation>
+        <translation>Logs del flux de potència òptim</translation>
     </message>
     <message>
         <source>Running OPF time series with only one time step in range</source>
-        <translation type="vanished">Executant la sèrie de temps OPF amb un únic pas de temps en el rang</translation>
+        <translation>Executant la sèrie de temps OPF amb un únic pas de temps en el rang</translation>
     </message>
     <message>
         <source>Something went wrong, there are no OPF results.</source>
-        <translation type="vanished">Alguna cosa va malbé, no hi ha resultats OPF.</translation>
+        <translation>Alguna cosa va malbé, no hi ha resultats OPF.</translation>
     </message>
     <message>
         <source>Something went wrong, there are no OPF time series results.</source>
-        <translation type="vanished">Alguna cosa va malbé, no hi ha resultats de sèrie de temps OPF.</translation>
+        <translation>Alguna cosa va malbé, no hi ha resultats de sèrie de temps OPF.</translation>
     </message>
     <message>
         <source>Something went wrong, there are no nodal capacity results.</source>
-        <translation type="vanished">Alguna cosa va malbé, no hi ha resultats de capacitat nodal.</translation>
+        <translation>Alguna cosa va malbé, no hi ha resultats de capacitat nodal.</translation>
     </message>
     <message>
         <source>Something went wrong, there are no nodal capacity time series results.</source>
-        <translation type="vanished">Alguna cosa va malbé, no hi ha resultats de sèrie de temps de capacitat nodal.</translation>
+        <translation>Alguna cosa va malbé, no hi ha resultats de sèrie de temps de capacitat nodal.</translation>
     </message>
     <message>
         <source>Voltage stability failed to start</source>
-        <translation type="vanished">La estabilitat de tensió no ha pogut començar</translation>
+        <translation>La estabilitat de tensió no ha pogut començar</translation>
     </message>
     <message>
         <source>Voltage stability logs</source>
-        <translation type="vanished">Logs de estabilitat de tensió</translation>
+        <translation>Logs de estabilitat de tensió</translation>
     </message>
     <message>
         <source>Wait until the running simulations finish before clearing results.</source>
-        <translation type="vanished">Espera fins que les simulacions en execució acabin abans de netejar els resultats.</translation>
+        <translation>Espera fins que les simulacions en execució acabin abans de netejar els resultats.</translation>
     </message>
     <message>
         <source>Linear OPF and power flow investment studies need time data...</source>
-        <translation type="vanished">Els estudis d&apos;inversió OPF lineal i de flux de potència necessiten dades temporals...</translation>
+        <translation>Els estudis d&apos;inversió OPF lineal i de flux de potència necessiten dades temporals...</translation>
     </message>
     <message>
         <source>Short circuit failed:
 </source>
-        <translation type="vanished">Circuit curt circuit fallit:</translation>
+        <translation>Circuit curt circuit fallit:</translation>
     </message>
     <message>
         <source>Something went wrong, there are no clustering results.</source>
-        <translation type="vanished">Alguna cosa va anar mal, no hi ha resultats de agrupació.</translation>
+        <translation>Alguna cosa va anar mal, no hi ha resultats de agrupació.</translation>
     </message>
     <message>
         <source>The short-circuit worker finished without results.</source>
-        <translation type="vanished">L&apos;operari de circuit curt va acabar sense resultats.</translation>
+        <translation>L&apos;operari de circuit curt va acabar sense resultats.</translation>
     </message>
 </context>
 <context>
     <name>SolarPvWizard</name>
     <message>
         <source>Solar power profile</source>
-        <translation type="vanished">Perfil de potència solar</translation>
+        <translation>Perfil de potència solar</translation>
     </message>
     <message>
         <source>P (MW)</source>
-        <translation type="vanished">P (MW)</translation>
+        <translation>P (MW)</translation>
     </message>
     <message>
         <source>Power (MW)</source>
-        <translation type="vanished">Potència (MW)</translation>
+        <translation>Potència (MW)</translation>
     </message>
 </context>
 <context>
     <name>SubstationDesigner</name>
     <message>
         <source>Substation maker</source>
-        <translation type="vanished">Fabricant de subestació</translation>
+        <translation>Fabricant de subestació</translation>
     </message>
     <message>
         <source>Substation {number}</source>
-        <translation type="vanished">Subestació {number}</translation>
+        <translation>Subestació {number}</translation>
     </message>
     <message>
         <source>There are no voltage levels, so no substation will be created, ok?</source>
-        <translation type="vanished">No hi ha nivells de tensió, així que no es crearà cap subestació, d&apos;acord?</translation>
+        <translation>No hi ha nivells de tensió, així que no es crearà cap subestació, d&apos;acord?</translation>
     </message>
 </context>
 <context>
     <name>SubstationGraphicItem</name>
     <message>
         <source>Add voltage level</source>
-        <translation type="vanished">Afegiu el nivell de tensió</translation>
+        <translation>Afegiu el nivell de tensió</translation>
     </message>
     <message>
         <source>Move substation graphics</source>
-        <translation type="vanished">Moure gràfics de subestació</translation>
+        <translation>Moure gràfics de subestació</translation>
     </message>
     <message>
         <source>No devices to disconnect</source>
-        <translation type="vanished">No hi ha dispositius per desconectar</translation>
+        <translation>No hi ha dispositius per desconectar</translation>
     </message>
     <message>
         <source>Remove substation from schematic</source>
-        <translation type="vanished">Eliminar subestació de loquenete</translation>
+        <translation>Eliminar subestació de loquenete</translation>
     </message>
     <message>
         <source>Remove substation from schematic and database</source>
-        <translation type="vanished">Eliminar subestació de loquenete i de la base de dades</translation>
+        <translation>Eliminar subestació de loquenete i de la base de dades</translation>
     </message>
     <message>
         <source>Voltage (kV)</source>
-        <translation type="vanished">Tensió (kV)</translation>
+        <translation>Tensió (kV)</translation>
     </message>
     <message>
         <source>Move substation {substation_name} graphics to it&apos;s database coordinates?</source>
-        <translation type="vanished">¿Moure els gràfics de la subestació {substation_name} a les seves coordenades de la base de dades?</translation>
+        <translation>¿Moure els gràfics de la subestació {substation_name} a les seves coordenades de la base de dades?</translation>
     </message>
     <message>
         <source>Remove substation {substation_name} from both the schematic and the database? This action cannot be undone.</source>
-        <translation type="vanished">¿Eliminar la subestació {substation_name} tant del esquemàtica com de la base de dades? Aquesta acció no es pot desfer.</translation>
+        <translation>¿Eliminar la subestació {substation_name} tant del esquemàtica com de la base de dades? Aquesta acció no es pot desfer.</translation>
     </message>
     <message>
         <source>Remove substation {substation_name} from the schematic only? It will remain in the database.</source>
-        <translation type="vanished">¿Eliminar la subestació {substation_name} només de l&apos;esquemàtica? Conservarà la base de dades.</translation>
+        <translation>¿Eliminar la subestació {substation_name} només de l&apos;esquemàtica? Conservarà la base de dades.</translation>
     </message>
 </context>
 <context>
     <name>SwitchSequenceDialog</name>
     <message>
         <source>Add Sequence Step</source>
-        <translation type="vanished">Afegir pas de seqüència</translation>
+        <translation>Afegir pas de seqüència</translation>
     </message>
     <message>
         <source>Add at least one sequence row.</source>
-        <translation type="vanished">Afegir almenys una fila de seqüència.</translation>
+        <translation>Afegir almenys una fila de seqüència.</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="vanished">Tancar</translation>
+        <translation>Tancar</translation>
     </message>
     <message>
         <source>Group</source>
-        <translation type="vanished">Grup</translation>
+        <translation>Grup</translation>
     </message>
     <message>
         <source>Mode Parameter</source>
-        <translation type="vanished">Paràmetre de mode</translation>
+        <translation>Paràmetre de mode</translation>
     </message>
     <message>
         <source>Open</source>
-        <translation type="vanished">Obrir</translation>
+        <translation>Obrir</translation>
     </message>
     <message>
         <source>Please check at least one row to remove.</source>
-        <translation type="vanished">Si us plau, marqueu almenys una fila per eliminar.</translation>
+        <translation>Si us plau, marqueu almenys una fila per eliminar.</translation>
     </message>
     <message>
         <source>Remove Selected Rows</source>
-        <translation type="vanished">Eliminar files seleccionades</translation>
+        <translation>Eliminar files seleccionades</translation>
     </message>
     <message>
         <source>Select a mode parameter and an events group.</source>
-        <translation type="vanished">Seleccioneu un paràmetre de mode i un grup d&apos;esdeveniments.</translation>
+        <translation>Seleccioneu un paràmetre de mode i un grup d&apos;esdeveniments.</translation>
     </message>
     <message>
         <source>State</source>
-        <translation type="vanished">Estat</translation>
+        <translation>Estat</translation>
     </message>
     <message>
         <source>Switch Sequence</source>
-        <translation type="vanished">Seqüència de commutació</translation>
+        <translation>Seqüència de commutació</translation>
     </message>
     <message>
         <source>Switch Sequence Wizard</source>
-        <translation type="vanished">Passare de seqüència</translation>
+        <translation>Passare de seqüència</translation>
     </message>
     <message>
         <source>The selected parameter or group is invalid.</source>
-        <translation type="vanished">El paràmetre o grup seleccionat és invàlid.</translation>
+        <translation>El paràmetre o grup seleccionat és invàlid.</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
 </context>
 <context>
     <name>SyncDialogueWindow</name>
     <message>
         <source>Sync conflicts</source>
-        <translation type="vanished">Conflicts de sincronització</translation>
+        <translation>Conflicts de sincronització</translation>
     </message>
 </context>
 <context>
     <name>SystemScaler</name>
     <message>
         <source>Aggregated energy scaling preview</source>
-        <translation type="vanished">Previsualització de redimensionament d&apos;energia agregada</translation>
+        <translation>Previsualització de redimensionament d&apos;energia agregada</translation>
     </message>
     <message>
         <source>Aggregated power scaling preview</source>
-        <translation type="vanished">Previsualització de redimensionament de potència agregada</translation>
+        <translation>Previsualització de redimensionament de potència agregada</translation>
     </message>
     <message>
         <source>MW</source>
-        <translation type="vanished">MW</translation>
+        <translation>MW</translation>
     </message>
     <message>
         <source>MWh</source>
-        <translation type="vanished">MWh</translation>
+        <translation>MWh</translation>
     </message>
     <message>
         <source>Original generation</source>
-        <translation type="vanished">Generació original</translation>
+        <translation>Generació original</translation>
     </message>
     <message>
         <source>Original generation energy</source>
-        <translation type="vanished">Energia de generació original</translation>
+        <translation>Energia de generació original</translation>
     </message>
     <message>
         <source>Original load</source>
-        <translation type="vanished">Càrrega original</translation>
+        <translation>Càrrega original</translation>
     </message>
     <message>
         <source>Original load energy</source>
-        <translation type="vanished">Energia de càrrega original</translation>
+        <translation>Energia de càrrega original</translation>
     </message>
     <message>
         <source>Press plot to preview scaling</source>
@@ -10661,48 +10693,48 @@ Modifica el nombre de clusters a la configuració d&apos;ML.</translation>
     </message>
     <message>
         <source>Scaled generation</source>
-        <translation type="vanished">Generació redimensionada</translation>
+        <translation>Generació redimensionada</translation>
     </message>
     <message>
         <source>Scaled generation energy</source>
-        <translation type="vanished">Energia de generació redimensionada</translation>
+        <translation>Energia de generació redimensionada</translation>
     </message>
     <message>
         <source>Scaled load</source>
-        <translation type="vanished">Càrrega redimensionada</translation>
+        <translation>Càrrega redimensionada</translation>
     </message>
     <message>
         <source>Scaled load energy</source>
-        <translation type="vanished">Energia de càrrega redimensionada</translation>
+        <translation>Energia de càrrega redimensionada</translation>
     </message>
     <message>
         <source>System scaling</source>
-        <translation type="vanished">Redimensionament del sistema</translation>
+        <translation>Redimensionament del sistema</translation>
     </message>
     <message>
         <source>There is no time series to plot.</source>
-        <translation type="vanished">No hi ha sèrie de temps per graficar.</translation>
+        <translation>No hi ha sèrie de temps per graficar.</translation>
     </message>
     <message>
         <source>This operation will alter the generation and load composition irreversibly
 Are you sure?</source>
-        <translation type="vanished">Aquesta operació alterarà la composició de generació i càrrega de manera irreversible
+        <translation>Aquesta operació alterarà la composició de generació i càrrega de manera irreversible
 Està segur?</translation>
     </message>
     <message>
         <source>Use the plot button to open a preview window.</source>
-        <translation type="vanished">Utilitzeu el botó de gràfic per obrir una finestra de previsualització.</translation>
+        <translation>Utilitzeu el botó de gràfic per obrir una finestra de previsualització.</translation>
     </message>
 </context>
 <context>
     <name>TemplateDeviceEditor</name>
     <message>
         <source>Device editor</source>
-        <translation type="vanished">Editor de dispositius</translation>
+        <translation>Editor de dispositius</translation>
     </message>
     <message>
         <source>Time index</source>
-        <translation type="vanished">Índex de temps</translation>
+        <translation>Índex de temps</translation>
     </message>
 </context>
 <context>
@@ -10759,100 +10791,100 @@ Està segur?</translation>
         <source>Are you sure that you want to crop the profiles to the clustered results?
 This cannot be undone.
 Also, the clustering will be removed after this.</source>
-        <translation type="vanished">Està segur que vol recortar els perfils als resultats agrupats?
+        <translation>Està segur que vol recortar els perfils als resultats agrupats?
 No es pot desfer.
 També, l&apos;agrupació s&apos;eliminarà després de fer-ho.</translation>
     </message>
     <message>
         <source>Copy profile to clipboard</source>
-        <translation type="vanished">Copia el perfil al porta-retalls</translation>
+        <translation>Copia el perfil al porta-retalls</translation>
     </message>
     <message>
         <source>Delete profiles</source>
-        <translation type="vanished">Eliminar perfils</translation>
+        <translation>Eliminar perfils</translation>
     </message>
     <message>
         <source>Do you want to correct the loads active profile based on the active power profile?</source>
-        <translation type="vanished">¿Vol corregir el perfil de càrrega actiu basat en el perfil de potència actiu?</translation>
+        <translation>¿Vol corregir el perfil de càrrega actiu basat en el perfil de potència actiu?</translation>
     </message>
     <message>
         <source>Match</source>
-        <translation type="vanished">Partit</translation>
+        <translation>Partit</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="vanished">Missatge</translation>
+        <translation>Missatge</translation>
     </message>
     <message>
         <source>Paste profile to clipboard</source>
-        <translation type="vanished">Copiar perfil al portapapirs</translation>
+        <translation>Copiar perfil al portapapirs</translation>
     </message>
     <message>
         <source>Select a time series step to copy to the snapshot</source>
-        <translation type="vanished">Seleccioneu un pas de sèrie de temps per copiar-lo a la instantània</translation>
+        <translation>Seleccioneu un pas de sèrie de temps per copiar-lo a la instantània</translation>
     </message>
     <message>
         <source>Set snapshot</source>
-        <translation type="vanished">Establir instantània</translation>
+        <translation>Establir instantània</translation>
     </message>
     <message>
         <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
-        <translation type="vanished">L&apos;importació de perfils de molts models de xarxa només es pot fer si la xarxa no té perfils :/</translation>
+        <translation>L&apos;importació de perfils de molts models de xarxa només es pot fer si la xarxa no té perfils :/</translation>
     </message>
     <message>
         <source>The number of clusters in the stored results is different from the specified :(
 Run another clustering analysis.</source>
-        <translation type="vanished">El nombre de clusters als resultats emmagatzemats és diferent del especificat :(
+        <translation>El nombre de clusters als resultats emmagatzemats és diferent del especificat :(
 Executeu una altra anàlisi de clustering.</translation>
     </message>
     <message>
         <source>There are no objects to which to assign a profile. 
 You need to load or create a grid!</source>
-        <translation type="vanished">No hi ha objectes a què assignar un perfil. 
+        <translation>No hi ha objectes a què assignar un perfil. 
 Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <source>There are no profiles</source>
-        <translation type="vanished">No hi ha perfils</translation>
+        <translation>No hi ha perfils</translation>
     </message>
     <message>
         <source>There is no profile displayed, please display one</source>
-        <translation type="vanished">No es mostra cap perfil, si us plau, mostreu-ne un</translation>
+        <translation>No es mostra cap perfil, si us plau, mostreu-ne un</translation>
     </message>
     <message>
         <source>Profiles plot</source>
-        <translation type="vanished">Gràfic de perfils</translation>
+        <translation>Gràfic de perfils</translation>
     </message>
     <message>
         <source>Selected profile values are not numeric</source>
-        <translation type="vanished">Els valors de perfil seleccionats no són numèrics</translation>
+        <translation>Els valors de perfil seleccionats no són numèrics</translation>
     </message>
     <message>
         <source>Selected profiles cannot be charted</source>
-        <translation type="vanished">No es poden graficar els perfils seleccionats</translation>
+        <translation>No es poden graficar els perfils seleccionats</translation>
     </message>
 </context>
 <context>
     <name>TimeReIndexDialogue</name>
     <message>
         <source>Accept</source>
-        <translation type="vanished">Acceptar</translation>
+        <translation>Acceptar</translation>
     </message>
     <message>
         <source>Start date</source>
-        <translation type="vanished">Data de inici</translation>
+        <translation>Data de inici</translation>
     </message>
     <message>
         <source>Time re-index</source>
-        <translation type="vanished">Re-indexació temporal</translation>
+        <translation>Re-indexació temporal</translation>
     </message>
     <message>
         <source>Time step length</source>
-        <translation type="vanished">Durada del pas de temps</translation>
+        <translation>Durada del pas de temps</translation>
     </message>
     <message>
         <source>Time units</source>
-        <translation type="vanished">Unitats de temps</translation>
+        <translation>Unitats de temps</translation>
     </message>
 </context>
 <context>
@@ -10942,56 +10974,56 @@ Ha de carregar o crear una xarxa!</translation>
     <name>TowerBuilderGUI</name>
     <message>
         <source>Line builder</source>
-        <translation type="vanished">Constructor de línies</translation>
+        <translation>Constructor de línies</translation>
     </message>
     <message>
         <source>Tower computation</source>
-        <translation type="vanished">Càlcul de torres</translation>
+        <translation>Càlcul de torres</translation>
     </message>
     <message>
         <source>Horizontal position (m)</source>
-        <translation type="vanished">Posició horizontal (m)</translation>
+        <translation>Posició horizontal (m)</translation>
     </message>
     <message>
         <source>Tower wire position</source>
-        <translation type="vanished">Posició del fil de la torre</translation>
+        <translation>Posició del fil de la torre</translation>
     </message>
     <message>
         <source>Vertical position (m)</source>
-        <translation type="vanished">Posició vertical (m)</translation>
+        <translation>Posició vertical (m)</translation>
     </message>
     <message>
         <source>Wire positions</source>
-        <translation type="vanished">Posicions dels fils</translation>
+        <translation>Posicions dels fils</translation>
     </message>
 </context>
 <context>
     <name>Transformer3WDeviceEditor</name>
     <message>
         <source>Transformer 3W design widget is not available</source>
-        <translation type="vanished">El widget de disseny de transformador 3W no està disponible</translation>
+        <translation>El widget de disseny de transformador 3W no està disponible</translation>
     </message>
     <message>
         <source>Transformer 3W editor</source>
-        <translation type="vanished">Editor de transformador 3W</translation>
+        <translation>Editor de transformador 3W</translation>
     </message>
 </context>
 <context>
     <name>Transformer3WEditor</name>
     <message>
         <source>Transformer editor</source>
-        <translation type="vanished">Editor de transformadors</translation>
+        <translation>Editor de transformadors</translation>
     </message>
 </context>
 <context>
     <name>Transformer3WGraphicItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
 </context>
 <context>
@@ -11108,18 +11140,18 @@ Ha de carregar o crear una xarxa!</translation>
     <name>TransformerDeviceEditor</name>
     <message>
         <source>Transformer design widget is not available</source>
-        <translation type="vanished">El widget de disseny de transformador no està disponible</translation>
+        <translation>El widget de disseny de transformador no està disponible</translation>
     </message>
     <message>
         <source>Transformer editor</source>
-        <translation type="vanished">Editor de transformadors</translation>
+        <translation>Editor de transformadors</translation>
     </message>
 </context>
 <context>
     <name>TransformerEditor</name>
     <message>
         <source>Transformer editor</source>
-        <translation type="vanished">Editor de transformadors</translation>
+        <translation>Editor de transformadors</translation>
     </message>
 </context>
 <context>
@@ -11204,22 +11236,22 @@ Ha de carregar o crear una xarxa!</translation>
     <name>TransformerGraphicItem</name>
     <message>
         <source>A template will be generated using this transformer values</source>
-        <translation type="vanished">Es generarà una plantilla utilitzant aquests valors de transformador</translation>
+        <translation>Es generarà una plantilla utilitzant aquests valors de transformador</translation>
     </message>
     <message>
         <source>Add transformer type</source>
-        <translation type="vanished">Afegir tipus de transformador</translation>
+        <translation>Afegir tipus de transformador</translation>
     </message>
 </context>
 <context>
     <name>TransformerNWGraphicItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
-        <translation type="vanished">¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
+        <translation>¿Voleu actualitzar l&apos;estat actiu de la sèrie de temps acordsment?</translation>
     </message>
     <message>
         <source>Update time series active status</source>
-        <translation type="vanished">Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
+        <translation>Actualitzar l&apos;estat actiu de la sèrie de temps</translation>
     </message>
 </context>
 <context>
@@ -11254,11 +11286,11 @@ Ha de carregar o crear una xarxa!</translation>
     <name>UcteExportDialogue</name>
     <message>
         <source>Export to UCTE</source>
-        <translation type="vanished">Exportar a UCTE</translation>
+        <translation>Exportar a UCTE</translation>
     </message>
     <message>
         <source>UCTE export</source>
-        <translation type="vanished">Exportació UCTE</translation>
+        <translation>Exportació UCTE</translation>
     </message>
 </context>
 <context>
@@ -11358,55 +11390,55 @@ Ha de carregar o crear una xarxa!</translation>
     <name>UndergroundCableBuilderGUI</name>
     <message>
         <source>Cable calculation</source>
-        <translation type="vanished">Càlcul de cables</translation>
+        <translation>Càlcul de cables</translation>
     </message>
     <message>
         <source>Cable positions</source>
-        <translation type="vanished">Posicions dels cables</translation>
+        <translation>Posicions dels cables</translation>
     </message>
     <message>
         <source>Depth (m)</source>
-        <translation type="vanished">Profunditat (m)</translation>
+        <translation>Profunditat (m)</translation>
     </message>
     <message>
         <source>Horizontal position (m)</source>
-        <translation type="vanished">Posició horizontal (m)</translation>
+        <translation>Posició horizontal (m)</translation>
     </message>
     <message>
         <source>Primitive series impedance [Ω/km]</source>
-        <translation type="vanished">Impedància serià primitiva [Ω/km]</translation>
+        <translation>Impedància serià primitiva [Ω/km]</translation>
     </message>
     <message>
         <source>Primitive shunt admittance [μS/km]</source>
-        <translation type="vanished">Admitància shunt primitiva [μS/km]</translation>
+        <translation>Admitància shunt primitiva [μS/km]</translation>
     </message>
     <message>
         <source>Reduced series impedance [Ω/km]</source>
-        <translation type="vanished">Impedància serià reduïda [Ω/km]</translation>
+        <translation>Impedància serià reduïda [Ω/km]</translation>
     </message>
     <message>
         <source>Reduced shunt admittance [μS/km]</source>
-        <translation type="vanished">Admitància shunt reduïda [μS/km]</translation>
+        <translation>Admitància shunt reduïda [μS/km]</translation>
     </message>
     <message>
         <source>Select a cable construction from the catalogue.</source>
-        <translation type="vanished">Seleccioneu una construcció de cable del catàleg.</translation>
+        <translation>Seleccioneu una construcció de cable del catàleg.</translation>
     </message>
     <message>
         <source>Select a cable from the system composition.</source>
-        <translation type="vanished">Seleccioneu un cable de la composició del sistema.</translation>
+        <translation>Seleccioneu un cable de la composició del sistema.</translation>
     </message>
     <message>
         <source>Sequence series impedance [Ω/km]</source>
-        <translation type="vanished">Impedància serià de seqüència [Ω/km]</translation>
+        <translation>Impedància serià de seqüència [Ω/km]</translation>
     </message>
     <message>
         <source>Sequence shunt admittance [μS/km]</source>
-        <translation type="vanished">Admitància shunt de seqüència [μS/km]</translation>
+        <translation>Admitància shunt de seqüència [μS/km]</translation>
     </message>
     <message>
         <source>Underground cable position</source>
-        <translation type="vanished">Posició del cable subterrani</translation>
+        <translation>Posició del cable subterrani</translation>
     </message>
 </context>
 <context>
@@ -11428,23 +11460,23 @@ Ha de carregar o crear una xarxa!</translation>
     <name>VeraGridMainGUI</name>
     <message>
         <source>VeraGrid {version}</source>
-        <translation type="vanished">VeraGrid {version}</translation>
+        <translation>VeraGrid {version}</translation>
     </message>
     <message>
         <source>Are you sure that you want to exit VeraGrid?</source>
-        <translation type="vanished">Esteu segur que voleu sortir de VeraGrid?</translation>
+        <translation>Esteu segur que voleu sortir de VeraGrid?</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="vanished">Tancar</translation>
+        <translation>Tancar</translation>
     </message>
     <message>
         <source>No effect, select diagrams or database</source>
-        <translation type="vanished">Sense efecte, seleccioneu diagrames o base de dades</translation>
+        <translation>Sense efecte, seleccioneu diagrames o base de dades</translation>
     </message>
     <message>
         <source>Removed {count} __pycache__ folders</source>
-        <translation type="vanished">Eliminats {count} carpetes __pycache__</translation>
+        <translation>Eliminats {count} carpetes __pycache__</translation>
     </message>
     <message>
         <source>Some operations are still stopping. Close again after they finish.</source>
@@ -11452,2338 +11484,2342 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <source>Some operations are still stopping. Try again after they finish.</source>
-        <translation type="vanished">Algunes operacions encara estan s&apos;aturant. Intenta de nou quan acabin.</translation>
+        <translation>Algunes operacions encara estan s&apos;aturant. Intenta de nou quan acabin.</translation>
     </message>
 </context>
 <context>
     <name>VeraGridTreeLabels</name>
     <message>
         <source>ATC Report</source>
-        <translation type="vanished">Informe d&apos;ATC</translation>
+        <translation>Informe d&apos;ATC</translation>
     </message>
     <message>
         <source>Active power flow per area</source>
-        <translation type="vanished">Flux de potència activa per àrea</translation>
+        <translation>Flux de potència activa per àrea</translation>
     </message>
     <message>
         <source>Any line template</source>
-        <translation type="vanished">Taula de referència per a qualsevol línia</translation>
+        <translation>Taula de referència per a qualsevol línia</translation>
     </message>
     <message>
         <source>Area</source>
-        <translation type="vanished">Àrea</translation>
+        <translation>Àrea</translation>
     </message>
     <message>
         <source>Area analysis</source>
-        <translation type="vanished">Anàlisi d&apos;àrea</translation>
+        <translation>Anàlisi d&apos;àrea</translation>
     </message>
     <message>
         <source>Area balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri d&apos;àrea</translation>
+        <translation>Anàlisi d&apos;equilibri d&apos;àrea</translation>
     </message>
     <message>
         <source>Area generation analysis</source>
-        <translation type="vanished">Anàlisi de generació d&apos;àrea</translation>
+        <translation>Anàlisi de generació d&apos;àrea</translation>
     </message>
     <message>
         <source>Area load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega d&apos;àrea</translation>
+        <translation>Anàlisi de càrrega d&apos;àrea</translation>
     </message>
     <message>
         <source>Associations</source>
-        <translation type="vanished">Associacions</translation>
+        <translation>Associacions</translation>
     </message>
     <message>
         <source>Available transfer capacity</source>
-        <translation type="vanished">Capacitat de transferència disponible</translation>
+        <translation>Capacitat de transferència disponible</translation>
     </message>
     <message>
         <source>Available transfer capacity (N)</source>
-        <translation type="vanished">Capacitat de transferència disponible (N)</translation>
+        <translation>Capacitat de transferència disponible (N)</translation>
     </message>
     <message>
         <source>Available transfer capacity (final)</source>
-        <translation type="vanished">Capacitat de transferència disponible (final)</translation>
+        <translation>Capacitat de transferència disponible (final)</translation>
     </message>
     <message>
         <source>Available transfer capacity time series</source>
-        <translation type="vanished">Sèrie de temps de capacitat de transferència disponible</translation>
+        <translation>Sèrie de temps de capacitat de transferència disponible</translation>
     </message>
     <message>
         <source>AvailableTransferCapacity</source>
-        <translation type="vanished">Capacitat de Transferència Disponible</translation>
+        <translation>Capacitat de Transferència Disponible</translation>
     </message>
     <message>
         <source>AvailableTransferCapacityTimeSeries</source>
-        <translation type="vanished">Sèrie de Temps de Capacitat de Transferència Disponible</translation>
+        <translation>Sèrie de Temps de Capacitat de Transferència Disponible</translation>
     </message>
     <message>
         <source>Balance plot</source>
-        <translation type="vanished">Gràfic d&apos;equilibri</translation>
+        <translation>Gràfic d&apos;equilibri</translation>
     </message>
     <message>
         <source>Base flow report</source>
-        <translation type="vanished">Informe de flux base</translation>
+        <translation>Informe de flux base</translation>
     </message>
     <message>
         <source>Batteries</source>
-        <translation type="vanished">Bateries</translation>
+        <translation>Bateries</translation>
     </message>
     <message>
         <source>Battery</source>
-        <translation type="vanished">Bateria</translation>
+        <translation>Bateria</translation>
     </message>
     <message>
         <source>Battery energy</source>
-        <translation type="vanished">Energia de la bateria</translation>
+        <translation>Energia de la bateria</translation>
     </message>
     <message>
         <source>Battery invested</source>
-        <translation type="vanished">Inversió de la bateria</translation>
+        <translation>Inversió de la bateria</translation>
     </message>
     <message>
         <source>Battery power</source>
-        <translation type="vanished">Potència de la bateria</translation>
+        <translation>Potència de la bateria</translation>
     </message>
     <message>
         <source>Battery reactive power</source>
-        <translation type="vanished">Potència reactiva de la bateria</translation>
+        <translation>Potència reactiva de la bateria</translation>
     </message>
     <message>
         <source>Battery reactive power A</source>
-        <translation type="vanished">Potència reactiva de la bateria A</translation>
+        <translation>Potència reactiva de la bateria A</translation>
     </message>
     <message>
         <source>Battery reactive power B</source>
-        <translation type="vanished">Potència reactiva de la bateria B</translation>
+        <translation>Potència reactiva de la bateria B</translation>
     </message>
     <message>
         <source>Battery reactive power C</source>
-        <translation type="vanished">Potència reactiva de la bateria C</translation>
+        <translation>Potència reactiva de la bateria C</translation>
     </message>
     <message>
         <source>Beq: Equivalent susceptance</source>
-        <translation type="vanished">Beq: Susceptància equivalent</translation>
+        <translation>Beq: Susceptància equivalent</translation>
     </message>
     <message>
         <source>Branch</source>
-        <translation type="vanished">Ram</translation>
+        <translation>Ram</translation>
     </message>
     <message>
         <source>Branch Loading</source>
-        <translation type="vanished">Càrrega de la ram</translation>
+        <translation>Càrrega de la ram</translation>
     </message>
     <message>
         <source>Branch Loading A</source>
-        <translation type="vanished">Càrrega de la ram A</translation>
+        <translation>Càrrega de la ram A</translation>
     </message>
     <message>
         <source>Branch Loading B</source>
-        <translation type="vanished">Càrrega de la ram B</translation>
+        <translation>Càrrega de la ram B</translation>
     </message>
     <message>
         <source>Branch Loading C</source>
-        <translation type="vanished">Càrrega de la ram C</translation>
+        <translation>Càrrega de la ram C</translation>
     </message>
     <message>
         <source>Branch active current &quot;from&quot; (0)</source>
-        <translation type="vanished">Corrent activa de la ram &quot;des de&quot; (0)</translation>
+        <translation>Corrent activa de la ram &quot;des de&quot; (0)</translation>
     </message>
     <message>
         <source>Branch active current &quot;from&quot; (1)</source>
-        <translation type="vanished">Corrent activa de la ram &quot;des de&quot; (1)</translation>
+        <translation>Corrent activa de la ram &quot;des de&quot; (1)</translation>
     </message>
     <message>
         <source>Branch active current &quot;from&quot; (2)</source>
-        <translation type="vanished">Corrent activa de la ram &quot;des de&quot; (2)</translation>
+        <translation>Corrent activa de la ram &quot;des de&quot; (2)</translation>
     </message>
     <message>
         <source>Branch active losses (0)</source>
-        <translation type="vanished">Pèrdues actives de la ram (0)</translation>
+        <translation>Pèrdues actives de la ram (0)</translation>
     </message>
     <message>
         <source>Branch active losses (1)</source>
-        <translation type="vanished">Pèrdues actives de la ram (1)</translation>
+        <translation>Pèrdues actives de la ram (1)</translation>
     </message>
     <message>
         <source>Branch active losses (2)</source>
-        <translation type="vanished">Pèrdues actives de la ram (2)</translation>
+        <translation>Pèrdues actives de la ram (2)</translation>
     </message>
     <message>
         <source>Branch active power &quot;from&quot; (0)</source>
-        <translation type="vanished">Potència activa de la ram &quot;des de&quot; (0)</translation>
+        <translation>Potència activa de la ram &quot;des de&quot; (0)</translation>
     </message>
     <message>
         <source>Branch active power &quot;from&quot; (1)</source>
-        <translation type="vanished">Potència activa de la ram &quot;des de&quot; (1)</translation>
+        <translation>Potència activa de la ram &quot;des de&quot; (1)</translation>
     </message>
     <message>
         <source>Branch active power &quot;from&quot; (2)</source>
-        <translation type="vanished">Potència activa de la ram &quot;des de&quot; (2)</translation>
+        <translation>Potència activa de la ram &quot;des de&quot; (2)</translation>
     </message>
     <message>
         <source>Branch group</source>
-        <translation type="vanished">Grup de rams</translation>
+        <translation>Grup de rams</translation>
     </message>
     <message>
         <source>Branch loading (0)</source>
-        <translation type="vanished">Càrrega de la ram (0)</translation>
+        <translation>Càrrega de la ram (0)</translation>
     </message>
     <message>
         <source>Branch loading (1)</source>
-        <translation type="vanished">Càrrega de la ram (1)</translation>
+        <translation>Càrrega de la ram (1)</translation>
     </message>
     <message>
         <source>Branch loading (2)</source>
-        <translation type="vanished">Càrrega de la ram (2)</translation>
+        <translation>Càrrega de la ram (2)</translation>
     </message>
     <message>
         <source>Branch losses</source>
-        <translation type="vanished">Pèrdues de la ram</translation>
+        <translation>Pèrdues de la ram</translation>
     </message>
     <message>
         <source>Branch monitoring logic</source>
-        <translation type="vanished">Lògica de monitorització de la ram</translation>
+        <translation>Lògica de monitorització de la ram</translation>
     </message>
     <message>
         <source>Branch overloads</source>
-        <translation type="vanished">Sobrecàrreigues de la ram</translation>
+        <translation>Sobrecàrreigues de la ram</translation>
     </message>
     <message>
         <source>Branch overloads cost</source>
-        <translation type="vanished">Cost de sobrecàrreigues de la ram</translation>
+        <translation>Cost de sobrecàrreigues de la ram</translation>
     </message>
     <message>
         <source>Branch power CDF</source>
-        <translation type="vanished">CDF de potència de la ram</translation>
+        <translation>CDF de potència de la ram</translation>
     </message>
     <message>
         <source>Branch power avg</source>
-        <translation type="vanished">Potència mitjana de la ram</translation>
+        <translation>Potència mitjana de la ram</translation>
     </message>
     <message>
         <source>Branch power std</source>
-        <translation type="vanished">Desviació estàndard de potència de la ram</translation>
+        <translation>Desviació estàndard de potència de la ram</translation>
     </message>
     <message>
         <source>Branch reactive current &quot;from&quot; (0)</source>
-        <translation type="vanished">Corrent reactiva de la ram &quot;des de&quot; (0)</translation>
+        <translation>Corrent reactiva de la ram &quot;des de&quot; (0)</translation>
     </message>
     <message>
         <source>Branch reactive current &quot;from&quot; (1)</source>
-        <translation type="vanished">Branch reactive current &quot;from&quot; (1)</translation>
+        <translation>Branch reactive current &quot;from&quot; (1)</translation>
     </message>
     <message>
         <source>Branch reactive current &quot;from&quot; (2)</source>
-        <translation type="vanished">Branch reactive current &quot;from&quot; (2)</translation>
+        <translation>Branch reactive current &quot;from&quot; (2)</translation>
     </message>
     <message>
         <source>Branch reactive losses (0)</source>
-        <translation type="vanished">Branch reactive losses (0)</translation>
+        <translation>Branch reactive losses (0)</translation>
     </message>
     <message>
         <source>Branch reactive losses (1)</source>
-        <translation type="vanished">Branch reactive losses (1)</translation>
+        <translation>Branch reactive losses (1)</translation>
     </message>
     <message>
         <source>Branch reactive losses (2)</source>
-        <translation type="vanished">Branch reactive losses (2)</translation>
+        <translation>Branch reactive losses (2)</translation>
     </message>
     <message>
         <source>Branch reactive power &quot;from&quot; (0)</source>
-        <translation type="vanished">Branch reactive power &quot;from&quot; (0)</translation>
+        <translation>Branch reactive power &quot;from&quot; (0)</translation>
     </message>
     <message>
         <source>Branch reactive power &quot;from&quot; (1)</source>
-        <translation type="vanished">Branch reactive power &quot;from&quot; (1)</translation>
+        <translation>Branch reactive power &quot;from&quot; (1)</translation>
     </message>
     <message>
         <source>Branch reactive power &quot;from&quot; (2)</source>
-        <translation type="vanished">Branch reactive power &quot;from&quot; (2)</translation>
+        <translation>Branch reactive power &quot;from&quot; (2)</translation>
     </message>
     <message>
         <source>Branch template</source>
-        <translation type="vanished">Branch template</translation>
+        <translation>Branch template</translation>
     </message>
     <message>
         <source>Branches</source>
-        <translation type="vanished">Branches</translation>
+        <translation>Branches</translation>
     </message>
     <message>
         <source>Bus</source>
-        <translation type="vanished">Bus</translation>
+        <translation>Bus</translation>
     </message>
     <message>
         <source>Bus nodal capacity</source>
-        <translation type="vanished">Bus nodal capacity</translation>
+        <translation>Bus nodal capacity</translation>
     </message>
     <message>
         <source>Bus power</source>
-        <translation type="vanished">Bus power</translation>
+        <translation>Bus power</translation>
     </message>
     <message>
         <source>Bus power CDF</source>
-        <translation type="vanished">Bus power CDF</translation>
+        <translation>Bus power CDF</translation>
     </message>
     <message>
         <source>Bus voltage CDF</source>
-        <translation type="vanished">Bus voltage CDF</translation>
+        <translation>Bus voltage CDF</translation>
     </message>
     <message>
         <source>Bus voltage avg</source>
-        <translation type="vanished">Bus voltage avg</translation>
+        <translation>Bus voltage avg</translation>
     </message>
     <message>
         <source>Bus voltage sensitivity</source>
-        <translation type="vanished">Bus voltage sensitivity</translation>
+        <translation>Bus voltage sensitivity</translation>
     </message>
     <message>
         <source>Bus voltage std</source>
-        <translation type="vanished">Bus voltage std</translation>
+        <translation>Bus voltage std</translation>
     </message>
     <message>
         <source>BusBar</source>
-        <translation type="vanished">BusBar</translation>
+        <translation>BusBar</translation>
     </message>
     <message>
         <source>BusOrBranch</source>
-        <translation type="vanished">BusOrBranch</translation>
+        <translation>BusOrBranch</translation>
     </message>
     <message>
         <source>CAIDI</source>
-        <translation type="vanished">CAIDI</translation>
+        <translation>CAIDI</translation>
     </message>
     <message>
         <source>Cascade</source>
-        <translation type="vanished">Cascade</translation>
+        <translation>Cascade</translation>
     </message>
     <message>
         <source>Catalogue</source>
-        <translation type="vanished">Catàleg</translation>
+        <translation>Catàleg</translation>
     </message>
     <message>
         <source>Catalogue optimization</source>
-        <translation type="vanished">Catalogue optimization</translation>
+        <translation>Catalogue optimization</translation>
     </message>
     <message>
         <source>Circuit</source>
-        <translation type="vanished">Circuit</translation>
+        <translation>Circuit</translation>
     </message>
     <message>
         <source>Clean room</source>
-        <translation type="vanished">Clean room</translation>
+        <translation>Clean room</translation>
     </message>
     <message>
         <source>Clustering</source>
-        <translation type="vanished">Agrupació</translation>
+        <translation>Agrupació</translation>
     </message>
     <message>
         <source>Clustering Analysis</source>
-        <translation type="vanished">Clustering Analysis</translation>
+        <translation>Clustering Analysis</translation>
     </message>
     <message>
         <source>Clustering time series report</source>
-        <translation type="vanished">Clustering time series report</translation>
+        <translation>Clustering time series report</translation>
     </message>
     <message>
         <source>Combinations</source>
-        <translation type="vanished">Combinations</translation>
+        <translation>Combinations</translation>
     </message>
     <message>
         <source>Community</source>
-        <translation type="vanished">Community</translation>
+        <translation>Community</translation>
     </message>
     <message>
         <source>Community analysis</source>
-        <translation type="vanished">Community analysis</translation>
+        <translation>Community analysis</translation>
     </message>
     <message>
         <source>Community balance analysis</source>
-        <translation type="vanished">Community balance analysis</translation>
+        <translation>Community balance analysis</translation>
     </message>
     <message>
         <source>Community generation analysis</source>
-        <translation type="vanished">Community generation analysis</translation>
+        <translation>Community generation analysis</translation>
     </message>
     <message>
         <source>Community load analysis</source>
-        <translation type="vanished">Community load analysis</translation>
+        <translation>Community load analysis</translation>
     </message>
     <message>
         <source>Contingencies</source>
-        <translation type="vanished">Contingències</translation>
+        <translation>Contingències</translation>
     </message>
     <message>
         <source>Contingencies report</source>
-        <translation type="vanished">Contingencies report</translation>
+        <translation>Contingencies report</translation>
     </message>
     <message>
         <source>Contingencies statistical report</source>
-        <translation type="vanished">Contingencies statistical report</translation>
+        <translation>Contingencies statistical report</translation>
     </message>
     <message>
         <source>Contingency</source>
-        <translation type="vanished">Contingency</translation>
+        <translation>Contingency</translation>
     </message>
     <message>
         <source>Contingency Group</source>
-        <translation type="vanished">Contingency Group</translation>
+        <translation>Contingency Group</translation>
     </message>
     <message>
         <source>Contingency analysis</source>
-        <translation type="vanished">Anàlisi de contingència</translation>
+        <translation>Anàlisi de contingència</translation>
     </message>
     <message>
         <source>Contingency analysis time series</source>
-        <translation type="vanished">Sèries temporals d&apos;anàlisi de contingències</translation>
+        <translation>Sèries temporals d&apos;anàlisi de contingències</translation>
     </message>
     <message>
         <source>Contingency flow</source>
-        <translation type="vanished">Contingency flow</translation>
+        <translation>Contingency flow</translation>
     </message>
     <message>
         <source>Contingency flow report</source>
-        <translation type="vanished">Contingency flow report</translation>
+        <translation>Contingency flow report</translation>
     </message>
     <message>
         <source>Contingency frequency</source>
-        <translation type="vanished">Contingency frequency</translation>
+        <translation>Contingency frequency</translation>
     </message>
     <message>
         <source>Contingency loading</source>
-        <translation type="vanished">Contingency loading</translation>
+        <translation>Contingency loading</translation>
     </message>
     <message>
         <source>Contingency overload sum</source>
-        <translation type="vanished">Contingency overload sum</translation>
+        <translation>Contingency overload sum</translation>
     </message>
     <message>
         <source>Contingency relative frequency</source>
-        <translation type="vanished">Contingency relative frequency</translation>
+        <translation>Contingency relative frequency</translation>
     </message>
     <message>
         <source>ContingencyAnalysis</source>
-        <translation type="vanished">ContingencyAnalysis</translation>
+        <translation>ContingencyAnalysis</translation>
     </message>
     <message>
         <source>ContingencyAnalysisTimeSeries</source>
-        <translation type="vanished">ContingencyAnalysisTimeSeries</translation>
+        <translation>ContingencyAnalysisTimeSeries</translation>
     </message>
     <message>
         <source>ContinuationPowerFlow</source>
-        <translation type="vanished">ContinuationPowerFlow</translation>
+        <translation>ContinuationPowerFlow</translation>
     </message>
     <message>
         <source>Controllable shunt</source>
-        <translation type="vanished">Shunt controlable</translation>
+        <translation>Shunt controlable</translation>
     </message>
     <message>
         <source>Country</source>
-        <translation type="vanished">Country</translation>
+        <translation>Country</translation>
     </message>
     <message>
         <source>Country analysis</source>
-        <translation type="vanished">Country analysis</translation>
+        <translation>Country analysis</translation>
     </message>
     <message>
         <source>Country balance analysis</source>
-        <translation type="vanished">Country balance analysis</translation>
+        <translation>Country balance analysis</translation>
     </message>
     <message>
         <source>Country generation analysis</source>
-        <translation type="vanished">Country generation analysis</translation>
+        <translation>Country generation analysis</translation>
     </message>
     <message>
         <source>Country load analysis</source>
-        <translation type="vanished">Country load analysis</translation>
+        <translation>Country load analysis</translation>
     </message>
     <message>
         <source>Current injection</source>
-        <translation type="vanished">Injecció de corrent</translation>
+        <translation>Injecció de corrent</translation>
     </message>
     <message>
         <source>DC line</source>
-        <translation type="vanished">Línia CC</translation>
+        <translation>Línia CC</translation>
     </message>
     <message>
         <source>Delete and reduce</source>
-        <translation type="vanished">Eliminar i reduir</translation>
+        <translation>Eliminar i reduir</translation>
     </message>
     <message>
         <source>Design View</source>
-        <translation type="vanished">Vista de disseny</translation>
+        <translation>Vista de disseny</translation>
     </message>
     <message>
         <source>Diagram</source>
-        <translation type="vanished">Diagrama</translation>
+        <translation>Diagrama</translation>
     </message>
     <message>
         <source>Dispatch</source>
-        <translation type="vanished">Desplaçament</translation>
+        <translation>Desplaçament</translation>
     </message>
     <message>
         <source>Dynamic</source>
-        <translation type="vanished">Dinàmic</translation>
+        <translation>Dinàmic</translation>
     </message>
     <message>
         <source>Dynamic Model Host</source>
-        <translation type="vanished">Host de Model Dinàmic</translation>
+        <translation>Host de Model Dinàmic</translation>
     </message>
     <message>
         <source>EMT Dynamic</source>
-        <translation type="vanished">Dinàmic EMT</translation>
+        <translation>Dinàmic EMT</translation>
     </message>
     <message>
         <source>EMT Small Signal stability</source>
-        <translation type="vanished">Estabilitat de senyal petita EMT</translation>
+        <translation>Estabilitat de senyal petita EMT</translation>
     </message>
     <message>
         <source>EMT template</source>
-        <translation type="vanished">Plantilla EMT</translation>
+        <translation>Plantilla EMT</translation>
     </message>
     <message>
         <source>ENS</source>
-        <translation type="vanished">ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Emission</source>
-        <translation type="vanished">Emissió</translation>
+        <translation>Emissió</translation>
     </message>
     <message>
         <source>Emt Event</source>
-        <translation type="vanished">Esdeveniment EMT</translation>
+        <translation>Esdeveniment EMT</translation>
     </message>
     <message>
         <source>Emt Events Group</source>
-        <translation type="vanished">Grup d&apos;Esdeveniments EMT</translation>
+        <translation>Grup d&apos;Esdeveniments EMT</translation>
     </message>
     <message>
         <source>EmtSimulation</source>
-        <translation type="vanished">Simulació EMT</translation>
+        <translation>Simulació EMT</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="vanished">Error</translation>
+        <translation>Error</translation>
     </message>
     <message>
         <source>Evaluation report</source>
-        <translation type="vanished">Informe d&apos;avaluació</translation>
+        <translation>Informe d&apos;avaluació</translation>
     </message>
     <message>
         <source>Exciter</source>
-        <translation type="vanished">Excitat</translation>
+        <translation>Excitat</translation>
     </message>
     <message>
         <source>External grid</source>
-        <translation type="vanished">Xarxa externa</translation>
+        <translation>Xarxa externa</translation>
     </message>
     <message>
         <source>FMU template</source>
-        <translation type="vanished">Plantilla FMU</translation>
+        <translation>Plantilla FMU</translation>
     </message>
     <message>
         <source>Facility</source>
-        <translation type="vanished">Instal·lació</translation>
+        <translation>Instal·lació</translation>
     </message>
     <message>
         <source>Flow Reports</source>
-        <translation type="vanished">Informes de flux</translation>
+        <translation>Informes de flux</translation>
     </message>
     <message>
         <source>Flow circulating in the device</source>
-        <translation type="vanished">Flux circulant al dispositiu</translation>
+        <translation>Flux circulant al dispositiu</translation>
     </message>
     <message>
         <source>Flow entering the node</source>
-        <translation type="vanished">Flux que entra al node</translation>
+        <translation>Flux que entra al node</translation>
     </message>
     <message>
         <source>Flow exiting the node</source>
-        <translation type="vanished">Flux que surt del node</translation>
+        <translation>Flux que surt del node</translation>
     </message>
     <message>
         <source>Flow from the P2X</source>
-        <translation type="vanished">Flux des del P2X</translation>
+        <translation>Flux des del P2X</translation>
     </message>
     <message>
         <source>Flow in the river</source>
-        <translation type="vanished">Flux a la ribera</translation>
+        <translation>Flux a la ribera</translation>
     </message>
     <message>
         <source>Fluid</source>
-        <translation type="vanished">Fluid</translation>
+        <translation>Fluid</translation>
     </message>
     <message>
         <source>Fluid Injection</source>
-        <translation type="vanished">Injecció de fluid</translation>
+        <translation>Injecció de fluid</translation>
     </message>
     <message>
         <source>Fluid P2X</source>
-        <translation type="vanished">Fluid P2X</translation>
+        <translation>Fluid P2X</translation>
     </message>
     <message>
         <source>Fluid P2Xs</source>
-        <translation type="vanished">Fluids P2Xs</translation>
+        <translation>Fluids P2Xs</translation>
     </message>
     <message>
         <source>Fluid Pump</source>
-        <translation type="vanished">Bomba de fluid</translation>
+        <translation>Bomba de fluid</translation>
     </message>
     <message>
         <source>Fluid Turbine</source>
-        <translation type="vanished">Turbina de fluid</translation>
+        <translation>Turbina de fluid</translation>
     </message>
     <message>
         <source>Fluid injections</source>
-        <translation type="vanished">Injeccions de fluid</translation>
+        <translation>Injeccions de fluid</translation>
     </message>
     <message>
         <source>Fluid node</source>
-        <translation type="vanished">Node fluid</translation>
+        <translation>Node fluid</translation>
     </message>
     <message>
         <source>Fluid nodes</source>
-        <translation type="vanished">Nodes de fluid</translation>
+        <translation>Nodes de fluid</translation>
     </message>
     <message>
         <source>Fluid path</source>
-        <translation type="vanished">Camí de fluid</translation>
+        <translation>Camí de fluid</translation>
     </message>
     <message>
         <source>Fluid paths</source>
-        <translation type="vanished">Camins de fluid</translation>
+        <translation>Camins de fluid</translation>
     </message>
     <message>
         <source>Fluid pumps</source>
-        <translation type="vanished">Bombes de fluid</translation>
+        <translation>Bombes de fluid</translation>
     </message>
     <message>
         <source>Fluid turbines</source>
-        <translation type="vanished">Turbines de fluid</translation>
+        <translation>Turbines de fluid</translation>
     </message>
     <message>
         <source>Frequency</source>
-        <translation type="vanished">Freqüència</translation>
+        <translation>Freqüència</translation>
     </message>
     <message>
         <source>Fuel</source>
-        <translation type="vanished">Combustible</translation>
+        <translation>Combustible</translation>
     </message>
     <message>
         <source>Generation delta slacks</source>
-        <translation type="vanished">Delta slacks de generació</translation>
+        <translation>Delta slacks de generació</translation>
     </message>
     <message>
         <source>Generation deltas</source>
-        <translation type="vanished">Deltas de generació</translation>
+        <translation>Deltas de generació</translation>
     </message>
     <message>
         <source>Generator</source>
-        <translation type="vanished">Generador</translation>
+        <translation>Generador</translation>
     </message>
     <message>
         <source>Generator Emission</source>
-        <translation type="vanished">Emissió del generador</translation>
+        <translation>Emissió del generador</translation>
     </message>
     <message>
         <source>Generator Fuel</source>
-        <translation type="vanished">Combustible del generador</translation>
+        <translation>Combustible del generador</translation>
     </message>
     <message>
         <source>Generator Technology</source>
-        <translation type="vanished">Tecnologia del generador</translation>
+        <translation>Tecnologia del generador</translation>
     </message>
     <message>
         <source>Generator cost</source>
-        <translation type="vanished">Cost del generador</translation>
+        <translation>Cost del generador</translation>
     </message>
     <message>
         <source>Generator emissions</source>
-        <translation type="vanished">Emissions del generador</translation>
+        <translation>Emissions del generador</translation>
     </message>
     <message>
         <source>Generator fuels</source>
-        <translation type="vanished">Combustibles del generador</translation>
+        <translation>Combustibles del generador</translation>
     </message>
     <message>
         <source>Generator invested</source>
-        <translation type="vanished">Inversió del generador</translation>
+        <translation>Inversió del generador</translation>
     </message>
     <message>
         <source>Generator power</source>
-        <translation type="vanished">Potència del generador</translation>
+        <translation>Potència del generador</translation>
     </message>
     <message>
         <source>Generator producing</source>
-        <translation type="vanished">Generació del generador</translation>
+        <translation>Generació del generador</translation>
     </message>
     <message>
         <source>Generator reactive power</source>
-        <translation type="vanished">Potència reactiva del generador</translation>
+        <translation>Potència reactiva del generador</translation>
     </message>
     <message>
         <source>Generator reactive power A</source>
-        <translation type="vanished">Potència reactiva del generador A</translation>
+        <translation>Potència reactiva del generador A</translation>
     </message>
     <message>
         <source>Generator reactive power B</source>
-        <translation type="vanished">Potència reactiva del Generador B</translation>
+        <translation>Potència reactiva del Generador B</translation>
     </message>
     <message>
         <source>Generator reactive power C</source>
-        <translation type="vanished">Potència reactiva del Generador C</translation>
+        <translation>Potència reactiva del Generador C</translation>
     </message>
     <message>
         <source>Generator reserve</source>
-        <translation type="vanished">Reserva del Generador</translation>
+        <translation>Reserva del Generador</translation>
     </message>
     <message>
         <source>Generator shedding</source>
-        <translation type="vanished">Desconnectació del Generador</translation>
+        <translation>Desconnectació del Generador</translation>
     </message>
     <message>
         <source>Generator shutting down</source>
-        <translation type="vanished">Parada del Generador</translation>
+        <translation>Parada del Generador</translation>
     </message>
     <message>
         <source>Generator starting up</source>
-        <translation type="vanished">Arranque del Generador</translation>
+        <translation>Arranque del Generador</translation>
     </message>
     <message>
         <source>Generators</source>
-        <translation type="vanished">Generadors</translation>
+        <translation>Generadors</translation>
     </message>
     <message>
         <source>Generic Area</source>
-        <translation type="vanished">Zona Genèrica</translation>
+        <translation>Zona Genèrica</translation>
     </message>
     <message>
         <source>Governor</source>
-        <translation type="vanished">Governador</translation>
+        <translation>Governador</translation>
     </message>
     <message>
         <source>Groups</source>
-        <translation type="vanished">Grups</translation>
+        <translation>Grups</translation>
     </message>
     <message>
         <source>HVDC Line</source>
-        <translation type="vanished">Línia HVDC</translation>
+        <translation>Línia HVDC</translation>
     </message>
     <message>
         <source>HVDC ODF</source>
-        <translation type="vanished">ODF HVDC</translation>
+        <translation>ODF HVDC</translation>
     </message>
     <message>
         <source>HVDC PTDF</source>
-        <translation type="vanished">PTDF HVDC</translation>
+        <translation>PTDF HVDC</translation>
     </message>
     <message>
         <source>HVDC loading</source>
-        <translation type="vanished">Càrrega HVDC</translation>
+        <translation>Càrrega HVDC</translation>
     </message>
     <message>
         <source>HVDC losses</source>
-        <translation type="vanished">Pèrdues HVDC</translation>
+        <translation>Pèrdues HVDC</translation>
     </message>
     <message>
         <source>HVDC overloads</source>
-        <translation type="vanished">Sobrecàrrecs HVDC</translation>
+        <translation>Sobrecàrrecs HVDC</translation>
     </message>
     <message>
         <source>HVDC power &quot;from&quot;</source>
-        <translation type="vanished">Potència HVDC &quot;de&quot;</translation>
+        <translation>Potència HVDC &quot;de&quot;</translation>
     </message>
     <message>
         <source>HVDC power &quot;from&quot; A</source>
-        <translation type="vanished">Potència HVDC &quot;de&quot; A</translation>
+        <translation>Potència HVDC &quot;de&quot; A</translation>
     </message>
     <message>
         <source>HVDC power &quot;from&quot; B</source>
-        <translation type="vanished">Potència HVDC &quot;de&quot; B</translation>
+        <translation>Potència HVDC &quot;de&quot; B</translation>
     </message>
     <message>
         <source>HVDC power &quot;from&quot; C</source>
-        <translation type="vanished">Potència HVDC &quot;de&quot; C</translation>
+        <translation>Potència HVDC &quot;de&quot; C</translation>
     </message>
     <message>
         <source>HVDC power &quot;to&quot;</source>
-        <translation type="vanished">Potència HVDC &quot;a&quot;</translation>
+        <translation>Potència HVDC &quot;a&quot;</translation>
     </message>
     <message>
         <source>HVDC power &quot;to&quot; A</source>
-        <translation type="vanished">Potència HVDC &quot;a&quot; A</translation>
+        <translation>Potència HVDC &quot;a&quot; A</translation>
     </message>
     <message>
         <source>HVDC power &quot;to&quot; B</source>
-        <translation type="vanished">Potència HVDC &quot;a&quot; B</translation>
+        <translation>Potència HVDC &quot;a&quot; B</translation>
     </message>
     <message>
         <source>HVDC power &quot;to&quot; C</source>
-        <translation type="vanished">Potència HVDC &quot;a&quot; C</translation>
+        <translation>Potència HVDC &quot;a&quot; C</translation>
     </message>
     <message>
         <source>Hvdc</source>
-        <translation type="vanished">Hvdc</translation>
+        <translation>Hvdc</translation>
     </message>
     <message>
         <source>If Measurement</source>
-        <translation type="vanished">Mesura de If</translation>
+        <translation>Mesura de If</translation>
     </message>
     <message>
         <source>Iif: Reactive current &quot;from&quot;</source>
-        <translation type="vanished">Iif: Corrent reactiva &quot;de&quot;</translation>
+        <translation>Iif: Corrent reactiva &quot;de&quot;</translation>
     </message>
     <message>
         <source>Iif: Reactive current &quot;from&quot; A</source>
-        <translation type="vanished">Iif: Corrent reactiva &quot;de&quot; A</translation>
+        <translation>Iif: Corrent reactiva &quot;de&quot; A</translation>
     </message>
     <message>
         <source>Iif: Reactive current &quot;from&quot; B</source>
-        <translation type="vanished">Iif: Corrent reactiva &quot;de&quot; B</translation>
+        <translation>Iif: Corrent reactiva &quot;de&quot; B</translation>
     </message>
     <message>
         <source>Iif: Reactive current &quot;from&quot; C</source>
-        <translation type="vanished">Iif: Corrent reactiva &quot;de&quot; C</translation>
+        <translation>Iif: Corrent reactiva &quot;de&quot; C</translation>
     </message>
     <message>
         <source>Iit: Reactive current &quot;to&quot;</source>
-        <translation type="vanished">Iit: Corrent reactiva &quot;a&quot;</translation>
+        <translation>Iit: Corrent reactiva &quot;a&quot;</translation>
     </message>
     <message>
         <source>Iit: Reactive current &quot;to&quot; A</source>
-        <translation type="vanished">Iit: Corrent reactiva &quot;a&quot; A</translation>
+        <translation>Iit: Corrent reactiva &quot;a&quot; A</translation>
     </message>
     <message>
         <source>Iit: Reactive current &quot;to&quot; B</source>
-        <translation type="vanished">Iit: Corrent reactiva &quot;a&quot; B</translation>
+        <translation>Iit: Corrent reactiva &quot;a&quot; B</translation>
     </message>
     <message>
         <source>Iit: Reactive current &quot;to&quot; C</source>
-        <translation type="vanished">Iit: Corrent reactiva &quot;a&quot; C</translation>
+        <translation>Iit: Corrent reactiva &quot;a&quot; C</translation>
     </message>
     <message>
         <source>Information</source>
-        <translation type="vanished">Informació</translation>
+        <translation>Informació</translation>
     </message>
     <message>
         <source>Injections</source>
-        <translation type="vanished">Injeccions</translation>
+        <translation>Injeccions</translation>
     </message>
     <message>
         <source>Inputs Analysis</source>
-        <translation type="vanished">Anàlisi d&apos;Entrades</translation>
+        <translation>Anàlisi d&apos;Entrades</translation>
     </message>
     <message>
         <source>InputsAnalysis</source>
-        <translation type="vanished">Anàlisi d&apos;Entrades</translation>
+        <translation>Anàlisi d&apos;Entrades</translation>
     </message>
     <message>
         <source>Inter-Area exchange</source>
-        <translation type="vanished">Intercanvi Inter-Zona</translation>
+        <translation>Intercanvi Inter-Zona</translation>
     </message>
     <message>
         <source>Inter-space branch loading</source>
-        <translation type="vanished">Càrrega de ramal Inter-Espai</translation>
+        <translation>Càrrega de ramal Inter-Espai</translation>
     </message>
     <message>
         <source>Inter-space branch power</source>
-        <translation type="vanished">Potència de ramal Inter-Espai</translation>
+        <translation>Potència de ramal Inter-Espai</translation>
     </message>
     <message>
         <source>InterAggregationInfo</source>
-        <translation type="vanished">Info d&apos;Agregació Inter</translation>
+        <translation>Info d&apos;Agregació Inter</translation>
     </message>
     <message>
         <source>Investment</source>
-        <translation type="vanished">Inversió</translation>
+        <translation>Inversió</translation>
     </message>
     <message>
         <source>InvestmentEvaluations</source>
-        <translation type="vanished">Evaluacions d&apos;Inversió</translation>
+        <translation>Evaluacions d&apos;Inversió</translation>
     </message>
     <message>
         <source>Investments</source>
-        <translation type="vanished">Inversions</translation>
+        <translation>Inversions</translation>
     </message>
     <message>
         <source>Investments Group</source>
-        <translation type="vanished">Grup d&apos;Inversions</translation>
+        <translation>Grup d&apos;Inversions</translation>
     </message>
     <message>
         <source>Investments evaluation</source>
-        <translation type="vanished">Avaluació d&apos;inversions</translation>
+        <translation>Avaluació d&apos;inversions</translation>
     </message>
     <message>
         <source>Irf: Active current &quot;from&quot;</source>
-        <translation type="vanished">Irf: Corrent activa &quot;de&quot;</translation>
+        <translation>Irf: Corrent activa &quot;de&quot;</translation>
     </message>
     <message>
         <source>Irf: Active current &quot;from&quot; A</source>
-        <translation type="vanished">Irf: Corrent activa &quot;de&quot; A</translation>
+        <translation>Irf: Corrent activa &quot;de&quot; A</translation>
     </message>
     <message>
         <source>Irf: Active current &quot;from&quot; B</source>
-        <translation type="vanished">Irf: Corrent activa &quot;de&quot; B</translation>
+        <translation>Irf: Corrent activa &quot;de&quot; B</translation>
     </message>
     <message>
         <source>Irf: Active current &quot;from&quot; C</source>
-        <translation type="vanished">Irf: Corrent activa &quot;de&quot; C</translation>
+        <translation>Irf: Corrent activa &quot;de&quot; C</translation>
     </message>
     <message>
         <source>Irt: Active current &quot;to&quot;</source>
-        <translation type="vanished">Irt: Corrent activa &quot;a&quot;</translation>
+        <translation>Irt: Corrent activa &quot;a&quot;</translation>
     </message>
     <message>
         <source>Irt: Active current &quot;to&quot; A</source>
-        <translation type="vanished">Irt: Corrent actiu &quot;a&quot; A</translation>
+        <translation>Irt: Corrent actiu &quot;a&quot; A</translation>
     </message>
     <message>
         <source>Irt: Active current &quot;to&quot; B</source>
-        <translation type="vanished">Irt: Corrent actiu &quot;a&quot; B</translation>
+        <translation>Irt: Corrent actiu &quot;a&quot; B</translation>
     </message>
     <message>
         <source>Irt: Active current &quot;to&quot; C</source>
-        <translation type="vanished">Irt: Corrent actiu &quot;a&quot; C</translation>
+        <translation>Irt: Corrent actiu &quot;a&quot; C</translation>
     </message>
     <message>
         <source>It Measurement</source>
-        <translation type="vanished">Mesura It</translation>
+        <translation>Mesura It</translation>
     </message>
     <message>
         <source>Iterations plot</source>
-        <translation type="vanished">Gràfic d&apos;iteracions</translation>
+        <translation>Gràfic d&apos;iteracions</translation>
     </message>
     <message>
         <source>LODF</source>
-        <translation type="vanished">LODF</translation>
+        <translation>LODF</translation>
     </message>
     <message>
         <source>LOLE</source>
-        <translation type="vanished">LOLE</translation>
+        <translation>LOLE</translation>
     </message>
     <message>
         <source>LOLET</source>
-        <translation type="vanished">LOLET</translation>
+        <translation>LOLET</translation>
     </message>
     <message>
         <source>LOLF</source>
-        <translation type="vanished">LOLF</translation>
+        <translation>LOLF</translation>
     </message>
     <message>
         <source>LOLFT</source>
-        <translation type="vanished">LOLFT</translation>
+        <translation>LOLFT</translation>
     </message>
     <message>
         <source>Latin Hypercube</source>
-        <translation type="vanished">Hipercub latin</translation>
+        <translation>Hipercub latin</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="vanished">Línia</translation>
+        <translation>Línia</translation>
     </message>
     <message>
         <source>Line Location</source>
-        <translation type="vanished">Ubicació de la línia</translation>
+        <translation>Ubicació de la línia</translation>
     </message>
     <message>
         <source>Line Locations</source>
-        <translation type="vanished">Ubicacions de les línies</translation>
+        <translation>Ubicacions de les línies</translation>
     </message>
     <message>
         <source>Line Template</source>
-        <translation type="vanished">Plantilla de línia</translation>
+        <translation>Plantilla de línia</translation>
     </message>
     <message>
         <source>Linear analysis</source>
-        <translation type="vanished">Anàlisi lineal</translation>
+        <translation>Anàlisi lineal</translation>
     </message>
     <message>
         <source>Linear analysis time series</source>
-        <translation type="vanished">Sèries temporals d&apos;anàlisi lineal</translation>
+        <translation>Sèries temporals d&apos;anàlisi lineal</translation>
     </message>
     <message>
         <source>LinearAnalysis</source>
-        <translation type="vanished">AnàlisiLineal</translation>
+        <translation>AnàlisiLineal</translation>
     </message>
     <message>
         <source>LinearAnalysisTimeSeries</source>
-        <translation type="vanished">Sèries temporals d&apos;anàlisi lineal</translation>
+        <translation>Sèries temporals d&apos;anàlisi lineal</translation>
     </message>
     <message>
         <source>Load</source>
-        <translation type="vanished">Carrega</translation>
+        <translation>Carrega</translation>
     </message>
     <message>
         <source>Load like</source>
-        <translation type="vanished">Comportament de la càrrega</translation>
+        <translation>Comportament de la càrrega</translation>
     </message>
     <message>
         <source>Load neutral voltage</source>
-        <translation type="vanished">Tensió neutra de la càrrega</translation>
+        <translation>Tensió neutra de la càrrega</translation>
     </message>
     <message>
         <source>Load power</source>
-        <translation type="vanished">Potència de la càrrega</translation>
+        <translation>Potència de la càrrega</translation>
     </message>
     <message>
         <source>Load shedding</source>
-        <translation type="vanished">Desconexió de càrrega</translation>
+        <translation>Desconexió de càrrega</translation>
     </message>
     <message>
         <source>Load shedding cost</source>
-        <translation type="vanished">Cost de desconexió de càrrega</translation>
+        <translation>Cost de desconexió de càrrega</translation>
     </message>
     <message>
         <source>Loading CDF</source>
-        <translation type="vanished">CDF de càrrega</translation>
+        <translation>CDF de càrrega</translation>
     </message>
     <message>
         <source>Loading from the base situation ($\lambda$)</source>
-        <translation type="vanished">Càrrega des de la situació base ($\lambda$)</translation>
+        <translation>Càrrega des de la situació base ($\lambda$)</translation>
     </message>
     <message>
         <source>Loading std</source>
-        <translation type="vanished">Descartes estàndard de càrrega</translation>
+        <translation>Descartes estàndard de càrrega</translation>
     </message>
     <message>
         <source>Loads</source>
-        <translation type="vanished">Càrregues</translation>
+        <translation>Càrregues</translation>
     </message>
     <message>
         <source>Losses % per area</source>
-        <translation type="vanished">Pèrdues % per àrea</translation>
+        <translation>Pèrdues % per àrea</translation>
     </message>
     <message>
         <source>Losses CDF</source>
-        <translation type="vanished">CDF de pèrdues</translation>
+        <translation>CDF de pèrdues</translation>
     </message>
     <message>
         <source>Losses avg</source>
-        <translation type="vanished">Pèrdues mitxes</translation>
+        <translation>Pèrdues mitxes</translation>
     </message>
     <message>
         <source>Losses per area</source>
-        <translation type="vanished">Pèrdues per àrea</translation>
+        <translation>Pèrdues per àrea</translation>
     </message>
     <message>
         <source>Losses per generation unit in area</source>
-        <translation type="vanished">Pèrdues per unitat de generació en l&apos;àrea</translation>
+        <translation>Pèrdues per unitat de generació en l&apos;àrea</translation>
     </message>
     <message>
         <source>Losses std</source>
-        <translation type="vanished">Descartes estàndard de pèrdues</translation>
+        <translation>Descartes estàndard de pèrdues</translation>
     </message>
     <message>
         <source>Market</source>
-        <translation type="vanished">Mercat</translation>
+        <translation>Mercat</translation>
     </message>
     <message>
         <source>Market unit</source>
-        <translation type="vanished">Unitat de mercat</translation>
+        <translation>Unitat de mercat</translation>
     </message>
     <message>
         <source>Max contingency flow</source>
-        <translation type="vanished">Flux màxim de contingència</translation>
+        <translation>Flux màxim de contingència</translation>
     </message>
     <message>
         <source>Max contingency loading</source>
-        <translation type="vanished">Càrrega màxima de contingència</translation>
+        <translation>Càrrega màxima de contingència</translation>
     </message>
     <message>
         <source>Maximum contingency flow</source>
-        <translation type="vanished">Flux màxim de contingència</translation>
+        <translation>Flux màxim de contingència</translation>
     </message>
     <message>
         <source>Mean contingency overloading</source>
-        <translation type="vanished">Sobrecàrrega mitjana de contingència</translation>
+        <translation>Sobrecàrrega mitjana de contingència</translation>
     </message>
     <message>
         <source>Measurements</source>
-        <translation type="vanished">Mesures</translation>
+        <translation>Mesures</translation>
     </message>
     <message>
         <source>Modelling Authority</source>
-        <translation type="vanished">Autoritat de modelatge</translation>
+        <translation>Autoritat de modelatge</translation>
     </message>
     <message>
         <source>Modes</source>
-        <translation type="vanished">Modes</translation>
+        <translation>Modes</translation>
     </message>
     <message>
         <source>Monte Carlo</source>
-        <translation type="vanished">Monte Carlo</translation>
+        <translation>Monte Carlo</translation>
     </message>
     <message>
         <source>Municipality</source>
-        <translation type="vanished">Municipi</translation>
+        <translation>Municipi</translation>
     </message>
     <message>
         <source>Municipality analysis</source>
-        <translation type="vanished">Anàlisi municipal</translation>
+        <translation>Anàlisi municipal</translation>
     </message>
     <message>
         <source>Municipality balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri municipal</translation>
+        <translation>Anàlisi d&apos;equilibri municipal</translation>
     </message>
     <message>
         <source>Municipality generation analysis</source>
-        <translation type="vanished">Anàlisi de generació municipal</translation>
+        <translation>Anàlisi de generació municipal</translation>
     </message>
     <message>
         <source>Municipality load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega municipal</translation>
+        <translation>Anàlisi de càrrega municipal</translation>
     </message>
     <message>
         <source>NTC</source>
-        <translation type="vanished">NTC</translation>
+        <translation>NTC</translation>
     </message>
     <message>
         <source>Net transfer capacity</source>
-        <translation type="vanished">Capacitat de transferència neta</translation>
+        <translation>Capacitat de transferència neta</translation>
     </message>
     <message>
         <source>NetTransferCapacity</source>
-        <translation type="vanished">Capacitat de transferència neta</translation>
+        <translation>Capacitat de transferència neta</translation>
     </message>
     <message>
         <source>NetTransferCapacityTimeSeries</source>
-        <translation type="vanished">Sèries temporals de capacitat de transferència neta</translation>
+        <translation>Sèries temporals de capacitat de transferència neta</translation>
     </message>
     <message>
         <source>No simulation</source>
-        <translation type="vanished">No simulació</translation>
+        <translation>No simulació</translation>
     </message>
     <message>
         <source>NoDevice</source>
-        <translation type="vanished">Sense dispositiu</translation>
+        <translation>Sense dispositiu</translation>
     </message>
     <message>
         <source>Nodal capacity</source>
-        <translation type="vanished">Capacitat nodal</translation>
+        <translation>Capacitat nodal</translation>
     </message>
     <message>
         <source>Nodal capacity time series</source>
-        <translation type="vanished">Sèries temporals de capacitat nodal</translation>
+        <translation>Sèries temporals de capacitat nodal</translation>
     </message>
     <message>
         <source>Nodal shadow prices</source>
-        <translation type="vanished">Preus ombra nodals</translation>
+        <translation>Preus ombra nodals</translation>
     </message>
     <message>
         <source>Nodal slacks</source>
-        <translation type="vanished">Slacks nodals</translation>
+        <translation>Slacks nodals</translation>
     </message>
     <message>
         <source>Node groups</source>
-        <translation type="vanished">Grups de nodes</translation>
+        <translation>Grups de nodes</translation>
     </message>
     <message>
         <source>NodeGroups</source>
-        <translation type="vanished">Grups de Nodes</translation>
+        <translation>Grups de Nodes</translation>
     </message>
     <message>
         <source>Nonlinear analysis</source>
-        <translation type="vanished">Anàlisi no lineal</translation>
+        <translation>Anàlisi no lineal</translation>
     </message>
     <message>
         <source>Nonlinear analysis time series</source>
-        <translation type="vanished">Sèries temporals d&apos;anàlisi no lineal</translation>
+        <translation>Sèries temporals d&apos;anàlisi no lineal</translation>
     </message>
     <message>
         <source>Ntc: Base flow report</source>
-        <translation type="vanished">Ntc: Informe de flux base</translation>
+        <translation>Ntc: Informe de flux base</translation>
     </message>
     <message>
         <source>Ntc: Contingency flow report</source>
-        <translation type="vanished">Ntc: Informe de flux de contingència</translation>
+        <translation>Ntc: Informe de flux de contingència</translation>
     </message>
     <message>
         <source>Ntc: Contingency flow report. (Branch)</source>
-        <translation type="vanished">Ntc: Informe de flux de contingència. (Ramal)</translation>
+        <translation>Ntc: Informe de flux de contingència. (Ramal)</translation>
     </message>
     <message>
         <source>Ntc: Contingency flow report. (Generation)</source>
-        <translation type="vanished">Ntc: Informe de flux de contingència. (Generació)</translation>
+        <translation>Ntc: Informe de flux de contingència. (Generació)</translation>
     </message>
     <message>
         <source>Ntc: Contingency flow report. (Hvdc)</source>
-        <translation type="vanished">Ntc: Informe de flux de contingència. (Hvdc)</translation>
+        <translation>Ntc: Informe de flux de contingència. (Hvdc)</translation>
     </message>
     <message>
         <source>Objectives</source>
-        <translation type="vanished">Objectius</translation>
+        <translation>Objectius</translation>
     </message>
     <message>
         <source>Objects</source>
-        <translation type="vanished">Objectes</translation>
+        <translation>Objectes</translation>
     </message>
     <message>
         <source>Optimal net transfer capacity</source>
-        <translation type="vanished">Capacitat de transferència neta òptima</translation>
+        <translation>Capacitat de transferència neta òptima</translation>
     </message>
     <message>
         <source>Optimal net transfer capacity time series</source>
-        <translation type="vanished">Sèries temporals de capacitat neta de transferència òptima</translation>
+        <translation>Sèries temporals de capacitat neta de transferència òptima</translation>
     </message>
     <message>
         <source>Optimal power flow</source>
-        <translation type="vanished">Flux de potència òptim</translation>
+        <translation>Flux de potència òptim</translation>
     </message>
     <message>
         <source>Optimal power flow time series</source>
-        <translation type="vanished">Sèrie temporal de flux de potència òptim</translation>
+        <translation>Sèrie temporal de flux de potència òptim</translation>
     </message>
     <message>
         <source>Owner</source>
-        <translation type="vanished">Propietari</translation>
+        <translation>Propietari</translation>
     </message>
     <message>
         <source>P: Active power</source>
-        <translation type="vanished">P: Potència activa</translation>
+        <translation>P: Potència activa</translation>
     </message>
     <message>
         <source>PA: Active power A</source>
-        <translation type="vanished">PA: Potència activa A</translation>
+        <translation>PA: Potència activa A</translation>
     </message>
     <message>
         <source>PB: Active power B</source>
-        <translation type="vanished">PB: Potència activa B</translation>
+        <translation>PB: Potència activa B</translation>
     </message>
     <message>
         <source>PC: Active power C</source>
-        <translation type="vanished">PC: Potència activa C</translation>
+        <translation>PC: Potència activa C</translation>
     </message>
     <message>
         <source>PTDF</source>
-        <translation type="vanished">PTDF</translation>
+        <translation>PTDF</translation>
     </message>
     <message>
         <source>Pareto</source>
-        <translation type="vanished">Pareto</translation>
+        <translation>Pareto</translation>
     </message>
     <message>
         <source>Pareto combinations</source>
-        <translation type="vanished">Combinacions de Pareto</translation>
+        <translation>Combinacions de Pareto</translation>
     </message>
     <message>
         <source>Pareto evaluation report</source>
-        <translation type="vanished">Informe d&apos;avaluació de Pareto</translation>
+        <translation>Informe d&apos;avaluació de Pareto</translation>
     </message>
     <message>
         <source>Pareto frequency</source>
-        <translation type="vanished">Freqüència de Pareto</translation>
+        <translation>Freqüència de Pareto</translation>
     </message>
     <message>
         <source>Pareto objectives</source>
-        <translation type="vanished">Objectius de Pareto</translation>
+        <translation>Objectius de Pareto</translation>
     </message>
     <message>
         <source>Pareto plot NSGA2</source>
-        <translation type="vanished">Gràfic de Pareto NSGA2</translation>
+        <translation>Gràfic de Pareto NSGA2</translation>
     </message>
     <message>
         <source>Pareto plots</source>
-        <translation type="vanished">Gràfics de Pareto</translation>
+        <translation>Gràfics de Pareto</translation>
     </message>
     <message>
         <source>Participation Factors</source>
-        <translation type="vanished">Factors de participació</translation>
+        <translation>Factors de participació</translation>
     </message>
     <message>
         <source>Pf Measurement</source>
-        <translation type="vanished">Mesura Pf</translation>
+        <translation>Mesura Pf</translation>
     </message>
     <message>
         <source>Pf: Active power &quot;from&quot;</source>
-        <translation type="vanished">Pf: Potència activa &quot;des de&quot;</translation>
+        <translation>Pf: Potència activa &quot;des de&quot;</translation>
     </message>
     <message>
         <source>Pf: Active power &quot;from&quot; base case</source>
-        <translation type="vanished">Pf: Potència activa &quot;des de&quot; cas base</translation>
+        <translation>Pf: Potència activa &quot;des de&quot; cas base</translation>
     </message>
     <message>
         <source>PfA: Active power &quot;from&quot; A</source>
-        <translation type="vanished">PfA: Potència activa &quot;des de&quot; A</translation>
+        <translation>PfA: Potència activa &quot;des de&quot; A</translation>
     </message>
     <message>
         <source>PfB: Active power &quot;from&quot; B</source>
-        <translation type="vanished">PfB: Potència activa &quot;des de&quot; B</translation>
+        <translation>PfB: Potència activa &quot;des de&quot; B</translation>
     </message>
     <message>
         <source>PfC: Active power &quot;from&quot; C</source>
-        <translation type="vanished">PfC: Potència activa &quot;des de&quot; C</translation>
+        <translation>PfC: Potència activa &quot;des de&quot; C</translation>
     </message>
     <message>
         <source>Pg Measurement</source>
-        <translation type="vanished">Mesura Pg</translation>
+        <translation>Mesura Pg</translation>
     </message>
     <message>
         <source>Pi Measurement</source>
-        <translation type="vanished">Mesura Pi</translation>
+        <translation>Mesura Pi</translation>
     </message>
     <message>
         <source>Pl: Active losses</source>
-        <translation type="vanished">Pl: Pèrdues actives</translation>
+        <translation>Pl: Pèrdues actives</translation>
     </message>
     <message>
         <source>Pl: Active losses (%)</source>
-        <translation type="vanished">Pl: Pèrdues actives (%)</translation>
+        <translation>Pl: Pèrdues actives (%)</translation>
     </message>
     <message>
         <source>Pl: Active losses (%) A</source>
-        <translation type="vanished">Pl: Pèrdues actives (%) A</translation>
+        <translation>Pl: Pèrdues actives (%) A</translation>
     </message>
     <message>
         <source>Pl: Active losses (%) B</source>
-        <translation type="vanished">Pl: Pèrdues actives (%) B</translation>
+        <translation>Pl: Pèrdues actives (%) B</translation>
     </message>
     <message>
         <source>Pl: Active losses (%) C</source>
-        <translation type="vanished">Pl: Pèrdues actives (%) C</translation>
+        <translation>Pl: Pèrdues actives (%) C</translation>
     </message>
     <message>
         <source>Pl: Active losses A</source>
-        <translation type="vanished">Pl: Pèrdues actives A</translation>
+        <translation>Pl: Pèrdues actives A</translation>
     </message>
     <message>
         <source>Pl: Active losses B</source>
-        <translation type="vanished">Pl: Pèrdues actives B</translation>
+        <translation>Pl: Pèrdues actives B</translation>
     </message>
     <message>
         <source>Pl: Active losses C</source>
-        <translation type="vanished">Pl: Pèrdues actives C</translation>
+        <translation>Pl: Pèrdues actives C</translation>
     </message>
     <message>
         <source>Plot Event</source>
-        <translation type="vanished">Esdeveniment de gràfic</translation>
+        <translation>Esdeveniment de gràfic</translation>
     </message>
     <message>
         <source>Plot Group</source>
-        <translation type="vanished">Grup de gràfic</translation>
+        <translation>Grup de gràfic</translation>
     </message>
     <message>
         <source>Power by technology</source>
-        <translation type="vanished">Potència per tecnologia</translation>
+        <translation>Potència per tecnologia</translation>
     </message>
     <message>
         <source>Power flow</source>
-        <translation type="vanished">Flux de potència</translation>
+        <translation>Flux de potència</translation>
     </message>
     <message>
         <source>Power flow 3ph</source>
-        <translation type="vanished">Flux de potència 3f</translation>
+        <translation>Flux de potència 3f</translation>
     </message>
     <message>
         <source>Power flow time series</source>
-        <translation type="vanished">Sèrie temporal de flux de potència</translation>
+        <translation>Sèrie temporal de flux de potència</translation>
     </message>
     <message>
         <source>Power flow time series 3ph</source>
-        <translation type="vanished">Sèries temporals de flux de potència 3f</translation>
+        <translation>Sèries temporals de flux de potència 3f</translation>
     </message>
     <message>
         <source>PowerFlow</source>
-        <translation type="vanished">Flux de Potència</translation>
+        <translation>Flux de Potència</translation>
     </message>
     <message>
         <source>PowerFlowTimeSeries</source>
-        <translation type="vanished">Sèries temporals de Flux de Potència</translation>
+        <translation>Sèries temporals de Flux de Potència</translation>
     </message>
     <message>
         <source>Pt Measurement</source>
-        <translation type="vanished">Mesura de P_t</translation>
+        <translation>Mesura de P_t</translation>
     </message>
     <message>
         <source>Pt: Active power &quot;to&quot;</source>
-        <translation type="vanished">P_t: Potència activa &quot;a&quot;</translation>
+        <translation>P_t: Potència activa &quot;a&quot;</translation>
     </message>
     <message>
         <source>Pt: Active power &quot;to&quot; A</source>
-        <translation type="vanished">P_t: Potència activa &quot;a&quot; A</translation>
+        <translation>P_t: Potència activa &quot;a&quot; A</translation>
     </message>
     <message>
         <source>Pt: Active power &quot;to&quot; B</source>
-        <translation type="vanished">P_t: Potència activa &quot;a&quot; B</translation>
+        <translation>P_t: Potència activa &quot;a&quot; B</translation>
     </message>
     <message>
         <source>Pt: Active power &quot;to&quot; C</source>
-        <translation type="vanished">P_t: Potència activa &quot;a&quot; C</translation>
+        <translation>P_t: Potència activa &quot;a&quot; C</translation>
     </message>
     <message>
         <source>Q: Reactive power</source>
-        <translation type="vanished">Q: Potència reactiva</translation>
+        <translation>Q: Potència reactiva</translation>
     </message>
     <message>
         <source>QA: Reactive power A</source>
-        <translation type="vanished">Q_A: Potència reactiva A</translation>
+        <translation>Q_A: Potència reactiva A</translation>
     </message>
     <message>
         <source>QB: Reactive power B</source>
-        <translation type="vanished">Q_B: Potència reactiva B</translation>
+        <translation>Q_B: Potència reactiva B</translation>
     </message>
     <message>
         <source>QC: Reactive power C</source>
-        <translation type="vanished">Q_C: Potència reactiva C</translation>
+        <translation>Q_C: Potència reactiva C</translation>
     </message>
     <message>
         <source>Qf Measurement</source>
-        <translation type="vanished">Mesura de Q_f</translation>
+        <translation>Mesura de Q_f</translation>
     </message>
     <message>
         <source>Qf: Reactive power &quot;from&quot;</source>
-        <translation type="vanished">Q_f: Potència reactiva &quot;des&quot;</translation>
+        <translation>Q_f: Potència reactiva &quot;des&quot;</translation>
     </message>
     <message>
         <source>QfA: Reactive power &quot;from&quot; A</source>
-        <translation type="vanished">Q_fA: Potència reactiva &quot;des&quot; A</translation>
+        <translation>Q_fA: Potència reactiva &quot;des&quot; A</translation>
     </message>
     <message>
         <source>QfB: Reactive power &quot;from&quot; B</source>
-        <translation type="vanished">Q_fB: Potència reactiva &quot;des&quot; B</translation>
+        <translation>Q_fB: Potència reactiva &quot;des&quot; B</translation>
     </message>
     <message>
         <source>QfC: Reactive power &quot;from&quot; C</source>
-        <translation type="vanished">Q_fC: Potència reactiva &quot;des&quot; C</translation>
+        <translation>Q_fC: Potència reactiva &quot;des&quot; C</translation>
     </message>
     <message>
         <source>Qg Measurement</source>
-        <translation type="vanished">Mesura de Q_g</translation>
+        <translation>Mesura de Q_g</translation>
     </message>
     <message>
         <source>Qi Measurement</source>
-        <translation type="vanished">Mesura de Q_i</translation>
+        <translation>Mesura de Q_i</translation>
     </message>
     <message>
         <source>Ql: Reactive losses</source>
-        <translation type="vanished">Q_l: Pèrdues reactives</translation>
+        <translation>Q_l: Pèrdues reactives</translation>
     </message>
     <message>
         <source>Ql: Reactive losses A</source>
-        <translation type="vanished">Q_l: Pèrdues reactives A</translation>
+        <translation>Q_l: Pèrdues reactives A</translation>
     </message>
     <message>
         <source>Ql: Reactive losses B</source>
-        <translation type="vanished">Q_l: Pèrdues reactives B</translation>
+        <translation>Q_l: Pèrdues reactives B</translation>
     </message>
     <message>
         <source>Ql: Reactive losses C</source>
-        <translation type="vanished">Q_l: Pèrdues reactives C</translation>
+        <translation>Q_l: Pèrdues reactives C</translation>
     </message>
     <message>
         <source>Qt Measurement</source>
-        <translation type="vanished">Mesura de Q_t</translation>
+        <translation>Mesura de Q_t</translation>
     </message>
     <message>
         <source>Qt: Reactive power &quot;to&quot;</source>
-        <translation type="vanished">Q_t: Potència reactiva &quot;a&quot;</translation>
+        <translation>Q_t: Potència reactiva &quot;a&quot;</translation>
     </message>
     <message>
         <source>Qt: Reactive power &quot;to&quot; A</source>
-        <translation type="vanished">Q_t: Potència reactiva &quot;a&quot; A</translation>
+        <translation>Q_t: Potència reactiva &quot;a&quot; A</translation>
     </message>
     <message>
         <source>Qt: Reactive power &quot;to&quot; B</source>
-        <translation type="vanished">Q_t: Potència reactiva &quot;a&quot; B</translation>
+        <translation>Q_t: Potència reactiva &quot;a&quot; B</translation>
     </message>
     <message>
         <source>Qt: Reactive power &quot;to&quot; C</source>
-        <translation type="vanished">Q_t: Potència reactiva &quot;a&quot; C</translation>
+        <translation>Q_t: Potència reactiva &quot;a&quot; C</translation>
     </message>
     <message>
         <source>RMS Dynamic</source>
-        <translation type="vanished">Dinàmic RMS</translation>
+        <translation>Dinàmic RMS</translation>
     </message>
     <message>
         <source>RMS Small Signal stability</source>
-        <translation type="vanished">Estabilitat de petit senyal RMS</translation>
+        <translation>Estabilitat de petit senyal RMS</translation>
     </message>
     <message>
         <source>RMS template</source>
-        <translation type="vanished">Plantilla RMS</translation>
+        <translation>Plantilla RMS</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="vanished">Regió</translation>
+        <translation>Regió</translation>
     </message>
     <message>
         <source>Region analysis</source>
-        <translation type="vanished">Anàlisi de regió</translation>
+        <translation>Anàlisi de regió</translation>
     </message>
     <message>
         <source>Region balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri de regió</translation>
+        <translation>Anàlisi d&apos;equilibri de regió</translation>
     </message>
     <message>
         <source>Region generation analysis</source>
-        <translation type="vanished">Anàlisi de generació de regió</translation>
+        <translation>Anàlisi de generació de regió</translation>
     </message>
     <message>
         <source>Region load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega de regió</translation>
+        <translation>Anàlisi de càrrega de regió</translation>
     </message>
     <message>
         <source>Regions</source>
-        <translation type="vanished">Regións</translation>
+        <translation>Regións</translation>
     </message>
     <message>
         <source>Reliability</source>
-        <translation type="vanished">Fiabilitat</translation>
+        <translation>Fiabilitat</translation>
     </message>
     <message>
         <source>Remedial action</source>
-        <translation type="vanished">Acció correctiva</translation>
+        <translation>Acció correctiva</translation>
     </message>
     <message>
         <source>Remedial action Group</source>
-        <translation type="vanished">Grup d&apos;accions correctives</translation>
+        <translation>Grup d&apos;accions correctives</translation>
     </message>
     <message>
         <source>Reports</source>
-        <translation type="vanished">Informes</translation>
+        <translation>Informes</translation>
     </message>
     <message>
         <source>Reservoir fluid level</source>
-        <translation type="vanished">Nivell del fluid del reservori</translation>
+        <translation>Nivell del fluid del reservori</translation>
     </message>
     <message>
         <source>Results</source>
-        <translation type="vanished">Resultats</translation>
+        <translation>Resultats</translation>
     </message>
     <message>
         <source>Right Eigenvectors</source>
-        <translation type="vanished">Vectoris pròprops drets</translation>
+        <translation>Vectoris pròprops drets</translation>
     </message>
     <message>
         <source>Rms Event</source>
-        <translation type="vanished">Esdeveniment RMS</translation>
+        <translation>Esdeveniment RMS</translation>
     </message>
     <message>
         <source>Rms Events Group</source>
-        <translation type="vanished">Grup d&apos;esdeveniments RMS</translation>
+        <translation>Grup d&apos;esdeveniments RMS</translation>
     </message>
     <message>
         <source>Rms Generator results</source>
-        <translation type="vanished">Resultats del generador RMS</translation>
+        <translation>Resultats del generador RMS</translation>
     </message>
     <message>
         <source>Rms Genqec delta results</source>
-        <translation type="vanished">Resultats de $\Delta$ genqec RMS</translation>
+        <translation>Resultats de $\Delta$ genqec RMS</translation>
     </message>
     <message>
         <source>Rms Genqec omega results</source>
-        <translation type="vanished">Resultats de $\omega$ genqec RMS</translation>
+        <translation>Resultats de $\omega$ genqec RMS</translation>
     </message>
     <message>
         <source>Rms Line results</source>
-        <translation type="vanished">Resultats de la línia RMS</translation>
+        <translation>Resultats de la línia RMS</translation>
     </message>
     <message>
         <source>Rms Load P results</source>
-        <translation type="vanished">Resultats de la càrrega P RMS</translation>
+        <translation>Resultats de la càrrega P RMS</translation>
     </message>
     <message>
         <source>Rms Load Q results</source>
-        <translation type="vanished">Resultats de la càrrega Q RMS</translation>
+        <translation>Resultats de la càrrega Q RMS</translation>
     </message>
     <message>
         <source>Rms Simple Line P results</source>
-        <translation type="vanished">Resultats de P de línia simple RMS</translation>
+        <translation>Resultats de P de línia simple RMS</translation>
     </message>
     <message>
         <source>Rms Simple Line Q results</source>
-        <translation type="vanished">Resultats de Q de línia simple RMS</translation>
+        <translation>Resultats de Q de línia simple RMS</translation>
     </message>
     <message>
         <source>Rms load results</source>
-        <translation type="vanished">Resultats de càrrega RMS</translation>
+        <translation>Resultats de càrrega RMS</translation>
     </message>
     <message>
         <source>Rms plot results</source>
-        <translation type="vanished">Resultats de gràfic RMS</translation>
+        <translation>Resultats de gràfic RMS</translation>
     </message>
     <message>
         <source>Rms time series report</source>
-        <translation type="vanished">Informe de sèrie de temps RMS</translation>
+        <translation>Informe de sèrie de temps RMS</translation>
     </message>
     <message>
         <source>RmsSimulation</source>
-        <translation type="vanished">Simulació RMS</translation>
+        <translation>Simulació RMS</translation>
     </message>
     <message>
         <source>S-Domain Plot</source>
-        <translation type="vanished">Gràfic de Domini S</translation>
+        <translation>Gràfic de Domini S</translation>
     </message>
     <message>
         <source>S-Domain Plot in Hz</source>
-        <translation type="vanished">Gràfic de Domini S en Hz</translation>
+        <translation>Gràfic de Domini S en Hz</translation>
     </message>
     <message>
         <source>SAIDI</source>
-        <translation type="vanished">SAIDI</translation>
+        <translation>SAIDI</translation>
     </message>
     <message>
         <source>SAIFI</source>
-        <translation type="vanished">SAIFI</translation>
+        <translation>SAIFI</translation>
     </message>
     <message>
         <source>Sensibilities</source>
-        <translation type="vanished">Sensibilitats</translation>
+        <translation>Sensibilitats</translation>
     </message>
     <message>
         <source>Sensitivity to the exchange</source>
-        <translation type="vanished">Sensibilitat a l&apos;intercanvi</translation>
+        <translation>Sensibilitat a l&apos;intercanvi</translation>
     </message>
     <message>
         <source>Sensitivity to the exchange (N-1)</source>
-        <translation type="vanished">Sensibilitat a l&apos;intercanvi (N-1)</translation>
+        <translation>Sensibilitat a l&apos;intercanvi (N-1)</translation>
     </message>
     <message>
         <source>Sequence line</source>
-        <translation type="vanished">Línia de seqüència</translation>
+        <translation>Línia de seqüència</translation>
     </message>
     <message>
         <source>Series</source>
-        <translation type="vanished">Seris</translation>
+        <translation>Seris</translation>
     </message>
     <message>
         <source>Series reactance</source>
-        <translation type="vanished">La reactància en sèrie</translation>
+        <translation>La reactància en sèrie</translation>
     </message>
     <message>
         <source>Short circuit</source>
-        <translation type="vanished">Cortocircuit</translation>
+        <translation>Cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit active current</source>
-        <translation type="vanished">Corrent activa de cortocircuit</translation>
+        <translation>Corrent activa de cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit active current A</source>
-        <translation type="vanished">Corrent activa de cortocircuit A</translation>
+        <translation>Corrent activa de cortocircuit A</translation>
     </message>
     <message>
         <source>Short circuit active current B</source>
-        <translation type="vanished">Corrent activa de cortocircuit B</translation>
+        <translation>Corrent activa de cortocircuit B</translation>
     </message>
     <message>
         <source>Short circuit active current C</source>
-        <translation type="vanished">Corrent activa de cortocircuit C</translation>
+        <translation>Corrent activa de cortocircuit C</translation>
     </message>
     <message>
         <source>Short circuit active power</source>
-        <translation type="vanished">Potència activa de cortocircuit</translation>
+        <translation>Potència activa de cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit active power A</source>
-        <translation type="vanished">Potència activa de cortocircuit A</translation>
+        <translation>Potència activa de cortocircuit A</translation>
     </message>
     <message>
         <source>Short circuit active power B</source>
-        <translation type="vanished">Potència activa de cortocircuit B</translation>
+        <translation>Potència activa de cortocircuit B</translation>
     </message>
     <message>
         <source>Short circuit active power C</source>
-        <translation type="vanished">Potència activa de cortocircuit C</translation>
+        <translation>Potència activa de cortocircuit C</translation>
     </message>
     <message>
         <source>Short circuit event</source>
-        <translation type="vanished">Esdeveniment de cortocircuit</translation>
+        <translation>Esdeveniment de cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit reactive current</source>
-        <translation type="vanished">Corrent reactiva de cortocircuit</translation>
+        <translation>Corrent reactiva de cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit reactive current A</source>
-        <translation type="vanished">Corrent reactiva de cortocircuit A</translation>
+        <translation>Corrent reactiva de cortocircuit A</translation>
     </message>
     <message>
         <source>Short circuit reactive current B</source>
-        <translation type="vanished">Corrent reactiva de cortocircuit B</translation>
+        <translation>Corrent reactiva de cortocircuit B</translation>
     </message>
     <message>
         <source>Short circuit reactive current C</source>
-        <translation type="vanished">Corrent reactiva de cortocircuit C</translation>
+        <translation>Corrent reactiva de cortocircuit C</translation>
     </message>
     <message>
         <source>Short circuit reactive power</source>
-        <translation type="vanished">Potència reactiva de cortocircuit</translation>
+        <translation>Potència reactiva de cortocircuit</translation>
     </message>
     <message>
         <source>Short circuit reactive power A</source>
-        <translation type="vanished">Potència reactiva de cortocircuit A</translation>
+        <translation>Potència reactiva de cortocircuit A</translation>
     </message>
     <message>
         <source>Short circuit reactive power B</source>
-        <translation type="vanished">Potència reactiva de cortocircuit B</translation>
+        <translation>Potència reactiva de cortocircuit B</translation>
     </message>
     <message>
         <source>Short circuit reactive power C</source>
-        <translation type="vanished">Potència reactiva de cortocircuit C</translation>
+        <translation>Potència reactiva de cortocircuit C</translation>
     </message>
     <message>
         <source>Short-circuit information</source>
-        <translation type="vanished">Informació de cortocircuit</translation>
+        <translation>Informació de cortocircuit</translation>
     </message>
     <message>
         <source>ShortCircuit</source>
-        <translation type="vanished">Cortocircuit</translation>
+        <translation>Cortocircuit</translation>
     </message>
     <message>
         <source>Shunt</source>
-        <translation type="vanished">Shunt</translation>
+        <translation>Shunt</translation>
     </message>
     <message>
         <source>Shunt like devices</source>
-        <translation type="vanished">Dispositius similars a shunt</translation>
+        <translation>Dispositius similars a shunt</translation>
     </message>
     <message>
         <source>Shunt neutral voltage</source>
-        <translation type="vanished">Tensió neutra shunt</translation>
+        <translation>Tensió neutra shunt</translation>
     </message>
     <message>
         <source>Shunt reactive power</source>
-        <translation type="vanished">Potència reactiva shunt</translation>
+        <translation>Potència reactiva shunt</translation>
     </message>
     <message>
         <source>Shunt reactive power A</source>
-        <translation type="vanished">Potència reactiva shunt A</translation>
+        <translation>Potència reactiva shunt A</translation>
     </message>
     <message>
         <source>Shunt reactive power B</source>
-        <translation type="vanished">Potència reactiva shunt B</translation>
+        <translation>Potència reactiva shunt B</translation>
     </message>
     <message>
         <source>Shunt reactive power C</source>
-        <translation type="vanished">Potència reactiva shunt C</translation>
+        <translation>Potència reactiva shunt C</translation>
     </message>
     <message>
         <source>Sigma + distances</source>
-        <translation type="vanished">Distàncies Sigma +</translation>
+        <translation>Distàncies Sigma +</translation>
     </message>
     <message>
         <source>Sigma Analysis</source>
-        <translation type="vanished">Anàlisi Sigma</translation>
+        <translation>Anàlisi Sigma</translation>
     </message>
     <message>
         <source>Sigma distances</source>
-        <translation type="vanished">Distàncies Sigma</translation>
+        <translation>Distàncies Sigma</translation>
     </message>
     <message>
         <source>Sigma imaginary</source>
-        <translation type="vanished">Sigma imaginari</translation>
+        <translation>Sigma imaginari</translation>
     </message>
     <message>
         <source>Sigma real</source>
-        <translation type="vanished">Sigma real</translation>
+        <translation>Sigma real</translation>
     </message>
     <message>
         <source>SigmaAnalysis</source>
-        <translation type="vanished">Anàlisi Sigma</translation>
+        <translation>Anàlisi Sigma</translation>
     </message>
     <message>
         <source>SimulationOptionsDevice</source>
-        <translation type="vanished">Opció de Simulació de Dispositiu</translation>
+        <translation>Opció de Simulació de Dispositiu</translation>
     </message>
     <message>
         <source>Slacks</source>
-        <translation type="vanished">Slacks</translation>
+        <translation>Slacks</translation>
     </message>
     <message>
         <source>SmallSignalStability</source>
-        <translation type="vanished">Estabilitat de petit senyal</translation>
+        <translation>Estabilitat de petit senyal</translation>
     </message>
     <message>
         <source>Snapshot</source>
-        <translation type="vanished">Instantània</translation>
+        <translation>Instantània</translation>
     </message>
     <message>
         <source>Special plots</source>
-        <translation type="vanished">Gràfics especials</translation>
+        <translation>Gràfics especials</translation>
     </message>
     <message>
         <source>Spillage flow leaving</source>
-        <translation type="vanished">Flux de desbordament que surt</translation>
+        <translation>Flux de desbordament que surt</translation>
     </message>
     <message>
         <source>Srap used power</source>
-        <translation type="vanished">Potència utilitzada Srap</translation>
+        <translation>Potència utilitzada Srap</translation>
     </message>
     <message>
         <source>Stabilizer</source>
-        <translation type="vanished">Estabilitzador</translation>
+        <translation>Estabilitzador</translation>
     </message>
     <message>
         <source>State Matrix</source>
-        <translation type="vanished">Matriu d&apos;estat</translation>
+        <translation>Matriu d&apos;estat</translation>
     </message>
     <message>
         <source>State estimation</source>
-        <translation type="vanished">Estimació de l&apos;estat</translation>
+        <translation>Estimació de l&apos;estat</translation>
     </message>
     <message>
         <source>StateEstimation</source>
-        <translation type="vanished">Estimació d&apos;estat</translation>
+        <translation>Estimació d&apos;estat</translation>
     </message>
     <message>
         <source>Static Generator</source>
-        <translation type="vanished">Generador estàtic</translation>
+        <translation>Generador estàtic</translation>
     </message>
     <message>
         <source>Statistics</source>
-        <translation type="vanished">Estadístiques</translation>
+        <translation>Estadístiques</translation>
     </message>
     <message>
         <source>Std-dev contingency overloading</source>
-        <translation type="vanished">Sobrecàrrega de contingència desv. estàndard</translation>
+        <translation>Sobrecàrrega de contingència desv. estàndard</translation>
     </message>
     <message>
         <source>Stochastic Power Flow</source>
-        <translation type="vanished">Flux de potència estocàstic</translation>
+        <translation>Flux de potència estocàstic</translation>
     </message>
     <message>
         <source>StochasticPowerFlow</source>
-        <translation type="vanished">Flux de potència estocàstic</translation>
+        <translation>Flux de potència estocàstic</translation>
     </message>
     <message>
         <source>Substation</source>
-        <translation type="vanished">Subestació</translation>
+        <translation>Subestació</translation>
     </message>
     <message>
         <source>Substation analysis</source>
-        <translation type="vanished">Anàlisi de subestació</translation>
+        <translation>Anàlisi de subestació</translation>
     </message>
     <message>
         <source>Substation balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri de subestació</translation>
+        <translation>Anàlisi d&apos;equilibri de subestació</translation>
     </message>
     <message>
         <source>Substation generation analysis</source>
-        <translation type="vanished">Anàlisi de generació de subestació</translation>
+        <translation>Anàlisi de generació de subestació</translation>
     </message>
     <message>
         <source>Substation load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega de subestació</translation>
+        <translation>Anàlisi de càrrega de subestació</translation>
     </message>
     <message>
         <source>Switch</source>
-        <translation type="vanished">Interruptor</translation>
+        <translation>Interruptor</translation>
     </message>
     <message>
         <source>System</source>
-        <translation type="vanished">Sistema</translation>
+        <translation>Sistema</translation>
     </message>
     <message>
         <source>System emissions</source>
-        <translation type="vanished">Emissions del sistema</translation>
+        <translation>Emissions del sistema</translation>
     </message>
     <message>
         <source>System energy cost</source>
-        <translation type="vanished">Cost d&apos;energia del sistema</translation>
+        <translation>Cost d&apos;energia del sistema</translation>
     </message>
     <message>
         <source>System energy total cost</source>
-        <translation type="vanished">Cost total d&apos;energia del sistema</translation>
+        <translation>Cost total d&apos;energia del sistema</translation>
     </message>
     <message>
         <source>System fuel consumption</source>
-        <translation type="vanished">Consum de combustible del sistema</translation>
+        <translation>Consum de combustible del sistema</translation>
     </message>
     <message>
         <source>Technology</source>
-        <translation type="vanished">Tecnologia</translation>
+        <translation>Tecnologia</translation>
     </message>
     <message>
         <source>Technology Category</source>
-        <translation type="vanished">Categoria de tecnologia</translation>
+        <translation>Categoria de tecnologia</translation>
     </message>
     <message>
         <source>Technology Group</source>
-        <translation type="vanished">Grup de tecnologia</translation>
+        <translation>Grup de tecnologia</translation>
     </message>
     <message>
         <source>Technology plot</source>
-        <translation type="vanished">Gràfic de tecnologia</translation>
+        <translation>Gràfic de tecnologia</translation>
     </message>
     <message>
         <source>Template</source>
-        <translation type="vanished">Plantilla</translation>
+        <translation>Plantilla</translation>
     </message>
     <message>
         <source>Templates</source>
-        <translation type="vanished">Plantilles</translation>
+        <translation>Plantilles</translation>
     </message>
     <message>
         <source>Time</source>
-        <translation type="vanished">Temps</translation>
+        <translation>Temps</translation>
     </message>
     <message>
         <source>Time series Contingency flow report (Branches)</source>
-        <translation type="vanished">Informe de flux de contingència en sèrie de temps (Ramal)</translation>
+        <translation>Informe de flux de contingència en sèrie de temps (Ramal)</translation>
     </message>
     <message>
         <source>Time series base flow report</source>
-        <translation type="vanished">Informe de flux base en sèrie de temps</translation>
+        <translation>Informe de flux base en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series branch monitoring logic report</source>
-        <translation type="vanished">Informe de lògica de monitorització de ramals en sèrie de temps</translation>
+        <translation>Informe de lògica de monitorització de ramals en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series contingency Branches report</source>
-        <translation type="vanished">Informe de ramals de contingència en sèrie de temps</translation>
+        <translation>Informe de ramals de contingència en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series contingency flow report</source>
-        <translation type="vanished">Informe de flux de contingència en sèrie de temps</translation>
+        <translation>Informe de flux de contingència en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series contingency flow report. (Generation)</source>
-        <translation type="vanished">Informe de flux de contingència en sèrie de temps. (Generació)</translation>
+        <translation>Informe de flux de contingència en sèrie de temps. (Generació)</translation>
     </message>
     <message>
         <source>Time series contingency flow report. (Hvdc)</source>
-        <translation type="vanished">Informe de flux de contingència en sèrie de temps. (Hvdc)</translation>
+        <translation>Informe de flux de contingència en sèrie de temps. (Hvdc)</translation>
     </message>
     <message>
         <source>Time series critical Branches report</source>
-        <translation type="vanished">Informe de ramals crítics en sèrie de temps</translation>
+        <translation>Informe de ramals crítics en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series generation delta power report</source>
-        <translation type="vanished">Informe de potència delta de generació en sèrie de temps</translation>
+        <translation>Informe de potència delta de generació en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series generation power report</source>
-        <translation type="vanished">Informe de potència de generació en sèrie de temps</translation>
+        <translation>Informe de potència de generació en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series sensitivity to the exchange report</source>
-        <translation type="vanished">Informe de sensibilitat a l&apos;intercanvi en sèrie de temps</translation>
+        <translation>Informe de sensibilitat a l&apos;intercanvi en sèrie de temps</translation>
     </message>
     <message>
         <source>Time series worst sensitivity to the exchange report (N-1)</source>
-        <translation type="vanished">Informe de piu sensibilitat a l&apos;intercanvi en sèrie de temps (N-1)</translation>
+        <translation>Informe de piu sensibilitat a l&apos;intercanvi en sèrie de temps (N-1)</translation>
     </message>
     <message>
         <source>Topology Processor</source>
-        <translation type="vanished">Processador de topologia</translation>
+        <translation>Processador de topologia</translation>
     </message>
     <message>
         <source>Topology reduction</source>
-        <translation type="vanished">Reducció de topologia</translation>
+        <translation>Reducció de topologia</translation>
     </message>
     <message>
         <source>Tower</source>
-        <translation type="vanished">Torre</translation>
+        <translation>Torre</translation>
     </message>
     <message>
         <source>Transformer</source>
-        <translation type="vanished">Transformador</translation>
+        <translation>Transformador</translation>
     </message>
     <message>
         <source>Transformer type</source>
-        <translation type="vanished">Tipus de transformador</translation>
+        <translation>Tipus de transformador</translation>
     </message>
     <message>
         <source>Transformer3W</source>
-        <translation type="vanished">Transformer3W</translation>
+        <translation>Transformer3W</translation>
     </message>
     <message>
         <source>TransformerNw</source>
-        <translation type="vanished">TransformerNw</translation>
+        <translation>TransformerNw</translation>
     </message>
     <message>
         <source>Transient stability</source>
-        <translation type="vanished">Estabilitat transitoria</translation>
+        <translation>Estabilitat transitoria</translation>
     </message>
     <message>
         <source>UPFC</source>
-        <translation type="vanished">UPFC</translation>
+        <translation>UPFC</translation>
     </message>
     <message>
         <source>Underground line</source>
-        <translation type="vanished">Línia subterrània</translation>
+        <translation>Línia subterrània</translation>
     </message>
     <message>
         <source>V: Voltage module</source>
-        <translation type="vanished">V: Mòdul de tensió</translation>
+        <translation>V: Mòdul de tensió</translation>
     </message>
     <message>
         <source>VA: Voltage module A</source>
-        <translation type="vanished">VA: Mòdul de tensió A</translation>
+        <translation>VA: Mòdul de tensió A</translation>
     </message>
     <message>
         <source>VB: Voltage module B</source>
-        <translation type="vanished">VB: Mòdul de tensió B</translation>
+        <translation>VB: Mòdul de tensió B</translation>
     </message>
     <message>
         <source>VC: Voltage module C</source>
-        <translation type="vanished">VC: Mòdul de tensió C</translation>
+        <translation>VC: Mòdul de tensió C</translation>
     </message>
     <message>
         <source>VSC</source>
-        <translation type="vanished">VSC</translation>
+        <translation>VSC</translation>
     </message>
     <message>
         <source>Va Measurement</source>
-        <translation type="vanished">Mesura Va</translation>
+        <translation>Mesura Va</translation>
     </message>
     <message>
         <source>Var Factory</source>
-        <translation type="vanished">Factor de Var</translation>
+        <translation>Factor de Var</translation>
     </message>
     <message>
         <source>Vm Measurement</source>
-        <translation type="vanished">Mesura de Vm</translation>
+        <translation>Mesura de Vm</translation>
     </message>
     <message>
         <source>Voltage angle (0)</source>
-        <translation type="vanished">Angle de tensió (0)</translation>
+        <translation>Angle de tensió (0)</translation>
     </message>
     <message>
         <source>Voltage angle (1)</source>
-        <translation type="vanished">Angle de tensió (1)</translation>
+        <translation>Angle de tensió (1)</translation>
     </message>
     <message>
         <source>Voltage angle (2)</source>
-        <translation type="vanished">Angle de tensió (2)</translation>
+        <translation>Angle de tensió (2)</translation>
     </message>
     <message>
         <source>Voltage collapse</source>
-        <translation type="vanished">Col·lapse de tensió</translation>
+        <translation>Col·lapse de tensió</translation>
     </message>
     <message>
         <source>Voltage level</source>
-        <translation type="vanished">Nivell de tensió</translation>
+        <translation>Nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage level analysis</source>
-        <translation type="vanished">Anàlisi de nivell de tensió</translation>
+        <translation>Anàlisi de nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage level balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri de nivell de tensió</translation>
+        <translation>Anàlisi d&apos;equilibri de nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage level generation analysis</source>
-        <translation type="vanished">Anàlisi de generació de nivell de tensió</translation>
+        <translation>Anàlisi de generació de nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage level load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega de nivell de tensió</translation>
+        <translation>Anàlisi de càrrega de nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage level template</source>
-        <translation type="vanished">Plantilla de nivell de tensió</translation>
+        <translation>Plantilla de nivell de tensió</translation>
     </message>
     <message>
         <source>Voltage module (0)</source>
-        <translation type="vanished">Mòdul de tensió (0)</translation>
+        <translation>Mòdul de tensió (0)</translation>
     </message>
     <message>
         <source>Voltage module (1)</source>
-        <translation type="vanished">Mòdul de tensió (1)</translation>
+        <translation>Mòdul de tensió (1)</translation>
     </message>
     <message>
         <source>Voltage module (2)</source>
-        <translation type="vanished">Mòdul de tensió (2)</translation>
+        <translation>Mòdul de tensió (2)</translation>
     </message>
     <message>
         <source>Voltage plot</source>
-        <translation type="vanished">Gràfic de tensió</translation>
+        <translation>Gràfic de tensió</translation>
     </message>
     <message>
         <source>Vsc</source>
-        <translation type="vanished">VSC</translation>
+        <translation>VSC</translation>
     </message>
     <message>
         <source>Vsc ODF</source>
-        <translation type="vanished">VSC ODF</translation>
+        <translation>VSC ODF</translation>
     </message>
     <message>
         <source>Vsc PTDF</source>
-        <translation type="vanished">VSC PTDF</translation>
+        <translation>VSC PTDF</translation>
     </message>
     <message>
         <source>Vsc Pdc</source>
-        <translation type="vanished">VSC Pdc</translation>
+        <translation>VSC Pdc</translation>
     </message>
     <message>
         <source>Vsc Vdc</source>
-        <translation type="vanished">VSC Vdc</translation>
+        <translation>VSC Vdc</translation>
     </message>
     <message>
         <source>Vsc loading</source>
-        <translation type="vanished">Càrrega VSC</translation>
+        <translation>Càrrega VSC</translation>
     </message>
     <message>
         <source>Vsc losses</source>
-        <translation type="vanished">Pèrdues VSC</translation>
+        <translation>Pèrdues VSC</translation>
     </message>
     <message>
         <source>Vsc power &quot;from&quot; negative pole</source>
-        <translation type="vanished">Potència VSC &quot;des de&quot; pol negatiu</translation>
+        <translation>Potència VSC &quot;des de&quot; pol negatiu</translation>
     </message>
     <message>
         <source>Vsc power &quot;from&quot; positive pole</source>
-        <translation type="vanished">Potència VSC &quot;des de&quot; pol positiu</translation>
+        <translation>Potència VSC &quot;des de&quot; pol positiu</translation>
     </message>
     <message>
         <source>Vsc power &quot;to&quot;</source>
-        <translation type="vanished">Potència VSC &quot;a&quot;</translation>
+        <translation>Potència VSC &quot;a&quot;</translation>
     </message>
     <message>
         <source>Vsc power &quot;to&quot; A</source>
-        <translation type="vanished">Potència VSC &quot;a&quot; A</translation>
+        <translation>Potència VSC &quot;a&quot; A</translation>
     </message>
     <message>
         <source>Vsc power &quot;to&quot; B</source>
-        <translation type="vanished">Potència VSC &quot;a&quot; B</translation>
+        <translation>Potència VSC &quot;a&quot; B</translation>
     </message>
     <message>
         <source>Vsc power &quot;to&quot; C</source>
-        <translation type="vanished">Potència VSC &quot;a&quot; C</translation>
+        <translation>Potència VSC &quot;a&quot; C</translation>
     </message>
     <message>
         <source>When to make them plot</source>
-        <translation type="vanished">Quan mostrar-los en gràfic</translation>
+        <translation>Quan mostrar-los en gràfic</translation>
     </message>
     <message>
         <source>Winding</source>
-        <translation type="vanished">Devanat</translation>
+        <translation>Devanat</translation>
     </message>
     <message>
         <source>Wire</source>
-        <translation type="vanished">Cable</translation>
+        <translation>Cable</translation>
     </message>
     <message>
         <source>Zone</source>
-        <translation type="vanished">Zona</translation>
+        <translation>Zona</translation>
     </message>
     <message>
         <source>Zone analysis</source>
-        <translation type="vanished">Anàlisi de zona</translation>
+        <translation>Anàlisi de zona</translation>
     </message>
     <message>
         <source>Zone balance analysis</source>
-        <translation type="vanished">Anàlisi d&apos;equilibri de zona</translation>
+        <translation>Anàlisi d&apos;equilibri de zona</translation>
     </message>
     <message>
         <source>Zone generation analysis</source>
-        <translation type="vanished">Anàlisi de generació de zona</translation>
+        <translation>Anàlisi de generació de zona</translation>
     </message>
     <message>
         <source>Zone load analysis</source>
-        <translation type="vanished">Anàlisi de càrrega de zona</translation>
+        <translation>Anàlisi de càrrega de zona</translation>
     </message>
     <message>
         <source>export all</source>
-        <translation type="vanished">Exportar tot</translation>
+        <translation>Exportar tot</translation>
     </message>
     <message>
         <source>file open</source>
-        <translation type="vanished">Obrir fitxer</translation>
+        <translation>Obrir fitxer</translation>
     </message>
     <message>
         <source>file save</source>
-        <translation type="vanished">Guardar fitxer</translation>
+        <translation>Guardar fitxer</translation>
     </message>
     <message>
         <source>loading avg</source>
-        <translation type="vanished">Mitjana de càrrega</translation>
+        <translation>Mitjana de càrrega</translation>
     </message>
     <message>
         <source>m: Tap module</source>
-        <translation type="vanished">m: Mòdul de tap</translation>
+        <translation>m: Mòdul de tap</translation>
     </message>
     <message>
         <source>ΔP: Active power increment</source>
-        <translation type="vanished">ΔP: Increment de potència activa</translation>
+        <translation>ΔP: Increment de potència activa</translation>
     </message>
     <message>
         <source>ΔV: Voltage modules drop</source>
-        <translation type="vanished">ΔV: Caiguda de mòduls de tensió</translation>
+        <translation>ΔV: Caiguda de mòduls de tensió</translation>
     </message>
     <message>
         <source>ΔV: Voltage modules drop A</source>
-        <translation type="vanished">ΔV: Caiguda de mòduls de tensió A</translation>
+        <translation>ΔV: Caiguda de mòduls de tensió A</translation>
     </message>
     <message>
         <source>ΔV: Voltage modules drop B</source>
-        <translation type="vanished">ΔV: Caiguda de mòduls de tensió B</translation>
+        <translation>ΔV: Caiguda de mòduls de tensió B</translation>
     </message>
     <message>
         <source>ΔV: Voltage modules drop C</source>
-        <translation type="vanished">ΔV: Caiguda de mòduls de tensió C</translation>
+        <translation>ΔV: Caiguda de mòduls de tensió C</translation>
     </message>
     <message>
         <source>Δθ: Voltage angles drop</source>
-        <translation type="vanished">Δθ: Caiguda d&apos;angles de tensió</translation>
+        <translation>Δθ: Caiguda d&apos;angles de tensió</translation>
     </message>
     <message>
         <source>Δθ: Voltage angles drop A</source>
-        <translation type="vanished">Δθ: Caiguda d&apos;angles de tensió A</translation>
+        <translation>Δθ: Caiguda d&apos;angles de tensió A</translation>
     </message>
     <message>
         <source>Δθ: Voltage angles drop B</source>
-        <translation type="vanished">Δθ: Caiguda d&apos;angles de tensió B</translation>
+        <translation>Δθ: Caiguda d&apos;angles de tensió B</translation>
     </message>
     <message>
         <source>Δθ: Voltage angles drop C</source>
-        <translation type="vanished">Δθ: Caiguda d&apos;angles de tensió C</translation>
+        <translation>Δθ: Caiguda d&apos;angles de tensió C</translation>
     </message>
     <message>
         <source>θ: Voltage angle</source>
-        <translation type="vanished">θ: Angle de tensió</translation>
+        <translation>θ: Angle de tensió</translation>
     </message>
     <message>
         <source>θA: Voltage angle A</source>
-        <translation type="vanished">θA: Angle de tensió A</translation>
+        <translation>θA: Angle de tensió A</translation>
     </message>
     <message>
         <source>θB: Voltage angle B</source>
-        <translation type="vanished">θB: Angle de tensió B</translation>
+        <translation>θB: Angle de tensió B</translation>
     </message>
     <message>
         <source>θC: Voltage angle C</source>
-        <translation type="vanished">θC: Angle de tensió C</translation>
+        <translation>θC: Angle de tensió C</translation>
     </message>
     <message>
         <source>𝜏: Tap angle</source>
-        <translation type="vanished">𝜏: Tap angle</translation>
+        <translation>𝜏: Tap angle</translation>
     </message>
     <message>
         <source>Control PC</source>
-        <translation type="vanished">Controlar PC</translation>
+        <translation>Controlar PC</translation>
     </message>
     <message>
         <source>Net transfer capacity slack</source>
-        <translation type="vanished">Capacitat de transferència neta remanent</translation>
+        <translation>Capacitat de transferència neta remanent</translation>
     </message>
     <message>
         <source>Net transfer capacity status</source>
-        <translation type="vanished">Estat de la capacitat de transferència neta</translation>
+        <translation>Estat de la capacitat de transferència neta</translation>
     </message>
     <message>
         <source>DC cable type</source>
-        <translation type="vanished">Tipus de cable CC</translation>
+        <translation>Tipus de cable CC</translation>
     </message>
     <message>
         <source>Fluid value</source>
-        <translation type="vanished">Valor fluid</translation>
+        <translation>Valor fluid</translation>
     </message>
     <message>
         <source>Clustering hour assignments report</source>
-        <translation type="vanished">Informe d&apos;assignació d&apos;hores de agrupació</translation>
+        <translation>Informe d&apos;assignació d&apos;hores de agrupació</translation>
     </message>
     <message>
         <source>Market units group</source>
-        <translation type="vanished">Grup d&apos;unitats de mercat</translation>
+        <translation>Grup d&apos;unitats de mercat</translation>
     </message>
     <message>
         <source>Ntc: Representative hours contingency flow report</source>
-        <translation type="vanished">Ntc: Informe de flux de contingència d&apos;hores representatives</translation>
+        <translation>Ntc: Informe de flux de contingència d&apos;hores representatives</translation>
     </message>
     <message>
         <source>Underground cable</source>
-        <translation type="vanished">Cable subterrani</translation>
+        <translation>Cable subterrani</translation>
+    </message>
+    <message>
+        <source>PhysicalDeviceType</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>VerticalHeaderWidthResizer</name>
     <message>
         <source>Resize index column</source>
-        <translation type="vanished">Redimensionar columna d&apos;índex</translation>
+        <translation>Redimensionar columna d&apos;índex</translation>
     </message>
 </context>
 <context>
     <name>VoltageLevelConversionWizard</name>
     <message>
         <source>+ Add spare position</source>
-        <translation type="vanished">+ Afegir posició de reserva</translation>
+        <translation>+ Afegir posició de reserva</translation>
     </message>
     <message>
         <source>- Remove selected</source>
-        <translation type="vanished">- Eliminar seleccionat</translation>
+        <translation>- Eliminar seleccionat</translation>
     </message>
     <message>
         <source>Bars with impedance</source>
-        <translation type="vanished">Barres amb impedància</translation>
+        <translation>Barres amb impedància</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Cancel·la</translation>
+        <translation>Cancel·la</translation>
     </message>
     <message>
         <source>Cannot Remove</source>
-        <translation type="vanished">No es pot eliminar</translation>
+        <translation>No es pot eliminar</translation>
     </message>
     <message>
         <source>Convert Bus to Voltage Level</source>
-        <translation type="vanished">Convertir Bus a Nivell de Tensió</translation>
+        <translation>Convertir Bus a Nivell de Tensió</translation>
     </message>
     <message>
         <source>Do it</source>
-        <translation type="vanished">Fes-ho</translation>
+        <translation>Fes-ho</translation>
     </message>
     <message>
         <source>Enable transfer bus (JBPT)</source>
-        <translation type="vanished">Habilitar bus de transferència (JBPT)</translation>
+        <translation>Habilitar bus de transferència (JBPT)</translation>
     </message>
     <message>
         <source>Keep original rates</source>
-        <translation type="vanished">Conservar les taxes originals</translation>
+        <translation>Conservar les taxes originals</translation>
     </message>
     <message>
         <source>Only spare positions can be removed. Actual devices cannot be removed from the list.</source>
-        <translation type="vanished">Només es poden eliminar les posicions de reserva. Els dispositius reals no es poden eliminar de la llista.</translation>
+        <translation>Només es poden eliminar les posicions de reserva. Els dispositius reals no es poden eliminar de la llista.</translation>
     </message>
     <message>
         <source>Options</source>
-        <translation type="vanished">Opcions</translation>
+        <translation>Opcions</translation>
     </message>
     <message>
         <source>Positions (use arrows to reorder):</source>
-        <translation type="vanished">Posicions (utilitzeu les setes per reordenar):</translation>
+        <translation>Posicions (utilitzeu les setes per reordenar):</translation>
     </message>
     <message>
         <source>Reducible branches</source>
-        <translation type="vanished">Ramalament reducible</translation>
+        <translation>Ramalament reducible</translation>
     </message>
     <message>
         <source>Scheme type:</source>
-        <translation type="vanished">Tipus de esquema:</translation>
+        <translation>Tipus de esquema:</translation>
     </message>
     <message>
         <source>Use breakers</source>
-        <translation type="vanished">Utilitzar interruptors</translation>
+        <translation>Utilitzar interruptors</translation>
     </message>
     <message>
         <source>Validation Error</source>
-        <translation type="vanished">Error de validació</translation>
+        <translation>Error de validació</translation>
     </message>
     <message>
         <source>▲</source>
-        <translation type="vanished">▲</translation>
+        <translation>▲</translation>
     </message>
     <message>
         <source>▼</source>
-        <translation type="vanished">▼</translation>
+        <translation>▼</translation>
     </message>
 </context>
 <context>
     <name>VoltageWarningDialog</name>
     <message>
         <source>Invalid Voltage Levels</source>
-        <translation type="vanished">Nivells de tensió no vàlids</translation>
+        <translation>Nivells de tensió no vàlids</translation>
     </message>
 </context>
 <context>
     <name>VscDeviceEditor</name>
     <message>
         <source>VSC editor</source>
-        <translation type="vanished">Editor VSC</translation>
+        <translation>Editor VSC</translation>
     </message>
 </context>
 <context>
@@ -13843,17 +13879,17 @@ Ha de carregar o crear una xarxa!</translation>
     <name>WindFarmWizard</name>
     <message>
         <source>The selected turbine has no design curves</source>
-        <translation type="vanished">La turbina seleccionada no té curves de disseny</translation>
+        <translation>La turbina seleccionada no té curves de disseny</translation>
     </message>
     <message>
         <source>The selected wind turbine could not be created:
 {error_text}</source>
-        <translation type="vanished">No s&apos;ha pogut crear la turbina eòlica seleccionada:
+        <translation>No s&apos;ha pogut crear la turbina eòlica seleccionada:
 {error_text}</translation>
     </message>
     <message>
         <source>Wind power profile</source>
-        <translation type="vanished">Perfil de potència eòlica</translation>
+        <translation>Perfil de potència eòlica</translation>
     </message>
     <message>
         <source>Wind turbine design curves</source>
@@ -13861,35 +13897,35 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <source>Cp</source>
-        <translation type="vanished">Cp</translation>
+        <translation>Cp</translation>
     </message>
     <message>
         <source>P (MW)</source>
-        <translation type="vanished">P (MW)</translation>
+        <translation>P (MW)</translation>
     </message>
     <message>
         <source>Power</source>
-        <translation type="vanished">Poder</translation>
+        <translation>Poder</translation>
     </message>
     <message>
         <source>Power (MW)</source>
-        <translation type="vanished">Potència (MW)</translation>
+        <translation>Potència (MW)</translation>
     </message>
     <message>
         <source>Power (W)</source>
-        <translation type="vanished">Potència (W)</translation>
+        <translation>Potència (W)</translation>
     </message>
     <message>
         <source>Wind speed (m/s)</source>
-        <translation type="vanished">Velocitat del vent (m/s)</translation>
+        <translation>Velocitat del vent (m/s)</translation>
     </message>
     <message>
         <source>Wind turbine Cp curve</source>
-        <translation type="vanished">Curva Cp de la turbina eòlica</translation>
+        <translation>Curva Cp de la turbina eòlica</translation>
     </message>
     <message>
         <source>Wind turbine power curve</source>
-        <translation type="vanished">Curva de potència de la turbina eòlica</translation>
+        <translation>Curva de potència de la turbina eòlica</translation>
     </message>
 </context>
 <context>
@@ -13901,7 +13937,7 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="11243"/>
+        <location filename="../Main/MainWindow.ui" line="11256"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
@@ -14086,7 +14122,7 @@ Ha de carregar o crear una xarxa!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="935"/>
         <location filename="../Main/MainWindow.ui" line="3694"/>
-        <location filename="../Main/MainWindow.ui" line="5976"/>
+        <location filename="../Main/MainWindow.ui" line="5989"/>
         <source>General settings</source>
         <translation>Configuració general</translation>
     </message>
@@ -14176,11 +14212,11 @@ Ha de carregar o crear una xarxa!</translation>
         <location filename="../Main/MainWindow.ui" line="1221"/>
         <location filename="../Main/MainWindow.ui" line="1718"/>
         <location filename="../Main/MainWindow.ui" line="2716"/>
-        <location filename="../Main/MainWindow.ui" line="10688"/>
-        <location filename="../Main/MainWindow.ui" line="10702"/>
-        <location filename="../Main/MainWindow.ui" line="10709"/>
-        <location filename="../Main/MainWindow.ui" line="10772"/>
-        <location filename="../Main/MainWindow.ui" line="10974"/>
+        <location filename="../Main/MainWindow.ui" line="10701"/>
+        <location filename="../Main/MainWindow.ui" line="10715"/>
+        <location filename="../Main/MainWindow.ui" line="10722"/>
+        <location filename="../Main/MainWindow.ui" line="10785"/>
+        <location filename="../Main/MainWindow.ui" line="10987"/>
         <source>...</source>
         <translation>...</translation>
     </message>
@@ -14402,7 +14438,7 @@ Ha de carregar o crear una xarxa!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="2391"/>
         <location filename="../Main/MainWindow.ui" line="2456"/>
-        <location filename="../Main/MainWindow.ui" line="13015"/>
+        <location filename="../Main/MainWindow.ui" line="13028"/>
         <source>Results</source>
         <translation>Resultats</translation>
     </message>
@@ -14464,7 +14500,7 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="2816"/>
-        <location filename="../Main/MainWindow.ui" line="11144"/>
+        <location filename="../Main/MainWindow.ui" line="11157"/>
         <source>Export data</source>
         <translation>Exportar dades</translation>
     </message>
@@ -14497,37 +14533,37 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Desbloar la interfície</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12841"/>
+        <location filename="../Main/MainWindow.ui" line="12854"/>
         <source>Add RMS event</source>
         <translation>Afegir esdeveniment RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12844"/>
+        <location filename="../Main/MainWindow.ui" line="12857"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegir esdeveniment RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Obreu l&apos;editor d&apos;esdeveniments Dinàmics preferint esdeveniments RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13066"/>
+        <location filename="../Main/MainWindow.ui" line="13079"/>
         <source>Candidate investment generator</source>
         <translation>Generador de inversió candidat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13069"/>
+        <location filename="../Main/MainWindow.ui" line="13082"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Generador de inversió candidat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generar reforçaments candidats (noves línies i actualitzacions) per violacions N-1 mitjançant cribratge LODF/PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13172"/>
+        <location filename="../Main/MainWindow.ui" line="13185"/>
         <source>Add EMT event</source>
         <translation>Afegir esdeveniment EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13175"/>
+        <location filename="../Main/MainWindow.ui" line="13188"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegir esdeveniment EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Obreu l&apos;editor d&apos;esdeveniments Dinàmics preferint esdeveniments EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13247"/>
+        <location filename="../Main/MainWindow.ui" line="13260"/>
         <source>Community chat</source>
         <translation>Xat comunitari</translation>
     </message>
@@ -14731,7 +14767,7 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4305"/>
-        <location filename="../Main/MainWindow.ui" line="4534"/>
+        <location filename="../Main/MainWindow.ui" line="4547"/>
         <source>Distributed slack</source>
         <translation>Laxitud distribuïda</translation>
     </message>
@@ -14756,17 +14792,17 @@ Ha de carregar o crear una xarxa!</translation>
         <translation>Llindar PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4423"/>
+        <location filename="../Main/MainWindow.ui" line="4436"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre màxim d&apos;iteracions a utilitzar.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Valors típics: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Desacoblament ràpid: 10&lt;/p&gt;&lt;p&gt;Altres: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4426"/>
+        <location filename="../Main/MainWindow.ui" line="4439"/>
         <source> iterations</source>
         <translation> iteracions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4448"/>
+        <location filename="../Main/MainWindow.ui" line="4461"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>Trobeu la tolerància que millor representi els valors de càrrega per al flux de potència</translation>
     </message>
@@ -14775,475 +14811,475 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Troba</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4475"/>
+        <location filename="../Main/MainWindow.ui" line="4488"/>
         <source>Max. iterations</source>
         <translation>Màx. iteracions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4491"/>
+        <location filename="../Main/MainWindow.ui" line="4504"/>
         <source>General switch for generators remote voltage control</source>
         <translation>Interruptor general per a control remot de tensió de generadors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4494"/>
+        <location filename="../Main/MainWindow.ui" line="4507"/>
         <source>Control remote voltage</source>
         <translation>Control remot de voltatge</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4501"/>
+        <location filename="../Main/MainWindow.ui" line="4514"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si el mètode seleccionat no convergeix, proveu una llista de mètodes que us poden ajudar&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4504"/>
+        <location filename="../Main/MainWindow.ui" line="4517"/>
         <source>Retry with other methods</source>
         <translation>Torna-ho a provar amb altres mètodes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4514"/>
+        <location filename="../Main/MainWindow.ui" line="4527"/>
         <source>General switch for branches tap module control</source>
         <translation>Interruptor general per a control del mòdul d&apos;aixetes de branques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4517"/>
+        <location filename="../Main/MainWindow.ui" line="4530"/>
         <source>Control tap module</source>
         <translation>Mòdul de control de l&apos;aixeta</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4524"/>
+        <location filename="../Main/MainWindow.ui" line="4537"/>
         <source>Apply impedance tolerances</source>
         <translation>Aplicar toleràncies d&apos;impedància</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4531"/>
+        <location filename="../Main/MainWindow.ui" line="4544"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si està actiu, la potència fluixa es distribueix entre els generadors segons la seva potència instal·lada &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4541"/>
+        <location filename="../Main/MainWindow.ui" line="4554"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>Si està marcat, la solució de flux de potència s&apos;inicialitza primer amb un flux de potència lineal (anomenat DC).</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4544"/>
+        <location filename="../Main/MainWindow.ui" line="4557"/>
         <source>Initialize angles</source>
         <translation>Inicialitzar angles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4551"/>
+        <location filename="../Main/MainWindow.ui" line="4564"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>Si està activa, les illes d&apos;un sol node s&apos;ignoren.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4554"/>
+        <location filename="../Main/MainWindow.ui" line="4567"/>
         <source>Ignore single node islands</source>
         <translation>Ignora les illes d&apos;un sol node</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4564"/>
+        <location filename="../Main/MainWindow.ui" line="4577"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si estan actives, les propietats Vm0 i Va0 dels objectes de bus s&apos;utilitzen per inicialitzar la simulació del flux de potència.&lt;/p&gt;&lt;p&gt;Si ho necessiteu, és un signe d&apos;un mal condicionament de la xarxa per una altra cosa, com ara impedàncies incorrectes de massa càrrega, especialment potència reactiva que no es pot transportar.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4567"/>
+        <location filename="../Main/MainWindow.ui" line="4580"/>
         <source>Use voltage guess</source>
         <translation>Utilitzeu una estimació de voltatge</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4574"/>
-        <location filename="../Main/MainWindow.ui" line="6060"/>
+        <location filename="../Main/MainWindow.ui" line="4587"/>
+        <location filename="../Main/MainWindow.ui" line="6073"/>
         <source>Add a results report in the logs</source>
         <translation>Afegiu un informe de resultats als registres</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4577"/>
-        <location filename="../Main/MainWindow.ui" line="6063"/>
+        <location filename="../Main/MainWindow.ui" line="4590"/>
+        <location filename="../Main/MainWindow.ui" line="6076"/>
         <source>Add report</source>
         <translation>Afegeix un informe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4584"/>
+        <location filename="../Main/MainWindow.ui" line="4597"/>
         <source>General switch for reactive power limits control</source>
         <translation>Interruptor general per al control de límits de potència reactiva</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4587"/>
-        <location filename="../Main/MainWindow.ui" line="5960"/>
+        <location filename="../Main/MainWindow.ui" line="4600"/>
+        <location filename="../Main/MainWindow.ui" line="5973"/>
         <source>Control Q limits</source>
         <translation>Control dels límits Q</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4594"/>
+        <location filename="../Main/MainWindow.ui" line="4607"/>
         <source>General switch for branches tap phase control</source>
         <translation>Interruptor general per a control de fase de derivacions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4597"/>
+        <location filename="../Main/MainWindow.ui" line="4610"/>
         <source>Control tap phase</source>
         <translation>Fase de presa de control</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4604"/>
+        <location filename="../Main/MainWindow.ui" line="4617"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>Si està marcat, els controls s&apos;ajusten al toc més proper</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4607"/>
+        <location filename="../Main/MainWindow.ui" line="4620"/>
         <source>Orthogonalize controls</source>
         <translation>Ortogonalitzar els controls</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4614"/>
+        <location filename="../Main/MainWindow.ui" line="4627"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>Corregiu la resistència de les branques utilitzant la temperatura</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4617"/>
+        <location filename="../Main/MainWindow.ui" line="4630"/>
         <source>Apply temperature correction</source>
         <translation>Aplicar la correcció de temperatura</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4627"/>
-        <location filename="../Main/MainWindow.ui" line="5919"/>
+        <location filename="../Main/MainWindow.ui" line="4640"/>
+        <location filename="../Main/MainWindow.ui" line="5932"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor que multiplica cada solució d&apos;increment. &lt;/p&gt;&lt;p&gt;A la pràctica, això s&apos;utilitza per frenar les solucions problemàtiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4630"/>
-        <location filename="../Main/MainWindow.ui" line="4679"/>
-        <location filename="../Main/MainWindow.ui" line="4732"/>
+        <location filename="../Main/MainWindow.ui" line="4643"/>
+        <location filename="../Main/MainWindow.ui" line="4692"/>
+        <location filename="../Main/MainWindow.ui" line="4745"/>
         <source> p.u.</source>
         <translation> p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4652"/>
+        <location filename="../Main/MainWindow.ui" line="4665"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>Nivell d&apos;informació de la consola. 0: Cap, 1: alguna informació, 2: tota la informació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4662"/>
-        <location filename="../Main/MainWindow.ui" line="5204"/>
-        <location filename="../Main/MainWindow.ui" line="8671"/>
+        <location filename="../Main/MainWindow.ui" line="4675"/>
+        <location filename="../Main/MainWindow.ui" line="5217"/>
+        <location filename="../Main/MainWindow.ui" line="8684"/>
         <source>Solver</source>
         <translation>Solucionador</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4669"/>
-        <location filename="../Main/MainWindow.ui" line="5944"/>
+        <location filename="../Main/MainWindow.ui" line="4682"/>
+        <location filename="../Main/MainWindow.ui" line="5957"/>
         <source>Trust radius</source>
         <translation>Radi de confiança</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4676"/>
-        <location filename="../Main/MainWindow.ui" line="5332"/>
-        <location filename="../Main/MainWindow.ui" line="5878"/>
-        <location filename="../Main/MainWindow.ui" line="8150"/>
-        <location filename="../Main/MainWindow.ui" line="8574"/>
+        <location filename="../Main/MainWindow.ui" line="4689"/>
+        <location filename="../Main/MainWindow.ui" line="5345"/>
+        <location filename="../Main/MainWindow.ui" line="5891"/>
+        <location filename="../Main/MainWindow.ui" line="8163"/>
+        <location filename="../Main/MainWindow.ui" line="8587"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tolerància a errors del mètode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4682"/>
-        <location filename="../Main/MainWindow.ui" line="4735"/>
-        <location filename="../Main/MainWindow.ui" line="5335"/>
-        <location filename="../Main/MainWindow.ui" line="5881"/>
-        <location filename="../Main/MainWindow.ui" line="8153"/>
-        <location filename="../Main/MainWindow.ui" line="8577"/>
-        <location filename="../Main/MainWindow.ui" line="10109"/>
-        <location filename="../Main/MainWindow.ui" line="10371"/>
+        <location filename="../Main/MainWindow.ui" line="4695"/>
+        <location filename="../Main/MainWindow.ui" line="4748"/>
+        <location filename="../Main/MainWindow.ui" line="5348"/>
+        <location filename="../Main/MainWindow.ui" line="5894"/>
+        <location filename="../Main/MainWindow.ui" line="8166"/>
+        <location filename="../Main/MainWindow.ui" line="8590"/>
+        <location filename="../Main/MainWindow.ui" line="10122"/>
+        <location filename="../Main/MainWindow.ui" line="10384"/>
         <source>1e-</source>
         <translation>1e-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4708"/>
+        <location filename="../Main/MainWindow.ui" line="4721"/>
         <source>Verbosity</source>
         <translation>Verbositat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4715"/>
-        <location filename="../Main/MainWindow.ui" line="5312"/>
-        <location filename="../Main/MainWindow.ui" line="5865"/>
-        <location filename="../Main/MainWindow.ui" line="8230"/>
-        <location filename="../Main/MainWindow.ui" line="8613"/>
+        <location filename="../Main/MainWindow.ui" line="4728"/>
+        <location filename="../Main/MainWindow.ui" line="5325"/>
+        <location filename="../Main/MainWindow.ui" line="5878"/>
+        <location filename="../Main/MainWindow.ui" line="8243"/>
+        <location filename="../Main/MainWindow.ui" line="8626"/>
         <source>Tolerance</source>
         <translation>Tolerància</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4722"/>
+        <location filename="../Main/MainWindow.ui" line="4735"/>
         <source>Controls apply after</source>
         <translation>Els controls s&apos;apliquen després</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4729"/>
+        <location filename="../Main/MainWindow.ui" line="4742"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid no té un &quot;bucle exterior&quot;&lt;br/&gt;En canvi, en mètodes numèrics iteratius (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) els controls s&apos;apliquen després d&apos;haver arribat a un determinat llindar d&apos;error.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4755"/>
+        <location filename="../Main/MainWindow.ui" line="4768"/>
         <source>Continuation power flow settings</source>
         <translation>Configuració del flux de potència de continuació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4762"/>
+        <location filename="../Main/MainWindow.ui" line="4775"/>
         <source>Cpf</source>
         <translation>Cpf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4765"/>
+        <location filename="../Main/MainWindow.ui" line="4778"/>
         <source>Continuation power flow related settings</source>
         <translation>Configuració relacionada amb el flux d&apos;energia de continuació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4796"/>
+        <location filename="../Main/MainWindow.ui" line="4809"/>
         <source>Stop at</source>
         <translation>Atureu-vos a</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4803"/>
+        <location filename="../Main/MainWindow.ui" line="4816"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>Consulteu les àrees NTC (pestanya Lineal)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4883"/>
+        <location filename="../Main/MainWindow.ui" line="4896"/>
         <source>Now</source>
         <translation>Ara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4890"/>
+        <location filename="../Main/MainWindow.ui" line="4903"/>
         <source>Use departure and target points from time series</source>
         <translation>Utilitzeu punts de partida i objectius de sèries temporals</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4900"/>
+        <location filename="../Main/MainWindow.ui" line="4913"/>
         <source>Available transfer capacity</source>
         <translation>Capacitat de transferència disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4914"/>
+        <location filename="../Main/MainWindow.ui" line="4927"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor lambda&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4921"/>
-        <location filename="../Main/MainWindow.ui" line="5117"/>
+        <location filename="../Main/MainWindow.ui" line="4934"/>
+        <location filename="../Main/MainWindow.ui" line="5130"/>
         <source>Max. Iterations</source>
         <translation>Màx. Iteracions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4928"/>
+        <location filename="../Main/MainWindow.ui" line="4941"/>
         <source>Target</source>
         <translation>Objectiu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5030"/>
-        <location filename="../Main/MainWindow.ui" line="11557"/>
+        <location filename="../Main/MainWindow.ui" line="5043"/>
+        <location filename="../Main/MainWindow.ui" line="11570"/>
         <source>Continuation power flow</source>
         <translation>Continuació del flux d&apos;energia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5048"/>
+        <location filename="../Main/MainWindow.ui" line="5061"/>
         <source>Simulation mode</source>
         <translation>Mode de simulació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5055"/>
+        <location filename="../Main/MainWindow.ui" line="5068"/>
         <source>Increase system loading</source>
         <translation>Augmenta la càrrega del sistema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5099"/>
+        <location filename="../Main/MainWindow.ui" line="5112"/>
         <source>SE</source>
         <translation>SE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5127"/>
+        <location filename="../Main/MainWindow.ui" line="5140"/>
         <source>Observability analysis</source>
         <translation>Anàlisi d&apos;observabilitat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5197"/>
+        <location filename="../Main/MainWindow.ui" line="5210"/>
         <source>Fixed slack</source>
         <translation>S&apos;ha corregit el fluix</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5299"/>
-        <location filename="../Main/MainWindow.ui" line="12871"/>
+        <location filename="../Main/MainWindow.ui" line="5312"/>
+        <location filename="../Main/MainWindow.ui" line="12884"/>
         <source>State estimation</source>
         <translation>Estimació de l&apos;estat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5351"/>
+        <location filename="../Main/MainWindow.ui" line="5364"/>
         <source>Prefer correct</source>
         <translation>Prefereix el correcte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5358"/>
+        <location filename="../Main/MainWindow.ui" line="5371"/>
         <source>Add pseudo measurements</source>
         <translation>Afegiu pseudo mesures</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5365"/>
+        <location filename="../Main/MainWindow.ui" line="5378"/>
         <source>Measurements profiling</source>
         <translation>Perfil de mesures</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5389"/>
-        <location filename="../Main/MainWindow.ui" line="5399"/>
+        <location filename="../Main/MainWindow.ui" line="5402"/>
+        <location filename="../Main/MainWindow.ui" line="5412"/>
         <source>Optimal power flow settings</source>
         <translation>Configuració òptima del flux d&apos;energia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5396"/>
+        <location filename="../Main/MainWindow.ui" line="5409"/>
         <source>Opf</source>
         <translation>Opf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5411"/>
+        <location filename="../Main/MainWindow.ui" line="5424"/>
         <source>Linear settings</source>
         <translation>Configuració lineal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5547"/>
+        <location filename="../Main/MainWindow.ui" line="5560"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Trieu l&apos;agrupació de temps per escurçar possiblement el temps de solució.&lt;/p&gt;&lt;p&gt;Això divideix la sèrie temporal per setmana, mes, etc. i els subproblemes es resolen de manera seqüencial.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5581"/>
+        <location filename="../Main/MainWindow.ui" line="5594"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>Considereu la reserva de filatura per generació per àrea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5584"/>
+        <location filename="../Main/MainWindow.ui" line="5597"/>
         <source>Spinning reserve</source>
         <translation>Reserva de filatura</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5696"/>
+        <location filename="../Main/MainWindow.ui" line="5709"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>En lloc d&apos;utilitzar la generació, el cost de les càrregues per a l&apos;enviament, utilitzeu el GLSK (generació, càrrega de tecles de canvi)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5699"/>
+        <location filename="../Main/MainWindow.ui" line="5712"/>
         <source>Use GSLK as costs</source>
         <translation>Utilitzeu GSLK com a costos</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5462"/>
+        <location filename="../Main/MainWindow.ui" line="5475"/>
         <source>MIP framework</source>
         <translation>Marc MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5680"/>
+        <location filename="../Main/MainWindow.ui" line="5693"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si es marca, els costos de generació utilitzaran el cost amb coeficients quadràtics, cosa que activarà una formulació més complexa per aproximar la corba quadràtica de generació tèrmica. En cas contrari, s&apos;utilitzarà un model lineal.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5683"/>
+        <location filename="../Main/MainWindow.ui" line="5696"/>
         <source>Use quadratic costs</source>
         <translation>Utilitzeu costos quadràtics</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5508"/>
+        <location filename="../Main/MainWindow.ui" line="5521"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Trieu l&apos;agrupació zonal.&lt;br/&gt;Quan se selecciona Tot (placa de coure), les restriccions de branca s&apos;ignoren&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5521"/>
+        <location filename="../Main/MainWindow.ui" line="5534"/>
         <source>Choose the external mixed integer framework</source>
         <translation>Trieu el marc d&apos;enter mixt extern</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5488"/>
+        <location filename="../Main/MainWindow.ui" line="5501"/>
         <source>Time grouping</source>
         <translation>Agrupació temporal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5597"/>
+        <location filename="../Main/MainWindow.ui" line="5610"/>
         <source>Consider generation minimum up/down time</source>
         <translation>Considereu el temps mínim d&apos;activació/desactivació de la generació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5600"/>
+        <location filename="../Main/MainWindow.ui" line="5613"/>
         <source>Consider min up/down time</source>
         <translation>Considereu el temps mínim de pujada/desactivació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5712"/>
+        <location filename="../Main/MainWindow.ui" line="5725"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>Quan es marca, les pèrdues de branca s&apos;aproximaran amb un factor r * taxa / (V^2)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5715"/>
+        <location filename="../Main/MainWindow.ui" line="5728"/>
         <source>Approximate losses</source>
         <translation>Pèrdues aproximades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5436"/>
+        <location filename="../Main/MainWindow.ui" line="5449"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Seleccioneu com s&apos;ha de comportar l&apos;enviament de generació&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5667"/>
+        <location filename="../Main/MainWindow.ui" line="5680"/>
         <source>Contingency tolerance</source>
         <translation>Tolerància a la contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5629"/>
+        <location filename="../Main/MainWindow.ui" line="5642"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>Tolerància de la matriu LODF escollint contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5613"/>
+        <location filename="../Main/MainWindow.ui" line="5626"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>Tingueu en compte les contingències a l&apos;hora d&apos;enviar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5616"/>
+        <location filename="../Main/MainWindow.ui" line="5629"/>
         <source>Compute contingencies</source>
         <translation>Calcula les contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5744"/>
+        <location filename="../Main/MainWindow.ui" line="5757"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;El programa desarà la formulació MIP i es mostrarà a la pestanya de text dels resultats&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5747"/>
+        <location filename="../Main/MainWindow.ui" line="5760"/>
         <source>Report MIP formulation</source>
         <translation>Formulació del MIP de l&apos;informe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5728"/>
+        <location filename="../Main/MainWindow.ui" line="5741"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>Arregla problemes inviables i rei amb el problema relaxat. S&apos;aplica a OPF i NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5731"/>
+        <location filename="../Main/MainWindow.ui" line="5744"/>
         <source>Fix infeasibilities and retry</source>
         <translation>Solucioneu les inviabilitats i torneu-ho a provar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5651"/>
+        <location filename="../Main/MainWindow.ui" line="5664"/>
         <source>Consider generation ramps</source>
         <translation>Considereu les rampes de generació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5654"/>
+        <location filename="../Main/MainWindow.ui" line="5667"/>
         <source>Consider ramps</source>
         <translation>Penseu en les rampes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5449"/>
+        <location filename="../Main/MainWindow.ui" line="5462"/>
         <source>Dispatch mode</source>
         <translation>Mode d&apos;enviament</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5475"/>
+        <location filename="../Main/MainWindow.ui" line="5488"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>Trieu el solucionador extern de programació de nombres enters mixtes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5423"/>
+        <location filename="../Main/MainWindow.ui" line="5436"/>
         <source>Zone grouping</source>
         <translation>Agrupació de zones</translation>
     </message>
@@ -15253,604 +15289,614 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5766"/>
+        <location filename="../Main/MainWindow.ui" line="4411"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4414"/>
+        <source>Use Jacobian based PTDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5779"/>
         <source>Nonlinear settings</source>
         <translation>Configuració no lineal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5791"/>
+        <location filename="../Main/MainWindow.ui" line="5804"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>Nombre màxim d&apos;iteracions del solucionador de punts interiors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5794"/>
+        <location filename="../Main/MainWindow.ui" line="5807"/>
         <source>Iterations</source>
         <translation>Iteracions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5807"/>
+        <location filename="../Main/MainWindow.ui" line="5820"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>Inicialitzar el punt interior OPF amb la solució de flux d&apos;energia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5810"/>
+        <location filename="../Main/MainWindow.ui" line="5823"/>
         <source>Initialize with power flow</source>
         <translation>Inicialitzar amb flux d&apos;energia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5833"/>
+        <location filename="../Main/MainWindow.ui" line="5846"/>
         <source>Number of iterations of the method</source>
         <translation>Nombre d&apos;iteracions del mètode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5862"/>
+        <location filename="../Main/MainWindow.ui" line="5875"/>
         <source>Interior point solver tolerance</source>
         <translation>Tolerància al solucionador de punts interiors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5903"/>
+        <location filename="../Main/MainWindow.ui" line="5916"/>
         <source>Interior point solver method</source>
         <translation>Mètode de resolució de punts interiors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5906"/>
+        <location filename="../Main/MainWindow.ui" line="5919"/>
         <source>IPS method</source>
         <translation>Mètode IPS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5941"/>
+        <location filename="../Main/MainWindow.ui" line="5954"/>
         <source>Interior point trust radius</source>
         <translation>Radi de confiança del punt interior</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5957"/>
+        <location filename="../Main/MainWindow.ui" line="5970"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>Interruptor general per al control dels límits de potència reactiva en el flux de potència òptim no lineal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5988"/>
+        <location filename="../Main/MainWindow.ui" line="6001"/>
         <source>Verbosity level</source>
         <translation>Nivell de verbositat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6001"/>
-        <location filename="../Main/MainWindow.ui" line="6277"/>
+        <location filename="../Main/MainWindow.ui" line="6014"/>
+        <location filename="../Main/MainWindow.ui" line="6290"/>
         <source>Skip generation limits</source>
         <translation>Omet els límits de generació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6014"/>
+        <location filename="../Main/MainWindow.ui" line="6027"/>
         <source>Verbose</source>
         <translation>Verbosa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6034"/>
+        <location filename="../Main/MainWindow.ui" line="6047"/>
         <source>Choose the optimal power flow method</source>
         <translation>Trieu el mètode de flux d&apos;energia òptim</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6047"/>
-        <location filename="../Main/MainWindow.ui" line="6937"/>
-        <location filename="../Main/MainWindow.ui" line="9162"/>
-        <location filename="../Main/MainWindow.ui" line="10067"/>
-        <location filename="../Main/MainWindow.ui" line="10132"/>
+        <location filename="../Main/MainWindow.ui" line="6060"/>
+        <location filename="../Main/MainWindow.ui" line="6950"/>
+        <location filename="../Main/MainWindow.ui" line="9175"/>
+        <location filename="../Main/MainWindow.ui" line="10080"/>
+        <location filename="../Main/MainWindow.ui" line="10145"/>
         <source>Method</source>
         <translation>Mètode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6216"/>
+        <location filename="../Main/MainWindow.ui" line="6229"/>
         <source>Optimal Power Flow</source>
         <translation>Flux d&apos;energia òptim</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6227"/>
+        <location filename="../Main/MainWindow.ui" line="6240"/>
         <source>Net transfer capacity settings</source>
         <translation>Configuració de la capacitat de transferència neta</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6234"/>
+        <location filename="../Main/MainWindow.ui" line="6247"/>
         <source>Ntc</source>
         <translation>Ntc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6237"/>
+        <location filename="../Main/MainWindow.ui" line="6250"/>
         <source>Network transfer capacity related settings</source>
         <translation>Configuració relacionada amb la capacitat de transferència de xarxa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6248"/>
+        <location filename="../Main/MainWindow.ui" line="6261"/>
         <source>Optimization</source>
         <translation>Optimització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6259"/>
+        <location filename="../Main/MainWindow.ui" line="6272"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aquest criteri neix de l&apos;ACER (Agència de Cooperació per a Reguladors de l&apos;Energia).&lt;/p&gt;&lt;p&gt;Determina que una branca només és rellevant per ser considerada en un càlcul de NTC si el flux degut a l&apos;intercanvi és superior a un percentatge (70%). &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Una branca només es supervisa si:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= valoració de canvi total&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6262"/>
+        <location filename="../Main/MainWindow.ui" line="6275"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>Contribució a la qualificació de l&apos;oficina (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6274"/>
+        <location filename="../Main/MainWindow.ui" line="6287"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>Si està activat, no es tenen en compte els límits de generació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6292"/>
-        <location filename="../Main/MainWindow.ui" line="7635"/>
+        <location filename="../Main/MainWindow.ui" line="6305"/>
+        <location filename="../Main/MainWindow.ui" line="7648"/>
         <source> MW</source>
         <translation> MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6316"/>
+        <location filename="../Main/MainWindow.ui" line="6329"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>Si es marca, l&apos;optimització NTC utilitzarà les contingències declarades del sistema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6319"/>
+        <location filename="../Main/MainWindow.ui" line="6332"/>
         <source>Consider constingencies</source>
         <translation>Considereu les contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6331"/>
+        <location filename="../Main/MainWindow.ui" line="6344"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;El seguiment d&apos;una sucursal es fa únicament en funció de la seva contribució a la sensibilitat de l&apos;intercanvi entre zones. Per tant, es selecciona una branca si el seu valor alfa és superior al % alfa establert&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6334"/>
+        <location filename="../Main/MainWindow.ui" line="6347"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>Sensibilitat d&apos;intercanvi de branques (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6349"/>
-        <location filename="../Main/MainWindow.ui" line="6499"/>
-        <location filename="../Main/MainWindow.ui" line="6598"/>
+        <location filename="../Main/MainWindow.ui" line="6362"/>
+        <location filename="../Main/MainWindow.ui" line="6512"/>
+        <location filename="../Main/MainWindow.ui" line="6611"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6432"/>
+        <location filename="../Main/MainWindow.ui" line="6445"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>Determineu les branques que entren a l&apos;optimització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6435"/>
+        <location filename="../Main/MainWindow.ui" line="6448"/>
         <source>Branch monitoring selection criteria</source>
         <translation>Criteris de selecció de seguiment de l&apos;oficina</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6484"/>
-        <location filename="../Main/MainWindow.ui" line="7556"/>
-        <location filename="../Main/MainWindow.ui" line="13006"/>
-        <location filename="../Main/MainWindow.ui" line="13033"/>
+        <location filename="../Main/MainWindow.ui" line="6497"/>
+        <location filename="../Main/MainWindow.ui" line="7569"/>
+        <location filename="../Main/MainWindow.ui" line="13019"/>
+        <location filename="../Main/MainWindow.ui" line="13046"/>
         <source>Contingencies</source>
         <translation>Contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6496"/>
+        <location filename="../Main/MainWindow.ui" line="6509"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>Contribució mínima d&apos;intercanvi (alfa)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6517"/>
-        <location filename="../Main/MainWindow.ui" line="6520"/>
+        <location filename="../Main/MainWindow.ui" line="6530"/>
+        <location filename="../Main/MainWindow.ui" line="6533"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>Marge de fiabilitat de la transmissió (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6532"/>
+        <location filename="../Main/MainWindow.ui" line="6545"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>Formulació NTC més estricta: sense pantalons de cap tipus i criteris de control específics</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6535"/>
+        <location filename="../Main/MainWindow.ui" line="6548"/>
         <source>Strict formulation</source>
         <translation>Formulació estricta</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6550"/>
-        <location filename="../Main/MainWindow.ui" line="6887"/>
+        <location filename="../Main/MainWindow.ui" line="6563"/>
+        <location filename="../Main/MainWindow.ui" line="6900"/>
         <source>General</source>
         <translation>General</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6574"/>
+        <location filename="../Main/MainWindow.ui" line="6587"/>
         <source>Loading threshold to report</source>
         <translation>Llindar de càrrega per informar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6586"/>
+        <location filename="../Main/MainWindow.ui" line="6599"/>
         <source>Transfer method</source>
         <translation>Mètode de transferència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6716"/>
+        <location filename="../Main/MainWindow.ui" line="6729"/>
         <source>Linear</source>
         <translation>Lineal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6733"/>
+        <location filename="../Main/MainWindow.ui" line="6746"/>
         <source>Transfer sensitivity threshold</source>
         <translation>Llindar de sensibilitat de transferència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6745"/>
+        <location filename="../Main/MainWindow.ui" line="6758"/>
         <source>n-1 sensibility consideration</source>
         <translation>n-1 consideració de sensibilitat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6773"/>
+        <location filename="../Main/MainWindow.ui" line="6786"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>Llindar utilitzat per descartar branques insensibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6797"/>
+        <location filename="../Main/MainWindow.ui" line="6810"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>Utilitzeu els valors de flux de potència existents per a la inicialització de la contingència a la capacitat de transferència neta i les simulacions de contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6800"/>
+        <location filename="../Main/MainWindow.ui" line="6813"/>
         <source>Use power flow values for initialization</source>
         <translation>Utilitzeu valors de flux de potència per a la inicialització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6855"/>
-        <location filename="../Main/MainWindow.ui" line="7099"/>
+        <location filename="../Main/MainWindow.ui" line="6868"/>
+        <location filename="../Main/MainWindow.ui" line="7112"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>Seleccioneu el solucionador a la pestanya OPF i les àrees a la pestanya àrees</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6858"/>
+        <location filename="../Main/MainWindow.ui" line="6871"/>
         <source>Net transfer capacity</source>
         <translation>Capacitat de transferència neta</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6866"/>
+        <location filename="../Main/MainWindow.ui" line="6879"/>
         <source>Nodal capacity hosting options</source>
         <translation>Opcions d&apos;allotjament de capacitat nodal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6873"/>
+        <location filename="../Main/MainWindow.ui" line="6886"/>
         <source>Nhc</source>
         <translation>NHC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6876"/>
+        <location filename="../Main/MainWindow.ui" line="6889"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>Configuració relacionada amb la capacitat d&apos;allotjament nodal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6898"/>
-        <location filename="../Main/MainWindow.ui" line="6916"/>
+        <location filename="../Main/MainWindow.ui" line="6911"/>
+        <location filename="../Main/MainWindow.ui" line="6929"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>Si el sentit és positiu, l&apos;algorisme avaluarà la capacitat màxima de generació als nodes seleccionats. Si és negatiu, valorarà la capacitat de càrrega màxima en els nodes seleccionats.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6904"/>
+        <location filename="../Main/MainWindow.ui" line="6917"/>
         <source>Sense</source>
         <translation>Sentit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6949"/>
+        <location filename="../Main/MainWindow.ui" line="6962"/>
         <source>Optimization method to use</source>
         <translation>Mètode d&apos;optimització a utilitzar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7102"/>
+        <location filename="../Main/MainWindow.ui" line="7115"/>
         <source>Nodal hosting capacity</source>
         <translation>Capacitat d&apos;allotjament nodal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7123"/>
+        <location filename="../Main/MainWindow.ui" line="7136"/>
         <source>Area transfer settings</source>
         <translation>Configuració de transferència d&apos;àrea</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7130"/>
+        <location filename="../Main/MainWindow.ui" line="7143"/>
         <source>Txfr</source>
         <translation>Txfr</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7133"/>
+        <location filename="../Main/MainWindow.ui" line="7146"/>
         <source>Area, Zone, etc related settings</source>
         <translation>Configuració relacionada amb l&apos;àrea, la zona, etc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7240"/>
+        <location filename="../Main/MainWindow.ui" line="7253"/>
         <source>Transfer configuration</source>
         <translation>Configuració de transferència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7285"/>
+        <location filename="../Main/MainWindow.ui" line="7298"/>
         <source>From</source>
         <translation>Des de</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7308"/>
+        <location filename="../Main/MainWindow.ui" line="7321"/>
         <source>To</source>
         <translation>A</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7329"/>
+        <location filename="../Main/MainWindow.ui" line="7342"/>
         <source>Contingencies settings</source>
         <translation>Configuració de contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7336"/>
+        <location filename="../Main/MainWindow.ui" line="7349"/>
         <source>Con</source>
         <translation>Con</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7339"/>
+        <location filename="../Main/MainWindow.ui" line="7352"/>
         <source>Contingencies related settings</source>
         <translation>Configuració relacionada amb contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7366"/>
+        <location filename="../Main/MainWindow.ui" line="7379"/>
         <source>Contingency filter</source>
         <translation>Filtre de contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7379"/>
+        <location filename="../Main/MainWindow.ui" line="7392"/>
         <source>Filter by</source>
         <translation>Filtra per</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7395"/>
+        <location filename="../Main/MainWindow.ui" line="7408"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filtre les contingències&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Aquesta opció permet tenir en compte només les contingències que s&apos;inclouen en agrupacions de ceratina com Zona, Zona o País. El filtratge es realitza a partir de la informació emmagatzemada als Busos.&lt;/p&gt;&lt;p&gt;Això està molt desaconsellat. Us recomanem sincerament que no filtreu les contingències i seleccioneu Totes les contingències. Utilitzeu aquesta funció sota el vostre propi risc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7578"/>
+        <location filename="../Main/MainWindow.ui" line="7591"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Banda morta per sobre de la qualificació SRAP.&lt;/p&gt;&lt;p&gt;Si és superior a zero, el SRAP s&apos;investiga per valors per sobre de la qualificació de proteccions de branca fins al valor especificat.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7581"/>
+        <location filename="../Main/MainWindow.ui" line="7594"/>
         <source>SRAP dead band</source>
         <translation>Banda morta SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7595"/>
+        <location filename="../Main/MainWindow.ui" line="7608"/>
         <source>SRAP limit</source>
         <translation>Límit SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7602"/>
+        <location filename="../Main/MainWindow.ui" line="7615"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si es marca, la solució objectiu SRAP és la taxa nominal de la branca. En cas contrari, la qualificació objectiu és la qualificació de contingència.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7605"/>
+        <location filename="../Main/MainWindow.ui" line="7618"/>
         <source>Revert to nominal rating</source>
         <translation>Torna a la qualificació nominal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7612"/>
+        <location filename="../Main/MainWindow.ui" line="7625"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activar SRAP (Sistema de reducció automàtica de potència)&lt;/p&gt;&lt;p&gt;És un mecanisme que ajuda a evitar considerar una contingència si finalment es resolgués amb un canvi generacional proper.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7615"/>
+        <location filename="../Main/MainWindow.ui" line="7628"/>
         <source>Use SRAP</source>
         <translation>Utilitzeu SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7622"/>
+        <location filename="../Main/MainWindow.ui" line="7635"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si es marca, es genera un informe massiu possiblement intractable.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7625"/>
+        <location filename="../Main/MainWindow.ui" line="7638"/>
         <source>Detailed report</source>
         <translation>Informe detallat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7632"/>
+        <location filename="../Main/MainWindow.ui" line="7645"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>Màxima potència de sobrecàrrega que es pot resoldre mitjançant la tècnica SRAP.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7664"/>
-        <location filename="../Main/MainWindow.ui" line="7704"/>
-        <location filename="../Main/MainWindow.ui" line="9224"/>
+        <location filename="../Main/MainWindow.ui" line="7677"/>
+        <location filename="../Main/MainWindow.ui" line="7717"/>
+        <location filename="../Main/MainWindow.ui" line="9237"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7677"/>
+        <location filename="../Main/MainWindow.ui" line="7690"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Import de la càrrega de contingència respecte a la càrrega de situació base que desencadena l&apos;informe de la contingència. Això és especialment útil quan volem evitar reportar contingències que no siguin significatives respecte a la situació base.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7680"/>
+        <location filename="../Main/MainWindow.ui" line="7693"/>
         <source>Contingency dead band</source>
         <translation>Banda morta de contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7687"/>
+        <location filename="../Main/MainWindow.ui" line="7700"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>Nombre màxim de nodes de generació per participar en el SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7690"/>
+        <location filename="../Main/MainWindow.ui" line="7703"/>
         <source>SRAP top N</source>
         <translation>SRAP superior N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7697"/>
+        <location filename="../Main/MainWindow.ui" line="7710"/>
         <source>Contingency engine</source>
         <translation>Motor de contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7747"/>
+        <location filename="../Main/MainWindow.ui" line="7760"/>
         <source>Dyn</source>
         <translation>Din</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7750"/>
+        <location filename="../Main/MainWindow.ui" line="7763"/>
         <source>Rms simulation settings</source>
         <translation>Configuració de simulació Rms</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7878"/>
+        <location filename="../Main/MainWindow.ui" line="7891"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7976"/>
-        <location filename="../Main/MainWindow.ui" line="8643"/>
+        <location filename="../Main/MainWindow.ui" line="7989"/>
+        <location filename="../Main/MainWindow.ui" line="8656"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7981"/>
+        <location filename="../Main/MainWindow.ui" line="7994"/>
         <source>euler</source>
         <translation>euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7996"/>
-        <location filename="../Main/MainWindow.ui" line="8042"/>
-        <location filename="../Main/MainWindow.ui" line="8169"/>
-        <location filename="../Main/MainWindow.ui" line="8517"/>
-        <location filename="../Main/MainWindow.ui" line="8542"/>
-        <location filename="../Main/MainWindow.ui" line="8895"/>
+        <location filename="../Main/MainWindow.ui" line="8009"/>
+        <location filename="../Main/MainWindow.ui" line="8055"/>
+        <location filename="../Main/MainWindow.ui" line="8182"/>
+        <location filename="../Main/MainWindow.ui" line="8530"/>
+        <location filename="../Main/MainWindow.ui" line="8555"/>
+        <location filename="../Main/MainWindow.ui" line="8908"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Temps inicial per a la simulació. &lt;/p&gt;&lt;p&gt;A la pràctica, això s&apos;utilitza per frenar les solucions problemàtiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8045"/>
-        <location filename="../Main/MainWindow.ui" line="8172"/>
-        <location filename="../Main/MainWindow.ui" line="8520"/>
-        <location filename="../Main/MainWindow.ui" line="8545"/>
-        <location filename="../Main/MainWindow.ui" line="8882"/>
-        <location filename="../Main/MainWindow.ui" line="8898"/>
+        <location filename="../Main/MainWindow.ui" line="8058"/>
+        <location filename="../Main/MainWindow.ui" line="8185"/>
+        <location filename="../Main/MainWindow.ui" line="8533"/>
+        <location filename="../Main/MainWindow.ui" line="8558"/>
+        <location filename="../Main/MainWindow.ui" line="8895"/>
+        <location filename="../Main/MainWindow.ui" line="8911"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8143"/>
-        <location filename="../Main/MainWindow.ui" line="8742"/>
+        <location filename="../Main/MainWindow.ui" line="8156"/>
+        <location filename="../Main/MainWindow.ui" line="8755"/>
         <source>Assessment time</source>
         <translation>Temps d&apos;avaluació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7989"/>
-        <location filename="../Main/MainWindow.ui" line="8920"/>
+        <location filename="../Main/MainWindow.ui" line="8002"/>
+        <location filename="../Main/MainWindow.ui" line="8933"/>
         <source>Initialization</source>
         <translation>Inicialització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8250"/>
-        <location filename="../Main/MainWindow.ui" line="8749"/>
+        <location filename="../Main/MainWindow.ui" line="8263"/>
+        <location filename="../Main/MainWindow.ui" line="8762"/>
         <source>Time step</source>
         <translation>Pas de temps</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8021"/>
-        <location filename="../Main/MainWindow.ui" line="8678"/>
+        <location filename="../Main/MainWindow.ui" line="8034"/>
+        <location filename="../Main/MainWindow.ui" line="8691"/>
         <source>Integration</source>
         <translation>Integració</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7999"/>
+        <location filename="../Main/MainWindow.ui" line="8012"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8204"/>
-        <location filename="../Main/MainWindow.ui" line="8685"/>
+        <location filename="../Main/MainWindow.ui" line="8217"/>
+        <location filename="../Main/MainWindow.ui" line="8698"/>
         <source>Simulation time</source>
         <translation>Temps de simulació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8306"/>
+        <location filename="../Main/MainWindow.ui" line="8319"/>
         <source>RMS Small-Signal</source>
         <translation>RMS Petit senyal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7971"/>
-        <location filename="../Main/MainWindow.ui" line="8629"/>
-        <location filename="../Main/MainWindow.ui" line="8633"/>
+        <location filename="../Main/MainWindow.ui" line="7984"/>
+        <location filename="../Main/MainWindow.ui" line="8642"/>
+        <location filename="../Main/MainWindow.ui" line="8646"/>
         <source>trapezoid</source>
         <translation>trapezoïdal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7966"/>
-        <location filename="../Main/MainWindow.ui" line="8638"/>
+        <location filename="../Main/MainWindow.ui" line="7979"/>
+        <location filename="../Main/MainWindow.ui" line="8651"/>
         <source>implicit euler</source>
         <translation>euler implícit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8197"/>
-        <location filename="../Main/MainWindow.ui" line="8654"/>
+        <location filename="../Main/MainWindow.ui" line="8210"/>
+        <location filename="../Main/MainWindow.ui" line="8667"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre de modes.&lt;br/&gt;Si és zero, s&apos;inclouen tots els modes i el càlcul es fa mitjançant matrius denses.&lt;br/&gt;Si es dóna un nombre de modes superior a zero, el càlcul és escàs.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8067"/>
-        <location filename="../Main/MainWindow.ui" line="8775"/>
+        <location filename="../Main/MainWindow.ui" line="8080"/>
+        <location filename="../Main/MainWindow.ui" line="8788"/>
         <source>Modes</source>
         <translation>Modes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8029"/>
-        <location filename="../Main/MainWindow.ui" line="8866"/>
+        <location filename="../Main/MainWindow.ui" line="8042"/>
+        <location filename="../Main/MainWindow.ui" line="8879"/>
         <source>standard</source>
         <translation>estàndard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8034"/>
-        <location filename="../Main/MainWindow.ui" line="8871"/>
+        <location filename="../Main/MainWindow.ui" line="8047"/>
+        <location filename="../Main/MainWindow.ui" line="8884"/>
         <source>vectorized</source>
         <translation>vectoritzat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8257"/>
-        <location filename="../Main/MainWindow.ui" line="8606"/>
+        <location filename="../Main/MainWindow.ui" line="8270"/>
+        <location filename="../Main/MainWindow.ui" line="8619"/>
         <source>Problem</source>
         <translation>Problema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8444"/>
+        <location filename="../Main/MainWindow.ui" line="8457"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8497"/>
+        <location filename="../Main/MainWindow.ui" line="8510"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tipus de construcció de subespai. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8500"/>
-        <location filename="../Main/MainWindow.ui" line="8504"/>
+        <location filename="../Main/MainWindow.ui" line="8513"/>
+        <location filename="../Main/MainWindow.ui" line="8517"/>
         <source>Arnoldi</source>
         <translation>Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8509"/>
+        <location filename="../Main/MainWindow.ui" line="8522"/>
         <source>Hybrid Arnoldi</source>
         <translation>Arnoldi Híbrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8567"/>
+        <location filename="../Main/MainWindow.ui" line="8580"/>
         <source>Build type</source>
         <translation>Tipus de construcció</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8664"/>
+        <location filename="../Main/MainWindow.ui" line="8677"/>
         <source>Target period</source>
         <translation>Període objectiu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8824"/>
+        <location filename="../Main/MainWindow.ui" line="8837"/>
         <source>EMT Small-Signal</source>
         <translation>EMT Petit senyal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8879"/>
+        <location filename="../Main/MainWindow.ui" line="8892"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Període de l&apos;òrbit periòdic. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15859,443 +15905,443 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8963"/>
+        <location filename="../Main/MainWindow.ui" line="8976"/>
         <source>Machine-learning related settings</source>
         <translation>Configuració relacionada amb l&apos;aprenentatge automàtic</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8970"/>
+        <location filename="../Main/MainWindow.ui" line="8983"/>
         <source>ML</source>
         <translation>ML</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8973"/>
+        <location filename="../Main/MainWindow.ui" line="8986"/>
         <source>Machine learning related settings</source>
         <translation>Configuració relacionada amb l&apos;aprenentatge automàtic</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8991"/>
+        <location filename="../Main/MainWindow.ui" line="9004"/>
         <source>Objective function</source>
         <translation>Funció objectiva</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9155"/>
+        <location filename="../Main/MainWindow.ui" line="9168"/>
         <source>Minimum form capacity</source>
         <translation>Capacitat de forma mínima</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9211"/>
+        <location filename="../Main/MainWindow.ui" line="9224"/>
         <source>Node grouping</source>
         <translation>Agrupació de nodes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9221"/>
+        <location filename="../Main/MainWindow.ui" line="9234"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>En adequació i enviament simple s&apos;indica que la quota mínima de la capacitat total de l&apos;empresa del sistema sigui desitjable, es penalitza menys</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9240"/>
+        <location filename="../Main/MainWindow.ui" line="9253"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>Nombre d&apos;avaluacions màximes dels mètodes d&apos;optimització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9243"/>
+        <location filename="../Main/MainWindow.ui" line="9256"/>
         <source> x number of investments</source>
         <translation> x nombre d&apos;inversions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9322"/>
-        <location filename="../Main/MainWindow.ui" line="12361"/>
+        <location filename="../Main/MainWindow.ui" line="9335"/>
+        <location filename="../Main/MainWindow.ui" line="12374"/>
         <source>Clustering</source>
         <translation>Agrupació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9335"/>
+        <location filename="../Main/MainWindow.ui" line="9348"/>
         <source>Nodal distances</source>
         <translation>Distàncies nodals</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9342"/>
+        <location filename="../Main/MainWindow.ui" line="9355"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre de clústers, això afecta totes les simulacions que tracten el clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9345"/>
+        <location filename="../Main/MainWindow.ui" line="9358"/>
         <source> Clusters</source>
         <translation> Clústers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9361"/>
+        <location filename="../Main/MainWindow.ui" line="9374"/>
         <source>Maximum evaluations</source>
         <translation>Màximes avaluacions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9395"/>
+        <location filename="../Main/MainWindow.ui" line="9408"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>Desviació estàndard màxima per determinar els grups</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9398"/>
+        <location filename="../Main/MainWindow.ui" line="9411"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9414"/>
+        <location filename="../Main/MainWindow.ui" line="9427"/>
         <source>Min. group size</source>
         <translation>Min. mida del grup</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9421"/>
+        <location filename="../Main/MainWindow.ui" line="9434"/>
         <source>Select the investment evaluation method</source>
         <translation>Seleccioneu el mètode d&apos;avaluació de la inversió</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9428"/>
+        <location filename="../Main/MainWindow.ui" line="9441"/>
         <source>Minimum size of the group</source>
         <translation>Mida mínima del grup</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9434"/>
+        <location filename="../Main/MainWindow.ui" line="9447"/>
         <source> elements</source>
         <translation> elements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9492"/>
+        <location filename="../Main/MainWindow.ui" line="9505"/>
         <source>Investment evaluation</source>
         <translation>Avaluació de la inversió</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9502"/>
+        <location filename="../Main/MainWindow.ui" line="9515"/>
         <source>Number of clusters</source>
         <translation>Nombre de clústers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9608"/>
+        <location filename="../Main/MainWindow.ui" line="9621"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>Nombre d&apos;illes produïdes fins que s&apos;atura l&apos;anàlisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9649"/>
+        <location filename="../Main/MainWindow.ui" line="9662"/>
         <source>Reliability evaluation method</source>
         <translation>Mètode d&apos;avaluació de la fiabilitat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9656"/>
+        <location filename="../Main/MainWindow.ui" line="9669"/>
         <source>Maximum number of samples</source>
         <translation>Nombre màxim de mostres</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9714"/>
+        <location filename="../Main/MainWindow.ui" line="9727"/>
         <source>Reliability</source>
         <translation>Fiabilitat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9724"/>
-        <location filename="../Main/MainWindow.ui" line="10060"/>
+        <location filename="../Main/MainWindow.ui" line="9737"/>
+        <location filename="../Main/MainWindow.ui" line="10073"/>
         <source>Samples</source>
         <translation>Mostres</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9773"/>
+        <location filename="../Main/MainWindow.ui" line="9786"/>
         <source>Cascading</source>
         <translation>En cascada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9970"/>
-        <location filename="../Main/MainWindow.ui" line="11542"/>
+        <location filename="../Main/MainWindow.ui" line="9983"/>
+        <location filename="../Main/MainWindow.ui" line="11555"/>
         <source>Stochastic power flow</source>
         <translation>Flux d&apos;energia estocàstica</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9980"/>
+        <location filename="../Main/MainWindow.ui" line="9993"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>Nombre màxim de mostres de Montecarlo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9996"/>
+        <location filename="../Main/MainWindow.ui" line="10009"/>
         <source>Aditional islands until stop</source>
         <translation>Illes addicionals fins a parada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10003"/>
+        <location filename="../Main/MainWindow.ui" line="10016"/>
         <source>Voltage variance</source>
         <translation>Variància de tensió</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10074"/>
+        <location filename="../Main/MainWindow.ui" line="10087"/>
         <source>Stochastic power flow method</source>
         <translation>Mètode de flux d&apos;energia estocàstic</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10106"/>
+        <location filename="../Main/MainWindow.ui" line="10119"/>
         <source>Monte Carlo variance until stop</source>
         <translation>Variant de Montecarlo fins a la parada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10156"/>
+        <location filename="../Main/MainWindow.ui" line="10169"/>
         <source>Topology settings</source>
         <translation>Configuració de la topologia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10163"/>
+        <location filename="../Main/MainWindow.ui" line="10176"/>
         <source>Tplgy</source>
         <translation>Tplgy</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10166"/>
+        <location filename="../Main/MainWindow.ui" line="10179"/>
         <source>Topology related settings</source>
         <translation>Configuració relacionada amb la topologia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10285"/>
-        <location filename="../Main/MainWindow.ui" line="12778"/>
+        <location filename="../Main/MainWindow.ui" line="10298"/>
+        <location filename="../Main/MainWindow.ui" line="12791"/>
         <source>Grid reduction</source>
         <translation>Reducció de la xarxa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10348"/>
+        <location filename="../Main/MainWindow.ui" line="10361"/>
         <source>Select branch types to reduce</source>
         <translation>Seleccioneu els tipus de branques per reduir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10358"/>
+        <location filename="../Main/MainWindow.ui" line="10371"/>
         <source>Filter by r+x under threshold</source>
         <translation>Filtra per r+x sota el llindar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10368"/>
+        <location filename="../Main/MainWindow.ui" line="10381"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent del llindar a utilitzar.&lt;/p&gt;&lt;p&gt;llindar = 1x10^-factor&lt;/p&gt;&lt;p&gt;és a dir&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;llindar = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10497"/>
+        <location filename="../Main/MainWindow.ui" line="10510"/>
         <source>Branch rating</source>
         <translation>Valoració de la sucursal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10569"/>
+        <location filename="../Main/MainWindow.ui" line="10582"/>
         <source>Branch rating factor</source>
         <translation>Factor de valoració de la sucursal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10576"/>
+        <location filename="../Main/MainWindow.ui" line="10589"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor a aplicar a la potència calculada de la branca per utilitzar-la com a valor nominal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10595"/>
+        <location filename="../Main/MainWindow.ui" line="10608"/>
         <source>override values</source>
         <translation>anul·lar valors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10622"/>
+        <location filename="../Main/MainWindow.ui" line="10635"/>
         <source>File settings</source>
         <translation>Configuració del fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10629"/>
-        <location filename="../Main/MainWindow.ui" line="11123"/>
+        <location filename="../Main/MainWindow.ui" line="10642"/>
+        <location filename="../Main/MainWindow.ui" line="11136"/>
         <source>File</source>
         <translation>Fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10632"/>
+        <location filename="../Main/MainWindow.ui" line="10645"/>
         <source>File related settings</source>
         <translation>Configuració relacionada amb el fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10653"/>
+        <location filename="../Main/MainWindow.ui" line="10666"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>Si està marcat, els resultats s&apos;emmagatzemen dins del fitxer VeraGrid en un format comprimit.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10656"/>
+        <location filename="../Main/MainWindow.ui" line="10669"/>
         <source>Save results in .veragrid files</source>
         <translation>Desa els resultats en fitxers .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10695"/>
+        <location filename="../Main/MainWindow.ui" line="10708"/>
         <source>File path</source>
         <translation>Ruta del fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10821"/>
+        <location filename="../Main/MainWindow.ui" line="10834"/>
         <source>File Information</source>
         <translation>Informació del fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10869"/>
+        <location filename="../Main/MainWindow.ui" line="10882"/>
         <source>Server</source>
         <translation>Servidor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10875"/>
+        <location filename="../Main/MainWindow.ui" line="10888"/>
         <source>Server jobs currently on cue</source>
         <translation>Feines del servidor actualment en espera</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10903"/>
+        <location filename="../Main/MainWindow.ui" line="10916"/>
         <source>Url</source>
         <translation>URL</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10910"/>
+        <location filename="../Main/MainWindow.ui" line="10923"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>Escriviu aquí l&apos;URL del servidor VeraGrid (demaneu al vostre equip informàtic)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10917"/>
+        <location filename="../Main/MainWindow.ui" line="10930"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10924"/>
+        <location filename="../Main/MainWindow.ui" line="10937"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>Escriviu aquí el port del servidor VeraGrid (demaneu al vostre equip informàtic)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10937"/>
+        <location filename="../Main/MainWindow.ui" line="10950"/>
         <source>Password</source>
         <translation>Contrasenya</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10944"/>
+        <location filename="../Main/MainWindow.ui" line="10957"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>Escriviu aquí la contrasenya del servidor VeraGrid (demaneu al vostre equip informàtic)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10954"/>
+        <location filename="../Main/MainWindow.ui" line="10967"/>
         <source>Secure</source>
         <translation>Segur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11088"/>
+        <location filename="../Main/MainWindow.ui" line="11101"/>
         <source>Cancel process</source>
         <translation>Cancel·la el procés</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11127"/>
+        <location filename="../Main/MainWindow.ui" line="11140"/>
         <source>Export grid</source>
         <translation>Exporta la graella</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11153"/>
+        <location filename="../Main/MainWindow.ui" line="11166"/>
         <source>Import data</source>
         <translation>Importa dades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11174"/>
+        <location filename="../Main/MainWindow.ui" line="11187"/>
         <source>Help</source>
         <translation>Ajuda</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11183"/>
+        <location filename="../Main/MainWindow.ui" line="11196"/>
         <source>Actions</source>
         <translation>Accions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11196"/>
+        <location filename="../Main/MainWindow.ui" line="11209"/>
         <source>Simulations</source>
         <translation>Simulacions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11273"/>
+        <location filename="../Main/MainWindow.ui" line="11286"/>
         <source>Diagram</source>
         <translation>Diagrama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11277"/>
+        <location filename="../Main/MainWindow.ui" line="11290"/>
         <source>Branches drawing style</source>
         <translation>Estil de dibuix de branques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11317"/>
+        <location filename="../Main/MainWindow.ui" line="11330"/>
         <source>plugins</source>
         <translation>connectors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11322"/>
+        <location filename="../Main/MainWindow.ui" line="11335"/>
         <source>Events</source>
         <translation>Esdeveniments</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11343"/>
+        <location filename="../Main/MainWindow.ui" line="11356"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11410"/>
+        <location filename="../Main/MainWindow.ui" line="11423"/>
         <source>Open file</source>
         <translation>Obre el fitxer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11416"/>
+        <location filename="../Main/MainWindow.ui" line="11429"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11425"/>
+        <location filename="../Main/MainWindow.ui" line="11438"/>
         <source>Save</source>
         <translation>Desa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11431"/>
-        <location filename="../Main/MainWindow.ui" line="13229"/>
+        <location filename="../Main/MainWindow.ui" line="11444"/>
+        <location filename="../Main/MainWindow.ui" line="13242"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11440"/>
+        <location filename="../Main/MainWindow.ui" line="11453"/>
         <source>Take picture</source>
         <translation>Fes una foto</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11452"/>
+        <location filename="../Main/MainWindow.ui" line="11465"/>
         <source>New project</source>
         <translation>Nou projecte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11458"/>
+        <location filename="../Main/MainWindow.ui" line="11471"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11467"/>
+        <location filename="../Main/MainWindow.ui" line="11480"/>
         <source>Power Flow</source>
         <translation>Flux de potència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11470"/>
+        <location filename="../Main/MainWindow.ui" line="11483"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de potència&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Feu una anàlisi del flux d&apos;energia&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11476"/>
+        <location filename="../Main/MainWindow.ui" line="11489"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11488"/>
+        <location filename="../Main/MainWindow.ui" line="11501"/>
         <source>Power flow time series</source>
         <translation>Sèrie temporal de flux de potència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11491"/>
+        <location filename="../Main/MainWindow.ui" line="11504"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de potència&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu l&apos;estudi del flux d&apos;energia amb dades de sèries temporals&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11497"/>
+        <location filename="../Main/MainWindow.ui" line="11510"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11506"/>
+        <location filename="../Main/MainWindow.ui" line="11519"/>
         <source>Expand</source>
         <translation>Expandir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11509"/>
+        <location filename="../Main/MainWindow.ui" line="11522"/>
         <source>Expand distances</source>
         <translation>Ampliar distàncies</translation>
     </message>
@@ -16304,12 +16350,12 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Ctrl+Alt++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11524"/>
+        <location filename="../Main/MainWindow.ui" line="11537"/>
         <source>Shrink</source>
         <translation>Encongir-se</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11527"/>
+        <location filename="../Main/MainWindow.ui" line="11540"/>
         <source>Shrink distances</source>
         <translation>Redueix les distàncies</translation>
     </message>
@@ -16318,282 +16364,282 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Ctrl+Alt+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11515"/>
+        <location filename="../Main/MainWindow.ui" line="11528"/>
         <source>Ctrl+Shift++</source>
         <translation>Ctrl+Shift++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11533"/>
+        <location filename="../Main/MainWindow.ui" line="11546"/>
         <source>Ctrl+Shift+-</source>
         <translation>Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11545"/>
+        <location filename="../Main/MainWindow.ui" line="11558"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux d&apos;energia estocàstica&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu un flux de potència estocàstic sobre les dades de la sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11560"/>
+        <location filename="../Main/MainWindow.ui" line="11573"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuació del flux d&apos;energia&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu un flux d&apos;alimentació de continuació sobre les dades de la instantània&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11572"/>
+        <location filename="../Main/MainWindow.ui" line="11585"/>
         <source>About</source>
         <translation>Sobre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11584"/>
+        <location filename="../Main/MainWindow.ui" line="11597"/>
         <source>center view</source>
         <translation>vista central</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="11600"/>
         <source>Center view</source>
         <translation>Vista central</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11593"/>
+        <location filename="../Main/MainWindow.ui" line="11606"/>
         <source>Ctrl+E</source>
         <translation>Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11602"/>
+        <location filename="../Main/MainWindow.ui" line="11615"/>
         <source>Short Circuit</source>
         <translation>Curt Circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11605"/>
+        <location filename="../Main/MainWindow.ui" line="11618"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Curt Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Feu un estudi de curtcircuit sobre les dades de la instantània&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11617"/>
+        <location filename="../Main/MainWindow.ui" line="11630"/>
         <source>Automatic grid layout</source>
         <translation>Disseny automàtic de quadrícula</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11620"/>
+        <location filename="../Main/MainWindow.ui" line="11633"/>
         <source>Automatic layout the of the grid</source>
         <translation>Disseny automàtic de la graella</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11635"/>
+        <location filename="../Main/MainWindow.ui" line="11648"/>
         <source>Blackout cascade</source>
         <translation>Cascada d&apos;apagada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11638"/>
+        <location filename="../Main/MainWindow.ui" line="11651"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Executeu una simulació o una cascada d&apos;apagada pas a pas</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11650"/>
+        <location filename="../Main/MainWindow.ui" line="11663"/>
         <source>Optimal power flow</source>
         <translation>Flux de potència òptim</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11653"/>
+        <location filename="../Main/MainWindow.ui" line="11666"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de potència òptim&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Això fa que el flux d&apos;energia sigui òptim&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11659"/>
+        <location filename="../Main/MainWindow.ui" line="11672"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11668"/>
+        <location filename="../Main/MainWindow.ui" line="11681"/>
         <source>Optimal power flow time series</source>
         <translation>Sèrie temporal de flux de potència òptim</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11671"/>
+        <location filename="../Main/MainWindow.ui" line="11684"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de potència òptim&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Això executa un flux d&apos;energia òptim per a les dades de la sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11677"/>
+        <location filename="../Main/MainWindow.ui" line="11690"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11686"/>
+        <location filename="../Main/MainWindow.ui" line="11699"/>
         <source>Detect transformers</source>
         <translation>Detectar transformadors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="11702"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detectar transformadors.&lt;/p&gt;&lt;p&gt;Utilitzeu la tensió nominal dels nodes per determinar quines branques haurien de ser un transformador.&lt;/p&gt;&lt;p&gt;Si una branca uneix dos nodes amb diferents nivells de tensió, la branca hauria de ser un transformador.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11701"/>
+        <location filename="../Main/MainWindow.ui" line="11714"/>
         <source>Auto rate branches</source>
         <translation>Sucursals de tarifa automàtica</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11704"/>
+        <location filename="../Main/MainWindow.ui" line="11717"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Valoració automàtica de les oficines.&lt;/p&gt;&lt;p&gt;Utilitzeu la potència calculada de les branques per establir una taxa, si es desconeix la taxa de branca. Hi ha un factor disponible a la configuració.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11719"/>
+        <location filename="../Main/MainWindow.ui" line="11732"/>
         <source>Storage location suggestion</source>
         <translation>Suggeriment d&apos;ubicació d&apos;emmagatzematge</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11722"/>
+        <location filename="../Main/MainWindow.ui" line="11735"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Suggereix llocs on els dispositius d&apos;emmagatzematge siguin útils</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11734"/>
+        <location filename="../Main/MainWindow.ui" line="11747"/>
         <source>Launch data analysis tool</source>
         <translation>Inicieu l&apos;eina d&apos;anàlisi de dades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11737"/>
+        <location filename="../Main/MainWindow.ui" line="11750"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi de dades&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Inicieu l&apos;eina d&apos;anàlisi de dades que troba i intenta reparar problemes habituals de modelització de la xarxa&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11743"/>
+        <location filename="../Main/MainWindow.ui" line="11756"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11752"/>
+        <location filename="../Main/MainWindow.ui" line="11765"/>
         <source>Online documentation</source>
         <translation>Documentació en línia</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11758"/>
+        <location filename="../Main/MainWindow.ui" line="11771"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11767"/>
+        <location filename="../Main/MainWindow.ui" line="11780"/>
         <source>Save as</source>
         <translation>Desa com a</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11779"/>
+        <location filename="../Main/MainWindow.ui" line="11792"/>
         <source>Delete selected</source>
         <translation>Suprimeix el seleccionat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11782"/>
+        <location filename="../Main/MainWindow.ui" line="11795"/>
         <source>Delete selected objects from the diagrams and optionally from the database</source>
         <translation>Elimina els objectes seleccionats dels diagrames i, opcionalment, de la base de dades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11788"/>
+        <location filename="../Main/MainWindow.ui" line="11801"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11797"/>
+        <location filename="../Main/MainWindow.ui" line="11810"/>
         <source>Linear analysis</source>
         <translation>Anàlisi lineal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11800"/>
+        <location filename="../Main/MainWindow.ui" line="11813"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi lineal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzar anàlisis lineals amb factors de distribució (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11806"/>
+        <location filename="../Main/MainWindow.ui" line="11819"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11815"/>
+        <location filename="../Main/MainWindow.ui" line="11828"/>
         <source>Reset console</source>
         <translation>Restableix la consola</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11830"/>
+        <location filename="../Main/MainWindow.ui" line="11843"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>Estableix els resultats de OPF al flux d&apos;energia (no destructiu)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
+        <location filename="../Main/MainWindow.ui" line="11846"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copieu les dades OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Configureu els resultats de OPF al flux de potència o a les simulacions de sèries temporals (no destructives)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11845"/>
+        <location filename="../Main/MainWindow.ui" line="11858"/>
         <source>Correct buses location</source>
         <translation>Localització correcta dels autobusos</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11848"/>
+        <location filename="../Main/MainWindow.ui" line="11861"/>
         <source>Set selected buses location closer to their neighbours</source>
         <translation>Estableix la ubicació dels autobusos seleccionats més a prop dels seus veïns</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11860"/>
+        <location filename="../Main/MainWindow.ui" line="11873"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Copia la generació de OPF a la base de dades (destructiva)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11863"/>
+        <location filename="../Main/MainWindow.ui" line="11876"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copieu les dades OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Còpia destructiva dels resultats de la generació OPF als perfils d&apos;entrada&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11875"/>
+        <location filename="../Main/MainWindow.ui" line="11888"/>
         <source>Linear analysis time series power flow</source>
         <translation>Anàlisi lineal del flux de potència de sèrie temporal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11878"/>
+        <location filename="../Main/MainWindow.ui" line="11891"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi lineal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Flux de potència de sèrie temporal basat en PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11884"/>
+        <location filename="../Main/MainWindow.ui" line="11897"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11893"/>
+        <location filename="../Main/MainWindow.ui" line="11906"/>
         <source>Import circuit</source>
         <translation>Circuit d&apos;importació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="11909"/>
         <source>Add circuit to the current circuit</source>
         <translation>Afegiu un circuit al circuit actual</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11902"/>
+        <location filename="../Main/MainWindow.ui" line="11915"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11914"/>
+        <location filename="../Main/MainWindow.ui" line="11927"/>
         <source>Sync</source>
         <translation>Sincronització</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11917"/>
+        <location filename="../Main/MainWindow.ui" line="11930"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Sincronització amb el fitxer per a l&apos;edició col·laborativa de la graella</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11926"/>
+        <location filename="../Main/MainWindow.ui" line="11939"/>
         <source>Draw schematic</source>
         <translation>Dibuixa un esquema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11935"/>
+        <location filename="../Main/MainWindow.ui" line="11948"/>
         <source>Sigma analysis</source>
         <translation>Anàlisi Sigma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11938"/>
+        <location filename="../Main/MainWindow.ui" line="11951"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi Sigma&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu l&apos;anàlisi HELM-Sigma sobre les dades de la instantània&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -16602,72 +16648,72 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Esborra &quot;coses en funcionament ara mateix&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11965"/>
+        <location filename="../Main/MainWindow.ui" line="11978"/>
         <source>Add default catalogue</source>
         <translation>Afegeix un catàleg predeterminat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11980"/>
+        <location filename="../Main/MainWindow.ui" line="11993"/>
         <source>Find node groups</source>
         <translation>Cerca grups de nodes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11983"/>
+        <location filename="../Main/MainWindow.ui" line="11996"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Troba els nodes relacionats elèctricament utilitzant la seva distància elèctrica i el mètode d&apos;agrupació DBSCAN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11995"/>
+        <location filename="../Main/MainWindow.ui" line="12008"/>
         <source>Grid Generator</source>
         <translation>Generador de xarxa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12001"/>
+        <location filename="../Main/MainWindow.ui" line="12014"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12010"/>
+        <location filename="../Main/MainWindow.ui" line="12023"/>
         <source>Node load</source>
         <translation>Càrrega del node</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12019"/>
+        <location filename="../Main/MainWindow.ui" line="12032"/>
         <source>Generator generation</source>
         <translation>Generació de generadors</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12028"/>
+        <location filename="../Main/MainWindow.ui" line="12041"/>
         <source>Contingency analysis time series</source>
         <translation>Sèries temporals d&apos;anàlisi de contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12031"/>
+        <location filename="../Main/MainWindow.ui" line="12044"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi de contingència&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzar una anàlisi de contingència amb el mètode seleccionat sobre les dades de la sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12037"/>
+        <location filename="../Main/MainWindow.ui" line="12050"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12046"/>
+        <location filename="../Main/MainWindow.ui" line="12059"/>
         <source>Branch rates</source>
         <translation>Tarifes de sucursal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12055"/>
+        <location filename="../Main/MainWindow.ui" line="12068"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Estableix l&apos;àrea d&apos;autobusos seleccionada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12067"/>
+        <location filename="../Main/MainWindow.ui" line="12080"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Estableix la Zona d&apos;autobusos seleccionada</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12079"/>
+        <location filename="../Main/MainWindow.ui" line="12092"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Estableix el país dels autobusos seleccionats</translation>
     </message>
@@ -16676,420 +16722,420 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">Importa les coordenades de l&apos;autobús</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11950"/>
-        <location filename="../Main/MainWindow.ui" line="11953"/>
+        <location filename="../Main/MainWindow.ui" line="11963"/>
+        <location filename="../Main/MainWindow.ui" line="11966"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Parar &quot;el que s&apos;està executant ara&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12091"/>
+        <location filename="../Main/MainWindow.ui" line="12104"/>
         <source>Coordinates</source>
         <translation>Coordenades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12103"/>
+        <location filename="../Main/MainWindow.ui" line="12116"/>
         <source>Available Transfer Capacity</source>
         <translation>Capacitat de transferència disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12106"/>
+        <location filename="../Main/MainWindow.ui" line="12119"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacitat de transferència neta&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu una avaluació de la capacitat de transferència neta lineal per a les dades de la instantània&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12118"/>
+        <location filename="../Main/MainWindow.ui" line="12131"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Sèrie temporal de capacitat de transferència disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12121"/>
+        <location filename="../Main/MainWindow.ui" line="12134"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacitat de transferència neta&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu una avaluació de la capacitat de transferència neta lineal per a les dades de la sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12133"/>
+        <location filename="../Main/MainWindow.ui" line="12146"/>
         <source>Contingency analysis</source>
         <translation>Anàlisi de contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12136"/>
+        <location filename="../Main/MainWindow.ui" line="12149"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi de contingència&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzar una anàlisi de contingència amb el mètode seleccionat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12142"/>
+        <location filename="../Main/MainWindow.ui" line="12155"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12151"/>
+        <location filename="../Main/MainWindow.ui" line="12164"/>
         <source>Optimal net transfer capacity</source>
         <translation>Capacitat de transferència neta òptima</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12154"/>
+        <location filename="../Main/MainWindow.ui" line="12167"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacitat de transferència neta òptima&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu una optimització òptima de la capacitat de transferència neta&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12166"/>
+        <location filename="../Main/MainWindow.ui" line="12179"/>
         <source>Set schematic (x,y) from (lat,lon)</source>
         <translation>Estableix l&apos;esquema (x,y) des de (lat,lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12178"/>
+        <location filename="../Main/MainWindow.ui" line="12191"/>
         <source>Inputs analysis</source>
         <translation>Anàlisi d&apos;inputs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12181"/>
+        <location filename="../Main/MainWindow.ui" line="12194"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Anàlisi d&apos;inputs&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu una anàlisi de les entrades tant per a les dades de la instantània com per a les sèries temporals&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12187"/>
+        <location filename="../Main/MainWindow.ui" line="12200"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12196"/>
+        <location filename="../Main/MainWindow.ui" line="12209"/>
         <source>Fuse devices</source>
         <translation>Dispositius de fusibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12199"/>
+        <location filename="../Main/MainWindow.ui" line="12212"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Fusionar dispositius en un únic dispositiu de cada categoria per node</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12211"/>
-        <location filename="../Main/MainWindow.ui" line="12214"/>
+        <location filename="../Main/MainWindow.ui" line="12224"/>
+        <location filename="../Main/MainWindow.ui" line="12227"/>
         <source>Delete inconsistencies</source>
         <translation>Elimina les incoherències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12226"/>
+        <location filename="../Main/MainWindow.ui" line="12239"/>
         <source>Optimal NTC time series</source>
         <translation>Sèrie temporal NTC òptima</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12229"/>
+        <location filename="../Main/MainWindow.ui" line="12242"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacitat de transferència neta&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzeu una optimització de la capacitat de transferència neta sobre les dades de la sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12241"/>
+        <location filename="../Main/MainWindow.ui" line="12254"/>
         <source>re-index time</source>
         <translation>temps de reindexació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12253"/>
+        <location filename="../Main/MainWindow.ui" line="12266"/>
         <source>Fix generators active based on the power</source>
         <translation>Arregla els generadors actius en funció de la potència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12265"/>
-        <location filename="../Main/MainWindow.ui" line="12268"/>
+        <location filename="../Main/MainWindow.ui" line="12278"/>
+        <location filename="../Main/MainWindow.ui" line="12281"/>
         <source>Fix loads active based on the power</source>
         <translation>Fixeu les càrregues actives en funció de la potència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12280"/>
+        <location filename="../Main/MainWindow.ui" line="12293"/>
         <source>Initialize contingencies</source>
         <translation>Inicialitzar contingències</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12283"/>
+        <location filename="../Main/MainWindow.ui" line="12296"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Assistent de contingències&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Inicieu l&apos;assistent de contingències per configurar automàticament els objectes de contingència&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12295"/>
+        <location filename="../Main/MainWindow.ui" line="12308"/>
         <source>Add selected as new contingency</source>
         <translation>Afegeix seleccionats com a nova contingència</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12298"/>
+        <location filename="../Main/MainWindow.ui" line="12311"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegeix contingència&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creeu una nova contingència a partir de la selecció esquemàtica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12304"/>
+        <location filename="../Main/MainWindow.ui" line="12317"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12313"/>
+        <location filename="../Main/MainWindow.ui" line="12326"/>
         <source>Add selected as new investment</source>
         <translation>Afegeix seleccionats com a inversió nova</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12316"/>
+        <location filename="../Main/MainWindow.ui" line="12329"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inversions&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creeu una nova inversió amb la selecció esquemàtica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12322"/>
+        <location filename="../Main/MainWindow.ui" line="12335"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12331"/>
+        <location filename="../Main/MainWindow.ui" line="12344"/>
         <source>Zoom in</source>
         <translation>Apropa</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12337"/>
+        <location filename="../Main/MainWindow.ui" line="12350"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12346"/>
+        <location filename="../Main/MainWindow.ui" line="12359"/>
         <source>Zoom out</source>
         <translation>Allunya el zoom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12352"/>
+        <location filename="../Main/MainWindow.ui" line="12365"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12364"/>
+        <location filename="../Main/MainWindow.ui" line="12377"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Agrupació&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzar un estudi de agrupació de dades de sèries temporals&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12382"/>
+        <location filename="../Main/MainWindow.ui" line="12395"/>
         <source>Use clustering</source>
         <translation>Utilitzeu l&apos;agrupació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12385"/>
+        <location filename="../Main/MainWindow.ui" line="12398"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Agrupació&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Si estan actius, els resultats de l&apos;agrupació disponibles s&apos;utilitzen en totes les simulacions que gestionen dades de sèries temporals de manera no destructiva&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12397"/>
+        <location filename="../Main/MainWindow.ui" line="12410"/>
         <source>Investments evaluation</source>
         <translation>Avaluació d&apos;inversions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12400"/>
+        <location filename="../Main/MainWindow.ui" line="12413"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inversions&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Realitzar l&apos;avaluació de les inversions&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12406"/>
+        <location filename="../Main/MainWindow.ui" line="12419"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12415"/>
+        <location filename="../Main/MainWindow.ui" line="12428"/>
         <source>New schematic from selection</source>
         <translation>Nou esquema de selecció</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12427"/>
+        <location filename="../Main/MainWindow.ui" line="12440"/>
         <source>New schematic</source>
         <translation>Nou esquema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12439"/>
+        <location filename="../Main/MainWindow.ui" line="12452"/>
         <source>New map</source>
         <translation>Mapa nou</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12451"/>
+        <location filename="../Main/MainWindow.ui" line="12464"/>
         <source>Remove selected diagram</source>
         <translation>Elimina el diagrama seleccionat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12460"/>
+        <location filename="../Main/MainWindow.ui" line="12473"/>
         <source>Report a bug or feature</source>
         <translation>Informa d&apos;un error o funció</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12472"/>
+        <location filename="../Main/MainWindow.ui" line="12485"/>
         <source>Search</source>
         <translation>Cerca</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12484"/>
+        <location filename="../Main/MainWindow.ui" line="12497"/>
         <source>Process topology</source>
         <translation>Topologia del procés</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12496"/>
+        <location filename="../Main/MainWindow.ui" line="12509"/>
         <source>Edit simulation time limits</source>
         <translation>Edita els límits de temps de simulació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12499"/>
+        <location filename="../Main/MainWindow.ui" line="12512"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sèries temporals&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edita els límits de temps de simulació&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12514"/>
+        <location filename="../Main/MainWindow.ui" line="12527"/>
         <source>activate time series</source>
         <translation>activar sèries temporals</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12517"/>
+        <location filename="../Main/MainWindow.ui" line="12530"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Mode sèrie temporal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Quan s&apos;activen, les simulacions executen la seva versió de sèrie temporal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12523"/>
+        <location filename="../Main/MainWindow.ui" line="12536"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12532"/>
+        <location filename="../Main/MainWindow.ui" line="12545"/>
         <source>Clean database</source>
         <translation>Neteja la base de dades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12538"/>
+        <location filename="../Main/MainWindow.ui" line="12551"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12547"/>
+        <location filename="../Main/MainWindow.ui" line="12560"/>
         <source>Scale</source>
         <translation>Escala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12550"/>
+        <location filename="../Main/MainWindow.ui" line="12563"/>
         <source>Scale the system load and or generation</source>
         <translation>Escala la càrrega i/o la generació del sistema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12562"/>
+        <location filename="../Main/MainWindow.ui" line="12575"/>
         <source>Disable all results tags</source>
         <translation>Desactiveu totes les etiquetes de resultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12574"/>
+        <location filename="../Main/MainWindow.ui" line="12587"/>
         <source>Enable all results tags</source>
         <translation>Activa totes les etiquetes de resultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12586"/>
+        <location filename="../Main/MainWindow.ui" line="12599"/>
         <source>Detect substations</source>
         <translation>Detectar subestacions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12598"/>
+        <location filename="../Main/MainWindow.ui" line="12611"/>
         <source>Optimal hosting capacity</source>
         <translation>Capacitat d&apos;allotjament òptima</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12601"/>
+        <location filename="../Main/MainWindow.ui" line="12614"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacitat d&apos;allotjament nodal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu el càlcul de la capacitat d&apos;allotjament nodal mitjançant el mètode d&apos;optimització seleccionat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12616"/>
+        <location filename="../Main/MainWindow.ui" line="12629"/>
         <source>Enable server mode</source>
         <translation>Activa el mode de servidor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12628"/>
+        <location filename="../Main/MainWindow.ui" line="12641"/>
         <source>Record video</source>
         <translation>Grava vídeo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12631"/>
+        <location filename="../Main/MainWindow.ui" line="12644"/>
         <source>Record video of the schematic</source>
         <translation>Grava el vídeo de l&apos;esquema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12643"/>
+        <location filename="../Main/MainWindow.ui" line="12656"/>
         <source>Save  differential</source>
         <translation>Estalviar el diferencial</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12655"/>
+        <location filename="../Main/MainWindow.ui" line="12668"/>
         <source>Consolidate coordinates</source>
         <translation>Consolidar les coordenades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12667"/>
+        <location filename="../Main/MainWindow.ui" line="12680"/>
         <source>Add selected as new remedial action</source>
         <translation>Afegeix el seleccionat com a acció correctiva nova</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12670"/>
+        <location filename="../Main/MainWindow.ui" line="12683"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegeix una acció correctiva&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creeu una nova acció correctiva a partir de la selecció esquemàtica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12676"/>
+        <location filename="../Main/MainWindow.ui" line="12689"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12685"/>
+        <location filename="../Main/MainWindow.ui" line="12698"/>
         <source>Detect facilities</source>
         <translation>Detectar instal·lacions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12694"/>
+        <location filename="../Main/MainWindow.ui" line="12707"/>
         <source>Rotate</source>
         <translation>Gira</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12706"/>
+        <location filename="../Main/MainWindow.ui" line="12719"/>
         <source>Reset diagram coordinates to database values</source>
         <translation>Restableix les coordenades del diagrama als valors de la base de dades</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12718"/>
+        <location filename="../Main/MainWindow.ui" line="12731"/>
         <source>Reliability analysis</source>
         <translation>Anàlisi de la fiabilitat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12721"/>
+        <location filename="../Main/MainWindow.ui" line="12734"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Estudi de fiabilitat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu el càlcul de la fiabilitat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12736"/>
+        <location filename="../Main/MainWindow.ui" line="12749"/>
         <source>Color buses by...</source>
         <translation>Autobusos de colors de...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12761"/>
         <source>Color substations by...</source>
         <translation>Subestacions de color de...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12763"/>
+        <location filename="../Main/MainWindow.ui" line="12776"/>
         <source>Select buses by...</source>
         <translation>Seleccioneu autobusos per...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12790"/>
+        <location filename="../Main/MainWindow.ui" line="12803"/>
         <source>Substation wizard</source>
         <translation>Assistent de subestació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12793"/>
+        <location filename="../Main/MainWindow.ui" line="12806"/>
         <source>Add substation with a wizard form</source>
         <translation>Afegiu una subestació amb un formulari d&apos;assistent</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12796"/>
+        <location filename="../Main/MainWindow.ui" line="12809"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12808"/>
+        <location filename="../Main/MainWindow.ui" line="12821"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Simulació dinàmica RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12811"/>
+        <location filename="../Main/MainWindow.ui" line="12824"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulació&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una simulació RMS dinàmica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17102,13 +17148,13 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Prepareu trames dinàmiques RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Obriu l&apos;editor de trames dinàmiques RMS abans d&apos;executar la simulació&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12823"/>
-        <location filename="../Main/MainWindow.ui" line="12826"/>
+        <location filename="../Main/MainWindow.ui" line="12836"/>
+        <location filename="../Main/MainWindow.ui" line="12839"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Simulació de senyal petit RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12829"/>
+        <location filename="../Main/MainWindow.ui" line="12842"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulació de senyal petit (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una simulació d&apos;anàlisi d&apos;estabilitat de senyal petit RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17121,113 +17167,113 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegeix l&apos;esdeveniment RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creeu un nou esdeveniment RMS a la selecció esquemàtica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12859"/>
+        <location filename="../Main/MainWindow.ui" line="12872"/>
         <source>Clear highlights</source>
         <translation>Destacats clars</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12874"/>
+        <location filename="../Main/MainWindow.ui" line="12887"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Estimació de l&apos;estat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una anàlisi d&apos;estimació d&apos;estat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12886"/>
+        <location filename="../Main/MainWindow.ui" line="12899"/>
         <source>Add short circuit events</source>
         <translation>Afegiu esdeveniments de curtcircuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12898"/>
+        <location filename="../Main/MainWindow.ui" line="12911"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e Raw / Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12907"/>
+        <location filename="../Main/MainWindow.ui" line="12920"/>
         <source>Power Factory DGS</source>
         <translation>Power Factory DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12916"/>
+        <location filename="../Main/MainWindow.ui" line="12929"/>
         <source>Matpower</source>
         <translation>Matpower</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12925"/>
+        <location filename="../Main/MainWindow.ui" line="12938"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12934"/>
+        <location filename="../Main/MainWindow.ui" line="12947"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12943"/>
+        <location filename="../Main/MainWindow.ui" line="12956"/>
         <source>Power Grid Models</source>
         <translation>Models de xarxa elèctrica</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12952"/>
+        <location filename="../Main/MainWindow.ui" line="12965"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12961"/>
+        <location filename="../Main/MainWindow.ui" line="12974"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12970"/>
+        <location filename="../Main/MainWindow.ui" line="12983"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12979"/>
+        <location filename="../Main/MainWindow.ui" line="12992"/>
         <source>Microsoft Excel</source>
         <translation>Microsoft Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12988"/>
+        <location filename="../Main/MainWindow.ui" line="13001"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12997"/>
+        <location filename="../Main/MainWindow.ui" line="13010"/>
         <source>Profiles</source>
         <translation>Perfils</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13024"/>
-        <location filename="../Main/MainWindow.ui" line="13042"/>
+        <location filename="../Main/MainWindow.ui" line="13037"/>
+        <location filename="../Main/MainWindow.ui" line="13055"/>
         <source>Catalogue</source>
         <translation>Catàleg</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13051"/>
+        <location filename="../Main/MainWindow.ui" line="13064"/>
         <source>Clean Room</source>
         <translation>Habitació Neta</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13054"/>
+        <location filename="../Main/MainWindow.ui" line="13067"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Utilitat de sala blanca per produir una representació estadística d&apos;aprenentatge automàtic de la sèrie temporal estàtica</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13078"/>
+        <location filename="../Main/MainWindow.ui" line="13091"/>
         <source>Procedural grid expansion</source>
         <translation>Ampliació de graella procedimental</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13087"/>
+        <location filename="../Main/MainWindow.ui" line="13100"/>
         <source>Catalogue element optimization</source>
         <translation>Optimització d&apos;elements de catàleg</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13096"/>
+        <location filename="../Main/MainWindow.ui" line="13109"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Simulació dinàmica EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13099"/>
+        <location filename="../Main/MainWindow.ui" line="13112"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulació&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una simulació EMT dinàmica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17240,43 +17286,43 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Prepareu trames dinàmiques EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Obriu l&apos;editor de trames dinàmiques EMT abans d&apos;executar la simulació&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13111"/>
-        <location filename="../Main/MainWindow.ui" line="13114"/>
+        <location filename="../Main/MainWindow.ui" line="13124"/>
+        <location filename="../Main/MainWindow.ui" line="13127"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Simulació de senyal petit EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13117"/>
+        <location filename="../Main/MainWindow.ui" line="13130"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulació de senyal petit (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una simulació d&apos;anàlisi d&apos;estabilitat de senyal petit EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13125"/>
+        <location filename="../Main/MainWindow.ui" line="13138"/>
         <source>Reticular</source>
         <translation>Reticular</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13130"/>
+        <location filename="../Main/MainWindow.ui" line="13143"/>
         <source>Straight</source>
         <translation>Recte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13139"/>
+        <location filename="../Main/MainWindow.ui" line="13152"/>
         <source>ai_chat</source>
         <translation>ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13142"/>
+        <location filename="../Main/MainWindow.ui" line="13155"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Mostra el xat VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13154"/>
+        <location filename="../Main/MainWindow.ui" line="13167"/>
         <source>Power Flow 3-phase</source>
         <translation>Flux de potència trifàsica</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13157"/>
+        <location filename="../Main/MainWindow.ui" line="13170"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de potència trifàsica&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Executeu una anàlisi de flux d&apos;energia trifàsica desequilibrada&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17289,32 +17335,32 @@ Ha de carregar o crear una xarxa!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Afegeix l&apos;esdeveniment EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Creeu un nou esdeveniment EMT a la selecció esquemàtica&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13184"/>
+        <location filename="../Main/MainWindow.ui" line="13197"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Estableix el model (x,y) basat en (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13193"/>
+        <location filename="../Main/MainWindow.ui" line="13206"/>
         <source>Restore investments</source>
         <translation>Recuperar les inversions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13205"/>
+        <location filename="../Main/MainWindow.ui" line="13218"/>
         <source>Veragrid Scenario</source>
         <translation>Escenari de Veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13214"/>
+        <location filename="../Main/MainWindow.ui" line="13227"/>
         <source>Show dynamic models editor</source>
         <translation>Mostra l&apos;editor de models dinàmics</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13226"/>
+        <location filename="../Main/MainWindow.ui" line="13239"/>
         <source>Repair diagram</source>
         <translation>Diagrama de reparació</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13238"/>
+        <location filename="../Main/MainWindow.ui" line="13251"/>
         <source>Clear cache</source>
         <translation>Netejar la memòria</translation>
     </message>
@@ -17323,19 +17369,19 @@ Ha de carregar o crear una xarxa!</translation>
     <name>messages</name>
     <message>
         <source>Information</source>
-        <translation type="vanished">Informació</translation>
+        <translation>Informació</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="vanished">Avís</translation>
+        <translation>Avís</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="vanished">Error</translation>
+        <translation>Error</translation>
     </message>
     <message>
         <source>Question</source>
-        <translation type="vanished">Pregunta</translation>
+        <translation>Pregunta</translation>
     </message>
 </context>
 </TS>
