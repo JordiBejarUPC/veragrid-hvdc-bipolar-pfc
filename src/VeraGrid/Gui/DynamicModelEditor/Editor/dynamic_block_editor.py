@@ -2207,7 +2207,53 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             pass
 
                     else:
-                        self.add_measurements_items()
+
+                        input_output_blocks: List[Block] = list()
+                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                        self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
+
+                        # Main block --> self.main_block
+
+                        layout_graph = self._build_elk_layout_graph(
+                            [self.main_block],
+                            input_output_blocks,
+                        )
+                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                        block_positions_dict.update(
+                            {
+                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                                for node in layout_result.graph.children
+                            }
+                        )
+
+                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+
+                        position = block_positions_dict[self.main_block.uid]
+                        item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[self.main_block.uid] = item
+
+                        for blk in input_output_blocks:
+                            position = block_positions_dict[blk.uid]
+                            item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[blk.uid] = item
+
+                        if len(blockitems_list) != 0:
+                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                        else:
+                            pass
+
+                    #############################################################
+                        # self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
+                        # self.add_measurements_items()
 
             else:
                 # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
@@ -4283,10 +4329,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: pre-computed y position (Sugiyama layout).
         :return:
         """
-        if self.is_root_editor and self._is_root_container_block(block_model):
-            raise ValueError("Root dynamic editor container block must never be rendered as one canvas block")
-        else:
-            pass
+        # if self.is_root_editor and self._is_root_container_block(block_model):
+        #     raise ValueError("Root dynamic editor container block must never be rendered as one canvas block")
+        # else:
+        #     pass
 
         item_name: str = f"{block_model.name}"
 
@@ -4678,7 +4724,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             layout_graph=layout_graph,
         )
 
-    def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> Block:
+    def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
         """
         create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
         :param block_type:
@@ -4692,14 +4738,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         var: Var
         if block_type == BlockType.INPUT_CONN:
-            for var in self.main_block.in_vars:
-                block_model.out_vars.append(var)
+            if self.main_block.in_vars:
+                for var in self.main_block.in_vars:
+                    block_model.out_vars.append(var)
+                input_output_blocks.append(block_model)
+            else:
+                pass
 
         elif block_type == BlockType.OUTPUT_CONN:
-            for var in self.main_block.out_vars:
-                block_model.in_vars.append(var)
-
-        input_output_blocks.append(block_model)
+            if self.main_block.out_vars:
+                for var in self.main_block.out_vars:
+                    block_model.in_vars.append(var)
+                input_output_blocks.append(block_model)
+            else:
+                pass
 
 
     def create_only_measurements_block_item_basic(self, block_model: Block, position_x: float, position_y: float) -> graph.MeasurementsItem:
