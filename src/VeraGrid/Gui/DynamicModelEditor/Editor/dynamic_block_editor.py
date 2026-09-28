@@ -2152,6 +2152,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         ###########################################################################################################################################################################
         elif self.mode == DynamicSimulationMode.RMS:
 
+            # RMS must perform the same persisted-diagram migration as EMT
+            # before deciding whether the canvas needs its boundary wrappers.
+            # Otherwise a stale self node makes an empty Generic diagram look
+            # initialized and prevents its input/output items from being built.
+            removed_legacy_rms_self_nodes: bool = self._remove_legacy_root_self_nodes()
+            if removed_legacy_rms_self_nodes:
+                self.has_unapplied_changes = True
+                self.changes_applied = False
+            else:
+                pass
+
             if self.is_root_editor:
                 # is when we need to build measurementsblock if it is not built yet
                 if self.main_block.empty():
