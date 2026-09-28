@@ -144,8 +144,17 @@ def test_save_as_rebinds_archive_source_and_remains_self_contained(tmp_path: Pat
     binary_path.write_bytes(binary_payload)
     circuit: MultiCircuit = MultiCircuit()
     provider: ManufacturerNativeModel = _provider_with_binary(binary_path)
+    consumer: RmsModelTemplate = _consumer(provider)
+    original_provider_idtag: str = provider.idtag
+    original_consumer_idtag: str = consumer.idtag
+    original_model_info: bytes = provider.model_info
+    original_model_info_sha256: str = provider.model_info_sha256
+    original_variant: ManufacturerNativeBinaryVariant | None = provider.get_platform_variant(
+        IeeeCigreDllPlatform.WINDOWS_X64
+    )
+    assert original_variant is not None
     circuit.add_manufacturer_native_model(provider)
-    circuit.add_rms_model(_consumer(provider))
+    circuit.add_rms_model(consumer)
 
     first_project: Path = tmp_path / "first.veragrid"
     first_logger = FileSave(circuit=circuit, file_name=str(first_project)).save()
@@ -162,10 +171,25 @@ def test_save_as_rebinds_archive_source_and_remains_self_contained(tmp_path: Pat
     reopened: MultiCircuit | None = FileOpen(str(second_project)).open()
     assert reopened is not None
     reopened_provider: ManufacturerNativeModel = reopened.manufacturer_native_models[0]
-    source = reopened_provider.get_binary_source(IeeeCigreDllPlatform.WINDOWS_X64)
-    variant = reopened_provider.get_platform_variant(IeeeCigreDllPlatform.WINDOWS_X64)
+    reopened_consumer: RmsModelTemplate = reopened.rms_models[0]
+    reopened_logic: ManufacturerNativeControllerLogic = (
+        reopened_consumer.block.procedural_logic[0]
+    )
+    source: ManufacturerNativeBinarySource | None = reopened_provider.get_binary_source(
+        IeeeCigreDllPlatform.WINDOWS_X64
+    )
+    variant: ManufacturerNativeBinaryVariant | None = reopened_provider.get_platform_variant(
+        IeeeCigreDllPlatform.WINDOWS_X64
+    )
     assert source is not None
     assert variant is not None
+    assert reopened_provider.idtag == original_provider_idtag
+    assert reopened_consumer.idtag == original_consumer_idtag
+    assert reopened_provider.model_info == original_model_info
+    assert reopened_provider.model_info_sha256 == original_model_info_sha256
+    assert variant.content_sha256 == original_variant.content_sha256
+    assert reopened_logic.provider_idtag == reopened_provider.idtag
+    assert reopened_logic.model_info_sha256 == reopened_provider.model_info_sha256
     assert source.archive_path == str(second_project.resolve())
     assert source.archive_member == variant.zip_member
     with zipfile.ZipFile(second_project, mode="r") as archive:
@@ -178,8 +202,9 @@ def test_windows_x86_binary_is_self_contained_after_save_and_open(tmp_path: Path
     :return: None.
     """
     fixture: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture_normal_x86.dll"
     )

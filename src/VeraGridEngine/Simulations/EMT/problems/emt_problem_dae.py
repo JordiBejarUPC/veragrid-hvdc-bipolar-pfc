@@ -9758,6 +9758,25 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         self.emt_boundary_update(t, x, params)
 
+    def commit_boundary(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
+        """Commit due manufacturer-native samples after an accepted EMT step.
+
+        The isolated runtime is irreversible, so it is advanced only after the
+        network solve has converged. Its held outputs are then persisted in the
+        problem-owned runtime vector for the next aligned sub-step.
+
+        :param t: Accepted solver boundary time.
+        :param x: Accepted EMT state vector.
+        :param params: Full mutable parameter vector receiving held outputs.
+        :return: None.
+        """
+        if self._block_boundary_updater is not None:
+            self._block_boundary_updater.commit_boundary(float(t), x, params)
+            runtime_parameter_count: int = self.get_variable_parameter_number()
+            self._event_params_values[:] = params[:runtime_parameter_count]
+        else:
+            pass
+
     def get_floquet_ak_stack(
             self,
             trajectory: np.ndarray,

@@ -90,7 +90,11 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         pass
     prepare_manufacturer_native_runtime(timeout_seconds=120.0)
     fixture_source: Path = (
-        Path(__file__).resolve().parent / "fixtures" / fixture_directory / "fixture.c"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / fixture_directory
+        / "fixture.c"
     )
     fixture_binary: Path = tmp_path / (fixture_directory + ".so")
     compiler: Path = _compiler_path()

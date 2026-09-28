@@ -34,7 +34,11 @@ typedef struct Instance {
 
 VG_OEM_EXPORT const ModelInfo *VG_OEM_CDECL Model_GetInfo(void) {
     static const SignalInfo inputs[1] = {{"u", "In0", 1}};
+#ifdef CONTROL_RESPONSE
+    static const SignalInfo outputs[1] = {{"terminal_voltage_reference", "Out0", 1}};
+#else
     static const SignalInfo outputs[1] = {{"y", "Out0", 1}};
+#endif
     static const ParameterInfo parameters[1] = {{"gain", "Test gain", "pu", 2.0, 1.0, 3.0}};
     static const ModelInfo info = {
         {1, 0, 0, 0}, "IecEseFixture", "1", "IEC ESE fixture", "test", "test",
@@ -57,8 +61,23 @@ VG_OEM_EXPORT Instance *VG_OEM_CDECL Model_Instance(uint32_t use_internal_solver
     return instance;
 }
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_CheckParameters(Instance *instance) { return instance->parameters[0] >= 1.0 && instance->parameters[0] <= 3.0 ? NULL : "gain out of range"; }
-VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Initialize(Instance *instance) { instance->outputs[0] = 0.0; return NULL; }
-VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Outputs(Instance *instance, uint32_t major_step) { instance->outputs[0] = instance->inputs[0] * instance->parameters[0] + instance->extension.real64 + (double)major_step; return NULL; }
+VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Initialize(Instance *instance) {
+#ifdef CONTROL_RESPONSE
+    instance->outputs[0] = 0.95;
+#else
+    instance->outputs[0] = 0.0;
+#endif
+    return NULL;
+}
+VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Outputs(Instance *instance, uint32_t major_step) {
+#ifdef CONTROL_RESPONSE
+    (void)major_step;
+    instance->outputs[0] = instance->inputs[0] < 1.5 ? 0.95 : 1.05;
+#else
+    instance->outputs[0] = instance->inputs[0] * instance->parameters[0] + instance->extension.real64 + (double)major_step;
+#endif
+    return NULL;
+}
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Update(Instance *instance) { (void)instance; return NULL; }
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Loadflow(Instance *instance) { (void)instance; return NULL; }
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Derivatives(Instance *instance) { (void)instance; return NULL; }

@@ -1900,6 +1900,13 @@ class StructuralVectorizedSolver:
                 else:
                     pass
 
+                if substep_converged and state_event_retry_time is None:
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    ev_params[:] = full_params[:len(ev_params)]
+                else:
+                    pass
+
                 if state_event_retry_time is not None:
                     x_iter[:] = x_prev
                 else:

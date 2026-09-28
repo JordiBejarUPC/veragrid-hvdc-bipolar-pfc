@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterator
 
+import numpy as np
+
 from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtTest import QTest
 import pytest
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
@@ -56,6 +59,16 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_latex_render
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
+from VeraGridEngine.IO.manufacturer_native.model_info import (
+    ManufacturerNativeModelInfo,
+    ManufacturerNativeSignalInfo,
+)
+from VeraGridEngine.IO.manufacturer_native.runtime_session import (
+    ManufacturerNativeRuntimeSession,
+    _RuntimeBinding,
+)
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
@@ -63,6 +76,7 @@ from VeraGridEngine.enumerations import (
     DeviceType,
     DynamicSimulationMode,
     EmtFaultPlacementSide,
+    IeeeCigreDllDataType,
     EquationExportSection,
     FaultType,
     ParamPowerFlowReferenceType,
@@ -73,6 +87,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars, symbolic_to_string
 from VeraGridEngine.Utils.procedural_logic import (
     HardSaturationLogic,
+    IeeeCigreDllSignalBinding,
     ManufacturerNativeControllerLogic,
     ProceduralLogicCodec,
 )
@@ -3476,3 +3491,388 @@ def test_manufacturer_native_controller_opens_as_read_only_block() -> None:
     assert block.procedural_logic[0] is controller
     assert controller.to_data() == original_data
     dialogue.prepare_to_delete()
+
+
+def test_manufacturer_native_controller_has_transient_scene_presentation() -> None:
+    """Expose the canonical OEM block with real ports and no root self-alias.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit = MultiCircuit()
+    provider: ManufacturerNativeModel = ManufacturerNativeModel(
+        name="Qualified OEM provider"
+    )
+    provider.model_info = b"veragrid-manufacturer-native-model-info-v2\n{}"
+    circuit.add_manufacturer_native_model(provider)
+    input_variable: Var = Var(name="u")
+    input_vector_variable: Var = Var(name="u_q")
+    output_variable: Var = Var(name="y")
+    controller: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
+        provider_idtag=provider.idtag,
+        model_info_sha256=provider.model_info_sha256,
+        signal_bindings=(
+            IeeeCigreDllSignalBinding(True, 0, 0, "u", input_variable.uid),
+            IeeeCigreDllSignalBinding(True, 0, 1, "u_q", input_vector_variable.uid),
+            IeeeCigreDllSignalBinding(False, 0, 0, "y", output_variable.uid),
+        ),
+        parameter_overrides=tuple(),
+        name="Manufacturer controller",
+    )
+    root_block: Block = Block(
+        in_vars=(input_variable, input_vector_variable),
+        out_vars=(output_variable,),
+        mode_dict={output_variable: Const(0.0)},
+        name="OEM root",
+        procedural_logic=(controller,),
+        is_decomposable=False,
+    )
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=VarFactory(),
+        current_block=root_block,
+        root_block=root_block,
+        api_object=BlockPropertiesApiStub(),
+        current_theme="Light",
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list(),
+        circuit=circuit,
+        is_root_editor=False,
+        modal=False,
+    )
+    editor.show()
+    application.processEvents()
+
+    oem_items: list[graph.GenericBlockItem] = [
+        scene_item
+        for scene_item in editor.scene.items()
+        if isinstance(scene_item, graph.GenericBlockItem)
+        and scene_item.subsys is root_block
+    ]
+    assert len(oem_items) == 1
+    oem_item: graph.GenericBlockItem = oem_items[0]
+    assert [port.base_var for port in oem_item.inputs] == [
+        input_variable,
+        input_vector_variable,
+    ]
+    assert [port.base_var for port in oem_item.outputs] == [output_variable]
+    assert all(port.isVisible() for port in oem_item.inputs)
+    assert all(port.isVisible() for port in oem_item.outputs)
+    assert "Provider: Qualified OEM provider" in oem_item.toolTip()
+    assert "Interface: ieee_cigre_v1_1" in oem_item.toolTip()
+    assert "Domain: RMS" in oem_item.toolTip()
+    assert "Inputs: 1" in oem_item.toolTip()
+    assert "Outputs: 1" in oem_item.toolTip()
+    assert "Reference: Valid" in oem_item.toolTip()
+
+    wrapper_items: list[graph.MeasurementsItem] = [
+        scene_item
+        for scene_item in editor.scene.items()
+        if isinstance(scene_item, graph.MeasurementsItem)
+    ]
+    assert len(wrapper_items) == 3
+    assert all(
+        not wrapper_item.sceneBoundingRect().intersects(oem_item.sceneBoundingRect())
+        for wrapper_item in wrapper_items
+    )
+
+    # Exercise ordinary GUI wires. Root wrappers intentionally expose the
+    # same canonical Vars as the atomic block, so these branches persist while
+    # the symbolic registry remains empty.
+    input_port: graph.PortItem
+    for input_port in oem_item.inputs:
+        matching_sources: list[graph.PortItem] = [
+            wrapper_item.outputs[0]
+            for wrapper_item in wrapper_items
+            if len(wrapper_item.outputs) == 1
+            and wrapper_item.outputs[0].base_var is input_port.base_var
+        ]
+        assert len(matching_sources) == 1
+        editor.attach_new_connection_item(item=graph.ConnectionItem(
+            source_port=matching_sources[0],
+            target_port=input_port,
+            diagram=editor.diagram,
+            editor=editor,
+        ))
+
+    output_port: graph.PortItem
+    for output_port in oem_item.outputs:
+        matching_targets: list[graph.PortItem] = [
+            wrapper_item.inputs[0]
+            for wrapper_item in wrapper_items
+            if len(wrapper_item.inputs) == 1
+            and wrapper_item.inputs[0].base_var is output_port.base_var
+        ]
+        assert len(matching_targets) == 1
+        editor.attach_new_connection_item(item=graph.ConnectionItem(
+            source_port=output_port,
+            target_port=matching_targets[0],
+            diagram=editor.diagram,
+            editor=editor,
+        ))
+
+    assert len(root_block.diagram.con_data) == 3
+    connection_records: list[object] = [
+        connection
+        for connections in editor.var_factory.get_connections_dict().values()
+        for connection in connections
+    ]
+    assert connection_records == list()
+
+    # The real block retains the established read-only properties gesture.
+    scene_center: QtCore.QPointF = oem_item.mapToScene(oem_item.rect().center())
+    view_position: QtCore.QPoint = editor.view.mapFromScene(scene_center)
+    QTest.mouseDClick(
+        editor.view.viewport(),
+        QtCore.Qt.MouseButton.LeftButton,
+        pos=view_position,
+    )
+    application.processEvents()
+    properties_dialogue: DynamicBlockPropertiesDialog | None = (
+        editor._block_properties_dialogue
+    )
+    assert properties_dialogue is not None
+    assert "read-only manufacturer model" in properties_dialogue.windowTitle()
+    assert not properties_dialogue.ui.apply_button.isEnabled()
+    properties_dialogue.prepare_to_delete()
+    properties_dialogue.close()
+    application.processEvents()
+
+    # Reference diagnostics decorate the real item instead of adding another
+    # graphics object or runtime validator.
+    controller.model_info_sha256 = "2" * 64
+    editor._add_manufacturer_native_controller_presentations()
+    assert "ModelInfo digest mismatch" in oem_item.toolTip()
+    assert oem_item._validation_highlighted
+
+    controller.model_info_sha256 = provider.model_info_sha256
+    editor._add_manufacturer_native_controller_presentations()
+    assert "Reference: Valid" in oem_item.toolTip()
+    assert not oem_item._validation_highlighted
+
+    original_connection_count: int = len(root_block.diagram.con_data)
+    editor.rebuild_scene_from_diagram()
+    application.processEvents()
+    reopened_items: list[graph.GenericBlockItem] = [
+        scene_item
+        for scene_item in editor.scene.items()
+        if isinstance(scene_item, graph.GenericBlockItem)
+        and scene_item.subsys is root_block
+    ]
+    assert len(reopened_items) == 1
+    assert len(reopened_items[0].inputs) == 2
+    assert len(reopened_items[0].outputs) == 1
+    assert len(root_block.diagram.con_data) == original_connection_count
+    assert editor.var_factory.get_connections_dict() == dict()
+
+    editor.has_unapplied_changes = False
+    editor.close()
+    application.processEvents()
+
+
+def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None:
+    """Compose an OEM child with aliases and consume its remapped runtime map.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit = MultiCircuit()
+    provider: ManufacturerNativeModel = ManufacturerNativeModel(
+        name="Qualified PPC provider"
+    )
+    provider.model_info = b"veragrid-manufacturer-native-model-info-v2\n{}"
+    circuit.add_manufacturer_native_model(provider)
+
+    source_input: Var = Var(name="ppc_input")
+    source_output: Var = Var(name="ppc_output")
+    source_controller: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
+        provider_idtag=provider.idtag,
+        model_info_sha256=provider.model_info_sha256,
+        signal_bindings=(
+            IeeeCigreDllSignalBinding(True, 0, 0, source_input.name, source_input.uid),
+            IeeeCigreDllSignalBinding(False, 0, 0, source_output.name, source_output.uid),
+        ),
+        parameter_overrides=tuple(),
+        name="PPC controller",
+    )
+    source_block: Block = Block(
+        in_vars=(source_input,),
+        out_vars=(source_output,),
+        mode_dict={source_output: Const(0.0)},
+        name="OEM PPC",
+        procedural_logic=(source_controller,),
+        is_decomposable=False,
+    )
+    template: RmsModelTemplate = RmsModelTemplate(name="OEM PPC")
+    template.block = source_block
+
+    parent_input: Var = Var(name="plant_measurement")
+    parent_output: Var = Var(name="plant_command")
+    parent_block: Block = Block(
+        in_vars=(parent_input,),
+        out_vars=(parent_output,),
+        mode_dict={parent_output: Const(0.0)},
+        name="Plant controller",
+        is_decomposable=True,
+    )
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=VarFactory(),
+        current_block=parent_block,
+        root_block=parent_block,
+        api_object=BlockPropertiesApiStub(),
+        current_theme="Light",
+        mode=DynamicSimulationMode.RMS,
+        templates_list=(template,),
+        circuit=circuit,
+        is_root_editor=False,
+        modal=False,
+    )
+    editor.show()
+    application.processEvents()
+
+    child_item_result: graph.BlockItem | graph.GenericBlockItem | None = (
+        editor.create_template_block_item(template=template, x_pos=320.0, y_pos=180.0)
+    )
+    assert isinstance(child_item_result, graph.GenericBlockItem)
+    child_item: graph.GenericBlockItem = child_item_result
+    child_block: Block = child_item.subsys
+    assert child_block is not source_block
+    assert child_block.in_vars[0].uid != source_input.uid
+    assert child_block.out_vars[0].uid != source_output.uid
+    assert child_block.in_vars[0].non_mutable_uid != parent_input.non_mutable_uid
+    assert child_block.out_vars[0].non_mutable_uid != parent_output.non_mutable_uid
+    original_child_input_uid: int = child_block.in_vars[0].uid
+    original_child_output_uid: int = child_block.out_vars[0].uid
+    original_child_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
+    assert original_child_controller.signal_bindings[0].var_uid == original_child_input_uid
+    assert original_child_controller.signal_bindings[1].var_uid == original_child_output_uid
+
+    wrapper_items: list[graph.MeasurementsItem] = [
+        scene_item
+        for scene_item in editor.scene.items()
+        if isinstance(scene_item, graph.MeasurementsItem)
+    ]
+    input_wrappers: list[graph.MeasurementsItem] = [
+        wrapper_item
+        for wrapper_item in wrapper_items
+        if len(wrapper_item.outputs) == 1
+        and wrapper_item.outputs[0].base_var is parent_input
+    ]
+    output_wrappers: list[graph.MeasurementsItem] = [
+        wrapper_item
+        for wrapper_item in wrapper_items
+        if len(wrapper_item.inputs) == 1
+        and wrapper_item.inputs[0].base_var is parent_output
+    ]
+    assert len(input_wrappers) == 1
+    assert len(output_wrappers) == 1
+
+    input_connection: graph.ConnectionItem = graph.ConnectionItem(
+        source_port=input_wrappers[0].outputs[0],
+        target_port=child_item.inputs[0],
+        diagram=editor.diagram,
+        editor=editor,
+    )
+    editor.attach_new_connection_item(item=input_connection)
+    controller_after_input: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
+    assert controller_after_input.signal_bindings[0].var_uid == child_block.in_vars[0].uid
+    output_connection: graph.ConnectionItem = graph.ConnectionItem(
+        source_port=child_item.outputs[0],
+        target_port=output_wrappers[0].inputs[0],
+        diagram=editor.diagram,
+        editor=editor,
+    )
+    editor.attach_new_connection_item(item=output_connection)
+    editor._add_manufacturer_native_controller_presentations()
+
+    assert len(parent_block.diagram.con_data) == 2
+    alias_count: int = sum(
+        len(connections)
+        for connections in editor.var_factory.get_connections_dict().values()
+    )
+    assert alias_count == 2
+    child_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
+    input_binding: IeeeCigreDllSignalBinding = child_controller.signal_bindings[0]
+    output_binding: IeeeCigreDllSignalBinding = child_controller.signal_bindings[1]
+    assert input_binding.var_uid == child_block.in_vars[0].uid
+    assert output_binding.var_uid == child_block.out_vars[0].uid
+    assert input_binding.var_uid == parent_input.uid
+    assert output_binding.var_uid == parent_output.uid
+    assert "Provider: Qualified PPC provider" in child_item.toolTip()
+    assert "Reference: Valid" in child_item.toolTip()
+
+    # Exercise the existing runtime mapping and publication owners with the
+    # exact remapped child binding UIDs produced by the GUI connection path.
+    input_signal: ManufacturerNativeSignalInfo = ManufacturerNativeSignalInfo(
+        name="ppc_input",
+        description="PPC measurement",
+        unit="pu",
+        data_type=IeeeCigreDllDataType.REAL64,
+        width=1,
+    )
+    output_signal: ManufacturerNativeSignalInfo = ManufacturerNativeSignalInfo(
+        name="ppc_output",
+        description="PPC command",
+        unit="pu",
+        data_type=IeeeCigreDllDataType.REAL64,
+        width=1,
+    )
+    model_info: ManufacturerNativeModelInfo = object.__new__(
+        ManufacturerNativeModelInfo
+    )
+    model_info.input_ports = (input_signal,)
+    model_info.output_ports = (output_signal,)
+
+    problem: EmtProblemDae = object.__new__(EmtProblemDae)
+    problem._uid2idx_vars = {input_binding.var_uid: 0}
+    problem._uid2idx_event_params = {output_binding.var_uid: 0}
+    problem._uid2idx_params = dict()
+    problem._parameters_values = list()
+    runtime_session: ManufacturerNativeRuntimeSession = object.__new__(
+        ManufacturerNativeRuntimeSession
+    )
+    runtime_session._problem = problem
+    input_sources: tuple[tuple[int, int], ...]
+    output_indices: tuple[int, ...]
+    input_sources, output_indices = runtime_session._resolve_mapping(
+        problem=problem,
+        logic=child_controller,
+        model_info=model_info,
+    )
+    runtime_binding: _RuntimeBinding = object.__new__(_RuntimeBinding)
+    runtime_binding.input_sources = input_sources
+    runtime_binding.output_indices = output_indices
+    runtime_input: tuple[int | float, ...] = runtime_session._inputs(
+        binding=runtime_binding,
+        x=np.asarray((0.75,), dtype=float),
+        params=np.asarray((0.0,), dtype=float),
+    )
+    runtime_parameters: np.ndarray = np.asarray((0.0,), dtype=float)
+    runtime_session._publish(
+        binding=runtime_binding,
+        outputs=(0.42,),
+        params=runtime_parameters,
+    )
+    assert runtime_input == (0.75,)
+    assert runtime_parameters.tolist() == [0.42]
+
+    # Exercise the ordinary GUI removal path and require the controller bindings
+    # to return to the independent child identities saved before composition.
+    editor.remove_connection_item(item=input_connection)
+    editor.remove_connection_item(item=output_connection)
+    restored_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
+    restored_input_binding: IeeeCigreDllSignalBinding = restored_controller.signal_bindings[0]
+    restored_output_binding: IeeeCigreDllSignalBinding = restored_controller.signal_bindings[1]
+    assert restored_input_binding.var_uid == original_child_input_uid
+    assert restored_output_binding.var_uid == original_child_output_uid
+    assert child_block.in_vars[0].uid == original_child_input_uid
+    assert child_block.out_vars[0].uid == original_child_output_uid
+    assert len(parent_block.diagram.con_data) == 0
+    restored_alias_count: int = sum(
+        len(connections)
+        for connections in editor.var_factory.get_connections_dict().values()
+    )
+    assert restored_alias_count == 0
+
+    editor.has_unapplied_changes = False
+    editor.close()
+    application.processEvents()

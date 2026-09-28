@@ -18,6 +18,7 @@ from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
     ManufacturerNativeBinaryVariant,
     ManufacturerNativeModel,
 )
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
@@ -25,6 +26,13 @@ from VeraGridEngine.enumerations import (
     IeeeCigreDllVerificationStatus,
     NativeModelInterface,
 )
+
+from VeraGridEngine.IO.manufacturer_native.model_info_codec import (
+    encode_manufacturer_native_model_info,
+)
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.procedural_logic import ManufacturerNativeControllerLogic
+from tests.MANUFACTURER_NATIVE.test_model_info_codec import _model_info
 
 import VeraGridEngine.api as gce
 
@@ -145,22 +153,45 @@ class NativeImportCancelDriver(QtCore.QObject):
 
 
 class NativeImportAcceptDriver(QtCore.QObject):
-    """Accept one real IEEE/CIGRE native import modal with a PE32 fixture."""
+    """Drive one real IEEE/CIGRE native import modal with a PE32 fixture."""
 
-    __slots__ = ("_app", "_binary_path", "interacted", "failure_text")
+    __slots__ = (
+        "_app",
+        "_binary_path",
+        "_platform",
+        "_native_interface",
+        "_expect_acceptance",
+        "interacted",
+        "failure_text",
+        "summary_text",
+    )
 
-    def __init__(self, app: QtWidgets.QApplication, binary_path: Path) -> None:
+    def __init__(
+            self,
+            app: QtWidgets.QApplication,
+            binary_path: Path,
+            platform: IeeeCigreDllPlatform = IeeeCigreDllPlatform.WINDOWS_X86,
+            native_interface: NativeModelInterface = NativeModelInterface.IEEE_CIGRE_V1_1,
+            expect_acceptance: bool = True,
+    ) -> None:
         """Store the application and checked binary selected by the test.
 
         :param app: Shared Qt application.
         :param binary_path: Qualified PE32 manufacturer library.
+        :param platform: Platform selected in the importer.
+        :param native_interface: Native contract selected in the importer.
+        :param expect_acceptance: Whether the selected combination must import.
         :return: None.
         """
         super().__init__()
         self._app: QtWidgets.QApplication = app
         self._binary_path: Path = binary_path
+        self._platform: IeeeCigreDllPlatform = platform
+        self._native_interface: NativeModelInterface = native_interface
+        self._expect_acceptance: bool = expect_acceptance
         self.interacted: bool = False
         self.failure_text: str = ""
+        self.summary_text: str = ""
 
     @QtCore.Slot()
     def close_unexpected_warning(self) -> None:
@@ -170,7 +201,13 @@ class NativeImportAcceptDriver(QtCore.QObject):
         """
         active_widget: QtWidgets.QWidget | None = self._app.activeModalWidget()
         if isinstance(active_widget, QtWidgets.QMessageBox):
-            self.failure_text = active_widget.text()
+            if (
+                    self._expect_acceptance
+                    and active_widget.icon() == QtWidgets.QMessageBox.Icon.Information
+            ):
+                self.summary_text = active_widget.text()
+            else:
+                self.failure_text = active_widget.text()
             active_widget.accept()
         else:
             pass
@@ -185,20 +222,30 @@ class NativeImportAcceptDriver(QtCore.QObject):
         if isinstance(active_widget, ManufacturerNativeImporterDialog):
             self.interacted = True
             platform_index: int = active_widget._platform_combo.findData(
-                IeeeCigreDllPlatform.WINDOWS_X86
+                self._platform
             )
-            if platform_index < 0:
-                self.failure_text = "Windows x86 is absent from the OEM platform selector"
+            interface_index: int = active_widget._interface_combo.findData(
+                self._native_interface
+            )
+            if platform_index < 0 or interface_index < 0:
+                self.failure_text = "Requested platform or interface is absent from the OEM importer"
                 active_widget.reject()
             else:
                 active_widget._platform_combo.setCurrentIndex(platform_index)
+                active_widget._interface_combo.setCurrentIndex(interface_index)
                 active_widget._path_edit.setText(str(self._binary_path))
                 active_widget._no_late_loading_check.setChecked(True)
                 active_widget._instance_isolation_check.setChecked(True)
                 QtCore.QTimer.singleShot(100, self.close_unexpected_warning)
                 active_widget._inspect_and_store()
-                if active_widget.result() == int(QtWidgets.QDialog.DialogCode.Accepted):
-                    pass
+                accepted: bool = (
+                    active_widget.result() == int(QtWidgets.QDialog.DialogCode.Accepted)
+                )
+                if accepted:
+                    if self._expect_acceptance:
+                        pass
+                    else:
+                        self.failure_text = "Mismatched native import was unexpectedly accepted"
                 else:
                     if len(self.failure_text) == 0:
                         self.failure_text = active_widget._status_view.toPlainText()
@@ -296,6 +343,48 @@ def test_native_oem_action_cancellation_leaves_assets_unchanged(qt_app: object) 
     assert len(harness.circuit.emt_models) == 0
     assert harness.view_refresh_count == 0
 
+    # Reuse the same real dialog flow for both analyst fail-closed cases. The
+    # PE32 fixture is valid only as Windows x86 / IEEE-CIGRE 1.1, so either
+    # mismatched selection must fail without leaving partial catalogue state.
+    fixture_path: Path = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / "windows_x86"
+        / "fixture_qualified_x86.dll"
+    )
+    mismatch_cases: tuple[
+        tuple[IeeeCigreDllPlatform, NativeModelInterface], ...
+    ] = (
+        (
+            IeeeCigreDllPlatform.WINDOWS_X64,
+            NativeModelInterface.IEEE_CIGRE_V1_1,
+        ),
+        (
+            IeeeCigreDllPlatform.WINDOWS_X86,
+            NativeModelInterface.IEEE_CIGRE_V1_0,
+        ),
+    )
+    mismatch_platform: IeeeCigreDllPlatform
+    mismatch_interface: NativeModelInterface
+    for mismatch_platform, mismatch_interface in mismatch_cases:
+        mismatch_driver: NativeImportAcceptDriver = NativeImportAcceptDriver(
+            app=app,
+            binary_path=fixture_path,
+            platform=mismatch_platform,
+            native_interface=mismatch_interface,
+            expect_acceptance=False,
+        )
+        QtCore.QTimer.singleShot(0, mismatch_driver.interact)
+        IoMain.import_oem_manufacturer_native_model(harness)
+
+        assert mismatch_driver.interacted
+        assert len(mismatch_driver.failure_text) > 0
+        assert len(harness.circuit.manufacturer_native_models) == 0
+        assert len(harness.circuit.rms_models) == 0
+        assert len(harness.circuit.emt_models) == 0
+        assert harness.view_refresh_count == 0
+
     harness.close()
     harness.deleteLater()
 
@@ -357,6 +446,76 @@ def test_native_oem_dialog_offers_all_supported_interfaces(qt_app: object) -> No
     dialog.deleteLater()
     app.processEvents()
 
+def test_native_oem_dialog_exposes_rebind_only_for_valid_migration(
+        qt_app: object,
+) -> None:
+    """Keep import, variant attachment, and provider migration visibly separate.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    app: QtWidgets.QApplication = qt_app
+    empty_dialog: ManufacturerNativeImporterDialog = ManufacturerNativeImporterDialog(
+        assets=MultiCircuit(),
+    )
+    assert empty_dialog._rebind_group.isHidden()
+    empty_dialog.close()
+    empty_dialog.deleteLater()
+
+    circuit: MultiCircuit = MultiCircuit()
+    source_provider: ManufacturerNativeModel = ManufacturerNativeModel(
+        name="Source provider"
+    )
+    source_provider.model_info = encode_manufacturer_native_model_info(_model_info())
+    destination_provider: ManufacturerNativeModel = ManufacturerNativeModel(
+        name="Destination provider"
+    )
+    destination_provider.model_info = source_provider.model_info
+    circuit.add_manufacturer_native_model(source_provider)
+    circuit.add_manufacturer_native_model(destination_provider)
+
+    without_consumer: ManufacturerNativeImporterDialog = (
+        ManufacturerNativeImporterDialog(
+            assets=circuit,
+            provider=source_provider,
+        )
+    )
+    assert without_consumer._rebind_group.isHidden()
+    without_consumer.close()
+    without_consumer.deleteLater()
+
+    controller: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
+        provider_idtag=source_provider.idtag,
+        model_info_sha256=source_provider.model_info_sha256,
+        signal_bindings=tuple(),
+        parameter_overrides=tuple(),
+        name="Source controller",
+    )
+    consumer: RmsModelTemplate = RmsModelTemplate(name="Source RMS template")
+    consumer.block = Block(
+        name="Source controller block",
+        procedural_logic=(controller,),
+        is_decomposable=False,
+    )
+    circuit.add_rms_model(consumer)
+
+    migration_dialog: ManufacturerNativeImporterDialog = (
+        ManufacturerNativeImporterDialog(
+            assets=circuit,
+            provider=source_provider,
+        )
+    )
+    assert not migration_dialog._rebind_group.isHidden()
+    assert migration_dialog._rebind_consumer_combo.count() == 1
+    assert migration_dialog._rebind_destination_combo.count() == 1
+    assert migration_dialog._rebind_button.isEnabled()
+    assert "source 0 to destination 1" in migration_dialog._input_mapping_edit.toolTip()
+
+    migration_dialog.close()
+    migration_dialog.deleteLater()
+    app.processEvents()
+
+
 def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -> None:
     """Import PE32 through the real modal and refresh an open RMS library.
 
@@ -366,8 +525,8 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     app: QtWidgets.QApplication = qt_app
     fixture_path: Path = (
         Path(__file__).resolve().parents[1]
-        / "MANUFACTURER_NATIVE"
-        / "fixtures"
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture_qualified_x86.dll"
     )
@@ -402,6 +561,10 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
 
     assert driver.interacted
     assert driver.failure_text == ""
+    assert "Provider: GoldenModel" in driver.summary_text
+    assert "Platform: windows_x86" in driver.summary_text
+    assert "RMS templates created: GoldenModel RMS" in driver.summary_text
+    assert "EMT templates created: GoldenModel EMT" in driver.summary_text
     assert len(harness.circuit.manufacturer_native_models) == 1
     assert len(harness.circuit.rms_models) == 1
     assert len(harness.circuit.emt_models) == 1
@@ -414,6 +577,33 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     assert page.editor.templates_list == [harness.circuit.rms_models[0]]
     assert page.editor.templates_list[0].name == "GoldenModel RMS"
     assert harness.view_refresh_count == 1
+
+    # Reattach the already qualified platform through the distinct variant
+    # workflow. It may replace that platform record, but it must not create a
+    # second provider or another RMS/EMT template.
+    attach_driver: NativeImportAcceptDriver = NativeImportAcceptDriver(
+        app=app,
+        binary_path=fixture_path,
+    )
+    attach_dialog: ManufacturerNativeImporterDialog = (
+        ManufacturerNativeImporterDialog(
+            assets=harness.circuit,
+            provider=provider,
+        )
+    )
+    QtCore.QTimer.singleShot(0, attach_driver.interact)
+    attach_result: int = attach_dialog.exec()
+    assert attach_result == int(QtWidgets.QDialog.DialogCode.Accepted)
+    assert attach_driver.interacted
+    assert attach_driver.failure_text == ""
+    assert "Provider: GoldenModel" in attach_driver.summary_text
+    assert "Platform attached: windows_x86" in attach_driver.summary_text
+    assert "Templates created: None" in attach_driver.summary_text
+    assert len(harness.circuit.manufacturer_native_models) == 1
+    assert len(harness.circuit.rms_models) == 1
+    assert len(harness.circuit.emt_models) == 1
+    assert page.editor.templates_list == [harness.circuit.rms_models[0]]
+    attach_dialog.deleteLater()
 
     harness.dynamic_editor_workspace_session.reset_for_tests()
     harness.close()

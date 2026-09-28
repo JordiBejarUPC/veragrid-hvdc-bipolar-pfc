@@ -26,8 +26,9 @@ def test_pe32_fixture_matches_only_windows_x86() -> None:
     :return: None.
     """
     fixture: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture_normal_x86.dll"
     )
@@ -57,8 +58,9 @@ def test_pe_machine_reader_rejects_truncation_and_reports_tampering() -> None:
     :return: None.
     """
     fixture: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture_normal_x86.dll"
     )
@@ -78,8 +80,9 @@ def test_pe32_qualification_uses_packaged_worker() -> None:
     :return: None.
     """
     fixture: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture_qualified_x86.dll"
     )

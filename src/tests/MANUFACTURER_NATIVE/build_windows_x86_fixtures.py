@@ -4,24 +4,11 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 import subprocess
 from typing import Tuple
 
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform
-from VeraGridEngine.IO.manufacturer_native.binary_validation import _inspect_native_binary
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import _compiler_path
-
-
-def hash_file(path: Path) -> str:
-    """Hash one fixture input or output.
-
-    :param path: Regular file.
-    :return: Lowercase SHA-256.
-    """
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def build_fixture(compiler: Path,
@@ -56,68 +43,17 @@ def build_fixture(compiler: Path,
     return tuple(arguments)
 
 
-def write_manifest(root: Path,
-                   compiler: Path,
-                   normal_arguments: Tuple[str, ...],
-                   null_arguments: Tuple[str, ...],
-                   qualified_arguments: Tuple[str, ...]) -> None:
-    """Write source, mode, compiler, import and binary identities for all fixtures.
-
-    :param root: Fixture directory.
-    :param compiler: Compiler managed by clang-tool-chain.
-    :param normal_arguments: NORMAL build arguments.
-    :param null_arguments: NULL_GET_INFO build arguments.
-    :param qualified_arguments: QUALIFIED build arguments.
-    :return: None.
-    """
-    normal: Path = root / "fixture_normal_x86.dll"
-    null_model: Path = root / "fixture_null_get_info_x86.dll"
-    qualified: Path = root / "fixture_qualified_x86.dll"
-    normal_size: int
-    null_size: int
-    qualified_size: int
-    normal_imports: Tuple[str, ...]
-    null_imports: Tuple[str, ...]
-    qualified_imports: Tuple[str, ...]
-    normal_size, normal_imports = _inspect_native_binary(
-        normal, IeeeCigreDllPlatform.WINDOWS_X86, 64 * 1024 * 1024,
-    )
-    null_size, null_imports = _inspect_native_binary(
-        null_model, IeeeCigreDllPlatform.WINDOWS_X86, 64 * 1024 * 1024,
-    )
-    qualified_size, qualified_imports = _inspect_native_binary(
-        qualified, IeeeCigreDllPlatform.WINDOWS_X86, 64 * 1024 * 1024,
-    )
-
-    manifest: dict[str, object] = dict()
-    manifest["schema_version"] = 1
-    manifest["source_sha256"] = hash_file(root / "fixture.c")
-    manifest["compiler_name"] = compiler.name
-    manifest["compiler_sha256"] = hash_file(compiler)
-    manifest["normal_arguments"] = list(normal_arguments)
-    manifest["null_get_info_arguments"] = list(null_arguments)
-    manifest["qualified_arguments"] = list(qualified_arguments)
-    manifest["normal_imports"] = list(normal_imports)
-    manifest["null_get_info_imports"] = list(null_imports)
-    manifest["qualified_imports"] = list(qualified_imports)
-    manifest["normal_size"] = normal_size
-    manifest["null_get_info_size"] = null_size
-    manifest["qualified_size"] = qualified_size
-    manifest["normal_sha256"] = hash_file(normal)
-    manifest["null_get_info_sha256"] = hash_file(null_model)
-    manifest["qualified_sha256"] = hash_file(qualified)
-    (root / "fixture_manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=True) + "\n",
-        encoding="utf-8",
-    )
-
-
 def main() -> None:
     """Build every fixture twice and publish only byte-identical PE32 results.
 
     :return: None.
     """
-    root: Path = Path(__file__).resolve().parent
+    root: Path = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / "windows_x86"
+    )
     source: Path = root / "fixture.c"
     compiler: Path = _compiler_path()
     normal: Path = root / "fixture_normal_x86.dll"
@@ -160,13 +96,7 @@ def main() -> None:
     ):
         raise RuntimeError("QUALIFIED PE32 fixture build is not reproducible")
     else:
-        write_manifest(
-            root,
-            compiler,
-            normal_arguments,
-            null_arguments,
-            qualified_arguments,
-        )
+        pass
 
 
 if __name__ == "__main__":

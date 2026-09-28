@@ -49,8 +49,9 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path)
     else:
         pass
     fixture_source: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x86"
         / "fixture.c"
     )
@@ -215,8 +216,9 @@ def test_windows_x64_ieee_cigre_v1_0_fixture_qualifies_through_c_adapter(
     else:
         pass
     fixture_source: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x64_v10"
         / "fixture.c"
     )
@@ -352,8 +354,9 @@ def test_windows_x64_iec_ese_fixture_qualifies_through_c_adapter(
     else:
         pass
     fixture_source: Path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
         / "windows_x64_iec_ese"
         / "fixture.c"
     )

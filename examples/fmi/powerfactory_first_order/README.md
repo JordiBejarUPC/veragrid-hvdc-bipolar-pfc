@@ -21,8 +21,9 @@ the importer calls the optional empty configuration-mode cycle. The runner
 copies only the authenticated 15-file generated source closure per interface,
 changes only guarded `fmi3EnterConfigurationMode` and
 `fmi3ExitConfigurationMode`, and compiles through VeraGrid's public
-`compile_fmu_shared_library`. Standard and derivative FMU hashes are retained
-separately. This opt-in compatibility profile is PowerFactory-specific; it is
+`compile_fmu_shared_library`. Compiler discovery remains owned by VeraGrid's public
+`clang-tool-chain` integration; this example never imports or inspects private
+subpackages. Standard and derivative FMU hashes are retained separately. This opt-in compatibility profile is PowerFactory-specific; it is
 not a change to the product exporter or the FMI conformance claim.
 
 ## Reproduce
@@ -35,7 +36,6 @@ credential, or licence material belongs in Git.
 ```text
 <python.exe> -B -m examples.fmi.powerfactory_first_order.supervise_powerfactory_first_order \
   --manifest <fresh-six-cell-directory>/first-order-fmu-manifest.json \
-  --repository-root <absolute-repository-root> \
   --powerfactory-root <PowerFactory-2025-SP4-root> \
   --binding <PowerFactory-2025-SP4-root>/Python/3.11/powerfactory.pyd \
   --output-dir <new-short-external-directory>

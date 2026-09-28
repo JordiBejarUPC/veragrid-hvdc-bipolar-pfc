@@ -98,7 +98,13 @@ def test_windows_x86_ieee_cigre_v1_1_qualifies_through_common_worker(
     :return: None.
     """
     _require_windows_x64_parent()
-    source: Path = Path(__file__).resolve().parent / "fixtures" / "windows_x86" / "fixture.c"
+    source: Path = (
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / "windows_x86"
+        / "fixture.c"
+    )
     binary: Path = tmp_path / "fixture_v11_x86.dll"
     _compile_windows_x86_fixture(source, binary, ("QUALIFIED=1",))
 
@@ -124,7 +130,11 @@ def test_windows_x86_ieee_cigre_v1_0_qualifies_through_common_worker(
     """
     _require_windows_x64_parent()
     source: Path = (
-        Path(__file__).resolve().parent / "fixtures" / "windows_x64_v10" / "fixture.c"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / "windows_x64_v10"
+        / "fixture.c"
     )
     binary: Path = tmp_path / "fixture_v10_x86.dll"
     _compile_windows_x86_fixture(source, binary)
@@ -153,7 +163,11 @@ def test_windows_x86_iec_ese_qualifies_through_common_worker(tmp_path: Path) -> 
     """
     _require_windows_x64_parent()
     source: Path = (
-        Path(__file__).resolve().parent / "fixtures" / "windows_x64_iec_ese" / "fixture.c"
+        Path(__file__).resolve().parents[1]
+        / "data"
+        / "manufacturer_native"
+        / "windows_x64_iec_ese"
+        / "fixture.c"
     )
     binary: Path = tmp_path / "fixture_iec_ese_x86.dll"
     _compile_windows_x86_fixture(source, binary)

@@ -1,0 +1,40 @@
+diff --git a/OpenIPSL/Resources/Library/IEEE_CIGRE_SRC/src/GFM_GFL_IBR.c b/OpenIPSL/Resources/Library/IEEE_CIGRE_SRC/src/GFM_GFL_IBR.c
+--- a/OpenIPSL/Resources/Library/IEEE_CIGRE_SRC/src/GFM_GFL_IBR.c
++++ b/OpenIPSL/Resources/Library/IEEE_CIGRE_SRC/src/GFM_GFL_IBR.c
+@@ -810,6 +810,7 @@ IEEE_Cigre_DLLInterface_Model_Info Model_Info = {
+     .ModelModifiedComment = "Version 1.1.0.0 for IEEE/Cigre DLL API V2",// Model modified comment
+     .ModelModifiedHistory = "First instance",                           // Model modified history
+     .FixedStepBaseSampleTime = 0.00001,                                 // Time Step sampling time (sec)
++    .EMT_RMS_Mode = 1,                                                  // EMT-only execution mode
+ 
+     // Inputs
+     .NumInputPorts = 12,                                                // Number of Input Signals
+@@ -838,6 +839,28 @@ __declspec(dllexport) const IEEE_Cigre_DLLInterface_Model_Info* __cdecl Model_Ge
+     return &Model_Info;
+ };
+ 
++// ----------------------------------------------------------------
++__declspec(dllexport) int32_T __cdecl Model_FirstCall(IEEE_Cigre_DLLInterface_Instance* instance) {
++    /* No model-specific allocation or setup is required before initialization. */
++    if (instance == NULL) {
++        return IEEE_Cigre_DLLInterface_Return_Error;
++    }
++    else {
++        return IEEE_Cigre_DLLInterface_Return_OK;
++    }
++};
++
++// ----------------------------------------------------------------
++__declspec(dllexport) int32_T __cdecl Model_Iterate(IEEE_Cigre_DLLInterface_Instance* instance) {
++    /* This EMT-only model has no RMS iterative update. */
++    if (instance == NULL) {
++        return IEEE_Cigre_DLLInterface_Return_Error;
++    }
++    else {
++        return IEEE_Cigre_DLLInterface_Return_OK;
++    }
++};
++
+ // ----------------------------------------------------------------
+ __declspec(dllexport) int32_T __cdecl Model_CheckParameters(IEEE_Cigre_DLLInterface_Instance* instance) {
+     /*   Checks the parameters on the given range

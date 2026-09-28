@@ -55,9 +55,15 @@ VG_OEM_EXPORT IEEE_Cigre_DLLInterface_Model_Info *VG_OEM_CDECL Model_GetInfo(voi
     inputs[1].Unit = "count";
     inputs[1].DataType = 7;
     inputs[1].Width = 1;
+#ifdef CONTROL_RESPONSE
+    outputs[0].Name = "terminal_voltage_reference";
+    outputs[0].Description = "normalized terminal-voltage reference";
+    outputs[0].Unit = "pu";
+#else
     outputs[0].Name = "y_power";
     outputs[0].Description = "one double output";
     outputs[0].Unit = "MW";
+#endif
     outputs[0].DataType = 9;
     outputs[0].Width = 1;
     parameters[0].Name = "gain";
@@ -119,7 +125,12 @@ VG_OEM_EXPORT int32_t VG_OEM_CDECL Model_Outputs(IEEE_Cigre_DLLInterface_Instanc
     double *output = (double *)instance->ExternalOutputs;
     instance->LastErrorMessage = instance->Time == 0.0 ? "err-4" : "sample-err";
     instance->LastGeneralMessage = instance->Time == 0.0 ? "info-4" : "sample-info";
+#ifdef CONTROL_RESPONSE
+    float *input = (float *)instance->ExternalInputs;
+    output[0] = input[0] < 1.5F ? 0.95 : 1.05;
+#else
     output[0] = instance->Time == 0.0 ? 0.25 : 0.5;
+#endif
     if (instance->Time > 0.0) {
 #ifdef CRASH_ON_SAMPLE
         _Exit(99);

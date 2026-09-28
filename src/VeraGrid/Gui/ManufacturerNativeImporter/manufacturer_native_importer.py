@@ -44,7 +44,7 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         "_no_late_loading_check", "_instance_isolation_check", "_status_view",
         "_rebind_consumer_combo", "_rebind_destination_combo",
         "_input_mapping_edit", "_output_mapping_edit", "_parameter_mapping_edit",
-        "_rebind_button",
+        "_rebind_button", "_rebind_group",
     )
 
     def __init__(self,
@@ -76,6 +76,10 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         self._parameter_mapping_edit: QtWidgets.QLineEdit = QtWidgets.QLineEdit(self)
         self._rebind_button: QtWidgets.QPushButton = QtWidgets.QPushButton(
             self.tr("Rebind selected template"),
+            self,
+        )
+        self._rebind_group: QtWidgets.QGroupBox = QtWidgets.QGroupBox(
+            self.tr("Rebind an existing template"),
             self,
         )
         self._build_ui()
@@ -174,25 +178,32 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         :param layout: Dialog layout that owns the rebind group.
         :return: None.
         """
-        group: QtWidgets.QGroupBox = QtWidgets.QGroupBox(
-            self.tr("Rebind an existing template"),
-            self,
-        )
-        form: QtWidgets.QFormLayout = QtWidgets.QFormLayout(group)
+        form: QtWidgets.QFormLayout = QtWidgets.QFormLayout(self._rebind_group)
         form.addRow(self.tr("Template"), self._rebind_consumer_combo)
         form.addRow(self.tr("Destination provider"), self._rebind_destination_combo)
         self._input_mapping_edit.setPlaceholderText(self.tr("Example: 1,0"))
         self._output_mapping_edit.setPlaceholderText(self.tr("Example: 0,1"))
         self._parameter_mapping_edit.setPlaceholderText(self.tr("Example: 2,0,1"))
+        ordinal_help_text: str = self.tr(
+            "Each comma-separated value is the destination ordinal for the source "
+            "ordinal at that position. Example: 1,0 maps source 0 to destination 1 "
+            "and source 1 to destination 0."
+        )
+        ordinal_help: QtWidgets.QLabel = QtWidgets.QLabel(ordinal_help_text, self._rebind_group)
+        ordinal_help.setWordWrap(True)
+        self._input_mapping_edit.setToolTip(ordinal_help_text)
+        self._output_mapping_edit.setToolTip(ordinal_help_text)
+        self._parameter_mapping_edit.setToolTip(ordinal_help_text)
         form.addRow(self.tr("Input destination ordinals"), self._input_mapping_edit)
         form.addRow(self.tr("Output destination ordinals"), self._output_mapping_edit)
         form.addRow(self.tr("Parameter destination ordinals"), self._parameter_mapping_edit)
+        form.addRow(ordinal_help)
         form.addRow(self._rebind_button)
-        layout.addWidget(group)
+        layout.addWidget(self._rebind_group)
         self._rebind_button.clicked.connect(self._rebind_selected_consumer)
 
         if self._provider is None:
-            group.setEnabled(False)
+            self._rebind_group.setVisible(False)
         else:
             destination: ManufacturerNativeModel
             for destination in self._assets.manufacturer_native_models:
@@ -217,6 +228,13 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
             consumer: RmsModelTemplate | EmtModelTemplate
             for consumer in self._assets.get_manufacturer_native_consumers(self._provider):
                 self._rebind_consumer_combo.addItem(consumer.name, consumer)
+        rebind_available: bool = (
+            self._provider is not None
+            and self._rebind_consumer_combo.count() > 0
+            and self._rebind_destination_combo.count() > 0
+        )
+        self._rebind_group.setVisible(rebind_available)
+        self._rebind_button.setEnabled(rebind_available)
 
     def _build_rebind_plan(self) -> ManufacturerNativeRebindPlan:
         """Build one IO-validated plan from explicit ordinal permutations.
@@ -455,9 +473,10 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
 
         self._status_view.setPlainText(self.tr("Inspecting the binary in an isolated worker..."))
         QtWidgets.QApplication.processEvents()
+        is_new_import: bool = self._provider is None
         try:
             platform: IeeeCigreDllPlatform = self._selected_platform()
-            if self._provider is None:
+            if is_new_import:
                 provider, rms_templates, emt_templates = import_manufacturer_native_model(
                     assets=self._assets,
                     source_path=source_path,
@@ -487,4 +506,40 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
             QtWidgets.QMessageBox.warning(self, self.windowTitle(), str(exception))
             return
         self._status_view.setPlainText(status + "\n\n" + self._current_provider_status())
+        if is_new_import:
+            rms_names: str = ", ".join(template.name for template in rms_templates)
+            emt_names: str = ", ".join(template.name for template in emt_templates)
+            if len(rms_names) == 0:
+                rms_names = self.tr("None")
+            else:
+                pass
+            if len(emt_names) == 0:
+                emt_names = self.tr("None")
+            else:
+                pass
+            summary: str = self.tr(
+                "Provider: {provider}\n"
+                "Platform: {platform}\n"
+                "RMS templates created: {rms}\n"
+                "EMT templates created: {emt}"
+            ).format(
+                provider=self._provider.name,
+                platform=platform.value,
+                rms=rms_names,
+                emt=emt_names,
+            )
+        else:
+            summary = self.tr(
+                "Provider: {provider}\n"
+                "Platform attached: {platform}\n"
+                "Templates created: None (existing templates retained)."
+            ).format(
+                provider=self._provider.name,
+                platform=platform.value,
+            )
+        QtWidgets.QMessageBox.information(
+            self,
+            self.tr("Manufacturer native model ready"),
+            summary,
+        )
         self.accept()

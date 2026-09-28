@@ -3293,6 +3293,13 @@ class StructuralCompiledSolver:
                 else:
                     pass
 
+                if substep_converged and state_event_retry_time is None:
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    runtime_params[:] = full_params[:self._n_event_parameters]
+                else:
+                    pass
+
                 if state_event_retry_time is not None:
                     # Do not advance differential history beyond a newly found
                     # event; the next loop targets its global earliest time.

@@ -40,10 +40,17 @@ VG_OEM_EXPORT const ModelInfo *VG_OEM_CDECL Model_GetInfo(void) {
         {"u", "In0", 1, "pu", 90},
         {"in_vec", "In1", 3, "pu", 90}
     };
+#ifdef CONTROL_RESPONSE
+    static const OutputInfo outputs[2] = {
+        {"terminal_voltage_reference", "Out0", 1, "pu", 90},
+        {"out_vec", "Out1", 3, "pu", 90}
+    };
+#else
     static const OutputInfo outputs[2] = {
         {"y", "Out0", 1, "pu", 90},
         {"out_vec", "Out1", 3, "pu", 90}
     };
+#endif
     static const ParameterInfo parameters[2] = {
         {"gain", "Test gain", "pu", 2.0, 1.0, 3.0, 0},
         {"y0", "Initial output", "pu", 0.0, -10.0, 10.0, 0}
@@ -72,7 +79,11 @@ VG_OEM_EXPORT const char *VG_OEM_CDECL Model_CheckParameters(Instance *instance)
 }
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Initialize(Instance *instance) {
     instance->double_states[0] = instance->parameters[1];
+#ifdef CONTROL_RESPONSE
+    instance->outputs[0] = 0.95;
+#else
     instance->outputs[0] = instance->parameters[1];
+#endif
     instance->outputs[1] = instance->inputs[1];
     instance->outputs[2] = instance->inputs[2];
     instance->outputs[3] = instance->inputs[3];
@@ -80,8 +91,13 @@ VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Initialize(Instance *instance) {
 }
 VG_OEM_EXPORT const char *VG_OEM_CDECL Model_Outputs(Instance *instance, uint32_t major_step) {
     static const char no_error[1] = {0};
+#ifdef CONTROL_RESPONSE
+    (void)major_step;
+    instance->outputs[0] = instance->inputs[0] < 1.5 ? 0.95 : 1.05;
+#else
     instance->double_states[0] += major_step == 0 ? 0.0 : 1.0;
     instance->outputs[0] = instance->inputs[0] * instance->parameters[0] + instance->double_states[0];
+#endif
     instance->outputs[1] = instance->inputs[1];
     instance->outputs[2] = instance->inputs[2];
     instance->outputs[3] = instance->inputs[3];
