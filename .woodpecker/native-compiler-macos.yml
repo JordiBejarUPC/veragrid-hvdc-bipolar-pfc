@@ -1,0 +1,18 @@
+when:
+  - event: push
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  backend: local
+  platform: darwin/arm64
+
+steps:
+  - name: native-compiler-macos
+    image: bash
+    commands:
+      - python3.12 -m venv .woodpecker-venv
+      - '.woodpecker-venv/bin/python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Darwin''; assert platform.machine().lower() == ''arm64''"'
+      - .woodpecker-venv/bin/python -m pip install --disable-pip-version-check --requirement requirements.txt
+      - .woodpecker-venv/bin/python -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py

@@ -1,0 +1,18 @@
+when:
+  - event: push
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  backend: local
+  platform: windows/amd64
+
+steps:
+  - name: native-compiler-windows
+    image: powershell
+    commands:
+      - py.exe -3.12 -m venv .woodpecker-venv
+      - '.\.woodpecker-venv\Scripts\python.exe -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Windows''; assert platform.machine().lower() in (''amd64'', ''x86_64'')"'
+      - .\.woodpecker-venv\Scripts\python.exe -m pip install --disable-pip-version-check --requirement requirements.txt
+      - .\.woodpecker-venv\Scripts\python.exe -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py src/tests/MANUFACTURER_NATIVE/test_worker_artifact.py src/tests/MANUFACTURER_NATIVE/test_worker_x64_runtime.py src/tests/MANUFACTURER_NATIVE/test_windows_x86_runtime.py src/tests/MANUFACTURER_NATIVE/test_emt_event_end_to_end.py
