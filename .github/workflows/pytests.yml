@@ -3,7 +3,7 @@ name: Run Pytest
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, devel_dynamics_rebuild ]
   pull_request:
     branches: [ main ]
 
