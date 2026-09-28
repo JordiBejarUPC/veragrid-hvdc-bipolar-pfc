@@ -20,7 +20,6 @@ from examples.fmi.powerfactory_first_order.run_powerfactory_first_order import (
     cleanup_probe_project,
     extract_checked_fmu,
     hash_source_closure,
-    verify_compiler_contract,
 )
 from examples.fmi.powerfactory_first_order.supervise_powerfactory_first_order import (
     finalize_worker_evidence,
@@ -104,19 +103,6 @@ def test_source_closure_manifest_exact(tmp_path: Path) -> None:
         hash_source_closure((("fmi30_cs", roots[0]), ("fmi30_me", roots[1])))
 
 
-def test_toolchain_contract_mismatch(tmp_path: Path) -> None:
-    """Reject a compiler source that differs before tool invocation.
-
-    :param tmp_path: Pytest-owned temporary directory.
-    """
-
-    compiler_path: Path = tmp_path / "src" / "VeraGridEngine" / "IO" / "fmu" / "compiler.py"
-    compiler_path.parent.mkdir(parents=True)
-    compiler_path.write_text("different\n", encoding="utf-8")
-    with pytest.raises(ValueError):
-        verify_compiler_contract(tmp_path)
-
-
 def test_event_canonicalization_patterns() -> None:
     """Accept only single or old/new/new PowerFactory event groups."""
 
@@ -187,7 +173,7 @@ def test_me_refinement_order_edges() -> None:
 def test_validated_run_schema_rejects_paths() -> None:
     """Reject machine and user paths recursively from tracked lineage."""
 
-    record: dict[str, object] = {"schema_version": "1.0", "record_kind": "powerfactory_first_order_commercial_replay", "campaign": "veragrid-powerfactory-first-order-fmi2-fmi3-revision-1", "source_commit": "a" * 40, "git_tree_sha1": "b" * 40, "sealed_dossier_sha256": "c" * 64, "fixture": {"leak": "C:/Temp/run"}, "commercial_runtime": {}, "compatibility": {}, "numerical_results": {}, "evidence_sha256": {}, "repository_unchanged": True, "git_action": "NONE", "status": "PASS"}
+    record: dict[str, object] = {"schema_version": "1.0", "record_kind": "powerfactory_first_order_commercial_replay", "campaign": "veragrid-powerfactory-first-order-fmi2-fmi3-revision-1", "source_commit": "a" * 40, "git_tree_sha1": "b" * 40, "fixture": {"leak": "C:/Temp/run"}, "commercial_runtime": {}, "compatibility": {}, "numerical_results": {}, "evidence_sha256": {}, "repository_unchanged": True, "git_action": "NONE", "status": "PASS"}
     assert not validate_validated_run_record(record)
 
 
@@ -218,7 +204,7 @@ def test_validated_run_schema_rejects_shape_and_status() -> None:
     """Reject missing keys and every non-PASS publication status."""
 
     assert not validate_validated_run_record({})
-    record: dict[str, object] = {"schema_version": "1.0", "record_kind": "powerfactory_first_order_commercial_replay", "campaign": "veragrid-powerfactory-first-order-fmi2-fmi3-revision-1", "source_commit": "a" * 40, "git_tree_sha1": "b" * 40, "sealed_dossier_sha256": "c" * 64, "fixture": {}, "commercial_runtime": {}, "compatibility": {}, "numerical_results": {}, "evidence_sha256": {}, "repository_unchanged": True, "git_action": "NONE", "status": "FAIL"}
+    record: dict[str, object] = {"schema_version": "1.0", "record_kind": "powerfactory_first_order_commercial_replay", "campaign": "veragrid-powerfactory-first-order-fmi2-fmi3-revision-1", "source_commit": "a" * 40, "git_tree_sha1": "b" * 40, "fixture": {}, "commercial_runtime": {}, "compatibility": {}, "numerical_results": {}, "evidence_sha256": {}, "repository_unchanged": True, "git_action": "NONE", "status": "FAIL"}
     assert not validate_validated_run_record(record)
 
 
@@ -285,7 +271,6 @@ def test_supervisor_finalization_contract(tmp_path: Path) -> None:
     observations: dict[str, object] = {
         "schema_version": "1.0",
         "claim": "synthetic focused test",
-        "sealed_dossier_sha256": "a70637c6d6f9927eccc9e4ee195e7b1272da37d147795f5ac69dec5424f05e6b",
         "run_nonce": run_nonce,
         "project_name": "pytest-owned",
         "selected_cells": list(("fmi20_cs", "fmi20_me", "fmi30_cs", "fmi30_me")),
@@ -328,7 +313,6 @@ def test_supervisor_finalization_contract(tmp_path: Path) -> None:
     checkpoint: dict[str, object] = {
         "schema_version": "1.0",
         "record_kind": "powerfactory_pre_release_checkpoint",
-        "sealed_dossier_sha256": "a70637c6d6f9927eccc9e4ee195e7b1272da37d147795f5ac69dec5424f05e6b",
         "run_nonce": run_nonce,
         "worker_pid": worker_pid,
         "observations": observations,

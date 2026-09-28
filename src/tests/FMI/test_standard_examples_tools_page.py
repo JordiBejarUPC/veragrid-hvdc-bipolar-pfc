@@ -140,9 +140,7 @@ def test_canonical_inventory_and_cells_are_closed() -> None:
 
 
 def test_tools_entry_candidate_is_ready_pending_stable_public_location() -> None:
-    """Keep public gates and optional private evidence fail-closed."""
-
-    repository_root: Path = Path(__file__).resolve().parents[3]
+    """Keep the public tools-page submission gates fail-closed."""
     tools_root: Path = _catalog_root().parents[1] / "tools_page"
     entry_value: object = json.loads(
         (tools_root / "tools-list-entry.candidate.json").read_text(encoding="utf-8")
@@ -181,47 +179,3 @@ def test_tools_entry_candidate_is_ready_pending_stable_public_location() -> None
     assert gate_value["deferred_actions"] == [
         "UPSTREAM_PULL_REQUEST_AUTHORIZATION",
     ]
-
-    evidence_root: Path = (
-        repository_root / "trunk" / "fmi_validation" / "industrial_interoperability"
-    )
-    if evidence_root.is_dir():
-        private_manifest: object = json.loads(
-            (evidence_root / "manifest.json").read_text(encoding="utf-8")
-        )
-        assert isinstance(private_manifest, dict)
-        assert private_manifest["visibility"] == "PRIVATE_INTERNAL_ONLY"
-        assert private_manifest["public_sync"] == (
-            "EXCLUDED_FROM_PUBLIC_VERAGRID_AND_FMI_PULL_REQUESTS"
-        )
-        assert private_manifest["public_disclosure_authorized"] is False
-        figure_value: object = private_manifest.get("figures", None)
-        assert isinstance(figure_value, list)
-        assert len(figure_value) == 18
-        observed_paths: set[str] = set()
-        for figure_entry in figure_value:
-            assert isinstance(figure_entry, dict)
-            relative_path: str = str(figure_entry["path"])
-            assert relative_path not in observed_paths
-            observed_paths.add(relative_path)
-            figure_path: Path = evidence_root / relative_path
-            with figure_path.open("rb") as figure_stream:
-                figure_sha256: str = hashlib.file_digest(
-                    figure_stream, "sha256"
-                ).hexdigest()
-            assert figure_sha256 == figure_entry["sha256"]
-        pull_request_root: Path = evidence_root / "pull_request"
-        assert (
-            pull_request_root / "tools-list-entry.candidate.json"
-        ).read_bytes() == (
-            tools_root / "tools-list-entry.candidate.json"
-        ).read_bytes()
-        assert (pull_request_root / "eroots-analytics.svg").read_bytes() == (
-            tools_root / "eroots-analytics.svg"
-        ).read_bytes()
-        assert not (
-            repository_root / "examples" / "fmi" / "OFFICIAL_LISTING_READINESS.md"
-        ).exists()
-        assert (pull_request_root / "SUBMISSION_READINESS.md").is_file()
-    else:
-        assert not evidence_root.exists()

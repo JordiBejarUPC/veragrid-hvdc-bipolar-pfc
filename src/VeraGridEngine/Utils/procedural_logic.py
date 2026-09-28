@@ -16,6 +16,7 @@ from VeraGridEngine.Utils.procedural_logic_contract import (
     ProceduralLogicCodecContract,
     ProceduralLogicData,
     ProceduralLogicEntryContract,
+    ManufacturerNativeRuntimeSessionProtocol,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var
@@ -1815,7 +1816,8 @@ class PickupDropoffLogic(ProceduralLogicBase):
             candidates.append(float(self.pending_drop_time))
         if len(candidates) == 0:
             return None
-        return min(candidates)
+        else:
+            return min(candidates)
 
     def _eval_delay(self, expr: Expr | Comparison, t: float, x: Vec, params: Vec) -> float:
         """
@@ -2573,7 +2575,8 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
             candidates.append(float(self.pending_reset_time))
         if len(candidates) == 0:
             return None
-        return min(candidates)
+        else:
+            return min(candidates)
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -3830,23 +3833,288 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         )
 
 
+class IeeeCigreDllSignalBinding:
+    """Stable connection between one ABI signal element and one symbolic variable."""
+
+    __slots__ = ("is_input", "port_ordinal", "element_ordinal", "var_name", "var_uid")
+
+    def __init__(self,
+                 is_input: bool,
+                 port_ordinal: int,
+                 element_ordinal: int,
+                 var_name: str,
+                 var_uid: int) -> None:
+        """Create one signal-element connection.
+
+        :param is_input: ``True`` for an input port and ``False`` for an output port.
+        :param port_ordinal: Zero-based stable port ordinal from ModelInfo.
+        :param element_ordinal: Zero-based element ordinal inside the signal width.
+        :param var_name: Serialized symbolic variable name.
+        :param var_uid: Serialized symbolic variable identity.
+        :return: None.
+        """
+        if port_ordinal < 0 or element_ordinal < 0 or var_uid < 0:
+            raise ValueError("IEEE/CIGRE signal binding ordinals and UID must be nonnegative")
+        else:
+            pass
+        self.is_input: bool = is_input
+        self.port_ordinal: int = port_ordinal
+        self.element_ordinal: int = element_ordinal
+        self.var_name: str = var_name
+        self.var_uid: int = var_uid
+
+
+class IeeeCigreDllParameterOverride:
+    """Typed per-instance override for one manufacturer parameter ordinal."""
+
+    __slots__ = ("parameter_ordinal", "data_type", "fixed_value", "value")
+
+    def __init__(self,
+                 parameter_ordinal: int,
+                 data_type: int,
+                 fixed_value: bool,
+                 value: int | float | str) -> None:
+        """Create one typed parameter override.
+
+        :param parameter_ordinal: Zero-based stable parameter ordinal.
+        :param data_type: Exact official IEEE/CIGRE primitive type number.
+        :param fixed_value: Exact manufacturer FixedValue declaration.
+        :param value: Typed override value.
+        :return: None.
+        """
+        if parameter_ordinal < 0 or data_type < 1 or data_type > 10:
+            raise ValueError("IEEE/CIGRE parameter override ordinal or data type is invalid")
+        else:
+            pass
+        if isinstance(value, str):
+            encoded: bytes = value.encode("utf-8", errors="strict")
+            if "\x00" in value or len(encoded) > 16 * 1024:
+                raise ValueError("IEEE/CIGRE string override must be NUL-free and at most 16 KiB")
+            else:
+                pass
+        else:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                if isinstance(value, float) and not math.isfinite(value):
+                    raise ValueError("IEEE/CIGRE numeric override must be finite")
+                else:
+                    pass
+            else:
+                raise TypeError("IEEE/CIGRE parameter override must be int, float or str")
+        self.parameter_ordinal: int = parameter_ordinal
+        self.data_type: int = data_type
+        self.fixed_value: bool = fixed_value
+        self.value: int | float | str = value
+
+
+class ManufacturerNativeRebindPlan:
+    """Transient, complete replacement plan for one consumer Block hierarchy."""
+
+    __slots__ = (
+        "consumer_idtag", "source_provider_idtag", "destination_provider_idtag",
+        "source_model_info_sha256", "destination_model_info_sha256",
+        "source_occurrence_fingerprints", "replacement_signal_records",
+        "replacement_override_records",
+    )
+
+    def __init__(
+            self,
+            consumer_idtag: str,
+            source_provider_idtag: str,
+            destination_provider_idtag: str,
+            source_model_info_sha256: str,
+            destination_model_info_sha256: str,
+            source_occurrence_fingerprints: Tuple[str, ...],
+            replacement_signal_records: Tuple[
+                Tuple[Tuple[bool, int, int, str, int], ...], ...
+            ],
+            replacement_override_records: Tuple[
+                Tuple[Tuple[int, int, bool, int | float | str], ...], ...
+            ],
+    ) -> None:
+        """Store an IO-validated plan without retaining decoded ModelInfo.
+
+        :param consumer_idtag: Stable template identity to be rebound.
+        :param source_provider_idtag: Current provider identity.
+        :param destination_provider_idtag: Replacement provider identity.
+        :param source_model_info_sha256: Current canonical metadata digest.
+        :param destination_model_info_sha256: Replacement metadata digest.
+        :param source_occurrence_fingerprints: Canonical precondition per occurrence.
+        :param replacement_signal_records: Complete primitive signal replacements.
+        :param replacement_override_records: Complete primitive override replacements.
+        :return: None.
+        """
+        occurrence_count: int = len(source_occurrence_fingerprints)
+        if (
+                len(consumer_idtag) == 0
+                or len(source_provider_idtag) == 0
+                or len(destination_provider_idtag) == 0
+                or occurrence_count == 0
+        ):
+            raise ValueError("Manufacturer native rebind plan identities are incomplete")
+        else:
+            pass
+        if (
+                len(source_model_info_sha256) != 64
+                or len(destination_model_info_sha256) != 64
+        ):
+            raise ValueError("Manufacturer native rebind plan digests are invalid")
+        else:
+            pass
+        if (
+                len(replacement_signal_records) != occurrence_count
+                or len(replacement_override_records) != occurrence_count
+        ):
+            raise ValueError("Manufacturer native rebind plan occurrence counts differ")
+        else:
+            pass
+        self.consumer_idtag: str = consumer_idtag
+        self.source_provider_idtag: str = source_provider_idtag
+        self.destination_provider_idtag: str = destination_provider_idtag
+        self.source_model_info_sha256: str = source_model_info_sha256.lower()
+        self.destination_model_info_sha256: str = destination_model_info_sha256.lower()
+        self.source_occurrence_fingerprints: Tuple[str, ...] = (
+            source_occurrence_fingerprints
+        )
+        self.replacement_signal_records: Tuple[
+            Tuple[Tuple[bool, int, int, str, int], ...], ...
+        ] = replacement_signal_records
+        self.replacement_override_records: Tuple[
+            Tuple[Tuple[int, int, bool, int | float | str], ...], ...
+        ] = replacement_override_records
+
+
+class ManufacturerNativeControllerLogic(ProceduralLogicBase):
+    """Declarative Block reference to one manufacturer native model provider."""
+
+    __slots__ = ("provider_idtag", "model_info_sha256", "signal_bindings", "parameter_overrides")
+    logic_tpe = ProceduralLogicType.ManufacturerNativeController
+
+    def __init__(self,
+                 provider_idtag: str,
+                 model_info_sha256: str,
+                 signal_bindings: Tuple[IeeeCigreDllSignalBinding, ...],
+                 parameter_overrides: Tuple[IeeeCigreDllParameterOverride, ...],
+                 name: str = "") -> None:
+        """Create one provider binding without duplicating ModelInfo.
+
+        :param provider_idtag: Stable provider identity owned by Assets.
+        :param model_info_sha256: Expected canonical metadata digest.
+        :param signal_bindings: Ordered signal-element graph connections.
+        :param parameter_overrides: Ordered typed instance overrides.
+        :param name: Optional display name.
+        :return: None.
+        """
+        super().__init__(name=name)
+        normalized_digest: str = model_info_sha256.lower()
+        if len(provider_idtag) == 0:
+            raise ValueError("Manufacturer native provider idtag cannot be empty")
+        else:
+            pass
+        if len(normalized_digest) != 64 or any(char not in "0123456789abcdef" for char in normalized_digest):
+            raise ValueError("Manufacturer native ModelInfo digest is invalid")
+        else:
+            pass
+        self.provider_idtag: str = provider_idtag
+        self.model_info_sha256: str = normalized_digest
+        self.signal_bindings: Tuple[IeeeCigreDllSignalBinding, ...] = signal_bindings
+        self.parameter_overrides: Tuple[IeeeCigreDllParameterOverride, ...] = parameter_overrides
+
+    def to_data(self) -> ProceduralLogicData:
+        """Serialize the provider binding as versioned declarative data.
+
+        :return: Serialized provider binding without ModelInfo duplication.
+        """
+        signal_data: List[object] = list()
+        signal_binding: IeeeCigreDllSignalBinding
+        for signal_binding in self.signal_bindings:
+            signal_data.append([
+                signal_binding.is_input,
+                signal_binding.port_ordinal,
+                signal_binding.element_ordinal,
+                signal_binding.var_name,
+                signal_binding.var_uid,
+            ])
+        override_data: List[object] = list()
+        parameter_override: IeeeCigreDllParameterOverride
+        for parameter_override in self.parameter_overrides:
+            override_data.append([
+                parameter_override.parameter_ordinal,
+                parameter_override.data_type,
+                parameter_override.fixed_value,
+                parameter_override.value,
+            ])
+        return {
+            "logic_type": self.logic_tpe.value,
+            "name": self.name,
+            "provider_idtag": self.provider_idtag,
+            "model_info_sha256": self.model_info_sha256,
+            "signal_bindings": signal_data,
+            "parameter_overrides": override_data,
+        }
+
+    def remap(self, var_mapping: VarRemap) -> "ManufacturerNativeControllerLogic":
+        """Clone the binding under the Block variable substitution map.
+
+        :param var_mapping: Symbolic variable replacement map.
+        :return: Remapped provider binding preserving provider identity and ordinals.
+        """
+        name_mapping: Dict[str, str] = _build_name_mapping(var_mapping)
+        remapped_bindings: List[IeeeCigreDllSignalBinding] = list()
+        binding: IeeeCigreDllSignalBinding
+        for binding in self.signal_bindings:
+            remapped_name: str = name_mapping.get(binding.var_name, binding.var_name)
+            remapped_uid_optional: int | None = _remap_var_uid(binding.var_uid, var_mapping)
+            if remapped_uid_optional is None:
+                raise ValueError("IEEE/CIGRE signal binding lost its variable UID during remap")
+            else:
+                remapped_bindings.append(IeeeCigreDllSignalBinding(
+                    is_input=binding.is_input,
+                    port_ordinal=binding.port_ordinal,
+                    element_ordinal=binding.element_ordinal,
+                    var_name=remapped_name,
+                    var_uid=remapped_uid_optional,
+                ))
+        return ManufacturerNativeControllerLogic(
+            provider_idtag=self.provider_idtag,
+            model_info_sha256=self.model_info_sha256,
+            signal_bindings=tuple(remapped_bindings),
+            parameter_overrides=self.parameter_overrides,
+            name=self.name,
+        )
+
 class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
     """
     Boundary updater that delegates runtime decisions to block-attached procedural logic entries.
     """
 
-    __slots__ = ["problem", "logic_entries"]
+    __slots__ = ["problem", "logic_entries", "runtime_session", "model_mode", "runtime_initialized"]
 
-    def __init__(self, problem: ProceduralProblem, logic_entries: List[ProceduralLogicBase]) -> None:
+    def __init__(self,
+                 problem: ProceduralProblem,
+                 logic_entries: List[ProceduralLogicBase],
+                 runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,
+                 model_mode: int | None = None) -> None:
         """
         Bind all procedural logic entries to one EMT problem.
 
         :param problem: Bound EMT problem.
         :param logic_entries: Procedural logic entries attached to the root block.
+        :param runtime_session: Optional driver-owned manufacturer-native session.
+        :param model_mode: Exact IEEE/CIGRE RMS or EMT mode number.
         :return: None
         """
-        self.problem = problem
-        self.logic_entries = logic_entries
+        self.problem: ProceduralProblem = problem
+        self.logic_entries: List[ProceduralLogicBase] = logic_entries
+        self.runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = runtime_session
+        self.model_mode: int | None = model_mode
+        self.runtime_initialized: bool = False
+        if self.runtime_session is not None:
+            if self.model_mode is None:
+                raise ValueError("Native runtime session requires an exact model mode")
+            else:
+                self.runtime_session.preflight(problem, self.logic_entries, self.model_mode)
+        else:
+            pass
         for logic in self.logic_entries:
             logic.bind(problem)
 
@@ -3860,7 +4128,18 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         :return: None
         """
         for logic in self.logic_entries:
-            logic.update(t, x, params)
+            if isinstance(logic, ManufacturerNativeControllerLogic):
+                pass
+            else:
+                logic.update(t, x, params)
+        if self.runtime_session is not None and not self.runtime_initialized:
+            if abs(float(t)) <= 1e-12:
+                self.runtime_session.initialize(float(t), x, params)
+                self.runtime_initialized = True
+            else:
+                raise RuntimeError("Native runtime must initialize from the t=0 operating-point guess")
+        else:
+            pass
 
     def initialize_modes(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -3900,9 +4179,42 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             candidate = logic.get_next_forced_event_time(t_prev, t_target)
             if candidate is not None:
                 candidates.append(candidate)
+        if self.runtime_session is not None:
+            native_candidate: float | None = self.runtime_session.get_next_sample_time(t_prev, t_target)
+            if native_candidate is not None:
+                candidates.append(native_candidate)
+            else:
+                pass
+        else:
+            pass
         if len(candidates) == 0:
             return None
-        return min(candidates)
+        else:
+            return min(candidates)
+
+    def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
+        """Commit due manufacturer controllers after an accepted network step.
+
+        :param t: Accepted solver boundary.
+        :param x: Accepted network state.
+        :param params: Mutable runtime parameter vector.
+        :return: None.
+        """
+        if self.runtime_session is not None:
+            self.runtime_session.commit_boundary(t, x, params)
+        else:
+            pass
+
+    def close(self) -> None:
+        """Release the driver-owned native session through its single owner.
+
+        :return: None.
+        """
+        if self.runtime_session is not None:
+            self.runtime_session.close()
+            self.runtime_session = None
+        else:
+            pass
 
 
 def _base_logic_data(entry: ProceduralLogicBase) -> ProceduralLogicData:
@@ -3927,7 +4239,9 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     """
     data: ProceduralLogicData = _base_logic_data(entry)
 
-    if isinstance(entry, ConditionalDiagnosticLogic):
+    if isinstance(entry, ManufacturerNativeControllerLogic):
+        return entry.to_data()
+    elif isinstance(entry, ConditionalDiagnosticLogic):
         data.update({
             "condition_expr": _expr_like_to_dict(entry.condition_expr),
             "message": entry.message,
@@ -4389,7 +4703,80 @@ def build_procedural_logic_entry(data: ProceduralLogicData) -> ProceduralLogicBa
     logic_tpe_text: str = str(data.get("logic_type", data.get("logic_tpe", "")))
     logic_tpe: ProceduralLogicType = ProceduralLogicType(logic_tpe_text)
 
-    if logic_tpe == ProceduralLogicType.ConditionalDiagnostic:
+    if logic_tpe == ProceduralLogicType.ManufacturerNativeController:
+        raw_bindings: object = data.get("signal_bindings", None)
+        raw_overrides: object = data.get("parameter_overrides", None)
+        if not isinstance(raw_bindings, list) or not isinstance(raw_overrides, list):
+            raise TypeError("Manufacturer native bindings and overrides must be lists")
+        else:
+            pass
+        signal_bindings: List[IeeeCigreDllSignalBinding] = list()
+        raw_binding: object
+        for raw_binding in raw_bindings:
+            if not isinstance(raw_binding, list) or len(raw_binding) != 5:
+                raise TypeError("Manufacturer native signal binding must contain five fields")
+            else:
+                pass
+            is_input_raw: object = raw_binding[0]
+            port_ordinal_raw: object = raw_binding[1]
+            element_ordinal_raw: object = raw_binding[2]
+            var_name_raw: object = raw_binding[3]
+            var_uid_raw: object = raw_binding[4]
+            if (
+                    not isinstance(is_input_raw, bool)
+                    or not isinstance(port_ordinal_raw, int)
+                    or isinstance(port_ordinal_raw, bool)
+                    or not isinstance(element_ordinal_raw, int)
+                    or isinstance(element_ordinal_raw, bool)
+                    or not isinstance(var_name_raw, str)
+                    or not isinstance(var_uid_raw, int)
+                    or isinstance(var_uid_raw, bool)
+            ):
+                raise TypeError("Manufacturer native signal binding has invalid field types")
+            else:
+                signal_bindings.append(IeeeCigreDllSignalBinding(
+                    is_input=is_input_raw,
+                    port_ordinal=port_ordinal_raw,
+                    element_ordinal=element_ordinal_raw,
+                    var_name=var_name_raw,
+                    var_uid=var_uid_raw,
+                ))
+        parameter_overrides: List[IeeeCigreDllParameterOverride] = list()
+        raw_override: object
+        for raw_override in raw_overrides:
+            if not isinstance(raw_override, list) or len(raw_override) != 4:
+                raise TypeError("Manufacturer native parameter override must contain four fields")
+            else:
+                pass
+            parameter_ordinal_raw: object = raw_override[0]
+            data_type_raw: object = raw_override[1]
+            fixed_value_raw: object = raw_override[2]
+            override_value_raw: object = raw_override[3]
+            if (
+                    not isinstance(parameter_ordinal_raw, int)
+                    or isinstance(parameter_ordinal_raw, bool)
+                    or not isinstance(data_type_raw, int)
+                    or isinstance(data_type_raw, bool)
+                    or not isinstance(fixed_value_raw, bool)
+                    or not isinstance(override_value_raw, (int, float, str))
+                    or isinstance(override_value_raw, bool)
+            ):
+                raise TypeError("Manufacturer native parameter override has invalid field types")
+            else:
+                parameter_overrides.append(IeeeCigreDllParameterOverride(
+                    parameter_ordinal=parameter_ordinal_raw,
+                    data_type=data_type_raw,
+                    fixed_value=fixed_value_raw,
+                    value=override_value_raw,
+                ))
+        return ManufacturerNativeControllerLogic(
+            provider_idtag=str(data["provider_idtag"]),
+            model_info_sha256=str(data["model_info_sha256"]),
+            signal_bindings=tuple(signal_bindings),
+            parameter_overrides=tuple(parameter_overrides),
+            name=str(data.get("name", "")),
+        )
+    elif logic_tpe == ProceduralLogicType.ConditionalDiagnostic:
         return _conditional_diagnostic_logic_from_dict(data)
     elif logic_tpe == ProceduralLogicType.DelayedSwitchEvent:
         return _delayed_switch_event_logic_from_dict(data)
@@ -4514,7 +4901,11 @@ class ProceduralLogicCodec(ProceduralLogicCodecContract[Expr]):
         return procedural_logic_from_dict(entry_list)
 
 
-def build_boundary_updater_from_block(problem: ProceduralProblem) -> Optional[BlockProceduralLogicUpdater]:
+def build_boundary_updater_from_block(
+        problem: ProceduralProblem,
+        runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,
+        model_mode: int | None = None,
+) -> Optional[BlockProceduralLogicUpdater]:
     """
     Build an isolated runtime updater from the logic attached to ``problem.sys_block``.
 
@@ -4522,7 +4913,9 @@ def build_boundary_updater_from_block(problem: ProceduralProblem) -> Optional[Bl
     must therefore target reconstructed entries so solver-owned objects, such
     as progress signals, cannot become reachable from the persistent model.
 
-    :param problem: EMT problem containing the root block.
+    :param problem: Numerical problem containing the root block.
+    :param runtime_session: Optional driver-owned manufacturer-native session.
+    :param model_mode: Exact IEEE/CIGRE RMS or EMT mode number.
     :return: Boundary updater or None.
     """
     entries: List[ProceduralLogicBase] = list()
@@ -4546,4 +4939,9 @@ def build_boundary_updater_from_block(problem: ProceduralProblem) -> Optional[Bl
     runtime_entries: List[ProceduralLogicBase] = procedural_logic_from_dict(
         serialized_entries,
     )
-    return BlockProceduralLogicUpdater(problem, runtime_entries)
+    return BlockProceduralLogicUpdater(
+        problem=problem,
+        logic_entries=runtime_entries,
+        runtime_session=runtime_session,
+        model_mode=model_mode,
+    )

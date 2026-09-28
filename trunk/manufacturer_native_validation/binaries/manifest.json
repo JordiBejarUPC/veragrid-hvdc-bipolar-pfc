@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Private internal Windows x64 GUI validation fixtures",
+  "compatibility_claim": false,
+  "compiler": {
+    "distribution": "clang-tool-chain",
+    "distribution_version": "1.5.9",
+    "clang_version": "21.1.5",
+    "entrypoint": ".venv/Scripts/clang-tool-chain-clang.exe",
+    "target": "x86_64-w64-windows-gnu"
+  },
+  "artifacts": [
+    {
+      "path": "windows_x64/ieee_cigre_1_1_windows_x64.dll",
+      "sha256": "a223fcfab68ad236119b1bc59d5aa103d9a1041e84743e8ac9eba10b0d0390f0",
+      "byte_size": 67584,
+      "pe_machine": "0x8664",
+      "source_path": "src/tests/MANUFACTURER_NATIVE/fixtures/windows_x86/fixture.c",
+      "source_sha256": "52d39ed92ab5ca17abeaa35c9d220a65e7551997aafa41e7921aa1a4cc00b285",
+      "compile_arguments": ["-std=c11", "-O2", "-shared", "-Wall", "-Wextra", "-Werror", "-Wno-unused-command-line-argument", "-DQUALIFIED=1"],
+      "interface": "IEEE_CIGRE_V1_1",
+      "gui_interface": "IEEE/CIGRE 1.1.0.0",
+      "gui_platform": "Windows x64 (.dll)",
+      "vendor_declares_no_late_loading": true,
+      "vendor_declares_instance_isolation": true,
+      "expected_model_name": "GoldenModel",
+      "qualification": "shared_worker_instance_isolation",
+      "verification_status": "declared_and_qualified"
+    },
+    {
+      "path": "windows_x64/ieee_cigre_1_0_windows_x64.dll",
+      "sha256": "fa31883474a03b86fe8dd03a4b69011f202556168b2408e5d1daba0ff3a78f56",
+      "byte_size": 67072,
+      "pe_machine": "0x8664",
+      "source_path": "src/tests/MANUFACTURER_NATIVE/fixtures/windows_x64_v10/fixture.c",
+      "source_sha256": "0530c2da7c0b55f5c76b20a67f71eead13f38f606ff0d590bbfaa435ffb88147",
+      "compile_arguments": ["-std=c11", "-O2", "-shared", "-Wall", "-Wextra", "-Werror", "-Wno-unused-command-line-argument"],
+      "interface": "IEEE_CIGRE_V1_0",
+      "gui_interface": "IEEE/CIGRE 1.0.0.0 (legacy)",
+      "gui_platform": "Windows x64 (.dll)",
+      "vendor_declares_no_late_loading": true,
+      "vendor_declares_instance_isolation": false,
+      "expected_model_name": "LegacyFixture",
+      "qualification": "per_process_lifecycle",
+      "verification_status": "declared_and_qualified"
+    },
+    {
+      "path": "windows_x64/iec_ese_windows_x64.dll",
+      "sha256": "e1e486b0d789d74aa3a6c8fc207e8b4463fc8016a0d27aacbcc1c6b729613021",
+      "byte_size": 67072,
+      "pe_machine": "0x8664",
+      "source_path": "src/tests/MANUFACTURER_NATIVE/fixtures/windows_x64_iec_ese/fixture.c",
+      "source_sha256": "1b957c989eac3091f601f8cb778e5f7bedeccb5486d12870a2e005512f928d0e",
+      "compile_arguments": ["-std=c11", "-O2", "-shared", "-Wall", "-Wextra", "-Werror", "-Wno-unused-command-line-argument"],
+      "interface": "IEC_ESE",
+      "gui_interface": "IEC ESE (internal solver)",
+      "gui_platform": "Windows x64 (.dll)",
+      "vendor_declares_no_late_loading": true,
+      "vendor_declares_instance_isolation": false,
+      "expected_model_name": "IecEseFixture",
+      "qualification": "per_process_lifecycle",
+      "verification_status": "declared_and_qualified"
+    }
+  ]
+}

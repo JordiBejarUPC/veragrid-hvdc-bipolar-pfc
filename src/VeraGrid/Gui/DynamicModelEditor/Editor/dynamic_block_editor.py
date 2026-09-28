@@ -38,6 +38,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
+from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 
@@ -109,7 +110,12 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp, Comparison, Const, Expr, Func, Func2, UnOp, Var,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
-from VeraGridEngine.Utils.procedural_logic import clone_procedural_logic_entries
+from VeraGridEngine.Utils.procedural_logic import (
+    clone_procedural_logic_entries,
+    IeeeCigreDllSignalBinding,
+    ManufacturerNativeControllerLogic,
+    ProceduralLogicBase,
+)
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
@@ -3592,6 +3598,51 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 self._collapse_international_standard_branches(child_index)
 
+    def refresh_dynamic_library_templates(self, templates_list: List[ALL_DEV_TYPES]) -> None:
+        """
+        Rebuild the Library model from the current circuit template catalogue.
+
+        The editor keeps the search text and the list object shared with its
+        navigation tab. Updating that object in place ensures editors rebuilt
+        while navigating nested blocks receive the same current catalogue.
+
+        :param templates_list: Current compatible templates from the circuit.
+        :return: None.
+        """
+        compatible_templates: List[
+            RmsModelTemplate | EmtModelTemplate | FmuTemplate
+        ] = list()
+        template: ALL_DEV_TYPES
+
+        # Keep the library payload contract explicit. Other circuit objects are
+        # not valid draggable templates and must not enter the Qt item model.
+        for template in templates_list:
+            if isinstance(template, (RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
+                compatible_templates.append(template)
+            else:
+                pass
+
+        # DynamicEditorTab passes this list by reference when it creates a
+        # nested editor. Preserve that owner relationship while replacing the
+        # bounded catalogue contents supplied by the canonical circuit.
+        self.templates_list.clear()
+        self.templates_list.extend(compatible_templates)
+
+        search_text: str = self.ui.librarySearchLineEdit.text()
+        old_library: DynamicEditorLibrary = self.library
+        new_library: DynamicEditorLibrary = DynamicEditorLibrary(
+            self.api_object,
+            self.mode,
+            self.templates_list,
+        )
+
+        # Point the existing proxy and view at the replacement model before
+        # disposing the former Qt source model.
+        self.library_proxy_model.setSourceModel(new_library.library_model)
+        self.library = new_library
+        _dispose_dynamic_editor_library(library=old_library)
+        self.on_library_search_text_changed(text=search_text)
+
     def on_library_search_text_changed(self, text: str) -> None:
         """
         Filter the library tree according to the current search text.
@@ -5968,6 +6019,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             source_non_mutable_uid: int,
             incoming_uid: int,
             incoming_name: str,
+            previous_alias_var: Var | None = None,
     ) -> None:
         """
         Replay one factory alias through every matching working-tree variable.
@@ -5975,6 +6027,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param source_non_mutable_uid: Stable identity that owns outgoing edges.
         :param incoming_uid: Mutable UID propagated through the alias component.
         :param incoming_name: Name propagated through the alias component.
+        :param previous_alias_var: Independent target snapshot captured before VarFactory mutation.
         :return: None.
         """
         # A rename can be initiated from a downstream block editor. Resolve the
@@ -5988,6 +6041,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # share Var objects directly between the factory and working tree.
         vars_by_uid: Dict[int, List[Var]] = build_working_var_index(self.root_block)
         previous_names_by_uid: Dict[int, set[str]] = dict()
+        previous_vars_by_object_id: Dict[int, Var] = dict()
         indexed_non_mutable_uid: int
         indexed_vars: List[Var]
         indexed_var: Var
@@ -5996,6 +6050,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             indexed_names = set()
             for indexed_var in indexed_vars:
                 indexed_names.add(indexed_var.name)
+                # VarFactory can own the same object as the working tree, so preserve
+                # the typed identity before factory propagation mutates either view.
+                previous_vars_by_object_id[id(indexed_var)] = copy.deepcopy(indexed_var)
             previous_names_by_uid[indexed_non_mutable_uid] = indexed_names
 
         # Synchronize the canonical variables kept by the shared factory first.
@@ -6013,12 +6070,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         current_non_mutable_uid: int
         working_vars: List[Var] | None
         working_var: Var
+        previous_working_var: Var
         connection_records: List[Connection] | None
         connection_record: Connection
         previous_names: set[str] = set()
         procedural_var_mapping: Dict[Expr | str, Expr] = dict()
         replacement_var: Var | None = None
         block_model: Block
+        local_vars_by_uid: Dict[int, List[Var]]
+        local_seen_object_ids: set[int]
+        apply_procedural_remap: bool
         previous_name: str
         stable_previous_names: set[str] | None
 
@@ -6035,8 +6096,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         pass
                     for working_var in working_vars:
+                        # Reuse the immutable pre-propagation snapshot. Var hashes depend
+                        # on uid, so the remap key must never be the live Var we mutate.
+                        previous_working_var = previous_vars_by_object_id[id(working_var)]
                         working_var.uid = incoming_uid
                         working_var.set_name(incoming_name)
+                        procedural_var_mapping[previous_working_var] = working_var
                         if replacement_var is None:
                             replacement_var = working_var
                         else:
@@ -6057,6 +6122,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
         refresh_block_tree_var_name_mappings(root_block=self.root_block)
 
+        # Add the caller snapshot after propagation so its hash and old UID remain
+        # stable even when VarFactory shares the same live object as the editor.
+        if previous_alias_var is not None and replacement_var is not None:
+            procedural_var_mapping[previous_alias_var] = replacement_var
+        else:
+            pass
+
         # Procedural entries store output and target variables by textual name.
         # Reuse their established remap API so connect, rename and disconnect
         # keep those fields aligned with the same propagated network label.
@@ -6069,7 +6141,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             if len(procedural_var_mapping) > 0:
                 for block_model in self.root_block.get_all_blocks():
-                    if len(block_model.procedural_logic) > 0:
+                    # Scope a pre-add/remove snapshot to its concrete block owner.
+                    # This prevents an output disconnection from rewriting the
+                    # independent controller source that temporarily shared its UID.
+                    if previous_alias_var is not None:
+                        local_vars_by_uid = dict()
+                        local_seen_object_ids = set()
+                        index_block_vars(
+                            block_model=block_model,
+                            vars_by_uid=local_vars_by_uid,
+                            seen_object_ids=local_seen_object_ids,
+                        )
+                        apply_procedural_remap = (
+                            previous_alias_var.non_mutable_uid in local_vars_by_uid
+                        )
+                    else:
+                        apply_procedural_remap = True
+
+                    if len(block_model.procedural_logic) > 0 and apply_procedural_remap:
                         block_model.procedural_logic = clone_procedural_logic_entries(
                             entries=block_model.procedural_logic,
                             var_mapping=procedural_var_mapping,
@@ -6322,31 +6411,50 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
         ##########################################3
-        var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
+        resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
             source_port=source_port,
             target_port=target_port
         )
-        # if var_to_substitute is None or incoming_var is None:
-        #     return
-        # else:
-        #     pass
-        #
-        # existing_connection: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        # )
-        #
-        # # Add the graph edge only once, but replay it for every working-copy rebuild.
-        # if existing_connection is None:
-        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
-        # else:
-        #     pass
-        ##############################################################
+        if resolved_vars is None:
+            return
+        else:
+            pass
+
+        var_to_substitute: Var
+        incoming_var: Var
+        var_to_substitute, incoming_var = resolved_vars
+
+        # Root interface wrappers can expose the exact same canonical Var as
+        # the atomic OEM block. Persist that wire visually, but never register
+        # a symbolic edge from one UID back to itself. Duplicated child blocks
+        # own distinct UIDs and continue through the ordinary alias path below.
+        if var_to_substitute.uid == incoming_var.uid:
+            self._record_root_interface_connection_intent(
+                source_port=source_port,
+                target_port=target_port,
+                suppressed=False,
+            )
+            return
+        else:
+            pass
+
+        previous_alias_var: Var = copy.deepcopy(var_to_substitute)
+        existing_connection: Connection | None = self._find_var_factory_connection(
+            incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+            substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        )
+
+        # Add the graph edge only once, but replay it for every working-copy rebuild.
+        if existing_connection is None:
+            self.var_factory.add_connection(var_to_substitute, incoming_var)
+        else:
+            pass
 
         self._propagate_alias_to_working_tree(
             source_non_mutable_uid=incoming_var.non_mutable_uid,
             incoming_uid=incoming_var.uid,
             incoming_name=incoming_var.name,
+            previous_alias_var=previous_alias_var,
         )
 
         self._record_root_interface_connection_intent(source_port=source_port,
@@ -6413,7 +6521,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
         )
 
-        # VarFactory restores its canonical target before deleting the edge.
+        # Capture the aliased identity before VarFactory restores the target.
+        previous_alias_var: Var = copy.deepcopy(var_to_disconnect)
         self.var_factory.remove_connection(var_to_disconnect, outgoing_var)
 
         # Mirror the saved pre-connection identity into detached working-copy vars.
@@ -6422,6 +6531,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
                 incoming_uid=connection_record.uid,
                 incoming_name=connection_record.name,
+                previous_alias_var=previous_alias_var,
             )
         else:
             pass
@@ -13000,6 +13110,98 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         else:
                             pass
 
+    def _add_manufacturer_native_controller_presentations(self) -> None:
+        """Decorate real manufacturer-native blocks with provider context.
+
+        The existing ``GenericBlockItem`` remains the only visible and
+        interactive representation. Its real ``PortItem`` endpoints therefore
+        retain the ordinary connection and persistence behavior.
+
+        :return: None.
+        """
+        scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
+
+        # Inspect every visible block because an OEM template can be the whole
+        # edited model or one duplicated child such as a PPC.
+        for scene_block_item in self._iter_scene_block_items():
+            if isinstance(scene_block_item, graph.GenericBlockItem):
+                block_model: Block | None = scene_block_item.subsys
+                tooltip_sections: list[str] = list()
+                all_references_valid: bool = True
+                has_native_controller: bool = False
+
+                if block_model is not None:
+                    procedural_logic: ProceduralLogicBase
+                    for procedural_logic in block_model.procedural_logic:
+                        if isinstance(procedural_logic, ManufacturerNativeControllerLogic):
+                            has_native_controller = True
+                            provider: ManufacturerNativeModel | None = (
+                                self.circuit.get_manufacturer_native_model_by_idtag(
+                                    procedural_logic.provider_idtag
+                                )
+                            )
+                            if provider is None:
+                                provider_name: str = self.tr("Missing provider")
+                                interface_name: str = self.tr("Unavailable")
+                                reference_valid: bool = False
+                                reference_status: str = self.tr(
+                                    "Invalid — provider not found"
+                                )
+                            else:
+                                provider_name = provider.name
+                                interface_name = provider.native_interface.value
+                                reference_valid = (
+                                    provider.model_info_sha256
+                                    == procedural_logic.model_info_sha256
+                                )
+                                if reference_valid:
+                                    reference_status = self.tr("Valid")
+                                else:
+                                    reference_status = self.tr(
+                                        "Invalid — ModelInfo digest mismatch"
+                                    )
+
+                            input_port_ordinals: set[int] = set()
+                            output_port_ordinals: set[int] = set()
+                            signal_binding: IeeeCigreDllSignalBinding
+                            for signal_binding in procedural_logic.signal_bindings:
+                                if signal_binding.is_input:
+                                    input_port_ordinals.add(signal_binding.port_ordinal)
+                                else:
+                                    output_port_ordinals.add(signal_binding.port_ordinal)
+
+                            tooltip_sections.append(self.tr(
+                                "Manufacturer native controller\n"
+                                "Provider: {provider}\n"
+                                "Interface: {interface}    Domain: {domain}\n"
+                                "Inputs: {input_count}    Outputs: {output_count}\n"
+                                "Reference: {status}"
+                            ).format(
+                                provider=provider_name,
+                                interface=interface_name,
+                                domain=self.mode.name,
+                                input_count=len(input_port_ordinals),
+                                output_count=len(output_port_ordinals),
+                                status=reference_status,
+                            ))
+                            if reference_valid:
+                                pass
+                            else:
+                                all_references_valid = False
+                        else:
+                            pass
+                else:
+                    pass
+
+                if has_native_controller:
+                    scene_block_item.setToolTip("\n\n".join(tooltip_sections))
+                    scene_block_item.set_validation_highlighted(
+                        not all_references_valid
+                    )
+                else:
+                    pass
+            else:
+                pass
     def rebuild_scene_from_diagram(self) -> None:
         """
         Rebuild the visible scene from the persisted block diagram.
@@ -13304,6 +13506,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # When one persisted diagram exists, the saved branch list is the authoritative
         # source of visible wires. Rebuilding interface graphics from symbolic references
         # here would recreate connections that the user did not save explicitly.
+        self._add_manufacturer_native_controller_presentations()
 
     def mark_unapplied_changes(self) -> None:
         """

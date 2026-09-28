@@ -20,6 +20,8 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowRes
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.IO.fmu.importer.emt_boundary import CompositeEmtBoundaryUpdater, build_emt_boundary_updater
 from VeraGridEngine.basic_structures import Vec, StrVec
+from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
+from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 from VeraGridEngine.enumerations import EngineType, PlotSimulationType, SimulationTypes
 
@@ -233,13 +235,28 @@ class EmtSimulationDriver(DriverTemplate):
                     cancel_checker=self.is_cancel,
                 )
 
+                native_session: ManufacturerNativeRuntimeSession | None = None
+                if len(self.grid.manufacturer_native_models) > 0:
+                    native_session = ManufacturerNativeRuntimeSession(
+                        providers=self.grid.manufacturer_native_models,
+                        platform=None,
+                        limits=NativeWorkerLimits(),
+                        logger=self.logger,
+                    )
+                    try:
+                        problem.resolve_manufacturer_native_boundary(native_session)
+                    except BaseException:
+                        native_session.close()
+                        raise
+                else:
+                    pass
+
                 # EMT runtime parameters are initialized by problem/solver
                 # construction. Snapshot them now, before any event evolution.
                 self.results.initial_parameter_value_maps[group_idx] = _collect_emt_group_parameter_values(
                     problem=problem,
                     grid=self.grid,
                 )
-
                 boundary_updater: EmtProblemDae | CompositeEmtBoundaryUpdater = build_emt_boundary_updater(problem)
                 try:
                     # The solver uses the FMU-aware wrapper when native adapters
@@ -250,6 +267,11 @@ class EmtSimulationDriver(DriverTemplate):
                     # every native runtime on success, failure, or cancellation.
                     if isinstance(boundary_updater, CompositeEmtBoundaryUpdater):
                         boundary_updater.close()
+                    else:
+                        pass
+                    problem.resolve_manufacturer_native_boundary(None)
+                    if native_session is not None:
+                        native_session.close()
                     else:
                         pass
 

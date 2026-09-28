@@ -1,0 +1,31 @@
+{
+  "arguments": [
+    "--target=i686-pc-windows-msvc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Wno-unused-command-line-argument",
+    "-DVERAGRID_MANUFACTURER_WORKER=1",
+    "-fno-ident",
+    "-fuse-ld=lld-link",
+    "-Xlinker",
+    "/Brepro",
+    "-Xlinker",
+    "/nxcompat",
+    "-Xlinker",
+    "/dynamicbase"
+  ],
+  "cache_key": "04a7d7bd0b8823c5a7acc3fd0ed3040105dee2b0b4ac765a97cd59a633a980cd",
+  "compiler_target": "i686-pc-windows-msvc",
+  "executable_sha256": "df7f48e095befa9a0613fd76517bf6524ad256fcd5a81a1ccfd666751b475d53",
+  "imports": [
+    "kernel32.dll"
+  ],
+  "platform": "windows_x86",
+  "schema": 1,
+  "source_sha256": "5ad8233543a56d2bbb184f85c461dfa6dcd38d0547d71b899d84c2051a79eb40",
+  "toolchain_distribution": "clang-tool-chain",
+  "toolchain_version": "1.5.9"
+}

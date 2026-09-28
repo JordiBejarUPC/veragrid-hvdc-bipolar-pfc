@@ -568,8 +568,8 @@ def execute_test_rms_fmu_case(
 ) -> tuple[RmsSimulationDriver, Load, Path]:
     """Execute one RMS FMU integration case through the product API.
 
-    This test-only orchestration is intentionally independent from the benchmark
-    package under trunk so product tests cannot accidentally depend on examples.
+    This test-only orchestration is intentionally independent from external
+    benchmark packages so product tests depend only on owned fixtures.
 
     :param output_dir: Isolated directory for the FMU and native staging files.
     :param mode: FMI interface mode exercised by the integration test.

@@ -11169,10 +11169,18 @@ QProgressBar::chunk{
      <addaction name="actionImport_contingencies"/>
      <addaction name="actionAdd_custom_catalogue"/>
     </widget>
+    <widget class="QMenu" name="menuImport_OEM_model">
+     <property name="title">
+      <string>Import OEM model</string>
+     </property>
+     <addaction name="actionImport_FMU"/>
+     <addaction name="actionImport_IEEE_CIGRE_DLL"/>
+    </widget>
     <addaction name="actionNew_project"/>
     <addaction name="actiongrid_Generator"/>
     <addaction name="actionOpen_file"/>
     <addaction name="actionAdd_circuit"/>
+    <addaction name="menuImport_OEM_model"/>
     <addaction name="separator"/>
     <addaction name="actionSave"/>
     <addaction name="actionSave_as"/>
@@ -11913,6 +11921,22 @@ QProgressBar::chunk{
    </property>
    <property name="shortcut">
     <string>Ctrl+N, Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionImport_FMU">
+   <property name="text">
+    <string>FMU...</string>
+   </property>
+   <property name="toolTip">
+    <string>Import a manufacturer FMU as a reusable dynamic model</string>
+   </property>
+  </action>
+  <action name="actionImport_IEEE_CIGRE_DLL">
+   <property name="text">
+    <string>Native library (IEEE/CIGRE or IEC ESE)...</string>
+   </property>
+   <property name="toolTip">
+    <string>Import a manufacturer supplied native model library</string>
    </property>
   </action>
   <action name="actionSync">
