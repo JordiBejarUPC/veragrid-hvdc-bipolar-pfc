@@ -245,7 +245,8 @@ def _qualification_trace(
         canonical_bytes: bytes,
         model_info: ManufacturerNativeModelInfo,
         limits: NativeWorkerLimits,
-        alternate_order: Tuple[bool, ...]) -> _ManufacturerNativeQualificationTrace:
+        alternate_order: Tuple[bool, ...],
+        worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> _ManufacturerNativeQualificationTrace:
     """Run one fresh representative multi-instance ordering trace.
 
     :param source: Stable manufacturer binary locator.
@@ -254,6 +255,7 @@ def _qualification_trace(
     :param model_info: Validated typed metadata.
     :param limits: Finite staging and process limits.
     :param alternate_order: Primary or alternate behavior in execution order.
+    :param worker_artifact: Exact verified worker used for this inspection when supplied.
     :return: Explicit primary and alternate output traces.
     """
     logger: Logger = Logger()
@@ -263,6 +265,7 @@ def _qualification_trace(
         canonical_model_info=canonical_bytes,
         limits=limits,
         logger=logger,
+        worker_artifact=worker_artifact,
     )
     try:
         mode: IeeeCigreDllModelMode = _mode_for_qualification(model_info)
@@ -353,7 +356,8 @@ def _qualify_instance_isolation(source: ManufacturerNativeBinarySource,
                                 variant: ManufacturerNativeBinaryVariant,
                                 canonical_bytes: bytes,
                                 model_info: ManufacturerNativeModelInfo,
-                                limits: NativeWorkerLimits) -> None:
+                                limits: NativeWorkerLimits,
+                                worker_artifact: ManufacturerNativeWorkerArtifact) -> None:
     """Compare primary, alternate and interleaved instance traces.
 
     :param source: Stable manufacturer binary locator.
@@ -361,22 +365,23 @@ def _qualify_instance_isolation(source: ManufacturerNativeBinarySource,
     :param canonical_bytes: Expected metadata bytes.
     :param model_info: Validated typed metadata.
     :param limits: Finite staging and process limits.
+    :param worker_artifact: Exact verified worker used for all traces.
     :return: None after every representative trace matches.
     """
     trace_primary: _ManufacturerNativeQualificationTrace = _qualification_trace(
-        source, variant, canonical_bytes, model_info, limits, (False,)
+        source, variant, canonical_bytes, model_info, limits, (False,), worker_artifact
     )
     trace_alternate: _ManufacturerNativeQualificationTrace = _qualification_trace(
-        source, variant, canonical_bytes, model_info, limits, (True,)
+        source, variant, canonical_bytes, model_info, limits, (True,), worker_artifact
     )
     trace_primary_alternate: _ManufacturerNativeQualificationTrace = (
         _qualification_trace(
-            source, variant, canonical_bytes, model_info, limits, (False, True)
+            source, variant, canonical_bytes, model_info, limits, (False, True), worker_artifact
         )
     )
     trace_alternate_primary: _ManufacturerNativeQualificationTrace = (
         _qualification_trace(
-            source, variant, canonical_bytes, model_info, limits, (True, False)
+            source, variant, canonical_bytes, model_info, limits, (True, False), worker_artifact
         )
     )
     if (trace_primary.primary is None
@@ -401,7 +406,8 @@ def inspect_manufacturer_native(source_path: str | Path,
                            native_interface: NativeModelInterface,
                            vendor_declares_no_late_loading: bool,
                            vendor_declares_instance_isolation: bool,
-                           limits: ManufacturerNativeInspectionLimits | None = None) -> ManufacturerNativeInspectionResult:
+                           limits: ManufacturerNativeInspectionLimits | None = None,
+                           worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> ManufacturerNativeInspectionResult:
     """Statically validate then inspect a host-compatible manufacturer library in a child.
 
     :param source_path: Manufacturer-supplied precompiled DLL or shared object.
@@ -410,6 +416,7 @@ def inspect_manufacturer_native(source_path: str | Path,
     :param vendor_declares_no_late_loading: Vendor attestation required by dependency policy.
     :param vendor_declares_instance_isolation: Vendor attestation required for shared workers.
     :param limits: Optional finite inspection limits.
+    :param worker_artifact: Exact prepared worker selected by the caller.
     :return: Complete pre-mutation inspection evidence.
     """
     if not vendor_declares_no_late_loading:
@@ -474,10 +481,13 @@ def inspect_manufacturer_native(source_path: str | Path,
         platform=platform,
         file_path=str(path),
     )
-    if platform == IeeeCigreDllPlatform.WINDOWS_X86:
-        artifact: ManufacturerNativeWorkerArtifact = resolve_packaged_windows_x86_worker()
+    if worker_artifact is not None:
+        artifact: ManufacturerNativeWorkerArtifact = worker_artifact
     else:
-        artifact = resolve_manufacturer_native_worker()
+        if platform == IeeeCigreDllPlatform.WINDOWS_X86:
+            artifact = resolve_packaged_windows_x86_worker()
+        else:
+            artifact = resolve_manufacturer_native_worker()
     if artifact.platform != platform:
         raise ValueError("Prepared manufacturer worker platform differs from the selected binary")
     else:
@@ -578,6 +588,7 @@ def inspect_manufacturer_native(source_path: str | Path,
             canonical_bytes=canonical_bytes,
             model_info=model_info,
             limits=selected_limits.worker_limits,
+            worker_artifact=artifact,
         )
     else:
         # Legacy and IEC ESE execute one instance per process, so a single
@@ -589,6 +600,7 @@ def inspect_manufacturer_native(source_path: str | Path,
             model_info,
             selected_limits.worker_limits,
             (False,),
+            artifact,
         )
     return ManufacturerNativeInspectionResult(
         platform=platform,
