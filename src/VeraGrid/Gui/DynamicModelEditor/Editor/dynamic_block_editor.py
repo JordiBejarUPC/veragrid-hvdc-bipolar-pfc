@@ -2157,10 +2157,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if self.main_block.empty():
                     # if we don't have bus variables in in_vars, out_vars and external mapping
                     self.add_connection_vars_basic()
-                else:
-                    pass
+                    self.add_measurements_items()
 
-                if not self.main_block.diagram.node_data:
+
+                elif not self.main_block.diagram.node_data:
                 # if it's the first time we open this block in the editor
                     if self.main_block.children:
                         # when we open a model from a template for the first time
