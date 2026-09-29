@@ -20,7 +20,7 @@ concurrency:
 
 steps:
   - name: native-compiler-linux
-    image: python:3.12.14-slim-bookworm
+    image: python:3.12.14-bookworm
     commands:
       - 'python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Linux''; assert platform.machine().lower() in (''x86_64'', ''amd64'')"'
       - python -m pip install --disable-pip-version-check --requirement requirements.txt
