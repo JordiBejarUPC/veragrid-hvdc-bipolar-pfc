@@ -1,3 +1,9 @@
+clone:
+  git:
+    image: plugin-git
+    settings:
+      custom-ssl-path: "/Library/Application Support/eRootsCI/certs/eroots-ci-root-ca.crt"
+
 when:
   - event: push
     branch:
@@ -5,12 +11,12 @@ when:
       - main
 
 labels:
-  backend: local
   platform: darwin/arm64
+  eroots-lane: macos
 
 steps:
   - name: native-compiler-macos
-    image: bash
+    image: /bin/bash
     commands:
       - python3.12 -m venv .woodpecker-venv
       - '.woodpecker-venv/bin/python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Darwin''; assert platform.machine().lower() == ''arm64''"'
