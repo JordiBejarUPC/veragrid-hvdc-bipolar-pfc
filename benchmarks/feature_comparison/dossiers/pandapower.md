@@ -35,9 +35,9 @@ time series; controllers; protection-related utilities; parameter standard types
 
 - **Element-table model — Moderate ergonomics, weak guarantees.** Named tables are easy to inspect, but mutable
   columns and implicit conventions permit invalid states.
-- **Balanced AC power flow — Mediocre relative to the complete standard.** Multiple backends and diagnostics help
-  users, but state
-  and backend semantics must be controlled explicitly.
+- **Balanced AC power flow — Mediocre relative to the complete standard.** Newton, Iwamoto Newton, BFSW, Gauss-Seidel,
+  fast-decoupled, and HELMpy paths are documented, but they do not have equal ownership or integration. The Iwamoto
+  multiplier is a compact native helper in the PYPOWER-derived path; HELM is delegated to external HELMpy.
 - **Three-phase power flow — Useful specialized feature.** It expands distribution scope, but does not imply
   complete topology processing or universal controller parity.
 - **DC power flow — Mediocre approximation.** Fast and useful for screening, but it omits nonlinear voltage and
@@ -78,7 +78,14 @@ Sources: [official documentation](https://pandapower.readthedocs.io/en/latest/) 
 - **Documentation-only claim:** The source audit found a PowerFactory converter, but no reproducible
   PowerFactory/Sincal numerical-comparison test harness or result corpus.
 - **Not source-confirmed:** Commercial-suite-wide numerical equivalence and complete node-breaker processing.
+- **Iwamoto provenance evidence:** pandapower’s v1.6.1 documentation already lists `iwamoto_nr`; its current
+  implementation is the short [Iwamoto helper][pp-iwamoto]. VeraGrid’s substantive implementation is recorded in
+  the local repository history on 2022-03-30 at [the native Iwamoto solver][vg-iwamoto].
+  Similar equations alone are not evidence of copied source.
 [Audited source repository](https://github.com/e2nIEE/pandapower)
+
+[pp-iwamoto]: https://github.com/e2nIEE/pandapower/blob/develop/pandapower/pf/iwamoto_multiplier.py
+[vg-iwamoto]: ../../../src/VeraGridEngine/Simulations/PowerFlow/NumericalMethods/iwamoto_newton_raphson.py
 
 ## Documentation quality
 
@@ -117,10 +124,13 @@ productive for notebooks but fragile for reproducible, concurrent, multi-solver 
   reduce setup work but can hide assumptions about manufacturer data, zero-sequence data, temperature, taps,
   and units. “Standard type” does not mean validated for every study. **Comparison:** Useful for distribution
   studies; not evidence of broad model fidelity.
-- **Balanced AC power flow:** Newton, Iwamoto Newton, BFSW, Gauss-Seidel, fast-decoupled, and HELM paths
-  **Critique:** The algorithms do not have equal element coverage; the docs identify Newton as the most
-  feature-complete. Automatic backend selection can obscure which solver actually ran. **Comparison:**
-  Reasonable static PF toolkit, but benchmark each algorithm and element combination.
+- **Balanced AC power flow:** Native Newton/Iwamoto Newton, BFSW, Gauss-Seidel, fast-decoupled, and delegated HELMpy
+  **Critique:** Iwamoto is a native compact helper in the PYPOWER-derived path, while HELM is delegated to the
+  optional external `helmpy` package through an adapter. The reviewed evidence does not show copied VeraGrid source:
+  pandapower documented `iwamoto_nr` in v1.6.1, before the substantive VeraGrid implementation entered local history
+  on 2022-03-30. Similar cubic-root equations are expected from the published Iwamoto/Tamura method. **Comparison:**
+  The Iwamoto path is materially narrower and less integrated than an engine-owned implementation with native result,
+  control, contingency, and analysis support; HELM ownership must not be attributed to pandapower.
 - **PYPOWER-derived solver path:** Familiar MATPOWER/PYPOWER equations and cases **Critique:** The conversion
   from element tables to PPC and back adds semantic translation, index mapping, and possible feature loss. It
   is not a clean native solver architecture. **Comparison:** Good compatibility baseline; not inherently
