@@ -2079,6 +2079,7 @@ class EmtProblemDae(EmtProblemTemplate):
         "_temp_post_diff_init_guess",
         "_vars2device",
         "_vars_info",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,
