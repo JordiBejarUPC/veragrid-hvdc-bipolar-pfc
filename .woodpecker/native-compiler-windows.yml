@@ -14,6 +14,10 @@ labels:
   platform: windows/amd64
   eroots-lane: windows
 
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler
+
 steps:
   - name: native-compiler-windows
     image: powershell.exe

@@ -14,6 +14,10 @@ labels:
   platform: darwin/arm64
   eroots-lane: macos
 
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler
+
 steps:
   - name: native-compiler-macos
     image: /bin/bash
