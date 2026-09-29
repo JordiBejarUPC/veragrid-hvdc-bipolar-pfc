@@ -10,40 +10,525 @@ The decisive reference criterion is complete integrated engineering design: expl
 models, complete topology processing, nonlinear equations where claimed, inspectable controls, result
 ownership, coherent API/GUI workflows, and validation evidence.
 
-## Master comparison matrix
+## Comparative profiles
 
-| Tool | Primary scope | Nonlinear AC PF | True nonlinear AC/DC PF | Joint nonlinear AC/DC OPF | Complete topology processing | Node-breaker | Dynamics / EMT | Optimization / planning | Other documented features | Compatibility / interoperability | GUI | Coding/API | Docs | Commercial validation | Overall position |
-|---|---|---:|---:|---:|---:|---:|---:|---|---|---|---|---|---|---|---|
-| **VeraGrid** | Integrated transmission and distribution studies | Yes | **Yes** | **Yes** | **Yes** | **Yes** | Partial-to-broad study coverage | OPF, time series, planning, contingencies | time series, contingencies, short circuit, estimation, imports/exports, controls | Broad: MATPOWER, PSS/E RAW, CIM/CGMES, UCTE, and other import/export paths | Integrated engineering GUI | Good, release-sensitive | Good | Indirect DIgSILENT PowerFactory DGS evidence; no complete direct matrix | Strongest integrated open candidate, especially in interoperability; still needs broad external validation |
-| **MATPOWER** | Transmission PF, OPF, continuation, scheduling | Yes | No | No | Partial | No | No native EMT/dynamics suite | OPF, MOST scheduling, switching | CPF, transmission switching, custom constraints/elements, benchmark cases | MATPOWER case format; limited general conversion surface | None in core | Moderate; strong research transparency | Good | No verified commercial benchmark | Strong research reference, weak turnkey engineering workflow |
-| **ANDES** | Python transient-stability and steady-state studies | Yes | Partial/unclear | No | Partial | Limited BUS_BREAKER | **Yes, RMS dynamics** | Limited optimization | CPF, events, machines, exciters, governors, stabilizers, plotting | PSS/E and pandapower interfaces; migration fidelity remains user responsibility | None as first-class GUI | Moderate for researchers | Good | No verified commercial benchmark | Promising dynamic-analysis tool, not a general suite |
-| **pandapower** | Python static and distribution studies | Yes | Partial | Partial, backend-dependent | Partial | Partial | Limited study extensions | OPF, time series, controllers | three-phase PF, short circuit, estimation, controllers, converters, diagnostics | Broad converters: MATPOWER/PYPOWER, PowerFactory, CGMES/CIM, UCTE, OpenDSS, and others | No first-class engineering GUI | Moderate ergonomics, weak guarantees | Good | Documentation claim only; no reproducible corpus found | Useful static-study framework, materially below the complete standard |
-| **OpenDSS** | Detailed unbalanced distribution simulation | Yes | No/partial | No | Partial | Partial | Limited dynamic extensions | Limited optimization and controls | meters, monitors, controls, fault studies, feeder reduction, scripting | Native text/object, COM/automation, circuit export, and reporting; semantics need checking | None in core | Mediocre; implicit state | Good but fragmented | No general verified benchmark found | Strong distribution engine, poor integrated UX |
-| **DSS-Extensions / AltDSS** | OpenDSS-compatible embeddable engine | Yes | No/partial | No | Partial-to-yes for documented reduction | Partial | Inherited/specialized OpenDSS scope | Limited | Python/C++ bindings, OpenDSS compatibility, batch and embedding tools | OpenDSS compatibility plus native Python/C++ embedding | None | Moderate embedding API | Good | No systematic benchmark found | Better embedding surface, not a complete study platform |
-| **GridLAB-D** | Unbalanced distribution and end-use simulation | Yes | No/partial | No | Partial | Partial | **Yes, time-domain distribution scope** | Limited controls and optimization | schedules, markets, appliances, protection-related objects, modules, events | GLM/model files, modules, schedules, and APIs; no broad utility-format bridge established | Poor/none in core | Mediocre | Good but uneven | No systematic benchmark found | Detailed distribution simulator, not a complete grid suite |
-| **DPsim** | EMT, phasor, and real-time converter simulation | Yes, circuit-based | **Yes for converter-rich EMT/phasor cases** | No | Partial | No established full model | **Yes, core strength** | No documented AC/DC OPF | MNA, real-time execution, EMT/phasor switching, Python bindings | FMI/co-simulation and C++/Python interfaces; coupling semantics remain important | None as first-class system | Mediocre; build burden | Mediocre-to-good | No systematic benchmark found | Strong specialized EMT backend, not a universal solver |
-| **Dynaωo** | Dynamic simulation with IIDM and Modelica models | Study/model-dependent | Partial-to-strong for supported models | No general core feature | Partial | **Yes in IIDM workflow** | **Yes, core strength** | Limited/static support | IIDM, Modelica models, events, initialization, XML schemas, NRT tests | IIDM, DYD, PAR, JOB, and XML file ecosystem; strongly file-oriented | Indirect | Poor-to-mediocre; file/job driven | Good for technical users | No verified commercial benchmark | Technically ambitious, operationally costly |
-| **PowerModels.jl** | Mathematical PF/OPF formulation laboratory | Yes, formulation-dependent | Partial through extensions | **Yes through PowerModelsACDC** | Partial | No full documented model | No EMT suite | **Strong formulation and expansion research** | AC polar/rectangular, DC, LPAC, SOC, SDP, QC, multi-network, parsers | MATPOWER and PSS/E v33 parsers; parsing is not model equivalence | None | Moderate for optimization researchers | Good | No verified commercial benchmark | Excellent research laboratory, poor direct engineering product |
-| **PowerModelsDistribution.jl** | Multiphase distribution optimization | Yes, formulation-dependent | No documented full hybrid capability | No documented full hybrid OPF | Partial | Partial | No EMT suite | **Strong distribution OPF research** | multiphase, branch-flow, bus-injection, relaxations, OpenDSS feeders | OpenDSS parsing and feeder cases; conversion fidelity requires validation | None | Moderate for formulation research | Mediocre-to-good | OpenDSS comparisons, not commercial-suite validation | Strong research framework, not a utility application |
-| **PowerSystems.jl** | Typed power-system data/model layer | No standalone solver | No standalone capability | Delegated downstream | Partial | Not established | Delegated downstream | Data foundation for operations/planning | typed devices, topology metadata, time series, data validation, serialization | Ecosystem data/import conversions; exact format support is package-dependent | None | Moderate typed foundation | Good | No systematic benchmark | Strong infrastructure layer, not a solver |
-| **PowerSimulations.jl** | Production cost, UC, dispatch, reserves | No core nonlinear PF | No | No core hybrid OPF | Partial | No primary workflow | Operations simulations, not EMT | **Strong operations/planning** | UC, reserves, rolling horizons, scenarios, JuMP formulations, results | PowerSystems.jl data layer, JuMP models, and result serialization | None | Moderate architecture, steep learning curve | Good | No systematic benchmark | Strong operations framework, not a nonlinear network solver |
-| **PyPSA** | Energy-system planning and linear optimization | Yes, separate PF path | No for requested criterion | No documented full hybrid OPF | No | No | No EMT suite | **Strong planning, dispatch, UC, sector coupling** | storage, hydro, renewable time series, sector coupling, clustering, Linopy, solvers | Import/export utilities; broad workflow use, but format fidelity is schema-dependent | None in core | Moderate for planning; weak detailed-grid guarantees | Good | Comparable-software list only; no numerical benchmark | Excellent planning framework, routinely over-scored as a solver |
-| **PYPOWER** | Legacy Python PF/OPF compatibility layer | Yes | No | No | Limited | No | No | Limited OPF | AC/DC OPF, continuation inherited from MATPOWER, cases, procedural tests | MATPOWER case-file compatibility; narrow legacy interchange surface | None | Mediocre legacy API | Mediocre | No systematic benchmark | Compatibility/research implementation, not a modern platform |
-| **PSAT** | MATLAB/Octave PF, dynamics, FACTS/HVDC | Yes | Partial/legacy | No modern complete hybrid OPF established | Limited | No | **Yes, classical dynamic studies** | Limited OPF and placement | small-signal, transient stability, FACTS, HVDC, eigenanalysis, GUI studies | MATLAB/Octave data files and scripts; limited modern utility-format interoperability | Moderate teaching GUI | Mediocre | Mediocre | No current systematic benchmark | Historically useful academic tool with legacy limitations |
-| **lightsim2grid** | High-performance PF backend | Yes | No | No | No | No | No | No standalone optimization | C++ sparse backend, Grid2Op integration, AC/DC modes, high-throughput PF | Grid2Op/Python integration; no broad engineering-format layer | None | Moderate backend API, poor standalone UX | Good for backend use | No direct comparison found | Useful accelerator, not a study application |
-| **rapidPF** | Distributed/parallel PF research | Yes, narrow | No | No | No complete implementation | No | No | No | distributed partitioning, parallel PF, research experiments | Research data/examples; no broad utility-format interoperability | None | Mediocre research API | Mediocre | No direct comparison found | Narrow research implementation |
-| **InterPSS** | Java power-system analysis framework | Yes | Unknown/partial | Not established | Partial | Partial/unclear | Study-dependent | PF/OPF and extensions | Java plugins, data import, PF, dynamics, stability, web integrations | Import/export parsers and plugins; breadth and semantic fidelity are unclear | Mediocre/unclear | Moderate for Java developers | Mediocre | No systematic benchmark found | Potentially broad, insufficiently evidenced |
-| **OpenIPSL** | Modelica dynamic-model library | Model-dependent | Partial model-library capability | No | Limited/solver-dependent | Partial | **Yes, dynamic models** | No native OPF | Modelica components, initialization, events, phasor dynamics, library tests | Modelica library/tool formats; interoperability depends on the Modelica toolchain | Delegated to Modelica tools | Mediocre-to-moderate | Good | No verified commercial benchmark | Valuable model library, not a study application |
-| **OpenModelica** | General Modelica compiler and environment | Model-dependent | Model-dependent | No native platform feature | Generic equation reduction only | No platform feature | **Yes, if external models provide it** | No native grid optimization | compiler, FMI, symbolic processing, simulation runtime, OMEdit | Modelica, FMI, and generic import/export; grid semantics come from external libraries | Moderate development GUI | Moderate for modelers | Good | No platform-wide benchmark | General modeling platform, not a grid solver |
-| **Calliope** | Energy-system capacity planning | No | No | No | No | No | No | **Strong capacity-expansion optimization** | capacity expansion, dispatch, storage, time resolution, regional aggregation | Configuration and tabular energy-model data; no electrical utility-format bridge | None | Moderate for planners | Good | No direct comparison | Useful energy planner, not an electrical solver |
-| **oemof** | Modular energy-system optimization | No | No | No | No | No | No | **Strong component/time-series optimization** | component graphs, time series, storage, dispatch, investment, solver backends | Python component and time-series data workflows; no broad electrical-format bridge | None in core | Moderate modularity | Good | No direct comparison | Energy optimization ecosystem, not a PF platform |
-| **SpineOpt** | Temporal and stochastic energy optimization | No | No | No | No | No | No | **Strong scenario and planning workflow** | stochastic scenarios, temporal resolution, investment, dispatch, constraints | Spine data/configuration ecosystem; no native electrical utility-format bridge | Indirect | Moderate workflow structure | Good | No direct comparison | Planning model, not a network-analysis replacement |
-| **Switch** | Long-term energy-system planning | No | No | No | No | No | No | **Strong capacity expansion planning** | Pyomo planning, policy constraints, transmission expansion, representative periods | Planning input files and Pyomo data; no native electrical utility-format bridge | None | Moderate for planning researchers | Good | No direct comparison | Planning optimizer, not a nonlinear grid solver |
-| **EnergyModelsX** | Julia energy-system optimization packages | No common standalone solver | No common capability | Not established | No common implementation | No | No | Strong package-specific optimization | JuMP packages, carriers, storage, investment, time series, package composition | Package-specific Julia data models; no unified utility-format interface | None | Mediocre for newcomers | Mediocre | No direct comparison | Package ecosystem, not a unified electrical solver |
-| **PyPSSE** | Ambiguous automation/integration name | Delegated to PSS/E | Delegated to PSS/E | Delegated to PSS/E | Delegated to PSS/E | Delegated to PSS/E | Delegated to PSS/E | Delegated to PSS/E | automation wrappers and file workflows only; independent features unverified | PSS/E file workflows delegated to the proprietary dependency | Delegated to PSS/E | Unknown as independent product | Unknown | Cannot assess independently | Must not be ranked as an independent open solver |
-| **OpenEMTP** | Ambiguous project name | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | unverified until exact project is identified | Unknown until the exact project and repository are identified | Unknown | Unknown | Nonexistent as a uniquely identified project | Unknown | Requires exact repository identification before comparison |
+Each profile uses the same columns as the original matrix, but presents them as readable list items.
 
-+## Meaning of the table columns and assessments
+### VeraGrid
+
+- **Primary scope:** Integrated transmission and distribution studies
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** **Yes**
+- **Joint nonlinear AC/DC OPF:** **Yes**
+- **Complete topology processing:** **Yes**
+- **Node-breaker:** **Yes**
+- **Dynamics / EMT:** Partial-to-broad study coverage
+- **Optimization / planning:** OPF, time series, planning, contingencies
+- **Other documented features:** time series, contingencies, short circuit, estimation, imports/exports, controls
+- **Compatibility / interoperability:** Broad: MATPOWER, PSS/E RAW, CIM/CGMES, UCTE, and other import/export paths
+- **GUI:** Integrated engineering GUI
+- **Coding/API:** Good, release-sensitive
+- **Docs:** Good
+- **Commercial validation:** Indirect DIgSILENT PowerFactory DGS evidence; no complete direct matrix
+- **Overall position:** Strongest integrated open candidate, especially in interoperability; still needs broad external
+  validation
+
+### MATPOWER
+
+- **Primary scope:** Transmission PF, OPF, continuation, scheduling
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial
+- **Node-breaker:** No
+- **Dynamics / EMT:** No native EMT/dynamics suite
+- **Optimization / planning:** OPF, MOST scheduling, switching
+- **Other documented features:** CPF, transmission switching, custom constraints/elements, benchmark cases
+- **Compatibility / interoperability:** MATPOWER case format; limited general conversion surface
+- **GUI:** None in core
+- **Coding/API:** Moderate; strong research transparency
+- **Docs:** Good
+- **Commercial validation:** No verified commercial benchmark
+- **Overall position:** Strong research reference, weak turnkey engineering workflow
+
+### ANDES
+
+- **Primary scope:** Python transient-stability and steady-state studies
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** Partial/unclear
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial
+- **Node-breaker:** Limited BUS_BREAKER
+- **Dynamics / EMT:** **Yes, RMS dynamics**
+- **Optimization / planning:** Limited optimization
+- **Other documented features:** CPF, events, machines, exciters, governors, stabilizers, plotting
+- **Compatibility / interoperability:** PSS/E and pandapower interfaces; migration fidelity remains user responsibility
+- **GUI:** None as first-class GUI
+- **Coding/API:** Moderate for researchers
+- **Docs:** Good
+- **Commercial validation:** No verified commercial benchmark
+- **Overall position:** Promising dynamic-analysis tool, not a general suite
+
+### pandapower
+
+- **Primary scope:** Python static and distribution studies
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** Partial
+- **Joint nonlinear AC/DC OPF:** Partial, backend-dependent
+- **Complete topology processing:** Partial
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** Limited study extensions
+- **Optimization / planning:** OPF, time series, controllers
+- **Other documented features:** three-phase PF, short circuit, estimation, controllers, converters, diagnostics
+- **Compatibility / interoperability:** Broad converters: MATPOWER/PYPOWER, PowerFactory, CGMES/CIM, UCTE,
+  OpenDSS, and others
+- **GUI:** No first-class engineering GUI
+- **Coding/API:** Moderate ergonomics, weak guarantees
+- **Docs:** Good
+- **Commercial validation:** Documentation claim only; no reproducible corpus found
+- **Overall position:** Useful static-study framework, materially below the complete standard
+
+### OpenDSS
+
+- **Primary scope:** Detailed unbalanced distribution simulation
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No/partial
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** Limited dynamic extensions
+- **Optimization / planning:** Limited optimization and controls
+- **Other documented features:** meters, monitors, controls, fault studies, feeder reduction, scripting
+- **Compatibility / interoperability:** Native text/object, COM/automation, circuit export, and reporting;
+  semantics need checking
+- **GUI:** None in core
+- **Coding/API:** Mediocre; implicit state
+- **Docs:** Good but fragmented
+- **Commercial validation:** No general verified benchmark found
+- **Overall position:** Strong distribution engine, poor integrated UX
+
+### DSS-Extensions / AltDSS
+
+- **Primary scope:** OpenDSS-compatible embeddable engine
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No/partial
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial-to-yes for documented reduction
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** Inherited/specialized OpenDSS scope
+- **Optimization / planning:** Limited
+- **Other documented features:** Python/C++ bindings, OpenDSS compatibility, batch and embedding tools
+- **Compatibility / interoperability:** OpenDSS compatibility plus native Python/C++ embedding
+- **GUI:** None
+- **Coding/API:** Moderate embedding API
+- **Docs:** Good
+- **Commercial validation:** No systematic benchmark found
+- **Overall position:** Better embedding surface, not a complete study platform
+
+### GridLAB-D
+
+- **Primary scope:** Unbalanced distribution and end-use simulation
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No/partial
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** **Yes, time-domain distribution scope**
+- **Optimization / planning:** Limited controls and optimization
+- **Other documented features:** schedules, markets, appliances, protection-related objects, modules, events
+- **Compatibility / interoperability:** GLM/model files, modules, schedules, and APIs; no broad utility-format
+  bridge established
+- **GUI:** Poor/none in core
+- **Coding/API:** Mediocre
+- **Docs:** Good but uneven
+- **Commercial validation:** No systematic benchmark found
+- **Overall position:** Detailed distribution simulator, not a complete grid suite
+
+### DPsim
+
+- **Primary scope:** EMT, phasor, and real-time converter simulation
+- **Nonlinear AC PF:** Yes, circuit-based
+- **True nonlinear AC/DC PF:** **Yes for converter-rich EMT/phasor cases**
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Partial
+- **Node-breaker:** No established full model
+- **Dynamics / EMT:** **Yes, core strength**
+- **Optimization / planning:** No documented AC/DC OPF
+- **Other documented features:** MNA, real-time execution, EMT/phasor switching, Python bindings
+- **Compatibility / interoperability:** FMI/co-simulation and C++/Python interfaces; coupling semantics remain important
+- **GUI:** None as first-class system
+- **Coding/API:** Mediocre; build burden
+- **Docs:** Mediocre-to-good
+- **Commercial validation:** No systematic benchmark found
+- **Overall position:** Strong specialized EMT backend, not a universal solver
+
+### Dynaωo
+
+- **Primary scope:** Dynamic simulation with IIDM and Modelica models
+- **Nonlinear AC PF:** Study/model-dependent
+- **True nonlinear AC/DC PF:** Partial-to-strong for supported models
+- **Joint nonlinear AC/DC OPF:** No general core feature
+- **Complete topology processing:** Partial
+- **Node-breaker:** **Yes in IIDM workflow**
+- **Dynamics / EMT:** **Yes, core strength**
+- **Optimization / planning:** Limited/static support
+- **Other documented features:** IIDM, Modelica models, events, initialization, XML schemas, NRT tests
+- **Compatibility / interoperability:** IIDM, DYD, PAR, JOB, and XML file ecosystem; strongly file-oriented
+- **GUI:** Indirect
+- **Coding/API:** Poor-to-mediocre; file/job driven
+- **Docs:** Good for technical users
+- **Commercial validation:** No verified commercial benchmark
+- **Overall position:** Technically ambitious, operationally costly
+
+### PowerModels.jl
+
+- **Primary scope:** Mathematical PF/OPF formulation laboratory
+- **Nonlinear AC PF:** Yes, formulation-dependent
+- **True nonlinear AC/DC PF:** Partial through extensions
+- **Joint nonlinear AC/DC OPF:** **Yes through PowerModelsACDC**
+- **Complete topology processing:** Partial
+- **Node-breaker:** No full documented model
+- **Dynamics / EMT:** No EMT suite
+- **Optimization / planning:** **Strong formulation and expansion research**
+- **Other documented features:** AC polar/rectangular, DC, LPAC, SOC, SDP, QC, multi-network, parsers
+- **Compatibility / interoperability:** MATPOWER and PSS/E v33 parsers; parsing is not model equivalence
+- **GUI:** None
+- **Coding/API:** Moderate for optimization researchers
+- **Docs:** Good
+- **Commercial validation:** No verified commercial benchmark
+- **Overall position:** Excellent research laboratory, poor direct engineering product
+
+### PowerModelsDistribution.jl
+
+- **Primary scope:** Multiphase distribution optimization
+- **Nonlinear AC PF:** Yes, formulation-dependent
+- **True nonlinear AC/DC PF:** No documented full hybrid capability
+- **Joint nonlinear AC/DC OPF:** No documented full hybrid OPF
+- **Complete topology processing:** Partial
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** No EMT suite
+- **Optimization / planning:** **Strong distribution OPF research**
+- **Other documented features:** multiphase, branch-flow, bus-injection, relaxations, OpenDSS feeders
+- **Compatibility / interoperability:** OpenDSS parsing and feeder cases; conversion fidelity requires validation
+- **GUI:** None
+- **Coding/API:** Moderate for formulation research
+- **Docs:** Mediocre-to-good
+- **Commercial validation:** OpenDSS comparisons, not commercial-suite validation
+- **Overall position:** Strong research framework, not a utility application
+
+### PowerSystems.jl
+
+- **Primary scope:** Typed power-system data/model layer
+- **Nonlinear AC PF:** No standalone solver
+- **True nonlinear AC/DC PF:** No standalone capability
+- **Joint nonlinear AC/DC OPF:** Delegated downstream
+- **Complete topology processing:** Partial
+- **Node-breaker:** Not established
+- **Dynamics / EMT:** Delegated downstream
+- **Optimization / planning:** Data foundation for operations/planning
+- **Other documented features:** typed devices, topology metadata, time series, data validation, serialization
+- **Compatibility / interoperability:** Ecosystem data/import conversions; exact format support is package-dependent
+- **GUI:** None
+- **Coding/API:** Moderate typed foundation
+- **Docs:** Good
+- **Commercial validation:** No systematic benchmark
+- **Overall position:** Strong infrastructure layer, not a solver
+
+### PowerSimulations.jl
+
+- **Primary scope:** Production cost, UC, dispatch, reserves
+- **Nonlinear AC PF:** No core nonlinear PF
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No core hybrid OPF
+- **Complete topology processing:** Partial
+- **Node-breaker:** No primary workflow
+- **Dynamics / EMT:** Operations simulations, not EMT
+- **Optimization / planning:** **Strong operations/planning**
+- **Other documented features:** UC, reserves, rolling horizons, scenarios, JuMP formulations, results
+- **Compatibility / interoperability:** PowerSystems.jl data layer, JuMP models, and result serialization
+- **GUI:** None
+- **Coding/API:** Moderate architecture, steep learning curve
+- **Docs:** Good
+- **Commercial validation:** No systematic benchmark
+- **Overall position:** Strong operations framework, not a nonlinear network solver
+
+### PyPSA
+
+- **Primary scope:** Energy-system planning and linear optimization
+- **Nonlinear AC PF:** Yes, separate PF path
+- **True nonlinear AC/DC PF:** No for requested criterion
+- **Joint nonlinear AC/DC OPF:** No documented full hybrid OPF
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No EMT suite
+- **Optimization / planning:** **Strong planning, dispatch, UC, sector coupling**
+- **Other documented features:** storage, hydro, renewable time series, sector coupling, clustering, Linopy, solvers
+- **Compatibility / interoperability:** Import/export utilities; broad workflow use, but format fidelity is
+  schema-dependent
+- **GUI:** None in core
+- **Coding/API:** Moderate for planning; weak detailed-grid guarantees
+- **Docs:** Good
+- **Commercial validation:** Comparable-software list only; no numerical benchmark
+- **Overall position:** Excellent planning framework, routinely over-scored as a solver
+
+### PYPOWER
+
+- **Primary scope:** Legacy Python PF/OPF compatibility layer
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Limited
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** Limited OPF
+- **Other documented features:** AC/DC OPF, continuation inherited from MATPOWER, cases, procedural tests
+- **Compatibility / interoperability:** MATPOWER case-file compatibility; narrow legacy interchange surface
+- **GUI:** None
+- **Coding/API:** Mediocre legacy API
+- **Docs:** Mediocre
+- **Commercial validation:** No systematic benchmark
+- **Overall position:** Compatibility/research implementation, not a modern platform
+
+### PSAT
+
+- **Primary scope:** MATLAB/Octave PF, dynamics, FACTS/HVDC
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** Partial/legacy
+- **Joint nonlinear AC/DC OPF:** No modern complete hybrid OPF established
+- **Complete topology processing:** Limited
+- **Node-breaker:** No
+- **Dynamics / EMT:** **Yes, classical dynamic studies**
+- **Optimization / planning:** Limited OPF and placement
+- **Other documented features:** small-signal, transient stability, FACTS, HVDC, eigenanalysis, GUI studies
+- **Compatibility / interoperability:** MATLAB/Octave data files and scripts; limited modern utility-format
+  interoperability
+- **GUI:** Moderate teaching GUI
+- **Coding/API:** Mediocre
+- **Docs:** Mediocre
+- **Commercial validation:** No current systematic benchmark
+- **Overall position:** Historically useful academic tool with legacy limitations
+
+### lightsim2grid
+
+- **Primary scope:** High-performance PF backend
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** No standalone optimization
+- **Other documented features:** C++ sparse backend, Grid2Op integration, AC/DC modes, high-throughput PF
+- **Compatibility / interoperability:** Grid2Op/Python integration; no broad engineering-format layer
+- **GUI:** None
+- **Coding/API:** Moderate backend API, poor standalone UX
+- **Docs:** Good for backend use
+- **Commercial validation:** No direct comparison found
+- **Overall position:** Useful accelerator, not a study application
+
+### rapidPF
+
+- **Primary scope:** Distributed/parallel PF research
+- **Nonlinear AC PF:** Yes, narrow
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No complete implementation
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** No
+- **Other documented features:** distributed partitioning, parallel PF, research experiments
+- **Compatibility / interoperability:** Research data/examples; no broad utility-format interoperability
+- **GUI:** None
+- **Coding/API:** Mediocre research API
+- **Docs:** Mediocre
+- **Commercial validation:** No direct comparison found
+- **Overall position:** Narrow research implementation
+
+### InterPSS
+
+- **Primary scope:** Java power-system analysis framework
+- **Nonlinear AC PF:** Yes
+- **True nonlinear AC/DC PF:** Unknown/partial
+- **Joint nonlinear AC/DC OPF:** Not established
+- **Complete topology processing:** Partial
+- **Node-breaker:** Partial/unclear
+- **Dynamics / EMT:** Study-dependent
+- **Optimization / planning:** PF/OPF and extensions
+- **Other documented features:** Java plugins, data import, PF, dynamics, stability, web integrations
+- **Compatibility / interoperability:** Import/export parsers and plugins; breadth and semantic fidelity are unclear
+- **GUI:** Mediocre/unclear
+- **Coding/API:** Moderate for Java developers
+- **Docs:** Mediocre
+- **Commercial validation:** No systematic benchmark found
+- **Overall position:** Potentially broad, insufficiently evidenced
+
+### OpenIPSL
+
+- **Primary scope:** Modelica dynamic-model library
+- **Nonlinear AC PF:** Model-dependent
+- **True nonlinear AC/DC PF:** Partial model-library capability
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** Limited/solver-dependent
+- **Node-breaker:** Partial
+- **Dynamics / EMT:** **Yes, dynamic models**
+- **Optimization / planning:** No native OPF
+- **Other documented features:** Modelica components, initialization, events, phasor dynamics, library tests
+- **Compatibility / interoperability:** Modelica library/tool formats; interoperability depends on the Modelica
+  toolchain
+- **GUI:** Delegated to Modelica tools
+- **Coding/API:** Mediocre-to-moderate
+- **Docs:** Good
+- **Commercial validation:** No verified commercial benchmark
+- **Overall position:** Valuable model library, not a study application
+
+### OpenModelica
+
+- **Primary scope:** General Modelica compiler and environment
+- **Nonlinear AC PF:** Model-dependent
+- **True nonlinear AC/DC PF:** Model-dependent
+- **Joint nonlinear AC/DC OPF:** No native platform feature
+- **Complete topology processing:** Generic equation reduction only
+- **Node-breaker:** No platform feature
+- **Dynamics / EMT:** **Yes, if external models provide it**
+- **Optimization / planning:** No native grid optimization
+- **Other documented features:** compiler, FMI, symbolic processing, simulation runtime, OMEdit
+- **Compatibility / interoperability:** Modelica, FMI, and generic import/export; grid semantics come from
+  external libraries
+- **GUI:** Moderate development GUI
+- **Coding/API:** Moderate for modelers
+- **Docs:** Good
+- **Commercial validation:** No platform-wide benchmark
+- **Overall position:** General modeling platform, not a grid solver
+
+### Calliope
+
+- **Primary scope:** Energy-system capacity planning
+- **Nonlinear AC PF:** No
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** **Strong capacity-expansion optimization**
+- **Other documented features:** capacity expansion, dispatch, storage, time resolution, regional aggregation
+- **Compatibility / interoperability:** Configuration and tabular energy-model data; no electrical utility-format bridge
+- **GUI:** None
+- **Coding/API:** Moderate for planners
+- **Docs:** Good
+- **Commercial validation:** No direct comparison
+- **Overall position:** Useful energy planner, not an electrical solver
+
+### oemof
+
+- **Primary scope:** Modular energy-system optimization
+- **Nonlinear AC PF:** No
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** **Strong component/time-series optimization**
+- **Other documented features:** component graphs, time series, storage, dispatch, investment, solver backends
+- **Compatibility / interoperability:** Python component and time-series data workflows; no broad
+  electrical-format bridge
+- **GUI:** None in core
+- **Coding/API:** Moderate modularity
+- **Docs:** Good
+- **Commercial validation:** No direct comparison
+- **Overall position:** Energy optimization ecosystem, not a PF platform
+
+### SpineOpt
+
+- **Primary scope:** Temporal and stochastic energy optimization
+- **Nonlinear AC PF:** No
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** **Strong scenario and planning workflow**
+- **Other documented features:** stochastic scenarios, temporal resolution, investment, dispatch, constraints
+- **Compatibility / interoperability:** Spine data/configuration ecosystem; no native electrical utility-format bridge
+- **GUI:** Indirect
+- **Coding/API:** Moderate workflow structure
+- **Docs:** Good
+- **Commercial validation:** No direct comparison
+- **Overall position:** Planning model, not a network-analysis replacement
+
+### Switch
+
+- **Primary scope:** Long-term energy-system planning
+- **Nonlinear AC PF:** No
+- **True nonlinear AC/DC PF:** No
+- **Joint nonlinear AC/DC OPF:** No
+- **Complete topology processing:** No
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** **Strong capacity expansion planning**
+- **Other documented features:** Pyomo planning, policy constraints, transmission expansion, representative periods
+- **Compatibility / interoperability:** Planning input files and Pyomo data; no native electrical utility-format bridge
+- **GUI:** None
+- **Coding/API:** Moderate for planning researchers
+- **Docs:** Good
+- **Commercial validation:** No direct comparison
+- **Overall position:** Planning optimizer, not a nonlinear grid solver
+
+### EnergyModelsX
+
+- **Primary scope:** Julia energy-system optimization packages
+- **Nonlinear AC PF:** No common standalone solver
+- **True nonlinear AC/DC PF:** No common capability
+- **Joint nonlinear AC/DC OPF:** Not established
+- **Complete topology processing:** No common implementation
+- **Node-breaker:** No
+- **Dynamics / EMT:** No
+- **Optimization / planning:** Strong package-specific optimization
+- **Other documented features:** JuMP packages, carriers, storage, investment, time series, package composition
+- **Compatibility / interoperability:** Package-specific Julia data models; no unified utility-format interface
+- **GUI:** None
+- **Coding/API:** Mediocre for newcomers
+- **Docs:** Mediocre
+- **Commercial validation:** No direct comparison
+- **Overall position:** Package ecosystem, not a unified electrical solver
+
+### PyPSSE
+
+- **Primary scope:** Ambiguous automation/integration name
+- **Nonlinear AC PF:** Delegated to PSS/E
+- **True nonlinear AC/DC PF:** Delegated to PSS/E
+- **Joint nonlinear AC/DC OPF:** Delegated to PSS/E
+- **Complete topology processing:** Delegated to PSS/E
+- **Node-breaker:** Delegated to PSS/E
+- **Dynamics / EMT:** Delegated to PSS/E
+- **Optimization / planning:** Delegated to PSS/E
+- **Other documented features:** automation wrappers and file workflows only; independent features unverified
+- **Compatibility / interoperability:** PSS/E file workflows delegated to the proprietary dependency
+- **GUI:** Delegated to PSS/E
+- **Coding/API:** Unknown as independent product
+- **Docs:** Unknown
+- **Commercial validation:** Cannot assess independently
+- **Overall position:** Must not be ranked as an independent open solver
+
+### OpenEMTP
+
+- **Primary scope:** Ambiguous project name
+- **Nonlinear AC PF:** Unknown
+- **True nonlinear AC/DC PF:** Unknown
+- **Joint nonlinear AC/DC OPF:** Unknown
+- **Complete topology processing:** Unknown
+- **Node-breaker:** Unknown
+- **Dynamics / EMT:** Unknown
+- **Optimization / planning:** Unknown
+- **Other documented features:** unverified until exact project is identified
+- **Compatibility / interoperability:** Unknown until the exact project and repository are identified
+- **GUI:** Unknown
+- **Coding/API:** Unknown
+- **Docs:** Nonexistent as a uniquely identified project
+- **Commercial validation:** Unknown
+- **Overall position:** Requires exact repository identification before comparison
+
+
+## Meaning of the profile fields and assessments
 
 This chapter explains how to interpret the master matrix. The table is not a popularity ranking and it is not a
 count of advertised features. It is an evidence-weighted comparison of engineering capability, implementation
