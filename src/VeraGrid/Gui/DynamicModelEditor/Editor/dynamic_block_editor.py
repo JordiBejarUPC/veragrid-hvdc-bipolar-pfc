@@ -6408,9 +6408,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
 
-        self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
-
-        ##########################################3
         resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
             source_port=source_port,
             target_port=target_port
