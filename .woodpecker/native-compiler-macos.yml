@@ -3,6 +3,7 @@ clone:
     image: plugin-git
     settings:
       custom-ssl-path: "/Library/Application Support/eRootsCI/certs/eroots-ci-root-ca.crt"
+      partial: false
 
 when:
   - event: push
