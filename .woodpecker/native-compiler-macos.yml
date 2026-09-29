@@ -1,6 +1,6 @@
 clone:
   git:
-    image: plugin-git
+    image: woodpeckerci/plugin-git:2.10.0
     settings:
       custom-ssl-path: "/Library/Application Support/eRootsCI/certs/eroots-ci-root-ca.crt"
       partial: false
