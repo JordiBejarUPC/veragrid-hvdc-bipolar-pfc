@@ -33,8 +33,12 @@ def _resolve_package_macos_sdk() -> Path:
     )
     if sdk_result.returncode == 0 and len(sdk_result.stdout.strip()) > 0:
         sdk_path: Path = Path(sdk_result.stdout.strip())
-        if sdk_path.is_absolute() and sdk_path.is_dir() and not sdk_path.is_symlink():
-            return sdk_path.resolve(strict=True)
+        if sdk_path.is_absolute():
+            resolved_sdk_path: Path = sdk_path.resolve(strict=True)
+            if resolved_sdk_path.is_dir():
+                return resolved_sdk_path
+            else:
+                raise FileNotFoundError("The macOS SDK reported by xcrun is unavailable")
         else:
             raise FileNotFoundError("The macOS SDK reported by xcrun is unavailable")
     else:
