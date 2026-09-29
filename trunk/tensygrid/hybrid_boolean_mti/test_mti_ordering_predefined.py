@@ -6,12 +6,14 @@ from pathlib import Path
 import numpy as np
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from VeraGridEngine.Simulations.Rms.problems.mti_hybrid_structure import (
+from trunk.tensygrid.problems.mti_hybrid_structure import (
     _order_incidence_matrix_dmperm_like,
     build_connected_subproblem_order,
 )

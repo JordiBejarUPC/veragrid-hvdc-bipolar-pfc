@@ -18,7 +18,7 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
-from VeraGridEngine.Simulations.Rms.problems.mti_hybrid_structure import (
+from trunk.tensygrid.problems.mti_hybrid_structure import (
     MTISubProblemRow,
     build_incidence_from_jacobian,
     build_connected_subproblem_order,

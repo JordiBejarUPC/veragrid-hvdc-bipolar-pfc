@@ -12,7 +12,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_MTI import RmsProblemMTI
+from trunk.tensygrid.problems.rms_problem_MTI import RmsProblemMTI
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var, get_expression_vars

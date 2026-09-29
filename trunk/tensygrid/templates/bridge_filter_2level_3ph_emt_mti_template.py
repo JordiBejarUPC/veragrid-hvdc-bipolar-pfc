@@ -5,7 +5,7 @@
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_mti_template import get_bridge_2level_3ph_emt_mti_template
+from trunk.tensygrid.templates.bridge_2level_3ph_emt_mti_template import get_bridge_2level_3ph_emt_mti_template
 import VeraGridEngine.Templates.Emt.bridge_filter_2level_3ph_emt_template as bridge_filter_ref
 
 
