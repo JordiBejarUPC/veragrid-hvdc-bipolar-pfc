@@ -5,9 +5,22 @@
 from __future__ import annotations
 
 from VeraGridEngine.enumerations import NativeCompilerFramework
-from VeraGridEngine.IO.native_compiler.clang_tool_chain_interface import resolve_clang_tool_chain_toolset
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.local_llvm_interface import resolve_local_llvm_toolset
+
+try:
+    from VeraGridEngine.IO.native_compiler.clang_tool_chain_interface import resolve_clang_tool_chain_toolset
+except ImportError:
+    def resolve_clang_tool_chain_toolset(selection: NativeCompilerSelection) -> NativeCompilerToolset:
+        """Report that the selected optional package provider cannot be imported.
+
+        :param selection: Explicit package-provider selection.
+        :return: This function never returns a compiler toolset.
+        """
+
+        raise RuntimeError(
+            "The clang_tool_chain provider is unavailable in this Python environment"
+        )
 
 
 def resolve_native_compiler_toolset(selection: NativeCompilerSelection) -> NativeCompilerToolset:
