@@ -9,15 +9,11 @@ if sys.platform.startswith("win"):
     _REPOSITORY_KEY = hashlib.sha256(str(_REPOSITORY_ROOT).encode("utf-8")).hexdigest()[:12]
     _TEST_STATE_ROOT = Path(tempfile.gettempdir()) / "veragrid-pytest-gui" / _REPOSITORY_KEY
     _TEST_TEMP_ROOT = _TEST_STATE_ROOT / "temp"
-    _TEST_HOME_ROOT = _TEST_STATE_ROOT / "home"
     _TEST_BASE_TEMP_ROOT = _TEST_STATE_ROOT / "basetemp"
     _TEST_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-    _TEST_HOME_ROOT.mkdir(parents=True, exist_ok=True)
     _TEST_BASE_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
     os.environ["TMP"] = str(_TEST_TEMP_ROOT)
     os.environ["TEMP"] = str(_TEST_TEMP_ROOT)
-    os.environ["USERPROFILE"] = str(_TEST_HOME_ROOT)
-    os.environ["HOME"] = str(_TEST_HOME_ROOT)
     tempfile.tempdir = str(_TEST_TEMP_ROOT)
 
 import pytest
