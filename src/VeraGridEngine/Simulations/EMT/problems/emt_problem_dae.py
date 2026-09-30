@@ -43,7 +43,7 @@ from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronHist
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
+from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import init_explicit_common, build_symbolic_vector_single_equation_compiler
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
@@ -2069,8 +2069,10 @@ class EmtProblemDae(EmtProblemTemplate):
         "_pending_fmu_cs_devices",
         "_fmu_me_adapters",
         "_pending_fmu_me_devices",
+        "_manufacturer_native_runtime_session",
         "_device_models_with_init_eqs",
         "_device_models_with_init_eqs_seen",
+        "_device_models_for_ptc",
         "_local_api_mapping_by_block_uid",
         "_local_external_mapping_by_block_uid",
         "_temp_init_guess",
@@ -2153,6 +2155,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # flattened dependency graph.
         self._device_models_with_init_eqs: List[Block] = list()
         self._device_models_with_init_eqs_seen: Set[int] = set()
+        self._device_models_for_ptc: List[Block] = list()
 
         sys_block = Block(children=[], in_vars=[])
         glob_time = Var(self.TIME_NAME)
@@ -2310,29 +2313,30 @@ class EmtProblemDae(EmtProblemTemplate):
             self.progress_signal.emit(5)
 
         # 2) Initialization stage selection.
-        # Explicit initialization is the lightweight symbolic seed stage that
-        # resolves device-provided init equations directly. The broader EMT
-        # workflow may either stop here, use it as a seed for the reduced
-        # native consistency solve, or skip it entirely when the user
-        # requests a pure pseudo-transient initialization path driven only by
-        # the power-flow seeded variables.
-        if self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
-            pass
-        else:
+        # PseudoTransient must work for models without initialization equations.
+        # Its only starting data is the PF operating point and runtime constants.
+        if self.options.initialization_method != EmtInitializationMethod.PseudoTransient:
             self._run_explicit_initialization()
         explicit_init_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
         # 3) Native initialization stage selection.
-        # The native stage builds and solves the reduced consistency system only
-        # for workflows that require it. Pure Explicit stops after the symbolic
-        # seeding stage, while the other methods use the native initialization
-        # dispatcher to execute their requested algorithm from the current seed.
+        # The native stage builds the reduced consistency system for Newton and
+        # Auto. PseudoTransient solves complete devices and their references.
         if self.options.initialization_method == EmtInitializationMethod.Explicit:
             self.initialization_report = EmtInitializationReport(method_requested=EmtInitializationMethod.Explicit)
             self.initialization_report.status = EmtInitializationStatus.RESOLVED
             self.initialization_report.method_used = EmtInitializationMethod.Explicit
             self.initialization_report.message = "Explicit initialization completed."
+        elif self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
+            self.initialization_report = run_emt_device_pseudo_transient_initialization(
+                problem=self,
+                blocks=self._device_models_for_ptc,
+                options=self.options,
+                check_kcl=False,
+            )
+            if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                raise ValueError(self.initialization_report.message)
         else:
             self.initialization_report = run_emt_native_initialization(problem=self, options=self.options)
         self._reapply_vsc_pf_seeds_after_native_initialization()
@@ -2427,6 +2431,15 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
         _drop_nonfinite_initialization_entries(self)
+        if self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
+            self.initialization_report = validate_emt_periodic_initialization(
+                problem=self,
+                blocks=self._device_models_for_ptc,
+                options=self.options,
+                report=self.initialization_report,
+            )
+            if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                raise ValueError(self.initialization_report.message)
         nonfinite_entries: List[str] = _collect_nonfinite_problem_entries(self)
         if len(nonfinite_entries) == 0:
             pass
@@ -4081,6 +4094,19 @@ class EmtProblemDae(EmtProblemTemplate):
                     )
                     if has_power_flow_seed:
                         pass
+                    elif (
+                        getattr(getattr(self, "options", None), "initialization_method", None)
+                        == EmtInitializationMethod.PseudoTransient
+                        and any(
+                            dependency.uid == parameter.uid
+                            for block in device.emt_model.get_all_blocks()
+                            for equation in block.state_eqs + block.algebraic_eqs
+                            for dependency in equation.get_vars()
+                        )
+                    ):
+                        # Null references are unknowns in the device-local
+                        # periodic solve, as in RMS pseudo-transient init.
+                        pass
                     elif has_owner_initialization_source:
                         pass
                     elif has_hierarchical_initialization_source:
@@ -4274,6 +4300,8 @@ class EmtProblemDae(EmtProblemTemplate):
         sys_block.add(mdl)
 
         self._register_init_model(mdl)
+        if not isinstance(dev, Bus):
+            self._device_models_for_ptc.append(mdl)
         # self._register_diff_init_model(mdl)
 
         return mdl
