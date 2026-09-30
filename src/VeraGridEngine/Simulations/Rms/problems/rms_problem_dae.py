@@ -836,6 +836,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_external_time_parameter",
         "_external_time_uids",
         "_state_algeb_vars",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,
