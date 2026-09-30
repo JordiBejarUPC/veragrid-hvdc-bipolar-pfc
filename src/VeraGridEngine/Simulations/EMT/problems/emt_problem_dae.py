@@ -49,6 +49,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functi
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu.importer import (
     finalize_emt_fmu_cs_devices,
     finalize_emt_fmu_me_devices,
@@ -2078,12 +2079,12 @@ class EmtProblemDae(EmtProblemTemplate):
         "_temp_post_diff_init_guess",
         "_vars2device",
         "_vars_info",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,
                  grid: MultiCircuit,
                  options: EmtOptions,
-                 pf_results_3Ph: PowerFlowResults3Ph | None = None,
                  pf_results_3ph: PowerFlowResults3Ph | None = None,
                  pf_results: PowerFlowResults | None = None,
                  progress_signal: DummySignal | None = None,
@@ -2094,8 +2095,8 @@ class EmtProblemDae(EmtProblemTemplate):
         resulting mathematical block to the BaseProblem constructor.
         :param grid: MultiCircuit
         :param options: EmtOptions
-        :param pf_results_3Ph: PowerFlowResults3Ph
-        :param pf_results: PowerFlowResults3Ph
+        :param pf_results_3ph: PowerFlowResults3Ph
+        :param pf_results: PowerFlowResults
         :param progress_signal: progress_signal
         :param progress_text: progress_text
         :param logger: Logger
@@ -2105,10 +2106,7 @@ class EmtProblemDae(EmtProblemTemplate):
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
         _validate_emt_device_type_disposition_table(self._device_type_disposition)
-        if pf_results_3ph is None:
-            self.power_flow_results_3ph = pf_results_3Ph
-        else:
-            self.power_flow_results_3ph = pf_results_3ph
+        self.power_flow_results_3ph = pf_results_3ph
         self.power_flow_results = pf_results
 
         self._vars_info: Dict[ALL_DEV_TYPES, List[Var]] = dict()
@@ -2158,6 +2156,7 @@ class EmtProblemDae(EmtProblemTemplate):
 
         self.history_models: List[BergeronHistoryRuntime | JMartiHistoryRuntime] = list()
         self._block_boundary_updater: Any | None = None
+        self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
         self.step_counter: int = 0
         self._fmu_cs_adapters: List[Any] = list()
         self._pending_fmu_cs_devices: List[Tuple[Any, Block]] = list()
@@ -9646,8 +9645,11 @@ class EmtProblemDae(EmtProblemTemplate):
         self.step_counter = 0
         self._mode_event_cursor = dict()
         self._initialize_mode_event_state()
-        from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
-        self._block_boundary_updater = build_boundary_updater_from_block(self)
+        self._block_boundary_updater = build_boundary_updater_from_block(
+            problem=self,
+            runtime_session=self._manufacturer_native_runtime_session,
+            model_mode=1 if self._manufacturer_native_runtime_session is not None else None,
+        )
 
         if self._block_boundary_updater is None:
             pass
@@ -9659,6 +9661,17 @@ class EmtProblemDae(EmtProblemTemplate):
             # evaluating the procedural logic on the initialized operating
             # point, not only from the generic mode_dict seed.
             self._block_boundary_updater.initialize_modes(float(t0), x0, self._event_params_values)
+
+    def resolve_manufacturer_native_boundary(
+            self,
+            runtime_session: ManufacturerNativeRuntimeSessionProtocol | None,
+    ) -> None:
+        """Install the driver-owned EMT native session for subsequent resets.
+
+        :param runtime_session: Event-group session, or ``None`` to detach it.
+        :return: None.
+        """
+        self._manufacturer_native_runtime_session = runtime_session
 
     def emt_boundary_update(
             self,
@@ -9741,6 +9754,25 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: None
         """
         self.emt_boundary_update(t, x, params)
+
+    def commit_boundary(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
+        """Commit due manufacturer-native samples after an accepted EMT step.
+
+        The isolated runtime is irreversible, so it is advanced only after the
+        network solve has converged. Its held outputs are then persisted in the
+        problem-owned runtime vector for the next aligned sub-step.
+
+        :param t: Accepted solver boundary time.
+        :param x: Accepted EMT state vector.
+        :param params: Full mutable parameter vector receiving held outputs.
+        :return: None.
+        """
+        if self._block_boundary_updater is not None:
+            self._block_boundary_updater.commit_boundary(float(t), x, params)
+            runtime_parameter_count: int = self.get_variable_parameter_number()
+            self._event_params_values[:] = params[:runtime_parameter_count]
+        else:
+            pass
 
     def get_floquet_ak_stack(
             self,

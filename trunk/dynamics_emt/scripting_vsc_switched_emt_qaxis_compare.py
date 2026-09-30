@@ -788,7 +788,7 @@ def build_problem(grid: gce.MultiCircuit, pf_results: PowerFlowResults, options:
     :param options: EMT options.
     :return: Configured EMT problem.
     """
-    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3Ph=None)
+    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3ph=None)
     return problem
 
 

@@ -1,0 +1,58 @@
+{
+  "artifacts": {
+    "event_trajectories.csv": "4f7109de9f3f43f598007dafe1d22fc6457bb097f3ed6f1acf5f55c2a97cfb59",
+    "test_emt_event_end_to_end.py": "16d28c911a493c1ee5fe438e11f45481f5900c1bfe9f6b0db5464c93b310eb90"
+  },
+  "contracts": {
+    "IEC ESE": {
+      "event_time_s": 0.0002,
+      "fixture_directory": "windows_x64_iec_ese",
+      "maximum_oracle_error_pu": 1.3322676295501878e-15,
+      "native_interface": "iec_ese",
+      "point_count": 49,
+      "qualification_aligned_substeps": 1.0,
+      "reference_after_event_pu": 1.05,
+      "reference_before_event_pu": 0.95,
+      "response_time_constant_s": 0.0008,
+      "sample_time_s": 0.0002,
+      "status": "PASS",
+      "terminal_voltage_final_pu": 1.0430573272277246
+    },
+    "IEEE/CIGRE 1.0": {
+      "event_time_s": 0.0003,
+      "fixture_directory": "windows_x64_v10",
+      "maximum_oracle_error_pu": 4.440892098500626e-16,
+      "native_interface": "ieee_cigre_v1_0",
+      "point_count": 49,
+      "qualification_aligned_substeps": 1.0,
+      "reference_after_event_pu": 1.05,
+      "reference_before_event_pu": 0.95,
+      "response_time_constant_s": 0.0012,
+      "sample_time_s": 0.0003,
+      "status": "PASS",
+      "terminal_voltage_final_pu": 1.0430573272277246
+    },
+    "IEEE/CIGRE 1.1": {
+      "event_time_s": 5e-06,
+      "fixture_directory": "linux_x64_v11",
+      "maximum_oracle_error_pu": 4.440892098500626e-16,
+      "native_interface": "ieee_cigre_v1_1",
+      "point_count": 49,
+      "qualification_aligned_substeps": 1.0,
+      "reference_after_event_pu": 1.05,
+      "reference_before_event_pu": 0.95,
+      "response_time_constant_s": 2e-05,
+      "sample_time_s": 5e-06,
+      "status": "PASS",
+      "terminal_voltage_final_pu": 1.0430573272277246
+    }
+  },
+  "fixture_source_sha256": {
+    "linux_x64_v11/fixture.c": "290352b7ad29941d48f9977f2f7b7418d95ec1c10c8ff5c808fae53ba56ef41a",
+    "windows_x64_iec_ese/fixture.c": "1b957c989eac3091f601f8cb778e5f7bedeccb5486d12870a2e005512f928d0e",
+    "windows_x64_v10/fixture.c": "0530c2da7c0b55f5c76b20a67f71eead13f38f606ff0d590bbfaa435ffb88147"
+  },
+  "schema_version": 1,
+  "scope": "manufacturer-native isolated runtime to first-order EMT terminal-voltage response",
+  "status": "PASS"
+}

@@ -840,6 +840,7 @@ class MultiCircuit(Assets):
                 'modelling_authorities',
                 'diagrams',
                 'var_factory',
+                'manufacturer_native_models',
                 'rms_models',
                 'emt_models',
                 'fmu_templates',
@@ -3474,6 +3475,7 @@ class MultiCircuit(Assets):
         for tpe in data.sequence_line_types:
             self.add_sequence_line(tpe)
 
+        self.manufacturer_native_models += data.manufacturer_native_models
         self.rms_models += data.rms_models
         self.emt_models += data.emt_models
         self.fmu_templates += data.fmu_templates

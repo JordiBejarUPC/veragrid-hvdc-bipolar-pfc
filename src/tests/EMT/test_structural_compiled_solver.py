@@ -91,6 +91,7 @@ def build_zero_dynamics_block() -> Block:
     x: Var = Var("x")
     dx: Var = Var("d_x", base_var=x)
 
+    held_output: Var = Var("held_native_output")
     block: Block = Block(
         name="ZeroDynamics",
         state_vars=[x],
@@ -99,6 +100,7 @@ def build_zero_dynamics_block() -> Block:
         parameters=dict(),
     )
     block.unify_blocks()
+    block.mode_dict = {held_output: Const(0.0)}
     return block
 
 
@@ -297,7 +299,15 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
     :ivar query_calls: Record of get_next_forced_event_time calls.
     :ivar update_calls: Record of update() calls.
     """
-    __slots__ = ["_forced_times", "_tol", "_cursor", "query_calls", "update_calls"]
+    __slots__ = [
+        "_forced_times",
+        "_tol",
+        "_cursor",
+        "query_calls",
+        "update_calls",
+        "update_parameter_values",
+        "commit_calls",
+    ]
 
     def __init__(self, forced_times: Sequence[float], tol: float = 1e-12) -> None:
         self._forced_times = [float(v) for v in forced_times]
@@ -305,6 +315,8 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
         self._cursor = 0
         self.query_calls: List[Tuple[float, float]] = list()
         self.update_calls: List[float] = list()
+        self.update_parameter_values: List[float] = list()
+        self.commit_calls: List[float] = list()
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
         """Return next forced event time within the target interval."""
@@ -321,15 +333,34 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
 
     def update(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
         """Record update call and advance cursor."""
-        _unused = (x, params)
+        _unused: np.ndarray = x
         t_float: float = float(t)
         self.update_calls.append(t_float)
 
+        self.update_parameter_values.append(float(params[0]))
         while self._cursor < len(self._forced_times):
             if self._forced_times[self._cursor] <= t_float + self._tol:
                 self._cursor += 1
             else:
                 break
+
+    def commit_boundary(
+            self,
+            t: float,
+            x: np.ndarray,
+            params: np.ndarray,
+    ) -> None:
+        """Record one post-convergence manufacturer sample boundary.
+
+        :param t: Accepted solver boundary time.
+        :param x: Accepted network state.
+        :param params: Runtime parameter vector receiving held outputs.
+        :return: None.
+        """
+        _unused: np.ndarray = x
+        commit_time: float = float(t)
+        self.commit_calls.append(commit_time)
+        params[0] = commit_time
 
 
 # =============================================================================
@@ -733,8 +764,20 @@ def test_structural_compiled_solver_uses_forced_alignment_and_boundary_updates()
     )
 
     rounded_updates: List[float] = [round(v, 8) for v in updater.update_calls]
+    np.testing.assert_allclose(
+        np.array(updater.update_parameter_values, dtype=np.float64),
+        np.array([0.00, 0.00, 0.05, 0.10, 0.15], dtype=np.float64),
+        rtol=0.0,
+        atol=1e-12,
+    )
     assert 0.05 in rounded_updates
     assert 0.15 in rounded_updates
+    np.testing.assert_allclose(
+        np.array(updater.commit_calls, dtype=np.float64),
+        np.array([0.05, 0.10, 0.15, 0.20], dtype=np.float64),
+        rtol=0.0,
+        atol=1e-12,
+    )
 
 
 def test_structural_solvers_record_newton_trace_data() -> None:

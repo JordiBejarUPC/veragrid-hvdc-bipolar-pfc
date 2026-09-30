@@ -103,7 +103,7 @@ def _safe_njit(py_func: Callable[..., Any], fastmath: bool = True, cache: bool =
     else:
         return cached_kernel
 
-    compiled_kernel: Callable[..., Any] = nb.njit(cache=cache, fastmath=fastmath)(py_func)
+    compiled_kernel: Callable[..., Any] = nb.jit(cache=cache, fastmath=fastmath)(py_func)
     SYMBOLIC_NUMBA_KERNEL_CACHE.set(cache_key, compiled_kernel)
     return compiled_kernel
 
@@ -1368,7 +1368,16 @@ class JitSymbolicSolver:
                         boundary_updater=active_boundary_updater,
                         accepted=substep_converged,
                         params=full_params,
+                        committed_time=float(t_curr),
+                        committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                if substep_converged and state_event_retry_time is None:
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    ev_params[:] = full_params[:n_event_params]
                 else:
                     pass
 

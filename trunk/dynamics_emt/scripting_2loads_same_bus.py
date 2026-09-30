@@ -325,7 +325,6 @@ def build_emt_problem(grid: MultiCircuit, power_flow_results_3ph: Any) -> EmtPro
     problem: EmtProblemDae = EmtProblemDae(
         grid=grid,
         options=options,
-        pf_results_3Ph=power_flow_results_3ph,
         pf_results_3ph=power_flow_results_3ph,
         pf_results=None,
     )

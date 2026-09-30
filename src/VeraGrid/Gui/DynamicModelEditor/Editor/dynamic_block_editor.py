@@ -38,6 +38,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
+from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 
@@ -109,7 +110,12 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp, Comparison, Const, Expr, Func, Func2, UnOp, Var,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
-from VeraGridEngine.Utils.procedural_logic import clone_procedural_logic_entries
+from VeraGridEngine.Utils.procedural_logic import (
+    clone_procedural_logic_entries,
+    IeeeCigreDllSignalBinding,
+    ManufacturerNativeControllerLogic,
+    ProceduralLogicBase,
+)
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
@@ -2152,6 +2158,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         ###########################################################################################################################################################################
         elif self.mode == DynamicSimulationMode.RMS:
 
+            # RMS must perform the same persisted-diagram migration as EMT
+            # before deciding whether the canvas needs its boundary wrappers.
+            # Otherwise a stale self node makes an empty Generic diagram look
+            # initialized and prevents its input/output items from being built.
+            removed_legacy_rms_self_nodes: bool = self._remove_legacy_root_self_nodes()
+            if removed_legacy_rms_self_nodes:
+                self.has_unapplied_changes = True
+                self.changes_applied = False
+            else:
+                pass
+
             if self.is_root_editor:
                 # is when we need to build measurementsblock if it is not built yet
                 if self.main_block.empty():
@@ -3623,6 +3640,51 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     self.ui.libraryTreeView.collapse(group_index)
             else:
                 self._collapse_international_standard_branches(child_index)
+
+    def refresh_dynamic_library_templates(self, templates_list: List[ALL_DEV_TYPES]) -> None:
+        """
+        Rebuild the Library model from the current circuit template catalogue.
+
+        The editor keeps the search text and the list object shared with its
+        navigation tab. Updating that object in place ensures editors rebuilt
+        while navigating nested blocks receive the same current catalogue.
+
+        :param templates_list: Current compatible templates from the circuit.
+        :return: None.
+        """
+        compatible_templates: List[
+            RmsModelTemplate | EmtModelTemplate | FmuTemplate
+        ] = list()
+        template: ALL_DEV_TYPES
+
+        # Keep the library payload contract explicit. Other circuit objects are
+        # not valid draggable templates and must not enter the Qt item model.
+        for template in templates_list:
+            if isinstance(template, (RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
+                compatible_templates.append(template)
+            else:
+                pass
+
+        # DynamicEditorTab passes this list by reference when it creates a
+        # nested editor. Preserve that owner relationship while replacing the
+        # bounded catalogue contents supplied by the canonical circuit.
+        self.templates_list.clear()
+        self.templates_list.extend(compatible_templates)
+
+        search_text: str = self.ui.librarySearchLineEdit.text()
+        old_library: DynamicEditorLibrary = self.library
+        new_library: DynamicEditorLibrary = DynamicEditorLibrary(
+            self.api_object,
+            self.mode,
+            self.templates_list,
+        )
+
+        # Point the existing proxy and view at the replacement model before
+        # disposing the former Qt source model.
+        self.library_proxy_model.setSourceModel(new_library.library_model)
+        self.library = new_library
+        _dispose_dynamic_editor_library(library=old_library)
+        self.on_library_search_text_changed(text=search_text)
 
     def on_library_search_text_changed(self, text: str) -> None:
         """
@@ -6009,6 +6071,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             source_non_mutable_uid: int,
             incoming_uid: int,
             incoming_name: str,
+            previous_alias_var: Var | None = None,
     ) -> None:
         """
         Replay one factory alias through every matching working-tree variable.
@@ -6016,6 +6079,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param source_non_mutable_uid: Stable identity that owns outgoing edges.
         :param incoming_uid: Mutable UID propagated through the alias component.
         :param incoming_name: Name propagated through the alias component.
+        :param previous_alias_var: Independent target snapshot captured before VarFactory mutation.
         :return: None.
         """
         # A rename can be initiated from a downstream block editor. Resolve the
@@ -6029,6 +6093,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # share Var objects directly between the factory and working tree.
         vars_by_uid: Dict[int, List[Var]] = build_working_var_index(self.root_block)
         previous_names_by_uid: Dict[int, set[str]] = dict()
+        previous_vars_by_object_id: Dict[int, Var] = dict()
         indexed_non_mutable_uid: int
         indexed_vars: List[Var]
         indexed_var: Var
@@ -6037,6 +6102,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             indexed_names = set()
             for indexed_var in indexed_vars:
                 indexed_names.add(indexed_var.name)
+                # VarFactory can own the same object as the working tree, so preserve
+                # the typed identity before factory propagation mutates either view.
+                previous_vars_by_object_id[id(indexed_var)] = copy.deepcopy(indexed_var)
             previous_names_by_uid[indexed_non_mutable_uid] = indexed_names
 
         # Synchronize the canonical variables kept by the shared factory first.
@@ -6054,12 +6122,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         current_non_mutable_uid: int
         working_vars: List[Var] | None
         working_var: Var
+        previous_working_var: Var
         connection_records: List[Connection] | None
         connection_record: Connection
         previous_names: set[str] = set()
         procedural_var_mapping: Dict[Expr | str, Expr] = dict()
         replacement_var: Var | None = None
         block_model: Block
+        local_vars_by_uid: Dict[int, List[Var]]
+        local_seen_object_ids: set[int]
+        apply_procedural_remap: bool
         previous_name: str
         stable_previous_names: set[str] | None
 
@@ -6076,8 +6148,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         pass
                     for working_var in working_vars:
+                        # Reuse the immutable pre-propagation snapshot. Var hashes depend
+                        # on uid, so the remap key must never be the live Var we mutate.
+                        previous_working_var = previous_vars_by_object_id[id(working_var)]
                         working_var.uid = incoming_uid
                         working_var.set_name(incoming_name)
+                        procedural_var_mapping[previous_working_var] = working_var
                         if replacement_var is None:
                             replacement_var = working_var
                         else:
@@ -6098,6 +6174,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
         refresh_block_tree_var_name_mappings(root_block=self.root_block)
 
+        # Add the caller snapshot after propagation so its hash and old UID remain
+        # stable even when VarFactory shares the same live object as the editor.
+        if previous_alias_var is not None and replacement_var is not None:
+            procedural_var_mapping[previous_alias_var] = replacement_var
+        else:
+            pass
+
         # Procedural entries store output and target variables by textual name.
         # Reuse their established remap API so connect, rename and disconnect
         # keep those fields aligned with the same propagated network label.
@@ -6110,7 +6193,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             if len(procedural_var_mapping) > 0:
                 for block_model in self.root_block.get_all_blocks():
-                    if len(block_model.procedural_logic) > 0:
+                    # Scope a pre-add/remove snapshot to its concrete block owner.
+                    # This prevents an output disconnection from rewriting the
+                    # independent controller source that temporarily shared its UID.
+                    if previous_alias_var is not None:
+                        local_vars_by_uid = dict()
+                        local_seen_object_ids = set()
+                        index_block_vars(
+                            block_model=block_model,
+                            vars_by_uid=local_vars_by_uid,
+                            seen_object_ids=local_seen_object_ids,
+                        )
+                        apply_procedural_remap = (
+                            previous_alias_var.non_mutable_uid in local_vars_by_uid
+                        )
+                    else:
+                        apply_procedural_remap = True
+
+                    if len(block_model.procedural_logic) > 0 and apply_procedural_remap:
                         block_model.procedural_logic = clone_procedural_logic_entries(
                             entries=block_model.procedural_logic,
                             var_mapping=procedural_var_mapping,
@@ -6365,6 +6465,58 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=False)
+        # self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
+
+        # ##########################################3
+        # resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
+        #     source_port=source_port,
+        #     target_port=target_port
+        # )
+        # if resolved_vars is None:
+        #     return
+        # else:
+        #     pass
+        #
+        # var_to_substitute: Var
+        # incoming_var: Var
+        # var_to_substitute, incoming_var = resolved_vars
+        #
+        # # Root interface wrappers can expose the exact same canonical Var as
+        # # the atomic OEM block. Persist that wire visually, but never register
+        # # a symbolic edge from one UID back to itself. Duplicated child blocks
+        # # own distinct UIDs and continue through the ordinary alias path below.
+        # if var_to_substitute.uid == incoming_var.uid:
+        #     self._record_root_interface_connection_intent(
+        #         source_port=source_port,
+        #         target_port=target_port,
+        #         suppressed=False,
+        #     )
+        #     return
+        # else:
+        #     pass
+        #
+        # previous_alias_var: Var = copy.deepcopy(var_to_substitute)
+        # existing_connection: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        # )
+        #
+        # # Add the graph edge only once, but replay it for every working-copy rebuild.
+        # if existing_connection is None:
+        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
+        # else:
+        #     pass
+        #
+        # self._propagate_alias_to_working_tree(
+        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     incoming_uid=incoming_var.uid,
+        #     incoming_name=incoming_var.name,
+        #     previous_alias_var=previous_alias_var,
+        # )
+        #
+        # self._record_root_interface_connection_intent(source_port=source_port,
+        #                                               target_port=target_port,
+        #                                               suppressed=False)
 
     def _unregister_symbolic_connection_between_ports(
             self,
@@ -12158,21 +12310,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Show dialog
         exec_dialog_safely(dialog=dialog)
 
-    def _build_connected_port_sets(self) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
-        """
-        Build quick-lookup sets for connected inputs and outputs.
 
-        :return: ``(connected_inputs, connected_outputs)``.
-        """
-        # The graph diagram stores connections by node UID and port index. The
-        # validator precomputes these sets once so later checks are O(1) per port.
-        connected_inputs: set[tuple[int, int]] = set()
-        connected_outputs: set[tuple[int, int]] = set()
-        con: BlockDiagramConnection
-        for con in self.diagram.con_data.values():
-            connected_outputs.add((con.from_uid, con.port_number_from))
-            connected_inputs.add((con.to_uid, con.port_number_to))
-        return connected_inputs, connected_outputs
 
     def _validate_equation_counts(self, section: valid.ValidationSection, blocks: list[Block]) -> None:
         """
@@ -12343,202 +12481,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-    def _validate_port_connectivity(self, section: valid.ValidationSection) -> None:
-        # todo: rethink this validation
-        """
-        Append missing-port-connection issues from the saved diagram.
-
-        :param section: Mutable grouped section results.
-        :return: None.
-        """
-        connected_inputs, connected_outputs = self._build_connected_port_sets()
-        node_uid: int
-        node: BlockDiagramNode
-
-        for node_uid, node in self.diagram.node_data.items():
-            # Each diagram node is validated against the saved symbolic interface
-            # so the report reflects exactly what the user wired in the editor.
-            block: Block | None = self.get_block_from_main_block(node.device_uid)
-            if block is None:
-                pass
-            else:
-                missing_port_messages: list[str] = list()
-                emt_missing_by_phase: dict[str, list[str]] = dict(
-                    (("N", list()), ("A", list()), ("B", list()), ("C", list()),))
-                missing_input_names: list[str] = list()
-                missing_output_names: list[str] = list()
-                missing_input_refs: list[VarPowerFlowReferenceType] = list()
-                missing_output_refs: list[VarPowerFlowReferenceType] = list()
-                valid.append_missing_port_messages_for_direction(
-                    missing_port_messages=missing_port_messages,
-                    emt_missing_by_phase=emt_missing_by_phase,
-                    vars_list=block.in_vars,
-                    node_uid=node_uid,
-                    connected_ports=connected_inputs,
-                    is_input=True,
-                    mode=self.mode,
-                )
-                valid.append_missing_port_messages_for_direction(
-                    missing_port_messages=missing_port_messages,
-                    emt_missing_by_phase=emt_missing_by_phase,
-                    vars_list=block.out_vars,
-                    node_uid=node_uid,
-                    connected_ports=connected_outputs,
-                    is_input=False,
-                    mode=self.mode,
-                )
-
-                if self.mode == DynamicSimulationMode.EMT:
-                    # EMT allows a whole phase to be absent, but it does not allow
-                    # partially connected ports for a phase that is otherwise present.
-                    phase_total_ports_by_name: dict[str, int] = dict((("N", 0), ("A", 0), ("B", 0), ("C", 0),))
-                    valid.append_port_vars_to_phase_count(phase_counts=phase_total_ports_by_name,
-                                                          vars_list=block.in_vars)
-                    valid.append_port_vars_to_phase_count(phase_counts=phase_total_ports_by_name,
-                                                          vars_list=block.out_vars)
-                    phase_name: str
-                    phase_missing_messages: list[str]
-                    for phase_name, phase_missing_messages in emt_missing_by_phase.items():
-                        if phase_missing_messages:
-                            phase_total_ports: int = phase_total_ports_by_name[phase_name]
-                            phase_missing_count: int = len(phase_missing_messages)
-                            if phase_total_ports > 0:
-                                missing_port_messages.extend(phase_missing_messages)
-                            else:
-                                pass
-                        else:
-                            pass
-                else:
-                    pass
-
-                port_message: str
-                for port_message in missing_port_messages:
-                    if port_message.startswith("input '") and port_message.endswith("' is not connected"):
-                        missing_input_names.append(port_message[7:-18])
-                    else:
-                        if port_message.startswith("output '") and port_message.endswith("' is not connected"):
-                            missing_output_names.append(port_message[8:-18])
-                        else:
-                            pass
-
-                input_var: Var
-                for input_var in block.in_vars:
-                    if input_var.name in missing_input_names:
-                        input_reference: VarPowerFlowReferenceType | None = valid.get_var_reference(var=input_var)
-                        if input_reference is not None:
-                            missing_input_refs.append(input_reference)
-                        else:
-                            pass
-                    else:
-                        pass
-
-                output_var: Var
-                for output_var in block.out_vars:
-                    if output_var.name in missing_output_names:
-                        output_reference: VarPowerFlowReferenceType | None = valid.get_var_reference(var=output_var)
-                        if output_reference is not None:
-                            missing_output_refs.append(output_reference)
-                        else:
-                            pass
-                    else:
-                        pass
-
-                if missing_input_names or missing_output_names:
-                    block_label: str = node.name
-
-                    if node.tpe == BlockType.INPUT_CONN.name or node.tpe == BlockType.OUTPUT_CONN.name:
-                        # Root interface rows must point back to the visible protected
-                        # connector node on canvas, not to the synthetic internal root
-                        # variable name used by some rebuilt test/editor states.
-                        block_label = node.name
-                    else:
-                        pass
-
-                    valid.add_validation_port_detail(
-                        section=section,
-                        block_label=block_label,
-                        detail=valid.format_missing_port_detail(
-                            input_names=missing_input_names,
-                            output_names=missing_output_names,
-                        ),
-                        input_names=missing_input_names,
-                        output_names=missing_output_names,
-                        input_refs=missing_input_refs,
-                        output_refs=missing_output_refs,
-                    )
-
-                    if self.mode == DynamicSimulationMode.EMT and \
-                            (node.tpe == BlockType.OUTPUT_CONN.name or node.tpe == BlockType.INPUT_CONN.name):
-                        internal_owner_block: Block | None
-                        internal_owner_label: str
-
-                        internal_owner_block = self._find_internal_block_owning_emt_refs(
-                            excluded_block=block,
-                            input_refs=set(missing_input_refs),
-                            output_refs=set(missing_output_refs),
-                        )
-
-                        if internal_owner_block is not None:
-                            internal_owner_label = valid.format_validation_block_label(internal_owner_block)
-                            valid.add_validation_port_detail(
-                                section=section,
-                                block_label=internal_owner_label,
-                                detail=valid.format_missing_port_detail(
-                                    input_names=missing_input_names,
-                                    output_names=missing_output_names,
-                                ),
-                                input_names=missing_input_names,
-                                output_names=missing_output_names,
-                                input_refs=missing_input_refs,
-                                output_refs=missing_output_refs,
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    pass
-
-    def _find_internal_block_owning_emt_refs(self,
-                                             excluded_block: Block,
-                                             input_refs: set[VarPowerFlowReferenceType],
-                                             output_refs: set[VarPowerFlowReferenceType]) -> Block | None:
-        """
-        Return one non-interface block exposing the requested EMT refs.
-
-        :param excluded_block: Interface wrapper block to ignore.
-        :param input_refs: Candidate input refs.
-        :param output_refs: Candidate output refs.
-        :return: Matching internal block or ``None``.
-        """
-        child_block: Block
-        node_data: BlockDiagramNode | None
-        input_var: Var
-        output_var: Var
-
-        for child_block in self.main_block.children:
-            node_data = self.diagram.node_data.get(child_block.uid, None)
-            is_root_wrapper: bool = (
-                    node_data is not None
-                    and node_data.tpe in set((BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name,))
-            )
-            if child_block.uid != excluded_block.uid and not is_root_wrapper:
-                for input_var in child_block.in_vars:
-                    if valid.get_var_reference(var=input_var) in input_refs:
-                        return child_block
-                    else:
-                        pass
-
-                for output_var in child_block.out_vars:
-                    if valid.get_var_reference(var=output_var) in output_refs:
-                        return child_block
-                    else:
-                        pass
-            else:
-                pass
-
-        return None
-
     def collect_model_consistency_sections(self) -> list[valid.ValidationSection]:
         """
         Validate the current working model and return grouped section results.
@@ -12558,15 +12500,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         duplicate_section: valid.ValidationSection = valid.ValidationSection(title="Repeated Variable Names")
         parameter_section: valid.ValidationSection = valid.ValidationSection(title="Parameter Mappings")
         init_section: valid.ValidationSection = valid.ValidationSection(title="Variable Initialization")
-        port_section: valid.ValidationSection = valid.ValidationSection(title="Port Connectivity")
         self._validate_equation_counts(section=equation_section, blocks=blocks)
         self._validate_duplicate_variable_names(section=duplicate_section, blocks=blocks)
         self._validate_parameter_mappings(section=parameter_section, blocks=blocks)
         self._validate_variable_initialization(section=init_section, traversal_nodes=traversal_nodes)
-        self._validate_port_connectivity(section=port_section)
+
 
         sections: list[valid.ValidationSection] = list(
-            (equation_section, duplicate_section, parameter_section, init_section, port_section,))
+            (equation_section, duplicate_section, parameter_section, init_section,))
 
         return sections
 
@@ -12594,9 +12535,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         scene_block_items: list[graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem] = list()
         scene_item: QGraphicsItem
 
-        # Validation highlighting must cover both full generic blocks and the
-        # compact connection/interface blocks because the validation report can
-        # point to either one when a port is left disconnected.
+        # Validation highlighting covers every scene item that can own a row in
+        # one of the remaining model-consistency sections.
         for scene_item in self.scene.items():
             if isinstance(scene_item, (graph.BlockItem, graph.MeasurementsItem, graph.GenericBlockItem)):
                 scene_block_items.append(scene_item)
@@ -12607,23 +12547,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def clear_validation_issue_overlay(self) -> None:
         """
-        Clear the current validation overlay from blocks and ports.
+        Clear the current validation overlay from blocks.
 
         :return: None.
         """
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
-        port_item: graph.PortItem
 
         # The overlay is transient GUI state. It must be fully reset before a
         # new overlay is applied and whenever the model changes afterwards.
         for scene_block_item in self._iter_scene_block_items():
             scene_block_item.set_validation_highlighted(False)
-
-            for port_item in scene_block_item.inputs:
-                port_item.set_validation_highlighted(False)
-
-            for port_item in scene_block_item.outputs:
-                port_item.set_validation_highlighted(False)
 
         self._validation_issue_overlay_active = False
 
@@ -12671,264 +12604,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return None
 
-    def _highlight_ports_by_name(self,
-                                 scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem,
-                                 port_names: set[str]) -> bool:
-        """
-        Highlight the ports whose variable names match the validation report.
-
-        :param scene_block_item: Scene block item that owns the candidate ports.
-        :param port_names: Port names to highlight.
-        :return: Whether at least one port was highlighted.
-        """
-        highlighted_any_port: bool = False
-        port_item: graph.PortItem
-        port_var: Var | None
-        tooltip_text: str
-        tooltip_name: str | None
-
-        # Connection/interface blocks represent a single exported connection
-        # variable. When such a row is reported by the validator, the visible
-        # meaning for the user is simply "this exposed connector is wrong", so
-        # all visible ports on that compact block are highlighted directly.
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem):
-            reference_var: Var | None = None
-
-            if scene_block_item.subsys is not None:
-                if len(scene_block_item.subsys.out_vars) > 0:
-                    reference_var = scene_block_item.subsys.out_vars[0]
-                elif len(scene_block_item.subsys.in_vars) > 0:
-                    reference_var = scene_block_item.subsys.in_vars[0]
-                else:
-                    reference_var = None
-            else:
-                reference_var = None
-
-            if reference_var is not None and reference_var.name in port_names:
-                pass
-            else:
-                return False
-
-            for port_item in scene_block_item.inputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            for port_item in scene_block_item.outputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            if not highlighted_any_port:
-                for port_item in scene_block_item.inputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-
-                for port_item in scene_block_item.outputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-            else:
-                pass
-
-            return highlighted_any_port
-        else:
-            pass
-
-        # Port connectivity issues are projected back using the visible symbolic
-        # variable names already shown in the editor and in the validation text.
-        # Connection/interface items sometimes expose the name more reliably in
-        # the tooltip than in the direct variable lookup, so both sources are
-        # checked before deciding that a port does not match.
-        for port_item in scene_block_item.inputs:
-            port_var = port_item.base_var
-            tooltip_text = port_item.toolTip()
-            tooltip_name = tooltip_text.split(": ", 1)[1] if ": " in tooltip_text else None
-
-            if (port_var is not None and port_var.name in port_names) or \
-                    (tooltip_name is not None and tooltip_name in port_names):
-                port_item.set_validation_highlighted(True)
-                highlighted_any_port = True
-            else:
-                pass
-
-        for port_item in scene_block_item.outputs:
-            port_var = port_item.base_var
-            tooltip_text = port_item.toolTip()
-            tooltip_name = tooltip_text.split(": ", 1)[1] if ": " in tooltip_text else None
-
-            if (port_var is not None and port_var.name in port_names) or \
-                    (tooltip_name is not None and tooltip_name in port_names):
-                port_item.set_validation_highlighted(True)
-                highlighted_any_port = True
-            else:
-                pass
-
-        return highlighted_any_port
-
-    def _highlight_ports_by_ref(self,
-                                scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem,
-                                port_refs: set[VarPowerFlowReferenceType]) -> bool:
-        """
-        Highlight ports whose semantic references match the validation report.
-
-        :param scene_block_item: Scene block item that owns the candidate ports.
-        :param port_refs: Port references to highlight.
-        :return: Whether at least one port was highlighted.
-        """
-        highlighted_any_port: bool = False
-        port_item: graph.PortItem
-        port_reference: VarPowerFlowReferenceType | None
-        candidate_refs: set[VarPowerFlowReferenceType]
-        mapped_input_item: graph.ProtectedConnectionBlockItem | None
-        mapped_output_item: graph.ProtectedConnectionBlockItem | None
-
-        candidate_refs = set(port_refs)
-
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem) and self.mode == DynamicSimulationMode.EMT:
-            interface_inputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-            interface_outputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-            scene_item: QGraphicsItem
-            protected_item: graph.ProtectedConnectionBlockItem
-            reference_var: Var | None
-
-            for scene_item in self.scene.items():
-                if isinstance(scene_item, graph.ProtectedConnectionBlockItem):
-                    protected_item = scene_item
-                    reference_var = None
-
-                    if protected_item.subsys is not None:
-                        if len(protected_item.subsys.out_vars) > 0:
-                            reference_var = protected_item.subsys.out_vars[0]
-                            if isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                                interface_inputs_by_ref[reference_var.ref] = protected_item
-                            else:
-                                pass
-                        elif len(protected_item.subsys.in_vars) > 0:
-                            reference_var = protected_item.subsys.in_vars[0]
-                            if isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                                interface_outputs_by_ref[reference_var.ref] = protected_item
-                            else:
-                                pass
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    pass
-
-            source_ref: VarPowerFlowReferenceType
-            for source_ref in list(port_refs):
-                mapped_input_item = self._get_editor_interface_input_item_for_ref(
-                    interface_inputs_by_ref=interface_inputs_by_ref,
-                    model_ref=source_ref,
-                )
-                if mapped_input_item is not None and mapped_input_item.subsys is not None and len(
-                        mapped_input_item.subsys.out_vars) > 0:
-                    mapped_ref = valid.get_var_reference(var=mapped_input_item.subsys.out_vars[0])
-                    if mapped_ref is not None:
-                        candidate_refs.add(mapped_ref)
-                    else:
-                        pass
-                else:
-                    pass
-
-                mapped_output_item = self._get_editor_interface_output_item_for_ref(
-                    interface_outputs_by_ref=interface_outputs_by_ref,
-                    model_ref=source_ref,
-                )
-                if mapped_output_item is not None and mapped_output_item.subsys is not None and len(
-                        mapped_output_item.subsys.in_vars) > 0:
-                    mapped_ref = valid.get_var_reference(var=mapped_output_item.subsys.in_vars[0])
-                    if mapped_ref is not None:
-                        candidate_refs.add(mapped_ref)
-                    else:
-                        pass
-                else:
-                    pass
-        else:
-            pass
-
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem):
-            reference_var: Var | None = None
-
-            if scene_block_item.subsys is not None:
-                if len(scene_block_item.subsys.out_vars) > 0:
-                    reference_var = scene_block_item.subsys.out_vars[0]
-                elif len(scene_block_item.subsys.in_vars) > 0:
-                    reference_var = scene_block_item.subsys.in_vars[0]
-                else:
-                    reference_var = None
-            else:
-                reference_var = None
-
-            if reference_var is None:
-                return False
-            else:
-                pass
-
-            reference_var_ref = valid.get_var_reference(var=reference_var)
-            if reference_var_ref not in candidate_refs:
-                return False
-            else:
-                pass
-
-            for port_item in scene_block_item.inputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            for port_item in scene_block_item.outputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            if not highlighted_any_port:
-                for port_item in scene_block_item.inputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-
-                for port_item in scene_block_item.outputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-            else:
-                pass
-
-            return highlighted_any_port
-        else:
-            pass
-
-        for port_item in scene_block_item.inputs:
-            if port_item.base_var is None:
-                pass
-            else:
-                port_reference = valid.get_var_reference(var=port_item.base_var)
-                if port_reference in port_refs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-        for port_item in scene_block_item.outputs:
-            if port_item.base_var is None:
-                pass
-            else:
-                port_reference = valid.get_var_reference(var=port_item.base_var)
-                if port_reference in port_refs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-        return highlighted_any_port
-
     def show_validation_issues_in_model(self, section_results: list[valid.ValidationSection]) -> None:
         """
         Apply one transient validation overlay to the current scene.
@@ -12942,10 +12617,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         section: valid.ValidationSection
         row: valid.ValidationRow
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None
-        highlighted_any_port: bool
 
-        # The overlay keeps port-level connectivity issues more specific than the
-        # generic block-border fallback used for all other validation failures.
+        # The validation rules are projected onto the owning block.
         for section in section_results:
             for row in section.get_rows():
                 scene_block_item = self._find_scene_block_item_by_validation_label(block_label=row.get_block_label())
@@ -12953,101 +12626,105 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if scene_block_item is None:
                     pass
                 else:
-                    highlighted_any_port = False
-
-                    if len(row.get_highlight_port_refs()) > 0:
-                        highlighted_any_port = self._highlight_ports_by_ref(
-                            scene_block_item=scene_block_item,
-                            port_refs=row.get_highlight_port_refs(),
-                        )
-                    else:
-                        pass
-
-                    if not highlighted_any_port and len(row.get_highlight_port_names()) > 0:
-                        highlighted_any_port = self._highlight_ports_by_name(
-                            scene_block_item=scene_block_item,
-                            port_names=row.get_highlight_port_names(),
-                        )
-                    else:
-                        pass
-
-                    if row.get_highlight_block() or not highlighted_any_port:
+                    if row.get_highlight_block():
                         scene_block_item.set_validation_highlighted(True)
                     else:
                         pass
 
-        self._highlight_connectivity_issue_ports_globally(section_results=section_results)
-
         self._validation_issue_overlay_active = True
 
-    def _highlight_connectivity_issue_ports_globally(self, section_results: list[valid.ValidationSection]) -> None:
-        """
-        Highlight visible ports referenced by Port Connectivity across the scene.
+    def _add_manufacturer_native_controller_presentations(self) -> None:
+        """Decorate real manufacturer-native blocks with provider context.
 
-        :param section_results: Validation sections describing the current issues.
+        The existing ``GenericBlockItem`` remains the only visible and
+        interactive representation. Its real ``PortItem`` endpoints therefore
+        retain the ordinary connection and persistence behavior.
+
         :return: None.
         """
-        section: valid.ValidationSection
-        row: valid.ValidationRow
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
-        port_item: graph.PortItem
-        port_var: Var | None
-        port_ref: VarPowerFlowReferenceType | None
-        tooltip_text: str
-        tooltip_name: str | None
-        port_refs: set[VarPowerFlowReferenceType] = set()
-        port_names: set[str] = set()
 
-        for section in section_results:
-            if section.get_title() == "Port Connectivity":
-                for row in section.get_rows():
-                    port_refs.update(row.get_highlight_port_refs())
-                    port_names.update(row.get_highlight_port_names())
-            else:
-                pass
-
-        if len(port_refs) == 0 and len(port_names) == 0:
-            return
-        else:
-            pass
-
-        # The per-row highlighting path can miss visible ports when one
-        # connectivity issue is attached to one wrapper/root row but the user
-        # expects every matching scene port to light up. This global pass keeps
-        # the algorithm generic by scanning every visible in/out port directly
-        # against the collected validation names and refs.
+        # Inspect every visible block because an OEM template can be the whole
+        # edited model or one duplicated child such as a PPC.
         for scene_block_item in self._iter_scene_block_items():
-            all_ports: list[graph.PortItem] = list()
-            for port_item in scene_block_item.inputs:
-                all_ports.append(port_item)
-            for port_item in scene_block_item.outputs:
-                all_ports.append(port_item)
+            if isinstance(scene_block_item, graph.GenericBlockItem):
+                block_model: Block | None = scene_block_item.subsys
+                tooltip_sections: list[str] = list()
+                all_references_valid: bool = True
+                has_native_controller: bool = False
 
-            for port_item in all_ports:
-                port_var = port_item.base_var
+                if block_model is not None:
+                    procedural_logic: ProceduralLogicBase
+                    for procedural_logic in block_model.procedural_logic:
+                        if isinstance(procedural_logic, ManufacturerNativeControllerLogic):
+                            has_native_controller = True
+                            provider: ManufacturerNativeModel | None = (
+                                self.circuit.get_manufacturer_native_model_by_idtag(
+                                    procedural_logic.provider_idtag
+                                )
+                            )
+                            if provider is None:
+                                provider_name: str = self.tr("Missing provider")
+                                interface_name: str = self.tr("Unavailable")
+                                reference_valid: bool = False
+                                reference_status: str = self.tr(
+                                    "Invalid — provider not found"
+                                )
+                            else:
+                                provider_name = provider.name
+                                interface_name = provider.native_interface.value
+                                reference_valid = (
+                                    provider.model_info_sha256
+                                    == procedural_logic.model_info_sha256
+                                )
+                                if reference_valid:
+                                    reference_status = self.tr("Valid")
+                                else:
+                                    reference_status = self.tr(
+                                        "Invalid — ModelInfo digest mismatch"
+                                    )
 
-                if port_var is not None:
-                    port_ref = valid.get_var_reference(var=port_var)
-                else:
-                    port_ref = None
+                            input_port_ordinals: set[int] = set()
+                            output_port_ordinals: set[int] = set()
+                            signal_binding: IeeeCigreDllSignalBinding
+                            for signal_binding in procedural_logic.signal_bindings:
+                                if signal_binding.is_input:
+                                    input_port_ordinals.add(signal_binding.port_ordinal)
+                                else:
+                                    output_port_ordinals.add(signal_binding.port_ordinal)
 
-                tooltip_text = port_item.toolTip()
-                if ": " in tooltip_text:
-                    tooltip_name = tooltip_text.split(": ", 1)[1]
-                else:
-                    tooltip_name = None
-
-                if port_ref is not None and port_ref in port_refs:
-                    port_item.set_validation_highlighted(True)
-                else:
-                    if port_var is not None and port_var.name in port_names:
-                        port_item.set_validation_highlighted(True)
-                    else:
-                        if tooltip_name is not None and tooltip_name in port_names:
-                            port_item.set_validation_highlighted(True)
+                            tooltip_sections.append(self.tr(
+                                "Manufacturer native controller\n"
+                                "Provider: {provider}\n"
+                                "Interface: {interface}    Domain: {domain}\n"
+                                "Inputs: {input_count}    Outputs: {output_count}\n"
+                                "Reference: {status}"
+                            ).format(
+                                provider=provider_name,
+                                interface=interface_name,
+                                domain=self.mode.name,
+                                input_count=len(input_port_ordinals),
+                                output_count=len(output_port_ordinals),
+                                status=reference_status,
+                            ))
+                            if reference_valid:
+                                pass
+                            else:
+                                all_references_valid = False
                         else:
                             pass
+                else:
+                    pass
 
+                if has_native_controller:
+                    scene_block_item.setToolTip("\n\n".join(tooltip_sections))
+                    scene_block_item.set_validation_highlighted(
+                        not all_references_valid
+                    )
+                else:
+                    pass
+            else:
+                pass
     def rebuild_scene_from_diagram(self) -> None:
         """
         Rebuild the visible scene from the persisted block diagram.
@@ -13359,6 +13036,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # When one persisted diagram exists, the saved branch list is the authoritative
         # source of visible wires. Rebuilding interface graphics from symbolic references
         # here would recreate connections that the user did not save explicitly.
+        self._add_manufacturer_native_controller_presentations()
 
     def mark_unapplied_changes(self) -> None:
         """

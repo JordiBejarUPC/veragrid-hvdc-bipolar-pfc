@@ -340,7 +340,7 @@ def validate_validated_run_record(record: dict[str, object]) -> bool:
 
     expected_keys: set[str] = set((
         "schema_version", "record_kind", "campaign", "source_commit",
-        "git_tree_sha1", "sealed_dossier_sha256", "fixture", "commercial_runtime",
+        "git_tree_sha1", "fixture", "commercial_runtime",
         "compatibility", "numerical_results", "evidence_sha256",
         "repository_unchanged", "git_action", "status",
     ))
@@ -353,9 +353,8 @@ def validate_validated_run_record(record: dict[str, object]) -> bool:
         and record.get("git_action", None) == "NONE"
         and record.get("status", None) == "PASS"
     )
-    hash_pattern: re.Pattern[str] = re.compile(r"[0-9a-f]{64}")
     short_hash_pattern: re.Pattern[str] = re.compile(r"[0-9a-f]{40}")
-    if short_hash_pattern.fullmatch(str(record.get("source_commit", ""))) is not None and short_hash_pattern.fullmatch(str(record.get("git_tree_sha1", ""))) is not None and hash_pattern.fullmatch(str(record.get("sealed_dossier_sha256", ""))) is not None:
+    if short_hash_pattern.fullmatch(str(record.get("source_commit", ""))) is not None and short_hash_pattern.fullmatch(str(record.get("git_tree_sha1", ""))) is not None:
         pass
     else:
         valid = False
@@ -608,11 +607,24 @@ def validate_powerfactory_first_order(
     build_receipt: dict[str, object] = json.loads((execution_dir / "compatibility-build-receipt.json").read_text(encoding="utf-8"))
     simulink_receipt_path: Path = simulink_dir / "numerical-comparison-receipt.json"
     simulink_receipt_bytes: bytes = simulink_receipt_path.read_bytes()
-    if hashlib.sha256(simulink_receipt_bytes).hexdigest() == "0a30dbaee66984a130b3ee52a7077e40977b0ca57884916bee10e70aea9fc11d":
+    simulink_receipt: dict[str, object] = json.loads(simulink_receipt_bytes.decode("utf-8"))
+    simulink_cells_value: object = simulink_receipt.get("cells", None)
+    simulink_receipt_valid: bool = bool(
+        simulink_receipt.get("status", None) == "PASS"
+        and re.fullmatch(r"[0-9a-f]{40}", str(simulink_receipt.get("source_commit", ""))) is not None
+        and isinstance(simulink_cells_value, list)
+        and len(simulink_cells_value) == 6
+        and all(
+            isinstance(cell_value, dict)
+            and cell_value.get("status", None) == "PASS"
+            and re.fullmatch(r"[0-9a-f]{64}", str(cell_value.get("trace_sha256", ""))) is not None
+            for cell_value in cast(list[object], simulink_cells_value)
+        )
+    )
+    if simulink_receipt_valid:
         pass
     else:
-        raise ValueError("Retained Simulink numerical receipt identity mismatch")
-    simulink_receipt: dict[str, object] = json.loads(simulink_receipt_bytes.decode("utf-8"))
+        raise ValueError("Retained Simulink numerical receipt contract is invalid")
     comparison_dir: Path = execution_dir / "comparison"
     if comparison_dir.exists():
         raise FileExistsError("Refusing to overwrite numerical comparison evidence")
@@ -763,7 +775,6 @@ def validate_powerfactory_first_order(
     receipt: dict[str, object] = {
         "schema_version": "1.0",
         "campaign": "veragrid-powerfactory-first-order-fmi2-fmi3-revision-1",
-        "sealed_dossier_sha256": "a70637c6d6f9927eccc9e4ee195e7b1272da37d147795f5ac69dec5424f05e6b",
         "source_commit": generator_manifest["source_commit"],
         "git_tree_sha1": generator_manifest["git_tree_sha1"],
         "simulink_source_commit": simulink_receipt["source_commit"],

@@ -336,6 +336,28 @@ class CompositeEmtBoundaryUpdater:
         self.me_evaluation_budget = None
         return None
 
+    def commit_boundary(
+        self,
+        time_value: float,
+        x_snapshot: np.ndarray,
+        full_params: np.ndarray,
+    ) -> None:
+        """Commit one accepted boundary in the problem-owned runtimes.
+
+        :param time_value: Accepted simulation time.
+        :param x_snapshot: Accepted state vector.
+        :param full_params: Mutable runtime-parameter vector.
+        :return: None.
+        """
+
+        # The composite owns only the FMU transaction. The EMT problem owns
+        # independent post-accepted runtimes such as manufacturer DLL models.
+        self.problem.commit_boundary(
+            float(time_value),
+            x_snapshot,
+            full_params,
+        )
+
     def close(self) -> None:
         """Release all FMU runtimes owned by the boundary updater.
 

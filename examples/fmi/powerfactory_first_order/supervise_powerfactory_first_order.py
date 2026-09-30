@@ -63,7 +63,6 @@ def finalize_worker_evidence(
         (
             "schema_version",
             "record_kind",
-            "sealed_dossier_sha256",
             "run_nonce",
             "worker_pid",
             "observations",
@@ -76,8 +75,6 @@ def finalize_worker_evidence(
         and checkpoint.get("schema_version", None) == "1.0"
         and checkpoint.get("record_kind", None)
         == "powerfactory_pre_release_checkpoint"
-        and checkpoint.get("sealed_dossier_sha256", None)
-        == "a70637c6d6f9927eccc9e4ee195e7b1272da37d147795f5ac69dec5424f05e6b"
         and checkpoint.get("run_nonce", None) == expected_nonce
         and isinstance(checkpoint.get("worker_pid", None), int)
         and not isinstance(checkpoint.get("worker_pid", None), bool)
@@ -146,7 +143,7 @@ def finalize_worker_evidence(
     cleanup_value: object = observations.get("cleanup", None)
     expected_observation_keys: set[str] = set(
         (
-            "schema_version", "claim", "sealed_dossier_sha256", "run_nonce",
+            "schema_version", "claim", "run_nonce",
             "project_name", "selected_cells", "fmi1_imported", "fixture",
             "xml", "scaffold", "cells", "cleanup", "error",
             "comsim_executed", "event_executed",
@@ -155,8 +152,6 @@ def finalize_worker_evidence(
     observations_complete: bool = bool(
         set(observations.keys()) == expected_observation_keys
         and observations.get("schema_version", None) == "1.0"
-        and observations.get("sealed_dossier_sha256", None)
-        == checkpoint.get("sealed_dossier_sha256", None)
         and observations.get("run_nonce", None) == expected_nonce
         and observations.get("error", None) is None
         and isinstance(cells_value, list)

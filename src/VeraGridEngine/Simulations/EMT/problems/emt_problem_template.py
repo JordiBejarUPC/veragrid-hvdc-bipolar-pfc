@@ -279,6 +279,16 @@ class EmtBoundaryUpdateProtocol(Protocol):
         """
         ...
 
+    def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
+        """Advance post-accepted external sample-and-hold runtimes.
+
+        :param t: Accepted solver boundary.
+        :param x: Accepted state vector.
+        :param params: Mutable runtime parameter vector.
+        :return: None.
+        """
+        ...
+
 
 def _implements_forced_event_time_api(boundary_updater: Any) -> bool:
     """
@@ -299,6 +309,22 @@ def _implements_step_resolution_api(boundary_updater: Any) -> bool:
 
     return "resolve_step" in dir(boundary_updater)
 
+
+
+def _implements_commit_boundary_api(boundary_updater: Any) -> bool:
+    """Return whether an updater implements a boundary commit callback.
+
+    :param boundary_updater: Boundary updater instance.
+    :return: ``True`` when boundary commit is implemented.
+    """
+    updater_type: type = type(boundary_updater)
+    base_type: type
+    for base_type in updater_type.__mro__:
+        if "commit_boundary" in base_type.__dict__:
+            return True
+        else:
+            pass
+    return False
 
 def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> float:
     """
@@ -361,6 +387,8 @@ def resolve_solver_boundary_step(
         boundary_updater: EmtBoundaryUpdateProtocol | None,
         accepted: bool,
         params: Vec,
+        committed_time: float | None = None,
+        committed_state: Vec | None = None,
 ) -> float | None:
     """Resolve a prepared external boundary step when the updater supports it.
 
@@ -370,6 +398,8 @@ def resolve_solver_boundary_step(
     :param boundary_updater: Effective boundary updater used by the solver.
     :param accepted: Whether the EMT Newton step converged.
     :param params: Full runtime-parameter vector receiving resolved outputs.
+    :param committed_time: Accepted boundary time for sample-and-hold runtimes.
+    :param committed_state: Accepted state for sample-and-hold inputs.
     :return: Earlier state-event retry time, or ``None``.
     """
 
@@ -383,6 +413,12 @@ def resolve_solver_boundary_step(
             )
         else:
             retry_time = None
+    if (accepted and retry_time is None and boundary_updater is not None
+            and committed_time is not None and committed_state is not None
+            and _implements_commit_boundary_api(boundary_updater)):
+        boundary_updater.commit_boundary(float(committed_time), committed_state, params)
+    else:
+        pass
     return retry_time
 
 
