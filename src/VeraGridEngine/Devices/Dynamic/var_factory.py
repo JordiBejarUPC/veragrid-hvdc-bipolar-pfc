@@ -846,6 +846,7 @@ class VarFactory(EditableDevice):
             self,
             var: Var,
             upstream_var: Var | None = None,
+            visited_non_mutable_uids: set[int] | None = None,
     ) -> Var | None:
         """
         Find the network variable connected at the downstream end.
@@ -856,8 +857,23 @@ class VarFactory(EditableDevice):
 
         :param var: Current variable being inspected.
         :param upstream_var: Previous variable in the downstream traversal.
+        :param visited_non_mutable_uids: Stable variable identities already inspected.
         :return: Network variable found at the end, or ``None``.
         """
+        current_visited_non_mutable_uids: set[int]
+
+        # Share one stable-identity set throughout the recursive search so a
+        # malformed cyclic connection graph cannot revisit the same variable.
+        if visited_non_mutable_uids is None:
+            current_visited_non_mutable_uids = set()
+        else:
+            current_visited_non_mutable_uids = visited_non_mutable_uids
+
+        if var.non_mutable_uid in current_visited_non_mutable_uids:
+            return None
+        else:
+            current_visited_non_mutable_uids.add(var.non_mutable_uid)
+
         downstream_non_mutable_uids: List[int] | None = self._find_downstream_vars(var)
 
         # If the initial variable is already the downstream end, the caller already
@@ -899,6 +915,7 @@ class VarFactory(EditableDevice):
                         network_var = self._find_last_var_downstream(
                             var=var_downstream,
                             upstream_var=var,
+                            visited_non_mutable_uids=current_visited_non_mutable_uids,
                         )
                         if network_var is not None:
                             return network_var
