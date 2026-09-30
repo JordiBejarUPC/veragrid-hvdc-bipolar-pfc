@@ -6268,81 +6268,53 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self.scene.update()
 
-    def _refresh_connection_endpoint_displays(
-            self,
-            source_port: graph.PortItem,
-            target_port: graph.PortItem,
-    ) -> None:
+    def _refresh_all_variable_displays(self) -> None:
         """
-        Refresh wire endpoints and any signal-pair downstream displays.
+        Refresh variable labels and tooltips for every block in the current scene.
 
-        Normal wires only require their two endpoint blocks to refresh. Signal
-        pairs are different because reconnecting the From tag changes every To
-        tag and every block already fed by those tags, so their full alias
-        component must be refreshed.
+        Symbolic connection handling remains owned by ``VarFactory``. This
+        method only redraws the graphical representation after the symbolic
+        state has changed.
 
-        :param source_port: Source endpoint.
-        :param target_port: Target endpoint.
         :return: None.
         """
-        source_block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                           graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem = source_port.subsystem
-        target_block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                           graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem = target_port.subsystem
-        has_signal_pair_endpoint: bool = (
-                isinstance(source_block_item, graph.PairedItem)
-                or isinstance(target_block_item, graph.PairedItem)
-        )
-        starting_non_mutable_uids: set[int] = set()
-        source_var: Var | None
-        target_var: Var | None
-        component_non_mutable_uids: set[int]
-        refreshed_item_ids: set[int] = set()
+        scene_item: QGraphicsItem
         block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem
-        block_item_id: int
+                    graph.MeasurementsItem | graph.RoundBaseArithmeticOpItem | \
+                    graph.RectBaseArithmeticOpItem
         interface_var: Var | None
 
-        if has_signal_pair_endpoint:
-            source_var = self._get_symbolic_var_for_port(source_port)
-            target_var = self._get_symbolic_var_for_port(target_port)
+        # Every visible block reads its current variables and rebuilds its port
+        # labels and tooltips without inspecting the symbolic connection graph.
+        for scene_item in self.scene.items():
+            if isinstance(
+                    scene_item,
+                    (graph.BlockItem,
+                     graph.GenericBlockItem,
+                     graph.PairedItem,
+                     graph.MeasurementsItem,
+                     graph.RoundBaseArithmeticOpItem,
+                     graph.RectBaseArithmeticOpItem),
+            ):
+                block_item = scene_item
+                block_item.refresh_port_metadata()
 
-            if source_var is not None:
-                starting_non_mutable_uids.add(source_var.non_mutable_uid)
-            else:
-                pass
-
-            if target_var is not None:
-                starting_non_mutable_uids.add(target_var.non_mutable_uid)
-            else:
-                pass
-
-            component_non_mutable_uids = self._get_alias_component_stable_uids(
-                starting_non_mutable_uids=starting_non_mutable_uids,
-            )
-            self._refresh_alias_component_displays(
-                component_non_mutable_uids=component_non_mutable_uids,
-            )
-        else:
-            # Non-paired connections retain the cheaper endpoint-only refresh.
-            for block_item in (source_block_item, target_block_item):
-                block_item_id = id(block_item)
-                if block_item_id in refreshed_item_ids:
-                    pass
-                else:
-                    refreshed_item_ids.add(block_item_id)
-                    block_item.refresh_port_metadata()
-                    if isinstance(block_item, graph.ProtectedConnectionBlockItem):
-                        interface_var = block_item.get_interface_var()
-                        if interface_var is not None and block_item.subsys is not None:
-                            block_item.subsys.set_name(interface_var.name)
-                            block_item.refresh_block_name()
-                        else:
-                            pass
+                # Protected interface blocks also display the variable name as
+                # their block title, so that title belongs to the same refresh.
+                if isinstance(block_item, graph.ProtectedConnectionBlockItem):
+                    interface_var = block_item.get_interface_var()
+                    if interface_var is not None and block_item.subsys is not None:
+                        block_item.subsys.set_name(interface_var.name)
+                        block_item.refresh_block_name()
                     else:
                         pass
+                else:
+                    pass
+            else:
+                pass
 
-            self.scene.update()
+        # Repaint once after all item metadata has been synchronized.
+        self.scene.update()
 
     def _register_symbolic_connection_between_ports(
             self,
@@ -6425,7 +6397,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             outgoing_var=outgoing_var,
         )
 
-        self._refresh_connection_endpoint_displays(source_port, target_port)
+        self._refresh_all_variable_displays()
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=True)
@@ -7014,7 +6986,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.register_connection_item(item)
 
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
-            self._refresh_connection_endpoint_displays(source_port, target_port)
+            self._refresh_all_variable_displays()
         else:
             pass
 
@@ -7043,7 +7015,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # A visible restored wire must rebuild the same VarFactory edge as a live wire.
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
             self._register_symbolic_connection_between_ports(source_port, target_port)
-            self._refresh_connection_endpoint_displays(source_port, target_port)
+            self._refresh_all_variable_displays()
         else:
             pass
 
