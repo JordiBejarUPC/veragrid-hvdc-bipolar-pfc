@@ -1698,6 +1698,17 @@ def handle_legacy_jsons(model_data: Dict[str, List],
     :param logger:
     :return:
     """
+    # The first resistance selector only controlled the core. Recover the
+    # former sheath material definition before the shared selector is used.
+    cable_types = elements_dict_by_type.get(DeviceType.UndergroundCableTypeDevice, {})
+    for entry in model_data.get('underground_cable_constructions', []):
+        if ('core_resistance_input' in entry and 'resistance_input' not in entry
+                and 'sheath_dc_resistance' not in entry):
+            cable = cable_types.get(entry.get('idtag'))
+            if cable is not None:
+                cable.sheath_dc_resistance = cable.get_sheath_dc_resistance_from_material()
+                logger.add_info('Recovered sheath resistance for legacy core-only input selector', device=cable.name)
+
     gt_data_list = model_data.get("generator_technology", None)
     if gt_data_list is not None:
         for entry in gt_data_list:

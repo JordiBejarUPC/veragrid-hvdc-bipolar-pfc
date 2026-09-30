@@ -682,13 +682,16 @@ class UndergroundLineType(DynamicDevice):
                     and cable.cable_diameter > cable.core_diameter
                     and cable.sheath_thickness > 0.0
                     and relationship.ypos > 0.0
-                    and cable.core_filling_factor > 0.0
-                    and cable.sheath_filling_factor > 0.0
                 ):
                     pass
                 else:
                     validation_logger.add_error('Invalid cable dimensions, depth or filling factor',
                                                 device=relationship.name)
+                    valid = False
+                try:
+                    cable.validate_resistance_inputs()
+                except ValueError as error:
+                    validation_logger.add_error(str(error), device=cable.name)
                     valid = False
             else:
                 validation_logger.add_error('Cable relationship has no catalogue type', device=relationship.name)
@@ -752,8 +755,10 @@ class UndergroundLineType(DynamicDevice):
                     th_sht[cable_index] = cable.sheath_thickness
                     # Numerical routines receive only the core and sheath (or their two insulations).
                     th_ins[cable_index] = cable.main_insulation_thickness
-                    resistivity[cable_index, :] = (cable.core_resistivity, cable.sheath_resistivity)
-                    filling_factor[cable_index, :] = (cable.core_filling_factor, cable.sheath_filling_factor)
+                    core_resistivity, core_filling_factor = cable.get_core_material_properties()
+                    sheath_resistivity, sheath_filling_factor = cable.get_sheath_material_properties()
+                    resistivity[cable_index, :] = (core_resistivity, sheath_resistivity)
+                    filling_factor[cable_index, :] = (core_filling_factor, sheath_filling_factor)
                     relative_permittivity[cable_index, :] = (cable.main_insulation_permittivity, cable.outer_insulation_permittivity)
                     loss_factor[cable_index, :] = (cable.main_insulation_loss_tangent, cable.outer_insulation_loss_tangent)
                     relative_permeability[cable_index, :] = (cable.core_relative_permeability, cable.sheath_relative_permeability)
