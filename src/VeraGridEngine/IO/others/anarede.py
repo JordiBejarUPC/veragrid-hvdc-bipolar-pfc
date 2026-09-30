@@ -207,10 +207,15 @@ class PwfBus:
     def to_veragrid(
         self,
         vg_dict: Dict[str, "PwfVoltageGroup"],
-        voltage_limits: Dict[str, "PwfVoltageLimitGroup"] | None = None,
+        voltage_limits: Dict[str, "PwfVoltageLimitGroup"] | None,
+        area_dict: Dict[int, dev.Area],
+        zone_dict: Dict[int, dev.Zone],
     ) -> dev.Bus:
         """
 
+        :param zone_dict:
+        :param area_dict:
+        :param voltage_limits:
         :param vg_dict:
         :return:
         """
@@ -224,9 +229,6 @@ class PwfBus:
                 vmin = limit_group.lower_bound
                 vmax = limit_group.upper_bound
 
-        area_obj = dev.Area(name=f"Area_{self.area}") if isinstance(self.area, int) else self.area
-        zone_obj = dev.Zone(name=f"Zone_{self.zone}") if isinstance(self.zone, int) else self.zone
-
         bus = dev.Bus(
             name=self.name.strip() or f"Bus_{self.number}",
             Vnom=Vnom,
@@ -236,8 +238,8 @@ class PwfBus:
             is_slack=self.type == 2,
             Vm0=self.voltage if self.voltage != 0.0 else 1.0,
             Va0=self.angle,
-            area=area_obj,
-            zone=zone_obj
+            area=area_dict.get(self.area, None),
+            zone=zone_dict.get(self.zone, None),
         )
         return bus
 
@@ -1379,23 +1381,23 @@ class PwfNetwork:
 
     def __init__(self):
         # Store devices by type (e.g., buses, lines, generators, etc.)
-        self.buses = []
-        self.lines = []
-        self.generators = []
-        self.transformers = []
-        self.shunts = []
-        self.static_compensators = []
-        self.controllable_shunts = []
-        self.vsc_links = []
-        self.dc_lines = []
-        self.loads = []
-        self.comments = []
-        self.injections = []
-        self.generator_reactances = []
-        self.voltage_limit_groups = []
-        self.voltage_groups = []
-        self.generator_identifications = []
-        self.transformer_settings = []
+        self.buses: List[PwfBus] = list()
+        self.lines: List[PwfLine] = list()
+        self.generators: List[PwfGenerator] = list()
+        self.transformers: List[PwfTransformer] = list()
+        self.shunts: List[PwfShunt] = list()
+        self.static_compensators: List[PwfStaticCompensator] = list()
+        self.controllable_shunts: List[PwfControllableShunt] = list()
+        self.vsc_links: List[PwfVscLink] = list()
+        self.dc_lines: List[PwfDCLine] = list()
+        self.loads: List[PwfLoad] = list()
+        self.comments: List[PwfComment] = list()
+        self.injections: List[PwfInjection] = list()
+        self.generator_reactances: List[PwfGeneratorReactance] = list()
+        self.voltage_limit_groups: List[PwfVoltageLimitGroup] = list()
+        self.voltage_groups: List[PwfVoltageGroup] = list()
+        self.generator_identifications: List[PwfGeneratorIdentification] = list()
+        self.transformer_settings: List[PwfTransformerSettings] = list()
         self.study_records: List[PwfStudyRecord] = list()
 
     def add_device(self, device):
@@ -1444,51 +1446,6 @@ class PwfNetwork:
 
         else:
             raise ValueError(f"Unknown device type: {type(device)}")
-
-    def to_veragrid(self) -> MultiCircuit:
-        """
-        
-        :return: 
-        """
-        mc = MultiCircuit(name="Anarede_Network")
-
-        vg_dict = {vg.char: vg for vg in self.voltage_groups}
-        bus_dict = {b.number: b.to_veragrid(vg_dict) for b in self.buses}
-
-        #  BUSES 
-        for bus in bus_dict.values():
-            mc.add_device(bus)
-
-        #  LINES 
-        for line in self.lines:
-            mc.add_device(line.to_veragrid(bus_dict))
-
-        #  GENERATORS 
-        gen_to_bus = {g.group: g.number for g in self.generator_identifications}
-        for g in self.generators:
-            elm = g.to_veragrid(bus_dict)
-            if elm:
-                bus_id = gen_to_bus.get(g.number, g.number)
-                bus = bus_dict.get(bus_id)
-                mc.add_generator(bus=bus, api_obj=elm)
-
-        #  LOADS 
-        for load in self.loads:
-            elm = load.to_veragrid(bus_dict)
-            if elm:
-                bus = bus_dict.get(load.bus)
-                mc.add_load(bus=bus, api_obj=elm)
-
-        #  TRANSFORMERS 
-        for trafo in self.transformers:
-            mc.add_device(trafo.to_veragrid(bus_dict))
-
-        #  SHUNTS 
-        for shunt in self.shunts:
-            for bus_id, s in shunt.to_veragrid(bus_dict):
-                mc.add_shunt(bus=bus_dict.get(bus_id), api_obj=s)
-
-        return mc
 
     def __repr__(self):
         return (f"<PWFNetwork: {len(self.buses)} buses, "
@@ -1932,28 +1889,34 @@ class PWFParser:
             str(limit.group): limit for limit in self.network.voltage_limit_groups
         }
 
+        #  Create one native area and zone per ANAREDE identifier before buses
+        #  are converted, so every bus receives the canonical circuit object.
+        area_names: Dict[int, str] = dict(self.area_records)
+        for bus_record in self.network.buses:
+            if bus_record.area not in area_names:
+                area_names[bus_record.area] = f"Area_{bus_record.area}"
+        area_dict: Dict[int, dev.Area] = dict()
+        for number, name in area_names.items():
+            area: dev.Area = dev.Area(name=name.strip() or f"Area_{number}")
+            area_dict[number] = area
+            grid.add_area(area)
+
+        zone_dict: Dict[int, dev.Zone] = dict()
+        for bus_record in self.network.buses:
+            if bus_record.zone not in zone_dict:
+                zone: dev.Zone = dev.Zone(name=f"Zone_{bus_record.zone}")
+                zone_dict[bus_record.zone] = zone
+                grid.add_zone(zone)
+
         #  BUSES 
         bus_dict: Dict[int, dev.Bus] = {}
-        area_objects: Dict[str, dev.Area] = dict()
-        zone_objects: Dict[str, dev.Zone] = dict()
         for b in self.network.buses:
-            bus = b.to_veragrid(vg_dict, voltage_limits)
-            area_name: str = self.area_records.get(b.area, f"Area_{b.area}").strip()
-            area = area_objects.get(area_name, None)
-            if area is None:
-                area = dev.Area(name=area_name)
-                area_objects[area_name] = area
-                grid.add_area(area)
-            bus.area = area
-
-            zone_name: str = f"Zone_{b.zone}"
-            zone = zone_objects.get(zone_name, None)
-            if zone is None:
-                zone = dev.Zone(name=zone_name)
-                zone_objects[zone_name] = zone
-                grid.add_zone(zone)
-            bus.zone = zone
-
+            bus = b.to_veragrid(
+                vg_dict,
+                voltage_limits,
+                area_dict,
+                zone_dict,
+            )
             grid.add_bus(bus)
             bus_dict[b.number] = bus
 
