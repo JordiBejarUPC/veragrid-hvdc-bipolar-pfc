@@ -1211,8 +1211,6 @@ def init_pseudo_transient(mdl: Block,
     """
     Initialize model using pseudo-transient method.
 
-    Similar interface to init_explicit but uses pseudo-transient simulation
-    instead of explicit equation evaluation.
     :param mdl:
     :param sys_vars:
     :param variable_parameters:
