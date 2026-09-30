@@ -432,6 +432,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "equivalence_dict",
         "reference_class_for_all_blocks_dict",
         "variables_equivalence_dict",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,
