@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
-import chardet
+import math
 from typing import List, Type, Dict
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -14,7 +14,7 @@ def _parse_fixed(line: str,
                  start: int,
                  end: int,
                  dtype: Type[str] | Type[int] | Type[float] = str,
-                 implicit_decimals: int = 0):
+                 implicit_decimals: int = 0) -> str | int | float:
     """
     Extract substring by fixed columns and convert to the desired dtype.
     :param line:
@@ -85,6 +85,7 @@ class PwfBus:
     __slots__ = (
         "number",
         "operation",
+        "status",
         "type",
         "base_voltage_group",
         "voltage_limit_group",
@@ -110,6 +111,7 @@ class PwfBus:
         """
         self.number: int = 0
         self.operation: str = "A"
+        self.status: str = "L"
         self.type: int = 1
         self.base_voltage_group: str = ""
         self.voltage_limit_group: str = ""
@@ -134,29 +136,30 @@ class PwfBus:
         :param line:
         :return:
         """
-        self.number = _parse_fixed(line, 1, 2, int)
-        self.operation = _parse_fixed(line, 6, 7, str)
+        self.number = _parse_fixed(line, 1, 5, int)
+        self.operation = _parse_fixed(line, 6, 6, str)
+        self.status = _parse_fixed(line, 7, 7, str)
         self.type = _parse_fixed(line, 8, 8, int)
         self.base_voltage_group = _parse_fixed(line, 9, 10, str)
         self.voltage_limit_group = _parse_fixed(line, 23, 24, str)
         self.name = _parse_fixed(line, 11, 22, str)
-        self.voltage = _parse_fixed(line, 25, 29, float, 2)
-        self.angle = _parse_fixed(line, 30, 34, float, 2)
-        self.pg = _parse_fixed(line, 35, 40, float, 1)
-        self.qg = _parse_fixed(line, 41, 46, float, 1)
-        self.qmin = _parse_fixed(line, 47, 52, float, 1)
-        self.qmax = _parse_fixed(line, 53, 58, float, 1)
-        self.controlled_bus = _parse_fixed(line, 59, 63, int)
-        self.pl = _parse_fixed(line, 64, 69, float, 1)
-        self.ql = _parse_fixed(line, 70, 75, float, 1)
-        self.area = _parse_fixed(line, 76, 78, int)
-        self.v_charge = _parse_fixed(line, 79, 83, float, 2)
-        self.zone = _parse_fixed(line, 84, 86, int)
+        self.voltage = _parse_fixed(line, 25, 28, float, 3)
+        self.angle = _parse_fixed(line, 29, 32, float, 2)
+        self.pg = _parse_fixed(line, 33, 37, float, 0)
+        self.qg = _parse_fixed(line, 38, 42, float, 0)
+        self.qmin = _parse_fixed(line, 43, 47, float, 0)
+        self.qmax = _parse_fixed(line, 48, 52, float, 0)
+        self.controlled_bus = _parse_fixed(line, 53, 58, int)
+        self.pl = _parse_fixed(line, 59, 63, float, 0)
+        self.ql = _parse_fixed(line, 64, 68, float, 0)
+        self.area = _parse_fixed(line, 74, 76, int)
+        self.v_charge = _parse_fixed(line, 77, 80, float, 0)
+        self.zone = _parse_fixed(line, 81, 81, int)
 
         # Aggregators (10x)
         agg_cols = [
-            (87, 91), (92, 96), (97, 101), (102, 106), (107, 111),
-            (112, 116), (117, 121), (122, 126), (127, 131), (132, 136)
+            (82, 86), (87, 91), (92, 96), (97, 101), (102, 106),
+            (107, 111), (112, 116), (117, 121), (122, 126), (127, 131)
         ]
         self.aggregators = [
             _parse_fixed(line, s, e, int) for (s, e) in agg_cols
@@ -180,6 +183,8 @@ class PwfBus:
         bus = dev.Bus(
             name=self.name.strip() or f"Bus_{self.number}",
             Vnom=Vnom,
+            active=self.status != "D",
+            is_slack=self.type == 2,
             Vm0=self.voltage if self.voltage != 0.0 else 1.0,
             Va0=self.angle,
             area=area_obj,
@@ -246,27 +251,27 @@ class PwfLine:
         :param line:
         :return:
         """
-        self.from_bus = _parse_fixed(line, 1, 5, int)
-        self.to_bus = _parse_fixed(line, 5, 12, int)
-        self.circuit = _parse_fixed(line, 11, 12, str)
-        self.status = _parse_fixed(line, 13, 13, str)
-        self.owner = _parse_fixed(line, 14, 15, str)
-        self.r = _parse_fixed(line, 16, 22, float, 5)
-        self.x = _parse_fixed(line, 23, 29, float, 5)
-        self.b = _parse_fixed(line, 30, 36, float, 5)
-        self.tap = _parse_fixed(line, 37, 41, float, 3)
-        self.tap_min = _parse_fixed(line, 42, 46, float, 3)
-        self.tap_max = _parse_fixed(line, 47, 51, float, 3)
-        self.tap_lag = _parse_fixed(line, 52, 56, float, 2)
-        self.controlled_bus = _parse_fixed(line, 57, 61, int)
-        self.normal_capacity = _parse_fixed(line, 62, 67, float, 1)
-        self.emergency_capacity = _parse_fixed(line, 68, 73, float, 1)
-        self.ntaps = _parse_fixed(line, 74, 77, int)
-        self.equipment_capacity = _parse_fixed(line, 78, 83, float, 1)
+        self.from_bus: int = _parse_fixed(line, 1, 5, int)
+        self.to_bus = _parse_fixed(line, 11, 15, int)
+        self.circuit = _parse_fixed(line, 16, 17, str)
+        self.status = _parse_fixed(line, 18, 18, str)
+        self.owner = _parse_fixed(line, 19, 19, str)
+        self.r = _parse_fixed(line, 21, 26, float, 0) / 100.0
+        self.x = _parse_fixed(line, 27, 32, float, 0) / 100.0
+        self.b = _parse_fixed(line, 33, 38, float, 0) / 100.0
+        self.tap = _parse_fixed(line, 39, 43, float, 0)
+        self.tap_min = _parse_fixed(line, 44, 48, float, 0)
+        self.tap_max = _parse_fixed(line, 49, 53, float, 0)
+        self.tap_lag = _parse_fixed(line, 54, 58, float, 0)
+        self.controlled_bus = _parse_fixed(line, 59, 64, int)
+        self.normal_capacity = _parse_fixed(line, 65, 68, float, 0)
+        self.emergency_capacity = _parse_fixed(line, 69, 72, float, 0)
+        self.ntaps = _parse_fixed(line, 73, 74, int)
+        self.equipment_capacity = _parse_fixed(line, 75, 78, float, 0)
 
         agg_cols = [
-            (84, 88), (89, 93), (94, 98), (99, 103), (104, 108),
-            (109, 113), (114, 118), (119, 123), (124, 128), (129, 133)
+            (79, 83), (84, 88), (89, 93), (94, 98), (99, 103),
+            (104, 108), (109, 113), (114, 118), (119, 123), (124, 128)
         ]
         self.aggregators = [
             _parse_fixed(line, s, e, int) for (s, e) in agg_cols
@@ -294,7 +299,7 @@ class PwfLine:
             x=self.x,
             b=self.b,
             rate=self.normal_capacity,
-            active=self.status == 'A'
+            active=self.status != 'D'
         )
 
         return elm
@@ -314,6 +319,11 @@ class PwfGenerator:
     __slots__ = (
         "number",
         "operation",
+        "active_generation",
+        "reactive_generation",
+        "min_reactive_generation",
+        "max_reactive_generation",
+        "voltage",
         "min_active_gen",
         "max_active_gen",
         "participation_factor",
@@ -329,6 +339,11 @@ class PwfGenerator:
     def __init__(self) -> None:
         self.number: int = 0
         self.operation: str = "A"
+        self.active_generation: float = 0.0
+        self.reactive_generation: float = 0.0
+        self.min_reactive_generation: float = -9999.0
+        self.max_reactive_generation: float = 9999.0
+        self.voltage: float = 1.0
         self.min_active_gen: float = 0.0
         self.max_active_gen: float = 9999.0
         self.participation_factor: float = 0.0
@@ -346,8 +361,8 @@ class PwfGenerator:
         :param line:
         :return:
         """
-        self.number = _parse_fixed(line, 1, 2, int)
-        self.operation = _parse_fixed(line, 6, 6, str)
+        self.number = _parse_fixed(line, 1, 5, int)
+        self.operation = _parse_fixed(line, 7, 7, str)
         self.min_active_gen = _parse_fixed(line, 9, 14, float, 1)
         self.max_active_gen = _parse_fixed(line, 16, 21, float, 1)
         self.participation_factor = _parse_fixed(line, 23, 27, float, 2)
@@ -370,9 +385,13 @@ class PwfGenerator:
         gen.Snom = float(self.nominal_apparent_power)
         gen.Pmin = float(self.min_active_gen)
         gen.Pmax = float(self.max_active_gen)
-        gen.P = 0.0  #
-        # gen.bus =
-        gen.Pf = float(self.nominal_power_factor)
+        gen.P = float(self.active_generation)
+        gen.Q = float(self.reactive_generation)
+        gen.Qmin = float(self.min_reactive_generation)
+        gen.Qmax = float(self.max_reactive_generation)
+        gen.Vset = float(self.voltage)
+        if self.nominal_power_factor > 0.0:
+            gen.Pf = float(self.nominal_power_factor)
         gen.active = (self.operation == 'A')
         return gen
 
@@ -534,12 +553,12 @@ class PwfShunt:
         :return:
         """
         self.number = _parse_fixed(line, 1, 5, int)
-        self.from_bus = _parse_fixed(line, 6, 10, int)
-        self.to_bus = _parse_fixed(line, 11, 15, int)
-        self.status_from = _parse_fixed(line, 16, 17, str)
-        self.status_to = _parse_fixed(line, 18, 19, str)
-        self.shunt_from = _parse_fixed(line, 20, 24, float, 2)
-        self.shunt_to = _parse_fixed(line, 25, 29, float, 2)
+        self.from_bus = self.number
+        self.to_bus = _parse_fixed(line, 10, 14, int)
+        self.status_from = _parse_fixed(line, 31, 32, str)
+        self.status_to = _parse_fixed(line, 34, 35, str)
+        self.shunt_from = _parse_fixed(line, 18, 23, float, 0)
+        self.shunt_to = _parse_fixed(line, 24, 29, float, 0)
 
     def to_veragrid(self, bus_dict: Dict[int, dev.Bus]) -> list[tuple[int, dev.Shunt]]:
         """
@@ -634,14 +653,16 @@ class PwfDCLine:
         "number",
         "from_bus",
         "to_bus",
-        "vdc",
+        "resistance",
+        "capacity",
     )
 
     def __init__(self):
         self.number: int = 0
         self.from_bus: int = 0
         self.to_bus: int = 0
-        self.vdc: float = 0.0
+        self.resistance: float = 0.0
+        self.capacity: float = 0.0
 
     def parse(self, line: str) -> None:
         """
@@ -649,10 +670,11 @@ class PwfDCLine:
         :param line:
         :return:
         """
-        self.number = _parse_fixed(line, 1, 5, int)
-        self.from_bus = _parse_fixed(line, 6, 10, int)
-        self.to_bus = _parse_fixed(line, 11, 15, int)
-        self.vdc = _parse_fixed(line, 16, 20, float, 2)
+        self.number = _parse_fixed(line, 1, 4, int)
+        self.from_bus = self.number
+        self.to_bus = _parse_fixed(line, 9, 12, int)
+        self.resistance = _parse_fixed(line, 18, 23, float, 0)
+        self.capacity = _parse_fixed(line, 61, 64, float, 0)
 
     def to_veragrid(self, bus_dict: Dict[int, dev.Bus]) -> dev.HvdcLine:
         """
@@ -666,14 +688,95 @@ class PwfDCLine:
             name=f"HVDC{self.number}_{self.from_bus}-{self.to_bus}",
             bus_from=from_bus,
             bus_to=to_bus,
-            r=0.0,
+            r=self.resistance,
             # rate=self.vdc,
             active=True
         )
         return elm
 
     def __repr__(self):
-        return f"<DCLine {self.number} {self.from_bus} -> {self.to_bus} Vdc={self.vdc:.2f}>"
+        return f"<DCLine {self.from_bus} {self.to_bus} R={self.resistance:.2f}>"
+
+
+class PwfHvdcConverter:
+    """Converter data joined from DCNV and DCCV records."""
+
+    __slots__ = (
+        "number", "ac_bus", "dc_bus", "kind", "nominal_power",
+        "control_type", "setpoint", "angle_min", "angle_max",
+    )
+
+    def __init__(self) -> None:
+        """Initialize one converter record."""
+        self.number: int = 0
+        self.ac_bus: int = 0
+        self.dc_bus: int = 0
+        self.kind: str = "R"
+        self.nominal_power: float = 0.0
+        self.control_type: str = ""
+        self.setpoint: float = 0.0
+        self.angle_min: float = 5.0
+        self.angle_max: float = 90.0
+
+
+class PwfHvdcLink:
+    """Classical ANAREDE HVDC link assembled into a VeraGrid line."""
+
+    __slots__ = (
+        "number", "name", "voltage", "active", "dc_buses",
+        "dc_lines", "converters",
+    )
+
+    def __init__(self) -> None:
+        """Initialize one link and its records awaiting association."""
+        self.number: int = 0
+        self.name: str = ""
+        self.voltage: float = 0.0
+        self.active: bool = True
+        self.dc_buses: List[int] = list()
+        self.dc_lines: List[PwfDCLine] = list()
+        self.converters: List[PwfHvdcConverter] = list()
+
+    def to_veragrid(self, bus_dict: Dict[int, dev.Bus]) -> dev.HvdcLine | None:
+        """Create the existing VeraGrid HVDC line from joined records.
+
+        :param bus_dict: Parsed AC buses indexed by ANAREDE number.
+        :return: VeraGrid HVDC line, or ``None`` when the converter pair is incomplete.
+        """
+        rectifier: PwfHvdcConverter | None = None
+        inverter: PwfHvdcConverter | None = None
+        for converter in self.converters:
+            if converter.kind == "R":
+                rectifier = converter
+            elif converter.kind == "I":
+                inverter = converter
+
+        if rectifier is None or inverter is None:
+            return None
+
+        bus_from: dev.Bus | None = bus_dict.get(rectifier.ac_bus, None)
+        bus_to: dev.Bus | None = bus_dict.get(inverter.ac_bus, None)
+        if bus_from is None or bus_to is None:
+            return None
+
+        resistance: float = sum(line.resistance for line in self.dc_lines)
+        setpoint: float = abs(rectifier.setpoint)
+        rate: float = max(setpoint, rectifier.nominal_power, inverter.nominal_power)
+        active: bool = self.active and bus_from.active and bus_to.active
+        return dev.HvdcLine(
+            bus_from=bus_from,
+            bus_to=bus_to,
+            name=self.name.strip() or f"HVDC{self.number}",
+            active=active,
+            Pset=setpoint,
+            rate=rate,
+            r=resistance,
+            dc_link_voltage=self.voltage,
+            min_firing_angle_f=math.radians(rectifier.angle_min),
+            max_firing_angle_f=math.radians(rectifier.angle_max),
+            min_firing_angle_t=math.radians(inverter.angle_min),
+            max_firing_angle_t=math.radians(inverter.angle_max),
+        )
 
 
 # -------------------------------------------------------------------------
@@ -1224,36 +1327,33 @@ def _split_sections(file_name: str):
     Each section is stored in a dictionary with the section name as the key
     and the line indices as the value.
     """
-    # make a guess of the file encoding
-    detection = chardet.detect(open(file_name, "rb").read())
+    section_codes = {
+        "TITU", "DGBT", "DBAR", "DGER", "DLIN", "DGEI", "DTRA",
+        "DSHL", "DCSC", "DCLI", "DELO", "DBRE", "DINJ", "DGBR",
+        "DGLT", "DBSH", "DCER", "DCBA", "DCNV", "DCCV", "DVSC",
+        "DARE", "DCMT", "FIM",
+    }
 
-    # read and split by blocks
-    with open(file_name, 'r', encoding=detection['encoding']) as io:
-        file_lines = io.readlines()
-        file_lines = [line.strip() for line in file_lines]  # Remove extra spaces and newlines
+    with open(file_name, 'r', encoding="latin-1") as io:
+        file_lines = [line.rstrip("\r\n") for line in io.readlines()]
 
-        # Initialize a dictionary to store section titles and their line indices
-        sections = {}
+    sections = dict()
+    section_name = ""
+    for line in file_lines:
+        stripped_line = line.strip()
+        if stripped_line == "99999":
+            pass
+        elif stripped_line in section_codes:
+            section_name = stripped_line
+            sections[section_name] = [line]
+        elif section_name != "":
+            sections[section_name].append(line)
+        else:
+            # The title text before the first data section is not electrical
+            # data and therefore does not belong to a parser object.
+            pass
 
-        # Look for section titles and delimiters
-        section_titles_idx = [i for i, line in enumerate(file_lines) if line == "99999"]
-
-        # If section titles are found, add to sections dictionary
-        if section_titles_idx:
-            sections["title_identifier"] = section_titles_idx
-
-        # Split the file lines based on section delimiters (99999)
-        section_delim = [0] + section_titles_idx + [len(file_lines)]
-
-        # Iterate through the sections and capture their lines
-        for i in range(len(section_delim) - 1):
-            section_name_idx = section_delim[i] + 1
-            section_name = file_lines[section_name_idx]  # Extract section name
-            section_lines = file_lines[section_delim[i] + 1: section_delim[i + 1]]
-
-            sections[section_name] = section_lines
-
-        return file_lines, sections
+    return file_lines, sections
 
 
 class PWFParser:
@@ -1265,6 +1365,7 @@ class PWFParser:
         "network",
         "logger",
         "voltage_group_dict",
+        "hvdc_records",
     )
 
     def __init__(self, filepath: str):
@@ -1273,6 +1374,7 @@ class PWFParser:
         self.logger = Logger()
 
         self.voltage_group_dict: Dict[str, PwfVoltageGroup] = dict()
+        self.hvdc_records: Dict[str, List[object]] = dict()
 
         file_lines, sections = _split_sections(self.filepath)
 
@@ -1285,8 +1387,17 @@ class PWFParser:
                         bus = PwfBus()
                         bus.parse(txt_line)
                         self.network.add_device(bus)
+                        if bus.pl != 0.0 or bus.ql != 0.0:
+                            load = PwfLoad()
+                            load.number = bus.number
+                            load.operation = bus.operation
+                            load.bus = bus.number
+                            load.active_power = bus.pl
+                            load.reactive_power = bus.ql
+                            load.status = bus.status
+                            self.network.add_device(load)
 
-                if section_name == "DBGT":  # Voltage Group
+                if section_name == "DGBT":  # Voltage Group
                     for txt_line in txt_lines[2:]:
                         vg = PwfVoltageGroup()
                         vg.parse(txt_line)
@@ -1297,7 +1408,18 @@ class PWFParser:
                     for txt_line in txt_lines[2:]:
                         line = PwfLine()
                         line.parse(txt_line)
-                        self.network.add_device(line)
+                        if line.tap != 0.0 and line.tap != 1.0:
+                            transformer = PwfTransformer()
+                            transformer.number = line.from_bus
+                            transformer.from_bus = line.from_bus
+                            transformer.to_bus = line.to_bus
+                            transformer.r = line.r
+                            transformer.x = line.x
+                            transformer.tap = line.tap
+                            transformer.shift = line.tap_lag
+                            self.network.add_device(transformer)
+                        else:
+                            self.network.add_device(line)
 
                 elif section_name == "DGER":  # Generator
                     for txt_line in txt_lines[2:]:
@@ -1329,17 +1451,62 @@ class PWFParser:
                         static_compensator.parse(txt_line)
                         self.network.add_device(static_compensator)
 
-                elif section_name == "DCLI":  # DC Line
+                elif section_name == "DCLI":  # DC line segment
                     for txt_line in txt_lines[2:]:
                         dc_line = PwfDCLine()
                         dc_line.parse(txt_line)
-                        self.network.add_device(dc_line)
+                        self.hvdc_records.setdefault("dc_lines", list()).append(dc_line)
 
-                elif section_name == "DELO":  # Load
+                elif section_name == "DELO":  # HVDC link definition
                     for txt_line in txt_lines[2:]:
-                        load = PwfLoad()
-                        load.parse(txt_line)
-                        self.network.add_device(load)
+                        link = PwfHvdcLink()
+                        link.number = _parse_fixed(txt_line, 1, 4, int)
+                        link.voltage = _parse_fixed(txt_line, 8, 12, float, 0)
+                        link.name = _parse_fixed(txt_line, 20, 39, str)
+                        state: str = _parse_fixed(txt_line, 43, 43, str)
+                        link.active = state != "D"
+                        self.hvdc_records.setdefault("links", list()).append(link)
+
+                elif section_name == "DCBA":  # DC bus to link association
+                    for txt_line in txt_lines[2:]:
+                        dc_bus: int = _parse_fixed(txt_line, 1, 4, int)
+                        link_number: int = _parse_fixed(txt_line, 72, 75, int)
+                        self.hvdc_records.setdefault("dc_bus_links", list()).append(
+                            (dc_bus, link_number)
+                        )
+
+                elif section_name == "DCNV":  # Converter records
+                    for txt_line in txt_lines[2:]:
+                        converter = PwfHvdcConverter()
+                        converter.number = _parse_fixed(txt_line, 1, 4, int)
+                        converter.ac_bus = _parse_fixed(txt_line, 8, 12, int)
+                        converter.dc_bus = _parse_fixed(txt_line, 14, 17, int)
+                        converter.kind = _parse_fixed(txt_line, 24, 24, str) or "R"
+                        converter.nominal_power = _parse_fixed(
+                            txt_line, 46, 50, float, 0
+                        )
+                        self.hvdc_records.setdefault("converters", list()).append(
+                            converter
+                        )
+
+                elif section_name == "DCCV":  # Converter controls
+                    for txt_line in txt_lines[2:]:
+                        number: int = _parse_fixed(txt_line, 1, 4, int)
+                        for item in self.hvdc_records.get("converters", list()):
+                            converter = item
+                            if isinstance(converter, PwfHvdcConverter) and converter.number == number:
+                                converter.control_type = _parse_fixed(
+                                    txt_line, 10, 10, str
+                                )
+                                converter.setpoint = _parse_fixed(
+                                    txt_line, 12, 16, float, 0
+                                )
+                                converter.angle_min = _parse_fixed(
+                                    txt_line, 36, 40, float, 0
+                                )
+                                converter.angle_max = _parse_fixed(
+                                    txt_line, 42, 46, float, 0
+                                )
 
                 elif section_name == "DBRE":  # Comment
                     for txt_line in txt_lines[2:]:
@@ -1368,6 +1535,49 @@ class PWFParser:
             else:
                 # not enough data values
                 pass
+
+        for generator in self.network.generators:
+            for bus in self.network.buses:
+                if generator.number == bus.number:
+                    generator.operation = "A" if bus.status != "D" else "D"
+                    generator.active_generation = bus.pg
+                    generator.reactive_generation = bus.qg
+                    generator.min_reactive_generation = bus.qmin
+                    generator.max_reactive_generation = bus.qmax
+                    generator.voltage = bus.voltage
+
+        self._assemble_hvdc()
+
+    def _assemble_hvdc(self) -> None:
+        """Join DELO, DCBA, DCLI, DCNV, and DCCV into link objects."""
+        links: List[PwfHvdcLink] = list()
+        for item in self.hvdc_records.get("links", list()):
+            if isinstance(item, PwfHvdcLink):
+                links.append(item)
+
+        dc_bus_links: List[tuple[int, int]] = list()
+        for item in self.hvdc_records.get("dc_bus_links", list()):
+            if isinstance(item, tuple) and len(item) == 2:
+                dc_bus_links.append((int(item[0]), int(item[1])))
+
+        for dc_bus, link_number in dc_bus_links:
+            for link in links:
+                if link.number == link_number:
+                    link.dc_buses.append(dc_bus)
+
+        for item in self.hvdc_records.get("dc_lines", list()):
+            if isinstance(item, PwfDCLine):
+                for link in links:
+                    if item.from_bus in link.dc_buses or item.to_bus in link.dc_buses:
+                        link.dc_lines.append(item)
+
+        for item in self.hvdc_records.get("converters", list()):
+            if isinstance(item, PwfHvdcConverter):
+                for link in links:
+                    if item.dc_bus in link.dc_buses:
+                        link.converters.append(item)
+
+        self.hvdc_records["assembled_links"] = links
 
     def to_veragrid(self) -> MultiCircuit:
         """
@@ -1411,21 +1621,23 @@ class PWFParser:
 
         #  SHUNTS 
         for sh in self.network.shunts:
-            elm = sh.to_veragrid(bus_dict)
-            bus = bus_dict.get(sh.bus)
-            if bus is not None:
-                grid.add_shunt(bus=bus, api_obj=elm)
+            for bus_id, elm in sh.to_veragrid(bus_dict):
+                bus = bus_dict.get(bus_id)
+                if bus is not None:
+                    grid.add_shunt(bus=bus, api_obj=elm)
 
         #  STATIC COMPENSATORS 
         for sc in self.network.static_compensators:
-            elm = sc.to_veragrid(bus_dict)
-            bus = bus_dict.get(sc.bus)
+            bus_id, elm = sc.to_veragrid(bus_dict)
+            bus = bus_dict.get(bus_id)
             if bus is not None:
                 grid.add_controllable_shunt(bus=bus, api_obj=elm)
 
         #  DC LINES 
-        for d in self.network.dc_lines:
-            elm = d.to_veragrid(bus_dict)
-            grid.add_hvdc(elm)
+        for item in self.hvdc_records.get("assembled_links", list()):
+            if isinstance(item, PwfHvdcLink):
+                elm = item.to_veragrid(bus_dict)
+                if elm is not None:
+                    grid.add_hvdc(elm)
 
         return grid
