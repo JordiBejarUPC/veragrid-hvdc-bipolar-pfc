@@ -814,6 +814,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_fmu_me_adapters",
         "_fmu_me_initialized",
         "_fmu_me_evaluation_budget",
+        "_manufacturer_native_runtime_session",
         "_n_vars",
         "_n_state",
         "_n_alg",
@@ -857,7 +858,7 @@ class RmsProblemDae(RmsProblemTemplate):
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text)
 
-        self.logger = logger
+        self.logger = logger if logger is not None else Logger()
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
