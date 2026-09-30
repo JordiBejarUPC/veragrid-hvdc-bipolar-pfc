@@ -446,6 +446,8 @@ def build_native_device_description(
         description: str = (
             "Complete synchronous-generator RMS model with GENQEC machine, exciter, governor, and stabilizer"
         )
+    elif source == DynamicDeviceTemplateType.RMS_GENCLS:
+        description = "Classical two-state synchronous-generator GENCLS RMS model"
     elif source == BlockType.GENQEC:
         description = "Synchronous-generator GENQEC RMS model with quadratic magnetic saturation"
     elif source == BlockType.GENRAW:
@@ -627,6 +629,9 @@ def build_rms_native_device_specs() -> List[LibraryDeviceTemplateSpec]:
         _build_native_device_spec("Complete generator", DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR,
                                   DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
                                   "Generators and sources", DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR.value),
+        _build_native_device_spec("Generator GENCLS", DynamicDeviceTemplateType.RMS_GENCLS,
+                                  DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
+                                  "Generators and sources", DynamicDeviceTemplateType.RMS_GENCLS.value),
         _build_native_device_spec("Generator QEC", BlockType.GENQEC,
                                   DynamicSimulationMode.RMS, DeviceType.GeneratorDevice,
                                   "Generators and sources", DynamicDeviceTemplateType.RMS_GENQEC.value),
@@ -1439,6 +1444,8 @@ def build_dynamic_library_device_template(
             template = None
     elif source == DynamicDeviceTemplateType.RMS_COMPLETE_GENERATOR:
         template = tem.get_complete_generator_template_rms(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_GENCLS:
+        template = tem.get_gencls_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GENQEC:
         template = tem.get_genqec_rms(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_GENROW:

@@ -4949,6 +4949,7 @@ class DynamicDeviceTemplateType(Enum):
     """Identify one built-in complete dynamic-device template."""
 
     RMS_COMPLETE_GENERATOR = "rms:get_complete_generator_template_rms"
+    RMS_GENCLS = "rms:get_gencls_rms_template"
     RMS_GENQEC = "rms:get_genqec_rms"
     RMS_GENROW = "rms:get_genrow_rms_template"
     RMS_LINE = "rms:get_line_rms_template"
