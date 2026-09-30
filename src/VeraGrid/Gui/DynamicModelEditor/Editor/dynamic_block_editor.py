@@ -6360,10 +6360,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
         ##########################################3
-        var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
-            source_port=source_port,
-            target_port=target_port
-        )
+        # var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
+        #     source_port=source_port,
+        #     target_port=target_port
+        # )
         # if var_to_substitute is None or incoming_var is None:
         #     return
         # else:
@@ -6380,12 +6380,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # else:
         #     pass
         ##############################################################
-
-        self._propagate_alias_to_working_tree(
-            source_non_mutable_uid=incoming_var.non_mutable_uid,
-            incoming_uid=incoming_var.uid,
-            incoming_name=incoming_var.name,
-        )
+        #
+        # self._propagate_alias_to_working_tree(
+        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     incoming_uid=incoming_var.uid,
+        #     incoming_name=incoming_var.name,
+        # )
 
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
@@ -6446,23 +6446,23 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param outgoing_var: Source variable owning the connection record.
         :return: None.
         """
-        connection_record: Connection | None = self._find_var_factory_connection(
-            incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
-            substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        )
+        # connection_record: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
+        # )
 
         # VarFactory restores its canonical target before deleting the edge.
         self.var_factory.unregister_symbolic_connection(var_to_disconnect, outgoing_var)
 
         # Mirror the saved pre-connection identity into detached working-copy vars.
-        if connection_record is not None:
-            self._propagate_alias_to_working_tree(
-                source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-                incoming_uid=connection_record.uid,
-                incoming_name=connection_record.name,
-            )
-        else:
-            pass
+        # if connection_record is not None:
+        #     self._propagate_alias_to_working_tree(
+        #         source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
+        #         incoming_uid=connection_record.uid,
+        #         incoming_name=connection_record.name,
+        #     )
+        # else:
+        #     pass
 
     def _record_root_interface_connection_intent(self,
                                                  source_port: graph.PortItem,

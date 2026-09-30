@@ -381,34 +381,16 @@ class VarFactory(EditableDevice):
     def connect_variables_by_uid(self,
                                  var_to_subs_non_mutable_uid: int,
                                  incoming_var_uid: int,
-                                 incoming_var_name: str,
-                                 visited_non_mutable_uids: set[int] | None = None) -> None:
+                                 incoming_var_name: str) -> None:
         """
         Propagate one incoming variable identity through the saved connection graph.
-
-        The connection registry can contain cycles when editor-side EMT models
-        reconnect root mapping vars that already alias back into the same live
-        symbolic chain. Track visited stable uids during one propagation walk so
-        the alias update remains finite even when the graph contains loops.
 
         :param var_to_subs_non_mutable_uid: Stable uid of the variable to rewrite.
         :param incoming_var_uid: Mutable uid that should be propagated.
         :param incoming_var_name: Variable name that should be propagated.
-        :param visited_non_mutable_uids: Stable uids already processed in this walk.
+
         :return: None.
         """
-        next_visited_non_mutable_uids: set[int]
-        connection: Connection
-
-        if visited_non_mutable_uids is None:
-            next_visited_non_mutable_uids = set()
-        else:
-            next_visited_non_mutable_uids = visited_non_mutable_uids
-
-        if var_to_subs_non_mutable_uid in next_visited_non_mutable_uids:
-            return
-        else:
-            next_visited_non_mutable_uids.add(var_to_subs_non_mutable_uid)
 
         if var_to_subs_non_mutable_uid in self._var_dict:
             self._var_dict[var_to_subs_non_mutable_uid].uid = incoming_var_uid
@@ -428,8 +410,7 @@ class VarFactory(EditableDevice):
             for connection in self._vars_connected_dict[var_to_subs_non_mutable_uid]:
                 self.connect_variables_by_uid(connection.non_mutable_uid,
                                               incoming_var_uid,
-                                              incoming_var_name,
-                                              next_visited_non_mutable_uids)
+                                              incoming_var_name)
         else:
             pass
 
@@ -805,16 +786,20 @@ class VarFactory(EditableDevice):
         :return:
         :rtype:
         """
-        # eliminate direct connection
-
+        top_stream_conn: Connection | None = None
+        save_connections: List[Connection] = list()
 
         #find downstream end var
         if net_conn_orig is None and outgoing_var is not None:
             net_conn_orig = self._find_last_var_downstream(var_to_disconnect)
             if net_conn_orig is None:
                 net_conn_orig = outgoing_var
+            for conn in self._vars_connected_dict[net_conn_orig.non_mutable_uid]:
+                save_connections.append(conn)
             self.remove_connection(var_to_disconnect, outgoing_var)
         elif net_conn_orig is not None:
+            for conn in self._vars_connected_dict[net_conn_orig.non_mutable_uid]:
+                save_connections.append(conn)
             self.remove_connection(var_to_disconnect, net_conn_orig)
 
         # find vars connected upstream
@@ -823,42 +808,92 @@ class VarFactory(EditableDevice):
             self.disconnect_var_net_conn_upstream(var_upstream, net_conn_orig = net_conn_orig)
         else:
             # we have found the last var upstream, so we have to reconnect A --> B --> C
-            self._recover_connections_downstream(var_to_disconnect)
 
-    def _find_last_var_downstream(self, var: Var, upstream_var: Var | None = None) -> Var | None:
+            # first find info from the top upstream found var (A)
+            if save_connections is not None:
+                for connection in save_connections:
+                    if connection.non_mutable_uid == var_to_disconnect.non_mutable_uid:
+                        top_stream_conn = connection
+                if top_stream_conn is not None:
+                    self.connect_variables_by_uid(top_stream_conn.non_mutable_uid, top_stream_conn.uid, top_stream_conn.name)
+                    # restore net conn to False
+                    var_to_disconnect._network_conn = False
+                    self._recover_connections_downstream(var_to_disconnect)
+                else:
+                    pass
+            else:
+                pass
+    def _find_last_var_downstream(
+            self,
+            var: Var,
+            upstream_var: Var | None = None,
+    ) -> Var | None:
         """
-        find original nett conn var (N)
-        :param var:
-        :type var:
-        :return:
-        :rtype:
+        Find the network variable connected at the downstream end.
+
+        The search advances through downstream variables marked as network
+        connections. Once the end is reached, it selects the upstream variable
+        different from the variable used to enter the current node.
+
+        :param var: Current variable being inspected.
+        :param upstream_var: Previous variable in the downstream traversal.
+        :return: Network variable found at the end, or ``None``.
         """
-        downstream_vars_non_mut_uid = self._find_downstream_vars(var)
-        if not downstream_vars_non_mut_uid and upstream_var is None:
-            return None
-        if not downstream_vars_non_mut_uid:
-            vars_upstream = self._find_several_var_conn_upstream(var)
-            if upstream_var is not None and len(vars_upstream) > 1 :
-                for var_found in vars_upstream:
-                    if not var_found.non_mutable_uid == upstream_var.non_mutable_uid:
+        downstream_non_mutable_uids: List[int] | None = self._find_downstream_vars(var)
+
+        # If the initial variable is already the downstream end, the caller already
+        # has the network variable in outgoing_var.
+        if not downstream_non_mutable_uids:
+            if upstream_var is None:
+                return None
+            else:
+                upstream_vars: List[Var] = self._find_several_var_conn_upstream(var)
+                var_found: Var
+
+                # At the downstream end, discard the variable from which the
+                # traversal arrived. The remaining owner is the network variable.
+                for var_found in upstream_vars:
+                    if var_found.non_mutable_uid != upstream_var.non_mutable_uid:
                         return var_found
                     else:
                         pass
-            else:
-                return vars_upstream[0]
+
+                return None
         else:
-            for non_mut_uid in downstream_vars_non_mut_uid:
-                if non_mut_uid in self._var_dict.keys():
-                    var_downstream = self._var_dict[non_mut_uid]
-                else:
-                    var_downstream = self._diff_var_dict[non_mut_uid]
-                if var_downstream.network_conn:
-                    self._find_last_var_downstream(var_downstream, var)
+            downstream_non_mutable_uid: int
+            var_downstream: Var | None
+            network_var: Var | None
+
+            # Continue downstream until a terminal variable determines the result.
+            for downstream_non_mutable_uid in downstream_non_mutable_uids:
+                var_downstream = self._var_dict.get(downstream_non_mutable_uid, None)
+                if var_downstream is None:
+                    var_downstream = self._diff_var_dict.get(
+                        downstream_non_mutable_uid,
+                        None,
+                    )
                 else:
                     pass
 
+                if var_downstream is not None:
+                    if var_downstream.network_conn:
+                        network_var = self._find_last_var_downstream(
+                            var=var_downstream,
+                            upstream_var=var,
+                        )
+                        if network_var is not None:
+                            return network_var
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    pass
 
-    def _recover_connections_downstream(self, var: Var):
+            return None
+
+
+    def _recover_connections_downstream(self, var: Var, only_net_conn: bool = False):
         """
         function that reconnects variables after removing network connections
         :param var:
@@ -868,10 +903,21 @@ class VarFactory(EditableDevice):
         """
         # find downstream_vars
         downstream_vars_nun_mutable_uid = self._find_downstream_vars(var)
-        for var_non_mut_uid in downstream_vars_nun_mutable_uid:
-            self.connect_variables_by_uid(var_non_mut_uid, var.uid, var.name)
+        if downstream_vars_nun_mutable_uid:
+            for var_non_mut_uid in downstream_vars_nun_mutable_uid:
+                if not only_net_conn:
+                    self.connect_variables_by_uid(var_non_mut_uid, var.uid, var.name)
+                # restore net conn to False
+                if var_non_mut_uid in self._var_dict:
+                    var_to_connect_upstream = self._var_dict[var_non_mut_uid]
+                else:
+                    var_to_connect_upstream = self._diff_var_dict[var_non_mut_uid]
+                var_to_connect_upstream._network_conn = False
+                self._recover_connections_downstream(var_to_connect_upstream, only_net_conn = True)
+        else:
+            pass
 
-    def _find_downstream_vars(self, var: Var) -> List[int]:
+    def _find_downstream_vars(self, var: Var) -> List[int] | None:
         """
         function that finds first level downstream vars fo a var
         :param var:
@@ -887,7 +933,7 @@ class VarFactory(EditableDevice):
                 downstream_vars_nun_mutable_uid.append(connection.non_mutable_uid)
             return downstream_vars_nun_mutable_uid
         else:
-            pass
+            return None
 
 
 
