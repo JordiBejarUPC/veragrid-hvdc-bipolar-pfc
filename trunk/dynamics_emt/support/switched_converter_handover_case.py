@@ -1169,7 +1169,7 @@ def build_switched_vsc_case(
         grid=grid,
         options=resolved_emt_options,
         pf_results=pf_results,
-        pf_results_3Ph=pf_results_3ph,
+        pf_results_3ph=pf_results_3ph,
     )
     case_context = SwitchedConverterCaseContext(
         problem=problem,

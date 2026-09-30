@@ -2085,7 +2085,6 @@ class EmtProblemDae(EmtProblemTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: EmtOptions,
-                 pf_results_3Ph: PowerFlowResults3Ph | None = None,
                  pf_results_3ph: PowerFlowResults3Ph | None = None,
                  pf_results: PowerFlowResults | None = None,
                  progress_signal: DummySignal | None = None,
@@ -2096,8 +2095,8 @@ class EmtProblemDae(EmtProblemTemplate):
         resulting mathematical block to the BaseProblem constructor.
         :param grid: MultiCircuit
         :param options: EmtOptions
-        :param pf_results_3Ph: PowerFlowResults3Ph
-        :param pf_results: PowerFlowResults3Ph
+        :param pf_results_3ph: PowerFlowResults3Ph
+        :param pf_results: PowerFlowResults
         :param progress_signal: progress_signal
         :param progress_text: progress_text
         :param logger: Logger
@@ -2107,10 +2106,7 @@ class EmtProblemDae(EmtProblemTemplate):
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
         _validate_emt_device_type_disposition_table(self._device_type_disposition)
-        if pf_results_3ph is None:
-            self.power_flow_results_3ph = pf_results_3Ph
-        else:
-            self.power_flow_results_3ph = pf_results_3ph
+        self.power_flow_results_3ph = pf_results_3ph
         self.power_flow_results = pf_results
 
         self._vars_info: Dict[ALL_DEV_TYPES, List[Var]] = dict()

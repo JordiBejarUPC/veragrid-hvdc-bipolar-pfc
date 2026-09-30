@@ -300,7 +300,7 @@ options = EmtOptions(time_step = 5e-6,
 def create_problem() -> EmtProblemDae:
     # local_problem = EmtProblemDae(grid=grid,
     #                               options=options,
-    #                               pf_results_3Ph=res3h,
+    #                               pf_results_3ph=res3h,
     #                               pf_results= res)
     local_problem = EmtProblemDae(grid=grid,
                                   options=options,
