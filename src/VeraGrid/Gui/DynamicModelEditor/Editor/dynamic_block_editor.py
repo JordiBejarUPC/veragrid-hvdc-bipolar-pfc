@@ -4678,9 +4678,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         con_uid=int(edge.identifier),
                         editor=self,
                     )
-                    self.attach_new_connection_item(item=connection)
+                    self.attach_new_connection_item(item=connection,
+                                                    refresh_variable_displays=False)
                 else:
                     pass
+
+        self._refresh_all_variable_displays()
 
     def _restore_missing_decomposed_layout_connections(self) -> None:
         """
@@ -6767,13 +6770,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                 elif self._connection_exists_between_ports(source_port, target_port):
                                     pass
                                 else:
-                                    self.attach_new_connection_item(graph.ConnectionItem(source_port=source_port,
-                                                                                         target_port=target_port,
-                                                                                         diagram=self.diagram,
-                                                                                         editor=self))
+                                    self.attach_new_connection_item(
+                                        item=graph.ConnectionItem(source_port=source_port,
+                                                                  target_port=target_port,
+                                                                  diagram=self.diagram,
+                                                                  editor=self),
+                                        refresh_variable_displays=False,
+                                    )
                                     changed = True
 
         normalize_dynamic_connection_intents(self.main_block)
+        if changed:
+            self._refresh_all_variable_displays()
+        else:
+            pass
         return changed
 
     def _find_intent_internal_port_index(self,
@@ -6964,11 +6974,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def attach_new_connection_item(self, item: graph.ConnectionItem) -> None:
+    def attach_new_connection_item(
+            self,
+            item: graph.ConnectionItem,
+            refresh_variable_displays: bool = True,
+    ) -> None:
         """
         Attach one newly created connection graphically and symbolically.
 
         :param item: Connection item to attach.
+        :param refresh_variable_displays: Whether to refresh the complete scene immediately.
         :return: None.
         """
         source_port: graph.PortItem | graph.BranchingItem = item.source_port
@@ -6985,7 +7000,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.scene.addItem(item)
         self.register_connection_item(item)
 
-        if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
+        if (isinstance(source_port, graph.PortItem)
+                and isinstance(target_port, graph.PortItem)
+                and refresh_variable_displays):
             self._refresh_all_variable_displays()
         else:
             pass
@@ -6999,12 +7016,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self,
             item: graph.ConnectionItem,
             hydrate_graph_payload: bool,
+            refresh_variable_displays: bool = True,
     ) -> None:
         """
         Restore one persisted connection graphically and symbolically.
 
         :param item: Connection item to restore.
         :param hydrate_graph_payload: Whether stored routing data must be imported.
+        :param refresh_variable_displays: Whether to refresh the complete scene immediately.
         :return: None.
         """
         item.recolour()
@@ -7015,7 +7034,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # A visible restored wire must rebuild the same VarFactory edge as a live wire.
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
             self._register_symbolic_connection_between_ports(source_port, target_port)
-            self._refresh_all_variable_displays()
+            if refresh_variable_displays:
+                self._refresh_all_variable_displays()
+            else:
+                pass
         else:
             pass
 
@@ -9962,6 +9984,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self._rebuild_editor_interface_graphical_connections(items_list)
             else:
                 pass
+            self._refresh_all_variable_displays()
         else:
             pass
 
@@ -10155,7 +10178,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
                     else:
@@ -10172,7 +10198,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
 
@@ -10201,7 +10230,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
                     else:
@@ -10218,7 +10250,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
 
@@ -10436,7 +10471,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         diagram=self.diagram,
                         editor=self,
                     )
-                    self.attach_new_connection_item(connection)
+                    self.attach_new_connection_item(
+                        item=connection,
+                        refresh_variable_displays=False,
+                    )
             else:
                 pass
 
@@ -13305,11 +13343,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         con_uid=uid,
                         editor=self,
                     )
-                    self.restore_connection_item(connection, hydrate_graph_payload=True)
+                    self.restore_connection_item(
+                        item=connection,
+                        hydrate_graph_payload=True,
+                        refresh_variable_displays=False,
+                    )
                 else:
                     pass
             else:
                 pass
+
+        # Refresh once after every persisted branch has been restored.
+        self._refresh_all_variable_displays()
 
         # When one persisted diagram exists, the saved branch list is the authoritative
         # source of visible wires. Rebuilding interface graphics from symbolic references
