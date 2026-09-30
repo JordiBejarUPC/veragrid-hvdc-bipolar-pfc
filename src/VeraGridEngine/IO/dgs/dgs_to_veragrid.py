@@ -845,7 +845,7 @@ def _get_dgs_line_installation_type(
 
 
 def convert_dgs_to_dc_cable_type(typlne: TypLne,
-                                 logger: Logger) -> dev.DcCableType | None:
+                                 logger: Logger) -> dev.UndergroundLineType | None:
     """
     Convert one physically complete PowerFactory DC cable declaration.
 
@@ -869,7 +869,7 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
     # reusable asset that will later be assigned to DcLine.
     if not is_dc_system_type:
         logger.add_warning(
-            msg='Line type is not declared as DC; not creating DcCableType',
+            msg='Line type is not declared as DC; not creating Cable System',
             device=typlne.loc_name,
             device_class='TypLne',
             device_property='systp',
@@ -891,14 +891,14 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
         else:
             if installation_type == PowerFactoryLineInstallationType.Conflict:
                 logger.add_warning(
-                    msg='DGS line installation fields disagree; not creating DcCableType',
+                    msg='DGS line installation fields disagree; not creating Cable System',
                     device=typlne.loc_name,
                     device_class='TypLne',
                     device_property='aohl_/cohl_',
                 )
             else:
                 logger.add_warning(
-                    msg='DGS line type does not explicitly identify a cable; not creating DcCableType',
+                    msg='DGS line type does not explicitly identify a cable; not creating Cable System',
                     device=typlne.loc_name,
                     device_class='TypLne',
                     device_property='aohl_/cohl_',
@@ -1008,13 +1008,15 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
     if has_required_fields and has_valid_values:
         inductance_h_per_km: float = reactance_ohm_per_km / angular_frequency
         capacitance_f_per_km: float = capacitance_uf_per_km * 1.0e-6
-        return dev.DcCableType(
+        return dev.UndergroundLineType(
             name=typlne.loc_name,
             Vnom=nominal_voltage,
             Imax=rated_current,
             R=resistance_ohm_per_km,
-            L=inductance_h_per_km,
-            C=capacitance_f_per_km,
+            X=angular_frequency * inductance_h_per_km,
+            C=capacitance_f_per_km * 1.0e6,
+            B=angular_frequency * capacitance_f_per_km * 1.0e6,
+            freq=frequency_hz,
         )
     else:
         logger.add_warning(
@@ -3099,7 +3101,7 @@ def convert_dgs_to_line(
         buses: List[dev.Bus],
         stacubic_dict: Dict[str, List[int]],
         sequence_templates_dict: Dict[str, dev.SequenceLineType],
-        dc_cable_type_dict: Dict[str, dev.DcCableType],
+        dc_cable_type_dict: Dict[str, dev.UndergroundLineType],
         source_line_type_dict: Dict[str, TypLne],
         overhead_line_type_dict: Dict[str, dev.OverheadLineType],
         underground_line_type_dict: Dict[str, dev.UndergroundLineType],
@@ -3213,17 +3215,17 @@ def convert_dgs_to_line(
             active=not lne.outserv,
             length=line_length,
         )
-        cable_type: dev.DcCableType | None = None
+        cable_type: dev.UndergroundLineType | None = None
         if len(owned_sections) > 0:
             first_section: ElmLnesec = owned_sections[0]
-            first_type: dev.DcCableType | None = _resolve_pointer_dict_value(
+            first_type: dev.UndergroundLineType | None = _resolve_pointer_dict_value(
                 key=first_section.typ_id,
                 mapping=dc_cable_type_dict,
             )
             same_type: bool = first_type is not None
             section: ElmLnesec
             for section in owned_sections:
-                section_type: dev.DcCableType | None = _resolve_pointer_dict_value(
+                section_type: dev.UndergroundLineType | None = _resolve_pointer_dict_value(
                     key=section.typ_id,
                     mapping=dc_cable_type_dict,
                 )
@@ -7113,7 +7115,7 @@ def _build_typlne_templates(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         logger: Logger,
-) -> Tuple[Dict[str, dev.SequenceLineType], Dict[str, dev.DcCableType], Dict[str, TypLne]]:
+) -> Tuple[Dict[str, dev.SequenceLineType], Dict[str, dev.UndergroundLineType], Dict[str, TypLne]]:
     """
     Build typlne templates.
 
@@ -7123,7 +7125,7 @@ def _build_typlne_templates(
     :return: AC templates, complete DC cable templates, and parsed source types.
     """
     typlne_dict: Dict[str, dev.SequenceLineType] = dict()
-    dc_cable_type_dict: Dict[str, dev.DcCableType] = dict()
+    dc_cable_type_dict: Dict[str, dev.UndergroundLineType] = dict()
     source_line_type_dict: Dict[str, TypLne] = dict()
     for typlne in dgs_grid.typlnes:
         source_line_type_dict[typlne.ID] = typlne
@@ -7133,12 +7135,12 @@ def _build_typlne_templates(
         else:
             pass
         if int(typlne.systp) == 1:
-            dc_cable_type: dev.DcCableType | None = convert_dgs_to_dc_cable_type(
+            dc_cable_type: dev.UndergroundLineType | None = convert_dgs_to_dc_cable_type(
                 typlne=typlne,
                 logger=logger,
             )
             if dc_cable_type is not None:
-                grid.add_dc_cable_type(obj=dc_cable_type)
+                grid.add_underground_line(obj=dc_cable_type)
                 dc_cable_type_dict[typlne.ID] = dc_cable_type
                 normalized_type_id: str | None = _ref_id(typlne.ID)
                 if normalized_type_id is not None:
@@ -7700,7 +7702,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
                       typlne_dict: Dict[str, dev.SequenceLineType],
-                      dc_cable_type_dict: Dict[str, dev.DcCableType],
+                      dc_cable_type_dict: Dict[str, dev.UndergroundLineType],
                       source_line_type_dict: Dict[str, TypLne],
                       overhead_line_type_dict: Dict[str, dev.OverheadLineType],
                       underground_line_type_dict: Dict[str, dev.UndergroundLineType],
@@ -8066,7 +8068,7 @@ def dgs_to_circuit(path: str,
         )
 
     typlne_dict: Dict[str, dev.SequenceLineType]
-    dc_cable_type_dict: Dict[str, dev.DcCableType]
+    dc_cable_type_dict: Dict[str, dev.UndergroundLineType]
     source_line_type_dict: Dict[str, TypLne]
     typlne_dict, dc_cable_type_dict, source_line_type_dict = _build_typlne_templates(
         dgs_grid=dgs_grid,

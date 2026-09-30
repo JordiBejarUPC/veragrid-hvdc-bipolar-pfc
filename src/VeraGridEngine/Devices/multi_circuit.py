@@ -807,7 +807,6 @@ class MultiCircuit(Assets):
                 'wire_types',
                 'underground_cable_constructions',
                 'underground_cable_types',
-                'dc_cable_types',
                 'sequence_line_types',
                 'transformer_types',
                 'substations',
@@ -3464,9 +3463,6 @@ class MultiCircuit(Assets):
 
         for tpe in data.underground_cable_constructions:
             self.add_underground_cable(tpe)
-
-        for tpe in data.dc_cable_types:
-            self.add_dc_cable_type(tpe)
 
         for tpe in data.wire_types:
             self.add_wire(tpe)

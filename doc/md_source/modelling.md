@@ -2314,65 +2314,66 @@ Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_
 
 ## DcLine
 
-A `DcLine` models a physical line inside a detailed DC grid, unlike the aggregated `HvdcLine` transfer model.
+A `DcLine` models a physical line inside a detailed DC grid. It applies the common [Cable System](underground_line_type.md#applying-cable-system-to-a-dc-line) catalogue, selecting one conductor with `dc_conductor`. The system supplies DC resistance and dynamic L/C; length and rating belong to the branch. A branch without a template remains a resistive line.
 
 This device links terminals or represents a network element between buses.
 
 ### Registered properties
 Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_rating_factor`, `Cost`, `temp_oper`.
 
-|          name          |    class_type     |unit |mandatory|max_chars|                                                                                                              descriptions                                                                                                               |has_profile|comment|
-|------------------------|-------------------|-----|---------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------|
-|idtag                   |str                |     |False    |         |Unique ID                                                                                                                                                                                                                                |False      |       |
-|name                    |str                |     |False    |         |Name of the device.                                                                                                                                                                                                                      |False      |       |
-|code                    |str                |     |False    |         |Secondary ID                                                                                                                                                                                                                             |False      |       |
-|rdfid                   |str                |     |False    |         |RDF ID for further compatibility                                                                                                                                                                                                         |False      |       |
-|action                  |enum ActionType    |     |False    |         |Object action to perform. Only used for model merging.                                                                                                                                                                                   |False      |       |
-|selected_to_merge       |bool               |     |False    |         |Whether this object should be applied during diff merge.                                                                                                                                                                                 |False      |       |
-|comment                 |str                |     |False    |         |User comment                                                                                                                                                                                                                             |False      |       |
-|diff_changes            |MergeInformation   |     |False    |         |                                                                                                                                                                                                                                         |False      |       |
-|modelling_authority     |Modelling Authority|     |False    |         |Modelling authority of this asset                                                                                                                                                                                                        |False      |       |
-|commissioned_date       |int                |     |False    |         |Commissioned date of the asset                                                                                                                                                                                                           |False      |       |
-|decommissioned_date     |int                |     |False    |         |Decommissioned date of the asset                                                                                                                                                                                                         |False      |       |
-|build_status            |enum BuildStatus   |     |False    |         |Device build status. Used in expansion planning.                                                                                                                                                                                         |False      |       |
-|owners                  |AssociationsList   |p.u. |False    |         |Owners associations to injections                                                                                                                                                                                                        |False      |       |
-|rms_model               |DaeBlock           |     |False    |         |RMS dynamic model                                                                                                                                                                                                                        |False      |       |
-|emt_model               |DaeBlock           |     |False    |         |EMT dynamic model                                                                                                                                                                                                                        |False      |       |
-|rms_template            |RMS template       |     |False    |         |Native RMS template used. Assigning it clears rms_fmu_template.                                                                                                                                                                          |False      |       |
-|emt_template            |EMT template       |     |False    |         |Native EMT template used. Assigning it clears emt_fmu_template.                                                                                                                                                                          |False      |       |
-|rms_fmu_template        |FMU template       |     |False    |         |RMS FMU template used only by RMS simulations. Assigning it clears rms_template.                                                                                                                                                         |False      |       |
-|emt_fmu_template        |FMU template       |     |False    |         |EMT FMU template used only by EMT simulations. Assigning it clears emt_template.                                                                                                                                                         |False      |       |
-|rms_fmu_import_config   |str                |     |False    |         |Serialized FMU Co-Simulation RMS configuration                                                                                                                                                                                           |False      |       |
-|emt_fmu_import_config   |str                |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                                                                                                                                                           |False      |       |
-|rms_fmu_me_import_config|str                |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                                                                                                                                                          |False      |       |
-|emt_fmu_me_import_config|str                |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                                                                                                                                                          |False      |       |
-|bus_from                |Bus                |     |False    |         |Name of the bus at the "from" side                                                                                                                                                                                                       |False      |       |
-|bus_to                  |Bus                |     |False    |         |Name of the bus at the "to" side                                                                                                                                                                                                         |False      |       |
-|active                  |bool               |     |False    |         |Is active?                                                                                                                                                                                                                               |True       |       |
-|reducible               |bool               |     |False    |         |Is the branch to be reduced by the topology preprocessor?                                                                                                                                                                                |False      |       |
-|design_rate             |float              |MVA  |False    |         |Design thermal rating power that is not modified for operational reasons or otherwise                                                                                                                                                    |False      |       |
-|rate                    |float              |MVA  |False    |         |Operational thermal rating power                                                                                                                                                                                                         |True       |       |
-|contingency_factor      |float              |p.u. |False    |         |Rating multiplier for contingencies                                                                                                                                                                                                      |True       |       |
-|protection_rating_factor|float              |p.u. |False    |         |Rating multiplier that indicates the maximum flow before the protections tripping                                                                                                                                                        |True       |       |
-|monitor_loading         |bool               |     |False    |         |Monitor this device loading for OPF, NTC or contingency studies.                                                                                                                                                                         |False      |       |
-|mttf                    |float              |h    |False    |         |Mean time to failure                                                                                                                                                                                                                     |False      |       |
-|mttr                    |float              |h    |False    |         |Mean time to repair                                                                                                                                                                                                                      |False      |       |
-|Cost                    |float              |e/MWh|False    |         |Cost of overloads. Used in OPF                                                                                                                                                                                                           |True       |       |
-|capex                   |float              |e/MW |False    |         |Cost of investment. Used in expansion planning.                                                                                                                                                                                          |False      |       |
-|opex                    |float              |e/MWh|False    |         |Cost of operation. Used in expansion planning.                                                                                                                                                                                           |False      |       |
-|group                   |Branch group       |     |False    |         |Group where this branch belongs                                                                                                                                                                                                          |False      |       |
-|color                   |str                |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                            |False      |       |
-|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
-|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
-|temp_base               |float              |ºC   |False    |         |Base temperature at which R was measured.                                                                                                                                                                                                |False      |       |
-|temp_oper               |float              |ºC   |False    |         |Operation temperature to modify R.                                                                                                                                                                                                       |True       |       |
-|alpha                   |float              |1/ºC |False    |         |Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330|False      |       |
-|R                       |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                      |False      |       |
-|length                  |float              |km   |False    |         |Length of the line (not used for calculation)                                                                                                                                                                                            |False      |       |
-|r_fault                 |float              |p.u. |False    |         |Resistance of the mid-line fault.Used in short circuit studies.                                                                                                                                                                          |False      |       |
-|fault_pos               |float              |p.u. |False    |         |Per-unit positioning of the fault:0 would be at the "from" side,1 would be at the "to" side,therefore 0.5 is at the middle.                                                                                                              |False      |       |
-|template                |DC cable type      |     |False    |         |Physical DC cable type applied to this line.                                                                                                                                                                                             |False      |       |
-|locations               |Line locations     |     |False    |         |                                                                                                                                                                                                                                         |False      |       |
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| idtag | str |  | False |  | Unique ID | False |  |
+| name | str |  | False |  | Name of the device. | False |  |
+| code | str |  | False |  | Secondary ID | False |  |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False |  |
+| action | enum ActionType |  | False |  | Object action to perform. Only used for model merging. | False |  |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False |  |
+| comment | str |  | False |  | User comment | False |  |
+| diff_changes | MergeInformation |  | False |  |  | False |  |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False |  |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False |  |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False |  |
+| build_status | enum BuildStatus |  | False |  | Device build status. Used in expansion planning. | False |  |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False |  |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False |  |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False |  |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False |  |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False |  |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False |  |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False |  |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False |  |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False |  |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False |  |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False |  |
+| bus_from | Bus |  | False |  | Name of the bus at the "from" side | False |  |
+| bus_to | Bus |  | False |  | Name of the bus at the "to" side | False |  |
+| active | bool |  | False |  | Is active? | True |  |
+| reducible | bool |  | False |  | Is the branch to be reduced by the topology preprocessor? | False |  |
+| design_rate | float | MVA | False |  | Design thermal rating power that is not modified for operational reasons or otherwise | False |  |
+| rate | float | MVA | False |  | Operational thermal rating power | True |  |
+| contingency_factor | float | p.u. | False |  | Rating multiplier for contingencies | True |  |
+| protection_rating_factor | float | p.u. | False |  | Rating multiplier that indicates the maximum flow before the protections tripping | True |  |
+| monitor_loading | bool |  | False |  | Monitor this device loading for OPF, NTC or contingency studies. | False |  |
+| mttf | float | h | False |  | Mean time to failure | False |  |
+| mttr | float | h | False |  | Mean time to repair | False |  |
+| Cost | float | e/MWh | False |  | Cost of overloads. Used in OPF | True |  |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False |  |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False |  |
+| group | Branch group |  | False |  | Group where this branch belongs | False |  |
+| color | str |  | False |  | Color to paint the element in the map diagram | False |  |
+| bus_from_pos | int |  | False |  | Aid to locate devices on a busbar | False |  |
+| bus_to_pos | int |  | False |  | Aid to locate devices on a busbar | False |  |
+| temp_base | float | ºC | False |  | Base temperature at which R was measured. | False |  |
+| temp_oper | float | ºC | False |  | Operation temperature to modify R. | True |  |
+| alpha | float | 1/ºC | False |  | Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330 | False |  |
+| dc_conductor | int |  | False |  | Global conductor number in the Cable System (one-based). | False |  |
+| R | float | p.u. | False |  | Total positive sequence resistance. | False |  |
+| length | float | km | False |  | Length of the line (not used for calculation) | False |  |
+| r_fault | float | p.u. | False |  | Resistance of the mid-line fault.Used in short circuit studies. | False |  |
+| fault_pos | float | p.u. | False |  | Per-unit positioning of the fault:0 would be at the "from" side,1 would be at the "to" side,therefore 0.5 is at the middle. | False |  |
+| template | Underground line |  | False |  | Cable System applied to this DC line. | False |  |
+| locations | Line locations |  | False |  |  | False |  |
 
 ## Winding
 
@@ -3870,7 +3871,7 @@ Profile-enabled properties: none.
 
 ## UndergroundLineType
 
-An `UndergroundLineType` is a reusable underground line template. It can be defined either from positioned [cable constructions](modelling.md#undergroundcabletype), or directly from per-kilometre sequence parameters. A network `Line` then selects this template and supplies its buses, length and circuit index.
+![img.png](img.png)An `UndergroundLineType` is a reusable underground line template. It can be defined either from positioned [cable constructions](modelling.md#undergroundcabletype), or directly from per-kilometre sequence parameters. Both AC `Line` and DC `DcLine` use this common **Cable System** catalogue. The branch supplies its buses and length; an AC line selects a circuit, and a DC line selects a conductor.
 
 ### System identification, environment and rating
 
@@ -3881,7 +3882,7 @@ An `UndergroundLineType` is a reusable underground line template. It can be defi
 | `code` | User code | — | Empty | Optional inherited identifier; assign after construction if needed. It is not a constructor argument for this class. |
 | `comment` | User comment | — | Empty | Optional description or installation notes; does not affect the calculation. |
 | `Vnom` | System rated voltage | kV | 1.0 | System voltage rating, distinct from a construction's `nominal_voltage`. Used as the voltage base when no connected-bus voltage is supplied. |
-| `Imax` | Rated current | kA | 1.0 | User-supplied current rating, not calculated from cable dimensions or soil data. Applying the template converts this to a line power rating using the applicable voltage. |
+| `Imax` | Rated current | kA | 1.0 | User-supplied current rating, not calculated from cable dimensions or soil data. AC application converts this to a power rating. DC application preserves the existing branch rating; set that rating in the DC line editor. |
 | `freq` | Calculation frequency | Hz | 50.0 | Frequency used in physical impedance and admittance calculations and capacitance-to-susceptance conversion. |
 | `earth_resistivity` | Earth resistivity | Ω·m | 100.0 | Soil resistivity for the earth-return impedance calculation; use a positive value. |
 | `cables_in_system` | Physical composition | — | Empty | Collection of construction references and positions. Use the builder or `add_cable_relationship()` rather than editing this as a single table cell. |
@@ -3953,6 +3954,81 @@ The Python workflow is:
 The system's own `freq` controls its physical calculation. Set it consistently with the network frequency; the `freq` argument to `Line.apply_template()` does not replace it for an underground template.
 
 Assigning `line.template` alone does not calculate or copy the electrical parameters. Recompute the system after changing construction, positions or environmental inputs, then reapply it to each affected line. Reapply the template after changing line length as well, so both scalar parameters and phase matrices correspond to the new length. Line length and circuit selection belong to the network branch, not to the reusable construction or system.
+
+
+### Applying Cable System to a DC line
+
+The **Cable** and **Cable System** creation workflow is shared by AC and DC:
+
+1. Define the physical Cable, including the shared core/sheath resistance-input selector.
+2. Position the required cables in the Cable System builder and calculate its matrices at a positive reference frequency (50 Hz by default).
+3. Create a `DcLine` between DC buses. In its design tab, choose the Cable System and press **Load template values**.
+4. Select **Cable System conductor**, enter the installed length and branch current rating, then apply the design.
+
+The conductor number is the builder's global **Phase** number (1, 2, ...), reused as a conductor identifier for DC. A one- or two-cable layout is valid; a complete ABC circuit is unnecessary. In the design tab, **Use Cable System** keeps resistance derived from the template. Clear it to enter a resistance manually and remove the template association. This manual branch has no stored L/C evidence.
+
+For a physical system and selected conductor `i`:
+
+- `Rdc` is the selected Cable's `core_dc_resistance` in Ω/km, from its active resistance input method. It is not the real part of the AC impedance matrix.
+- `L = Im(Z[i, i]) / (2*pi*freq)` in H/km.
+- `C = Im(Y[i, i]) / (2*pi*freq)` in F/km.
+
+These use the existing sheath-reduced phase matrices at the reference frequency. Each scalar `DcLine` represents one selected conductor; it does not retain mutual coupling with other DC branches, automatically combine an outgoing and return conductor, or introduce a new sheath-bonding model. Represent a metallic return as a separate DC branch where required. The material-based resistance is at 20 °C; the existing branch temperature correction remains controlled by the simulation options.
+
+For an equivalent imported without geometry, `get_dc_parameters()` returns `R`, `X/(2*pi*freq)` and `C*1e-6`. If `C` is zero it uses `B*1e-6/(2*pi*freq)`. Only conductor 1 is available for this scalar equivalent. **Cable System C is always in µF/km**, including imported DC systems; the DC parameter API returns F/km.
+
+With length `ell` in km and `Zbase = Vnom**2/Sbase`, application retains the previous DC conversions:
+
+```text
+Rpu = Rdc * ell / Zbase
+Lpu_seconds = L * ell / Zbase
+Cpu_seconds = C * ell * Zbase
+```
+
+`DcLine.apply_template()` copies R into the branch and preserves its existing rating. Dynamic consumers request L/C through `get_applied_dynamic_values_pu_seconds()`; this catalogue change does not add new dynamic models or mutual-coupling equations. The catalogue can reference AC or DC dynamic templates, but application only copies a template compatible with the receiving branch (or a generic template); an incompatible AC/DC model is skipped with a warning. Assign separate dynamic models on the branches when a system is shared across both domains. Reapply the system after changing Cable data, geometry or the selected conductor.
+
+The following standalone example creates a physical cable system and applies it
+to a DC branch. Its construction defaults illustrate the workflow; replace them
+with the cable's actual dimensions and material data for a network study.
+
+```python
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Branches.dc_line import DcLine
+from VeraGridEngine.Devices.Branches.underground_cable_type import UndergroundCableType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+
+grid = MultiCircuit(Sbase=100.0)
+logger = Logger()
+
+cable = UndergroundCableType(name="Example cable", nominal_voltage=15.0)
+grid.add_underground_cable(cable)
+system = UndergroundLineType(name="Example system", Vnom=15.0, freq=50.0)
+system.add_cable_relationship(cable=cable, xpos=0.0, ypos=1.0, phase=1)
+grid.add_underground_line(system)
+
+dc_bus_1 = Bus(name="DC from", Vnom=15.0, is_dc=True)
+dc_bus_2 = Bus(name="DC to", Vnom=15.0, is_dc=True)
+grid.add_bus(dc_bus_1)
+grid.add_bus(dc_bus_2)
+
+dc_line = DcLine(bus_from=dc_bus_1, bus_to=dc_bus_2,
+                 length=2.5, rate=30.0, dc_conductor=1)
+grid.add_dc_line(dc_line)
+dc_line.apply_template(obj=system, Sbase=grid.Sbase, logger=logger)
+if logger.has_errors():
+    raise ValueError(str(logger))
+r_ohm_km, l_h_km, c_f_km = system.get_dc_parameters(conductor=1)
+```
+
+### PowerFactory and legacy DC catalogue compatibility
+
+DC `TypLne` import retains its existing classification, completeness checks and conversions: `L = xline/(2*pi*frnom)`, and C from `cline` or `bline/(2*pi*frnom)`, with direct capacitance taking precedence. Values are now stored in a parameter-only Cable System; missing construction data is not invented. Incomplete or unclassified types keep the existing resistive-line fallback. DGS export emits a DC equivalent for each system/conductor used by a DC line.
+
+Older `.veragrid` DC catalogue records migrate to Cable System before line references are resolved. Identifiers and dynamic associations are retained; old H/km and F/km values are converted to the common X and µF/km fields. New files save only the common catalogue. The separate **DC cable type** GUI category has been removed.
+
+For Python migration, prefer `UndergroundLineType` and `grid.add_underground_line()`. The deprecated `DcCableType(R=..., L=..., C=...)` constructor still accepts its old H/km and F/km arguments, but produces a common Cable System whose **C property uses µF/km**. Read DC quantities with `get_dc_parameters()` or `get_dc_values()` instead of the old `.L`/`.C`/`get_values()` interface. The old `dc_cable_types` collection and add/delete methods are compatibility aliases for the common AC/DC catalogue, not a filtered DC list.
 
 ### Registered properties
 Profile-enabled properties: none.

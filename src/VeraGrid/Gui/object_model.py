@@ -543,6 +543,17 @@ class ObjectsModel(WrappableTableModel):
         self.layoutAboutToBeChanged.emit()
         self.layoutChanged.emit()
 
+    def _is_property_editable(self, obj_idx: int, prop: GCProp) -> bool:
+        """Use instance rules when available, otherwise the property's metadata.
+
+        Auxiliary table objects such as BusConnectionObject do not inherit
+        EditableDevice and need not provide an instance editability hook.
+        """
+        is_property_editable = getattr(self.objects[obj_idx], "is_property_editable", None)
+        if is_property_editable is None:
+            return prop.editable
+        return is_property_editable(prop)
+
     def flags(self, index: QtCore.QModelIndex) -> QtCore.Qt.ItemFlag:
         """
         Get the display mode
@@ -564,7 +575,7 @@ class ObjectsModel(WrappableTableModel):
             tpe=self.attribute_types[attr_idx],
         ) and value is None
 
-        instance_editable = self.objects[obj_idx].is_property_editable(self.property_list[attr_idx])
+        instance_editable = self._is_property_editable(obj_idx, self.property_list[attr_idx])
         if self.editable and ((self.attributes[attr_idx] not in self.non_editable_attributes
                                and instance_editable) or is_empty_bus_reference):
             flags: QtCore.Qt.ItemFlag = (
@@ -780,7 +791,7 @@ class ObjectsModel(WrappableTableModel):
             elif role == QtCore.Qt.ItemDataRole.ForegroundRole:
                 obj_idx = index.column() if self.transposed else index.row()
                 prop = self.property_list[attr_idx]
-                if prop.editable and not self.objects[obj_idx].is_property_editable(prop):
+                if prop.editable and not self._is_property_editable(obj_idx, prop):
                     return QtGui.QColor('gray')
 
             elif role == QtCore.Qt.ItemDataRole.DecorationRole:
@@ -853,7 +864,7 @@ class ObjectsModel(WrappableTableModel):
                 current_value: Any = self.objects[obj_idx].get_value(prop=prop, t_idx=self.time_index_)
                 is_empty_bus_reference: bool = self._is_bus_property_type(tpe=prop.tpe) and current_value is None
 
-                if not self.objects[obj_idx].is_property_editable(prop) and not is_empty_bus_reference:
+                if not self._is_property_editable(obj_idx, prop) and not is_empty_bus_reference:
                     return False
 
                 if self.attributes[attr_idx] not in self.non_editable_attributes or is_empty_bus_reference:
@@ -978,7 +989,7 @@ class ObjectsModel(WrappableTableModel):
 
             prop = self.property_list[attr_idx]
             if (self.attributes[attr_idx] not in self.non_editable_attributes
-                    and self.objects[obj_idx].is_property_editable(prop)):
+                    and self._is_property_editable(obj_idx, prop)):
                 self.setData(self.index(row, col), value, QtCore.Qt.ItemDataRole.EditRole)
             else:
                 pass  # the column cannot be edited
