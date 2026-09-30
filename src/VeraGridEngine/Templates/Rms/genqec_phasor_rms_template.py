@@ -322,6 +322,8 @@ def get_genqec_phasor(vfactory: VarFactory, name: str = "GENQEC phasor RMS templ
             Id_sat: Id / Sat,
         },
         external_mapping={
+            VarPowerFlowReferenceType.P: Pg,
+            VarPowerFlowReferenceType.Q: Qg,
             VarPowerFlowReferenceType.Ir: Irg,
             VarPowerFlowReferenceType.Ii: Iig,
             VarPowerFlowReferenceType.Vr: inputs[0],
@@ -447,8 +449,8 @@ def get_complete_generator_template_phasor(vfactory: VarFactory,
     vfactory.add_connections([governor_mdl.in_vars[1]], [genqec_mdl.out_vars[4]])  # Te to governor
 
     # Convert generator P/Q outputs to injected Ir/Ii for current-balance formulations
-    Pg_out = genqec_mdl.out_vars[0]
-    Qg_out = genqec_mdl.out_vars[1]
+    Pg_out = genqec_mdl.E(VarPowerFlowReferenceType.P)
+    Qg_out = genqec_mdl.E(VarPowerFlowReferenceType.Q)
     Irg_out = vfactory.add_var("Irg_out")
     Iig_out = vfactory.add_var("Iig_out")
     v_sq = Vr_input * Vr_input + Vi_input * Vi_input
