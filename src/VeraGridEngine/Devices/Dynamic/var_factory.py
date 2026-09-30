@@ -523,9 +523,45 @@ class VarFactory(EditableDevice):
 
         # Add the graph edge only once, but replay it for every working-copy rebuild.
         if existing_connection is None:
-            self.add_connection(var_to_substitute, incoming_var)
+            if incoming_var.network_conn:
+                self.connect_var_net_conn_upstream(var_to_substitute, incoming_var)
+            else:
+                self.add_connection(var_to_substitute, incoming_var)
         else:
             pass
+
+    def unregister_symbolic_connection(
+            self,
+            var_to_disconnect: Var,
+            outgoing_var: Var,
+    ) -> None:
+        """Remove one symbolic edge when graphics ports are unavailable.
+
+        Nested block diagrams are not part of the active scene while their
+        parent block is edited through Block Properties. This variable-level
+        path retains the same VarFactory restoration behavior as deleting a
+        visible wire.
+
+        :param var_to_disconnect: Target variable detached from the source.
+        :param outgoing_var: Source variable owning the connection record.
+        :return: None.
+        """
+
+        # VarFactory restores its canonical target before deleting the edge.
+        if outgoing_var.network_conn:
+            self.disconnect_var_net_conn_upstream(var_to_disconnect, outgoing_var = outgoing_var)
+        else:
+            self.remove_connection(var_to_disconnect, outgoing_var)
+
+        # Mirror the saved pre-connection identity into detached working-copy vars.
+        # if connection_record is not None:
+        #     self._propagate_alias_to_working_tree(
+        #         source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
+        #         incoming_uid=connection_record.uid,
+        #         incoming_name=connection_record.name,
+        #     )
+        # else:
+        #     pass
 
     def add_connection(self, var_to_subs: Var, incoming_var: Var) -> None:
         """
@@ -562,6 +598,51 @@ class VarFactory(EditableDevice):
         connections.append(connection)
         self.connect_variables_by_uid(connection.non_mutable_uid, incoming_var.uid, incoming_var.name)
 
+    def add_network_connection(self, var_to_subs: Var, incoming_var: Var, connection_to_add: Connection | None = None) -> None:
+        """
+        Register and propagate one directed symbolic-variable connection.
+
+        Reopening an editor and running dynamic preflight can request the same
+        bus-to-device edge repeatedly. Keep one restoration record per stable
+        target while still replaying the current incoming UID and name.
+
+        :param var_to_subs: Target variable whose effective identity is replaced.
+        :param incoming_var: Source variable providing the effective identity.
+        :param connection_to_add:
+        :return: None.
+        """
+        connections: List[Connection]
+        existing_connection: Connection
+
+        if incoming_var.non_mutable_uid not in self._vars_connected_dict:
+            self._vars_connected_dict[incoming_var.non_mutable_uid] = list()
+        else:
+            pass
+
+        connections = self._vars_connected_dict[incoming_var.non_mutable_uid]
+        for existing_connection in connections:
+            # if connection already exists
+            if existing_connection.non_mutable_uid == var_to_subs.non_mutable_uid:
+                self.connect_variables_by_uid(var_to_subs.non_mutable_uid,
+                                              incoming_var.uid,
+                                              incoming_var.name)
+                return
+            else:
+                pass
+
+        # propagate upstream
+        if connection_to_add is not None:
+            connections.append(connection_to_add)
+            self.connect_variables_by_uid(connection_to_add.non_mutable_uid, incoming_var.uid, incoming_var.name)
+
+        else:
+            connection = Connection(var_to_subs.non_mutable_uid, var_to_subs.name, var_to_subs.uid)
+            connections.append(connection)
+            self.connect_variables_by_uid(connection.non_mutable_uid, incoming_var.uid, incoming_var.name)
+
+        var_to_subs._network_conn = True
+
+
     def remove_connection(self, var_to_disconnect: Var, outgoing_var: Var) -> None:
         """
         Remove one saved variable connection if it still exists.
@@ -571,8 +652,6 @@ class VarFactory(EditableDevice):
         :return: None.
         """
         connections: List[Connection] | None = self._vars_connected_dict.get(outgoing_var.non_mutable_uid, None)
-        connection_index: int
-        connection: Connection
 
         # The editor can request a connection removal after the backing
         # connection registry was already pruned by a previous editor action.
@@ -588,8 +667,52 @@ class VarFactory(EditableDevice):
             # propagated connection record so downstream references stop using
             # the outgoing variable metadata.
             if connection.non_mutable_uid == var_to_disconnect.non_mutable_uid:
-                self.connect_variables_by_uid(connection.non_mutable_uid, connection.uid, connection.name)
                 del connections[connection_index]
+
+                if not var_to_disconnect.network_conn:
+                    self.connect_variables_by_uid(connection.non_mutable_uid, connection.uid, connection.name)
+
+                # Drop the now-empty registry entry to keep the connection map
+                # aligned with the actual set of active propagated links.
+                if len(connections) == 0:
+                    del self._vars_connected_dict[outgoing_var.non_mutable_uid]
+                else:
+                    pass
+                return
+            else:
+                pass
+
+        # No matching propagated connection was present. The requested state is
+        # therefore already reached and no extra action is necessary.
+        return
+
+    def _remove_network_connection(self, var_to_disconnect: Var, outgoing_var: Var) -> None:
+        """
+        Remove one saved variable connection if it still exists.
+
+        :param var_to_disconnect: Variable that should be detached from the outgoing source.
+        :param outgoing_var: Source variable that owns the propagated connection list.
+        :return: None.
+        """
+        connections: List[Connection] | None = self._vars_connected_dict.get(outgoing_var.non_mutable_uid, None)
+
+        # The editor can request a connection removal after the backing
+        # connection registry was already pruned by a previous editor action.
+        # In that case there is nothing left to remove and the state is already
+        # consistent, so the function must exit quietly.
+        if connections is None:
+            return
+        else:
+            pass
+
+        for connection_index, connection in enumerate(connections):
+            # Restore the disconnected variable identity before removing the
+            # propagated connection record so downstream references stop using
+            # the outgoing variable metadata.
+            if connection.non_mutable_uid == var_to_disconnect.non_mutable_uid:
+                del connections[connection_index]
+
+                self.connect_variables_by_uid(connection.non_mutable_uid, connection.uid, connection.name)
 
                 # Drop the now-empty registry entry to keep the connection map
                 # aligned with the actual set of active propagated links.
@@ -611,6 +734,161 @@ class VarFactory(EditableDevice):
         incoming_var: Var
         for var_to_subs, incoming_var in pairs:
             self.add_connection(var_to_subs, incoming_var)
+
+    def find_var_conn_upstream(self, var: Var) -> tuple [Var, Connection] | tuple[None, None]:
+        """
+       function that returns an upstream connected variable for var
+        :param var:
+        :return:
+        :rtype:
+        """
+
+        # find if a variable already ate the concerning variable
+        var_to_connect_upstream: Var | None = None
+        connection_found: Connection | None = None
+        for key, value in self._vars_connected_dict.items():
+            for connection in value:
+                if connection.non_mutable_uid == var.non_mutable_uid:
+                    connection_found = connection
+                    if key in self._var_dict:
+                        var_to_connect_upstream = self._var_dict[key]
+                    elif key in self._diff_var_dict:
+                        var_to_connect_upstream = self._diff_var_dict[key]
+        if connection_found is not None and var_to_connect_upstream is not None:
+            return var_to_connect_upstream, connection_found
+        else:
+            return None, None
+
+    def _find_several_var_conn_upstream(self, var: Var) -> List [Var]:
+        """
+       function that returns an upstream connected variable for var
+        :param var:
+        :return:
+        :rtype:
+        """
+
+        # find if a variable already ate the concerning variable
+        vars_connected_upstream: List[Var] = list()
+        for key, value in self._vars_connected_dict.items():
+            for connection in value:
+                if connection.non_mutable_uid == var.non_mutable_uid:
+                    if key in self._var_dict:
+                        var_to_connect_upstream = self._var_dict[key]
+                    else:
+                        var_to_connect_upstream = self._diff_var_dict[key]
+                    vars_connected_upstream.append(var_to_connect_upstream)
+        return vars_connected_upstream
+
+
+    def connect_var_net_conn_upstream(self, var_to_subs, net_conn_in):
+        """
+        function to propagate a network connection upstream
+        :param var_to_subs:
+        :type var_to_subs:
+        :param net_conn_in:
+        :type net_conn_in:
+        :return:
+        :rtype:
+        """
+        # find vars connected upstream
+        var_upstream, connection_upstream = self.find_var_conn_upstream(var_to_subs)
+        self.add_network_connection(var_to_subs, net_conn_in, connection_upstream)
+
+        if var_upstream is not None:
+            self.connect_var_net_conn_upstream(var_upstream, net_conn_in)
+        else:
+            pass
+
+    def disconnect_var_net_conn_upstream(self, var_to_disconnect, outgoing_var: Var | None = None, net_conn_orig: Var | None = None):
+        """
+        method to eliminate net conn and restore var
+        :return:
+        :rtype:
+        """
+        # eliminate direct connection
+
+
+        #find downstream end var
+        if net_conn_orig is None and outgoing_var is not None:
+            net_conn_orig = self._find_last_var_downstream(var_to_disconnect)
+            if net_conn_orig is None:
+                net_conn_orig = outgoing_var
+            self.remove_connection(var_to_disconnect, outgoing_var)
+        elif net_conn_orig is not None:
+            self.remove_connection(var_to_disconnect, net_conn_orig)
+
+        # find vars connected upstream
+        var_upstream, connection_upstream = self.find_var_conn_upstream(var_to_disconnect)
+        if var_upstream is not None:
+            self.disconnect_var_net_conn_upstream(var_upstream, net_conn_orig = net_conn_orig)
+        else:
+            # we have found the last var upstream, so we have to reconnect A --> B --> C
+            self._recover_connections_downstream(var_to_disconnect)
+
+    def _find_last_var_downstream(self, var: Var, upstream_var: Var | None = None) -> Var | None:
+        """
+        find original nett conn var (N)
+        :param var:
+        :type var:
+        :return:
+        :rtype:
+        """
+        downstream_vars_non_mut_uid = self._find_downstream_vars(var)
+        if not downstream_vars_non_mut_uid and upstream_var is None:
+            return None
+        if not downstream_vars_non_mut_uid:
+            vars_upstream = self._find_several_var_conn_upstream(var)
+            if upstream_var is not None and len(vars_upstream) > 1 :
+                for var_found in vars_upstream:
+                    if not var_found.non_mutable_uid == upstream_var.non_mutable_uid:
+                        return var_found
+                    else:
+                        pass
+            else:
+                return vars_upstream[0]
+        else:
+            for non_mut_uid in downstream_vars_non_mut_uid:
+                if non_mut_uid in self._var_dict.keys():
+                    var_downstream = self._var_dict[non_mut_uid]
+                else:
+                    var_downstream = self._diff_var_dict[non_mut_uid]
+                if var_downstream.network_conn:
+                    self._find_last_var_downstream(var_downstream, var)
+                else:
+                    pass
+
+
+    def _recover_connections_downstream(self, var: Var):
+        """
+        function that reconnects variables after removing network connections
+        :param var:
+        :type var:
+        :return:
+        :rtype:
+        """
+        # find downstream_vars
+        downstream_vars_nun_mutable_uid = self._find_downstream_vars(var)
+        for var_non_mut_uid in downstream_vars_nun_mutable_uid:
+            self.connect_variables_by_uid(var_non_mut_uid, var.uid, var.name)
+
+    def _find_downstream_vars(self, var: Var) -> List[int]:
+        """
+        function that finds first level downstream vars fo a var
+        :param var:
+        :type var:
+        :return:
+        :rtype:
+        """
+
+        downstream_vars_nun_mutable_uid: List[int] = list()
+        connections: List[Connection] | None = self._vars_connected_dict.get(var.non_mutable_uid, None)
+        if connections is not None:
+            for connection in connections:
+                downstream_vars_nun_mutable_uid.append(connection.non_mutable_uid)
+            return downstream_vars_nun_mutable_uid
+        else:
+            pass
+
 
 
     def get_const(self, uid: int) -> Const:

@@ -2251,9 +2251,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         else:
                             pass
 
-                    #############################################################
-                        # self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
-                        # self.add_measurements_items()
 
             else:
                 # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
@@ -6455,7 +6452,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         )
 
         # VarFactory restores its canonical target before deleting the edge.
-        self.var_factory.remove_connection(var_to_disconnect, outgoing_var)
+        self.var_factory.unregister_symbolic_connection(var_to_disconnect, outgoing_var)
 
         # Mirror the saved pre-connection identity into detached working-copy vars.
         if connection_record is not None:
