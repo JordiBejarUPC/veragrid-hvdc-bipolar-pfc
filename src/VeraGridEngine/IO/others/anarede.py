@@ -4,17 +4,53 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import math
-from typing import List, Type, Dict
+from typing import Dict, List, Type, overload
+import chardet
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import Logger
 
 
-def _parse_fixed(line: str,
-                 start: int,
-                 end: int,
-                 dtype: Type[str] | Type[int] | Type[float] = str,
-                 implicit_decimals: int = 0) -> str | int | float:
+@overload
+def _parse_fixed(
+    line: str,
+    start: int,
+    end: int,
+    dtype: Type[int],
+    implicit_decimals: int = 0,
+) -> int:
+    ...
+
+
+@overload
+def _parse_fixed(
+    line: str,
+    start: int,
+    end: int,
+    dtype: Type[float],
+    implicit_decimals: int = 0,
+) -> float:
+    ...
+
+
+@overload
+def _parse_fixed(
+    line: str,
+    start: int,
+    end: int,
+    dtype: Type[str] = str,
+    implicit_decimals: int = 0,
+) -> str:
+    ...
+
+
+def _parse_fixed(
+    line: str,
+    start: int,
+    end: int,
+    dtype: Type[str] | Type[int] | Type[float] = str,
+    implicit_decimals: int = 0,
+) -> str | int | float:
     """
     Extract substring by fixed columns and convert to the desired dtype.
     :param line:
@@ -168,7 +204,11 @@ class PwfBus:
         if self.controlled_bus == 0:
             self.controlled_bus = self.number
 
-    def to_veragrid(self, vg_dict: Dict[str, "PwfVoltageGroup"]) -> dev.Bus:
+    def to_veragrid(
+        self,
+        vg_dict: Dict[str, "PwfVoltageGroup"],
+        voltage_limits: Dict[str, "PwfVoltageLimitGroup"] | None = None,
+    ) -> dev.Bus:
         """
 
         :param vg_dict:
@@ -176,6 +216,13 @@ class PwfBus:
         """
         vg = vg_dict.get(self.base_voltage_group, None)
         Vnom = vg.voltage if vg else 1.0
+        vmin: float = 0.9
+        vmax: float = 1.1
+        if voltage_limits is not None:
+            limit_group = voltage_limits.get(self.voltage_limit_group, None)
+            if limit_group is not None:
+                vmin = limit_group.lower_bound
+                vmax = limit_group.upper_bound
 
         area_obj = dev.Area(name=f"Area_{self.area}") if isinstance(self.area, int) else self.area
         zone_obj = dev.Zone(name=f"Zone_{self.zone}") if isinstance(self.zone, int) else self.zone
@@ -183,6 +230,8 @@ class PwfBus:
         bus = dev.Bus(
             name=self.name.strip() or f"Bus_{self.number}",
             Vnom=Vnom,
+            vmin=vmin,
+            vmax=vmax,
             active=self.status != "D",
             is_slack=self.type == 2,
             Vm0=self.voltage if self.voltage != 0.0 else 1.0,
@@ -471,6 +520,10 @@ class PwfTransformer:
         "x",
         "tap",
         "shift",
+        "tap_min",
+        "tap_max",
+        "controlled_bus",
+        "active",
     )
 
     def __init__(self):
@@ -481,6 +534,10 @@ class PwfTransformer:
         self.x: float = 0.0
         self.tap: float = 1.0
         self.shift: float = 0.0
+        self.tap_min: float = 0.9
+        self.tap_max: float = 1.1
+        self.controlled_bus: int = 0
+        self.active: bool = True
 
     def parse(self, line: str) -> None:
         """
@@ -513,6 +570,9 @@ class PwfTransformer:
             tap_module=self.tap,
             tap_phase=self.shift
         )
+        elm.tap_module_min = self.tap_min
+        elm.tap_module_max = self.tap_max
+        elm.active = self.active and from_bus is not None and to_bus is not None
         return elm
 
     def __repr__(self):
@@ -639,6 +699,95 @@ class PwfStaticCompensator:
 
     def __repr__(self):
         return f"<StaticCompensator {self.number} {self.from_bus} -> {self.to_bus} Status={self.status}>"
+
+
+class PwfControllableShunt:
+    """Switched shunt or SVC record from DBSH/DCER."""
+
+    __slots__ = (
+        "bus", "controlled_bus", "v_min", "v_max", "q_initial",
+        "q_min", "q_max", "mode", "status", "blocks",
+    )
+
+    def __init__(self) -> None:
+        """Initialize one controllable shunt."""
+        self.bus: int = 0
+        self.controlled_bus: int = 0
+        self.v_min: float = 0.9
+        self.v_max: float = 1.1
+        self.q_initial: float = 0.0
+        self.q_min: float = 0.0
+        self.q_max: float = 0.0
+        self.mode: str = "C"
+        self.status: str = "L"
+        self.blocks: List[tuple[int, float]] = list()
+
+    def to_veragrid(self, bus_dict: Dict[int, dev.Bus]) -> tuple[int, dev.ControllableShunt]:
+        """Create the native VeraGrid controllable shunt.
+
+        :param bus_dict: Parsed AC buses indexed by ANAREDE number.
+        :return: Target bus number and native shunt object.
+        """
+        number_of_steps: int = len(self.blocks)
+        shunt = dev.ControllableShunt(
+            name=f"Shunt_{self.bus}",
+            number_of_steps=number_of_steps,
+            Bmin=self.q_min,
+            Bmax=self.q_max,
+            B=self.q_initial,
+            vmin=self.v_min,
+            vmax=self.v_max,
+            active=self.status != "D",
+            control_bus=bus_dict.get(self.controlled_bus, None),
+        )
+        if self.blocks:
+            units: List[int] = [block[0] for block in self.blocks]
+            values: List[float] = [block[1] for block in self.blocks]
+            shunt.set_blocks(units, values)
+        return self.bus, shunt
+
+
+class PwfVscLink:
+    """VSC link from the ANAREDE DVSC section."""
+
+    __slots__ = (
+        "number", "name", "from_bus", "to_bus", "power", "power_base",
+        "voltage", "resistance", "active",
+    )
+
+    def __init__(self) -> None:
+        """Initialize one VSC link."""
+        self.number: int = 0
+        self.name: str = ""
+        self.from_bus: int = 0
+        self.to_bus: int = 0
+        self.power: float = 0.0
+        self.power_base: float = 0.0
+        self.voltage: float = 0.0
+        self.resistance: float = 0.0
+        self.active: bool = True
+
+    def to_veragrid(self, bus_dict: Dict[int, dev.Bus]) -> dev.HvdcLine | None:
+        """Represent the VSC link with VeraGrid's native HVDC object.
+
+        :param bus_dict: Parsed AC buses indexed by ANAREDE number.
+        :return: Native HVDC object, or ``None`` for missing endpoints.
+        """
+        bus_from: dev.Bus | None = bus_dict.get(self.from_bus, None)
+        bus_to: dev.Bus | None = bus_dict.get(self.to_bus, None)
+        if bus_from is None or bus_to is None:
+            return None
+        rate: float = max(abs(self.power), self.power_base)
+        return dev.HvdcLine(
+            bus_from=bus_from,
+            bus_to=bus_to,
+            name=self.name.strip() or f"VSC{self.number}",
+            active=self.active and bus_from.active and bus_to.active,
+            Pset=abs(self.power),
+            rate=rate,
+            r=self.resistance,
+            dc_link_voltage=self.voltage,
+        )
 
 
 # -------------------------------------------------------------------------
@@ -996,6 +1145,21 @@ class PwfTransformerSettings:
         return f"<TransformerSettings {self.from_bus} -> {self.to_bus} Control={self.control_mode}>"
 
 
+class PwfStudyRecord:
+    """Preserved non-topological ANAREDE study record."""
+
+    __slots__ = ("section", "values")
+
+    def __init__(self, section: str, values: List[str]) -> None:
+        """Initialize one study-control record.
+
+        :param section: ANAREDE section code.
+        :param values: Tokenized record values in file order.
+        """
+        self.section: str = section
+        self.values: List[str] = values
+
+
 # -------------------------------------------------------------------------
 #  DGEI — Generator Identifiers
 # -------------------------------------------------------------------------
@@ -1199,6 +1363,8 @@ class PwfNetwork:
         "transformers",
         "shunts",
         "static_compensators",
+        "controllable_shunts",
+        "vsc_links",
         "dc_lines",
         "loads",
         "comments",
@@ -1207,6 +1373,8 @@ class PwfNetwork:
         "voltage_limit_groups",
         "voltage_groups",
         "generator_identifications",
+        "transformer_settings",
+        "study_records",
     )
 
     def __init__(self):
@@ -1217,6 +1385,8 @@ class PwfNetwork:
         self.transformers = []
         self.shunts = []
         self.static_compensators = []
+        self.controllable_shunts = []
+        self.vsc_links = []
         self.dc_lines = []
         self.loads = []
         self.comments = []
@@ -1225,6 +1395,8 @@ class PwfNetwork:
         self.voltage_limit_groups = []
         self.voltage_groups = []
         self.generator_identifications = []
+        self.transformer_settings = []
+        self.study_records: List[PwfStudyRecord] = list()
 
     def add_device(self, device):
         """
@@ -1243,6 +1415,10 @@ class PwfNetwork:
             self.generators.append(device)
         elif isinstance(device, PwfTransformer):
             self.transformers.append(device)
+        elif isinstance(device, PwfControllableShunt):
+            self.controllable_shunts.append(device)
+        elif isinstance(device, PwfVscLink):
+            self.vsc_links.append(device)
         elif isinstance(device, PwfShunt):
             self.shunts.append(device)
         elif isinstance(device, PwfStaticCompensator):
@@ -1261,6 +1437,10 @@ class PwfNetwork:
             self.voltage_limit_groups.append(device)
         elif isinstance(device, PwfGeneratorIdentification):
             self.generator_identifications.append(device)
+        elif isinstance(device, PwfTransformerSettings):
+            self.transformer_settings.append(device)
+        elif isinstance(device, PwfStudyRecord):
+            self.study_records.append(device)
 
         else:
             raise ValueError(f"Unknown device type: {type(device)}")
@@ -1321,29 +1501,71 @@ class PwfNetwork:
 #  Parser
 # -------------------------------------------------------------------------
 
-def _split_sections(file_name: str):
+def _decode_pwf(data: bytes) -> str:
+    """Decode PWF bytes using Latin-1 first and detector-assisted recovery.
+
+    :param data: Raw PWF file contents.
+    :return: Decoded PWF text.
+    """
+    latin1_text: str
+    try:
+        latin1_text = data.decode("latin-1")
+    except UnicodeDecodeError:
+        detection: dict[str, object] = chardet.detect(data)
+        detected_encoding: object = detection.get("encoding", None)
+        if isinstance(detected_encoding, str) and detected_encoding != "":
+            try:
+                return data.decode(detected_encoding)
+            except (LookupError, UnicodeDecodeError):
+                return data.decode("latin-1")
+        else:
+            return data.decode("latin-1")
+
+    detection = chardet.detect(data)
+    detected_encoding = detection.get("encoding", None)
+    confidence: object = detection.get("confidence", 0.0)
+    mojibake_markers: bool = "Ã" in latin1_text or "Â" in latin1_text
+    if (
+        mojibake_markers
+        and isinstance(detected_encoding, str)
+        and detected_encoding.casefold() not in ("", "latin-1", "iso-8859-1")
+        and isinstance(confidence, float)
+        and confidence >= 0.5
+    ):
+        try:
+            return data.decode(detected_encoding)
+        except (LookupError, UnicodeDecodeError):
+            return latin1_text
+    else:
+        return latin1_text
+
+
+def _split_sections(
+    file_name: str,
+    section_definitions: Dict[str, str],
+) -> tuple[List[str], Dict[str, List[str]]]:
     """
     Splits a PWF file into sections based on the delimiter "99999".
     Each section is stored in a dictionary with the section name as the key
     and the line indices as the value.
     """
-    section_codes = {
-        "TITU", "DGBT", "DBAR", "DGER", "DLIN", "DGEI", "DTRA",
-        "DSHL", "DCSC", "DCLI", "DELO", "DBRE", "DINJ", "DGBR",
-        "DGLT", "DBSH", "DCER", "DCBA", "DCNV", "DCCV", "DVSC",
-        "DARE", "DCMT", "FIM",
-    }
-
-    with open(file_name, 'r', encoding="latin-1") as io:
-        file_lines = [line.rstrip("\r\n") for line in io.readlines()]
+    with open(file_name, "rb") as io:
+        file_data: bytes = io.read()
+    decoded_text: str = _decode_pwf(file_data)
+    file_lines: List[str] = [line.rstrip("\r\n") for line in decoded_text.splitlines()]
 
     sections = dict()
     section_name = ""
     for line in file_lines:
         stripped_line = line.strip()
+        is_section_name: bool = (
+            len(stripped_line) == 4
+            and stripped_line.isalpha()
+            and stripped_line.isupper()
+        )
         if stripped_line == "99999":
             pass
-        elif stripped_line in section_codes:
+        elif stripped_line in section_definitions or is_section_name:
             section_name = stripped_line
             sections[section_name] = [line]
         elif section_name != "":
@@ -1366,6 +1588,7 @@ class PWFParser:
         "logger",
         "voltage_group_dict",
         "hvdc_records",
+        "area_records",
     )
 
     def __init__(self, filepath: str):
@@ -1375,8 +1598,47 @@ class PWFParser:
 
         self.voltage_group_dict: Dict[str, PwfVoltageGroup] = dict()
         self.hvdc_records: Dict[str, List[object]] = dict()
+        self.area_records: Dict[int, str] = dict()
 
-        file_lines, sections = _split_sections(self.filepath)
+        section_definitions: Dict[str, str] = {
+            "TITU": "case title",                  # Textual case title.
+            "DGBT": "voltage groups",             # Base voltage group table.
+            "DBAR": "AC buses",                    # AC bus operating data.
+            "DGER": "generator limits",           # Generator technical limits.
+            "DLIN": "AC lines and transformers",  # AC branch data.
+            "DGEI": "generator identification",   # Generator/unit grouping.
+            "DTRA": "transformers",                # Transformer data records.
+            "DSHL": "line-end shunts",             # Shunts at line terminals.
+            "DCSC": "series compensators",         # Controllable series compensation.
+            "DCLI": "DC line segments",            # Classical HVDC conductor data.
+            "DELO": "HVDC links",                  # Classical HVDC link headers.
+            "DBRE": "comments",                    # Free-form case comments.
+            "DINJ": "equivalent injections",       # Equivalent network injections.
+            "DGBR": "generator reactances",        # Generator subtransient data.
+            "DGLT": "voltage limit groups",        # Bus voltage-limit groups.
+            "DBSH": "switched shunts",             # Switched shunt-bank data.
+            "DCER": "static var compensators",     # SVC data.
+            "DCBA": "HVDC buses",                  # DC bus-to-link associations.
+            "DCNV": "HVDC converters",             # Converter terminal data.
+            "DCCV": "HVDC converter controls",     # Converter control setpoints.
+            "DVSC": "VSC HVDC links",              # Voltage-source-converter links.
+            "DARE": "areas",                       # Area names and exchanges.
+            "DCMT": "additional comments",         # Additional free-form comments.
+            "DCTR": "transformer controls",        # LTC/tap-control settings.
+            "DCTE": "solver constants",             # ANAREDE flow-solver constants.
+            "DCAR": "load curve data",              # Optional load ZIP/time curves.
+            "DOPC": "execution options",            # ANAREDE run/report options.
+            "DMET": "measurement data",             # Measurement and monitoring data.
+            "DINC": "incremental controls",         # Incremental/control study data.
+            "FIM": "end of file",                  # PWF end marker.
+        }
+        file_lines, sections = _split_sections(self.filepath, section_definitions)
+
+        for section_name in sections:
+            if section_name.startswith("D") and section_name not in section_definitions:
+                self.logger.add_warning(
+                    f"ANAREDE section {section_name} is present but is not interpreted."
+                )
 
         for section_name, txt_lines in sections.items():
 
@@ -1390,7 +1652,7 @@ class PWFParser:
                         if bus.pl != 0.0 or bus.ql != 0.0:
                             load = PwfLoad()
                             load.number = bus.number
-                            load.operation = bus.operation
+                            load.operation = "A" if bus.status != "D" else "D"
                             load.bus = bus.number
                             load.active_power = bus.pl
                             load.reactive_power = bus.ql
@@ -1417,6 +1679,10 @@ class PWFParser:
                             transformer.x = line.x
                             transformer.tap = line.tap
                             transformer.shift = line.tap_lag
+                            transformer.tap_min = line.tap_min
+                            transformer.tap_max = line.tap_max
+                            transformer.controlled_bus = line.controlled_bus
+                            transformer.active = line.status != "D"
                             self.network.add_device(transformer)
                         else:
                             self.network.add_device(line)
@@ -1439,17 +1705,92 @@ class PWFParser:
                         transformer.parse(txt_line)
                         self.network.add_device(transformer)
 
+                elif section_name == "DCTR":  # Transformer tap settings
+                    for txt_line in txt_lines[2:]:
+                        settings = PwfTransformerSettings()
+                        settings.parse(txt_line)
+                        self.network.add_device(settings)
+
+                elif section_name in ("DOPC", "DCTE", "DMET", "DINC"):
+                    for txt_line in txt_lines[2:]:
+                        values: List[str] = txt_line.split()
+                        if values:
+                            self.network.add_device(
+                                PwfStudyRecord(section_name, values)
+                            )
+
                 elif section_name == "DSHL":  # Shunt
                     for txt_line in txt_lines[2:]:
                         shunt = PwfShunt()
                         shunt.parse(txt_line)
                         self.network.add_device(shunt)
 
+                elif section_name == "DBSH":  # Switched shunt bank
+                    current_shunt: PwfControllableShunt | None = None
+                    for txt_line in txt_lines[2:]:
+                        if txt_line.strip().upper() == "FBAN":
+                            current_shunt = None
+                        elif current_shunt is not None and txt_line[2:5].strip() == "":
+                            units: int = _parse_fixed(txt_line, 13, 15, int)
+                            if units == 0:
+                                units = _parse_fixed(txt_line, 9, 11, int)
+                            value: float = _parse_fixed(txt_line, 17, 22, float, 0)
+                            current_shunt.blocks.append((units, value))
+                        elif txt_line.strip().startswith("("):
+                            pass
+                        else:
+                            current_shunt = PwfControllableShunt()
+                            current_shunt.bus = _parse_fixed(txt_line, 1, 5, int)
+                            current_shunt.v_min = _parse_fixed(txt_line, 20, 23, float, 3)
+                            current_shunt.v_max = _parse_fixed(txt_line, 25, 28, float, 3)
+                            current_shunt.controlled_bus = _parse_fixed(txt_line, 30, 35, int)
+                            current_shunt.q_initial = _parse_fixed(txt_line, 36, 42, float, 0)
+                            current_shunt.mode = _parse_fixed(txt_line, 43, 43, str) or "C"
+                            current_shunt.status = _parse_fixed(txt_line, 45, 45, str) or "L"
+                            self.network.add_device(current_shunt)
+
+                elif section_name == "DCER":  # Static var compensator
+                    for txt_line in txt_lines[2:]:
+                        shunt = PwfControllableShunt()
+                        shunt.bus = _parse_fixed(txt_line, 1, 5, int)
+                        shunt.controlled_bus = _parse_fixed(txt_line, 15, 19, int)
+                        shunt.q_initial = _parse_fixed(txt_line, 28, 32, float, 0)
+                        shunt.q_min = _parse_fixed(txt_line, 33, 37, float, 0)
+                        shunt.q_max = _parse_fixed(txt_line, 38, 42, float, 0)
+                        shunt.mode = "C"
+                        shunt.status = _parse_fixed(txt_line, 46, 46, str) or "L"
+                        self.network.add_device(shunt)
+
                 elif section_name == "DCSC":  # Static Compensator
                     for txt_line in txt_lines[2:]:
-                        static_compensator = PwfStaticCompensator()
-                        static_compensator.parse(txt_line)
-                        self.network.add_device(static_compensator)
+                        series_line = PwfLine()
+                        series_line.from_bus = _parse_fixed(txt_line, 1, 5, int)
+                        series_line.to_bus = _parse_fixed(txt_line, 10, 14, int)
+                        series_line.circuit = _parse_fixed(txt_line, 15, 16, str)
+                        series_line.status = _parse_fixed(txt_line, 17, 17, str) or "L"
+                        series_line.x = _parse_fixed(txt_line, 38, 43, float, 0) / 100.0
+                        series_line.normal_capacity = _parse_fixed(txt_line, 61, 64, float, 0)
+                        self.network.add_device(series_line)
+
+                elif section_name == "DVSC":  # VSC HVDC link
+                    for txt_line in txt_lines[2:]:
+                        link = PwfVscLink()
+                        link.number = _parse_fixed(txt_line, 1, 4, int)
+                        link.active = _parse_fixed(txt_line, 8, 8, str) != "D"
+                        link.from_bus = _parse_fixed(txt_line, 10, 14, int)
+                        link.to_bus = _parse_fixed(txt_line, 16, 20, int)
+                        link.power = _parse_fixed(txt_line, 22, 28, float, 0)
+                        link.power_base = _parse_fixed(txt_line, 30, 36, float, 0)
+                        link.voltage = _parse_fixed(txt_line, 38, 46, float, 0)
+                        link.resistance = _parse_fixed(txt_line, 58, 65, float, 0)
+                        link.name = _parse_fixed(txt_line, 67, 86, str)
+                        self.network.add_device(link)
+
+                elif section_name == "DARE":  # Area definitions
+                    for txt_line in txt_lines[2:]:
+                        number: int = _parse_fixed(txt_line, 1, 3, int)
+                        name: str = _parse_fixed(txt_line, 12, 47, str)
+                        self.area_records[number] = name
 
                 elif section_name == "DCLI":  # DC line segment
                     for txt_line in txt_lines[2:]:
@@ -1587,11 +1928,32 @@ class PWFParser:
         grid = MultiCircuit(name="Anarede_Network")
 
         vg_dict = {vg.char: vg for vg in self.network.voltage_groups}
+        voltage_limits = {
+            str(limit.group): limit for limit in self.network.voltage_limit_groups
+        }
 
         #  BUSES 
         bus_dict: Dict[int, dev.Bus] = {}
+        area_objects: Dict[str, dev.Area] = dict()
+        zone_objects: Dict[str, dev.Zone] = dict()
         for b in self.network.buses:
-            bus = b.to_veragrid(vg_dict)
+            bus = b.to_veragrid(vg_dict, voltage_limits)
+            area_name: str = self.area_records.get(b.area, f"Area_{b.area}").strip()
+            area = area_objects.get(area_name, None)
+            if area is None:
+                area = dev.Area(name=area_name)
+                area_objects[area_name] = area
+                grid.add_area(area)
+            bus.area = area
+
+            zone_name: str = f"Zone_{b.zone}"
+            zone = zone_objects.get(zone_name, None)
+            if zone is None:
+                zone = dev.Zone(name=zone_name)
+                zone_objects[zone_name] = zone
+                grid.add_zone(zone)
+            bus.zone = zone
+
             grid.add_bus(bus)
             bus_dict[b.number] = bus
 
@@ -1603,6 +1965,11 @@ class PWFParser:
         #  TRANSFORMERS 
         for t in self.network.transformers:
             elm = t.to_veragrid(bus_dict)
+            for settings in self.network.transformer_settings:
+                if settings.from_bus == t.from_bus and settings.to_bus == t.to_bus:
+                    elm.tap_module_min = settings.minimum_voltage
+                    elm.tap_module_max = settings.maximum_voltage
+                    break
             grid.add_transformer2w(elm)
 
         #  GENERATORS 
@@ -1633,11 +2000,24 @@ class PWFParser:
             if bus is not None:
                 grid.add_controllable_shunt(bus=bus, api_obj=elm)
 
+        #  SWITCHED SHUNTS AND SVCS
+        for shunt in self.network.controllable_shunts:
+            bus_id, elm = shunt.to_veragrid(bus_dict)
+            bus = bus_dict.get(bus_id, None)
+            if bus is not None:
+                grid.add_controllable_shunt(bus=bus, api_obj=elm)
+
         #  DC LINES 
         for item in self.hvdc_records.get("assembled_links", list()):
             if isinstance(item, PwfHvdcLink):
                 elm = item.to_veragrid(bus_dict)
                 if elm is not None:
                     grid.add_hvdc(elm)
+
+        #  VSC HVDC LINKS
+        for link in self.network.vsc_links:
+            elm = link.to_veragrid(bus_dict)
+            if elm is not None:
+                grid.add_hvdc(elm)
 
         return grid

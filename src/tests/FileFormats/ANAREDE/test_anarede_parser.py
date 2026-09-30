@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from VeraGridEngine.IO.others.anarede import PWFParser
+from VeraGridEngine.IO.others.anarede import PWFParser, _split_sections
 
 
 def test_mini_4bus_records_are_mapped_to_native_objects() -> None:
@@ -76,6 +76,10 @@ def test_ieee14_real_file_parses_and_converts() -> None:
     assert len(network.transformers) == 3
     assert len(network.loads) == 11
     assert len(grid.buses) == 14
+    assert len(grid.areas) == 1
+    assert len(grid.zones) == 1
+    assert all(bus.area is grid.areas[0] for bus in grid.buses)
+    assert all(bus.zone is grid.zones[0] for bus in grid.buses)
     assert len(grid.lines) == 17
     assert len(grid.transformers2w) == 3
     assert len(grid.loads) == 11
@@ -92,3 +96,13 @@ def test_latin1_pwfs_are_read_without_utf8_errors(tmp_path: Path) -> None:
     path.write_bytes(latin1_source)
 
     assert len(PWFParser(str(path)).network.buses) == 4
+
+
+def test_utf8_metadata_can_be_recovered_after_latin1_default(tmp_path: Path) -> None:
+    """Use chardet recovery when UTF-8 metadata would be mojibake as Latin-1."""
+    path: Path = tmp_path / "utf8.pwf"
+    path.write_bytes("TITU\nRede com acentuação\n99999\nFIM\n".encode("utf-8"))
+
+    _, sections = _split_sections(str(path), {"TITU": "case title"})
+
+    assert sections["TITU"][1] == "Rede com acentuação"
