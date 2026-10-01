@@ -257,15 +257,17 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
     }
 
     converter_block.event_dict = {
-        omega_base: vf.add_const(2.0 * np.pi * 50.0),
-        R_s: vf.add_const(0.01),
-        X_s: vf.add_const(0.1),
         Kdp: vf.add_const(0.05),
         Kdq: vf.add_const(0.05),
         tau_omega: vf.add_const(0.05),
         tau_v: vf.add_const(0.05),
         omega_ref: vf.add_const(1.0),
     }
+    converter_block.parameters.update({
+        omega_base: vf.add_const(2.0 * np.pi * 50.0),
+        R_s: vf.add_const(0.01),
+        X_s: vf.add_const(0.1),
+    })
 
     # Runtime / PF-bound parameters.
     # ``Vpk_ref``, ``phi_v_ref``, ``Ipk_ref``, ``phi_ref`` are the canonical

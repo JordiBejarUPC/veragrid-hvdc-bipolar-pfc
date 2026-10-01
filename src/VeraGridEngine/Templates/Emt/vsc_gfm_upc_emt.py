@@ -195,7 +195,6 @@ def get_vsc_gfm_upc_emt_template(vf: VarFactory, name: str = "GFM_UPC_EMT") -> E
             i_a, i_b, i_c, i_dc, P_conv, Pt_vsc, Qt_vsc, Pf_vsc, Qf_vsc,
         ],
         event_dict={
-            omega_base: vf.add_const(2.0 * math.pi * 50.0),
             omega_ref: vf.add_const(1.0),
             Kdp: vf.add_const(0.005),
             Kdq: vf.add_const(0.005),
@@ -260,6 +259,7 @@ def get_vsc_gfm_upc_emt_template(vf: VarFactory, name: str = "GFM_UPC_EMT") -> E
             VarPowerFlowReferenceType.Ipk: Ipk_ref,
             VarPowerFlowReferenceType.phi: phi_ref,
         },
+        parameters={omega_base: vf.add_const(2.0 * math.pi * 50.0)},
         api_obj_mapping={
             ParamPowerFlowReferenceType.omega_base: omega_base,
         },

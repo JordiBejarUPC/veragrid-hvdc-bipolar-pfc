@@ -175,6 +175,7 @@ def _find_name_in_block(name: str, block: Block) -> Any:
         block.algebraic_vars
         + block.state_vars
         + list(block.event_dict.keys())
+        + list(block.parameters.keys())
         + block.diff_vars
     ):
         if name == var.name:
@@ -325,8 +326,8 @@ def _build_dc_fed_gfm_island() -> tuple:
     R_s_var = _find_name_in_block("R_s", vsc_template.block)
     X_s_var = _find_name_in_block("X_s", vsc_template.block)
     assert R_s_var is not None and X_s_var is not None
-    vsc_template.block.event_dict[R_s_var] = grid.var_factory.add_const(1.0e-4)
-    vsc_template.block.event_dict[X_s_var] = grid.var_factory.add_const(1.0e-4)
+    vsc_template.block.children[0].parameters[R_s_var] = grid.var_factory.add_const(1.0e-4)
+    vsc_template.block.children[0].parameters[X_s_var] = grid.var_factory.add_const(1.0e-4)
     vsc_mdl = vsc_template.block
     line_mdl = get_bergeron_line_emt_template(
         vf=grid.var_factory,

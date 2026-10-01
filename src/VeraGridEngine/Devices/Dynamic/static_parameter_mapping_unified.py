@@ -10,7 +10,8 @@ This module contains the static-device to problem-parameter assignment layer
 shared by EMT and RMS problem builders. The contract is intentionally narrow:
 
 * ``Block.api_obj_mapping`` maps ``ParamPowerFlowReferenceType`` keys to
-  constant symbolic problem parameters.
+  symbolic problem parameters. Shunt admittances and VSC controls explicitly
+  seed event parameters while retaining their runtime event ownership.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
 * ``Block.event_dict`` is never written by this module. Runtime/event
@@ -424,10 +425,10 @@ def assign_api_mapping_value_if_present(
             add_static_mapping_warning(
                 logger=logger,
                 device_name=device_name,
-                message="Static api_obj_mapping points to an event_dict parameter.",
-                value=str(key),
-                expected_value="api_obj_mapping target must be a constant parameter",
-                device_property="api_obj_mapping",
+                message="Scripted model-template mapping conflict: static API mapping targets a runtime event parameter; static value skipped.",
+                value=f"{mdl.name}: {key} -> {target.name}",
+                expected_value="Declare the mapped variable in Block.parameters, or remove its static API mapping if it must remain in event_dict.",
+                device_property="model template api_obj_mapping",
             )
             assigned = False
         else:
@@ -2776,6 +2777,15 @@ def assign_generator_static_api_mapping(
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
+        key=ParamPowerFlowReferenceType.Sbase,
+        value=float(grid.Sbase),
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
         key=ParamPowerFlowReferenceType.omega_base,
         value=omega_base,
         logger=logger,
@@ -3083,7 +3093,7 @@ def assign_vsc_static_api_mapping(
     Loss coefficients are static device data, unlike the operating-point losses
     and terminal powers that must be obtained from power-flow initialization.
 
-    :param problem_mapping: Destination for resolved constant parameters.
+    :param problem_mapping: Destination for resolved initial parameter values.
     :param grid: Static network model.
     :param vsc: VSC device.
     :param mdl: VSC RMS or EMT block exposing the requested static mappings.
@@ -3093,6 +3103,18 @@ def assign_vsc_static_api_mapping(
     """
     device_name: str = str(vsc.name)
     omega_base: float = 2.0 * np.pi * float(grid.fBase)
+
+    # Control modes and setpoints can change during a simulation. Seed their
+    # runtime targets from the static VSC without changing event ownership.
+    for key, value in (
+            (ParamPowerFlowReferenceType.converter_control_mode_1, converter_control_code(vsc.control1)),
+            (ParamPowerFlowReferenceType.converter_control_mode_2, converter_control_code(vsc.control2)),
+            (ParamPowerFlowReferenceType.converter_control_target_1, float(vsc.control1_val)),
+            (ParamPowerFlowReferenceType.converter_control_target_2, float(vsc.control2_val)),
+    ):
+        target: Var | None = mdl.api_obj_mapping.get(key, None)
+        if target is not None:
+            problem_mapping[target] = Const(value)
 
     assign_api_mapping_value_if_present(
         mdl=mdl,

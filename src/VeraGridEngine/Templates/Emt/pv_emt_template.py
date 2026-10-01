@@ -112,10 +112,10 @@ def _build_converter_blocks(vf: VarFactory, name: str) -> tuple[Block, Block, Bl
     # A PV generator is a Pac/Qac-controlled converter by construction.  Keep
     # this configuration in the reusable model instead of requiring every
     # runner to rewrite the imported converter's generic Vdc/Qac defaults.
-    vsc_block.event_dict[_find_event_parameter(vsc_block, "control1")] = vf.add_const(
+    vsc_block.event_dict[vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.converter_control_mode_1]] = vf.add_const(
         float(_converter_control_type_code(ConverterControlType.Pac))
     )
-    vsc_block.event_dict[_find_event_parameter(vsc_block, "control2")] = vf.add_const(
+    vsc_block.event_dict[vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.converter_control_mode_2]] = vf.add_const(
         float(_converter_control_type_code(ConverterControlType.Qac))
     )
 

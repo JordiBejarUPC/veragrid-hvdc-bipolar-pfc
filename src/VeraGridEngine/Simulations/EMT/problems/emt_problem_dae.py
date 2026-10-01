@@ -75,6 +75,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
+    converter_control_code,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
 )
@@ -2428,6 +2429,35 @@ class EmtProblemDae(EmtProblemTemplate):
                 ),
                 include_existing=True,
             )
+            # The cached RHS compiler can retain an earlier alias value when
+            # a PF-seeded algebraic reference changes late in initialization.
+            # Evaluate the final equations against the final UID bindings so
+            # the derivatives used by the first integration step match x0.
+            final_bindings: Dict[int, float] = {
+                uid: float(self.get_x0()[idx]) for uid, idx in self.uid2idx_vars.items()
+            }
+            final_bindings.update({
+                uid: float(self.get_dx0()[idx]) for uid, idx in self.uid2idx_diff.items()
+            })
+            final_bindings.update({
+                uid: float(self.event_params_values[idx])
+                for uid, idx in self.uid2idx_event_params.items()
+            })
+            final_bindings.update({
+                uid: float(self.get_parameters_values()[idx].value)
+                for uid, idx in self.uid2idx_params.items()
+            })
+            final_bindings[self.glob_time.uid] = 0.0
+            state_rhs_by_uid = {
+                state_var.uid: equation
+                for state_var, equation in zip(self.get_state_vars(), self.get_state_eqs())
+            }
+            for differential in self.get_diff_vars():
+                base_var = differential.base_var
+                if base_var is not None and base_var.uid in state_rhs_by_uid:
+                    value = float(state_rhs_by_uid[base_var.uid].eval_uid(final_bindings))
+                    self.diff_init_guess[differential.uid] = value
+                    final_bindings[differential.uid] = value
         else:
             pass
         _drop_nonfinite_initialization_entries(self)
@@ -4494,6 +4524,19 @@ class EmtProblemDae(EmtProblemTemplate):
             problem_mapping=static_parameter_values_mapping,
             logger=self.logger,
         )
+
+        if branch.device_type == DeviceType.VscDevice:
+            for key, value in (
+                    (ParamPowerFlowReferenceType.converter_control_mode_1, converter_control_code(branch.control1)),
+                    (ParamPowerFlowReferenceType.converter_control_mode_2, converter_control_code(branch.control2)),
+                    (ParamPowerFlowReferenceType.converter_control_target_1, float(branch.control1_val)),
+                    (ParamPowerFlowReferenceType.converter_control_target_2, float(branch.control2_val)),
+            ):
+                self._assign_event_mapping_value_if_present(
+                    mdl=br_working_mdl,
+                    key=key,
+                    value=value,
+                )
 
         _promote_child_static_parameters_to_wrapper_root(br_working_mdl)
         mdl: Block = self._process_device_model(
