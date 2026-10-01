@@ -129,6 +129,7 @@ def _build_rl_line_emt_template(
         state_vars=[i_ser_A, i_ser_B, i_ser_C],
         algebraic_eqs=algebraic_eqs,
         algebraic_vars=[if_A, if_B, if_C, it_A, it_B, it_C],
+        parameters=dict(((omega_base, vf.add_const(None)),)),
         in_vars=[vf_A, vf_B, vf_C, vt_A, vt_B, vt_C],
         out_vars=[if_A, if_B, if_C, it_A, it_B, it_C],
     )
@@ -151,7 +152,6 @@ def _build_rl_line_emt_template(
         ParamPowerFlowReferenceType.omega_base: omega_base,
     }
     templ.block.event_dict = {
-        omega_base: vf.add_const(2.0 * np.pi * 50.0),
         R_par: vf.add_const(float(R_pu)),
         X_par: vf.add_const(float(X_pu)),
     }

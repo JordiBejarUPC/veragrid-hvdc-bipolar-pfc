@@ -20,7 +20,7 @@ from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
 )
@@ -35,22 +35,48 @@ from VeraGridEngine.enumerations import (
 
 
 def _make_grid(sbase: float = 100.0, fbase: float = 50.0) -> SimpleNamespace:
-    """Create a small grid-like object for static-mapping tests."""
+    """Create a small grid-like object for static-mapping tests.
+
+    :param sbase: System power base in MVA.
+    :param fbase: System frequency base in hertz.
+    :return: Grid-like object exposing the bases consumed by the mapper.
+    """
     return SimpleNamespace(Sbase=sbase, fBase=fbase)
 
 
 def _make_var(name: str) -> Var:
-    """Create one symbolic parameter variable for test blocks."""
+    """Create one symbolic parameter variable for test blocks.
+
+    :param name: Symbolic variable name.
+    :return: New symbolic variable.
+    """
     return Var(name=name)
 
 
 def _make_block(mapping: dict[ParamPowerFlowReferenceType, Var | None]) -> Block:
-    """Create a symbolic block exposing an ``api_obj_mapping``."""
-    return Block(api_obj_mapping=dict(mapping))
+    """Create a block whose static mappings target owned constants.
+
+    :param mapping: Static-reference mapping to expose on the block.
+    :return: Block with every non-null target declared as a constant.
+    """
+    parameters: dict[Var, Const] = dict()
+    target: Var | None
+    for target in mapping.values():
+        if target is None:
+            pass
+        else:
+            parameters[target] = Const(None)
+    return Block(parameters=parameters, api_obj_mapping=dict(mapping))
 
 
 def _const_value(mapping: dict[Var, Const], block: Block, key: ParamPowerFlowReferenceType) -> float:
-    """Return the assigned constant value for one exposed mapping key."""
+    """Return the assigned constant value for one exposed mapping key.
+
+    :param mapping: Resolved problem-side constant mapping.
+    :param block: Block that owns the static mapping.
+    :param key: Static reference whose numerical value is required.
+    :return: Concrete mapped value.
+    """
     target: Var | None = block.api_obj_mapping[key]
     assert target is not None
     value: Const = mapping[target]
@@ -303,8 +329,8 @@ def test_dc_load_mapping_preserves_explicit_power_and_conductance_terms() -> Non
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.g), 0.12)
 
 
-def test_existing_vsc_static_values_remain_unchanged() -> None:
-    """Historical VSC EMT keys must keep their existing values."""
+def test_vsc_static_constants_are_resolved_by_the_unified_mapper() -> None:
+    """Resolve VSC constants without treating runtime controls as static data."""
     grid: SimpleNamespace = _make_grid(sbase=150.0, fbase=50.0)
     bus_dc: Bus = Bus(name="dc", Vnom=2.0, is_dc=True)
     bus_ac: Bus = Bus(name="ac", Vnom=20.0, is_dc=False)
@@ -322,10 +348,9 @@ def test_existing_vsc_static_values_remain_unchanged() -> None:
         dict({
             ParamPowerFlowReferenceType.Sbase: _make_var("sbase"),
             ParamPowerFlowReferenceType.omega_base: _make_var("omega"),
-            ParamPowerFlowReferenceType.converter_control_mode_1: _make_var("c1"),
-            ParamPowerFlowReferenceType.converter_control_mode_2: _make_var("c2"),
-            ParamPowerFlowReferenceType.converter_control_target_1: _make_var("t1"),
-            ParamPowerFlowReferenceType.converter_control_target_2: _make_var("t2"),
+            ParamPowerFlowReferenceType.alpha1: _make_var("a0"),
+            ParamPowerFlowReferenceType.alpha2: _make_var("a1"),
+            ParamPowerFlowReferenceType.alpha3: _make_var("a2"),
         })
     )
 
@@ -334,10 +359,34 @@ def test_existing_vsc_static_values_remain_unchanged() -> None:
 
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Sbase), 150.0)
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.omega_base), 2.0 * np.pi * 50.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_mode_1), 1.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_mode_2), 6.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_target_1), 1.05)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_target_2), 20.0)
+    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.alpha1), vsc.alpha1)
+    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.alpha2), vsc.alpha2)
+    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.alpha3), vsc.alpha3)
+
+
+def test_unified_mapper_resolves_child_owned_static_parameters() -> None:
+    """Map descendant constants without copying their metadata to the root.
+
+    :return: None.
+    """
+    static_parameter: Var = _make_var("sbase")
+    child: Block = Block(
+        parameters=dict(((static_parameter, Const(None)),)),
+        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Sbase, static_parameter),)),
+    )
+    root: Block = Block(children=list((child,)))
+    problem_mapping: dict[Var, Const] = dict()
+
+    assign_static_api_object_mapping_for_device(
+        grid=_make_grid(sbase=150.0, fbase=50.0),
+        device=VSC(name="vsc"),
+        mdl=root,
+        problem_mapping=problem_mapping,
+        logger=None,
+    )
+
+    assert len(root.api_obj_mapping) == 0
+    assert np.isclose(float(problem_mapping[static_parameter].value), 150.0)
 
 
 def test_existing_dc_line_mapping_values_remain_unchanged() -> None:

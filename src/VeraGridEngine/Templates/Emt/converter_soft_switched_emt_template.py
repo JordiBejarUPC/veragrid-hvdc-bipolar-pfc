@@ -1043,6 +1043,5 @@ def get_soft_switched_emt_converter(vf: VarFactory, name: str = "switched_conver
         (VarPowerFlowReferenceType.Vpk, data_vpk),
     ])
 
-    templ.block.api_obj_mapping = dict(data_block.api_obj_mapping)
 
     return templ

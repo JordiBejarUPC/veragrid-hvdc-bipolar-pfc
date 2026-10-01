@@ -32,7 +32,7 @@ static values it consumes by exposing only the desired enum keys in
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Set, Tuple, TYPE_CHECKING, Union
+from typing import Dict, List, Set, Tuple, TYPE_CHECKING, Union
 
 import numpy as np
 
@@ -431,18 +431,28 @@ def assign_api_mapping_value_if_present(
             )
             assigned = False
         else:
-            # The static mapping declares the symbolic parameter target.
-            # Keep the canonical value in the flat problem-side mapping. EMT may
-            # temporarily mirror child parameters into wrapper roots during its
-            # own assembly path, but the shared mapper must not eagerly populate
-            # wrapper ``parameters`` because RMS recursively registers both root
-            # and child blocks and would otherwise observe duplicate constants.
-            resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
-            if problem_mapping is not None:
-                problem_mapping[target] = resolved_value
+            if target not in mdl.parameters:
+                # Static mappings are owned by the block that declares the
+                # constant. Rejecting undeclared wrapper aliases prevents stale
+                # or duplicated root metadata from becoming a second owner.
+                add_static_mapping_warning(
+                    logger=logger,
+                    device_name=device_name,
+                    message="Static api_obj_mapping target is not a block constant.",
+                    value=str(key),
+                    expected_value="target declared in the same block parameters collection",
+                    device_property="api_obj_mapping",
+                )
+                assigned = False
             else:
-                pass
-            assigned = True
+                # Keep the canonical value in the flat problem-side mapping.
+                # The symbolic block remains immutable during problem assembly.
+                resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
+                if problem_mapping is not None:
+                    problem_mapping[target] = resolved_value
+                else:
+                    pass
+                assigned = True
 
     return assigned
 
@@ -1149,7 +1159,7 @@ def resolve_direct_dyn_ref_value(
         device: ALL_DEV_TYPES,
         key: ParamPowerFlowReferenceType,
         property_name: str,
-        raw_value: Any,
+        raw_value: object,
 ) -> float | None:
     """
     Resolve one direct property-backed static assignment value.
@@ -1411,7 +1421,7 @@ def assign_direct_dyn_ref_properties_for_device(
         if prop is None:
             pass
         else:
-            raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
+            raw_value: object = device.get_property_value(prop=prop, t_idx=None)
             resolved_value: float | None = resolve_direct_dyn_ref_value(
                 grid=grid,
                 device=device,
@@ -1445,27 +1455,58 @@ def assign_static_api_object_mapping_for_device(
         problem_mapping: Dict[Var, Const] | None = None,
         logger: Logger | None = None,
 ) -> None:
-    """
-    Assign static API-object parameters for one EMT device block.
+    """Assign static device values to every mapped block in a model tree.
 
-    The dispatcher is generic with respect to RMS/EMT templates. A template receives
-    values only for the ``ParamPowerFlowReferenceType`` keys it exposes in
-    ``mdl.api_obj_mapping``. Adding a new EMT model for an already-supported
-    ``DeviceType`` should not require modifying ``EmtProblemDae``.
+    Static mapping ownership belongs to the block that declares each symbolic
+    parameter. Walking the hierarchy keeps wrapper roots unchanged and gives
+    RMS and EMT identical mapping behaviour without editor-side promotion.
 
     :param grid: Static network model containing base values.
-    :param device: Static grid device owning the EMT model.
-    :param mdl: EMT block receiving static parameter constants.
-    :param problem_mapping: Dictionary that stores each parameter with their value.
+    :param device: Static grid device owning the dynamic model.
+    :param mdl: Root RMS or EMT block whose hierarchy must be mapped.
+    :param problem_mapping: Destination for resolved symbolic constants.
+    :param logger: Optional driver logger used for mapping diagnostics.
+    :return: None.
+    """
+    resolved_problem_mapping: Dict[Var, Const]
+
+    if problem_mapping is None:
+        resolved_problem_mapping = dict()
+    else:
+        resolved_problem_mapping = problem_mapping
+
+    mapped_block: Block
+    for mapped_block in mdl.get_all_blocks():
+        _assign_static_api_object_mapping_for_block(
+            grid=grid,
+            device=device,
+            mdl=mapped_block,
+            problem_mapping=resolved_problem_mapping,
+            logger=logger,
+        )
+
+
+def _assign_static_api_object_mapping_for_block(
+        grid: MultiCircuit,
+        device: ALL_DEV_TYPES,
+        mdl: Block,
+        problem_mapping: Dict[Var, Const],
+        logger: Logger | None = None,
+) -> None:
+    """
+    Assign static API-object parameters declared by one dynamic block.
+
+    The public mapper owns hierarchy traversal. This helper deliberately handles
+    exactly one block so every mapping remains attached to its symbolic owner.
+
+    :param grid: Static network model containing base values.
+    :param device: Static grid device owning the dynamic model.
+    :param mdl: One RMS or EMT block receiving static parameter constants.
+    :param problem_mapping: Destination for resolved symbolic constants.
     :param logger: Optional logger used for diagnostics.
     :return: None.
     """
     direct_assigned_keys: Set[ParamPowerFlowReferenceType] = set()
-
-    if problem_mapping is None:
-        problem_mapping = dict()
-    else:
-        pass
 
     direct_assigned_keys = assign_direct_dyn_ref_properties_for_device(
         grid=grid,
@@ -1475,7 +1516,7 @@ def assign_static_api_object_mapping_for_device(
         logger=logger,
     )
 
-    api_obj_mapping: Dict = mdl.api_obj_mapping
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = mdl.api_obj_mapping
 
     if isinstance(api_obj_mapping, dict):
         if len(api_obj_mapping) == 0:
@@ -3163,7 +3204,7 @@ def assign_dc_line_static_api_mapping(
     conductance_value: float = 1.0 / max(abs(resistance_value), eps_value)
     dynamic_values: Tuple[float, float] = dc_line.get_dynamic_values_pu_seconds(
         Sbase=float(grid.Sbase),
-        logger=logger if logger is not None else Logger(),
+        logger=logger,
     )
 
     assign_common_branch_static_api_mapping(

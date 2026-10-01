@@ -120,8 +120,7 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
     register_saved_emt_model_vars_for_device,
-    synchronize_saved_rms_root_mappings_from_children,
-    synchronize_saved_emt_root_parameters_from_children,
+    synchronize_saved_rms_root_external_mappings_from_children,
     unregister_saved_emt_model_var_connections_for_device,
 )
 from VeraGridEngine.Utils.SugiyamaLayered import (
@@ -12111,10 +12110,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self._document.commit()
             else:
                 pass
-            # Complete RMS templates dropped from the Library are children of
-            # the editor-owned root. Synchronize their device and power-flow
-            # mappings before RMS initialization reads the root contract.
-            synchronize_saved_rms_root_mappings_from_children(device=self.api_object)
+            # RMS terminal assembly still reads the root external interface.
+            # Static mappings stay on their owner blocks and are traversed by
+            # the shared RMS/EMT mapper without mutating the saved model.
+            synchronize_saved_rms_root_external_mappings_from_children(device=self.api_object)
             # Rebuild the connected bus helper models so the saved block stays
             # consistent with the rest of the dynamic network representation.
             dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
@@ -12149,12 +12148,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self._document.commit()
             else:
                 pass
-
-            # Saved EMT wrapper roots created through the GUI can keep some
-            # static parameters only in child blocks. Mirror them into the saved
-            # root immediately after commit so EMT initialization sees the same
-            # constant-parameter contract as the scripting/template path.
-            synchronize_saved_emt_root_parameters_from_children(device=self.api_object)
 
             # The previous saved EMT model may already have bus-propagation edges
             # registered in the shared var-factory graph. Remove those stale

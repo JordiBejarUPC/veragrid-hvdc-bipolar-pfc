@@ -1045,6 +1045,5 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
-    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
 
     return templ
