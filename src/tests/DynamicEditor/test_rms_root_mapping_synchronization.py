@@ -18,7 +18,7 @@ from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
-    synchronize_saved_rms_root_external_mappings_from_children,
+    synchronize_saved_rms_root_mappings_from_children,
 )
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
@@ -93,8 +93,9 @@ def test_vsc_capacitor_resolves_static_loss_coefficients(
     original_events: dict[Var, Expr | Const] = dict(capacitor.event_dict)
     problem_mapping: dict[Var, Const] = dict()
 
-    # The unified mapper must discover the capacitor mapping at its owner block;
-    # no editor-side promotion to the wrapper root is allowed.
+    # Exercise the same root synchronization and dispatcher used by RMS,
+    # rather than seeding the capacitor constants directly in the test.
+    synchronize_saved_rms_root_mappings_from_children(device=device)
     assign_static_api_object_mapping_for_device(
         grid=grid, device=device, mdl=root, problem_mapping=problem_mapping,
         logger=Logger(),
@@ -108,19 +109,19 @@ def test_vsc_capacitor_resolves_static_loss_coefficients(
             ParamPowerFlowReferenceType.alpha3,
     ), loss_coefficients):
         parameter: Var = capacitor.api_obj_mapping[key]
+        assert root.api_obj_mapping[key] is parameter
         assert problem_mapping[parameter].value == expected_value
         # No fallback is written into the template; only the problem receives
         # the resolved static value, without duplicating constant owners.
         assert capacitor.parameters[parameter].value is None
     assert len(problem_mapping) == 3
-    assert len(root.api_obj_mapping) == 0
     assert len(root.parameters) == 0
     assert capacitor.event_dict == original_events
 
 
 @pytest.mark.parametrize("roundtrip", (False, True))
-def test_recursive_static_mapping_ignores_stale_undeclared_root_targets(roundtrip: bool) -> None:
-    """Resolve live child constants without promoting stale root metadata.
+def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> None:
+    """Repair stale root metadata after replacing a complete VSC with children.
 
     :param roundtrip: Whether to serialize and restore the stale tree first.
     :return: None.
@@ -143,15 +144,9 @@ def test_recursive_static_mapping_ignores_stale_undeclared_root_targets(roundtri
         (key, variable.uid) for key, variable in new_model.external_mapping.items()
         if variable is not None
     )
-    expected_api_uids: set[int] = set()
-    mapped_block: Block
-    mapping_variable: Var | None
-    for mapped_block in new_model.get_all_blocks():
-        for mapping_variable in mapped_block.api_obj_mapping.values():
-            if mapping_variable is None:
-                pass
-            else:
-                expected_api_uids.add(mapping_variable.uid)
+    expected_api_uids: dict[ParamPowerFlowReferenceType, int] = dict(
+        (key, variable.uid) for key, variable in new_model.api_obj_mapping.items()
+    )
     if roundtrip:
         root = Block.parse(root.to_dict())
     else:
@@ -161,26 +156,29 @@ def test_recursive_static_mapping_ignores_stale_undeclared_root_targets(roundtri
     original_inputs: tuple[Var, ...] = tuple(root.in_vars)
     original_outputs: tuple[Var, ...] = tuple(root.out_vars)
 
-    # External terminal metadata still follows its separate root interface
-    # contract; static metadata remains on the blocks that own the constants.
+    # A second save must preserve the repaired mappings, including references
+    # to nested current-controller and electrical-model symbols.
     iteration: int
     for iteration in range(2):
-        synchronize_saved_rms_root_external_mappings_from_children(device=device)
+        synchronize_saved_rms_root_mappings_from_children(device=device)
         assert dict(
             (key, variable.uid) for key, variable in root.external_mapping.items()
             if variable is not None
         ) == expected_external_uids
+        assert dict(
+            (key, variable.uid) for key, variable in root.api_obj_mapping.items()
+        ) == expected_api_uids
         assert tuple(root.in_vars) == original_inputs
         assert tuple(root.out_vars) == original_outputs
 
-    # The dispatcher must resolve the surviving capacitor constants and reject
-    # undeclared stale root targets.
+    # After repairing metadata, the dispatcher must resolve the surviving
+    # capacitor's constants, not just identically named deleted variables.
     problem_mapping: dict[Var, Const] = dict()
     assign_static_api_object_mapping_for_device(
         grid=MultiCircuit(), device=device, mdl=root,
         problem_mapping=problem_mapping, logger=Logger(),
     )
-    assert set(variable.uid for variable in problem_mapping) == expected_api_uids
+    assert set(variable.uid for variable in problem_mapping) == set(expected_api_uids.values())
 
 
 def test_rms_save_preserves_live_root_choices_and_terminal_sides() -> None:
@@ -216,7 +214,7 @@ def test_rms_save_preserves_live_root_choices_and_terminal_sides() -> None:
     device.rms_model = root
     # The root remains authoritative for live symbols; shared Vm references
     # must never be used to swap its from/to bindings or reorder its inputs.
-    synchronize_saved_rms_root_external_mappings_from_children(device=device)
+    synchronize_saved_rms_root_mappings_from_children(device=device)
     assert root.external_mapping[VarPowerFlowReferenceType.Vmf] is from_voltage
     assert root.external_mapping[VarPowerFlowReferenceType.Vmt] is to_voltage
     assert root.api_obj_mapping[ParamPowerFlowReferenceType.alpha1] is manual_loss

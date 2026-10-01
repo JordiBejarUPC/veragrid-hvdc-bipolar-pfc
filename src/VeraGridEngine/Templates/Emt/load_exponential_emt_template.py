@@ -398,6 +398,7 @@ def get_exponential_load_emt(
 
     templ.block.children.append(block_model)
     templ.block.external_mapping = block_model.external_mapping
+    templ.block.api_obj_mapping = block_model.api_obj_mapping
     templ.block.in_vars = block_model.in_vars
     templ.block.out_vars = block_model.out_vars
 

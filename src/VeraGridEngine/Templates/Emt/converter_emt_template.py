@@ -219,6 +219,8 @@ def get_emt_ideal_converter(
     event_dict = {
         P_loss: vf.add_const(0.0),
         P0: vf.add_const(0.0),
+        omega_base: vf.add_const(2.0 * np.pi * 50.0),
+        sbase: vf.add_const(1.0),
         control1: vf.add_const(float(_converter_control_type_code(None))),
         control2: vf.add_const(float(_converter_control_type_code(None))),
         control1_val: vf.add_const(0.0),
@@ -301,13 +303,6 @@ def get_emt_ideal_converter(
         diff_vars=[d_theta],
         algebraic_eqs=algebraic_eqs,
         algebraic_vars=algebraic_vars,
-        # System bases are immutable static-device inputs. Keeping them in the
-        # constant collection makes their api_obj_mapping ownership explicit and
-        # prevents the same variable from also becoming a runtime event input.
-        parameters=dict((
-            (sbase, vf.add_const(None)),
-            (omega_base, vf.add_const(None)),
-        )),
         event_dict=event_dict,
         init_eqs=init_eqs,
         diff_init_eqs={d_theta: omega_base},
@@ -316,7 +311,13 @@ def get_emt_ideal_converter(
     )
     converter_block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
+        ParamPowerFlowReferenceType.converter_loss_power_0: P_loss,
+        # ParamPowerFlowReferenceType.P0: P0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
+        ParamPowerFlowReferenceType.converter_control_mode_1: control1,
+        ParamPowerFlowReferenceType.converter_control_mode_2: control2,
+        ParamPowerFlowReferenceType.converter_control_target_1: control1_val,
+        ParamPowerFlowReferenceType.converter_control_target_2: control2_val,
     }
 
     # =================================================================
@@ -346,6 +347,7 @@ def get_emt_ideal_converter(
     converter_block.name = name
     templ.block.children.append(converter_block)
     templ.block.external_mapping = converter_block.external_mapping
+    templ.block.api_obj_mapping = converter_block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = converter_block.out_vars
     templ.block.dynamic_model_contract.emt_terminal_current_contributions = list((
@@ -534,19 +536,14 @@ def _build_pseudo_emt_converter_vsc_block(
             regulate_active_mode - regulate_active,
         ],
         algebraic_vars=[P_ref, Q_ref, Vdc_ref, i_dc, P, Q, i_mag, P_loss, i_dc_conv, regulate_vdc_mode, regulate_q_mode, regulate_active_mode],
-        parameters=dict((
-            (sbase, vf.add_const(None)),
-            (omega_base, vf.add_const(None)),
-            (P_loss0, vf.add_const(None)),
-            (P_loss_i1, vf.add_const(None)),
-            (P_loss_i2, vf.add_const(None)),
-        )),
         event_dict={
+            sbase: vf.add_const(1.0),
             P0_sched: vf.add_const(0.0),
             control1: vf.add_const(float(_converter_control_type_code(ConverterControlType.Vm_dc))),
             control2: vf.add_const(float(_converter_control_type_code(ConverterControlType.Qac))),
             control1_val: vf.add_const(1.0),
             control2_val: vf.add_const(0.0),
+            omega_base: vf.add_const(2.0 * np.pi * 50.0),
             phi_v: vf.add_const(0.0),
             Vpk: vf.add_const(np.sqrt(2.0)),
             Vdc_nom: vf.add_const(1.0),
@@ -565,6 +562,9 @@ def _build_pseudo_emt_converter_vsc_block(
             q_ki: vf.add_const(0.5),
             i_max: vf.add_const(max(1.2, 1e-6)),
             m_max: vf.add_const(max(0.95, 1e-6)),
+            P_loss0: vf.add_const(0.0),
+            P_loss_i1: vf.add_const(0.0),
+            P_loss_i2: vf.add_const(0.0),
             tau_meas: vf.add_const(max(0.02, 1e-6)),
             aw_gain: vf.add_const(0.2),
             vdc_floor: vf.add_const(max(0.05, 1e-6)),
@@ -603,10 +603,15 @@ def _build_pseudo_emt_converter_vsc_block(
     )
     block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
+        ParamPowerFlowReferenceType.P0: P0_sched,
         ParamPowerFlowReferenceType.alpha1: P_loss0,
         ParamPowerFlowReferenceType.alpha2: P_loss_i1,
         ParamPowerFlowReferenceType.alpha3: P_loss_i2,
         ParamPowerFlowReferenceType.omega_base: omega_base,
+        ParamPowerFlowReferenceType.converter_control_mode_1: control1,
+        ParamPowerFlowReferenceType.converter_control_mode_2: control2,
+        ParamPowerFlowReferenceType.converter_control_target_1: control1_val,
+        ParamPowerFlowReferenceType.converter_control_target_2: control2_val,
     }
     return block
 def _build_pseudo_emt_converter_pll_block(vf: VarFactory, name: str) -> Block:
@@ -1118,6 +1123,7 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
+    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
     templ.block.dynamic_model_contract.emt_terminal_current_contributions = list((
         EmtTerminalCurrentContribution(
             terminal_side=EmtTerminalSide.FROM,

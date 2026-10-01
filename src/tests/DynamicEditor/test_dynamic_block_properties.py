@@ -2773,25 +2773,22 @@ def test_pending_symbol_rename_updates_code_and_numeric_parameters() -> None:
 
 
 def test_composite_static_mapping_is_grouped_as_a_parameter() -> None:
-    """A child-owned static mapping remains attached to its parameter owner.
+    """A root exposing a child parameter through api_obj_mapping is not a variable.
 
     :return: None.
     """
     application: QtWidgets.QApplication = get_qt_application()
     rating: Var = Var("rating")
-    child: Block = Block(
-        name="child",
-        parameters=dict(((rating, Const(10.0)),)),
-        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, rating),)),
+    child: Block = Block(name="child", parameters=dict(((rating, Const(10.0)),)))
+    root: Block = Block(
+        name="root", children=list((child,)), api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, rating),)),
     )
-    root: Block = Block(name="root", children=list((child,)))
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(root, "GENERIC", VarFactory())
-    child_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", child)
-    assert child_index.parent().parent().data() == "Parameters"
-    assert child_index.siblingAtColumn(2).data() == "Pl0"
+    root_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", root)
+    assert root_index.parent().parent().data() == "Parameters"
+    assert root_index.siblingAtColumn(2).data() == "Pl0"
     dialogue.apply_changes()
-    assert len(root.api_obj_mapping) == 0
-    assert child.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is rating
+    assert root.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is rating
     assert rating not in root.parameters
     assert rating in child.parameters
     dialogue.close()

@@ -2142,14 +2142,71 @@ def synchronize_saved_emt_root_contract_from_bus(device: Any) -> None:
     rehash_block_tree_var_keyed_dicts(root_block=model)
 
 
-def synchronize_saved_rms_root_external_mappings_from_children(device: Any) -> None:
-    """Synchronize live child RMS terminal mappings into the saved root.
+def synchronize_saved_emt_root_parameters_from_children(device: Any) -> None:
+    """
+    Mirror child static parameters into one saved EMT root block.
+
+    Some editor-produced EMT models keep static parameters only in child blocks.
+    The EMT initialization pipeline can still compile temporary residual systems
+    starting from the saved root block contract before every wrapper/child path
+    has been flattened, so the saved root must expose the same constant vars as
+    its children for robust GUI execution.
+
+    :param device: Device whose saved EMT root parameters must be synchronized.
+    :return: None.
+    """
+    model: Block = device.emt_model
+    child_block: Block
+    parameter_var: Var
+    parameter_value: Const
+    api_key: Any
+    api_var: Var | None
+
+    if model.empty():
+        return
+    else:
+        pass
+
+    for child_block in model.children:
+        for parameter_var, parameter_value in child_block.parameters.items():
+            if parameter_var in model.parameters:
+                pass
+            else:
+                model.parameters[parameter_var] = parameter_value
+
+        # Editor-saved wrapper roots can keep static API mappings such as
+        # ``omega_base`` only on the generated child block. The EMT static
+        # parameter mapper later reads the root ``api_obj_mapping`` contract, so
+        # mirror missing child mappings into the root before assembly.
+        for api_key, api_var in child_block.api_obj_mapping.items():
+            if api_key in model.api_obj_mapping:
+                pass
+            else:
+                model.api_obj_mapping[api_key] = api_var
+
+            if api_var is None:
+                pass
+            else:
+                if api_var in child_block.parameters:
+                    if api_var in model.parameters:
+                        pass
+                    else:
+                        model.parameters[api_var] = child_block.parameters[api_var]
+                else:
+                    pass
+
+
+def synchronize_saved_rms_root_mappings_from_children(device: Any) -> None:
+    """Synchronize live child RMS mappings into the saved device-model root.
 
     Models assembled in the Dynamic Editor store complete device templates as
-    children of the editor-owned root. RMS terminal assembly currently reads
-    ``external_mapping`` from that root, so live terminal bindings still need
-    promotion. Static ``api_obj_mapping`` entries are intentionally excluded:
-    the shared static mapper traverses their owning blocks directly.
+    children of the editor-owned root. RMS initialization reads
+    ``external_mapping`` and ``api_obj_mapping`` from that root, so every
+    mapping owned by a generated child must also be exposed there after the
+    edited model is committed. Keep existing root bindings only when their
+    targets are still declared in the current tree. This removes orphaned
+    mappings left by deleted blocks while preserving live interface bindings,
+    including connected variables with different names or from/to references.
 
     :param device: Device whose saved RMS model has just been committed.
     :return: None.
@@ -2158,6 +2215,8 @@ def synchronize_saved_rms_root_external_mappings_from_children(device: Any) -> N
     descendant_block: Block
     external_key: VarPowerFlowReferenceType
     external_var: Var | None
+    api_key: ParamPowerFlowReferenceType
+    api_var: Var | None
 
     if model.empty():
         return
@@ -2193,8 +2252,14 @@ def synchronize_saved_rms_root_external_mappings_from_children(device: Any) -> N
         for external_key, external_var in model.external_mapping.items()
         if external_var is None or external_var.uid in live_variable_uids
     )
-    # The first element is the root itself. Fill missing or orphaned terminal
-    # mappings from descendants without touching their static mappings.
+    model.api_obj_mapping = dict(
+        (api_key, api_var)
+        for api_key, api_var in model.api_obj_mapping.items()
+        if api_var is None or api_var.uid in live_variable_uids
+    )
+
+    # The first element is the root itself. Fill missing or orphaned mappings
+    # from surviving descendants, without overriding still-live root choices.
     for descendant_block in all_blocks[1:]:
         for external_key, external_var in descendant_block.external_mapping.items():
             root_external_var: Var | None = model.external_mapping.get(external_key, None)
@@ -2203,6 +2268,15 @@ def synchronize_saved_rms_root_external_mappings_from_children(device: Any) -> N
                 model.external_mapping[external_key] = external_var
             else:
                 pass
+
+        for api_key, api_var in descendant_block.api_obj_mapping.items():
+            root_api_var: Var | None = model.api_obj_mapping.get(api_key, None)
+            if (root_api_var is None and api_var is not None
+                    and api_var.uid in live_variable_uids):
+                model.api_obj_mapping[api_key] = api_var
+            else:
+                pass
+
 
 def ensure_bus_emt_model_matches_grid_mask(bus: Any,
                                            grid: Any,
@@ -3226,9 +3300,10 @@ def set_rms_model(device: Any, model:Block, var_factory: VarFactory):
     # set the model to the device
     device.rms_model = model
 
-    # RMS terminal assembly still consumes the root external interface. Static
-    # API mappings remain on their owner blocks and are traversed by the mapper.
-    synchronize_saved_rms_root_external_mappings_from_children(device=device)
+    # The RMS assembler reads power-flow mappings from the saved model root.
+    # Promote mappings owned by complete-template descendants so scripted
+    # assignment follows the same persistence contract as the Dynamic Editor.
+    synchronize_saved_rms_root_mappings_from_children(device=device)
 
 
 def connect_line_emt_from(mdl1: Block, mdl2: Block, var_factory:VarFactory):

@@ -534,6 +534,7 @@ def get_pv_avm_grid_following_emt_template(
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
 
+    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
     templ.block.api_obj_mapping.update({
         # Seed mutable controller references from the solved PF operating point.
         ParamPowerFlowReferenceType.generator_share_p_ref: vsc_block.api_obj_mapping[
@@ -815,6 +816,7 @@ def get_pv_avm_boost_grid_following_emt_template(
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
 
+    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
 
     return templ
 
