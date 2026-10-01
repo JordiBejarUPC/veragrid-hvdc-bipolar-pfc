@@ -2010,24 +2010,24 @@ Are you sure?</source>
         <translation>केवल स्नैपशॉट के लिए मान हैं</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>क्या आप वाकई फ़ोल्डर &apos;{0}&apos; और उसकी सभी सामग्री को हटाना चाहते हैं?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>फ़ोल्डर का नाम:</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>नया फ़ोल्डर</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>नया फ़ोल्डर</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>नाम बदलें</translation>
     </message>
 </context>
 <context>
@@ -4454,7 +4454,7 @@ select the expected processing format</source>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>Qmin, Qmax, Pmin, Pmax पर वक्र लागू करें</translation>
     </message>
     <message>
         <source>Add</source>
@@ -7901,15 +7901,15 @@ Are you ok with potentially waiting a lot?</source>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>5% डैम्पिंग अनुपात</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>कम से कम एक वैध X और Y कॉलम का चयन करें।</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>अस्थिर मोड</translation>
     </message>
 </context>
 <context>
@@ -12963,7 +12963,7 @@ You need to load or create a grid!</source>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>PhysicalDeviceType</translation>
     </message>
 </context>
 <context>
@@ -14522,17 +14522,17 @@ You need to load or create a grid!</source>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>उपलब्ध आरेखों और श्रेणियों का वृक्ष</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;यदि चेक किया गया है, तो PTDF की गणना ससेप्टेंस मैट्रिक्स के बजाय जैकोबियन मैट्रिक्स का उपयोग करके की जाएगी, जिससे प्रारंभिक वोल्टेज को ध्यान में रखा जाएगा।&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>जैकोबियन आधारित PTDF का उपयोग करें</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>

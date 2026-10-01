@@ -511,6 +511,26 @@ class CandidateKind(Enum):
             return s
 
 
+class CableResistanceInput(str, Enum):
+    """Common input method for a cable's core and sheath resistances."""
+
+    Resistivity = "Resistivity and filling factor"
+    DcResistance = "DC resistance"
+
+    def __str__(self):
+        return self.value
+
+    def __repr__(self):
+        return str(self)
+
+    @staticmethod
+    def argparse(s):
+        try:
+            return CableResistanceInput[s]
+        except KeyError:
+            return s
+
+
 class BranchImpedanceMode(Enum):
     """
     Enumeration of branch impedance modes
