@@ -10,8 +10,6 @@ which symbolic P/Q variable belongs to a physical terminal, and the assigned
 VeraGrid device supplies the bus that owns the resulting nodal injection.
 """
 
-from dataclasses import dataclass
-
 from VeraGridEngine.basic_structures import BoolVec, ObjVec
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.Utils.Symbolic.block import (
@@ -20,16 +18,39 @@ from VeraGridEngine.Utils.Symbolic.block import (
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 
 
-@dataclass(frozen=True)
 class RmsMappedPowerEntry:
     """One normalized mapped-power terminal owned by static topology."""
 
-    bus_index: int
-    sign: float
-    active_reference: VarPowerFlowReferenceType | None
-    reactive_reference: VarPowerFlowReferenceType | None
-    active_power: Var | None
-    reactive_power: Var | None
+    __slots__ = (
+        "bus_index", "sign", "active_reference", "reactive_reference",
+        "active_power", "reactive_power",
+    )
+
+    def __init__(
+            self,
+            bus_index: int,
+            sign: float,
+            active_reference: VarPowerFlowReferenceType | None,
+            reactive_reference: VarPowerFlowReferenceType | None,
+            active_power: Var | None,
+            reactive_power: Var | None,
+    ) -> None:
+        """Store the mapped quantities and their static terminal ownership.
+
+        :param bus_index: Physical bus owning this terminal.
+        :param sign: Sign used when adding the terminal power to its bus.
+        :param active_reference: Canonical active power reference, if present.
+        :param reactive_reference: Canonical reactive power reference, if present.
+        :param active_power: Symbolic active power variable, if present.
+        :param reactive_power: Symbolic reactive power variable, if present.
+        :return: None.
+        """
+        self.bus_index: int = bus_index
+        self.sign: float = sign
+        self.active_reference: VarPowerFlowReferenceType | None = active_reference
+        self.reactive_reference: VarPowerFlowReferenceType | None = reactive_reference
+        self.active_power: Var | None = active_power
+        self.reactive_power: Var | None = reactive_power
 
 
 def resolve_rms_mapped_power_references(

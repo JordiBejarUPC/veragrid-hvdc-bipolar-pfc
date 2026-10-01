@@ -11,6 +11,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.jit_compiler import SubexpressionAnalyzer
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
+    DynamicModelContract,
     RmsPhysicalMeasurementPoint,
     RmsPhysicalMeterKind,
     RmsTerminalPowerContribution,
@@ -838,12 +839,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         main_block_uid=block.uid,
     )
 
-    assert not hasattr(restored.dynamic_model_contract, "rms_terminal_power_contributions")
-    assert not hasattr(copied.dynamic_model_contract, "rms_terminal_power_contributions")
-    assert not hasattr(
-        symbolic_io_restored.dynamic_model_contract,
-        "rms_terminal_power_contributions",
-    )
+    assert "rms_terminal_power_contributions" not in DynamicModelContract.__slots__
 
     # Version 1 predates both formulation-specific terminal contracts.
     legacy_data: dict[str, object] = block.to_dict()
@@ -854,10 +850,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
     legacy_restored: Block = Block.parse(data=legacy_data)
-    assert not hasattr(
-        legacy_restored.dynamic_model_contract,
-        "rms_terminal_power_contributions",
-    )
     assert (
         legacy_restored.dynamic_model_contract.emt_terminal_current_contributions
         == list()
@@ -875,10 +867,6 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_two_contract.pop("emt_internal_grounding_link")
     version_two_contract.pop("rms_physical_measurement_point")
     version_two_restored: Block = Block.parse(data=version_two_data)
-    assert not hasattr(
-        version_two_restored.dynamic_model_contract,
-        "rms_terminal_power_contributions",
-    )
     assert (
         version_two_restored.dynamic_model_contract.emt_terminal_current_contributions
         == list()

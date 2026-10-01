@@ -723,11 +723,7 @@ def _select_rms_initialization_method(configured_method: RmsInitializationMethod
     :param uid2idx_vars: Global system variable index map.
     :return: Concrete initialization method to execute.
     """
-    if configured_method == RmsInitializationMethod.ConsistentNewton:
-        # Consistent Newton is a global completion stage. Each device first uses
-        # its explicit equations to provide the best available Newton seed.
-        selected_method = RmsInitializationMethod.Explicit
-    elif configured_method == RmsInitializationMethod.Auto:
+    if configured_method == RmsInitializationMethod.Auto:
         if _block_has_complete_explicit_initialization(mdl=mdl,
                                                        init_guess=init_guess,
                                                        uid2idx_vars=uid2idx_vars):
@@ -797,7 +793,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
-        "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
         "_rhs_algeb_fn",
@@ -1785,12 +1780,6 @@ class RmsProblemDae(RmsProblemTemplate):
         for it, eq in enumerate(self._event_parameters_eqs0):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
-
-        if self.options.initialization_method == RmsInitializationMethod.ConsistentNewton:
-            # Imported lazily because the legacy reduced-initialization module
-            # still shares utilities with EMT, whose package imports RMS solvers.
-            from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_native_initialization
-            run_rms_native_initialization(problem=self, options=self.options)
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
         """Bind imported external inputs and retain their exact runtime UIDs.

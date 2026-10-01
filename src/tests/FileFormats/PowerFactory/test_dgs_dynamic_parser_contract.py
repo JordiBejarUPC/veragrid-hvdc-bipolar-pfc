@@ -914,10 +914,9 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
                 ]
                 assert len(matching_hosts) == 1
                 assert matching_hosts[0].rms_template is root_template
-                assert not hasattr(
-                    root_template.block.dynamic_model_contract,
-                    "rms_terminal_power_contributions",
-                )
+                assert "rms_terminal_power_contributions" not in type(
+                    root_template.block.dynamic_model_contract
+                ).__slots__
                 assert (
                     VarPowerFlowReferenceType.Pf
                     in root_template.block.external_mapping

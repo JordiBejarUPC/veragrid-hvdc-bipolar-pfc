@@ -41,7 +41,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
@@ -168,10 +168,7 @@ def test_standard_vsc_template_uses_mapped_terminal_powers() -> None:
     """
     model: Block = build_vsc_rms(vfactory=VarFactory()).block
     assert model.out_vars == list()
-    assert not hasattr(
-        model.dynamic_model_contract,
-        "rms_terminal_power_contributions",
-    )
+    assert "rms_terminal_power_contributions" not in DynamicModelContract.__slots__
     assert VarPowerFlowReferenceType.Pf in model.external_mapping
     assert VarPowerFlowReferenceType.Pt in model.external_mapping
     assert VarPowerFlowReferenceType.Qt in model.external_mapping

@@ -33,6 +33,7 @@ static values it consumes by exposing only the desired enum keys in
 
 from __future__ import annotations
 
+import sys
 from typing import Any, Dict, List, Set, Tuple, TYPE_CHECKING, Union
 
 import numpy as np
@@ -422,6 +423,12 @@ def assign_api_mapping_value_if_present(
             # runtime parameter as a static API-object parameter. That is
             # a contract error unless the caller explicitly opted into
             # seeding runtime parameters from static device data.
+            print(
+                f"Scripted model-template mapping error for {device_name}: "
+                f"{mdl.name}: {key} -> {target.name} targets event_dict; "
+                "static value skipped. Declare it in Block.parameters or remove the API mapping.",
+                file=sys.stderr,
+            )
             add_static_mapping_warning(
                 logger=logger,
                 device_name=device_name,
