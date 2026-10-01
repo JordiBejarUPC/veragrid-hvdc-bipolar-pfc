@@ -121,6 +121,7 @@ class VideoExportWorker(QtCore.QThread):
                     t_idx,
                     False
                 )
+                self.diagram.set_video_time_index(time_index=t_idx)
                 colour_end_time: float = perf_counter()
                 colour_elapsed_time += colour_end_time - colour_start_time
 
@@ -3295,6 +3296,7 @@ class DiagramsMain(CompiledArraysMain):
 
         :return:
         """
+        self.video_thread.diagram.remove_video_time_label()
         if self.video_thread.logger.has_logs():
             self.show_logs(self.video_thread.logger, "Video export")
 
