@@ -516,6 +516,12 @@ class VarFactory(EditableDevice):
         else:
             pass
 
+        # avoid connecting a variable with itself
+        if var_to_substitute.non_mutable_uid == incoming_var.non_mutable_uid:
+            return
+        else:
+            pass
+
         existing_connection: Connection | None = self._find_connection(
             incoming_non_mutable_uid=incoming_var.non_mutable_uid,
             substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
@@ -547,7 +553,12 @@ class VarFactory(EditableDevice):
         :return: None.
         """
 
+        # if the two variables are the same, no need to disconnect
+        if var_to_disconnect.non_mutable_uid == outgoing_var.non_mutable_uid:
+            return
+
         # VarFactory restores its canonical target before deleting the edge.
+
         if outgoing_var.network_conn:
             self.disconnect_var_net_conn_upstream(var_to_disconnect, outgoing_var = outgoing_var)
         else:
