@@ -4594,13 +4594,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :param child_blocks: Internal blocks that own equations or submodels.
         :param input_output_blocks: Root interface wrapper blocks.
-        :return: Sugiyama graph with ports and shared-reference edges.
+        :return: Sugiyama graph with ports and edges inferred from shared references,
+            power-flow references, and effective variable UIDs.
         """
         layout_nodes: List[SugiyamaNode] = list()
         layout_edges: List[SugiyamaEdge] = list()
         all_blocks: List[Block] = list(child_blocks) + list(input_output_blocks)
-        out_index_by_uid: Dict[int, Dict[int, int]] = dict()
-        in_index_by_uid: Dict[int, Dict[int, int]] = dict()
+        uid_out_ports: Dict[int, List[tuple[int, int]]] = dict()
+        uid_in_ports: Dict[int, List[tuple[int, int]]] = dict()
         shared_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         shared_in_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_out_refs: Dict[object, List[tuple[int, int]]] = dict()
@@ -4611,10 +4612,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             block_height: float
             block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
             ports: List[SugiyamaPort] = list()
-            out_uid_lookup: Dict[int, int] = dict()
-            in_uid_lookup: Dict[int, int] = dict()
             for port_index, in_var in enumerate(block_model.in_vars):
-                in_uid_lookup[in_var.uid] = port_index
+                # Keep every input that shares one effective symbolic identity.
+                # A scalar UID-to-index lookup would discard repeated ports.
+                uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
                 if in_var.shared_ref is not None:
                     shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
                 else:
@@ -4634,7 +4635,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
                 )
             for port_index, out_var in enumerate(block_model.out_vars):
-                out_uid_lookup[out_var.uid] = port_index
+                # UID equality complements semantic references and restores
+                # graphical edges for aliases already connected in VarFactory.
+                uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
                 if out_var.shared_ref is not None:
                     shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
                 else:
@@ -4663,9 +4666,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     layout_options=dict((("org.vera.sugiyama.portConstraints", "FIXED_ORDER"),)),
                 )
             )
-            out_index_by_uid[block_model.uid] = out_uid_lookup
-            in_index_by_uid[block_model.uid] = in_uid_lookup
-
         edge_uid: int = 1
         seen_edges: set[tuple[int, int, int, int]] = set()
         edge_uid = append_sugiyama_edges_from_reference_maps(
@@ -4678,6 +4678,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=pf_out_refs,
             target_map=pf_in_refs,
+            seen_edges=seen_edges,
+            layout_edges=layout_edges,
+            first_edge_uid=edge_uid,
+        )
+        edge_uid = append_sugiyama_edges_from_reference_maps(
+            source_map=uid_out_ports,
+            target_map=uid_in_ports,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
