@@ -332,6 +332,18 @@ def get_xfmr_emt_template(
 
     block.event_dict[xfmr_core_linear_l_pu] = c1 / (i_mag_pu + c_eps)
 
+    # The terminal-capacitance current is a valid initialization degree of
+    # freedom only when the physical capacitance exists. Use a smooth runtime-
+    # parameter selector because introducing switching functions inside the
+    # explicit initialization would create a nested block whose derived event
+    # parameters are not available yet. At Cterm = 0 this expression is
+    # exactly zero; for every practical positive capacitance it is unity to
+    # numerical precision.
+    capacitance_enable_epsilon: Expr = vf.add_const(1e-15)
+    terminal_capacitance_enabled: Expr = (
+        xfmr_c_term / (xfmr_c_term + capacitance_enable_epsilon)
+    )
+
     lambda_nom_peak: Expr = c_sqrt2
     i_nom_peak_from_linear: Expr = lambda_nom_peak / (xfmr_core_linear_l_pu + c_eps)
     a_prime_auto: Expr = c1 / (xfmr_core_linear_l_pu + c_eps)
@@ -951,10 +963,16 @@ def get_xfmr_emt_template(
     for k in range(3):
         init_eqs[i_leak[k]] = if_act[k]
 
-    # Capacitor-current seeds from terminal current balance.
+    # Capacitor-current seeds from terminal current balance.  With no terminal
+    # capacitance, q = C v constrains the charge to zero for the complete
+    # simulation and therefore its initial derivative must also be zero.
     for k in range(3):
-        init_eqs[i_cap_f[k]] = if_act[k] - (i_series_from[k] + i_core_from_term[k])
-        init_eqs[i_cap_t[k]] = it_act[k] - (-n_tap * i_series_to[k])
+        init_eqs[i_cap_f[k]] = terminal_capacitance_enabled * (
+            if_act[k] - (i_series_from[k] + i_core_from_term[k])
+        )
+        init_eqs[i_cap_t[k]] = terminal_capacitance_enabled * (
+            it_act[k] - (-n_tap * i_series_to[k])
+        )
 
     block.init_eqs = init_eqs
 
@@ -991,7 +1009,6 @@ def get_xfmr_emt_template(
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
     templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars

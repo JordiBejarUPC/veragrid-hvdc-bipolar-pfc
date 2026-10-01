@@ -341,8 +341,10 @@ def get_res_internal_oscillator(
 ) -> EmtModelTemplate:
     """Build the fixed-frequency angle generator used in RES GFM mode.
 
-    Simulink integrates the constant ``2*pi*50`` signal to obtain the angle
-    used before the RES changes to grid-following operation.
+    Simulink integrates the constant ``2*pi*50`` signal and then adds
+    ``-pi/2`` before the angle enters the qd transforms and current controller.
+    The state stored here is that final control angle so every downstream
+    block uses the same phase convention without an extra algebraic block.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -366,7 +368,7 @@ def get_res_internal_oscillator(
         algebraic_vars=list([omega]),
         algebraic_eqs=list([omega - omega_reference]),
         out_vars=list([theta, omega]),
-        init_eqs=dict({theta: vf.add_const(0.0), omega: omega_reference}),
+        init_eqs=dict({theta: vf.add_const(-0.5 * np.pi), omega: omega_reference}),
         diff_init_eqs=dict({d_theta: omega}),
         event_dict=dict({omega_reference: vf.add_const(2.0 * np.pi * 50.0)}),
     )
@@ -716,7 +718,13 @@ def get_complete_res_converter(vf: VarFactory, name: str = "RES_complete_convert
         )
         _connect_signal(vf, measurement.in_vars[phase_index + 3], plant.out_vars[phase_index], f"{name}_i_{phase_index}")
 
-    _connect_signal(vf, measurement.in_vars[6], pll.out_vars[0], f"{name}_theta_pll")
+    # Simulink evaluates both voltage and current feedback in the active
+    # converter-control frame.  During GFM operation this is the internal
+    # oscillator angle; during GFL operation it is the PLL angle; and during
+    # mode transfer it is the same blended angle used by the current loop.
+    # Using the PLL angle unconditionally would mix feedback and actuation
+    # frames during black start and introduce a non-physical feedback path.
+    _connect_signal(vf, measurement.in_vars[6], transition.out_vars[0], f"{name}_theta_control")
     _connect_signal(vf, power_reference.in_vars[0], measurement.out_vars[0], f"{name}_v_q")
     _connect_signal(vf, power_reference.in_vars[1], measurement.out_vars[1], f"{name}_v_d")
     _connect_signal(vf, virtual_admittance.in_vars[0], measurement.out_vars[0], f"{name}_v_q")
