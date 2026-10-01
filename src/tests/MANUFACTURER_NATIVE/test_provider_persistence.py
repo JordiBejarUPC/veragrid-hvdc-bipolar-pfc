@@ -87,8 +87,8 @@ def _consumer(provider: ManufacturerNativeModel) -> RmsModelTemplate:
         provider_idtag=provider.idtag,
         model_info_sha256=provider.model_info_sha256,
         signal_bindings=(
-            IeeeCigreDllSignalBinding(True, 0, 0, input_var.name, input_var.uid),
-            IeeeCigreDllSignalBinding(False, 0, 0, output_var.name, output_var.uid),
+            IeeeCigreDllSignalBinding(True, 0, 0, input_var),
+            IeeeCigreDllSignalBinding(False, 0, 0, output_var),
         ),
         parameter_overrides=tuple(),
         name="Manufacturer controller",
@@ -314,15 +314,8 @@ def test_different_model_info_rebind_is_complete_and_atomic(tmp_path: Path) -> N
         parameter_mapping=tuple(range(len(source_info.parameters))),
     )
     original_binding: IeeeCigreDllSignalBinding = logic.signal_bindings[0]
-    logic.signal_bindings = (
-        IeeeCigreDllSignalBinding(
-            is_input=original_binding.is_input,
-            port_ordinal=original_binding.port_ordinal,
-            element_ordinal=original_binding.element_ordinal,
-            var_name=original_binding.var_name + "_changed",
-            var_uid=original_binding.var_uid,
-        ),
-        logic.signal_bindings[1],
+    original_binding.get_variable().set_name(
+        original_binding.get_variable().name + "_changed"
     )
     with pytest.raises(ValueError, match="changed after plan construction"):
         circuit.rebind_manufacturer_native_consumer(

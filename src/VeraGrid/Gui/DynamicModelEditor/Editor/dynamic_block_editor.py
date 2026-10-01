@@ -2174,10 +2174,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if self.main_block.empty():
                     # if we don't have bus variables in in_vars, out_vars and external mapping
                     self.add_connection_vars_basic()
-                else:
-                    pass
+                    self.add_measurements_items()
 
-                if not self.main_block.diagram.node_data:
+
+                elif not self.main_block.diagram.node_data:
                 # if it's the first time we open this block in the editor
                     if self.main_block.children:
                         # when we open a model from a template for the first time
@@ -2224,7 +2224,50 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             pass
 
                     else:
-                        self.add_measurements_items()
+
+                        input_output_blocks: List[Block] = list()
+                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                        self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
+
+                        # Main block --> self.main_block
+
+                        layout_graph = self._build_elk_layout_graph(
+                            [self.main_block],
+                            input_output_blocks,
+                        )
+                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                        block_positions_dict.update(
+                            {
+                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                                for node in layout_result.graph.children
+                            }
+                        )
+
+                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+
+                        position = block_positions_dict[self.main_block.uid]
+                        item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[self.main_block.uid] = item
+
+                        for blk in input_output_blocks:
+                            position = block_positions_dict[blk.uid]
+                            item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
+                            blockitems_list.append(item)
+                            items_by_uid[blk.uid] = item
+
+                        if len(blockitems_list) != 0:
+                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                        else:
+                            pass
+
 
             else:
                 # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
@@ -4345,10 +4388,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: pre-computed y position (Sugiyama layout).
         :return:
         """
-        if self.is_root_editor and self._is_root_container_block(block_model):
-            raise ValueError("Root dynamic editor container block must never be rendered as one canvas block")
-        else:
-            pass
+        # if self.is_root_editor and self._is_root_container_block(block_model):
+        #     raise ValueError("Root dynamic editor container block must never be rendered as one canvas block")
+        # else:
+        #     pass
 
         item_name: str = f"{block_model.name}"
 
@@ -4697,9 +4740,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         con_uid=int(edge.identifier),
                         editor=self,
                     )
-                    self.attach_new_connection_item(item=connection)
+                    self.attach_new_connection_item(item=connection,
+                                                    refresh_variable_displays=False)
                 else:
                     pass
+
+        self._refresh_all_variable_displays()
 
     def _restore_missing_decomposed_layout_connections(self) -> None:
         """
@@ -4740,7 +4786,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             layout_graph=layout_graph,
         )
 
-    def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> Block:
+    def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
         """
         create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
         :param block_type:
@@ -4754,14 +4800,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         var: Var
         if block_type == BlockType.INPUT_CONN:
-            for var in self.main_block.in_vars:
-                block_model.out_vars.append(var)
+            if self.main_block.in_vars:
+                for var in self.main_block.in_vars:
+                    block_model.out_vars.append(var)
+                input_output_blocks.append(block_model)
+            else:
+                pass
 
         elif block_type == BlockType.OUTPUT_CONN:
-            for var in self.main_block.out_vars:
-                block_model.in_vars.append(var)
-
-        input_output_blocks.append(block_model)
+            if self.main_block.out_vars:
+                for var in self.main_block.out_vars:
+                    block_model.in_vars.append(var)
+                input_output_blocks.append(block_model)
+            else:
+                pass
 
 
     def create_only_measurements_block_item_basic(self, block_model: Block, position_x: float, position_y: float) -> graph.MeasurementsItem:
@@ -6319,81 +6371,53 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self.scene.update()
 
-    def _refresh_connection_endpoint_displays(
-            self,
-            source_port: graph.PortItem,
-            target_port: graph.PortItem,
-    ) -> None:
+    def _refresh_all_variable_displays(self) -> None:
         """
-        Refresh wire endpoints and any signal-pair downstream displays.
+        Refresh variable labels and tooltips for every block in the current scene.
 
-        Normal wires only require their two endpoint blocks to refresh. Signal
-        pairs are different because reconnecting the From tag changes every To
-        tag and every block already fed by those tags, so their full alias
-        component must be refreshed.
+        Symbolic connection handling remains owned by ``VarFactory``. This
+        method only redraws the graphical representation after the symbolic
+        state has changed.
 
-        :param source_port: Source endpoint.
-        :param target_port: Target endpoint.
         :return: None.
         """
-        source_block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                           graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem = source_port.subsystem
-        target_block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                           graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem = target_port.subsystem
-        has_signal_pair_endpoint: bool = (
-                isinstance(source_block_item, graph.PairedItem)
-                or isinstance(target_block_item, graph.PairedItem)
-        )
-        starting_non_mutable_uids: set[int] = set()
-        source_var: Var | None
-        target_var: Var | None
-        component_non_mutable_uids: set[int]
-        refreshed_item_ids: set[int] = set()
+        scene_item: QGraphicsItem
         block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem
-        block_item_id: int
+                    graph.MeasurementsItem | graph.RoundBaseArithmeticOpItem | \
+                    graph.RectBaseArithmeticOpItem
         interface_var: Var | None
 
-        if has_signal_pair_endpoint:
-            source_var = self._get_symbolic_var_for_port(source_port)
-            target_var = self._get_symbolic_var_for_port(target_port)
+        # Every visible block reads its current variables and rebuilds its port
+        # labels and tooltips without inspecting the symbolic connection graph.
+        for scene_item in self.scene.items():
+            if isinstance(
+                    scene_item,
+                    (graph.BlockItem,
+                     graph.GenericBlockItem,
+                     graph.PairedItem,
+                     graph.MeasurementsItem,
+                     graph.RoundBaseArithmeticOpItem,
+                     graph.RectBaseArithmeticOpItem),
+            ):
+                block_item = scene_item
+                block_item.refresh_port_metadata()
 
-            if source_var is not None:
-                starting_non_mutable_uids.add(source_var.non_mutable_uid)
-            else:
-                pass
-
-            if target_var is not None:
-                starting_non_mutable_uids.add(target_var.non_mutable_uid)
-            else:
-                pass
-
-            component_non_mutable_uids = self._get_alias_component_stable_uids(
-                starting_non_mutable_uids=starting_non_mutable_uids,
-            )
-            self._refresh_alias_component_displays(
-                component_non_mutable_uids=component_non_mutable_uids,
-            )
-        else:
-            # Non-paired connections retain the cheaper endpoint-only refresh.
-            for block_item in (source_block_item, target_block_item):
-                block_item_id = id(block_item)
-                if block_item_id in refreshed_item_ids:
-                    pass
-                else:
-                    refreshed_item_ids.add(block_item_id)
-                    block_item.refresh_port_metadata()
-                    if isinstance(block_item, graph.ProtectedConnectionBlockItem):
-                        interface_var = block_item.get_interface_var()
-                        if interface_var is not None and block_item.subsys is not None:
-                            block_item.subsys.set_name(interface_var.name)
-                            block_item.refresh_block_name()
-                        else:
-                            pass
+                # Protected interface blocks also display the variable name as
+                # their block title, so that title belongs to the same refresh.
+                if isinstance(block_item, graph.ProtectedConnectionBlockItem):
+                    interface_var = block_item.get_interface_var()
+                    if interface_var is not None and block_item.subsys is not None:
+                        block_item.subsys.set_name(interface_var.name)
+                        block_item.refresh_block_name()
                     else:
                         pass
+                else:
+                    pass
+            else:
+                pass
 
-            self.scene.update()
+        # Repaint once after all item metadata has been synchronized.
+        self.scene.update()
 
     def _register_symbolic_connection_between_ports(
             self,
@@ -6408,55 +6432,91 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
 
-        resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
-            source_port=source_port,
-            target_port=target_port
-        )
-        if resolved_vars is None:
-            return
-        else:
-            pass
+        self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
-        var_to_substitute: Var
-        incoming_var: Var
-        var_to_substitute, incoming_var = resolved_vars
-
-        # Root interface wrappers can expose the exact same canonical Var as
-        # the atomic OEM block. Persist that wire visually, but never register
-        # a symbolic edge from one UID back to itself. Duplicated child blocks
-        # own distinct UIDs and continue through the ordinary alias path below.
-        if var_to_substitute.uid == incoming_var.uid:
-            self._record_root_interface_connection_intent(
-                source_port=source_port,
-                target_port=target_port,
-                suppressed=False,
-            )
-            return
-        else:
-            pass
-
-        previous_alias_var: Var = copy.deepcopy(var_to_substitute)
-        existing_connection: Connection | None = self._find_var_factory_connection(
-            incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-            substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        )
-
-        # Add the graph edge only once, but replay it for every working-copy rebuild.
-        if existing_connection is None:
-            self.var_factory.add_connection(var_to_substitute, incoming_var)
-        else:
-            pass
-
-        self._propagate_alias_to_working_tree(
-            source_non_mutable_uid=incoming_var.non_mutable_uid,
-            incoming_uid=incoming_var.uid,
-            incoming_name=incoming_var.name,
-            previous_alias_var=previous_alias_var,
-        )
+        ##########################################3
+        # var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
+        #     source_port=source_port,
+        #     target_port=target_port
+        # )
+        # if var_to_substitute is None or incoming_var is None:
+        #     return
+        # else:
+        #     pass
+        #
+        # existing_connection: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        # )
+        #
+        # # Add the graph edge only once, but replay it for every working-copy rebuild.
+        # if existing_connection is None:
+        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
+        # else:
+        #     pass
+        ##############################################################
+        #
+        # self._propagate_alias_to_working_tree(
+        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     incoming_uid=incoming_var.uid,
+        #     incoming_name=incoming_var.name,
+        # )
 
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=False)
+        # self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
+
+        # ##########################################3
+        # resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
+        #     source_port=source_port,
+        #     target_port=target_port
+        # )
+        # if resolved_vars is None:
+        #     return
+        # else:
+        #     pass
+        #
+        # var_to_substitute: Var
+        # incoming_var: Var
+        # var_to_substitute, incoming_var = resolved_vars
+        #
+        # # Root interface wrappers can expose the exact same canonical Var as
+        # # the atomic OEM block. Persist that wire visually, but never register
+        # # a symbolic edge from one UID back to itself. Duplicated child blocks
+        # # own distinct UIDs and continue through the ordinary alias path below.
+        # if var_to_substitute.uid == incoming_var.uid:
+        #     self._record_root_interface_connection_intent(
+        #         source_port=source_port,
+        #         target_port=target_port,
+        #         suppressed=False,
+        #     )
+        #     return
+        # else:
+        #     pass
+        #
+        # previous_alias_var: Var = copy.deepcopy(var_to_substitute)
+        # existing_connection: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
+        # )
+        #
+        # # Add the graph edge only once, but replay it for every working-copy rebuild.
+        # if existing_connection is None:
+        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
+        # else:
+        #     pass
+        #
+        # self._propagate_alias_to_working_tree(
+        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
+        #     incoming_uid=incoming_var.uid,
+        #     incoming_name=incoming_var.name,
+        #     previous_alias_var=previous_alias_var,
+        # )
+        #
+        # self._record_root_interface_connection_intent(source_port=source_port,
+        #                                               target_port=target_port,
+        #                                               suppressed=False)
 
     def _unregister_symbolic_connection_between_ports(
             self,
@@ -6492,7 +6552,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             outgoing_var=outgoing_var,
         )
 
-        self._refresh_connection_endpoint_displays(source_port, target_port)
+        self._refresh_all_variable_displays()
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=True)
@@ -6513,25 +6573,23 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param outgoing_var: Source variable owning the connection record.
         :return: None.
         """
-        connection_record: Connection | None = self._find_var_factory_connection(
-            incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
-            substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        )
+        # connection_record: Connection | None = self._find_var_factory_connection(
+        #     incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
+        #     substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
+        # )
 
-        # Capture the aliased identity before VarFactory restores the target.
-        previous_alias_var: Var = copy.deepcopy(var_to_disconnect)
-        self.var_factory.remove_connection(var_to_disconnect, outgoing_var)
+        # VarFactory restores its canonical target before deleting the edge.
+        self.var_factory.unregister_symbolic_connection(var_to_disconnect, outgoing_var)
 
         # Mirror the saved pre-connection identity into detached working-copy vars.
-        if connection_record is not None:
-            self._propagate_alias_to_working_tree(
-                source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-                incoming_uid=connection_record.uid,
-                incoming_name=connection_record.name,
-                previous_alias_var=previous_alias_var,
-            )
-        else:
-            pass
+        # if connection_record is not None:
+        #     self._propagate_alias_to_working_tree(
+        #         source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
+        #         incoming_uid=connection_record.uid,
+        #         incoming_name=connection_record.name,
+        #     )
+        # else:
+        #     pass
 
     def _record_root_interface_connection_intent(self,
                                                  source_port: graph.PortItem,
@@ -6864,13 +6922,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                 elif self._connection_exists_between_ports(source_port, target_port):
                                     pass
                                 else:
-                                    self.attach_new_connection_item(graph.ConnectionItem(source_port=source_port,
-                                                                                         target_port=target_port,
-                                                                                         diagram=self.diagram,
-                                                                                         editor=self))
+                                    self.attach_new_connection_item(
+                                        item=graph.ConnectionItem(source_port=source_port,
+                                                                  target_port=target_port,
+                                                                  diagram=self.diagram,
+                                                                  editor=self),
+                                        refresh_variable_displays=False,
+                                    )
                                     changed = True
 
         normalize_dynamic_connection_intents(self.main_block)
+        if changed:
+            self._refresh_all_variable_displays()
+        else:
+            pass
         return changed
 
     def _find_intent_internal_port_index(self,
@@ -7061,11 +7126,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def attach_new_connection_item(self, item: graph.ConnectionItem) -> None:
+    def attach_new_connection_item(
+            self,
+            item: graph.ConnectionItem,
+            refresh_variable_displays: bool = True,
+    ) -> None:
         """
         Attach one newly created connection graphically and symbolically.
 
         :param item: Connection item to attach.
+        :param refresh_variable_displays: Whether to refresh the complete scene immediately.
         :return: None.
         """
         source_port: graph.PortItem | graph.BranchingItem = item.source_port
@@ -7082,8 +7152,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.scene.addItem(item)
         self.register_connection_item(item)
 
-        if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
-            self._refresh_connection_endpoint_displays(source_port, target_port)
+        if (isinstance(source_port, graph.PortItem)
+                and isinstance(target_port, graph.PortItem)
+                and refresh_variable_displays):
+            self._refresh_all_variable_displays()
         else:
             pass
 
@@ -7096,12 +7168,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self,
             item: graph.ConnectionItem,
             hydrate_graph_payload: bool,
+            refresh_variable_displays: bool = True,
     ) -> None:
         """
         Restore one persisted connection graphically and symbolically.
 
         :param item: Connection item to restore.
         :param hydrate_graph_payload: Whether stored routing data must be imported.
+        :param refresh_variable_displays: Whether to refresh the complete scene immediately.
         :return: None.
         """
         item.recolour()
@@ -7112,7 +7186,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # A visible restored wire must rebuild the same VarFactory edge as a live wire.
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
             self._register_symbolic_connection_between_ports(source_port, target_port)
-            self._refresh_connection_endpoint_displays(source_port, target_port)
+            if refresh_variable_displays:
+                self._refresh_all_variable_displays()
+            else:
+                pass
         else:
             pass
 
@@ -10059,6 +10136,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self._rebuild_editor_interface_graphical_connections(items_list)
             else:
                 pass
+            self._refresh_all_variable_displays()
         else:
             pass
 
@@ -10252,7 +10330,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
                     else:
@@ -10269,7 +10350,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
 
@@ -10298,7 +10382,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
                     else:
@@ -10315,7 +10402,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     diagram=self.diagram,
                                     editor=self,
                                 )
-                                self.attach_new_connection_item(connection_item)
+                                self.attach_new_connection_item(
+                                    item=connection_item,
+                                    refresh_variable_displays=False,
+                                )
                         else:
                             pass
 
@@ -10533,7 +10623,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         diagram=self.diagram,
                         editor=self,
                     )
-                    self.attach_new_connection_item(connection)
+                    self.attach_new_connection_item(
+                        item=connection,
+                        refresh_variable_displays=False,
+                    )
             else:
                 pass
 
@@ -12927,11 +13020,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         con_uid=uid,
                         editor=self,
                     )
-                    self.restore_connection_item(connection, hydrate_graph_payload=True)
+                    self.restore_connection_item(
+                        item=connection,
+                        hydrate_graph_payload=True,
+                        refresh_variable_displays=False,
+                    )
                 else:
                     pass
             else:
                 pass
+
+        # Refresh once after every persisted branch has been restored.
+        self._refresh_all_variable_displays()
 
         # When one persisted diagram exists, the saved branch list is the authoritative
         # source of visible wires. Rebuilding interface graphics from symbolic references

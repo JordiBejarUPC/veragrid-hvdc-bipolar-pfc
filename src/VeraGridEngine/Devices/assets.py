@@ -26,6 +26,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicBase,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Devices.Dynamic.template_classification import (
     classify_dynamic_template_block,
 )
@@ -6898,8 +6899,8 @@ class Assets:
                                     binding.is_input,
                                     binding.port_ordinal,
                                     binding.element_ordinal,
-                                    binding.var_name,
-                                    binding.var_uid,
+                                    binding.get_variable().name,
+                                    binding.get_variable().non_mutable_uid,
                                 )
                                 for binding in logic.signal_bindings
                             ),
@@ -6944,14 +6945,23 @@ class Assets:
             )
             binding_list: list[IeeeCigreDllSignalBinding] = list()
             signal_record: Tuple[bool, int, int, str, int]
+            signal_record_index: int = 0
             for signal_record in signal_records:
+                source_binding: IeeeCigreDllSignalBinding = (
+                    occurrences[occurrence_index].signal_bindings[signal_record_index]
+                )
+                binding_variable: Var = source_binding.get_variable()
+                if binding_variable.non_mutable_uid == signal_record[4]:
+                    pass
+                else:
+                    raise ValueError("Manufacturer native rebind variable identity is stale")
                 binding_list.append(IeeeCigreDllSignalBinding(
                     is_input=signal_record[0],
                     port_ordinal=signal_record[1],
                     element_ordinal=signal_record[2],
-                    var_name=signal_record[3],
-                    var_uid=signal_record[4],
+                    variable=binding_variable,
                 ))
+                signal_record_index += 1
             override_list: list[IeeeCigreDllParameterOverride] = list()
             override_record: Tuple[int, int, bool, int | float | str]
             for override_record in override_records:

@@ -2461,9 +2461,30 @@ def test_backward_euler_variants_fail_closed_after_real_cs_advance() -> None:
             max_iter=4,
             tolerance=1.0e-10,
         )
-        with pytest.raises(RuntimeError, match=expected_message):
-            solver.simulate()
+        # The full-vector solver still raises, while the other two variants
+        # report the failed step through their logger and truncated results.
+        if solver_type is BackEulerImplicitIntegrationFullVec:
+            with pytest.raises(RuntimeError, match=expected_message):
+                solver.simulate()
+        else:
+            result_time: np.ndarray
+            result_state: np.ndarray
+            well_initialized: bool
+            converged: bool
+            result_time, result_state, well_initialized, converged = solver.simulate()
+            problem.logger.add_error.assert_called_once()
+            logged_message: str = problem.logger.add_error.call_args.kwargs["msg"]
+            assert "RMS FMI ME state event" in logged_message
+            assert "cannot retry after Co-Simulation devices advanced" in logged_message
+            assert "failed step is omitted" in logged_message
+            assert result_time.tolist() == [0.0]
+            assert result_state.shape == (1, 1)
+            assert result_state[0, 0] == pytest.approx(1.0)
+            assert well_initialized is True
+            assert converged is False
+            assert problem.resolve_acceptances == [False]
         assert problem.cs_advance_count == 1
+        assert len(problem.me_advance_snapshots) == 2
         assert problem.me_advance_snapshots[1][0] == pytest.approx(1.1)
         assert problem.operation_log.count("native_commit") == 0
         assert problem.operation_log[-2:] == ["close_cs", "close_me"]

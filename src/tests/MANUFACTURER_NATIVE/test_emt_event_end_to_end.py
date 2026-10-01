@@ -170,8 +170,7 @@ class _NativeEventProblem(EmtProblemTemplate):
                     is_input=True,
                     port_ordinal=port_ordinal,
                     element_ordinal=element_ordinal,
-                    var_name=input_parameter.name,
-                    var_uid=input_parameter.uid,
+                    variable=input_parameter,
                 ))
 
         output_index: int = 0
@@ -182,8 +181,7 @@ class _NativeEventProblem(EmtProblemTemplate):
                     is_input=False,
                     port_ordinal=port_ordinal,
                     element_ordinal=element_ordinal,
-                    var_name=output_parameter.name,
-                    var_uid=output_parameter.uid,
+                    variable=output_parameter,
                 ))
                 output_index += 1
 
