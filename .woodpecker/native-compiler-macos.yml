@@ -1,0 +1,29 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git:2.10.0
+    settings:
+      custom-ssl-path: "/Library/Application Support/eRootsCI/certs/eroots-ci-root-ca.crt"
+      partial: false
+
+when:
+  - event: push
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  platform: darwin/arm64
+  eroots-lane: macos
+
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler
+
+steps:
+  - name: native-compiler-macos
+    image: /bin/bash
+    commands:
+      - python3.12 -m venv .woodpecker-venv
+      - '.woodpecker-venv/bin/python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Darwin''; assert platform.machine().lower() == ''arm64''"'
+      - .woodpecker-venv/bin/python -m pip install --disable-pip-version-check --requirement requirements.txt
+      - .woodpecker-venv/bin/python -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py

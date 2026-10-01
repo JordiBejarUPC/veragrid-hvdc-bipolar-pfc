@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
-import importlib.metadata
 import json
 import math
 import os
@@ -17,13 +16,13 @@ import subprocess
 import sys
 import time
 
-from clang_tool_chain.platform.detection import get_platform_binary_dir
-
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform
+from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeCompilerFramework
 from VeraGridEngine.IO.manufacturer_native.binary_validation import (
     _inspect_native_binary,
     inspect_windows_pe_machine,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
 class ManufacturerNativeWorkerArtifact:
@@ -128,41 +127,6 @@ def _worker_sources() -> tuple[Path, ...]:
     return tuple(sources)
 
 
-def _compiler_path() -> Path:
-    """Locate the platform compiler managed by clang-tool-chain.
-
-    Linux uses the managed Clang binary directly so the OEM worker does not
-    inherit the wrapper's user-cache RUNPATH. Windows keeps the wrapper because
-    it owns the platform target and sysroot configuration.
-
-    :return: Absolute compiler path.
-    """
-    if sys.platform.startswith("linux"):
-        compiler_path: Path = (get_platform_binary_dir() / "clang").resolve()
-        if compiler_path.is_file() and not compiler_path.is_symlink():
-            return compiler_path
-        else:
-            raise RuntimeError("clang-tool-chain did not provide a Linux Clang binary")
-    else:
-        scripts_directory: Path = Path(sys.executable).parent.resolve()
-        candidate_names: tuple[str, ...] = (
-            "clang-tool-chain-clang.exe",
-            "clang-tool-chain-clang.cmd",
-            "clang-tool-chain-c.exe",
-            "clang-tool-chain-c.cmd",
-        )
-        candidate_name: str
-        for candidate_name in candidate_names:
-            candidate: Path = scripts_directory / candidate_name
-            if candidate.is_file() and not candidate.is_symlink():
-                return candidate
-            else:
-                pass
-        raise RuntimeError(
-            "clang-tool-chain is not installed in the active VeraGrid Python environment"
-        )
-
-
 def _source_digest(sources: tuple[Path, ...]) -> str:
     """Hash source names and bytes using deterministic framing.
 
@@ -181,14 +145,18 @@ def _source_digest(sources: tuple[Path, ...]) -> str:
     return digest.hexdigest()
 
 
-def _compiler_arguments(platform: IeeeCigreDllPlatform,
-                        sources: tuple[Path, ...],
-                        output_path: Path) -> tuple[str, ...]:
-    """Build the exact ordered clang-tool-chain argument sequence.
+def _compiler_arguments(
+    platform: IeeeCigreDllPlatform,
+    sources: tuple[Path, ...],
+    output_path: Path,
+    toolset: NativeCompilerToolset,
+) -> tuple[str, ...]:
+    """Build the exact ordered selected-provider argument sequence.
 
     :param platform: Current supported host platform.
     :param sources: Reviewed worker source set.
     :param output_path: Private build output path.
+    :param toolset: Authenticated selected-provider compiler contract.
     :return: Ordered compiler arguments excluding the executable.
     """
     source_arguments: list[str] = list()
@@ -202,11 +170,12 @@ def _compiler_arguments(platform: IeeeCigreDllPlatform,
             source_arguments.append(str(source))
         else:
             pass
-    arguments: list[str] = [
+    arguments: list[str] = list(toolset.compiler_prefix_arguments)
+    arguments.extend((
         "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
         "-Wno-unused-command-line-argument",
         "-DVERAGRID_MANUFACTURER_WORKER=1",
-    ]
+    ))
     arguments.extend(source_arguments)
     if platform == IeeeCigreDllPlatform.LINUX_X64:
         arguments.extend(["-ldl", "-lm"])
@@ -216,26 +185,25 @@ def _compiler_arguments(platform: IeeeCigreDllPlatform,
     return tuple(arguments)
 
 
-def _cache_identity(platform: IeeeCigreDllPlatform,
-                    sources: tuple[Path, ...],
-                    toolchain_version: str) -> str:
+def _cache_identity(
+    platform: IeeeCigreDllPlatform,
+    sources: tuple[Path, ...],
+    toolset: NativeCompilerToolset,
+) -> str:
     """Compute the content-addressed cache key before compilation.
 
     :param platform: Current supported host platform.
     :param sources: Reviewed worker source set.
-    :param toolchain_version: Installed clang-tool-chain distribution version.
+    :param toolset: Authenticated selected-provider compiler contract.
     :return: Lowercase SHA-256 cache key.
     """
-    if platform == IeeeCigreDllPlatform.LINUX_X64:
-        compiler_entry: str = "managed_clang_binary"
-    else:
-        compiler_entry = "clang_tool_chain_wrapper"
     identity_record: dict[str, object] = {
-        "schema": 2,
+        "schema": 3,
         "source_sha256": _source_digest(sources),
-        "compiler_entry": compiler_entry,
-        "toolchain_distribution": "clang-tool-chain",
-        "toolchain_version": toolchain_version,
+        "compiler_framework": toolset.framework.value,
+        "compiler_provider_version": toolset.provider_version,
+        "compiler_tool_sha256": list(toolset.tool_hashes),
+        "compiler_prefix_arguments": list(toolset.compiler_prefix_arguments),
         "platform": platform.value,
         "arguments": [
             "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -391,8 +359,12 @@ def verify_manufacturer_native_worker(executable_path: Path,
     else:
         manifest: dict[str, object] = manifest_raw
     executable_sha256: str = _file_sha256(executable_path)
+    if expected_platform == IeeeCigreDllPlatform.WINDOWS_X86:
+        expected_schema: int = 1
+    else:
+        expected_schema = 2
     if (
-            manifest.get("schema", None) != 1
+            manifest.get("schema", None) != expected_schema
             or manifest.get("cache_key", None) != expected_cache_key
             or manifest.get("platform", None) != expected_platform.value
             or manifest.get("executable_sha256", None) != executable_sha256
@@ -468,18 +440,25 @@ def resolve_packaged_windows_x86_worker() -> ManufacturerNativeWorkerArtifact:
     )
 
 
-def resolve_manufacturer_native_worker() -> ManufacturerNativeWorkerArtifact:
+def resolve_manufacturer_native_worker(
+    selection: NativeCompilerSelection | None = None,
+) -> ManufacturerNativeWorkerArtifact:
     """Resolve an already prepared worker without invoking a compiler.
 
+    :param selection: Explicit provider selection or the package-backed default.
     :return: Verified cached artifact for the current x64 host.
     """
     platform: IeeeCigreDllPlatform = _host_platform()
     sources: tuple[Path, ...] = _worker_sources()
-    try:
-        toolchain_version: str = importlib.metadata.version("clang-tool-chain")
-    except importlib.metadata.PackageNotFoundError as ex:
-        raise RuntimeError("clang-tool-chain is not installed in the active environment") from ex
-    cache_key: str = _cache_identity(platform, sources, toolchain_version)
+    if selection is None:
+        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+            NativeCompilerFramework.CLANG_TOOL_CHAIN
+        )
+    else:
+        resolved_selection = selection
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
+    toolset.assert_unchanged()
+    cache_key: str = _cache_identity(platform, sources, toolset)
     cache_directory: Path = Path.home() / ".veragrid" / "native-workers" / cache_key
     executable_name: str = "veragrid-manufacturer-worker.exe" if os.name == "nt" else "veragrid-manufacturer-worker"
     return verify_manufacturer_native_worker(
@@ -490,10 +469,14 @@ def resolve_manufacturer_native_worker() -> ManufacturerNativeWorkerArtifact:
     )
 
 
-def prepare_manufacturer_native_runtime(timeout_seconds: float = 60.0) -> ManufacturerNativeWorkerPreparation:
+def prepare_manufacturer_native_runtime(
+    timeout_seconds: float = 60.0,
+    selection: NativeCompilerSelection | None = None,
+) -> ManufacturerNativeWorkerPreparation:
     """Compile and atomically cache the reviewed host-x64 worker when absent.
 
     :param timeout_seconds: Finite lock and compiler deadline.
+    :param selection: Explicit provider selection or the package-backed default.
     :return: Verified artifact plus whether compilation occurred.
     """
     if not math.isfinite(timeout_seconds) or timeout_seconds <= 0.0 or timeout_seconds > 300.0:
@@ -502,12 +485,15 @@ def prepare_manufacturer_native_runtime(timeout_seconds: float = 60.0) -> Manufa
         pass
     platform: IeeeCigreDllPlatform = _host_platform()
     sources: tuple[Path, ...] = _worker_sources()
-    compiler_path: Path = _compiler_path()
-    try:
-        toolchain_version: str = importlib.metadata.version("clang-tool-chain")
-    except importlib.metadata.PackageNotFoundError as ex:
-        raise RuntimeError("clang-tool-chain is not installed in the active environment") from ex
-    cache_key: str = _cache_identity(platform, sources, toolchain_version)
+    if selection is None:
+        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+            NativeCompilerFramework.CLANG_TOOL_CHAIN
+        )
+    else:
+        resolved_selection = selection
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
+    toolset.assert_unchanged()
+    cache_key: str = _cache_identity(platform, sources, toolset)
     cache_root: Path = Path.home() / ".veragrid" / "native-workers"
     cache_directory: Path = cache_root / cache_key
     executable_name: str = "veragrid-manufacturer-worker.exe" if os.name == "nt" else "veragrid-manufacturer-worker"
@@ -553,9 +539,10 @@ def prepare_manufacturer_native_runtime(timeout_seconds: float = 60.0) -> Manufa
             pass
         build_directory.mkdir()
         output_path: Path = build_directory / executable_name
-        arguments: tuple[str, ...] = _compiler_arguments(platform, sources, output_path)
+        toolset.assert_unchanged()
+        arguments: tuple[str, ...] = _compiler_arguments(platform, sources, output_path, toolset)
         completed: subprocess.CompletedProcess[str] = subprocess.run(
-            [str(compiler_path), *arguments],
+            [str(toolset.compiler_path), *arguments],
             check=False,
             capture_output=True,
             text=True,
@@ -564,20 +551,21 @@ def prepare_manufacturer_native_runtime(timeout_seconds: float = 60.0) -> Manufa
         )
         if completed.returncode != 0:
             raise RuntimeError(
-                "clang-tool-chain could not prepare the manufacturer worker: "
+                "The selected native compiler could not prepare the manufacturer worker: "
                 + completed.stderr[-4096:]
             )
         else:
             pass
         executable_sha256: str = _file_sha256(output_path)
         manifest: dict[str, object] = {
-            "schema": 1,
+            "schema": 2,
             "cache_key": cache_key,
             "platform": platform.value,
             "source_sha256": _source_digest(sources),
-            "toolchain_distribution": "clang-tool-chain",
-            "toolchain_version": toolchain_version,
-            "compiler_path": str(compiler_path),
+            "compiler_framework": toolset.framework.value,
+            "compiler_provider_version": toolset.provider_version,
+            "compiler_path": str(toolset.compiler_path),
+            "compiler_tool_sha256": list(toolset.tool_hashes),
             "arguments": list(arguments),
             "executable_sha256": executable_sha256,
         }

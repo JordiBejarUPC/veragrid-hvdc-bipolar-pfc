@@ -391,7 +391,8 @@ def prepare_manufacturer_native_worker_host(source: ManufacturerNativeBinarySour
                                              variant: ManufacturerNativeBinaryVariant,
                                              canonical_model_info: bytes,
                                              limits: NativeWorkerLimits,
-                                             logger: Logger) -> ManufacturerNativeWorkerHost:
+                                             logger: Logger,
+                                             worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> ManufacturerNativeWorkerHost:
     """Verify the host worker, stage exact vendor bytes and start one owner.
 
     Worker verification deliberately precedes manufacturer staging so a missing
@@ -402,12 +403,16 @@ def prepare_manufacturer_native_worker_host(source: ManufacturerNativeBinarySour
     :param canonical_model_info: Stored canonical metadata bytes.
     :param limits: Shared finite transport and allocation limits.
     :param logger: Simulation diagnostics.
+    :param worker_artifact: Exact previously verified host worker, when supplied.
     :return: Started worker host after ABI and metadata checks.
     """
-    if variant.platform == IeeeCigreDllPlatform.WINDOWS_X86:
-        artifact: ManufacturerNativeWorkerArtifact = resolve_packaged_windows_x86_worker()
+    if worker_artifact is not None:
+        artifact: ManufacturerNativeWorkerArtifact = worker_artifact
     else:
-        artifact = resolve_manufacturer_native_worker()
+        if variant.platform == IeeeCigreDllPlatform.WINDOWS_X86:
+            artifact = resolve_packaged_windows_x86_worker()
+        else:
+            artifact = resolve_manufacturer_native_worker()
     if artifact.platform != variant.platform:
         raise ValueError("Prepared manufacturer worker platform differs from the selected binary")
     else:

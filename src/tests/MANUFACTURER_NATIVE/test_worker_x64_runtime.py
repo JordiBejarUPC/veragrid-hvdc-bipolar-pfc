@@ -20,6 +20,7 @@ from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
 from VeraGridEngine.enumerations import (
     IeeeCigreDllPlatform,
     IeeeCigreDllVerificationStatus,
+    NativeCompilerFramework,
     NativeModelInterface,
 )
 from VeraGridEngine.IO.manufacturer_native.inspection import (
@@ -34,14 +35,27 @@ from VeraGridEngine.IO.manufacturer_native.runtime_host import (
     ManufacturerNativeWorkerHost,
     prepare_manufacturer_native_worker_host,
 )
-from VeraGridEngine.IO.manufacturer_native.worker_artifact import _compiler_path
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
+    ManufacturerNativeWorkerArtifact,
+    prepare_manufacturer_native_runtime,
+)
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
-def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "compiler_framework",
+    (NativeCompilerFramework.CLANG_TOOL_CHAIN, NativeCompilerFramework.LOCAL_LLVM),
+)
+def test_windows_x64_fixture_qualifies_through_prepared_c_worker(
+    tmp_path: Path,
+    compiler_framework: NativeCompilerFramework,
+) -> None:
     """Compile a reviewed x64 fixture and qualify its full isolated lifecycle.
 
     :param tmp_path: Private build directory supplied by pytest.
+    :param compiler_framework: Explicit compiler provider under test.
     :return: None.
     """
     if os.name != "nt" or struct.calcsize("P") != 8:
@@ -56,9 +70,25 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path)
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_qualified_x64.dll"
-    compiler: Path = _compiler_path()
+    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
+    if compiler_framework == NativeCompilerFramework.LOCAL_LLVM:
+        selection: NativeCompilerSelection = NativeCompilerSelection(
+            framework=compiler_framework,
+            binary_root=package_toolset.binary_root,
+            support_root=package_toolset.support_root,
+            sdk_root=package_toolset.sdk_root,
+        )
+    else:
+        selection = NativeCompilerSelection(compiler_framework)
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
+    worker_artifact: ManufacturerNativeWorkerArtifact = prepare_manufacturer_native_runtime(
+        selection=selection
+    ).artifact
     arguments: list[str] = [
-        str(compiler),
+        str(toolset.compiler_path),
+        *toolset.compiler_prefix_arguments,
         "-std=c11",
         "-O2",
         "-shared",
@@ -86,6 +116,7 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path)
         native_interface=NativeModelInterface.IEEE_CIGRE_V1_1,
         vendor_declares_no_late_loading=True,
         vendor_declares_instance_isolation=True,
+        worker_artifact=worker_artifact,
     )
 
     assert result.model_info.model_name == "GoldenModel"
@@ -111,7 +142,8 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path)
     for failure_macro, expected_error, expected_message in failure_cases:
         failure_binary: Path = tmp_path / (failure_macro.lower() + ".dll")
         failure_arguments: list[str] = [
-            str(compiler),
+                str(toolset.compiler_path),
+                *toolset.compiler_prefix_arguments,
             "-std=c11",
             "-O2",
             "-shared",
@@ -164,6 +196,7 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(tmp_path: Path)
                 canonical_model_info=result.canonical_model_info,
                 limits=failure_limits,
                 logger=Logger(),
+                worker_artifact=worker_artifact,
             )
         )
         qualification_inputs: tuple[int | float, ...] = _qualification_inputs(
@@ -223,9 +256,12 @@ def test_windows_x64_ieee_cigre_v1_0_fixture_qualifies_through_c_adapter(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_ieee_cigre_v1_0.dll"
-    compiler: Path = _compiler_path()
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     arguments: list[str] = [
-        str(compiler),
+        str(toolset.compiler_path),
+        *toolset.compiler_prefix_arguments,
         "-std=c11",
         "-O2",
         "-shared",
@@ -361,9 +397,12 @@ def test_windows_x64_iec_ese_fixture_qualifies_through_c_adapter(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_iec_ese.dll"
-    compiler: Path = _compiler_path()
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     arguments: list[str] = [
-        str(compiler), "-std=c11", "-O2", "-shared", "-Wall", "-Wextra",
+        str(toolset.compiler_path), *toolset.compiler_prefix_arguments,
+        "-std=c11", "-O2", "-shared", "-Wall", "-Wextra",
         "-Werror", "-Wno-unused-command-line-argument", "-o",
         str(fixture_binary), str(fixture_source),
     ]

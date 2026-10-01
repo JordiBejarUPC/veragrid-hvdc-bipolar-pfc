@@ -5,18 +5,16 @@
 from __future__ import annotations
 
 from enum import Enum
-from importlib import metadata
 from pathlib import Path
-import hashlib
 import os
-import platform
-import re
 import shutil
 import subprocess
 import tempfile
 import threading
 
-import clang_tool_chain
+from VeraGridEngine.enumerations import NativeCompilerFramework
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
 class FmuBinaryInterface(Enum):
@@ -30,268 +28,52 @@ class FmuBinaryInterface(Enum):
     FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
 
 
-def _dependency_versions_match(distribution_name: str = "clang-tool-chain") -> bool:
-    """Check that the approved top-level toolchain distribution is installed.
+def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> bool:
+    """Return whether the selected provider resolves on this host.
 
-    The package installer owns the ``>=1.5.9`` constraint and its transitive
-    dependency closure and native toolchain installation.
-
-    :param distribution_name: Distribution queried by the focused positive
-        and negative tests.
-    :return: ``True`` when the requested distribution is installed.
+    :param selection: Explicit provider selection or the package-backed default.
+    :return: True only when the complete selected toolset authenticates.
     """
 
-    try:
-        installed_version: str = metadata.version(distribution_name)
-    except metadata.PackageNotFoundError:
-        return False
+    if selection is None:
+        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+            NativeCompilerFramework.CLANG_TOOL_CHAIN
+        )
     else:
-        return len(installed_version) > 0
-
-
-def _host_toolchain_selection(system_name: str, machine_name: str) -> tuple[str, str, str, str, str]:
-    """Select the native host architecture, ABI target, and exact linker.
-
-    :param system_name: Lowercase operating-system name.
-    :param machine_name: Lowercase machine architecture name.
-    :return: Package platform, normalized architecture, target triple,
-        library suffix, and linker tool name. The macOS target is resolved
-        from the package-managed native compiler during session creation.
-    """
-
-    if system_name == "windows":
-        if machine_name == "amd64" or machine_name == "x86_64":
-            return "win", "x86_64", "x86_64-w64-windows-gnu", ".dll", "ld.lld"
-        else:
-            raise RuntimeError("FMI export compilation supports only AMD64 Windows hosts")
-    else:
-        if system_name == "linux":
-            if machine_name == "x86_64" or machine_name == "amd64":
-                return "linux", "x86_64", "x86_64-unknown-linux-gnu", ".so", "ld.lld"
-            else:
-                raise RuntimeError("FMI export compilation supports only x86_64 Linux hosts")
-        else:
-            if system_name == "darwin":
-                if machine_name == "x86_64" or machine_name == "amd64":
-                    return "darwin", "x86_64", "", ".dylib", "ld64.lld"
-                else:
-                    if machine_name == "arm64" or machine_name == "aarch64":
-                        return "darwin", "arm64", "", ".dylib", "ld64.lld"
-                    else:
-                        raise RuntimeError("FMI export compilation supports only x86_64 or arm64 macOS hosts")
-            else:
-                raise RuntimeError("FMI export compilation does not support this operating system")
-
-
-def _compiler_available(system_name: str, machine_name: str) -> bool:
-    """Inspect distribution metadata and host support without acquisition.
-
-    :param system_name: Lowercase operating-system name.
-    :param machine_name: Lowercase machine architecture name.
-    :return: True only when the approved distribution is installed and the
-        current host is supported.
-    """
-
+        resolved_selection = selection
     try:
-        dependencies_match: bool = _dependency_versions_match()
-        if dependencies_match:
-            selection: tuple[str, str, str, str, str] = _host_toolchain_selection(system_name, machine_name)
-            selection_complete: bool = (
-                len(selection[0]) > 0
-                and len(selection[1]) > 0
-                and len(selection[3]) > 0
-                and len(selection[4]) > 0
-            )
-        else:
-            selection_complete = False
+        resolve_native_compiler_toolset(resolved_selection)
     except (OSError, RuntimeError, ValueError):
         return False
     else:
-        return dependencies_match and selection_complete
+        return True
 
 
-def fmu_compiler_available() -> bool:
-    """Return whether the approved compiler package supports this host.
+def _compile_command(
+    toolset: NativeCompilerToolset,
+    source_files: tuple[Path, ...],
+    include_directories: tuple[Path, ...],
+    output_path: Path,
+) -> tuple[str, ...]:
+    """Build one explicit compile-and-link command from a provider contract.
 
-    This capability probe is side-effect free: it reads only installed
-    distribution metadata and host identifiers. It never acquires or executes
-    compiler tools.
-
-    :return: True when the dependency is installed on a supported host.
-    """
-
-    return _compiler_available(platform.system().lower(), platform.machine().lower())
-
-
-def _resolve_toolchain_tools() -> tuple[Path, Path, Path, Path, Path, str, str, str, str]:
-    """Resolve and authenticate the four exact package-managed native tools.
-
-    :return: Managed binary root, four absolute tools, platform, architecture,
-        explicit target triple, and shared-library suffix.
-    """
-
-    system_name: str = platform.system().lower()
-    machine_name: str = platform.machine().lower()
-    package_platform: str
-    package_arch: str
-    target_triple: str
-    library_suffix: str
-    linker_name: str
-    package_platform, package_arch, target_triple, library_suffix, linker_name = _host_toolchain_selection(
-        system_name,
-        machine_name,
-    )
-
-    # The approved package owns download, version selection, and cache integrity.
-    # One session crosses that public acquisition boundary exactly once.
-    reported_binary_root: Path = Path(clang_tool_chain.get_platform_binary_dir())
-    if reported_binary_root.is_dir():
-        toolchain_root: Path = reported_binary_root.resolve()
-    else:
-        raise FileNotFoundError("The package-managed Clang binary directory is unavailable")
-
-    if package_platform == "win":
-        tool_names: tuple[str, ...] = ("clang.exe", linker_name + ".exe", "llvm-nm.exe", "llvm-objdump.exe")
-    else:
-        tool_names = ("clang", linker_name, "llvm-nm", "llvm-objdump")
-    resolved_tools: list[Path | None] = [None] * len(tool_names)
-    tool_index: int
-    tool_name: str
-    for tool_index, tool_name in enumerate(tool_names):
-        candidate_path: Path = toolchain_root / tool_name
-        canonical_tool: Path = candidate_path.resolve()
-        trusted_tool: bool = bool(
-            not candidate_path.is_symlink()
-            and candidate_path.is_file()
-            and canonical_tool.is_relative_to(toolchain_root)
-        )
-        if trusted_tool:
-            resolved_tools[tool_index] = canonical_tool
-        else:
-            raise FileNotFoundError("A required package-managed compiler tool is missing or untrusted: " + tool_name)
-
-    compiler_path: Path | None = resolved_tools[0]
-    linker_path: Path | None = resolved_tools[1]
-    nm_path: Path | None = resolved_tools[2]
-    objdump_path: Path | None = resolved_tools[3]
-    if compiler_path is not None and linker_path is not None and nm_path is not None and objdump_path is not None:
-        pass
-    else:
-        raise RuntimeError("The package-managed compiler tool set is incomplete")
-
-    if package_platform == "darwin":
-        target_result: subprocess.CompletedProcess[str] = subprocess.run(
-            (str(compiler_path), "-dumpmachine"),
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if target_result.returncode == 0:
-            target_output: str = target_result.stdout
-            if target_output.endswith("\n"):
-                observed_target: str = target_output[:-1]
-            else:
-                observed_target = target_output
-            target_match: re.Match[str] | None = re.fullmatch(
-                r"(x86_64|arm64)-apple-darwin[0-9]+(?:\.[0-9]+)*",
-                observed_target,
-            )
-            if target_match is not None and target_match.group(1) == package_arch:
-                target_triple = observed_target
-            else:
-                raise RuntimeError("The package-managed Clang reported an invalid native macOS target")
-        else:
-            raise RuntimeError("The package-managed Clang could not report its native macOS target")
-    else:
-        pass
-
-    return (
-        toolchain_root,
-        compiler_path,
-        linker_path,
-        nm_path,
-        objdump_path,
-        package_platform,
-        package_arch,
-        target_triple,
-        library_suffix,
-    )
-
-
-def _create_compiler_session_tools(
-    workspace_parent: Path,
-) -> tuple[Path, Path, Path, Path, Path, Path, str, str, str, str, tuple[str, ...]]:
-    """Create session-owned state and authenticate shared package-managed tools.
-
-    :param workspace_parent: Existing parent for the session-owned temporary root.
-    :return: Workspace, managed root, four tools, host metadata, and ordered
-        tool digests.
-    """
-
-    workspace_root: Path = Path(tempfile.mkdtemp(prefix="veragrid_fmu_compiler_session_", dir=workspace_parent))
-    try:
-        resolved: tuple[Path, Path, Path, Path, Path, str, str, str, str] = _resolve_toolchain_tools()
-        tool_paths: tuple[Path, ...] = resolved[1:5]
-        tool_hashes: list[str] = [""] * len(tool_paths)
-        tool_index: int
-        tool_path: Path
-        for tool_index, tool_path in enumerate(tool_paths):
-            with tool_path.open("rb") as tool_stream:
-                tool_hashes[tool_index] = hashlib.file_digest(tool_stream, "sha256").hexdigest()
-    except BaseException as initialization_error:
-        try:
-            shutil.rmtree(workspace_root)
-        except BaseException as cleanup_error:
-            raise initialization_error from cleanup_error
-        raise
-    return (
-        workspace_root,
-        resolved[0],
-        resolved[1],
-        resolved[2],
-        resolved[3],
-        resolved[4],
-        resolved[5],
-        resolved[6],
-        resolved[7],
-        resolved[8],
-        tuple(tool_hashes),
-    )
-
-
-def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple[Path, ...], include_directories: tuple[Path, ...], output_path: Path, package_platform: str, target_triple: str) -> tuple[str, ...]:
-    """Build the single explicit Clang compile-and-link command.
-
-    :param compiler_path: Absolute package-managed Clang executable.
-    :param linker_path: Absolute package-managed LLD executable.
+    :param toolset: Authenticated provider-owned native tools and prefix.
     :param source_files: Ordered generated C translation units.
     :param include_directories: Ordered generated and runtime include roots.
     :param output_path: Expected host-native shared library.
-    :param package_platform: Reviewed package platform name.
-    :param target_triple: Reviewed host-native LLVM target triple.
     :return: Immutable compiler argument sequence.
     """
 
-    command: list[str] = list()
-    command.append(str(compiler_path))
-    command.append("--target=" + target_triple)
-    command.append("--ld-path=" + str(linker_path))
-    if package_platform == "darwin":
-        sdk_result: subprocess.CompletedProcess[str] = subprocess.run(("/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"), check=False, capture_output=True, text=True)
-        if sdk_result.returncode == 0 and len(sdk_result.stdout.strip()) > 0:
-            sdk_path: Path = Path(sdk_result.stdout.strip())
-            if sdk_path.is_dir():
-                command.extend(("-dynamiclib", "-fPIC", "-isysroot", str(sdk_path)))
-            else:
-                raise FileNotFoundError("The macOS SDK reported by xcrun does not exist")
-        else:
-            raise RuntimeError("A native macOS SDK is required for FMI export")
+    command: list[str] = [str(toolset.compiler_path)]
+    command.extend(toolset.compiler_prefix_arguments)
+    if toolset.package_platform == "darwin":
+        command.extend(("-dynamiclib", "-fPIC"))
     else:
         command.append("-shared")
-        if package_platform == "linux":
+        if toolset.package_platform == "linux":
             command.append("-fPIC")
         else:
-            if package_platform == "win":
+            if toolset.package_platform == "win":
                 pass
             else:
                 raise RuntimeError("The compiler platform is not part of the reviewed matrix")
@@ -303,10 +85,8 @@ def _compile_command(compiler_path: Path, linker_path: Path, source_files: tuple
     source_file: Path
     for source_file in source_files:
         command.append(str(source_file.resolve()))
-    if package_platform == "win":
-        # The package ships compiler-rt, while its native Windows bundle does
-        # not contain an external MinGW libgcc installation.
-        command.append("-rtlib=compiler-rt")
+    if toolset.package_platform == "win":
+        pass
     else:
         command.append("-lm")
     return tuple(command)
@@ -765,38 +545,44 @@ def _validate_runtime_dependencies(output_path: Path, objdump_path: Path, packag
 
 
 class FmuCompilerSession:
-    """Own authenticated package-managed tools for a sequential FMI batch."""
+    """Own one authenticated selected-provider toolset for an FMI batch."""
 
     __slots__ = (
-        "_workspace_root", "_toolchain_root", "_compiler_path", "_linker_path", "_nm_path",
-        "_objdump_path", "_package_platform", "_package_arch", "_target_triple",
-        "_library_suffix", "_tool_hashes", "_creator_pid", "_creator_thread",
-        "_compile_active", "_closed",
+        "_workspace_root", "_toolset", "_compiler_path", "_nm_path", "_objdump_path",
+        "_package_platform", "_package_arch", "_library_suffix", "_creator_pid",
+        "_creator_thread", "_compile_active", "_closed",
     )
 
-    def __init__(self) -> None:
-        """Create and authenticate one package-managed compiler session.
+    def __init__(self, selection: NativeCompilerSelection | None = None) -> None:
+        """Create and authenticate one selected-provider compiler session.
 
+        :param selection: Explicit provider selection or the package-backed default.
         :return: None.
         """
 
+        if selection is None:
+            resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+                NativeCompilerFramework.CLANG_TOOL_CHAIN
+            )
+        else:
+            resolved_selection = selection
+        self._toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
+        self._workspace_root: Path = Path(
+            tempfile.mkdtemp(
+                prefix="veragrid_fmu_compiler_session_",
+                dir=Path(tempfile.gettempdir()),
+            )
+        )
+        self._compiler_path: Path = self._toolset.compiler_path
+        self._nm_path: Path = self._toolset.nm_path
+        self._objdump_path: Path = self._toolset.objdump_path
+        self._package_platform: str = self._toolset.package_platform
+        self._package_arch: str = self._toolset.package_arch
+        self._library_suffix: str = self._toolset.library_suffix
         self._creator_pid: int = os.getpid()
         self._creator_thread: threading.Thread = threading.current_thread()
         self._compile_active: bool = False
         self._closed: bool = False
-        (
-            self._workspace_root,
-            self._toolchain_root,
-            self._compiler_path,
-            self._linker_path,
-            self._nm_path,
-            self._objdump_path,
-            self._package_platform,
-            self._package_arch,
-            self._target_triple,
-            self._library_suffix,
-            self._tool_hashes,
-        ) = _create_compiler_session_tools(Path(tempfile.gettempdir()))
 
     def __reduce_ex__(self, protocol: int) -> object:
         """Reject serialization because tool ownership is process-local.
@@ -827,30 +613,7 @@ class FmuCompilerSession:
         :return: None.
         """
 
-        tool_paths: tuple[Path, ...] = (
-            self._compiler_path,
-            self._linker_path,
-            self._nm_path,
-            self._objdump_path,
-        )
-        tool_index: int
-        tool_path: Path
-        for tool_index, tool_path in enumerate(tool_paths):
-            canonical_tool: Path = tool_path.resolve()
-            valid_path: bool = bool(
-                not tool_path.is_symlink()
-                and tool_path.is_file()
-                and canonical_tool.is_relative_to(self._toolchain_root)
-            )
-            if valid_path:
-                with tool_path.open("rb") as tool_stream:
-                    actual_hash: str = hashlib.file_digest(tool_stream, "sha256").hexdigest()
-                if actual_hash == self._tool_hashes[tool_index]:
-                    pass
-                else:
-                    raise RuntimeError("An FMI compiler session tool changed after authentication")
-            else:
-                raise RuntimeError("An FMI compiler session tool path is no longer trusted")
+        self._toolset.assert_unchanged()
 
     def close(self) -> None:
         """Remove only session-owned state and mark the session closed.
@@ -927,13 +690,10 @@ class FmuCompilerSession:
         self._compile_active = True
         try:
             command: tuple[str, ...] = _compile_command(
-                self._compiler_path,
-                self._linker_path,
+                self._toolset,
                 source_files,
                 include_directories,
                 output_path,
-                self._package_platform,
-                self._target_triple,
             )
             compilation: subprocess.CompletedProcess[str] = subprocess.run(
                 command,

@@ -8,7 +8,9 @@ from pathlib import Path
 import subprocess
 from typing import Tuple
 
-from VeraGridEngine.IO.manufacturer_native.worker_artifact import _compiler_path
+from VeraGridEngine.enumerations import NativeCompilerFramework
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
 def build_fixture(compiler: Path,
@@ -55,7 +57,10 @@ def main() -> None:
         / "windows_x86"
     )
     source: Path = root / "fixture.c"
-    compiler: Path = _compiler_path()
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
+    compiler: Path = toolset.compiler_path
     normal: Path = root / "fixture_normal_x86.dll"
     null_model: Path = root / "fixture_null_get_info_x86.dll"
     qualified: Path = root / "fixture_qualified_x86.dll"
