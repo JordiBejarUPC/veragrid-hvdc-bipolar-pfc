@@ -30,6 +30,7 @@ from VeraGridEngine.IO.manufacturer_native.runtime_host import (
 )
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 from VeraGridEngine.Utils.procedural_logic import ManufacturerNativeControllerLogic, ProceduralProblem
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 
 class _RuntimeBinding:
@@ -284,6 +285,7 @@ class ManufacturerNativeRuntimeSession:
             offset += signal.width
         binding = None
         for binding in logic.signal_bindings:
+            binding_variable: Var = binding.get_variable()
             signals = model_info.input_ports if binding.is_input else model_info.output_ports
             if binding.port_ordinal >= len(signals) or binding.element_ordinal >= signals[binding.port_ordinal].width:
                 raise ValueError("IEEE/CIGRE Block signal ordinal is stale")
@@ -291,9 +293,9 @@ class ManufacturerNativeRuntimeSession:
                 pass
             if binding.is_input:
                 flat_index: int = input_offsets[binding.port_ordinal] + binding.element_ordinal
-                state_index: int | None = problem.uid2idx_vars.get(binding.var_uid, None)
-                event_index: int | None = problem.uid2idx_event_params.get(binding.var_uid, None)
-                const_index: int | None = problem.uid2idx_params.get(binding.var_uid, None)
+                state_index: int | None = problem.uid2idx_vars.get(binding_variable.uid, None)
+                event_index: int | None = problem.uid2idx_event_params.get(binding_variable.uid, None)
+                const_index: int | None = problem.uid2idx_params.get(binding_variable.uid, None)
                 if state_index is not None:
                     input_sources[flat_index] = (0, int(state_index))
                 elif event_index is not None:
@@ -304,7 +306,7 @@ class ManufacturerNativeRuntimeSession:
                     raise ValueError("IEEE/CIGRE input binding cannot resolve its Var UID")
             else:
                 flat_index = output_offsets[binding.port_ordinal] + binding.element_ordinal
-                event_index = problem.uid2idx_event_params.get(binding.var_uid, None)
+                event_index = problem.uid2idx_event_params.get(binding_variable.uid, None)
                 if event_index is None:
                     raise ValueError("IEEE/CIGRE output must map to a mutable runtime parameter")
                 else:

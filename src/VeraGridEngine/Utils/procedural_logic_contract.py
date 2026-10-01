@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, Protocol, TypeVar
 
 from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
 
 ExpressionT = TypeVar("ExpressionT")
@@ -37,6 +38,19 @@ class ProceduralLogicEntryContract(Protocol[ExpressionT]):
         """
         ...
 
+    def remap_with_structural_vars(
+            self,
+            var_mapping: Dict[ExpressionT | str, ExpressionT],
+            structural_var_mapping: Dict[int, ExpressionT],
+    ) -> "ProceduralLogicEntryContract[ExpressionT]":
+        """Clone this entry with symbolic and stable structural mappings.
+
+        :param var_mapping: Source expressions and names mapped to replacements.
+        :param structural_var_mapping: Stable source identities mapped to cloned variables.
+        :return: Remapped procedural logic entry.
+        """
+        ...
+
 
 class ProceduralLogicCodecContract(Protocol[ExpressionT]):
     """Declare fail-closed reconstruction of declarative procedural entries."""
@@ -46,10 +60,12 @@ class ProceduralLogicCodecContract(Protocol[ExpressionT]):
     def parse_entries(
             self,
             entries: Iterable[ProceduralLogicData],
+            var_factory: VarFactory | None = None,
     ) -> Iterable[ProceduralLogicEntryContract[ExpressionT]]:
         """Reconstruct typed procedural entries from declarative data.
 
         :param entries: Declarative procedural entries.
+        :param var_factory: Optional factory required by entries holding live variables.
         :return: Reconstructed typed entries.
         """
         ...

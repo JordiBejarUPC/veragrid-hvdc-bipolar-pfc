@@ -1730,7 +1730,8 @@ class BlockParser:
             else:
                 procedural_logic_entries = list(
                     self._procedural_logic_codec.parse_entries(
-                        procedural_logic_data
+                        entries=procedural_logic_data,
+                        var_factory=self.var_factory,
                     )
                 )
 
@@ -2558,7 +2559,10 @@ def _duplicate_block(block: Block,
             source_non_mutable_uid_to_new_var,
         )
         new_procedural_logic: List[ProceduralLogicEntryContract[Expr]] = list(
-            entry.remap(procedural_var_mapping)
+            entry.remap_with_structural_vars(
+                var_mapping=procedural_var_mapping,
+                structural_var_mapping=source_non_mutable_uid_to_new_var,
+            )
             for entry in block.procedural_logic
         )
     else:
@@ -2776,6 +2780,25 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
     if var_factory is None:
         raise TypeError("duplicate_block: var_factory cannot be None")
     else:
+        # Freeze the existing connection graph before allocating cloned variables.
+        # Reconnecting the duplicated variables modifies this same registry, so the
+        # traversal must use an immutable view of the original directed edges.
+        original_connections: List[tuple[int, int]] = list()
+        incoming_non_mutable_uid: int
+        connections: List[Connection]
+        connection: Connection
+        for incoming_non_mutable_uid, connections in var_factory.get_connections_dict().items():
+            for connection in connections:
+                original_connections.append((
+                    incoming_non_mutable_uid,
+                    connection.non_mutable_uid,
+                ))
+
+        # Only structurally owned variables have a real homologue in the new block.
+        # Expression-only external references can occur in the shared duplication map,
+        # but must never cause a clone to reconnect to an object from the source model.
+        owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
+
         # Every child owns an independent typed contract. Validate each local
         # owner before cloning so an invalid descendant cannot be hidden by a
         # structurally valid root contract.
@@ -2784,13 +2807,49 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
             validate_dynamic_model_contract(source_block)
         else:
             pass
+
+        source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
         duplicated_block: Block = _duplicate_block(
             block=block,
             var_factory=var_factory,
-            source_non_mutable_uid_to_new_var=dict(),
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
             old_to_new_const=dict(),
             old_to_new_block_uid=dict(),
         )
+
+        # Restore every connection whose source and substituted target both belong
+        # to the duplicated tree. The registry key is the incoming variable that
+        # remains intact; each Connection identifies the variable whose UID changes.
+        substituted_non_mutable_uid: int
+        cloned_incoming_var: Var | None
+        cloned_var_to_substitute: Var | None
+        for incoming_non_mutable_uid, substituted_non_mutable_uid in original_connections:
+            if (incoming_non_mutable_uid in owned_source_vars
+                    and substituted_non_mutable_uid in owned_source_vars):
+                cloned_incoming_var = source_non_mutable_uid_to_new_var.get(
+                    incoming_non_mutable_uid,
+                    None,
+                )
+                cloned_var_to_substitute = source_non_mutable_uid_to_new_var.get(
+                    substituted_non_mutable_uid,
+                    None,
+                )
+                if cloned_incoming_var is not None and cloned_var_to_substitute is not None:
+                    if cloned_incoming_var.network_conn:
+                        var_factory.add_network_connection(
+                            var_to_subs=cloned_var_to_substitute,
+                            incoming_var=cloned_incoming_var,
+                        )
+                    else:
+                        var_factory.add_connection(
+                            var_to_subs=cloned_var_to_substitute,
+                            incoming_var=cloned_incoming_var,
+                        )
+                else:
+                    pass
+            else:
+                pass
+
         # Remapped declarations must remain local to the duplicated owner;
         # checking the root alone would not inspect meter children.
         duplicated_candidate: Block
