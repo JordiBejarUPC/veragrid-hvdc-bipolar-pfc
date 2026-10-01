@@ -53,6 +53,26 @@ class RmsMappedPowerEntry:
         self.reactive_power: Var | None = reactive_power
 
 
+def _resolve_mapped_power(
+        model: Block,
+        reference: VarPowerFlowReferenceType,
+) -> Var | None:
+    """Resolve one mapped terminal power only when it is a symbolic variable.
+
+    :param model: Dynamic block declaring the terminal reference.
+    :param reference: Canonical terminal power reference to resolve.
+    :return: Mapped variable, or None when no variable is declared.
+    """
+    if reference in model.external_mapping:
+        value: Expr = model.E(reference)
+        if isinstance(value, Var):
+            return value
+        else:
+            return None
+    else:
+        return None
+
+
 def resolve_rms_mapped_power_references(
         model: Block,
         bus_from_index: int | None = None,
@@ -63,30 +83,28 @@ def resolve_rms_mapped_power_references(
         bus_is_dc: bool | None = None,
 ) -> list[RmsMappedPowerEntry]:
     """Normalize canonical P/Q mappings against static-device topology."""
-    mapping = model.external_mapping
-
-    def mapped(reference: VarPowerFlowReferenceType) -> Var | None:
-        if reference in mapping:
-            value = model.E(reference)
-            return value if isinstance(value, Var) else None
-        return None
-
-    p = mapped(VarPowerFlowReferenceType.P)
-    q = mapped(VarPowerFlowReferenceType.Q)
-    pf = mapped(VarPowerFlowReferenceType.Pf)
-    qf = mapped(VarPowerFlowReferenceType.Qf)
-    pt = mapped(VarPowerFlowReferenceType.Pt)
-    qt = mapped(VarPowerFlowReferenceType.Qt)
+    p: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.P)
+    q: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Q)
+    pf: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Pf)
+    qf: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Qf)
+    pt: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Pt)
+    qt: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.Qt)
     has_bus_mapping = p is not None or q is not None
     has_branch_mapping = any(value is not None for value in (pf, qf, pt, qt))
     if has_bus_mapping and has_branch_mapping:
         raise ValueError("RMS model mixes one-terminal and two-terminal power references")
+    else:
+        pass
 
     if has_bus_mapping:
         if bus_index is None or bus_is_dc is None:
             raise ValueError("RMS bus terminal requires one-terminal device topology")
+        else:
+            pass
         if q is not None and bus_is_dc:
             raise ValueError("RMS terminal declares reactive power on a DC bus")
+        else:
+            pass
         return [RmsMappedPowerEntry(
             bus_index=bus_index,
             sign=1.0,
@@ -95,13 +113,19 @@ def resolve_rms_mapped_power_references(
             active_power=p,
             reactive_power=q,
         )]
+    else:
+        pass
 
     result: list[RmsMappedPowerEntry] = list()
     if pf is not None or qf is not None:
         if bus_from_index is None or bus_from_is_dc is None:
             raise ValueError("RMS from terminal requires two-terminal device topology")
+        else:
+            pass
         if qf is not None and bus_from_is_dc:
             raise ValueError("RMS terminal declares reactive power on a DC bus")
+        else:
+            pass
         result.append(RmsMappedPowerEntry(
             bus_index=bus_from_index,
             sign=-1.0,
@@ -110,11 +134,17 @@ def resolve_rms_mapped_power_references(
             active_power=pf,
             reactive_power=qf,
         ))
+    else:
+        pass
     if pt is not None or qt is not None:
         if bus_to_index is None or bus_to_is_dc is None:
             raise ValueError("RMS to terminal requires two-terminal device topology")
+        else:
+            pass
         if qt is not None and bus_to_is_dc:
             raise ValueError("RMS terminal declares reactive power on a DC bus")
+        else:
+            pass
         result.append(RmsMappedPowerEntry(
             bus_index=bus_to_index,
             sign=-1.0,
@@ -123,6 +153,8 @@ def resolve_rms_mapped_power_references(
             active_power=pt,
             reactive_power=qt,
         ))
+    else:
+        pass
     return result
 
 
@@ -188,6 +220,8 @@ def assemble_rms_mapped_power_references(
                 value=entry.sign * entry.active_power,
             )
             assembled = True
+        else:
+            pass
         if entry.reactive_power is not None:
             _add_terminal_balance_value(
                 balance=reactive_power_balance,
@@ -196,6 +230,8 @@ def assemble_rms_mapped_power_references(
                 value=entry.sign * entry.reactive_power,
             )
             assembled = True
+        else:
+            pass
     return assembled
 
 

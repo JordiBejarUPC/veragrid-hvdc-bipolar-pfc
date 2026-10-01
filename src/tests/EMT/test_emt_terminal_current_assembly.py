@@ -3,11 +3,12 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from typing import Dict, List
+from typing import Callable, Dict, List
 
 import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
     assemble_emt_mapped_current_references,
 )
@@ -137,8 +138,14 @@ def test_standard_dc_load_uses_mapped_emt_terminal_current() -> None:
     "builder",
     (get_emt_ideal_converter, get_full_pseudo_emt_converter),
 )
-def test_converter_templates_use_side_specific_mapped_currents(builder) -> None:
-    """Assemble converter DC/from and AC/to currents without terminal metadata."""
+def test_converter_templates_use_side_specific_mapped_currents(
+        builder: Callable[[VarFactory], EmtModelTemplate],
+) -> None:
+    """Assemble converter DC/from and AC/to currents without terminal metadata.
+
+    :param builder: Converter template builder under test.
+    :return: None.
+    """
     model: Block = builder(vf=VarFactory()).block
     current_balance: Dict[int, List[Expr | Var | Const]] = {
         0: [Const(0.0)],

@@ -474,6 +474,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     setIr(Ir, Ir_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Irt))
                     setIi(Ii, Ii_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Iif))
                     setIi(Ii, Ii_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Iit))
+                else:
+                    pass
 
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
@@ -727,6 +729,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         setIi(Ii, Ii_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Ii))
                     else:
                         pass
+                else:
+                    pass
 
                 if self.options.initialization_method == RmsInitializationMethod.Explicit:
                     run_explicit_initialization(mdl=elm.rms_model)

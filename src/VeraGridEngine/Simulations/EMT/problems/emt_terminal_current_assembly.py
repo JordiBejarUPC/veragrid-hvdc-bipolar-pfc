@@ -50,15 +50,12 @@ def assemble_emt_mapped_current_references(
         if isinstance(model.E(reference), Var)
     }
 
-    def is_mapped(reference: VarPowerFlowReferenceType) -> bool:
-        return reference in mapped
-
     bus_references = (VarPowerFlowReferenceType.Idc,) + _BUS_AC_CURRENT_REFERENCES
     from_references = (VarPowerFlowReferenceType.If_dc,) + _FROM_AC_CURRENT_REFERENCES
     to_references = (VarPowerFlowReferenceType.It_dc,) + _TO_AC_CURRENT_REFERENCES
-    has_bus_mapping = any(is_mapped(reference) for reference in bus_references)
+    has_bus_mapping = any(reference in mapped for reference in bus_references)
     has_branch_mapping = any(
-        is_mapped(reference) for reference in from_references + to_references
+        reference in mapped for reference in from_references + to_references
     )
     terminal_specs: List[
         Tuple[int, bool, float, Tuple[VarPowerFlowReferenceType, ...]]
@@ -66,19 +63,29 @@ def assemble_emt_mapped_current_references(
     if bus_index is not None and has_bus_mapping:
         if bus_index is None or bus_is_dc is None:
             raise ValueError("EMT bus terminal lacks one-terminal topology")
+        else:
+            pass
         terminal_specs = [(bus_index, bus_is_dc, 1.0, bus_references)]
     elif bus_from_index is not None and bus_to_index is not None and has_branch_mapping:
-        has_from_mapping = any(is_mapped(reference) for reference in from_references)
-        has_to_mapping = any(is_mapped(reference) for reference in to_references)
+        has_from_mapping = any(reference in mapped for reference in from_references)
+        has_to_mapping = any(reference in mapped for reference in to_references)
         if has_from_mapping and (bus_from_index is None or bus_from_is_dc is None):
             raise ValueError("EMT from terminal lacks branch topology")
+        else:
+            pass
         if has_to_mapping and (bus_to_index is None or bus_to_is_dc is None):
             raise ValueError("EMT to terminal lacks branch topology")
+        else:
+            pass
         terminal_specs = list()
         if has_from_mapping:
             terminal_specs.append((bus_from_index, bus_from_is_dc, -1.0, from_references))
+        else:
+            pass
         if has_to_mapping:
             terminal_specs.append((bus_to_index, bus_to_is_dc, -1.0, to_references))
+        else:
+            pass
     else:
         if has_bus_mapping or has_branch_mapping:
             raise ValueError("EMT current mappings lack matching device topology")
@@ -89,21 +96,23 @@ def assemble_emt_mapped_current_references(
         dc_reference = references[0]
         ac_references = references[1:]
         if terminal_is_dc:
-            if any(is_mapped(reference) for reference in ac_references):
+            if any(reference in mapped for reference in ac_references):
                 raise ValueError(
                     "EMT terminal conductor does not match the connected bus domain"
                 )
             selected_references = (dc_reference,)
         else:
-            if is_mapped(dc_reference):
+            if dc_reference in mapped:
                 raise ValueError(
                     "EMT terminal conductor does not match the connected bus domain"
                 )
             selected_references = ac_references
         for phase_index, reference in enumerate(selected_references):
-            if is_mapped(reference):
+            if reference in mapped:
                 if phase_index >= len(current_balance[terminal_bus_index]):
                     raise ValueError("EMT terminal conductor is absent from the bus shell")
+                else:
+                    pass
                 resolved.append((terminal_bus_index, phase_index, sign, mapped[reference]))
 
     for target_bus_index, phase_index, sign, current in resolved:

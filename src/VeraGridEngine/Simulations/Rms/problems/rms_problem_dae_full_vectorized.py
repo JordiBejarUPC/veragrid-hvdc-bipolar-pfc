@@ -168,11 +168,15 @@ class RmsVectorizedMappedPowerBalanceLayout:
             if active_reference is not None:
                 self._active_bus_indices[active_index].append(bus_indices[entry_index])
                 active_index += 1
+            else:
+                pass
             if reactive_reference is not None:
                 self._reactive_bus_indices[reactive_index].append(
                     bus_indices[entry_index]
                 )
                 reactive_index += 1
+            else:
+                pass
             entry_index += 1
 
     def finalize(self, compiled_equations: List[Expr]) -> None:

@@ -1941,6 +1941,8 @@ def run_rms_native_initialization(problem: Any, options: RmsOptions) -> bool:
         raise ValueError(
             "run_rms_native_initialization requires ConsistentNewton"
         )
+    else:
+        pass
 
     x: np.ndarray = problem.get_x0()
     event_x: np.ndarray = problem.get_eventparams0()

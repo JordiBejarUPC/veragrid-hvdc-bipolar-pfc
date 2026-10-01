@@ -1129,6 +1129,8 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     expected_keys: set[str] = set(result.to_data().keys())
     if version_number in (2, 3, 4, 5):
         expected_keys.add("rms_terminal_power_contributions")
+    else:
+        pass
     if version_number in (1, 2):
         expected_keys.remove("emt_terminal_current_contributions")
     else:
@@ -1205,6 +1207,8 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         # Validate and discard obsolete terminal-power metadata. Runtime
         # assembly derives terminal ownership from canonical mapped references.
         _read_rms_terminal_power_contributions(data)
+    else:
+        pass
     if version_number in (1, 2, 3, 4):
         result.rms_physical_measurement_point = None
     else:
