@@ -793,6 +793,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
+        "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
         "_rhs_algeb_fn",
@@ -837,6 +838,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_external_time_parameter",
         "_external_time_uids",
         "_state_algeb_vars",
+        "_manufacturer_native_runtime_session",
     )
 
     def __init__(self,

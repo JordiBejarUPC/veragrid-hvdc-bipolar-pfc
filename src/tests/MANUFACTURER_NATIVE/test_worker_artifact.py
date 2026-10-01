@@ -10,12 +10,16 @@ import shutil
 
 import pytest
 
+from VeraGridEngine.enumerations import NativeCompilerFramework
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
+    ManufacturerNativeWorkerPreparation,
     _worker_sources,
     prepare_manufacturer_native_runtime,
     resolve_manufacturer_native_worker,
     verify_manufacturer_native_worker,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
 def test_worker_source_package_is_complete_and_source_only() -> None:
@@ -91,3 +95,75 @@ def test_worker_verification_rejects_changed_executable(tmp_path: Path) -> None:
             expected_platform=prepared.artifact.platform,
             expected_cache_key=prepared.artifact.cache_key,
         )
+
+
+def test_worker_artifact_uses_local_llvm() -> None:
+    """Build and resolve the worker with an explicit LOCAL_LLVM provider."""
+
+    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
+    local_selection: NativeCompilerSelection = NativeCompilerSelection(
+        framework=NativeCompilerFramework.LOCAL_LLVM,
+        binary_root=package_toolset.binary_root,
+        support_root=package_toolset.support_root,
+        sdk_root=package_toolset.sdk_root,
+    )
+    prepared: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+        selection=local_selection
+    )
+    resolved = resolve_manufacturer_native_worker(selection=local_selection)
+    manifest_raw: object = json.loads(
+        (prepared.artifact.executable_path.parent / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert isinstance(manifest_raw, dict)
+    assert manifest_raw.get("compiler_framework", None) == NativeCompilerFramework.LOCAL_LLVM.value
+    assert resolved.cache_key == prepared.artifact.cache_key
+
+
+def test_worker_cache_identity_separates_compiler_providers() -> None:
+    """Give package and local providers distinct content-addressed cache keys."""
+
+    package_selection: NativeCompilerSelection = NativeCompilerSelection(
+        NativeCompilerFramework.CLANG_TOOL_CHAIN
+    )
+    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(package_selection)
+    local_selection: NativeCompilerSelection = NativeCompilerSelection(
+        framework=NativeCompilerFramework.LOCAL_LLVM,
+        binary_root=package_toolset.binary_root,
+        support_root=package_toolset.support_root,
+        sdk_root=package_toolset.sdk_root,
+    )
+    package_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+        selection=package_selection
+    )
+    local_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+        selection=local_selection
+    )
+    assert package_preparation.artifact.cache_key != local_preparation.artifact.cache_key
+
+
+def test_worker_artifact_rebuilds_legacy_manifest_schema() -> None:
+    """Replace a legacy host-cache manifest instead of trusting or migrating it."""
+
+    package_selection: NativeCompilerSelection = NativeCompilerSelection(
+        NativeCompilerFramework.CLANG_TOOL_CHAIN
+    )
+    initial: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+        selection=package_selection
+    )
+    manifest_path: Path = initial.artifact.executable_path.parent / "manifest.json"
+    manifest_raw: object = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert isinstance(manifest_raw, dict)
+    manifest_raw["schema"] = 1
+    manifest_path.write_text(
+        json.dumps(manifest_raw, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
+        encoding="utf-8",
+    )
+    rebuilt: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+        selection=package_selection
+    )
+    rebuilt_manifest_raw: object = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert rebuilt.compiled is True
+    assert isinstance(rebuilt_manifest_raw, dict)
+    assert rebuilt_manifest_raw.get("schema", None) == 2

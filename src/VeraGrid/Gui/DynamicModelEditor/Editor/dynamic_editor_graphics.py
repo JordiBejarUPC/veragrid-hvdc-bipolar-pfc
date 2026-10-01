@@ -865,7 +865,6 @@ class PortItem(QAbstractGraphicsShapeItem):
         "index",
         "total",
         "base_var",
-        "_validation_highlighted",
     )
 
     _CORNER_RADIUS: float = 2.0
@@ -901,7 +900,6 @@ class PortItem(QAbstractGraphicsShapeItem):
         self.index: int = index
         self.total: int = total
         self.base_var: Var | None = None
-        self._validation_highlighted: bool = False
 
         self.setPos(0, 0)
 
@@ -1019,21 +1017,6 @@ class PortItem(QAbstractGraphicsShapeItem):
             self.setVisible(False)
         else:
             self.setVisible(True)
-
-    def set_validation_highlighted(self, val: bool) -> None:
-        """
-        Toggle the validation overlay state for this port.
-
-        :param val: Whether the port should be shown as a validation issue.
-        :return: None.
-        """
-        self._validation_highlighted = val
-
-        if self._validation_highlighted:
-            self.setBrush(QBrush(EditorGraphicsCommonFeatures.VALIDATION_HICHLIGHTED_BORDER))
-        else:
-            self.setBrush(self.brush())
-
 
 class BranchingItem(QGraphicsEllipseItem):
     """Movable junction used to branch one visible dynamic connection."""

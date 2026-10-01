@@ -680,6 +680,21 @@ class NativeModelInterface(Enum):
         return str(self.value)
 
 
+class NativeCompilerFramework(Enum):
+    """Native compiler providers supported by VeraGrid build consumers."""
+
+    CLANG_TOOL_CHAIN = "clang_tool_chain"
+    LOCAL_LLVM = "local_llvm"
+
+    def __str__(self) -> str:
+        """Return the stable provider identifier.
+
+        :return: Stable provider identifier.
+        """
+
+        return str(self.value)
+
+
 class NativeSampleTimeSource(Enum):
     """Origin of the effective sample time used by a native model."""
 
@@ -4950,6 +4965,7 @@ class DynamicDeviceTemplateType(Enum):
     """Identify one built-in complete dynamic-device template."""
 
     RMS_COMPLETE_GENERATOR = "rms:get_complete_generator_template_rms"
+    RMS_GENCLS = "rms:get_gencls_rms_template"
     RMS_GENQEC = "rms:get_genqec_rms"
     RMS_GENROW = "rms:get_genrow_rms_template"
     RMS_LINE = "rms:get_line_rms_template"

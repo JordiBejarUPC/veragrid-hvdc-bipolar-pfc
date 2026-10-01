@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import cast, Optional, TYPE_CHECKING
 
 from PySide6 import QtGui, QtWidgets
@@ -11,7 +10,6 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QScrollArea, QT
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -46,20 +44,6 @@ def format_validation_block_label(block: Block) -> str:
     uid_suffix: str = str(block.uid)[-8:]
     return f"{block_name} [{uid_suffix}]"
 
-
-def get_var_reference(var: Var) -> VarPowerFlowReferenceType | None:
-    """
-    Return one power-flow reference carried by a symbolic variable.
-
-    :param var: Candidate symbolic variable.
-    :return: Power-flow reference or ``None`` when absent.
-    """
-    if isinstance(var.ref, VarPowerFlowReferenceType):
-        return var.ref
-    else:
-        return None
-
-
 def append_vars_to_name_uid_map(name_to_uids: dict[str, set[int]], vars_list: list[Var]) -> None:
     """
     Register one list of variables into the duplicate-name lookup map.
@@ -73,102 +57,12 @@ def append_vars_to_name_uid_map(name_to_uids: dict[str, set[int]], vars_list: li
         uid_set: set[int] = name_to_uids.setdefault(var.name, set())
         uid_set.add(var.uid)
 
-
-def append_port_vars_to_phase_count(phase_counts: dict[str, int], vars_list: list[Var]) -> None:
-    """
-    Count visible EMT ports by phase group.
-
-    :param phase_counts: Mutable phase-count mapping.
-    :param vars_list: Candidate port variables.
-    :return: None.
-    """
-    var: Var
-    for var in vars_list:
-        reference: VarPowerFlowReferenceType | None = get_var_reference(var=var)
-        phase_name: str | None = get_emt_phase_group(reference=reference)
-
-        if phase_name is not None:
-            phase_counts[phase_name] = phase_counts.get(phase_name, 0) + 1
-        else:
-            pass
-
-
-def append_missing_port_messages_for_direction(
-        missing_port_messages: list[str],
-        emt_missing_by_phase: dict[str, list[str]],
-        vars_list: list[Var],
-        node_uid: int,
-        connected_ports: set[tuple[int, int]],
-        is_input: bool,
-        mode: object,
-) -> None:
-    """
-    Append missing-port labels for one port direction.
-
-    :param missing_port_messages: Mutable flat missing-port message list.
-    :param emt_missing_by_phase: Mutable EMT missing-port lookup by phase.
-    :param vars_list: Candidate port variables.
-    :param node_uid: Diagram node uid.
-    :param connected_ports: Connected port lookup set for this direction.
-    :param is_input: Whether the candidate list is for inputs.
-    :param mode: Current dynamic simulation mode.
-    :return: None.
-    """
-    direction_label: str = "input" if is_input else "output"
-    port_index: int = 0
-    var: Var
-    reference: VarPowerFlowReferenceType | None
-    phase_name: str | None
-    message: str
-
-    for var in vars_list:
-        if (node_uid, port_index) in connected_ports:
-            pass
-        else:
-            message = f"{direction_label} '{var.name}' is not connected"
-            reference = get_var_reference(var=var)
-            phase_name = get_emt_phase_group(reference=reference)
-
-            if phase_name is not None and str(mode).endswith("EMT"):
-                emt_missing_by_phase[phase_name].append(message)
-            else:
-                missing_port_messages.append(message)
-
-        port_index = port_index + 1
-
-
-def format_missing_port_detail(input_names: list[str], output_names: list[str]) -> str:
-    """
-    Format one grouped missing-port detail line.
-
-    :param input_names: Missing input labels.
-    :param output_names: Missing output labels.
-    :return: Human-readable detail string.
-    """
-    detail_parts: list[str] = list()
-
-    if len(input_names) > 0:
-        detail_parts.append("Inputs: " + ", ".join(input_names))
-    else:
-        pass
-
-    if len(output_names) > 0:
-        detail_parts.append("Outputs: " + ", ".join(output_names))
-    else:
-        pass
-
-    if len(detail_parts) > 0:
-        return " | ".join(detail_parts)
-    else:
-        return "All connected"
-
-
 class ValidationRow:
     """
     Row of validation output associated with one block.
     """
 
-    __slots__ = ("_block_label", "_details", "_ok", "_highlight_ports", "_highlight_port_refs", "_highlight_block")
+    __slots__ = ("_block_label", "_details", "_ok", "_highlight_block")
 
     def __init__(self, block_label: str) -> None:
         """
@@ -180,8 +74,6 @@ class ValidationRow:
         self._block_label: str = block_label
         self._details: list[str] = list()
         self._ok: bool = False
-        self._highlight_ports: set[str] = set()
-        self._highlight_port_refs: set[VarPowerFlowReferenceType] = set()
         self._highlight_block: bool = False
 
     def get_block_label(self) -> str:
@@ -233,41 +125,6 @@ class ValidationRow:
         :return: Block highlight flag.
         """
         return self._highlight_block
-
-    def add_highlight_port_name(self, port_name: str) -> None:
-        """
-        Register one port name that should be highlighted.
-
-        :param port_name: Visible port variable name.
-        :return: None.
-        """
-        self._highlight_ports.add(port_name)
-
-    def get_highlight_port_names(self) -> set[str]:
-        """
-        Return the port names that should be highlighted.
-
-        :return: Highlighted port names.
-        """
-        return self._highlight_ports
-
-    def add_highlight_port_ref(self, port_ref: VarPowerFlowReferenceType) -> None:
-        """
-        Register one port reference type that should be highlighted.
-
-        :param port_ref: Semantic power-flow reference.
-        :return: None.
-        """
-        self._highlight_port_refs.add(port_ref)
-
-    def get_highlight_port_refs(self) -> set[VarPowerFlowReferenceType]:
-        """
-        Return the port reference types that should be highlighted.
-
-        :return: Highlighted port references.
-        """
-        return self._highlight_port_refs
-
 
 class ValidationSection:
     """
@@ -458,52 +315,6 @@ def add_validation_detail(section: ValidationSection, block_label: str, detail: 
     """
     row: ValidationRow = section.get_or_create_row(block_label=block_label)
     row.add_detail(detail=detail)
-
-
-def add_validation_port_detail(
-        section: ValidationSection,
-        block_label: str,
-        detail: str,
-        input_names: list[str],
-        output_names: list[str],
-        input_refs: list[VarPowerFlowReferenceType] | None = None,
-        output_refs: list[VarPowerFlowReferenceType] | None = None,
-) -> None:
-    """
-    Append one port-connectivity detail and store the exact port names to highlight.
-
-    :param section: Mutable validation section.
-    :param block_label: Human-readable block identifier.
-    :param detail: One validation detail for that block.
-    :param input_names: Missing input port names.
-    :param output_names: Missing output port names.
-    :param input_refs: Missing input port references.
-    :param output_refs: Missing output port references.
-    :return: None.
-    """
-    row: ValidationRow = section.get_or_create_row(block_label=block_label)
-    row.add_detail(detail=detail)
-
-    port_name: str
-    for port_name in input_names:
-        row.add_highlight_port_name(port_name=port_name)
-
-    for port_name in output_names:
-        row.add_highlight_port_name(port_name=port_name)
-
-    if input_refs is not None:
-        port_ref: VarPowerFlowReferenceType
-        for port_ref in input_refs:
-            row.add_highlight_port_ref(port_ref=port_ref)
-    else:
-        pass
-
-    if output_refs is not None:
-        port_ref: VarPowerFlowReferenceType
-        for port_ref in output_refs:
-            row.add_highlight_port_ref(port_ref=port_ref)
-    else:
-        pass
 
 
 class ValidationSectionDialog(QDialog):
@@ -761,35 +572,9 @@ class ValidationSectionDialog(QDialog):
         else:
             pass
 
-
-def extract_port_names_from_validation_detail(detail: str) -> set[str]:
-    """
-    Extract the visible port names referenced by one connectivity detail line.
-
-    :param detail: Validation detail string.
-    :return: Port names referenced by the message.
-    """
-    port_names: set[str] = set()
-    match_text: str
-
-    # Connectivity details are rendered as comma-separated input/output labels.
-    # The highlighter parses those labels so the same validation report can be
-    # projected back onto the scene without adding a parallel data structure.
-    for match_text in re.findall(r"(?:Inputs|Outputs):\s*([^|]+)", detail):
-        raw_name: str
-        for raw_name in match_text.split(","):
-            cleaned_name: str = raw_name.strip()
-            if len(cleaned_name) > 0:
-                port_names.add(cleaned_name)
-            else:
-                pass
-
-    return port_names
-
-
 def build_validation_row_highlight_metadata(section_results: list[ValidationSection]) -> None:
     """
-    Populate per-row scene-highlight metadata from the rendered section details.
+    Mark every reported validation row for block-level scene highlighting.
 
     :param section_results: Validation sections to annotate.
     :return: None.
@@ -798,47 +583,5 @@ def build_validation_row_highlight_metadata(section_results: list[ValidationSect
     for section in section_results:
         row: ValidationRow
         for row in section.get_rows():
-            detail: str
-            port_names: set[str] = set()
-
-            # Port-connectivity problems map to concrete ports, while all other
-            # reported issues are shown at block granularity with a red border.
-            if section.get_title() == "Port Connectivity":
-                for detail in row.get_details():
-                    port_names.update(extract_port_names_from_validation_detail(detail=detail))
-
-                if len(port_names) > 0:
-                    port_name: str
-                    for port_name in port_names:
-                        row.add_highlight_port_name(port_name=port_name)
-                else:
-                    row.set_highlight_block(val=True)
-            else:
-                row.set_highlight_block(val=True)
-
-
-def get_emt_phase_group(reference: VarPowerFlowReferenceType | None) -> str | None:
-    """
-    Map one EMT interface reference to its phase group.
-
-    :param reference: Variable power-flow reference.
-    :return: ``N``, ``A``, ``B``, ``C`` or ``None``.
-    """
-    if reference in (VarPowerFlowReferenceType.v_N, VarPowerFlowReferenceType.i_N,
-                     VarPowerFlowReferenceType.vf_N, VarPowerFlowReferenceType.if_N,
-                     VarPowerFlowReferenceType.vt_N, VarPowerFlowReferenceType.it_N):
-        return "N"
-    elif reference in (VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.i_A,
-                       VarPowerFlowReferenceType.vf_A, VarPowerFlowReferenceType.if_A,
-                       VarPowerFlowReferenceType.vt_A, VarPowerFlowReferenceType.it_A):
-        return "A"
-    elif reference in (VarPowerFlowReferenceType.v_B, VarPowerFlowReferenceType.i_B,
-                       VarPowerFlowReferenceType.vf_B, VarPowerFlowReferenceType.if_B,
-                       VarPowerFlowReferenceType.vt_B, VarPowerFlowReferenceType.it_B):
-        return "B"
-    elif reference in (VarPowerFlowReferenceType.v_C, VarPowerFlowReferenceType.i_C,
-                       VarPowerFlowReferenceType.vf_C, VarPowerFlowReferenceType.if_C,
-                       VarPowerFlowReferenceType.vt_C, VarPowerFlowReferenceType.it_C):
-        return "C"
-    else:
-        return None
+            # Every remaining validation section reports block-level issues.
+            row.set_highlight_block(val=True)

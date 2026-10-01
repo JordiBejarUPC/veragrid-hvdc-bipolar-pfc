@@ -1,0 +1,27 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git:2.10.0
+    settings:
+      custom-ssl-path: /etc/ssl/certs/eroots-ci-root-ca.crt
+
+when:
+  - event: push
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  platform: linux/amd64
+  eroots-lane: linux
+
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler
+
+steps:
+  - name: native-compiler-linux
+    image: python:3.12.14-bookworm
+    commands:
+      - 'python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Linux''; assert platform.machine().lower() in (''x86_64'', ''amd64'')"'
+      - python -m pip install --disable-pip-version-check --requirement requirements.txt
+      - python -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py src/tests/MANUFACTURER_NATIVE/test_worker_artifact.py src/tests/MANUFACTURER_NATIVE/test_worker_linux_x64_runtime.py src/tests/MANUFACTURER_NATIVE/test_emt_event_end_to_end.py

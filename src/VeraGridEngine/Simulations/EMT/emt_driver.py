@@ -141,9 +141,6 @@ class EmtSimulationDriver(DriverTemplate):
         Performs the EMTP loop using the chosen method.
         :return:
         """
-        # TODO: into the loop add " self.report_text('Time series at ' + str(self.grid.time_profile[t]) + '...')
-        #                     self.report_progress2(it, len(time_indices)) "
-
         self.progress_signal.emit(0)
 
         # set emt events groups
