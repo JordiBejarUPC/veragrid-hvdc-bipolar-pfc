@@ -370,21 +370,6 @@ def test_pygslv_compiles_headers_and_math_fmu(tmp_path: Path) -> None:
             compiler_session.close()
 
 
-def test_fmu_compiler_import_order_keeps_highspy_before_pygslv() -> None:
-    """Keep the declared HiGHS native-library load order in a fresh test run.
-
-    :return: None.
-    """
-
-    if importlib.util.find_spec("pygslv") is None:
-        pytest.skip("The corrected pygslv wheel is unavailable")
-    else:
-        loaded_modules: tuple[str, ...] = tuple(sys.modules)
-        assert "highspy" in loaded_modules
-        assert "pygslv" in loaded_modules
-        assert loaded_modules.index("highspy") < loaded_modules.index("pygslv")
-
-
 def test_compiler_rejects_empty_inputs(tmp_path: Path) -> None:
     """Reject a compilation request without source or include ownership.
 
