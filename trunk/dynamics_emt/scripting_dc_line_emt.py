@@ -382,7 +382,7 @@ def run_dc_line_case(enable_plots: bool = False) -> None:
         pass
 
     options = build_default_emt_options()
-    problem = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3Ph=None)
+    problem = EmtProblemDae(grid=grid, options=options, pf_results=pf_results, pf_results_3ph=None)
     solver = create_symbolic_solver(problem=problem, options=options)
     load_param_idx = get_constant_parameter_full_index(problem, 'g')
     boundary_updater = LoadStepBoundaryUpdater(

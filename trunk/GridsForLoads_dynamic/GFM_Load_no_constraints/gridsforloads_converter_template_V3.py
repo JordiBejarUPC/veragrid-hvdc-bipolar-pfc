@@ -7,7 +7,7 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
-from VeraGridEngine.Utils.Symbolic.symbolic import Var, cos, sin
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, cos, sin
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import sampled_value
@@ -1046,14 +1046,15 @@ def get_virtual_admittance_GFL(
 
     v_q_ref = vf.add_var(name=f"v_q_ref_{name}")
     v_d_ref = vf.add_var(name=f"v_d_ref_{name}")
+    # Keep the electrical coefficients in the event dictionary so the same
+    # symbolic controller can be assigned to systems with different pu bases.
+    r_virtual_emt_pu: Var = vf.add_var(name=f"r_virtual_emt_pu_{name}")
+    x_virtual_emt_pu: Var = vf.add_var(name=f"x_virtual_emt_pu_{name}")
 
     omega_value: float = 2.0 * np.pi * 50.0
-    pu_z_to_emt: float = 3.0
-    zvirtual_emt: float = pu_z_to_emt * 0.6
-    r_l_ratio: float = 0.1
-    Lv = vf.add_const(zvirtual_emt / omega_value)
-    Rv = vf.add_const(zvirtual_emt * r_l_ratio)
-    omega_ref = vf.add_const(omega_value)
+    Lv: sym.Expr = x_virtual_emt_pu / omega_value
+    Rv: Var = r_virtual_emt_pu
+    omega_ref: Const = vf.add_const(omega_value)
 
     err_q = vf.add_var(name=f"err_q_{name}")
     err_d = vf.add_var(name=f"err_d_{name}")
@@ -1150,13 +1151,18 @@ def get_virtual_admittance_GFL(
         event_dict={
             v_q_ref: vf.add_const(np.sqrt(2.0)),
             v_d_ref: vf.add_const(0.0),
+            r_virtual_emt_pu: vf.add_const(0.18),
+            x_virtual_emt_pu: vf.add_const(1.80),
         },
     )
 
     return templ
 
 
-def get_current_limiter_GFL(vf: VarFactory, name: str = "G4L_current_limiter") -> EmtModelTemplate:
+def get_current_limiter_GFL(
+        vf: VarFactory,
+        name: str = "G4L_current_limiter",
+) -> EmtModelTemplate:
     """
     Build the combinational d-priority limiter used by Simulink.
 
@@ -1177,10 +1183,15 @@ def get_current_limiter_GFL(vf: VarFactory, name: str = "G4L_current_limiter") -
     inputs = [i_q, i_d]
     i_q_lim = vf.add_var(name=f"i_q_lim_{name}")
     i_d_lim = vf.add_var(name=f"i_d_lim_{name}")
+    # The limit is a model parameter because its pu value depends on the ratio
+    # between the converter rating and the system base.
+    i_max_emt_pu: Var = vf.add_var(name=f"i_max_emt_pu_{name}")
 
-    Imax = vf.add_const(1.1 * np.sqrt(2.0) / 3.0)
-    i_d_lim_expr = sym.max(-Imax, sym.min(i_d, Imax))
-    i_q_cap_expr = sym.sqrt(sym.max(Imax * Imax - i_d_lim_expr * i_d_lim_expr, c0))
+    i_d_lim_expr = sym.max(-i_max_emt_pu, sym.min(i_d, i_max_emt_pu))
+    i_q_cap_expr = sym.sqrt(sym.max(
+        i_max_emt_pu * i_max_emt_pu - i_d_lim_expr * i_d_lim_expr,
+        c0,
+    ))
     i_q_lim_expr = sym.max(-i_q_cap_expr, sym.min(i_q, i_q_cap_expr))
 
     templ.block = Block(
@@ -1198,11 +1209,17 @@ def get_current_limiter_GFL(vf: VarFactory, name: str = "G4L_current_limiter") -
             i_q_lim: i_q_lim_expr,
             i_d_lim: i_d_lim_expr,
         },
+        event_dict={
+            i_max_emt_pu: vf.add_const(1.1 * np.sqrt(2.0) / 3.0),
+        },
     )
 
     return templ
 
-def get_current_loop_GFL(vf: VarFactory, name: str = "G4L_current_loop") -> EmtModelTemplate:
+def get_current_loop_GFL(
+        vf: VarFactory,
+        name: str = "G4L_current_loop",
+) -> EmtModelTemplate:
     """
     Build the continuous current controller and inverse qd/abc transform.
 
@@ -1239,13 +1256,13 @@ def get_current_loop_GFL(vf: VarFactory, name: str = "G4L_current_loop") -> EmtM
 
     tau_cc: float = 0.001
     omega_value: float = 2.0 * np.pi * 50.0
-    pu_z_to_emt: float = 3.0
-    r_f_pu: float = pu_z_to_emt * (0.1 / 10.0)
-    x_f_pu: float = pu_z_to_emt * (1.0 / 10.0)
-    l_f_value: float = x_f_pu / omega_value
-    Kp_cc = vf.add_const(l_f_value / tau_cc)
-    Ki_cc = vf.add_const(r_f_pu / tau_cc)
-    L_f = vf.add_const(l_f_value)
+    # Store the filter coefficients as event parameters. This preserves one
+    # current-loop implementation while allowing explicit pu-base assignment.
+    r_filter_emt_pu: Var = vf.add_var(name=f"r_filter_emt_pu_{name}")
+    x_filter_emt_pu: Var = vf.add_var(name=f"x_filter_emt_pu_{name}")
+    L_f: sym.Expr = x_filter_emt_pu / omega_value
+    Kp_cc: sym.Expr = L_f / tau_cc
+    Ki_cc: sym.Expr = r_filter_emt_pu / tau_cc
 
     err_q = vf.add_var(name=f"err_q_{name}")
     err_d = vf.add_var(name=f"err_d_{name}")
@@ -1333,6 +1350,10 @@ def get_current_loop_GFL(vf: VarFactory, name: str = "G4L_current_loop") -> EmtM
             dv_ffw_d: v_ffw_d_dot,
             dx_e_q: x_e_q_dot,
             dx_e_d: x_e_d_dot,
+        },
+        event_dict={
+            r_filter_emt_pu: vf.add_const(0.03),
+            x_filter_emt_pu: vf.add_const(0.30),
         },
     )
 

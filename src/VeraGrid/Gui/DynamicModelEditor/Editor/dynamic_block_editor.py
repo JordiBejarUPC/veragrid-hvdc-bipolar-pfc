@@ -12217,21 +12217,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Show dialog
         exec_dialog_safely(dialog=dialog)
 
-    def _build_connected_port_sets(self) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
-        """
-        Build quick-lookup sets for connected inputs and outputs.
 
-        :return: ``(connected_inputs, connected_outputs)``.
-        """
-        # The graph diagram stores connections by node UID and port index. The
-        # validator precomputes these sets once so later checks are O(1) per port.
-        connected_inputs: set[tuple[int, int]] = set()
-        connected_outputs: set[tuple[int, int]] = set()
-        con: BlockDiagramConnection
-        for con in self.diagram.con_data.values():
-            connected_outputs.add((con.from_uid, con.port_number_from))
-            connected_inputs.add((con.to_uid, con.port_number_to))
-        return connected_inputs, connected_outputs
 
     def _validate_equation_counts(self, section: valid.ValidationSection, blocks: list[Block]) -> None:
         """
@@ -12402,202 +12388,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-    def _validate_port_connectivity(self, section: valid.ValidationSection) -> None:
-        # todo: rethink this validation
-        """
-        Append missing-port-connection issues from the saved diagram.
-
-        :param section: Mutable grouped section results.
-        :return: None.
-        """
-        connected_inputs, connected_outputs = self._build_connected_port_sets()
-        node_uid: int
-        node: BlockDiagramNode
-
-        for node_uid, node in self.diagram.node_data.items():
-            # Each diagram node is validated against the saved symbolic interface
-            # so the report reflects exactly what the user wired in the editor.
-            block: Block | None = self.get_block_from_main_block(node.device_uid)
-            if block is None:
-                pass
-            else:
-                missing_port_messages: list[str] = list()
-                emt_missing_by_phase: dict[str, list[str]] = dict(
-                    (("N", list()), ("A", list()), ("B", list()), ("C", list()),))
-                missing_input_names: list[str] = list()
-                missing_output_names: list[str] = list()
-                missing_input_refs: list[VarPowerFlowReferenceType] = list()
-                missing_output_refs: list[VarPowerFlowReferenceType] = list()
-                valid.append_missing_port_messages_for_direction(
-                    missing_port_messages=missing_port_messages,
-                    emt_missing_by_phase=emt_missing_by_phase,
-                    vars_list=block.in_vars,
-                    node_uid=node_uid,
-                    connected_ports=connected_inputs,
-                    is_input=True,
-                    mode=self.mode,
-                )
-                valid.append_missing_port_messages_for_direction(
-                    missing_port_messages=missing_port_messages,
-                    emt_missing_by_phase=emt_missing_by_phase,
-                    vars_list=block.out_vars,
-                    node_uid=node_uid,
-                    connected_ports=connected_outputs,
-                    is_input=False,
-                    mode=self.mode,
-                )
-
-                if self.mode == DynamicSimulationMode.EMT:
-                    # EMT allows a whole phase to be absent, but it does not allow
-                    # partially connected ports for a phase that is otherwise present.
-                    phase_total_ports_by_name: dict[str, int] = dict((("N", 0), ("A", 0), ("B", 0), ("C", 0),))
-                    valid.append_port_vars_to_phase_count(phase_counts=phase_total_ports_by_name,
-                                                          vars_list=block.in_vars)
-                    valid.append_port_vars_to_phase_count(phase_counts=phase_total_ports_by_name,
-                                                          vars_list=block.out_vars)
-                    phase_name: str
-                    phase_missing_messages: list[str]
-                    for phase_name, phase_missing_messages in emt_missing_by_phase.items():
-                        if phase_missing_messages:
-                            phase_total_ports: int = phase_total_ports_by_name[phase_name]
-                            phase_missing_count: int = len(phase_missing_messages)
-                            if phase_total_ports > 0:
-                                missing_port_messages.extend(phase_missing_messages)
-                            else:
-                                pass
-                        else:
-                            pass
-                else:
-                    pass
-
-                port_message: str
-                for port_message in missing_port_messages:
-                    if port_message.startswith("input '") and port_message.endswith("' is not connected"):
-                        missing_input_names.append(port_message[7:-18])
-                    else:
-                        if port_message.startswith("output '") and port_message.endswith("' is not connected"):
-                            missing_output_names.append(port_message[8:-18])
-                        else:
-                            pass
-
-                input_var: Var
-                for input_var in block.in_vars:
-                    if input_var.name in missing_input_names:
-                        input_reference: VarPowerFlowReferenceType | None = valid.get_var_reference(var=input_var)
-                        if input_reference is not None:
-                            missing_input_refs.append(input_reference)
-                        else:
-                            pass
-                    else:
-                        pass
-
-                output_var: Var
-                for output_var in block.out_vars:
-                    if output_var.name in missing_output_names:
-                        output_reference: VarPowerFlowReferenceType | None = valid.get_var_reference(var=output_var)
-                        if output_reference is not None:
-                            missing_output_refs.append(output_reference)
-                        else:
-                            pass
-                    else:
-                        pass
-
-                if missing_input_names or missing_output_names:
-                    block_label: str = node.name
-
-                    if node.tpe == BlockType.INPUT_CONN.name or node.tpe == BlockType.OUTPUT_CONN.name:
-                        # Root interface rows must point back to the visible protected
-                        # connector node on canvas, not to the synthetic internal root
-                        # variable name used by some rebuilt test/editor states.
-                        block_label = node.name
-                    else:
-                        pass
-
-                    valid.add_validation_port_detail(
-                        section=section,
-                        block_label=block_label,
-                        detail=valid.format_missing_port_detail(
-                            input_names=missing_input_names,
-                            output_names=missing_output_names,
-                        ),
-                        input_names=missing_input_names,
-                        output_names=missing_output_names,
-                        input_refs=missing_input_refs,
-                        output_refs=missing_output_refs,
-                    )
-
-                    if self.mode == DynamicSimulationMode.EMT and \
-                            (node.tpe == BlockType.OUTPUT_CONN.name or node.tpe == BlockType.INPUT_CONN.name):
-                        internal_owner_block: Block | None
-                        internal_owner_label: str
-
-                        internal_owner_block = self._find_internal_block_owning_emt_refs(
-                            excluded_block=block,
-                            input_refs=set(missing_input_refs),
-                            output_refs=set(missing_output_refs),
-                        )
-
-                        if internal_owner_block is not None:
-                            internal_owner_label = valid.format_validation_block_label(internal_owner_block)
-                            valid.add_validation_port_detail(
-                                section=section,
-                                block_label=internal_owner_label,
-                                detail=valid.format_missing_port_detail(
-                                    input_names=missing_input_names,
-                                    output_names=missing_output_names,
-                                ),
-                                input_names=missing_input_names,
-                                output_names=missing_output_names,
-                                input_refs=missing_input_refs,
-                                output_refs=missing_output_refs,
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    pass
-
-    def _find_internal_block_owning_emt_refs(self,
-                                             excluded_block: Block,
-                                             input_refs: set[VarPowerFlowReferenceType],
-                                             output_refs: set[VarPowerFlowReferenceType]) -> Block | None:
-        """
-        Return one non-interface block exposing the requested EMT refs.
-
-        :param excluded_block: Interface wrapper block to ignore.
-        :param input_refs: Candidate input refs.
-        :param output_refs: Candidate output refs.
-        :return: Matching internal block or ``None``.
-        """
-        child_block: Block
-        node_data: BlockDiagramNode | None
-        input_var: Var
-        output_var: Var
-
-        for child_block in self.main_block.children:
-            node_data = self.diagram.node_data.get(child_block.uid, None)
-            is_root_wrapper: bool = (
-                    node_data is not None
-                    and node_data.tpe in set((BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name,))
-            )
-            if child_block.uid != excluded_block.uid and not is_root_wrapper:
-                for input_var in child_block.in_vars:
-                    if valid.get_var_reference(var=input_var) in input_refs:
-                        return child_block
-                    else:
-                        pass
-
-                for output_var in child_block.out_vars:
-                    if valid.get_var_reference(var=output_var) in output_refs:
-                        return child_block
-                    else:
-                        pass
-            else:
-                pass
-
-        return None
-
     def collect_model_consistency_sections(self) -> list[valid.ValidationSection]:
         """
         Validate the current working model and return grouped section results.
@@ -12617,15 +12407,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         duplicate_section: valid.ValidationSection = valid.ValidationSection(title="Repeated Variable Names")
         parameter_section: valid.ValidationSection = valid.ValidationSection(title="Parameter Mappings")
         init_section: valid.ValidationSection = valid.ValidationSection(title="Variable Initialization")
-        port_section: valid.ValidationSection = valid.ValidationSection(title="Port Connectivity")
         self._validate_equation_counts(section=equation_section, blocks=blocks)
         self._validate_duplicate_variable_names(section=duplicate_section, blocks=blocks)
         self._validate_parameter_mappings(section=parameter_section, blocks=blocks)
         self._validate_variable_initialization(section=init_section, traversal_nodes=traversal_nodes)
-        self._validate_port_connectivity(section=port_section)
+
 
         sections: list[valid.ValidationSection] = list(
-            (equation_section, duplicate_section, parameter_section, init_section, port_section,))
+            (equation_section, duplicate_section, parameter_section, init_section,))
 
         return sections
 
@@ -12653,9 +12442,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         scene_block_items: list[graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem] = list()
         scene_item: QGraphicsItem
 
-        # Validation highlighting must cover both full generic blocks and the
-        # compact connection/interface blocks because the validation report can
-        # point to either one when a port is left disconnected.
+        # Validation highlighting covers every scene item that can own a row in
+        # one of the remaining model-consistency sections.
         for scene_item in self.scene.items():
             if isinstance(scene_item, (graph.BlockItem, graph.MeasurementsItem, graph.GenericBlockItem)):
                 scene_block_items.append(scene_item)
@@ -12666,23 +12454,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def clear_validation_issue_overlay(self) -> None:
         """
-        Clear the current validation overlay from blocks and ports.
+        Clear the current validation overlay from blocks.
 
         :return: None.
         """
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
-        port_item: graph.PortItem
 
         # The overlay is transient GUI state. It must be fully reset before a
         # new overlay is applied and whenever the model changes afterwards.
         for scene_block_item in self._iter_scene_block_items():
             scene_block_item.set_validation_highlighted(False)
-
-            for port_item in scene_block_item.inputs:
-                port_item.set_validation_highlighted(False)
-
-            for port_item in scene_block_item.outputs:
-                port_item.set_validation_highlighted(False)
 
         self._validation_issue_overlay_active = False
 
@@ -12730,264 +12511,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return None
 
-    def _highlight_ports_by_name(self,
-                                 scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem,
-                                 port_names: set[str]) -> bool:
-        """
-        Highlight the ports whose variable names match the validation report.
-
-        :param scene_block_item: Scene block item that owns the candidate ports.
-        :param port_names: Port names to highlight.
-        :return: Whether at least one port was highlighted.
-        """
-        highlighted_any_port: bool = False
-        port_item: graph.PortItem
-        port_var: Var | None
-        tooltip_text: str
-        tooltip_name: str | None
-
-        # Connection/interface blocks represent a single exported connection
-        # variable. When such a row is reported by the validator, the visible
-        # meaning for the user is simply "this exposed connector is wrong", so
-        # all visible ports on that compact block are highlighted directly.
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem):
-            reference_var: Var | None = None
-
-            if scene_block_item.subsys is not None:
-                if len(scene_block_item.subsys.out_vars) > 0:
-                    reference_var = scene_block_item.subsys.out_vars[0]
-                elif len(scene_block_item.subsys.in_vars) > 0:
-                    reference_var = scene_block_item.subsys.in_vars[0]
-                else:
-                    reference_var = None
-            else:
-                reference_var = None
-
-            if reference_var is not None and reference_var.name in port_names:
-                pass
-            else:
-                return False
-
-            for port_item in scene_block_item.inputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            for port_item in scene_block_item.outputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            if not highlighted_any_port:
-                for port_item in scene_block_item.inputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-
-                for port_item in scene_block_item.outputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-            else:
-                pass
-
-            return highlighted_any_port
-        else:
-            pass
-
-        # Port connectivity issues are projected back using the visible symbolic
-        # variable names already shown in the editor and in the validation text.
-        # Connection/interface items sometimes expose the name more reliably in
-        # the tooltip than in the direct variable lookup, so both sources are
-        # checked before deciding that a port does not match.
-        for port_item in scene_block_item.inputs:
-            port_var = port_item.base_var
-            tooltip_text = port_item.toolTip()
-            tooltip_name = tooltip_text.split(": ", 1)[1] if ": " in tooltip_text else None
-
-            if (port_var is not None and port_var.name in port_names) or \
-                    (tooltip_name is not None and tooltip_name in port_names):
-                port_item.set_validation_highlighted(True)
-                highlighted_any_port = True
-            else:
-                pass
-
-        for port_item in scene_block_item.outputs:
-            port_var = port_item.base_var
-            tooltip_text = port_item.toolTip()
-            tooltip_name = tooltip_text.split(": ", 1)[1] if ": " in tooltip_text else None
-
-            if (port_var is not None and port_var.name in port_names) or \
-                    (tooltip_name is not None and tooltip_name in port_names):
-                port_item.set_validation_highlighted(True)
-                highlighted_any_port = True
-            else:
-                pass
-
-        return highlighted_any_port
-
-    def _highlight_ports_by_ref(self,
-                                scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem,
-                                port_refs: set[VarPowerFlowReferenceType]) -> bool:
-        """
-        Highlight ports whose semantic references match the validation report.
-
-        :param scene_block_item: Scene block item that owns the candidate ports.
-        :param port_refs: Port references to highlight.
-        :return: Whether at least one port was highlighted.
-        """
-        highlighted_any_port: bool = False
-        port_item: graph.PortItem
-        port_reference: VarPowerFlowReferenceType | None
-        candidate_refs: set[VarPowerFlowReferenceType]
-        mapped_input_item: graph.ProtectedConnectionBlockItem | None
-        mapped_output_item: graph.ProtectedConnectionBlockItem | None
-
-        candidate_refs = set(port_refs)
-
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem) and self.mode == DynamicSimulationMode.EMT:
-            interface_inputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-            interface_outputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-            scene_item: QGraphicsItem
-            protected_item: graph.ProtectedConnectionBlockItem
-            reference_var: Var | None
-
-            for scene_item in self.scene.items():
-                if isinstance(scene_item, graph.ProtectedConnectionBlockItem):
-                    protected_item = scene_item
-                    reference_var = None
-
-                    if protected_item.subsys is not None:
-                        if len(protected_item.subsys.out_vars) > 0:
-                            reference_var = protected_item.subsys.out_vars[0]
-                            if isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                                interface_inputs_by_ref[reference_var.ref] = protected_item
-                            else:
-                                pass
-                        elif len(protected_item.subsys.in_vars) > 0:
-                            reference_var = protected_item.subsys.in_vars[0]
-                            if isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                                interface_outputs_by_ref[reference_var.ref] = protected_item
-                            else:
-                                pass
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    pass
-
-            source_ref: VarPowerFlowReferenceType
-            for source_ref in list(port_refs):
-                mapped_input_item = self._get_editor_interface_input_item_for_ref(
-                    interface_inputs_by_ref=interface_inputs_by_ref,
-                    model_ref=source_ref,
-                )
-                if mapped_input_item is not None and mapped_input_item.subsys is not None and len(
-                        mapped_input_item.subsys.out_vars) > 0:
-                    mapped_ref = valid.get_var_reference(var=mapped_input_item.subsys.out_vars[0])
-                    if mapped_ref is not None:
-                        candidate_refs.add(mapped_ref)
-                    else:
-                        pass
-                else:
-                    pass
-
-                mapped_output_item = self._get_editor_interface_output_item_for_ref(
-                    interface_outputs_by_ref=interface_outputs_by_ref,
-                    model_ref=source_ref,
-                )
-                if mapped_output_item is not None and mapped_output_item.subsys is not None and len(
-                        mapped_output_item.subsys.in_vars) > 0:
-                    mapped_ref = valid.get_var_reference(var=mapped_output_item.subsys.in_vars[0])
-                    if mapped_ref is not None:
-                        candidate_refs.add(mapped_ref)
-                    else:
-                        pass
-                else:
-                    pass
-        else:
-            pass
-
-        if isinstance(scene_block_item, graph.ProtectedConnectionBlockItem):
-            reference_var: Var | None = None
-
-            if scene_block_item.subsys is not None:
-                if len(scene_block_item.subsys.out_vars) > 0:
-                    reference_var = scene_block_item.subsys.out_vars[0]
-                elif len(scene_block_item.subsys.in_vars) > 0:
-                    reference_var = scene_block_item.subsys.in_vars[0]
-                else:
-                    reference_var = None
-            else:
-                reference_var = None
-
-            if reference_var is None:
-                return False
-            else:
-                pass
-
-            reference_var_ref = valid.get_var_reference(var=reference_var)
-            if reference_var_ref not in candidate_refs:
-                return False
-            else:
-                pass
-
-            for port_item in scene_block_item.inputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            for port_item in scene_block_item.outputs:
-                if port_item.isVisible():
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-            if not highlighted_any_port:
-                for port_item in scene_block_item.inputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-
-                for port_item in scene_block_item.outputs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-            else:
-                pass
-
-            return highlighted_any_port
-        else:
-            pass
-
-        for port_item in scene_block_item.inputs:
-            if port_item.base_var is None:
-                pass
-            else:
-                port_reference = valid.get_var_reference(var=port_item.base_var)
-                if port_reference in port_refs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-        for port_item in scene_block_item.outputs:
-            if port_item.base_var is None:
-                pass
-            else:
-                port_reference = valid.get_var_reference(var=port_item.base_var)
-                if port_reference in port_refs:
-                    port_item.set_validation_highlighted(True)
-                    highlighted_any_port = True
-                else:
-                    pass
-
-        return highlighted_any_port
-
     def show_validation_issues_in_model(self, section_results: list[valid.ValidationSection]) -> None:
         """
         Apply one transient validation overlay to the current scene.
@@ -13001,10 +12524,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         section: valid.ValidationSection
         row: valid.ValidationRow
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None
-        highlighted_any_port: bool
 
-        # The overlay keeps port-level connectivity issues more specific than the
-        # generic block-border fallback used for all other validation failures.
+        # The validation rules are projected onto the owning block.
         for section in section_results:
             for row in section.get_rows():
                 scene_block_item = self._find_scene_block_item_by_validation_label(block_label=row.get_block_label())
@@ -13012,100 +12533,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if scene_block_item is None:
                     pass
                 else:
-                    highlighted_any_port = False
-
-                    if len(row.get_highlight_port_refs()) > 0:
-                        highlighted_any_port = self._highlight_ports_by_ref(
-                            scene_block_item=scene_block_item,
-                            port_refs=row.get_highlight_port_refs(),
-                        )
-                    else:
-                        pass
-
-                    if not highlighted_any_port and len(row.get_highlight_port_names()) > 0:
-                        highlighted_any_port = self._highlight_ports_by_name(
-                            scene_block_item=scene_block_item,
-                            port_names=row.get_highlight_port_names(),
-                        )
-                    else:
-                        pass
-
-                    if row.get_highlight_block() or not highlighted_any_port:
+                    if row.get_highlight_block():
                         scene_block_item.set_validation_highlighted(True)
                     else:
                         pass
 
-        self._highlight_connectivity_issue_ports_globally(section_results=section_results)
-
         self._validation_issue_overlay_active = True
-
-    def _highlight_connectivity_issue_ports_globally(self, section_results: list[valid.ValidationSection]) -> None:
-        """
-        Highlight visible ports referenced by Port Connectivity across the scene.
-
-        :param section_results: Validation sections describing the current issues.
-        :return: None.
-        """
-        section: valid.ValidationSection
-        row: valid.ValidationRow
-        scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
-        port_item: graph.PortItem
-        port_var: Var | None
-        port_ref: VarPowerFlowReferenceType | None
-        tooltip_text: str
-        tooltip_name: str | None
-        port_refs: set[VarPowerFlowReferenceType] = set()
-        port_names: set[str] = set()
-
-        for section in section_results:
-            if section.get_title() == "Port Connectivity":
-                for row in section.get_rows():
-                    port_refs.update(row.get_highlight_port_refs())
-                    port_names.update(row.get_highlight_port_names())
-            else:
-                pass
-
-        if len(port_refs) == 0 and len(port_names) == 0:
-            return
-        else:
-            pass
-
-        # The per-row highlighting path can miss visible ports when one
-        # connectivity issue is attached to one wrapper/root row but the user
-        # expects every matching scene port to light up. This global pass keeps
-        # the algorithm generic by scanning every visible in/out port directly
-        # against the collected validation names and refs.
-        for scene_block_item in self._iter_scene_block_items():
-            all_ports: list[graph.PortItem] = list()
-            for port_item in scene_block_item.inputs:
-                all_ports.append(port_item)
-            for port_item in scene_block_item.outputs:
-                all_ports.append(port_item)
-
-            for port_item in all_ports:
-                port_var = port_item.base_var
-
-                if port_var is not None:
-                    port_ref = valid.get_var_reference(var=port_var)
-                else:
-                    port_ref = None
-
-                tooltip_text = port_item.toolTip()
-                if ": " in tooltip_text:
-                    tooltip_name = tooltip_text.split(": ", 1)[1]
-                else:
-                    tooltip_name = None
-
-                if port_ref is not None and port_ref in port_refs:
-                    port_item.set_validation_highlighted(True)
-                else:
-                    if port_var is not None and port_var.name in port_names:
-                        port_item.set_validation_highlighted(True)
-                    else:
-                        if tooltip_name is not None and tooltip_name in port_names:
-                            port_item.set_validation_highlighted(True)
-                        else:
-                            pass
 
     def _add_manufacturer_native_controller_presentations(self) -> None:
         """Decorate real manufacturer-native blocks with provider context.

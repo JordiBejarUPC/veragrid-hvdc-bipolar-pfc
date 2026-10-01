@@ -21,9 +21,10 @@ from VeraGridEngine.enumerations import (
     ContingencyOperationTypes,
     BuildStatus,
     BranchGroupTypes,
-    ConverterControlType
+    ConverterControlType,
+    GeneratorControlMode
 )
-GSLV_RECOMMENDED_VERSION: str = "0.8.10"
+GSLV_RECOMMENDED_VERSION: str = "0.9.3"
 GSLV_VERSION: str = ''
 GSLV_AVAILABLE: bool = False
 
@@ -73,6 +74,12 @@ try:
         TapPhaseControl.fixed: pg.TapPhaseControl.fixed,
         TapPhaseControl.Pf: pg.TapPhaseControl.Pf,
         TapPhaseControl.Pt: pg.TapPhaseControl.Pt,
+    }
+
+    generator_control_mode_dict = {
+        GeneratorControlMode.Q: pg.GeneratorControlMode.Q,
+        GeneratorControlMode.V: pg.GeneratorControlMode.V,
+        GeneratorControlMode.QVDroop: pg.GeneratorControlMode.QVDroop,
     }
 
     hvdc_control_mode_dict = {
@@ -154,6 +161,7 @@ except ImportError:
     build_status_dict = dict()
     tap_module_control_mode_dict = dict()
     tap_phase_control_mode_dict = dict()
+    generator_control_mode_dict = dict()
     hvdc_control_mode_dict = dict()
     group_type_dict = dict()
     contingency_ops_type_dict = dict()
