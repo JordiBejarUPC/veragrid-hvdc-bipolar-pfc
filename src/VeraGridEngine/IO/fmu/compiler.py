@@ -5,15 +5,38 @@
 from __future__ import annotations
 
 from enum import Enum
+import importlib.util
 from pathlib import Path
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
+from types import ModuleType
+
+# Load highspy before pygslv when possible: pygslv exports HiGHS symbols that
+# otherwise can bind a later highspy import to the wrong native implementation.
+try:
+    import highspy
+except (ImportError, OSError):
+    # A broken installed highspy must prevent pygslv from loading first. The
+    # default provider reports that condition; explicit native tools still work.
+    pass
+
+if isinstance(sys.modules.get("highspy", None), ModuleType) or importlib.util.find_spec("highspy") is None:
+    try:
+        import pygslv
+    except (ImportError, OSError):
+        # Keep explicit Clang/local LLVM available. A default request later
+        # distinguishes a genuinely absent package from an installed failure.
+        pass
+else:
+    pass
 
 from VeraGridEngine.enumerations import NativeCompilerFramework
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.compiler_interface import _native_host_contract
 from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
@@ -28,21 +51,64 @@ class FmuBinaryInterface(Enum):
     FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
 
 
+def _default_pygslv_module() -> ModuleType | None:
+    """Resolve the statically imported pygslv module for a default FMU build.
+
+    :return: Loaded pygslv module, or None only when the top-level package is absent.
+    """
+
+    # The guarded top-level import may have failed or been withheld. A missing
+    # package alone permits fallback; an installed package cannot be retried
+    # through another provider when it is unusable.
+    imported_module: object | None = sys.modules.get("pygslv", None)
+    if isinstance(imported_module, ModuleType):
+        pass
+    else:
+        if importlib.util.find_spec("pygslv") is None:
+            return None
+        else:
+            pass
+
+    # Never use pygslv after an installed highspy failed to load: its HiGHS
+    # symbols could otherwise bind a later highspy import incorrectly.
+    highspy_module: object | None = sys.modules.get("highspy", None)
+    if isinstance(highspy_module, ModuleType):
+        pass
+    else:
+        if importlib.util.find_spec("highspy") is None:
+            pass
+        else:
+            raise RuntimeError("Installed pygslv cannot load because highspy failed first")
+
+    if isinstance(imported_module, ModuleType):
+        try:
+            imported_module.compile_cpp_files_to_shared_library
+            imported_module.inspect_shared_library
+            return imported_module
+        except AttributeError as api_error:
+            raise RuntimeError("Installed pygslv lacks the required FMU compile or inspection API") from api_error
+    else:
+        raise RuntimeError("Installed pygslv could not load for FMU compilation")
+
+
 def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> bool:
     """Return whether the selected provider resolves on this host.
 
     :param selection: Explicit provider selection or the package-backed default.
-    :return: True only when the complete selected toolset authenticates.
+    :return: True only when the selected default or explicit provider resolves.
     """
 
-    if selection is None:
-        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-            NativeCompilerFramework.CLANG_TOOL_CHAIN
-        )
-    else:
-        resolved_selection = selection
     try:
-        resolve_native_compiler_toolset(resolved_selection)
+        if selection is None:
+            if _default_pygslv_module() is None:
+                resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+                    NativeCompilerFramework.CLANG_TOOL_CHAIN
+                )
+                resolve_native_compiler_toolset(resolved_selection)
+            else:
+                pass
+        else:
+            resolve_native_compiler_toolset(selection)
     except (OSError, RuntimeError, ValueError):
         return False
     else:
@@ -400,6 +466,39 @@ def _validate_exported_symbols(
         raise RuntimeError("The FMU binary is missing required symbols: " + ", ".join(missing_symbols))
 
 
+def _dependency_inventory_violations(dependencies: tuple[str, ...], package_platform: str) -> tuple[str, ...]:
+    """Check parsed runtime library names against the FMU host allowlist.
+
+    :param dependencies: Complete dynamic dependency names from a validated binary table.
+    :param package_platform: Reviewed native package platform.
+    :return: One violation for each undeclared runtime dependency.
+    """
+
+    violations: list[str] = list()
+    dependency_name: str
+    for dependency_name in dependencies:
+        if package_platform == "win":
+            normalized_name: str = dependency_name.lower()
+            allowed: bool = (
+                normalized_name == "kernel32.dll" or normalized_name == "msvcrt.dll" or normalized_name == "ucrtbase.dll"
+                or normalized_name.startswith("api-ms-win-crt-") and normalized_name.endswith(".dll")
+                or normalized_name.startswith("api-ms-win-core-") and normalized_name.endswith(".dll")
+            )
+        else:
+            if package_platform == "linux":
+                allowed = dependency_name in ("libc.so.6", "libm.so.6", "libgcc_s.so.1")
+            else:
+                if package_platform == "darwin":
+                    allowed = dependency_name == "/usr/lib/libSystem.B.dylib"
+                else:
+                    allowed = False
+        if allowed:
+            pass
+        else:
+            violations.append("undeclared runtime dependency: " + dependency_name)
+    return tuple(violations)
+
+
 def _runtime_dependency_violations(dependency_text: str, package_platform: str) -> tuple[str, ...]:
     """Parse dependencies and reject malformed or nonportable inventories.
 
@@ -499,27 +598,7 @@ def _runtime_dependency_violations(dependency_text: str, package_platform: str) 
     else:
         violations.append("unrecognized " + package_platform + " dependency table")
 
-    dependency_name: str
-    for dependency_name in dependencies:
-        if package_platform == "win":
-            normalized_name: str = dependency_name.lower()
-            allowed: bool = (
-                normalized_name == "kernel32.dll" or normalized_name == "msvcrt.dll" or normalized_name == "ucrtbase.dll"
-                or normalized_name.startswith("api-ms-win-crt-") and normalized_name.endswith(".dll")
-                or normalized_name.startswith("api-ms-win-core-") and normalized_name.endswith(".dll")
-            )
-        else:
-            if package_platform == "linux":
-                allowed = dependency_name in ("libc.so.6", "libm.so.6", "libgcc_s.so.1")
-            else:
-                if package_platform == "darwin":
-                    allowed = dependency_name == "/usr/lib/libSystem.B.dylib"
-                else:
-                    allowed = False
-        if allowed:
-            pass
-        else:
-            violations.append("undeclared runtime dependency: " + dependency_name)
+    violations.extend(_dependency_inventory_violations(tuple(dependencies), package_platform))
     return tuple(violations)
 
 
@@ -544,11 +623,99 @@ def _validate_runtime_dependencies(output_path: Path, objdump_path: Path, packag
         raise RuntimeError("The FMU binary failed dependency validation: " + "; ".join(violations))
 
 
+def _validate_pygslv_binary(
+    inspection: pygslv.SharedLibraryInspection,
+    pygslv_module: ModuleType,
+    interface: FmuBinaryInterface,
+    package_platform: str,
+    package_arch: str,
+    model_identifier: str | None,
+) -> None:
+    """Apply the existing FMU host and FMI policy to GSLV's raw binary facts.
+
+    :param inspection: Embedded LLVM inspection of one produced shared library.
+    :param pygslv_module: Loaded provider that owns the format and architecture enums.
+    :param interface: FMI interface whose complete exports must be present.
+    :param package_platform: Reviewed native platform name.
+    :param package_arch: Reviewed native machine name.
+    :param model_identifier: Required FMI 1 prefix, or None for later versions.
+    :return: None when every binary contract is satisfied.
+    """
+
+    # GSLV must reject malformed metadata and non-shared object kinds before
+    # VeraGrid applies its stricter host and FMI policy.
+    if inspection.valid:
+        pass
+    else:
+        raise RuntimeError("Unable to inspect the FMU shared library:\n" + inspection.diagnostics[-4000:])
+
+    if package_platform == "win":
+        expected_format: pygslv.SharedLibraryFormat = pygslv_module.SharedLibraryFormat.COFF
+        expected_arch: pygslv.SharedLibraryArchitecture = pygslv_module.SharedLibraryArchitecture.X86_64
+    else:
+        if package_platform == "linux":
+            expected_format = pygslv_module.SharedLibraryFormat.ELF
+            expected_arch = pygslv_module.SharedLibraryArchitecture.X86_64
+        else:
+            if package_platform == "darwin":
+                expected_format = pygslv_module.SharedLibraryFormat.MachO
+                if package_arch == "arm64":
+                    expected_arch = pygslv_module.SharedLibraryArchitecture.AArch64
+                else:
+                    if package_arch == "x86_64":
+                        expected_arch = pygslv_module.SharedLibraryArchitecture.X86_64
+                    else:
+                        raise RuntimeError("The compiler host architecture is unsupported")
+            else:
+                raise RuntimeError("The compiler host platform is unsupported")
+    if inspection.format == expected_format and inspection.architecture == expected_arch and inspection.bit_width == 64:
+        pass
+    else:
+        raise RuntimeError("The FMU shared library has an unexpected format or machine architecture")
+
+    # Mach-O symbol tables carry the linker-visible leading underscore. FMI
+    # names are compared in their source-level spelling on every host.
+    exported_symbols: set[str] = set()
+    exported_symbol: str
+    for exported_symbol in inspection.exported_symbols:
+        if package_platform == "darwin" and exported_symbol.startswith("_"):
+            exported_symbols.add(exported_symbol[1:])
+        else:
+            exported_symbols.add(exported_symbol)
+    required_symbols: tuple[str, ...] = _required_fmi_symbols(interface, model_identifier)
+    missing_symbols: list[str] = [""] * len(required_symbols)
+    missing_count: int = 0
+    required_symbol: str
+    for required_symbol in required_symbols:
+        if required_symbol in exported_symbols:
+            pass
+        else:
+            missing_symbols[missing_count] = required_symbol
+            missing_count += 1
+    if missing_count == 0:
+        pass
+    else:
+        raise RuntimeError("The FMU binary is missing required symbols: " + ", ".join(missing_symbols[:missing_count]))
+
+    # A runtime path makes the FMU dependent on the build machine. Every
+    # dependency name, including weak and delayed imports, uses one allowlist.
+    violations: list[str] = list()
+    if len(inspection.runtime_search_paths) == 0:
+        pass
+    else:
+        violations.append("forbidden runtime search path")
+    violations.extend(_dependency_inventory_violations(tuple(inspection.dependencies), package_platform))
+    if len(violations) == 0:
+        pass
+    else:
+        raise RuntimeError("The FMU binary failed dependency validation: " + "; ".join(violations))
+
+
 class FmuCompilerSession:
-    """Own one authenticated selected-provider toolset for an FMI batch."""
+    """Own one selected FMU compiler and its process-local batch lifecycle."""
 
     __slots__ = (
-        "_workspace_root", "_toolset", "_compiler_path", "_nm_path", "_objdump_path",
+        "_workspace_root", "_toolset", "_pygslv_module", "_compiler_path", "_nm_path", "_objdump_path",
         "_package_platform", "_package_arch", "_library_suffix", "_creator_pid",
         "_creator_thread", "_compile_active", "_closed",
     )
@@ -561,24 +728,46 @@ class FmuCompilerSession:
         """
 
         if selection is None:
-            resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-                NativeCompilerFramework.CLANG_TOOL_CHAIN
-            )
+            # Only genuine absence of pygslv chooses the existing packaged
+            # Clang tools. An installed but unusable extension fails here.
+            self._pygslv_module: ModuleType | None = _default_pygslv_module()
+            if self._pygslv_module is None:
+                if importlib.util.find_spec("clang_tool_chain") is None:
+                    raise RuntimeError("Neither pygslv nor clang_tool_chain is available for FMU compilation")
+                else:
+                    resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
+                        NativeCompilerFramework.CLANG_TOOL_CHAIN
+                    )
+                    self._toolset: NativeCompilerToolset | None = resolve_native_compiler_toolset(resolved_selection)
+            else:
+                self._toolset = None
         else:
-            resolved_selection = selection
-        self._toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
+            self._pygslv_module = None
+            self._toolset = resolve_native_compiler_toolset(selection)
+
+        if self._toolset is None:
+            # The in-process extension has no executable paths to authenticate.
+            # Its host row comes from the same reviewed native contract.
+            host_contract: tuple[str, str, str, str, str] = _native_host_contract()
+            self._compiler_path: Path | None = None
+            self._nm_path: Path | None = None
+            self._objdump_path: Path | None = None
+            self._package_platform: str = host_contract[0]
+            self._package_arch: str = host_contract[1]
+            self._library_suffix: str = host_contract[3]
+        else:
+            self._compiler_path = self._toolset.compiler_path
+            self._nm_path = self._toolset.nm_path
+            self._objdump_path = self._toolset.objdump_path
+            self._package_platform = self._toolset.package_platform
+            self._package_arch = self._toolset.package_arch
+            self._library_suffix = self._toolset.library_suffix
         self._workspace_root: Path = Path(
             tempfile.mkdtemp(
                 prefix="veragrid_fmu_compiler_session_",
                 dir=Path(tempfile.gettempdir()),
             )
         )
-        self._compiler_path: Path = self._toolset.compiler_path
-        self._nm_path: Path = self._toolset.nm_path
-        self._objdump_path: Path = self._toolset.objdump_path
-        self._package_platform: str = self._toolset.package_platform
-        self._package_arch: str = self._toolset.package_arch
-        self._library_suffix: str = self._toolset.library_suffix
         self._creator_pid: int = os.getpid()
         self._creator_thread: threading.Thread = threading.current_thread()
         self._compile_active: bool = False
@@ -613,7 +802,10 @@ class FmuCompilerSession:
         :return: None.
         """
 
-        self._toolset.assert_unchanged()
+        if self._toolset is None:
+            pass
+        else:
+            self._toolset.assert_unchanged()
 
     def close(self) -> None:
         """Remove only session-owned state and mark the session closed.
@@ -689,31 +881,87 @@ class FmuCompilerSession:
             raise ValueError("The requested FMU binary suffix does not match the native host")
         self._compile_active = True
         try:
-            command: tuple[str, ...] = _compile_command(
-                self._toolset,
-                source_files,
-                include_directories,
-                output_path,
-            )
-            compilation: subprocess.CompletedProcess[str] = subprocess.run(
-                command,
-                check=False,
-                capture_output=True,
-                text=True,
-                cwd=output_path.parent,
-            )
-            if compilation.returncode == 0:
-                pass
+            # Remove a previous binary before asking either provider to build;
+            # otherwise a reported success with no output could validate stale
+            # bytes left by an earlier compilation.
+            if output_path.is_file() or output_path.is_symlink():
+                output_path.unlink()
             else:
-                diagnostic: str = (compilation.stdout + "\n" + compilation.stderr)[-4000:]
-                raise RuntimeError("Clang failed to compile the FMI shared library:\n" + diagnostic)
-            if output_path.is_file():
                 pass
+
+            if self._pygslv_module is None:
+                toolset: NativeCompilerToolset | None = self._toolset
+                if toolset is None:
+                    raise RuntimeError("The selected FMU compiler has no authenticated toolset")
+                else:
+                    command: tuple[str, ...] = _compile_command(
+                        toolset,
+                        source_files,
+                        include_directories,
+                        output_path,
+                    )
+                    compilation: subprocess.CompletedProcess[str] = subprocess.run(
+                        command,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        cwd=output_path.parent,
+                    )
+                    if compilation.returncode == 0:
+                        pass
+                    else:
+                        diagnostic: str = (compilation.stdout + "\n" + compilation.stderr)[-4000:]
+                        raise RuntimeError("Clang failed to compile the FMI shared library:\n" + diagnostic)
+                    if output_path.is_file():
+                        pass
+                    else:
+                        raise FileNotFoundError("Clang completed without producing the FMI shared library")
+                    _validate_binary_header(output_path, toolset.objdump_path, self._package_platform, self._package_arch)
+                    _validate_exported_symbols(output_path, toolset.nm_path, interface, self._package_platform, model_identifier)
+                    _validate_runtime_dependencies(output_path, toolset.objdump_path, self._package_platform)
             else:
-                raise FileNotFoundError("Clang completed without producing the FMI shared library")
-            _validate_binary_header(output_path, self._objdump_path, self._package_platform, self._package_arch)
-            _validate_exported_symbols(output_path, self._nm_path, interface, self._package_platform, model_identifier)
-            _validate_runtime_dependencies(output_path, self._objdump_path, self._package_platform)
+                # The unchanged GSLV API derives ordered include paths from
+                # header parents. Headers are inputs, never translation units.
+                header_groups: list[tuple[Path, ...]] = [tuple()] * len(include_directories)
+                header_count: int = 0
+                directory_index: int
+                for directory_index in range(len(include_directories)):
+                    header_groups[directory_index] = tuple(sorted(include_directories[directory_index].rglob("*.h")))
+                    header_count += len(header_groups[directory_index])
+                compile_paths: list[str] = [""] * (len(source_files) + header_count)
+                path_index: int = 0
+                for source_file in source_files:
+                    compile_paths[path_index] = str(source_file.resolve())
+                    path_index += 1
+                header_group: tuple[Path, ...]
+                header_file: Path
+                for header_group in header_groups:
+                    for header_file in header_group:
+                        compile_paths[path_index] = str(header_file.resolve())
+                        path_index += 1
+                compile_result: tuple[bool, str] = self._pygslv_module.compile_cpp_files_to_shared_library(
+                    tuple(compile_paths), str(output_path.resolve())
+                )
+                compiled: bool = compile_result[0]
+                if compiled:
+                    pass
+                else:
+                    raise RuntimeError("GSLV failed to compile the FMI shared library:\n" + compile_result[1][-4000:])
+                if output_path.is_file():
+                    pass
+                else:
+                    raise FileNotFoundError("GSLV completed without producing the FMI shared library")
+                inspection: pygslv.SharedLibraryInspection = self._pygslv_module.inspect_shared_library(
+                    str(output_path.resolve())
+                )
+                _validate_pygslv_binary(
+                    inspection,
+                    self._pygslv_module,
+                    interface,
+                    self._package_platform,
+                    self._package_arch,
+                    model_identifier,
+                )
             return output_path
         finally:
             self._compile_active = False
