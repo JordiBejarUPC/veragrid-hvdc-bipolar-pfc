@@ -364,8 +364,6 @@ def build_gfl_converter_model(vfactory: VarFactory,
         Ki_vdc: vfactory.add_const(0.1),
         Kp_vac: vfactory.add_const(0.1),
         Ki_vac: vfactory.add_const(1.0),
-        R: vfactory.add_const(0.01),
-        L: vfactory.add_const(0.05),
         P_ref: P,
         Q_ref: Q,
         Vdc_ref: v_dc,
@@ -536,6 +534,7 @@ def build_gfl_converter_model(vfactory: VarFactory,
         algebraic_eqs=algebraic_eqs,
         algebraic_vars=algebraic_vars,
         event_dict= event_dict,
+        parameters={R: vfactory.add_const(0.01), L: vfactory.add_const(0.05)},
         init_eqs=init_eqs,
         external_mapping={
             VarPowerFlowReferenceType.P:P,
@@ -665,10 +664,8 @@ def VscGflBuild(vfactory: VarFactory, name: str = "Grid-following VSC RMS templa
         Qf: vfactory.add_const(0.0),
         bt: vfactory.add_const(0.0),
         gt: vfactory.add_const(0.1),
-        a0: vfactory.add_const(0.0),
-        a1: vfactory.add_const(0.0),
-        a2: vfactory.add_const(0.0),
     }
+    parameters = {a0: vfactory.add_const(0.0), a1: vfactory.add_const(0.0), a2: vfactory.add_const(0.0)}
     
     Im = sym.sqrt(i_d**2 + i_q**2 + vfactory.add_const(1e-11))
     P_conv = internals["v_q_c"] * i_q + internals["v_d_c"] * i_d
@@ -684,6 +681,7 @@ def VscGflBuild(vfactory: VarFactory, name: str = "Grid-following VSC RMS templa
             # ash: sym.atan((-gt*exp1 - bt*exp2)/(bt*exp1 - gt*exp2)),
         },
         event_dict= event_dict,
+        parameters=parameters,
         external_mapping={
             VarPowerFlowReferenceType.P: P,
             VarPowerFlowReferenceType.Q: Q,
@@ -708,7 +706,11 @@ def VscGflBuild(vfactory: VarFactory, name: str = "Grid-following VSC RMS templa
         ParamPowerFlowReferenceType.alpha3: a2,
     }
 
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.add(gfl_block)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.name = 'gfl_block'
 
     templ._block = vsc_block
@@ -755,10 +757,8 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "Grid-following transformer 
 
     event_dict = {
         Qf: vfactory.add_const(0.0),
-        a0: vfactory.add_const(0.0),
-        a1: vfactory.add_const(0.0),
-        a2: vfactory.add_const(0.0),
     }
+    parameters = {a0: vfactory.add_const(0.0), a1: vfactory.add_const(0.0), a2: vfactory.add_const(0.0)}
 
     #Im = sym.sqrt(i_d**2 + i_q**2 + vfactory.add_const(1e-11))
     Im = sym.sqrt(Pt_vsc * Pt_vsc + Qt_vsc * Qt_vsc) / (Vm_t)
@@ -778,6 +778,7 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "Grid-following transformer 
             Qf_vsc: Qf,
         },
         event_dict=event_dict,
+        parameters=parameters,
         in_vars=inputs,
         out_vars=[Pf_vsc, Pt_vsc, Qt_vsc, Im_out],
     )
@@ -801,7 +802,11 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "Grid-following transformer 
         ParamPowerFlowReferenceType.alpha3: a2,
     }
 
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.add(gfl_block)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.name = 'trafo_gfl_block'
 
     templ._block = vsc_block

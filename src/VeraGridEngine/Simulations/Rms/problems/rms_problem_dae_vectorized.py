@@ -366,6 +366,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
+        "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
         "_rhs_algeb_fn_by_types",
@@ -387,6 +388,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_fmu_me_adapters",
         "_fmu_me_initialized",
         "_fmu_me_evaluation_budget",
+        "_manufacturer_native_runtime_session",
         "_n_vars",
         "_n_state",
         "_n_alg",
@@ -454,7 +456,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text)
 
-        self.logger = logger
+        self.logger = logger if logger is not None else Logger()
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
@@ -1080,29 +1082,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         verbose=bool(self.options.verbose > 0),
                     )
 
-                # not implemented yet
-                # elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
-                #     init_pseudo_transient(
-                #         mdl=elm.rms_model,
-                #         sys_vars=self.sys_vars,
-                #         variable_parameters=self._variable_parameters,
-                #         event_parameters_eqs=self._event_parameters_eqs0,
-                #         constant_parameters=self._constant_parameters,
-                #         init_guess=self.init_guess,
-                #         uid2idx_vars=self._uid2idx_vars,
-                #         uid2idx_params=self._uid2idx_params,
-                #         uid2idx_event_params=self._uid2idx_event_params,
-                #         compiler_names_dict=self._compiler_names_dict,
-                #         alias_names_dict=self._alias_names_dict,
-                #         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
-                #         TIME_NAME=self.TIME_NAME,
-                #         VARS_NAME=self.VARS_NAME,
-                #         DIFF_NAME=self.DIFF_NAME,
-                #         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
-                #         dtau0=1e0,
-                #         max_iter=1000,
-                #         tol=1e-6
-                #     )
                 else:
                     raise ValueError("Not implemented initialization method")
 

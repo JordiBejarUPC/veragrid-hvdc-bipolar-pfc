@@ -1,0 +1,28 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git:2.10.0
+    settings:
+      custom-ssl-path: 'C:\ProgramData\eRootsCI\certs\eroots-ci-root-ca.crt'
+
+when:
+  - event: push
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  platform: windows/amd64
+  eroots-lane: windows
+
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler
+
+steps:
+  - name: native-compiler-windows
+    image: powershell.exe
+    commands:
+      - '$python = Get-ItemPropertyValue -LiteralPath ''HKLM:\SOFTWARE\Python\PythonCore\3.12\InstallPath'' -Name ExecutablePath; if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw ''Registered Python 3.12 executable is unavailable.'' }; & $python -m venv .woodpecker-venv'
+      - '.\.woodpecker-venv\Scripts\python.exe -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Windows''; assert platform.machine().lower() in (''amd64'', ''x86_64'')"'
+      - .\.woodpecker-venv\Scripts\python.exe -m pip install --disable-pip-version-check --requirement requirements.txt
+      - .\.woodpecker-venv\Scripts\python.exe -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py src/tests/MANUFACTURER_NATIVE/test_worker_artifact.py src/tests/MANUFACTURER_NATIVE/test_worker_x64_runtime.py src/tests/MANUFACTURER_NATIVE/test_windows_x86_runtime.py src/tests/MANUFACTURER_NATIVE/test_emt_event_end_to_end.py

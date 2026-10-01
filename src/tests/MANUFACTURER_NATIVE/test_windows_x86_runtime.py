@@ -12,7 +12,7 @@ from typing import Tuple
 
 import pytest
 
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeModelInterface
+from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeCompilerFramework, NativeModelInterface
 from VeraGridEngine.IO.manufacturer_native.binary_validation import inspect_windows_pe_machine
 from VeraGridEngine.IO.manufacturer_native.inspection import (
     ManufacturerNativeInspectionResult,
@@ -20,9 +20,10 @@ from VeraGridEngine.IO.manufacturer_native.inspection import (
 )
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     ManufacturerNativeWorkerArtifact,
-    _compiler_path,
     resolve_packaged_windows_x86_worker,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 
 
 def _require_windows_x64_parent() -> None:
@@ -46,10 +47,12 @@ def _compile_windows_x86_fixture(source: Path,
     :param definitions: Optional ordered preprocessor definitions.
     :return: None after successful compilation.
     """
-    compiler: Path = _compiler_path()
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     arguments: list[str] = list()
     arguments.extend((
-        str(compiler),
+        str(toolset.compiler_path),
         "--target=i686-pc-windows-msvc",
         "-std=c11",
         "-O2",

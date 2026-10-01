@@ -28,6 +28,7 @@ from VeraGridEngine.IO.manufacturer_native.model_info import (
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import (
     decode_manufacturer_native_model_info,
 )
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import prepare_manufacturer_native_runtime
 from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ManufacturerNativeRebindPlan,
@@ -476,6 +477,14 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         is_new_import: bool = self._provider is None
         try:
             platform: IeeeCigreDllPlatform = self._selected_platform()
+            # The packaged Windows x86 worker is already qualified and must not
+            # force an unrelated host-x64 compiler download. Other native
+            # platforms prepare the host worker only after the analyst commits
+            # the import, keeping dialog open/cancel independent of a compiler.
+            if platform == IeeeCigreDllPlatform.WINDOWS_X86:
+                pass
+            else:
+                prepare_manufacturer_native_runtime()
             if is_new_import:
                 provider, rms_templates, emt_templates = import_manufacturer_native_model(
                     assets=self._assets,

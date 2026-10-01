@@ -9,9 +9,6 @@ from VeraGridEngine.enumerations import DeviceType, ConverterControlType, ParamP
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    EmtTerminalConductor,
-    EmtTerminalCurrentContribution,
-    EmtTerminalSide,
     VarPowerFlowReferenceType,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const
@@ -33,15 +30,14 @@ And provides:
 - AC side: i_A, i_B, i_C (instantaneous three-phase currents)
 
 External mapping for EmtProblemDae:
-- v_A, v_B, v_C: AC bus voltages (from bus)
-- Vdc: DC bus voltage (from bus)
-- i_A, i_B, i_C: AC phase currents (to bus - entering the bus)
-- Idc: DC current (to bus - entering the DC bus)
+- v_A, v_B, v_C: AC bus voltages
+- Vdc: DC bus voltage
+- it_A, it_B, it_C: AC currents at the physical to terminal
+- If_dc: DC current at the physical from terminal
 
 For KCL connection:
-- If the DC bus is bus_from: If_dc is looked up
-- If the DC bus is bus_to: It_dc is looked up
-- AC currents i_A, i_B, i_C are added to the AC bus KCL
+- static VSC topology supplies the from/to buses
+- mapped current references supply terminal and conductor semantics
 """
 
 def _converter_control_type_code(control: ConverterControlType | None) -> int:
@@ -219,8 +215,6 @@ def get_emt_ideal_converter(
     event_dict = {
         P_loss: vf.add_const(0.0),
         P0: vf.add_const(0.0),
-        omega_base: vf.add_const(2.0 * np.pi * 50.0),
-        sbase: vf.add_const(1.0),
         control1: vf.add_const(float(_converter_control_type_code(None))),
         control2: vf.add_const(float(_converter_control_type_code(None))),
         control1_val: vf.add_const(0.0),
@@ -304,6 +298,10 @@ def get_emt_ideal_converter(
         algebraic_eqs=algebraic_eqs,
         algebraic_vars=algebraic_vars,
         event_dict=event_dict,
+        parameters={
+            omega_base: vf.add_const(2.0 * np.pi * 50.0),
+            sbase: vf.add_const(1.0),
+        },
         init_eqs=init_eqs,
         diff_init_eqs={d_theta: omega_base},
         in_vars=inputs,
@@ -329,15 +327,19 @@ def get_emt_ideal_converter(
         VarPowerFlowReferenceType.v_A: v_A,
         VarPowerFlowReferenceType.v_B: v_B,
         VarPowerFlowReferenceType.v_C: v_C,
+        VarPowerFlowReferenceType.vt_A: v_A,
+        VarPowerFlowReferenceType.vt_B: v_B,
+        VarPowerFlowReferenceType.vt_C: v_C,
 
         VarPowerFlowReferenceType.Vdc: v_dc,
+        VarPowerFlowReferenceType.Vf_dc: v_dc,
 
-        VarPowerFlowReferenceType.i_A: i_A,
-        VarPowerFlowReferenceType.i_B: i_B,
-        VarPowerFlowReferenceType.i_C: i_C,
+        VarPowerFlowReferenceType.it_A: i_A,
+        VarPowerFlowReferenceType.it_B: i_B,
+        VarPowerFlowReferenceType.it_C: i_C,
 
         # For KCL at DC bus (bus_from)
-        VarPowerFlowReferenceType.Idc: i_dc,
+        VarPowerFlowReferenceType.If_dc: i_dc,
         VarPowerFlowReferenceType.P: P,
         VarPowerFlowReferenceType.Q: Q,
         VarPowerFlowReferenceType.phi_v: phi_v,
@@ -350,29 +352,6 @@ def get_emt_ideal_converter(
     templ.block.api_obj_mapping = converter_block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = converter_block.out_vars
-    templ.block.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.FROM,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.Idc,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_A,
-            current_reference=VarPowerFlowReferenceType.i_A,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_B,
-            current_reference=VarPowerFlowReferenceType.i_B,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_C,
-            current_reference=VarPowerFlowReferenceType.i_C,
-        ),
-    ))
-
     return templ
 
 
@@ -537,13 +516,11 @@ def _build_pseudo_emt_converter_vsc_block(
         ],
         algebraic_vars=[P_ref, Q_ref, Vdc_ref, i_dc, P, Q, i_mag, P_loss, i_dc_conv, regulate_vdc_mode, regulate_q_mode, regulate_active_mode],
         event_dict={
-            sbase: vf.add_const(1.0),
-            P0_sched: vf.add_const(0.0),
             control1: vf.add_const(float(_converter_control_type_code(ConverterControlType.Vm_dc))),
             control2: vf.add_const(float(_converter_control_type_code(ConverterControlType.Qac))),
             control1_val: vf.add_const(1.0),
             control2_val: vf.add_const(0.0),
-            omega_base: vf.add_const(2.0 * np.pi * 50.0),
+            P0_sched: vf.add_const(0.0),
             phi_v: vf.add_const(0.0),
             Vpk: vf.add_const(np.sqrt(2.0)),
             Vdc_nom: vf.add_const(1.0),
@@ -562,12 +539,16 @@ def _build_pseudo_emt_converter_vsc_block(
             q_ki: vf.add_const(0.5),
             i_max: vf.add_const(max(1.2, 1e-6)),
             m_max: vf.add_const(max(0.95, 1e-6)),
-            P_loss0: vf.add_const(0.0),
-            P_loss_i1: vf.add_const(0.0),
-            P_loss_i2: vf.add_const(0.0),
             tau_meas: vf.add_const(max(0.02, 1e-6)),
             aw_gain: vf.add_const(0.2),
             vdc_floor: vf.add_const(max(0.05, 1e-6)),
+        },
+        parameters={
+            omega_base: vf.add_const(2.0 * np.pi * 50.0),
+            sbase: vf.add_const(1.0),
+            P_loss0: vf.add_const(0.0),
+            P_loss_i1: vf.add_const(0.0),
+            P_loss_i2: vf.add_const(0.0),
         },
         init_eqs={
             v_dc: v_dc0,
@@ -1090,19 +1071,20 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.v_A: v_A,
         VarPowerFlowReferenceType.v_B: v_B,
         VarPowerFlowReferenceType.v_C: v_C,
+        VarPowerFlowReferenceType.vt_A: v_A,
+        VarPowerFlowReferenceType.vt_B: v_B,
+        VarPowerFlowReferenceType.vt_C: v_C,
         VarPowerFlowReferenceType.Vdc: v_dc_bus,
+        VarPowerFlowReferenceType.Vf_dc: v_dc_bus,
         VarPowerFlowReferenceType.i_N: None,
-        VarPowerFlowReferenceType.i_A: transformer_block.out_vars[0],
-        VarPowerFlowReferenceType.i_B: transformer_block.out_vars[1],
-        VarPowerFlowReferenceType.i_C: transformer_block.out_vars[2],
+        VarPowerFlowReferenceType.it_A: transformer_block.out_vars[0],
+        VarPowerFlowReferenceType.it_B: transformer_block.out_vars[1],
+        VarPowerFlowReferenceType.it_C: transformer_block.out_vars[2],
         VarPowerFlowReferenceType.if_N: None,
         VarPowerFlowReferenceType.if_A: None,
         VarPowerFlowReferenceType.if_B: None,
         VarPowerFlowReferenceType.if_C: None,
         VarPowerFlowReferenceType.it_N: None,
-        VarPowerFlowReferenceType.it_A: None,
-        VarPowerFlowReferenceType.it_B: None,
-        VarPowerFlowReferenceType.it_C: None,
         VarPowerFlowReferenceType.Sf_A: None,
         VarPowerFlowReferenceType.Sf_B: None,
         VarPowerFlowReferenceType.Sf_C: None,
@@ -1117,34 +1099,11 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.d_v_A_t: None,
         VarPowerFlowReferenceType.d_v_B_t: None,
         VarPowerFlowReferenceType.d_v_C_t: None,
-        VarPowerFlowReferenceType.Idc: vsc_block.out_vars[1],
+        VarPowerFlowReferenceType.If_dc: vsc_block.out_vars[1],
         VarPowerFlowReferenceType.P: vsc_block.out_vars[2],
         VarPowerFlowReferenceType.Q: vsc_block.out_vars[3],
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
     templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
-    templ.block.dynamic_model_contract.emt_terminal_current_contributions = list((
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.FROM,
-            conductor=EmtTerminalConductor.DC,
-            current_reference=VarPowerFlowReferenceType.Idc,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_A,
-            current_reference=VarPowerFlowReferenceType.i_A,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_B,
-            current_reference=VarPowerFlowReferenceType.i_B,
-        ),
-        EmtTerminalCurrentContribution(
-            terminal_side=EmtTerminalSide.TO,
-            conductor=EmtTerminalConductor.PHASE_C,
-            current_reference=VarPowerFlowReferenceType.i_C,
-        ),
-    ))
-
     return templ
