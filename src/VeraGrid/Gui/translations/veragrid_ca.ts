@@ -2572,24 +2572,24 @@ Combreu?</translation>
         <translation>només té valors per a l&apos;instantània</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
-        <translation>Està segur que voleu eliminar la carpeta &apos;{0}&apos; i tot el seu contingut?</translation>
+        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation>Nom de la carpeta:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation>Nova carpeta</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation>Nova carpeta</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation>Renominar</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5020,7 +5020,7 @@ triar el format de processament esperat</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation>Aplicar curva a Qmin, Qmax, Pmin, Pmax</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add</source>
@@ -8471,15 +8471,15 @@ Estàs d&apos;acord amb potencialment esperar molt?</translation>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation>Ràtio d&apos;amortiment del 5%</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation>Seleccioneu almenys una columna X i una columna Y vàlides.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation>Modes inestables</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -13723,7 +13723,7 @@ Ha de carregar o crear una xarxa!</translation>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation>Tipus de físic</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -14758,7 +14758,7 @@ Ha de carregar o crear una xarxa!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="4292"/>
         <source>Correct nonsense values</source>
-        <translation>Corregeix els valors de tonteria</translation>
+        <translation>Corregeix els valors absurds</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4302"/>
@@ -15286,17 +15286,17 @@ Ha de carregar o crear una xarxa!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation>Arbó de diagrames i categories disponibles</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si es marca, el PTDF es computat utilitzant la matricex Jacobian en lloc de les matrices de Susceptància, tenint en compte així la tensió inicial&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation>Utilitzar PTDF basat en Jacobian</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>
