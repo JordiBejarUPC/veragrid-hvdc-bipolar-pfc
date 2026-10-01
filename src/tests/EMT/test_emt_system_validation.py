@@ -328,6 +328,7 @@ def _restore_version_three_grounding_block(
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
+    legacy_contract["rms_terminal_power_contributions"] = []
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
     legacy_children_data: object = legacy_data["children"]
@@ -338,6 +339,7 @@ def _restore_version_three_grounding_block(
         legacy_child_contract: object = legacy_child_data["dynamic_model_contract"]
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
+        legacy_child_contract["rms_terminal_power_contributions"] = []
         legacy_child_contract.pop("emt_internal_grounding_link")
         legacy_child_contract.pop("rms_physical_measurement_point")
     else:

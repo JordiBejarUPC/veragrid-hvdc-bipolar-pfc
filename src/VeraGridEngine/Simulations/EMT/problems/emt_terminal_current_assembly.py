@@ -44,9 +44,14 @@ def assemble_emt_mapped_current_references(
 ) -> bool:
     """Assemble mapped currents using topology supplied by the static device."""
     mapping = model.external_mapping
+    mapped = {
+        reference: model.E(reference)
+        for reference in mapping
+        if isinstance(model.E(reference), Var)
+    }
 
     def is_mapped(reference: VarPowerFlowReferenceType) -> bool:
-        return reference in mapping and isinstance(model.E(reference), Var)
+        return reference in mapped
 
     bus_references = (VarPowerFlowReferenceType.Idc,) + _BUS_AC_CURRENT_REFERENCES
     from_references = (VarPowerFlowReferenceType.If_dc,) + _FROM_AC_CURRENT_REFERENCES
@@ -55,17 +60,14 @@ def assemble_emt_mapped_current_references(
     has_branch_mapping = any(
         is_mapped(reference) for reference in from_references + to_references
     )
-    if has_bus_mapping and has_branch_mapping:
-        raise ValueError("EMT model mixes one-terminal and two-terminal current references")
-
     terminal_specs: List[
         Tuple[int, bool, float, Tuple[VarPowerFlowReferenceType, ...]]
     ]
-    if has_bus_mapping:
+    if bus_index is not None and has_bus_mapping:
         if bus_index is None or bus_is_dc is None:
             raise ValueError("EMT bus terminal lacks one-terminal topology")
         terminal_specs = [(bus_index, bus_is_dc, 1.0, bus_references)]
-    elif has_branch_mapping:
+    elif bus_from_index is not None and bus_to_index is not None and has_branch_mapping:
         has_from_mapping = any(is_mapped(reference) for reference in from_references)
         has_to_mapping = any(is_mapped(reference) for reference in to_references)
         if has_from_mapping and (bus_from_index is None or bus_from_is_dc is None):
@@ -78,6 +80,8 @@ def assemble_emt_mapped_current_references(
         if has_to_mapping:
             terminal_specs.append((bus_to_index, bus_to_is_dc, -1.0, to_references))
     else:
+        if has_bus_mapping or has_branch_mapping:
+            raise ValueError("EMT current mappings lack matching device topology")
         return False
 
     resolved: List[Tuple[int, int, float, Var]] = list()
@@ -100,7 +104,7 @@ def assemble_emt_mapped_current_references(
             if is_mapped(reference):
                 if phase_index >= len(current_balance[terminal_bus_index]):
                     raise ValueError("EMT terminal conductor is absent from the bus shell")
-                resolved.append((terminal_bus_index, phase_index, sign, model.E(reference)))
+                resolved.append((terminal_bus_index, phase_index, sign, mapped[reference]))
 
     for target_bus_index, phase_index, sign, current in resolved:
         current_balance[target_bus_index][phase_index] = (

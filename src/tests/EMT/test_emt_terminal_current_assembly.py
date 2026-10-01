@@ -42,6 +42,7 @@ def _serialize_grounding_contract_as_version_three(block: Block) -> dict[str, ob
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
+    legacy_contract["rms_terminal_power_contributions"] = []
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
 
@@ -55,6 +56,7 @@ def _serialize_grounding_contract_as_version_three(block: Block) -> dict[str, ob
         legacy_child_contract: object = legacy_child_data["dynamic_model_contract"]
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
+        legacy_child_contract["rms_terminal_power_contributions"] = []
         legacy_child_contract.pop("emt_internal_grounding_link")
         legacy_child_contract.pop("rms_physical_measurement_point")
     else:
@@ -245,6 +247,38 @@ def test_two_terminal_emt_contract_uses_physical_dc_topology() -> None:
 
     assert current_balance[0][0].eval(from_current=0.2) == pytest.approx(-0.2)
     assert current_balance[1][0].eval(to_current=-0.19) == pytest.approx(0.19)
+
+
+def test_mixed_current_mappings_use_only_the_physical_device_contract() -> None:
+    """Shared seed references must not become extra branch KCL injections."""
+    shared_current = Var(name="shared_current")
+    from_current = Var(name="from_current")
+    model = Block(
+        external_mapping={
+            VarPowerFlowReferenceType.Idc: shared_current,
+            VarPowerFlowReferenceType.If_dc: from_current,
+        },
+    )
+    branch_balance = {0: [Const(0.0)], 1: [Const(0.0)]}
+    assert assemble_emt_mapped_current_references(
+        model=model,
+        current_balance=branch_balance,
+        bus_from_index=0,
+        bus_to_index=1,
+        bus_from_is_dc=True,
+        bus_to_is_dc=True,
+    )
+    assert branch_balance[0][0].eval(from_current=0.2) == pytest.approx(-0.2)
+    assert branch_balance[1][0].eval() == pytest.approx(0.0)
+
+    bus_balance = {0: [Const(0.0)]}
+    assert assemble_emt_mapped_current_references(
+        model=model,
+        current_balance=bus_balance,
+        bus_index=0,
+        bus_is_dc=True,
+    )
+    assert bus_balance[0][0].eval(shared_current=0.3) == pytest.approx(0.3)
 
 
 def test_emt_contract_rejects_bus_domain_mismatch_atomically() -> None:
