@@ -235,11 +235,19 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
         VarPowerFlowReferenceType.v_A: v_A,
         VarPowerFlowReferenceType.v_B: v_B,
         VarPowerFlowReferenceType.v_C: v_C,
+        VarPowerFlowReferenceType.vt_A: v_A,
+        VarPowerFlowReferenceType.vt_B: v_B,
+        VarPowerFlowReferenceType.vt_C: v_C,
         VarPowerFlowReferenceType.i_A: i_A,
         VarPowerFlowReferenceType.i_B: i_B,
         VarPowerFlowReferenceType.i_C: i_C,
+        VarPowerFlowReferenceType.it_A: i_A,
+        VarPowerFlowReferenceType.it_B: i_B,
+        VarPowerFlowReferenceType.it_C: i_C,
         VarPowerFlowReferenceType.Vdc: v_dc,
+        VarPowerFlowReferenceType.Vf_dc: v_dc,
         VarPowerFlowReferenceType.Idc: i_dc,
+        VarPowerFlowReferenceType.If_dc: i_dc,
         VarPowerFlowReferenceType.Qf: Qf,
         VarPowerFlowReferenceType.Vpk: Vpk_ref,
         VarPowerFlowReferenceType.phi_v: phi_v_ref,
@@ -257,15 +265,17 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
     }
 
     converter_block.event_dict = {
-        omega_base: vf.add_const(2.0 * np.pi * 50.0),
-        R_s: vf.add_const(0.01),
-        X_s: vf.add_const(0.1),
         Kdp: vf.add_const(0.05),
         Kdq: vf.add_const(0.05),
         tau_omega: vf.add_const(0.05),
         tau_v: vf.add_const(0.05),
         omega_ref: vf.add_const(1.0),
     }
+    converter_block.parameters.update({
+        omega_base: vf.add_const(2.0 * np.pi * 50.0),
+        R_s: vf.add_const(0.01),
+        X_s: vf.add_const(0.1),
+    })
 
     # Runtime / PF-bound parameters.
     # ``Vpk_ref``, ``phi_v_ref``, ``Ipk_ref``, ``phi_ref`` are the canonical

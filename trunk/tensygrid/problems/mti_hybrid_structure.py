@@ -1,3 +1,5 @@
+"""Experimental MTI incidence and hybrid-structure helpers."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -157,6 +157,13 @@ def build_gfm_current_injection_model(
         },
     )
     model.unify_blocks()
+    for branch_reference in (
+        VarPowerFlowReferenceType.Pf,
+        VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qt,
+    ):
+        model.external_mapping.pop(branch_reference, None)
     model.external_mapping[VarPowerFlowReferenceType.P] = p
     model.external_mapping[VarPowerFlowReferenceType.Q] = q
 
@@ -311,9 +318,6 @@ def initialize_rms_models(grid: vge.MultiCircuit, pf_results):
             set_event_in_block(v0, load_vm0, vf, load_model)
             load_model.init_eqs[v0] = sym.Const(load_vm0)
         set_rms_model(device=load, model=load_model, var_factory=vf)
-        load_vm = load_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        bus_vm = load.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        vf.add_connections([load_vm], [bus_vm])
         print(f"  + Load RMS model: {load.name}")
 
 

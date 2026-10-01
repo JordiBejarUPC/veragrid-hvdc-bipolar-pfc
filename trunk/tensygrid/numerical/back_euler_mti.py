@@ -19,7 +19,7 @@ from VeraGridEngine.basic_structures import Mat, Vec
 from VeraGridEngine.Utils.Symbolic.symbolic import get_expression_vars
 
 try:
-    from VeraGridEngine.Simulations.Rms.problems.rms_problem_MTI import RmsProblemMTI
+    from trunk.tensygrid.problems.rms_problem_MTI import RmsProblemMTI
 except ImportError:  # pragma: no cover - keeps the solver usable without RMS imports in EMT-only contexts.
     RmsProblemMTI = object
 

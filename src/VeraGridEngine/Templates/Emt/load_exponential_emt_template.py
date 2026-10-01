@@ -205,7 +205,6 @@ def get_exponential_load_emt(
     templ.block.event_dict[alpha_q] = vf.add_const(2.0)
     templ.block.event_dict[k_sogi] = vf.add_const(float(np.sqrt(2.0)))
     templ.block.event_dict[eps] = vf.add_const(1e-12)
-    templ.block.event_dict[omega] = vf.add_const(2.0 * np.pi * 50.0)
 
     # All phase-indexed structures are built from the active phase list so the
     # block sizes, names and ordering match the electrical connection exactly.
@@ -358,6 +357,7 @@ def get_exponential_load_emt(
     )
     block_model.name = resolved_name
     block_model.event_dict = templ.block.event_dict
+    block_model.parameters[omega] = vf.add_const(2.0 * np.pi * 50.0)
 
     # The external mapping keeps the fixed EMT enum contract, but only active
     # phases publish concrete variables. Inactive phases are explicit ``None``.

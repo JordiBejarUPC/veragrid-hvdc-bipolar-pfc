@@ -166,7 +166,7 @@ def test_vsc_gfm_emt_template_exposes_expected_structure() -> None:
 def test_vsc_gfm_emt_template_can_be_loaded_into_generic_problem() -> None:
     """
     Verify the template plugs into the generic EMT problem template
-    without errors and exposes the expected runtime parameters.
+    and keeps static API values separate from runtime parameters.
 
     :return: None.
     """
@@ -181,8 +181,11 @@ def test_vsc_gfm_emt_template_can_be_loaded_into_generic_problem() -> None:
     )
     runtime_parameter_names = [var.name for var in problem.get_variable_parameters()]
 
-    for expected in ["omega_base", "R_s", "X_s", "Kdp", "Kdq"]:
+    for expected in ["Kdp", "Kdq"]:
         assert expected in runtime_parameter_names
+    for expected in ["omega_base", "R_s", "X_s"]:
+        assert expected in [var.name for var in model.parameters]
+        assert expected not in runtime_parameter_names
 
 
 def test_vsc_gfm_emt_template_init_residual_is_small() -> None:

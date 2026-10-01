@@ -11,8 +11,6 @@ from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType, P
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    RmsTerminalPowerContribution,
-    RmsTerminalSide,
     Var,
 )
 from VeraGridEngine.Utils.Symbolic.block_helpers import tf_to_block
@@ -115,19 +113,6 @@ def build_vsc_rms(vfactory: VarFactory, name:str = 'vsc_rms_template'):
     templ.block.external_mapping = block.external_mapping
     templ.block.api_obj_mapping = block.api_obj_mapping
     templ.block.in_vars = inputs
-    templ.block.dynamic_model_contract.rms_terminal_power_contributions = list([
-        RmsTerminalPowerContribution(
-            terminal_side=RmsTerminalSide.FROM,
-            active_power_reference=VarPowerFlowReferenceType.Pf,
-            reactive_power_reference=None,
-        ),
-        RmsTerminalPowerContribution(
-            terminal_side=RmsTerminalSide.TO,
-            active_power_reference=VarPowerFlowReferenceType.Pt,
-            reactive_power_reference=VarPowerFlowReferenceType.Qt,
-        ),
-    ])
-
     templ.comment = 'VSC grid-following RMS model'
     return templ
 

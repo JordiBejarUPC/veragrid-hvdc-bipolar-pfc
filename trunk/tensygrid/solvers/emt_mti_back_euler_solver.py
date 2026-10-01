@@ -8,8 +8,8 @@ import os
 
 import numpy as np
 
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_mti import EmtProblemMTI
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
+from trunk.tensygrid.problems.emt_problem_mti import EmtProblemMTI
+from trunk.tensygrid.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
 from VeraGridEngine.basic_structures import Mat, Vec
 
 

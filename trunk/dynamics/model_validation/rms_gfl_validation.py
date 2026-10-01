@@ -492,9 +492,6 @@ def initialize_grid2_rms_models(grid2, pf_results):
             Ql0=-float(load.Q) / grid2.Sbase,
         ).block
         set_rms_model(device=load, model=load_model, var_factory=vf)
-        load_vm = load_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        bus_vm = load.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
-        grid2.var_factory.add_connections([load_vm], [bus_vm])
         print("    ✓ AC load RMS model assigned")
 
     if len(grid2.vsc_devices) > 0 and len(grid2.transformers2w) > 0:

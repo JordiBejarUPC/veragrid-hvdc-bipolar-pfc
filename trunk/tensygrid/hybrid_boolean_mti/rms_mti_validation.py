@@ -12,7 +12,9 @@ from types import MethodType
 import matplotlib.pyplot as plt
 import numpy as np
 
-project_base = Path(__file__).resolve().parents[2]
+project_base = Path(__file__).resolve().parents[3]
+if str(project_base) not in sys.path:
+    sys.path.insert(0, str(project_base))
 src_path = project_base / "src"
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
@@ -20,9 +22,9 @@ if str(src_path) not in sys.path:
 import VeraGridEngine.api as vge
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
+from trunk.tensygrid.numerical.back_euler_mti import BackEulerImplicitIntegrationMTI
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_MTI import RmsProblemMTI
+from trunk.tensygrid.problems.rms_problem_MTI import RmsProblemMTI
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
