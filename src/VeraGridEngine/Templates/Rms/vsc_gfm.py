@@ -557,6 +557,8 @@ def VscGfmLossBuild(vfactory: VarFactory, name: str = "Grid-forming VSC loss RMS
         out_vars=[Pt_vsc, Pf_vsc]
     )
 
+    gfm_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfm_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_wrapper.add(gfm_block)
     vsc_wrapper.name = 'gfm_block'
     vsc_wrapper.unify_blocks()  # Merge init_eqs from child blocks
@@ -639,9 +641,13 @@ def VscGfmBuild(vfactory: VarFactory, name: str = "Grid-forming VSC RMS template
         out_vars=[Pt_vsc, Qt_vsc, Pf_vsc]
     )
 
+    gfm_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfm_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_wrapper.add(gfm_block)
     vsc_wrapper.name = 'gfm_block'
     vsc_wrapper.unify_blocks()  # Merge init_eqs from child blocks
+    vsc_wrapper.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    vsc_wrapper.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_wrapper.init_eqs[Pf_vsc] = -P_conv
 
     vsc_wrapper.api_obj_mapping = {

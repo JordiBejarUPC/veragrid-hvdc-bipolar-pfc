@@ -706,7 +706,11 @@ def VscGflBuild(vfactory: VarFactory, name: str = "Grid-following VSC RMS templa
         ParamPowerFlowReferenceType.alpha3: a2,
     }
 
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.add(gfl_block)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.name = 'gfl_block'
 
     templ._block = vsc_block
@@ -798,7 +802,11 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "Grid-following transformer 
         ParamPowerFlowReferenceType.alpha3: a2,
     }
 
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.add(gfl_block)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
+    vsc_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_block.name = 'trafo_gfl_block'
 
     templ._block = vsc_block

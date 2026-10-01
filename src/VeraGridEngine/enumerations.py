@@ -3938,6 +3938,7 @@ class EraSvdSolverType(Enum):
 class RmsInitializationMethod(Enum):
     Explicit = "Explicit"
     ReducedExplicit = "ReducedExplicit"
+    ConsistentNewton = "ConsistentNewton"
     PseudoTransient = "PseudoTransient"
     Auto = "Auto"
     CustomValues = "CustomValues"

@@ -26,7 +26,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
-    assemble_rms_terminal_power_contributions,
+    assemble_rms_mapped_power_references,
     convert_rms_ac_power_balance_to_current_balance,
 )
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -458,23 +458,18 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
 
-                if len(elm.rms_model.dynamic_model_contract.rms_terminal_power_contributions) > 0:
-                    # A declared equipment power interface is converted to KCL
-                    # only after every physical device has been assembled.
-                    assemble_rms_terminal_power_contributions(
-                        model=elm.rms_model,
-                        bus_from_index=f,
-                        bus_to_index=t,
-                        bus_from_is_dc=elm.bus_from.is_dc,
-                        bus_to_is_dc=elm.bus_to.is_dc,
-                        active_power_balance=P,
-                        active_power_balance_used=P_used,
-                        reactive_power_balance=Q,
-                        reactive_power_balance_used=Q_used,
-                    )
-                else:
-                    # Preserve native phasor-current templates that have not
-                    # migrated to the hidden terminal-power contract.
+                assembled_power = assemble_rms_mapped_power_references(
+                    model=elm.rms_model,
+                    bus_from_index=f,
+                    bus_to_index=t,
+                    bus_from_is_dc=elm.bus_from.is_dc,
+                    bus_to_is_dc=elm.bus_to.is_dc,
+                    active_power_balance=P,
+                    active_power_balance_used=P_used,
+                    reactive_power_balance=Q,
+                    reactive_power_balance_used=Q_used,
+                )
+                if not assembled_power:
                     setIr(Ir, Ir_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Irf))
                     setIr(Ir, Ir_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Irt))
                     setIi(Ii, Ii_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Iif))
@@ -517,26 +512,17 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     VarPowerFlowReferenceType.Idc,
                     dc_current_init,
                 )
-                if len(mdl.dynamic_model_contract.rms_terminal_power_contributions) > 0:
-                    # New templates declare their physical terminal powers
-                    # independently from selectable signal ports.
-                    assemble_rms_terminal_power_contributions(
-                        model=mdl,
-                        bus_from_index=f,
-                        bus_to_index=t,
-                        bus_from_is_dc=elm.bus_from.is_dc,
-                        bus_to_is_dc=elm.bus_to.is_dc,
-                        active_power_balance=P,
-                        active_power_balance_used=P_used,
-                        reactive_power_balance=Q,
-                        reactive_power_balance_used=Q_used,
-                    )
-                else:
-                    # Version-one and custom legacy VSC models retain their
-                    # historical power-reference coupling during migration.
-                    setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                    setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
-                    setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                assemble_rms_mapped_power_references(
+                    model=mdl,
+                    bus_from_index=f,
+                    bus_to_index=t,
+                    bus_from_is_dc=elm.bus_from.is_dc,
+                    bus_to_is_dc=elm.bus_to.is_dc,
+                    active_power_balance=P,
+                    active_power_balance_used=P_used,
+                    reactive_power_balance=Q,
+                    reactive_power_balance_used=Q_used,
+                )
                 self.sys_block.add(mdl)
 
         # Populating HVDC init guess (similar to VSCs)
@@ -560,23 +546,17 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
-                if len(mdl.dynamic_model_contract.rms_terminal_power_contributions) > 0:
-                    assemble_rms_terminal_power_contributions(
-                        model=mdl,
-                        bus_from_index=f,
-                        bus_to_index=t,
-                        bus_from_is_dc=elm.bus_from.is_dc,
-                        bus_to_is_dc=elm.bus_to.is_dc,
-                        active_power_balance=P,
-                        active_power_balance_used=P_used,
-                        reactive_power_balance=Q,
-                        reactive_power_balance_used=Q_used,
-                    )
-                else:
-                    setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                    setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
-                    setQ(Q, Q_used, f, -mdl.E(VarPowerFlowReferenceType.Qf))
-                    setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                assemble_rms_mapped_power_references(
+                    model=mdl,
+                    bus_from_index=f,
+                    bus_to_index=t,
+                    bus_from_is_dc=elm.bus_from.is_dc,
+                    bus_to_is_dc=elm.bus_to.is_dc,
+                    active_power_balance=P,
+                    active_power_balance_used=P_used,
+                    reactive_power_balance=Q,
+                    reactive_power_balance_used=Q_used,
+                )
                 self.sys_block.add(mdl)
 
         # initialize injections
@@ -729,23 +709,16 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Q, Sdev.imag)
 
                 k = bus_dict[elm.bus]
-                if len(elm.rms_model.dynamic_model_contract.rms_terminal_power_contributions) > 0:
-                    assemble_rms_terminal_power_contributions(
-                        model=elm.rms_model,
-                        bus_from_index=None,
-                        bus_to_index=None,
-                        bus_from_is_dc=None,
-                        bus_to_is_dc=None,
-                        active_power_balance=P,
-                        active_power_balance_used=P_used,
-                        reactive_power_balance=Q,
-                        reactive_power_balance_used=Q_used,
-                        bus_index=k,
-                        bus_is_dc=elm.bus.is_dc,
-                    )
-                else:
-                    # Legacy phasor models contribute their selected current
-                    # outputs directly until they declare a power terminal.
+                assembled_power = assemble_rms_mapped_power_references(
+                    model=elm.rms_model,
+                    active_power_balance=P,
+                    active_power_balance_used=P_used,
+                    reactive_power_balance=Q,
+                    reactive_power_balance_used=Q_used,
+                    bus_index=k,
+                    bus_is_dc=elm.bus.is_dc,
+                )
+                if not assembled_power:
                     if VarPowerFlowReferenceType.Ir in elm.rms_model.external_mapping:
                         setIr(Ir, Ir_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Ir))
                     else:

@@ -790,7 +790,7 @@ def test_block_saver_parser_roundtrip_preserves_declarative_procedural_logic() -
 
 
 def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
-    """Persist typed terminal references without copying symbolic variables.
+    """Discard obsolete RMS terminal metadata while validating old payloads.
 
     :return: None.
     """
@@ -807,7 +807,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             (VarPowerFlowReferenceType.Qt, ac_reactive_power),
         )),
     )
-    block.dynamic_model_contract.rms_terminal_power_contributions = list((
+    legacy_contributions = list((
         RmsTerminalPowerContribution(
             terminal_side=RmsTerminalSide.FROM,
             active_power_reference=VarPowerFlowReferenceType.Pf,
@@ -821,10 +821,11 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     ))
 
     persisted_data: dict[str, object] = block.to_dict()
+    contract_data = persisted_data["dynamic_model_contract"]
+    assert isinstance(contract_data, dict)
+    assert contract_data["version"] == 6
+    assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = Block.parse(data=persisted_data)
-    restored_contributions: list[RmsTerminalPowerContribution] = (
-        restored.dynamic_model_contract.rms_terminal_power_contributions
-    )
     copied: Block = copy.deepcopy(block)
     saver: BlockSaver = BlockSaver(var_factory)
     saver.save_block(block, main=True)
@@ -837,26 +838,11 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         main_block_uid=block.uid,
     )
 
-    assert len(restored_contributions) == 2
-    assert restored_contributions[0].get_terminal_side() is RmsTerminalSide.FROM
-    assert (
-        restored_contributions[0].get_active_power_reference()
-        is VarPowerFlowReferenceType.Pf
-    )
-    assert restored_contributions[0].get_reactive_power_reference() is None
-    assert restored_contributions[1].get_terminal_side() is RmsTerminalSide.TO
-    assert (
-        restored_contributions[1].get_reactive_power_reference()
-        is VarPowerFlowReferenceType.Qt
-    )
-    assert (
-        copied.dynamic_model_contract.rms_terminal_power_contributions[0]
-        is not block.dynamic_model_contract.rms_terminal_power_contributions[0]
-    )
-    assert (
-        symbolic_io_restored.dynamic_model_contract
-        .rms_terminal_power_contributions[1].get_active_power_reference()
-        is VarPowerFlowReferenceType.Pt
+    assert not hasattr(restored.dynamic_model_contract, "rms_terminal_power_contributions")
+    assert not hasattr(copied.dynamic_model_contract, "rms_terminal_power_contributions")
+    assert not hasattr(
+        symbolic_io_restored.dynamic_model_contract,
+        "rms_terminal_power_contributions",
     )
 
     # Version 1 predates both formulation-specific terminal contracts.
@@ -864,14 +850,13 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 1
-    legacy_contract.pop("rms_terminal_power_contributions")
     legacy_contract.pop("emt_terminal_current_contributions")
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
     legacy_restored: Block = Block.parse(data=legacy_data)
-    assert (
-        legacy_restored.dynamic_model_contract.rms_terminal_power_contributions
-        == list()
+    assert not hasattr(
+        legacy_restored.dynamic_model_contract,
+        "rms_terminal_power_contributions",
     )
     assert (
         legacy_restored.dynamic_model_contract.emt_terminal_current_contributions
@@ -883,13 +868,17 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_two_contract: object = version_two_data["dynamic_model_contract"]
     assert isinstance(version_two_contract, dict)
     version_two_contract["version"] = 2
+    version_two_contract["rms_terminal_power_contributions"] = [
+        contribution.to_data() for contribution in legacy_contributions
+    ]
     version_two_contract.pop("emt_terminal_current_contributions")
     version_two_contract.pop("emt_internal_grounding_link")
     version_two_contract.pop("rms_physical_measurement_point")
     version_two_restored: Block = Block.parse(data=version_two_data)
-    assert len(
-        version_two_restored.dynamic_model_contract.rms_terminal_power_contributions
-    ) == 2
+    assert not hasattr(
+        version_two_restored.dynamic_model_contract,
+        "rms_terminal_power_contributions",
+    )
     assert (
         version_two_restored.dynamic_model_contract.emt_terminal_current_contributions
         == list()
@@ -900,6 +889,9 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_three_contract: object = version_three_data["dynamic_model_contract"]
     assert isinstance(version_three_contract, dict)
     version_three_contract["version"] = 3
+    version_three_contract["rms_terminal_power_contributions"] = [
+        contribution.to_data() for contribution in legacy_contributions
+    ]
     version_three_contract.pop("emt_internal_grounding_link")
     version_three_contract.pop("rms_physical_measurement_point")
     version_three_restored: Block = Block.parse(data=version_three_data)
@@ -910,6 +902,9 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_four_contract: object = version_four_data["dynamic_model_contract"]
     assert isinstance(version_four_contract, dict)
     version_four_contract["version"] = 4
+    version_four_contract["rms_terminal_power_contributions"] = [
+        contribution.to_data() for contribution in legacy_contributions
+    ]
     version_four_contract.pop("rms_physical_measurement_point")
     version_four_restored: Block = Block.parse(data=version_four_data)
     assert version_four_restored.dynamic_model_contract.rms_physical_measurement_point is None
@@ -917,6 +912,10 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     malformed_data: dict[str, object] = block.to_dict()
     malformed_contract: object = malformed_data["dynamic_model_contract"]
     assert isinstance(malformed_contract, dict)
+    malformed_contract["version"] = 5
+    malformed_contract["rms_terminal_power_contributions"] = [
+        contribution.to_data() for contribution in legacy_contributions
+    ]
     malformed_contributions: object = malformed_contract[
         "rms_terminal_power_contributions"
     ]
