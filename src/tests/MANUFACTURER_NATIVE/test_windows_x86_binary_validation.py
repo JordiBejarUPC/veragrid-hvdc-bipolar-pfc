@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,9 @@ def test_pe32_qualification_uses_packaged_worker() -> None:
 
     :return: None.
     """
+    if sys.platform != "win32" or struct.calcsize("P") != 8:
+        pytest.skip("Windows x86 worker qualification requires a 64-bit Windows host")
+
     fixture: Path = (
         Path(__file__).resolve().parents[1]
         / "data"
