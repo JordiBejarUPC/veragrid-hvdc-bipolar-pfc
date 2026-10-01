@@ -82,16 +82,7 @@ def _build_synthetic_session_for_cleanup_failure(tmp_path: Path) -> FmuCompilerS
     workspace_path: Path = tmp_path / "workspace-is-a-file"
     workspace_path.write_bytes(b"not a directory")
     compiler_session: FmuCompilerSession = FmuCompilerSession.__new__(FmuCompilerSession)
-    compiler_session._toolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
     compiler_session._workspace_root = workspace_path
-    compiler_session._compiler_path = compiler_session._toolset.compiler_path
-    compiler_session._nm_path = compiler_session._toolset.nm_path
-    compiler_session._objdump_path = compiler_session._toolset.objdump_path
-    compiler_session._package_platform = compiler_session._toolset.package_platform
-    compiler_session._package_arch = compiler_session._toolset.package_arch
-    compiler_session._library_suffix = compiler_session._toolset.library_suffix
     compiler_session._creator_pid = os.getpid()
     compiler_session._creator_thread = threading.current_thread()
     compiler_session._compile_active = False
@@ -254,13 +245,16 @@ def test_default_provider_uses_clang_only_when_pygslv_absent() -> None:
     """
 
     if importlib.util.find_spec("pygslv") is None:
-        compiler_session: FmuCompilerSession = FmuCompilerSession()
-        try:
-            assert compiler_session._pygslv_module is None
-            assert compiler_session._toolset is not None
-            assert compiler_session._toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
-        finally:
-            compiler_session.close()
+        if fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)):
+            compiler_session: FmuCompilerSession = FmuCompilerSession()
+            try:
+                assert compiler_session._pygslv_module is None
+                assert compiler_session._toolset is not None
+                assert compiler_session._toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
+            finally:
+                compiler_session.close()
+        else:
+            pytest.skip("clang_tool_chain is unavailable on this host")
     else:
         pytest.skip("pygslv is installed on this host")
 
@@ -272,6 +266,8 @@ def test_default_provider_reports_missing_both() -> None:
     """
 
     if importlib.util.find_spec("pygslv") is None and importlib.util.find_spec("clang_tool_chain") is None:
+        with pytest.warns(RuntimeWarning, match="pygslv is absent"):
+            assert not fmu_compiler_available()
         with pytest.raises(RuntimeError, match="Neither pygslv nor clang_tool_chain"):
             FmuCompilerSession()
     else:
@@ -397,8 +393,12 @@ def test_compiler_rejects_empty_inputs(tmp_path: Path) -> None:
     """
 
     output_path: Path = tmp_path / "empty.dll"
+    compiler_session: FmuCompilerSession = _build_synthetic_session_for_cleanup_failure(tmp_path)
     with pytest.raises(ValueError, match="requires source files and include directories"):
-        compile_fmu_shared_library(tuple(), tuple(), output_path, FmuBinaryInterface.FMI_TWO_CO_SIMULATION)
+        compile_fmu_shared_library(
+            tuple(), tuple(), output_path, FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+            compiler_session=compiler_session,
+        )
 
 
 def test_compiler_rejects_missing_source(tmp_path: Path) -> None:
@@ -409,8 +409,12 @@ def test_compiler_rejects_missing_source(tmp_path: Path) -> None:
     """
 
     missing_source: Path = tmp_path / "missing.c"
+    compiler_session: FmuCompilerSession = _build_synthetic_session_for_cleanup_failure(tmp_path)
     with pytest.raises(FileNotFoundError, match="compilation source is missing"):
-        compile_fmu_shared_library((missing_source,), (tmp_path,), tmp_path / "missing.dll", FmuBinaryInterface.FMI_TWO_MODEL_EXCHANGE)
+        compile_fmu_shared_library(
+            (missing_source,), (tmp_path,), tmp_path / "missing.dll", FmuBinaryInterface.FMI_TWO_MODEL_EXCHANGE,
+            compiler_session=compiler_session,
+        )
 
 
 @pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
