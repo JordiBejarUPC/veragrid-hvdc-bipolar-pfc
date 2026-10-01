@@ -2038,8 +2038,12 @@ def validate_emt_periodic_initialization(
     omega = 2.0 * np.pi * float(problem.grid.fBase)
     children = [block for root in blocks for block in root.get_all_blocks()]
     children.extend(block for bus in problem.grid.buses for block in bus.emt_model.get_all_blocks())
+    # Static phase powers such as P_A/Q_A are ABC-labelled but do not rotate
+    # with the fundamental waveform. Restrict the phase transform to the
+    # lower-case waveform families used by EMT voltages, currents and states.
     groups = [group for block in children
-              for group in _emt_phase_groups(block.state_vars + block.algebraic_vars)]
+              for group in _emt_phase_groups(block.state_vars + block.algebraic_vars)
+              if group[0].name[0].islower()]
     states = problem.get_state_vars()
     derivatives = _emt_periodic_derivatives(states, groups, omega)
     baseline = _emt_initialization_bindings(problem)

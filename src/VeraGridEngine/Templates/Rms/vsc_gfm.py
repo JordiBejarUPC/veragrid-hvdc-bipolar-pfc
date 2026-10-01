@@ -95,9 +95,7 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
         Rcap: vfactory.add_const(1e6),  # Large value to effectively disable damping
         Kdp: vfactory.add_const(0.05),
         Kdq: vfactory.add_const(0.05),
-        omega_nom: vfactory.add_const(2 * math.pi * 50),
         omega_ref: vfactory.add_const(1.0),
-        fn: vfactory.add_const(50.0),
         Kp_icl: vfactory.add_const(0.05),
         Ki_icl: vfactory.add_const(50.0),
         tau_P: vfactory.add_const(0.01),
@@ -408,7 +406,7 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
         algebraic_vars=algebraic_vars,
         diff_vars=diff_vars,
         event_dict=event_dict,
-        parameters={Rf: vfactory.add_const(0.02), Lf: vfactory.add_const(0.15)},
+        parameters={omega_nom: vfactory.add_const(2 * math.pi * 50), fn: vfactory.add_const(50.0), Rf: vfactory.add_const(0.02), Lf: vfactory.add_const(0.15)},
         diff_init_eqs=diff_init_eqs,
         init_eqs={
             P: p_init,
@@ -453,7 +451,8 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
         external_mapping={
             VarPowerFlowReferenceType.P: P,
             VarPowerFlowReferenceType.Q: Q,
-        }
+        },
+        api_obj_mapping={ParamPowerFlowReferenceType.omega_base: omega_nom, ParamPowerFlowReferenceType.fn: fn},
     )
     res_block.add(core_block)
     res_block.unify_blocks()
@@ -566,13 +565,13 @@ def VscGfmLossBuild(vfactory: VarFactory, name: str = "Grid-forming VSC loss RMS
     vsc_wrapper.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_wrapper.init_eqs[Pf_vsc] = P_poly_loss - Pt_vsc
 
-    vsc_wrapper.api_obj_mapping = {
+    vsc_wrapper.api_obj_mapping.update({
         ParamPowerFlowReferenceType.R1: internals["Rf"],
         ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
-    }
+    })
 
     templ.block = vsc_wrapper
     templ.comment = 'VSC grid-forming loss RMS block'
@@ -650,13 +649,13 @@ def VscGfmBuild(vfactory: VarFactory, name: str = "Grid-forming VSC RMS template
     vsc_wrapper.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
     vsc_wrapper.init_eqs[Pf_vsc] = -P_conv
 
-    vsc_wrapper.api_obj_mapping = {
+    vsc_wrapper.api_obj_mapping.update({
         ParamPowerFlowReferenceType.R1: internals["Rf"],
         ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
-    }
+    })
 
     templ.block = vsc_wrapper
     templ.comment = 'VSC grid-forming RMS model'

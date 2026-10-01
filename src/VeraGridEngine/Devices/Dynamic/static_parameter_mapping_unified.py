@@ -1453,6 +1453,26 @@ def assign_static_api_object_mapping_for_device(
         problem_mapping: Dict[Var, Const] | None = None,
         logger: Logger | None = None,
 ) -> None:
+    """Resolve static device parameters for every block in its model hierarchy."""
+    if problem_mapping is None:
+        problem_mapping = dict()
+    for block in mdl.get_all_blocks():
+        _assign_static_api_object_mapping_for_block(
+            grid=grid,
+            device=device,
+            mdl=block,
+            problem_mapping=problem_mapping,
+            logger=logger,
+        )
+
+
+def _assign_static_api_object_mapping_for_block(
+        grid: MultiCircuit,
+        device: ALL_DEV_TYPES,
+        mdl: Block,
+        problem_mapping: Dict[Var, Const] | None = None,
+        logger: Logger | None = None,
+) -> None:
     """
     Assign static API-object parameters for one EMT device block.
 
@@ -1474,6 +1494,21 @@ def assign_static_api_object_mapping_for_device(
         problem_mapping = dict()
     else:
         pass
+
+    # Grid bases are available to any device declaring these static mappings.
+    for reference, value in (
+        (ParamPowerFlowReferenceType.fn, float(grid.fBase)),
+        (ParamPowerFlowReferenceType.omega_base, 2.0 * np.pi * float(grid.fBase)),
+        (ParamPowerFlowReferenceType.ws, 2.0 * np.pi * float(grid.fBase)),
+    ):
+        assign_api_mapping_value_if_present(
+            mdl=mdl,
+            key=reference,
+            value=value,
+            logger=logger,
+            device_name=str(device.name),
+            problem_mapping=problem_mapping,
+        )
 
     direct_assigned_keys = assign_direct_dyn_ref_properties_for_device(
         grid=grid,

@@ -18,6 +18,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_l
     build_procedural_logic_call_lines,
     get_procedural_logic_help,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    get_dynamic_library_procedural_descriptors,
+)
+from VeraGridEngine.Templates.ProceduralLogicCatalog import ProceduralBlockTemplateDescriptor
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     Comparison,
     Expr,
@@ -240,12 +244,13 @@ def test_procedural_output_completion_only_offers_retained_modes() -> None:
 
 
 def test_every_procedural_type_has_a_complete_template_and_help() -> None:
-    """Every Engine-supported type must expose arguments and contextual help.
+    """Every editor-catalogued type must expose arguments and contextual help.
 
     :return: None.
     """
-    logic_tpe: ProceduralLogicType
-    for logic_tpe in ProceduralLogicType:
+    descriptor: ProceduralBlockTemplateDescriptor
+    for descriptor in get_dynamic_library_procedural_descriptors():
+        logic_tpe: ProceduralLogicType = descriptor.logic_tpe
         if logic_tpe != ProceduralLogicType.Base:
             lines: list[str]
             first_placeholder: str | None

@@ -5,6 +5,7 @@
 
 from typing import List
 import numpy as np
+from VeraGridEngine.enumerations import ParamPowerFlowReferenceType
 import math
 
 from VeraGridEngine.enumerations import DeviceType
@@ -148,10 +149,10 @@ def pll_transform(vfactory: VarFactory, v_abc, multilinear:bool = False, name:st
     )
 
     res_block.add(Block(event_dict={
-        omega_base: vfactory.add_const(2.0 * math.pi * 50.0),
         Kp_pll: vfactory.add_const(0.03),
         Ki_pll: vfactory.add_const(0.2),
-    }))
+    }, parameters={omega_base: vfactory.add_const(2.0 * math.pi * 50.0)},
+        api_obj_mapping={ParamPowerFlowReferenceType.omega_base: omega_base}))
     res_block.add(integrator)
     res_block.add(park_block)
     return res_block, v_dq, omega, theta, aux_vars

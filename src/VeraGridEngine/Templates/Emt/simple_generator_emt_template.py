@@ -556,7 +556,6 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
         Lmq:        vf.add_const(1.55),
         Lf:         vf.add_const(0.10),
         Rf:         vf.add_const(0.017),
-        R0:         vf.add_const(0.001),
         omega_ref:  vf.add_const(1.0),
         Kp:         vf.add_const(2.0),
         Ki:         vf.add_const(2.0),
@@ -585,7 +584,9 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
         ),
         Kq_share: vf.add_const(0.2),
     }
+    templ.block.parameters[R0] = vf.add_const(0.001)
     templ.block.api_obj_mapping = {
+        ParamPowerFlowReferenceType.generator_r0_pu: R0,
         ParamPowerFlowReferenceType.omega_base : omega_base,
         ParamPowerFlowReferenceType.R1: Ra,
         ParamPowerFlowReferenceType.X1: Ld,

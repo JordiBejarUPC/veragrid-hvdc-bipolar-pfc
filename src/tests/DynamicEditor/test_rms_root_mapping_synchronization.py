@@ -147,6 +147,11 @@ def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> No
     expected_api_uids: dict[ParamPowerFlowReferenceType, int] = dict(
         (key, variable.uid) for key, variable in new_model.api_obj_mapping.items()
     )
+    for child in new_model.get_all_blocks()[1:]:
+        expected_api_uids.update(
+            (key, variable.uid) for key, variable in child.api_obj_mapping.items()
+            if key not in expected_api_uids
+        )
     if roundtrip:
         root = Block.parse(root.to_dict())
     else:
