@@ -2,6 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+import ctypes
+import importlib.util
+import math
 from pathlib import Path
 import os
 import pickle
@@ -19,9 +22,11 @@ from VeraGridEngine.IO.fmu.compiler import (
     _binary_header_matches,
     _validate_binary_header,
     _close_owned_compiler_session,
+    _dependency_inventory_violations,
     _missing_exported_symbols,
     _required_fmi_symbols,
     _runtime_dependency_violations,
+    _validate_pygslv_binary,
     compile_fmu_shared_library,
     fmu_compiler_available,
 )
@@ -237,6 +242,151 @@ def test_runtime_dependency_parser_rejects_rpath_and_foreign_library() -> None:
     violations: tuple[str, ...] = _runtime_dependency_violations(dependency_text, "linux")
     assert "forbidden runtime search path" in violations
     assert "undeclared runtime dependency: libpython3.11.so" in violations
+    assert _dependency_inventory_violations(("libpython3.11.so",), "linux") == (
+        "undeclared runtime dependency: libpython3.11.so",
+    )
+
+
+def test_default_provider_uses_clang_only_when_pygslv_absent() -> None:
+    """Use packaged Clang only for a genuinely missing top-level pygslv.
+
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None:
+        compiler_session: FmuCompilerSession = FmuCompilerSession()
+        try:
+            assert compiler_session._pygslv_module is None
+            assert compiler_session._toolset is not None
+            assert compiler_session._toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
+        finally:
+            compiler_session.close()
+    else:
+        pytest.skip("pygslv is installed on this host")
+
+
+def test_default_provider_reports_missing_both() -> None:
+    """Report both provider names when neither optional package exists.
+
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None and importlib.util.find_spec("clang_tool_chain") is None:
+        with pytest.raises(RuntimeError, match="Neither pygslv nor clang_tool_chain"):
+            FmuCompilerSession()
+    else:
+        pytest.skip("At least one FMU compiler provider is installed")
+
+
+def test_default_provider_prefers_pygslv_and_preserves_failure(tmp_path: Path) -> None:
+    """Keep a real pygslv compiler error instead of retrying Clang.
+
+    :param tmp_path: Isolated invalid C source and output directory.
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None:
+        pytest.skip("The corrected pygslv wheel is unavailable")
+    else:
+        compiler_session: FmuCompilerSession = FmuCompilerSession()
+        source_path: Path = tmp_path / "invalid.c"
+        source_path.write_text("this is not valid C\n", encoding="utf-8")
+        try:
+            assert compiler_session._pygslv_module is not None
+            assert compiler_session._toolset is None
+            with pytest.raises(RuntimeError, match="GSLV failed to compile"):
+                compiler_session.compile_shared_library(
+                    (source_path,), (tmp_path,), tmp_path / ("invalid" + compiler_session._library_suffix),
+                    FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+                )
+            assert not compiler_session._compile_active
+        finally:
+            compiler_session.close()
+
+
+def test_pygslv_inspection_rejects_invalid_binary_facts(tmp_path: Path) -> None:
+    """Fail before FMI policy when embedded LLVM rejects a nonbinary file.
+
+    :param tmp_path: Isolated deliberately invalid shared-library path.
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None:
+        pytest.skip("The corrected pygslv wheel is unavailable")
+    else:
+        compiler_session: FmuCompilerSession = FmuCompilerSession()
+        invalid_path: Path = tmp_path / ("invalid" + compiler_session._library_suffix)
+        invalid_path.write_bytes(b"not a shared library")
+        try:
+            pygslv_module = compiler_session._pygslv_module
+            assert pygslv_module is not None
+            inspection = pygslv_module.inspect_shared_library(str(invalid_path))
+            assert not inspection.valid
+            with pytest.raises(RuntimeError, match="Unable to inspect"):
+                _validate_pygslv_binary(
+                    inspection, pygslv_module, FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+                    compiler_session._package_platform, compiler_session._package_arch, None,
+                )
+        finally:
+            compiler_session.close()
+
+
+def test_pygslv_compiles_headers_and_math_fmu(tmp_path: Path) -> None:
+    """Compile source plus header and load math calls from the FMU library.
+
+    :param tmp_path: Isolated source, header and output directories.
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None:
+        pytest.skip("The corrected pygslv wheel is unavailable")
+    else:
+        include_root: Path = tmp_path / "include"
+        include_root.mkdir()
+        header_path: Path = include_root / "math_probe.h"
+        header_path.write_text(
+            "#include <math.h>\n#define VG_MATH(x) (log(x) + sqrt(x) + pow(x, 3.1))\n",
+            encoding="utf-8",
+        )
+        source_path: Path = tmp_path / "complete.c"
+        _write_complete_fmi_two_cs_stub(source_path)
+        source_text: str = source_path.read_text(encoding="utf-8")
+        source_path.write_text(
+            '#include "math_probe.h"\n' + source_text
+            + "VG_EXPORT double fmu_math_probe(double x) { return VG_MATH(x); }\n",
+            encoding="utf-8",
+        )
+        compiler_session: FmuCompilerSession = FmuCompilerSession()
+        try:
+            output_path: Path = tmp_path / ("math_fmu" + compiler_session._library_suffix)
+            compiler_session.compile_shared_library(
+                (source_path,), (include_root, tmp_path), output_path,
+                FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+            )
+            library: ctypes.CDLL = ctypes.CDLL(str(output_path))
+            math_probe = library.fmu_math_probe
+            math_probe.argtypes = [ctypes.c_double]
+            math_probe.restype = ctypes.c_double
+            observed: float = math_probe(2.0)
+            expected: float = math.log(2.0) + math.sqrt(2.0) + math.pow(2.0, 3.1)
+            assert math.isclose(observed, expected, rel_tol=1e-12)
+        finally:
+            compiler_session.close()
+
+
+def test_fmu_compiler_import_order_keeps_highspy_before_pygslv() -> None:
+    """Keep the declared HiGHS native-library load order in a fresh test run.
+
+    :return: None.
+    """
+
+    if importlib.util.find_spec("pygslv") is None:
+        pytest.skip("The corrected pygslv wheel is unavailable")
+    else:
+        loaded_modules: tuple[str, ...] = tuple(sys.modules)
+        assert "highspy" in loaded_modules
+        assert "pygslv" in loaded_modules
+        assert loaded_modules.index("highspy") < loaded_modules.index("pygslv")
 
 
 def test_compiler_rejects_empty_inputs(tmp_path: Path) -> None:
@@ -341,7 +491,10 @@ def test_compiler_rejects_foreign_library_suffix(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
+@pytest.mark.skipif(
+    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
+    reason="The clang_tool_chain package is unavailable on this host",
+)
 def test_compiler_session_reuses_one_extraction_and_closes(tmp_path: Path) -> None:
     """Compile twice through shared tools and remove only session state.
 
@@ -351,7 +504,9 @@ def test_compiler_session_reuses_one_extraction_and_closes(tmp_path: Path) -> No
 
     source_path: Path = tmp_path / "complete.c"
     _write_complete_fmi_two_cs_stub(source_path)
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler_session: FmuCompilerSession = FmuCompilerSession(
+        selection=NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     library_suffix: str = compiler_session._library_suffix
     workspace_root: Path = compiler_session._workspace_root
     toolchain_root: Path = compiler_session._toolset.binary_root
@@ -481,7 +636,10 @@ def test_owned_session_cleanup_failure_preserves_primary_error(tmp_path: Path) -
     assert isinstance(captured.value.__cause__, OSError)
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
+@pytest.mark.skipif(
+    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
+    reason="The clang_tool_chain package is unavailable on this host",
+)
 def test_compiler_session_remains_reusable_after_compile_failure(tmp_path: Path) -> None:
     """Clear active state after failure so a valid compile can follow.
 
@@ -491,7 +649,9 @@ def test_compiler_session_remains_reusable_after_compile_failure(tmp_path: Path)
 
     source_path: Path = tmp_path / "model.c"
     source_path.write_text("this is invalid C\n", encoding="utf-8")
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler_session: FmuCompilerSession = FmuCompilerSession(
+        selection=NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     library_suffix: str = compiler_session._library_suffix
     try:
         with pytest.raises(RuntimeError, match="Clang failed"):
@@ -507,7 +667,10 @@ def test_compiler_session_remains_reusable_after_compile_failure(tmp_path: Path)
     finally:
         compiler_session.close()
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
+@pytest.mark.skipif(
+    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
+    reason="The clang_tool_chain package is unavailable on this host",
+)
 def test_fmu_compiler_session_uses_local_llvm(tmp_path: Path) -> None:
     """Compile and validate one FMI binary through explicit LOCAL_LLVM roots.
 
