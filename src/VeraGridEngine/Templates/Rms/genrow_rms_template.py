@@ -54,9 +54,9 @@ def get_genrow_rms_template(vfactory: VarFactory, name="Genrow rms template") ->
     block = Block()
     block.name = name
 
-    block.event_dict[R1] = vfactory.add_const(0.3)
-    block.event_dict[X1] = vfactory.add_const(0.86138701)
-    block.event_dict[freq] = vfactory.add_const(50.0)
+    block.parameters[R1] = vfactory.add_const(0.3)
+    block.parameters[X1] = vfactory.add_const(0.86138701)
+    block.parameters[freq] = vfactory.add_const(50.0)
     block.event_dict[M] = vfactory.add_const(4.0)
     block.event_dict[D] = vfactory.add_const(1.0)
     block.event_dict[omega_ref] = vfactory.add_const(1.0)

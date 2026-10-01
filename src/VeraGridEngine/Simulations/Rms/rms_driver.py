@@ -153,7 +153,7 @@ class RmsSimulationDriver(DriverTemplate):
         # downstream code can preserve stable event-group identities. The extra
         # availability mask records which of those declared groups are actually
         # simulated in this run, which is the information the plot binder needs.
-        has_event_group_results: np.ndarray = np.array([bool(elm.active) for elm in rms_events_groups], dtype=bool)
+        has_event_group_results: np.ndarray = np.zeros(len(rms_events_groups), dtype=bool)
         self.results = RmsResults(
             time_array=pd.DatetimeIndex(pd.to_datetime(t * 1e9)),
             rms_events_group_names=rms_events_group_names,
@@ -289,6 +289,9 @@ class RmsSimulationDriver(DriverTemplate):
                 self.results.well_initialized[group_idx] = well_initialized
                 sample_count: int = min(self.results.values.shape[0], y.shape[0])
                 self.results.values[:sample_count, :, group_idx] = y[:sample_count, :]
+                if sample_count < self.results.values.shape[0]:
+                    self.results.values[sample_count:, :, group_idx] = np.nan
+                self.results.has_event_group_results[group_idx] = sample_count > 0
                 self.results.parameter_value_maps[group_idx] = _collect_rms_group_parameter_values(
                     problem=problem,
                     grid=self.grid,
@@ -298,7 +301,11 @@ class RmsSimulationDriver(DriverTemplate):
                     self.logger.add_warning("Not well initialized", device=rms_events_group.name)
 
                 if not converged:
-                    self.logger.add_warning("Not converged", device=rms_events_group.name)
+                    self.logger.add_warning(
+                        f"RMS stopped after {sample_count} accepted samples; "
+                        f"last completed time is {t[sample_count - 1]:g} s",
+                        device=rms_events_group.name,
+                    )
 
                 self.progress_signal.emit(90)
 

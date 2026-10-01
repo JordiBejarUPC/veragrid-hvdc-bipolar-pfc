@@ -43,7 +43,7 @@ from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronHist
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
+from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import init_explicit_common, build_symbolic_vector_single_equation_compiler
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
@@ -63,7 +63,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     _collect_hierarchical_init_equations,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
-    assemble_emt_terminal_current_contributions,
+    assemble_emt_mapped_current_references,
 )
 # Previous mapper:
 # from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (
@@ -75,6 +75,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
+    converter_control_code,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
 )
@@ -2069,8 +2070,10 @@ class EmtProblemDae(EmtProblemTemplate):
         "_pending_fmu_cs_devices",
         "_fmu_me_adapters",
         "_pending_fmu_me_devices",
+        "_manufacturer_native_runtime_session",
         "_device_models_with_init_eqs",
         "_device_models_with_init_eqs_seen",
+        "_device_models_for_ptc",
         "_local_api_mapping_by_block_uid",
         "_local_external_mapping_by_block_uid",
         "_temp_init_guess",
@@ -2150,6 +2153,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # flattened dependency graph.
         self._device_models_with_init_eqs: List[Block] = list()
         self._device_models_with_init_eqs_seen: Set[int] = set()
+        self._device_models_for_ptc: List[Block] = list()
 
         sys_block = Block(children=[], in_vars=[])
         glob_time = Var(self.TIME_NAME)
@@ -2307,29 +2311,32 @@ class EmtProblemDae(EmtProblemTemplate):
             self.progress_signal.emit(5)
 
         # 2) Initialization stage selection.
-        # Explicit initialization is the lightweight symbolic seed stage that
-        # resolves device-provided init equations directly. The broader EMT
-        # workflow may either stop here, use it as a seed for the reduced
-        # native consistency solve, or skip it entirely when the user
-        # requests a pure pseudo-transient initialization path driven only by
-        # the power-flow seeded variables.
-        if self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
-            pass
-        else:
+        # PseudoTransient must work for models without initialization equations.
+        # Its only starting data is the PF operating point and runtime constants.
+        if self.options.initialization_method != EmtInitializationMethod.PseudoTransient:
             self._run_explicit_initialization()
         explicit_init_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
         # 3) Native initialization stage selection.
-        # The native stage builds and solves the reduced consistency system only
-        # for workflows that require it. Pure Explicit stops after the symbolic
-        # seeding stage, while the other methods use the native initialization
-        # dispatcher to execute their requested algorithm from the current seed.
+        # The native stage builds the reduced consistency system for Newton and
+        # Auto. PseudoTransient solves complete devices and their references.
         if self.options.initialization_method == EmtInitializationMethod.Explicit:
             self.initialization_report = EmtInitializationReport(method_requested=EmtInitializationMethod.Explicit)
             self.initialization_report.status = EmtInitializationStatus.RESOLVED
             self.initialization_report.method_used = EmtInitializationMethod.Explicit
-            self.initialization_report.message = "Explicit initialization completed."
+            self.initialization_report.message = (
+                "Explicit device initialization completed; periodic steady state was not verified."
+            )
+        elif self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
+            self.initialization_report = run_emt_device_pseudo_transient_initialization(
+                problem=self,
+                blocks=self._device_models_for_ptc,
+                options=self.options,
+                check_kcl=False,
+            )
+            if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                raise ValueError(self.initialization_report.message)
         else:
             self.initialization_report = run_emt_native_initialization(problem=self, options=self.options)
         self._reapply_vsc_pf_seeds_after_native_initialization()
@@ -2368,11 +2375,38 @@ class EmtProblemDae(EmtProblemTemplate):
                 include_existing=True,
             )
 
-        # Replay preserved post-initialization guesses one last time after every
-        # constructor-side initialization helper has finished. This keeps the
-        # stored EMT operating point seen through ``get_x0()`` aligned with the
-        # intended post-initialization state for algebraic and differential vars.
-        self.init_guess.update(self._temp_post_init_guess)
+        # Replay preserved PF guesses only for values the native solver did not
+        # resolve. Replaying algebraic guesses over a converged native solution
+        # would undo its network consistency correction.
+        native_solution_resolved = (
+            self.initialization_report is not None
+            and self.initialization_report.status == EmtInitializationStatus.RESOLVED
+            and self.initialization_report.method_used != EmtInitializationMethod.Explicit
+        )
+        # A DC line's two terminal current seeds form one branch-flow pair.
+        # Preserve that pair together; keeping only the native correction on
+        # one side can leave the stored initial point with unbalanced currents.
+        dc_line_current_seed_uids = {
+            mapped_var.uid
+            for dc_line in self.grid.dc_lines
+            for reference in (
+                VarPowerFlowReferenceType.If_dc,
+                VarPowerFlowReferenceType.It_dc,
+                VarPowerFlowReferenceType.Idc,
+            )
+            if (mapped_var := _get_external_mapping_var_if_present(
+                mdl=dc_line.emt_model, key=reference,
+            )) is not None
+        }
+        post_init_guesses = {
+            uid: value for uid, value in self._temp_post_init_guess.items()
+            if not (
+                native_solution_resolved
+                and uid in self.uid2idx_vars
+                and uid not in dc_line_current_seed_uids
+            )
+        }
+        self.init_guess.update(post_init_guesses)
         self.diff_init_guess.update(self._temp_post_diff_init_guess)
 
         # Runtime parameters follow the same rule: once native/explicit
@@ -2386,12 +2420,8 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 pass
 
-        # The final post-init replay must also keep solver-side algebraic/state
-        # values aligned with the preserved snapshot for variables that the
-        # native initialization may have left untouched while the PF seeding
-        # logic explicitly pinned them. Reapply the preserved scalar values one
-        # last time to ``init_guess`` itself after every runtime replay step.
-        self.init_guess.update(self._temp_post_init_guess)
+        # Keep the remaining preserved values aligned after runtime replay.
+        self.init_guess.update(post_init_guesses)
         
         # Re-evaluate retained mode parameters from the final runtime equations
         # after every PF-derived runtime seed has been replayed. This keeps mode
@@ -2421,9 +2451,47 @@ class EmtProblemDae(EmtProblemTemplate):
                 ),
                 include_existing=True,
             )
+            # The cached RHS compiler can retain an earlier alias value when
+            # a PF-seeded algebraic reference changes late in initialization.
+            # Evaluate the final equations against the final UID bindings so
+            # the derivatives used by the first integration step match x0.
+            final_bindings: Dict[int, float] = {
+                uid: float(self.get_x0()[idx]) for uid, idx in self.uid2idx_vars.items()
+            }
+            final_bindings.update({
+                uid: float(self.get_dx0()[idx]) for uid, idx in self.uid2idx_diff.items()
+            })
+            final_bindings.update({
+                uid: float(self.event_params_values[idx])
+                for uid, idx in self.uid2idx_event_params.items()
+            })
+            final_bindings.update({
+                uid: float(self.get_parameters_values()[idx].value)
+                for uid, idx in self.uid2idx_params.items()
+            })
+            final_bindings[self.glob_time.uid] = 0.0
+            state_rhs_by_uid = {
+                state_var.uid: equation
+                for state_var, equation in zip(self.get_state_vars(), self.get_state_eqs())
+            }
+            for differential in self.get_diff_vars():
+                base_var = differential.base_var
+                if base_var is not None and base_var.uid in state_rhs_by_uid:
+                    value = float(state_rhs_by_uid[base_var.uid].eval_uid(final_bindings))
+                    self.diff_init_guess[differential.uid] = value
+                    final_bindings[differential.uid] = value
         else:
             pass
         _drop_nonfinite_initialization_entries(self)
+        if self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
+            self.initialization_report = validate_emt_periodic_initialization(
+                problem=self,
+                blocks=self._device_models_for_ptc,
+                options=self.options,
+                report=self.initialization_report,
+            )
+            if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                raise ValueError(self.initialization_report.message)
         nonfinite_entries: List[str] = _collect_nonfinite_problem_entries(self)
         if len(nonfinite_entries) == 0:
             pass
@@ -4078,6 +4146,19 @@ class EmtProblemDae(EmtProblemTemplate):
                     )
                     if has_power_flow_seed:
                         pass
+                    elif (
+                        getattr(getattr(self, "options", None), "initialization_method", None)
+                        == EmtInitializationMethod.PseudoTransient
+                        and any(
+                            dependency.uid == parameter.uid
+                            for block in device.emt_model.get_all_blocks()
+                            for equation in block.state_eqs + block.algebraic_eqs
+                            for dependency in equation.get_vars()
+                        )
+                    ):
+                        # Null references are unknowns in the device-local
+                        # periodic solve, as in RMS pseudo-transient init.
+                        pass
                     elif has_owner_initialization_source:
                         pass
                     elif has_hierarchical_initialization_source:
@@ -4271,6 +4352,8 @@ class EmtProblemDae(EmtProblemTemplate):
         sys_block.add(mdl)
 
         self._register_init_model(mdl)
+        if not isinstance(dev, Bus):
+            self._device_models_for_ptc.append(mdl)
         # self._register_diff_init_model(mdl)
 
         return mdl
@@ -4463,6 +4546,19 @@ class EmtProblemDae(EmtProblemTemplate):
             problem_mapping=static_parameter_values_mapping,
             logger=self.logger,
         )
+
+        if branch.device_type == DeviceType.VscDevice:
+            for key, value in (
+                    (ParamPowerFlowReferenceType.converter_control_mode_1, converter_control_code(branch.control1)),
+                    (ParamPowerFlowReferenceType.converter_control_mode_2, converter_control_code(branch.control2)),
+                    (ParamPowerFlowReferenceType.converter_control_target_1, float(branch.control1_val)),
+                    (ParamPowerFlowReferenceType.converter_control_target_2, float(branch.control2_val)),
+            ):
+                self._assign_event_mapping_value_if_present(
+                    mdl=br_working_mdl,
+                    key=key,
+                    value=value,
+                )
 
         _promote_child_static_parameters_to_wrapper_root(br_working_mdl)
         mdl: Block = self._process_device_model(
@@ -4880,62 +4976,14 @@ class EmtProblemDae(EmtProblemTemplate):
         :param sbase: System base power.
         :return: None.
         """
-        if len(mdl.dynamic_model_contract.emt_terminal_current_contributions) > 0:
-            assemble_emt_terminal_current_contributions(
-                model=mdl,
-                current_balance=i_kcl,
-                bus_from_index=f,
-                bus_to_index=t,
-                bus_from_is_dc=branch.bus_from.is_dc,
-                bus_to_is_dc=branch.bus_to.is_dc,
-            )
-        else:
-            side_bus_indices: List[int] = list([f, t])
-            side_buses: List[Bus] = list([branch.bus_from, branch.bus_to])
-            side_current_keys: List[List[VarPowerFlowReferenceType]] = list([br_if_keys, br_it_keys])
-            side_idx: int = 0
-
-            while side_idx < 2:
-                side_bus_idx: int = side_bus_indices[side_idx]
-                side_bus: Bus = side_buses[side_idx]
-                current_keys: List[VarPowerFlowReferenceType] = side_current_keys[side_idx]
-
-                if side_bus.is_dc:
-                    external_mapping_dc: Optional[Dict[VarPowerFlowReferenceType, Var | None]] = _get_external_mapping(mdl)
-                    dc_current_key: VarPowerFlowReferenceType = VarPowerFlowReferenceType.If_dc if side_idx == 0 else VarPowerFlowReferenceType.It_dc
-                    side_dc_expr: Var | None = None
-
-                    if external_mapping_dc is not None:
-                        side_dc_expr = external_mapping_dc.get(dc_current_key, None)
-                        if side_dc_expr is None:
-                            side_dc_expr = external_mapping_dc.get(VarPowerFlowReferenceType.Idc, None)
-                        else:
-                            pass
-                    else:
-                        pass
-
-                    if side_dc_expr is not None:
-                        i_kcl[side_bus_idx][0] = i_kcl[side_bus_idx][0] - side_dc_expr
-                    else:
-                        pass
-                else:
-                    ph: int = 0
-                    while ph < 4:
-                        side_expr: Var | None
-
-                        if is_vsc:
-                            side_expr = _get_external_mapping_var_if_present(mdl=mdl, key=inj_i_keys[ph])
-                        else:
-                            side_expr = _get_external_mapping_var_if_present(mdl=mdl, key=current_keys[ph])
-
-                        if side_expr is not None:
-                            i_kcl[side_bus_idx][ph] = i_kcl[side_bus_idx][ph] - side_expr
-                        else:
-                            pass
-
-                        ph += 1
-
-                side_idx += 1
+        assemble_emt_mapped_current_references(
+            model=mdl,
+            current_balance=i_kcl,
+            bus_from_index=f,
+            bus_to_index=t,
+            bus_from_is_dc=branch.bus_from.is_dc,
+            bus_to_is_dc=branch.bus_to.is_dc,
+        )
 
         self._connect_branch_terminal_voltages(
             branch=branch,
@@ -5111,25 +5159,12 @@ class EmtProblemDae(EmtProblemTemplate):
 
         b: int = bus_dict[injection.bus]
 
-        # The explicit terminal contract owns KCL when present. Legacy models
-        # retain their established reference-based behavior for compatibility.
-        if len(mdl.dynamic_model_contract.emt_terminal_current_contributions) > 0:
-            assemble_emt_terminal_current_contributions(
-                model=mdl,
-                current_balance=i_kcl,
-                bus_index=b,
-                bus_is_dc=injection.bus.is_dc,
-            )
-        else:
-            if injection.bus.is_dc:
-                i_dc_expr: Var | None = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.Idc)
-                _accumulate_kcl_current(i_kcl=i_kcl, bus_index=b, phase_index=0, current_expression=i_dc_expr, sign=1.0)
-            else:
-                ph: int = 0
-                while ph < 4:
-                    i_expr: Var | None = _get_external_mapping_var_if_present(mdl=mdl, key=inj_i_keys[ph])
-                    _accumulate_kcl_current(i_kcl=i_kcl, bus_index=b, phase_index=ph, current_expression=i_expr, sign=1.0)
-                    ph += 1
+        assemble_emt_mapped_current_references(
+            model=mdl,
+            current_balance=i_kcl,
+            bus_index=b,
+            bus_is_dc=injection.bus.is_dc,
+        )
 
         self._connect_injection_bus_voltages(
             injection=injection,
@@ -7039,7 +7074,7 @@ class EmtProblemDae(EmtProblemTemplate):
         V1: complex = (VA + a * VB + (a * a) * VC) / 3.0
         I1: complex = (IA + a * IB + (a * a) * IC) / 3.0
         if abs(I1) <= 1.0e-12 and S_ac_total is not None and abs(V1) > 1.0e-12:
-            I1 = np.conj((S_ac_total / 3.0) / V1)
+            I1 = np.conj(S_ac_total / V1)
         else:
             pass
 
@@ -7143,10 +7178,10 @@ class EmtProblemDae(EmtProblemTemplate):
         if abs(V1) <= 1.0e-12:
             I1 = 0.0 + 0.0j
         else:
-            I1 = np.conj((S_ac_total / 3.0) / V1)
+            I1 = np.conj(S_ac_total / V1)
 
         if abs(I1) <= 1.0e-12 and abs(S_ac_total) > 1.0e-12 and abs(V1) > 1.0e-12:
-            I1 = np.conj((S_ac_total / 3.0) / V1)
+            I1 = np.conj(S_ac_total / V1)
         else:
             pass
 
@@ -7299,9 +7334,10 @@ class EmtProblemDae(EmtProblemTemplate):
 
         S_ac_total = SA + SB + SC
 
-        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else np.conj(SA / VA)
-        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else np.conj(SB / VB)
-        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else np.conj(SC / VC)
+        current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
+        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
+        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
+        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
 
         # Some balanced PF VSC cases report the AC terminal power correctly while
         # the reconstructed branch current collapses to zero in the averaged EMT
@@ -7309,7 +7345,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # positive-sequence references such as ``Ipk_ref`` keep the PF operating
         # point instead of flattening ``Pe``/``Qe`` to zero.
         if abs(IA) + abs(IB) + abs(IC) <= 1.0e-12 and abs(VA) > 1.0e-12:
-            I1_balanced: complex = np.conj((S_ac_total / 3.0) / VA)
+            I1_balanced: complex = np.conj(S_ac_total / VA)
             IA = I1_balanced
             IB = I1_balanced * np.exp(-1j * alpha)
             IC = I1_balanced * np.exp(+1j * alpha)
@@ -7323,7 +7359,7 @@ class EmtProblemDae(EmtProblemTemplate):
             if abs(balanced_ac_power_fallback) > 1.0e-12:
                 S_ac_total = balanced_ac_power_fallback
                 if abs(VA) > 1.0e-12:
-                    I1_balanced: complex = np.conj((S_ac_total / 3.0) / VA)
+                    I1_balanced: complex = np.conj(S_ac_total / VA)
                     IA = I1_balanced
                     IB = I1_balanced * np.exp(-1j * alpha)
                     IC = I1_balanced * np.exp(+1j * alpha)
@@ -7506,19 +7542,23 @@ class EmtProblemDae(EmtProblemTemplate):
             )
             if abs(v_dc) > 1e-12:
                 self.set_if_exists(mdl=mdl,
-                                   key=VarPowerFlowReferenceType.Idc,
+                                   key=VarPowerFlowReferenceType.If_dc,
                                    value=float(np.real(S_dc_total) / v_dc),
                                    persist_after_native_init=True)
             else:
                 self.set_if_exists(
                     mdl=mdl,
-                    key=VarPowerFlowReferenceType.Idc,
+                    key=VarPowerFlowReferenceType.If_dc,
                     value=0.0,
                     persist_after_native_init=True,
                 )
 
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=float(np.real(S_ac_total)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Q, value=float(np.imag(S_ac_total)))
+        # The GFM positive-sequence template defines P/Q references as converter
+        # export, opposite to the PF AC-terminal branch-flow sign. Other VSC
+        # templates retain the branch-flow convention.
+        reference_power = -S_ac_total if _has_vsc_positive_sequence_pf_contract(mdl) else S_ac_total
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=float(np.real(reference_power)))
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Q, value=float(np.imag(reference_power)))
         # Voltage-controlled converters still need the solved active-power transfer
         # as their controller feedforward operating point.  The API object's P0 is
         # commonly zero in Vm_dc mode, which otherwise initializes i_d/P_f at zero
@@ -7596,9 +7636,10 @@ class EmtProblemDae(EmtProblemTemplate):
         SB = S_ac_total / 3.0
         SC = S_ac_total / 3.0
 
-        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else np.conj(SA / VA)
-        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else np.conj(SB / VB)
-        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else np.conj(SC / VC)
+        current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
+        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
+        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
+        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
 
         phase_voltage_dict: Dict[str, complex] = {
             "N": VN,
@@ -7736,13 +7777,13 @@ class EmtProblemDae(EmtProblemTemplate):
         )
         if abs(v_dc) > 1e-12:
             self.set_if_exists(mdl=mdl,
-                               key=VarPowerFlowReferenceType.Idc,
+                               key=VarPowerFlowReferenceType.If_dc,
                                value=float(np.real(S_dc_total) / v_dc),
                                persist_after_native_init=True)
         else:
             self.set_if_exists(
                 mdl=mdl,
-                key=VarPowerFlowReferenceType.Idc,
+                key=VarPowerFlowReferenceType.If_dc,
                 value=0.0,
                 persist_after_native_init=True,
             )
@@ -7768,8 +7809,12 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
 
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=float(np.real(S_ac_total)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Q, value=float(np.imag(S_ac_total)))
+        # The GFM positive-sequence template defines P/Q references as converter
+        # export, opposite to the PF AC-terminal branch-flow sign. Other VSC
+        # templates retain the branch-flow convention.
+        reference_power = -S_ac_total if _has_vsc_positive_sequence_pf_contract(mdl) else S_ac_total
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=float(np.real(reference_power)))
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Q, value=float(np.imag(reference_power)))
         if _find_internal_vars_by_name(mdl, "P_loss0"):
             self.set_internal_runtime_if_exists(
                 mdl=mdl,
@@ -8071,18 +8116,6 @@ class EmtProblemDae(EmtProblemTemplate):
         to_phase_currents: Dict[str, complex] = dict()
         series_phase_currents_inst: Dict[str, float] = dict()
         series_phase_current_derivatives_inst: Dict[str, float] = dict()
-        z_series: complex = 0.0 + 0.0j
-        b_shunt: float = 0.0
-
-        if not is_vsc:
-            try:
-                line_device = self.grid.lines[branch_index]
-                z_series = complex(float(line_device.R), float(line_device.X))
-                b_shunt = float(line_device.B)
-            except Exception:
-                z_series = 0.0 + 0.0j
-        else:
-            pass
         from_phase_currents_inst: Dict[str, float] = dict()
         to_phase_currents_inst: Dict[str, float] = dict()
 
@@ -8164,25 +8197,6 @@ class EmtProblemDae(EmtProblemTemplate):
                     else:
                         st_ph = st_ph_value / sbase
                         i_t = 3.0 * np.conj(st_ph / vt_ph)
-
-                if ph in {"A", "B", "C"} and not is_vsc and abs(z_series) > 1.0e-15:
-                    vf_ph = _get_array_entry_if_in_range(voltage_from_array, f_bus_idx)
-                    vt_ph = _get_array_entry_if_in_range(voltage_to_array, t_bus_idx)
-                    if vf_ph is not None and vt_ph is not None:
-                        g_damp = 0.0
-                        for parameter_owner_block in mdl.get_all_blocks():
-                            for parameter_var, parameter_value in parameter_owner_block.parameters.items():
-                                if parameter_var.name == "G_damp":
-                                    g_damp = float(parameter_value.value)
-                                else:
-                                    pass
-                        i_ser_ph = (vf_ph - vt_ph) / z_series
-                        i_f = i_ser_ph + 1j * (b_shunt / 2.0) * vf_ph + g_damp * vf_ph
-                        i_t = -i_ser_ph + 1j * (b_shunt / 2.0) * vt_ph + g_damp * vt_ph
-                    else:
-                        pass
-                else:
-                    pass
 
                 i_f0: float = np.sqrt(2.0) * np.imag(i_f)
                 i_t0: float = np.sqrt(2.0) * np.imag(i_t)
@@ -8694,13 +8708,13 @@ class EmtProblemDae(EmtProblemTemplate):
                 i_f = 0.0 + 0.0j
             else:
                 sf_ph = sf_array[branch_index] / sbase
-                i_f = np.conj(sf_ph / vf_ph)
+                i_f = 3.0 * np.conj(sf_ph / vf_ph)
 
             if st_array is None or abs(vt_ph) <= 1e-12:
                 i_t = 0.0 + 0.0j
             else:
                 st_ph = st_array[branch_index] / sbase
-                i_t = np.conj(st_ph / vt_ph)
+                i_t = 3.0 * np.conj(st_ph / vt_ph)
 
             # Instantaneous current at t = 0 with your EMT convention
             i_f0_red[k] = float(np.sqrt(2.0) * np.imag(i_f))
@@ -8710,8 +8724,15 @@ class EmtProblemDae(EmtProblemTemplate):
         Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
 
         for k in range(rt.m):
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]))
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]))
+            # PF projection runs before the runtime UID index exists. Preserve
+            # the history source in the temporary seed stores so it reaches the
+            # compiled runtime vector and survives the final init replay.
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]), persist_after_native_init=True,
+            )
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
+            )
 
         rt.initialize_buffers_from_initial_point(
             v_f0_red=v_f0_red,
@@ -8744,8 +8765,8 @@ class EmtProblemDae(EmtProblemTemplate):
                 V_C = V1 * exp(+j*2*pi/3)
         - Per-phase power is:
                 S_phase = S_3ph / 3
-        - Per-phase current is:
-                I_phase = conj(S_phase / V_phase)
+        - Per-phase current on the system three-phase current base is:
+                I_phase = 3 * conj(S_phase / V_phase)
 
         EMT initialization convention kept identical to the existing 3-phase version:
                 x(0) = sqrt(2) * imag(X_phasor)
@@ -8785,12 +8806,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 if abs(vf_ph) <= 1e-12:
                     i_f = 0.0 + 0.0j
                 else:
-                    i_f = np.conj(s_f_phase / vf_ph)
+                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
 
                 if abs(vt_ph) <= 1e-12:
                     i_t = 0.0 + 0.0j
                 else:
-                    i_t = np.conj(s_t_phase / vt_ph)
+                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
 
             elif ph == "B":
                 vf_ph = v_f_bus * np.exp(-1j * alpha)
@@ -8799,12 +8820,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 if abs(vf_ph) <= 1e-12:
                     i_f = 0.0 + 0.0j
                 else:
-                    i_f = np.conj(s_f_phase / vf_ph)
+                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
 
                 if abs(vt_ph) <= 1e-12:
                     i_t = 0.0 + 0.0j
                 else:
-                    i_t = np.conj(s_t_phase / vt_ph)
+                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
 
             elif ph == "C":
                 vf_ph = v_f_bus * np.exp(+1j * alpha)
@@ -8813,12 +8834,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 if abs(vf_ph) <= 1e-12:
                     i_f = 0.0 + 0.0j
                 else:
-                    i_f = np.conj(s_f_phase / vf_ph)
+                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
 
                 if abs(vt_ph) <= 1e-12:
                     i_t = 0.0 + 0.0j
                 else:
-                    i_t = np.conj(s_t_phase / vt_ph)
+                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
 
             else:
                 raise ValueError(f"Unsupported phase label in Bergeron runtime: {ph}")
@@ -8833,8 +8854,15 @@ class EmtProblemDae(EmtProblemTemplate):
         Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
 
         for k in range(rt.m):
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]))
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]))
+            # PF projection runs before the runtime UID index exists. Preserve
+            # the history source in the temporary seed stores so it reaches the
+            # compiled runtime vector and survives the final init replay.
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]), persist_after_native_init=True,
+            )
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
+            )
 
         rt.initialize_buffers_from_initial_point(
             v_f0_red=v_f0_red,

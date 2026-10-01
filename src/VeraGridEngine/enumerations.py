@@ -700,6 +700,21 @@ class NativeModelInterface(Enum):
         return str(self.value)
 
 
+class NativeCompilerFramework(Enum):
+    """Native compiler providers supported by VeraGrid build consumers."""
+
+    CLANG_TOOL_CHAIN = "clang_tool_chain"
+    LOCAL_LLVM = "local_llvm"
+
+    def __str__(self) -> str:
+        """Return the stable provider identifier.
+
+        :return: Stable provider identifier.
+        """
+
+        return str(self.value)
+
+
 class NativeSampleTimeSource(Enum):
     """Origin of the effective sample time used by a native model."""
 
@@ -3958,6 +3973,7 @@ class EraSvdSolverType(Enum):
 class RmsInitializationMethod(Enum):
     Explicit = "Explicit"
     ReducedExplicit = "ReducedExplicit"
+    ConsistentNewton = "ConsistentNewton"
     PseudoTransient = "PseudoTransient"
     Auto = "Auto"
     CustomValues = "CustomValues"

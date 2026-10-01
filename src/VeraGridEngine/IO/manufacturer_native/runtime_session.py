@@ -28,8 +28,10 @@ from VeraGridEngine.IO.manufacturer_native.runtime_host import (
     ManufacturerNativeWorkerHost,
     prepare_manufacturer_native_worker_host,
 )
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import ManufacturerNativeWorkerArtifact
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 from VeraGridEngine.Utils.procedural_logic import ManufacturerNativeControllerLogic, ProceduralProblem
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 
 class _RuntimeBinding:
@@ -197,25 +199,29 @@ class ManufacturerNativeRuntimeSession:
     __slots__ = (
         "_providers", "_platform", "_limits", "_logger", "_problem", "_groups",
         "_bindings", "_preflighted", "_initialized", "_closed", "_model_mode",
+        "_worker_artifact",
     )
 
     def __init__(self,
                  providers: Iterable[ManufacturerNativeModel],
                  platform: IeeeCigreDllPlatform | None,
                  limits: NativeWorkerLimits,
-                 logger: Logger) -> None:
+                 logger: Logger,
+                 worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> None:
         """Create an empty session without loading vendor code.
 
         :param providers: Circuit-owned canonical provider catalogue.
         :param platform: Exact execution platform or host-preferred automatic selection.
         :param limits: Finite worker and aggregate limits.
         :param logger: Simulation diagnostics.
+        :param worker_artifact: Exact prepared worker selected for this session.
         :return: None.
         """
         self._providers: Tuple[ManufacturerNativeModel, ...] = tuple(providers)
         self._platform: IeeeCigreDllPlatform = _host_platform() if platform is None else platform
         self._limits: NativeWorkerLimits = limits
         self._logger: Logger = logger
+        self._worker_artifact: ManufacturerNativeWorkerArtifact | None = worker_artifact
         self._problem: ProceduralProblem | None = None
         self._groups: list[_RuntimeWorkerGroup] = list()
         self._bindings: list[_RuntimeBinding] = list()
@@ -284,6 +290,7 @@ class ManufacturerNativeRuntimeSession:
             offset += signal.width
         binding = None
         for binding in logic.signal_bindings:
+            binding_variable: Var = binding.get_variable()
             signals = model_info.input_ports if binding.is_input else model_info.output_ports
             if binding.port_ordinal >= len(signals) or binding.element_ordinal >= signals[binding.port_ordinal].width:
                 raise ValueError("IEEE/CIGRE Block signal ordinal is stale")
@@ -291,9 +298,9 @@ class ManufacturerNativeRuntimeSession:
                 pass
             if binding.is_input:
                 flat_index: int = input_offsets[binding.port_ordinal] + binding.element_ordinal
-                state_index: int | None = problem.uid2idx_vars.get(binding.var_uid, None)
-                event_index: int | None = problem.uid2idx_event_params.get(binding.var_uid, None)
-                const_index: int | None = problem.uid2idx_params.get(binding.var_uid, None)
+                state_index: int | None = problem.uid2idx_vars.get(binding_variable.uid, None)
+                event_index: int | None = problem.uid2idx_event_params.get(binding_variable.uid, None)
+                const_index: int | None = problem.uid2idx_params.get(binding_variable.uid, None)
                 if state_index is not None:
                     input_sources[flat_index] = (0, int(state_index))
                 elif event_index is not None:
@@ -304,7 +311,7 @@ class ManufacturerNativeRuntimeSession:
                     raise ValueError("IEEE/CIGRE input binding cannot resolve its Var UID")
             else:
                 flat_index = output_offsets[binding.port_ordinal] + binding.element_ordinal
-                event_index = problem.uid2idx_event_params.get(binding.var_uid, None)
+                event_index = problem.uid2idx_event_params.get(binding_variable.uid, None)
                 if event_index is None:
                     raise ValueError("IEEE/CIGRE output must map to a mutable runtime parameter")
                 else:
@@ -409,6 +416,7 @@ class ManufacturerNativeRuntimeSession:
                         canonical_model_info=provider.model_info,
                         limits=self._limits,
                         logger=self._logger,
+                        worker_artifact=self._worker_artifact,
                     )
                     group = _RuntimeWorkerGroup(
                         binary_sha256=variant.content_sha256,

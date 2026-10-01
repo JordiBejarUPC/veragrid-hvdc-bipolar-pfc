@@ -1730,7 +1730,8 @@ class BlockParser:
             else:
                 procedural_logic_entries = list(
                     self._procedural_logic_codec.parse_entries(
-                        procedural_logic_data
+                        entries=procedural_logic_data,
+                        var_factory=self.var_factory,
                     )
                 )
 
@@ -1878,29 +1879,34 @@ def block_deep_copy(block: Block, var_factory: VarFactory) -> Block:
     return duplicate_block(block=block, var_factory=var_factory)
 
 
-def duplicate_var(var_factory: VarFactory, old_to_new_var: Dict[int, Var], var: Var | None) -> Var | None:
+def duplicate_var(
+        var_factory: VarFactory,
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+        var: Var | None,
+) -> Var | None:
     """
-    Duplicate one symbolic variable while preserving UID-based reuse.
+    Duplicate one symbolic variable while preserving structural-identity reuse.
 
     The helper now accepts ``None`` because some FMU/EMT external mappings intentionally
     leave optional references unresolved. In those cases the missing mapping must stay
     missing after the block clone.
 
     :param var_factory: Variable factory used to allocate the cloned variable.
-    :param old_to_new_var: UID-to-variable clone map.
+    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param var: Source variable or ``None``.
     :return: Cloned variable or ``None``.
     """
     if var is None:
         new_var: Var | None = None
     else:
-        if var.uid in old_to_new_var:
-            new_var = old_to_new_var[var.uid]
+        source_non_mutable_uid: int = var.non_mutable_uid
+        if source_non_mutable_uid in source_non_mutable_uid_to_new_var:
+            new_var = source_non_mutable_uid_to_new_var[source_non_mutable_uid]
         else:
             if var.base_var is not None:
                 base_var_new: Var = duplicate_required_var(
                     var_factory,
-                    old_to_new_var,
+                    source_non_mutable_uid_to_new_var,
                     var.base_var,
                 )
 
@@ -1925,21 +1931,29 @@ def duplicate_var(var_factory: VarFactory, old_to_new_var: Dict[int, Var], var: 
                     shared_reference=var.shared_ref,
                 )
 
-            old_to_new_var[var.uid] = new_var
+            source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var
 
     return new_var
 
 
-def duplicate_required_var(var_factory: VarFactory, old_to_new_var: Dict[int, Var], var: Var) -> Var:
+def duplicate_required_var(
+        var_factory: VarFactory,
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+        var: Var,
+) -> Var:
     """
     Duplicate a variable that must exist in the source block structure.
 
     :param var_factory: Variable factory used to allocate the cloned variable.
-    :param old_to_new_var: UID-to-variable clone map.
+    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param var: Source variable.
     :return: Cloned variable.
     """
-    new_var: Var | None = duplicate_var(var_factory, old_to_new_var, var)
+    new_var: Var | None = duplicate_var(
+        var_factory,
+        source_non_mutable_uid_to_new_var,
+        var,
+    )
     if new_var is None:
         raise TypeError("duplicate_required_var: source variable cannot be None")
     else:
@@ -1966,48 +1980,54 @@ def duplicate_const(var_factory: VarFactory,
 
 def duplicate_expr(var_factory: VarFactory,
                    old_to_new_const: Dict[int, Const],
-                   old_to_new_var: Dict[int, Var],
+                   source_non_mutable_uid_to_new_var: Dict[int, Var],
                    expr: Expr) -> Expr:
     """
 
     :param var_factory:
     :param old_to_new_const:
-    :param old_to_new_var:
+    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param expr:
     :return:
     """
     if isinstance(expr, Var):
-        return duplicate_required_var(var_factory, old_to_new_var, expr)
+        return duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, expr)
     if isinstance(expr, Const):
         return duplicate_const(var_factory, old_to_new_const, expr)
     if isinstance(expr, BinOp):
         return BinOp(
-            duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.left),
+            duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.left),
             expr.op,
-            duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.right)
+            duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.right)
         )
     if isinstance(expr, UnOp):
-        return UnOp(expr.op, duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.operand))
+        return UnOp(
+            expr.op,
+            duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.operand),
+        )
     if isinstance(expr, Func):
-        return Func(duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.arg), expr.op)
+        return Func(
+            duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.arg),
+            expr.op,
+        )
     if isinstance(expr, Func2):
         return Func2(expr.name,
-                     duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.arg1),
-                     duplicate_expr(var_factory, old_to_new_const, old_to_new_var, expr.arg2))
+                     duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.arg1),
+                     duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, expr.arg2))
     return expr
 
 
 def duplicate_condition(
         var_factory: VarFactory,
         old_to_new_const: Dict[int, Const],
-        old_to_new_var: Dict[int, Var],
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
         condition: Expr | Comparison,
 ) -> Expr | Comparison:
     """Duplicate one expression or symbolic comparison.
 
     :param var_factory: Variable factory used to allocate owned symbols.
     :param old_to_new_const: Source-to-duplicate constant mapping.
-    :param old_to_new_var: Source-to-duplicate variable mapping.
+    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param condition: Expression or comparison to duplicate.
     :return: Condition rebuilt against the resolved symbolic mapping.
     """
@@ -2017,7 +2037,7 @@ def duplicate_condition(
             target_rhs: Expr | int | float | complex = duplicate_expr(
                 var_factory,
                 old_to_new_const,
-                old_to_new_var,
+                source_non_mutable_uid_to_new_var,
                 source_rhs,
             )
         else:
@@ -2027,7 +2047,7 @@ def duplicate_condition(
             lhs=duplicate_expr(
                 var_factory,
                 old_to_new_const,
-                old_to_new_var,
+                source_non_mutable_uid_to_new_var,
                 condition.lhs,
             ),
             op=condition.op,
@@ -2037,75 +2057,78 @@ def duplicate_condition(
         return duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             condition,
         )
 
 
-def _remember_var(var: Var | None, vars_by_uid: Dict[int, Var]) -> None:
+def _remember_var(var: Var | None, vars_by_non_mutable_uid: Dict[int, Var]) -> None:
     """
-    Collect one variable and its derivative chain by uid.
+    Collect one variable and its derivative chain by stable structural identity.
 
     :param var: Variable to collect, or ``None`` for optional mappings.
-    :param vars_by_uid: Accumulator keyed by source variable UID.
+    :param vars_by_non_mutable_uid: Accumulator keyed by source stable identity.
     :return: Nothing.
     """
     if var is None:
         pass
     else:
-        if var.uid in vars_by_uid:
+        if var.non_mutable_uid in vars_by_non_mutable_uid:
             pass
         else:
-            vars_by_uid[var.uid] = var
-            _remember_var(var.base_var, vars_by_uid)
-            _remember_var(var.diff_var, vars_by_uid)
+            vars_by_non_mutable_uid[var.non_mutable_uid] = var
+            _remember_var(var.base_var, vars_by_non_mutable_uid)
+            _remember_var(var.diff_var, vars_by_non_mutable_uid)
 
 
-def _remember_expr_vars(expr: Expr, vars_by_uid: Dict[int, Var]) -> None:
+def _remember_expr_vars(expr: Expr, vars_by_non_mutable_uid: Dict[int, Var]) -> None:
     """
     Collect variables referenced by one expression.
 
     :param expr: Expression to scan.
-    :param vars_by_uid: Accumulator keyed by source variable UID.
+    :param vars_by_non_mutable_uid: Accumulator keyed by source stable identity.
     :return: Nothing.
     """
     var: Var
     for var in expr.get_vars():
-        _remember_var(var, vars_by_uid)
+        _remember_var(var, vars_by_non_mutable_uid)
 
 
 def _remember_condition_vars(
         condition: Expr | Comparison,
-        vars_by_uid: Dict[int, Var],
+        vars_by_non_mutable_uid: Dict[int, Var],
 ) -> None:
     """Collect variables referenced by an expression or comparison.
 
     :param condition: Symbolic expression or comparison to scan.
-    :param vars_by_uid: Accumulator keyed by source variable UID.
+    :param vars_by_non_mutable_uid: Accumulator keyed by source stable identity.
     :return: None.
     """
     if isinstance(condition, Comparison):
-        _remember_expr_vars(condition.lhs, vars_by_uid)
+        _remember_expr_vars(condition.lhs, vars_by_non_mutable_uid)
         if isinstance(condition.rhs, Expr):
-            _remember_expr_vars(condition.rhs, vars_by_uid)
+            _remember_expr_vars(condition.rhs, vars_by_non_mutable_uid)
         else:
             pass
     else:
-        _remember_expr_vars(condition, vars_by_uid)
+        _remember_expr_vars(condition, vars_by_non_mutable_uid)
 
 
-def _collect_block_vars_by_uid(block: Block, vars_by_uid: Dict[int, Var] | None = None) -> Dict[int, Var]:
+def _collect_block_vars_by_non_mutable_uid(
+        block: Block,
+        vars_by_non_mutable_uid: Dict[int, Var] | None = None,
+) -> Dict[int, Var]:
     """
     Collect all variables reachable from a block, including expression-only references.
 
     :param block: Block to scan.
-    :param vars_by_uid: Optional accumulator for recursive child scans.
-    :return: Variables keyed by source UID.
+    :param vars_by_non_mutable_uid: Optional accumulator for recursive child scans.
+    :return: Variables keyed by source stable identity.
     """
-    if vars_by_uid is None:
+    if vars_by_non_mutable_uid is None:
         result: Dict[int, Var] = dict()
     else:
-        result = vars_by_uid
+        result = vars_by_non_mutable_uid
 
     for var_list in (
             block.state_vars,
@@ -2156,14 +2179,14 @@ def _collect_block_vars_by_uid(block: Block, vars_by_uid: Dict[int, Var] | None 
 
     child: Block
     for child in block.children:
-        _collect_block_vars_by_uid(child, result)
+        _collect_block_vars_by_non_mutable_uid(child, result)
 
     return result
 
 
-def _collect_owned_block_vars_by_uid(
+def _collect_owned_block_vars_by_non_mutable_uid(
         block: Block,
-        vars_by_uid: Dict[int, Var] | None = None,
+        vars_by_non_mutable_uid: Dict[int, Var] | None = None,
 ) -> Dict[int, Var]:
     """Collect variables structurally owned by one complete block tree.
 
@@ -2171,13 +2194,13 @@ def _collect_owned_block_vars_by_uid(
     deliberately remain outside this ownership set.
 
     :param block: Block tree whose owned variables are required.
-    :param vars_by_uid: Optional accumulator for recursive child scans.
-    :return: Structurally owned variables keyed by source UID.
+    :param vars_by_non_mutable_uid: Optional accumulator for recursive child scans.
+    :return: Structurally owned variables keyed by source stable identity.
     """
-    if vars_by_uid is None:
+    if vars_by_non_mutable_uid is None:
         result: Dict[int, Var] = dict()
     else:
-        result = vars_by_uid
+        result = vars_by_non_mutable_uid
 
     var_list: List[Var]
     for var_list in (
@@ -2216,80 +2239,127 @@ def _collect_owned_block_vars_by_uid(
 
     child: Block
     for child in block.children:
-        _collect_owned_block_vars_by_uid(child, result)
+        _collect_owned_block_vars_by_non_mutable_uid(child, result)
 
     return result
 
 
-def _build_var_mapping(old_vars_by_uid: Dict[int, Var], old_to_new_var: Dict[int, Var]) -> Dict[Expr | str, Expr]:
+def _build_var_mapping(
+        source_vars_by_non_mutable_uid: Dict[int, Var],
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+) -> Dict[Expr | str, Expr]:
     """
     Build the object/name substitution map used by procedural logic cloning.
 
-    :param old_vars_by_uid: Source variables keyed by UID.
-    :param old_to_new_var: Cloned variables keyed by source UID.
+    :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.
+    :param source_non_mutable_uid_to_new_var: Cloned variables keyed by source stable identity.
     :return: Procedural logic variable substitution map.
     """
     mapping: Dict[Expr | str, Expr] = dict()
-    uid: int
-    old_var: Var
-    for uid, old_var in old_vars_by_uid.items():
-        new_var: Var | None = old_to_new_var.get(uid, None)
+    source_non_mutable_uid: int
+    source_var: Var
+    for source_non_mutable_uid, source_var in source_vars_by_non_mutable_uid.items():
+        new_var: Var | None = source_non_mutable_uid_to_new_var.get(source_non_mutable_uid, None)
         if new_var is not None:
-            mapping[old_var] = new_var
-            mapping[old_var.name] = new_var
+            mapping[source_var] = new_var
+            mapping[source_var.name] = new_var
         else:
             pass
     return mapping
 
 
+def _find_source_var_by_uid(
+        source_uid: int,
+        source_vars_by_non_mutable_uid: Dict[int, Var],
+) -> Var | None:
+    """Find the first structural source variable carrying one effective UID.
+
+    Dynamic-model contracts persist effective UIDs, while block duplication is
+    keyed by stable identities. Resolve the source object first so the clone
+    lookup never reuses the mutable UID as a structural key.
+
+    :param source_uid: Effective UID persisted by the source contract.
+    :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.
+    :return: Matching source variable, or ``None`` when the contract is stale.
+    """
+    result: Var | None = None
+    source_var: Var
+    for source_var in source_vars_by_non_mutable_uid.values():
+        if result is None and source_var.uid == source_uid:
+            result = source_var
+        else:
+            pass
+    return result
+
+
 def _remap_optional_duplicate_uid(
         source_uid: int | None,
-        old_to_new_var: Dict[int, Var],
+        source_vars_by_non_mutable_uid: Dict[int, Var],
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
 ) -> int | None:
     """Translate one optional source UID into a duplicated block tree.
 
     :param source_uid: Source variable UID or ``None``.
-    :param old_to_new_var: Source UID to duplicated variable mapping.
+    :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.
+    :param source_non_mutable_uid_to_new_var: Cloned variables keyed by source stable identity.
     :return: Duplicated variable UID or ``None`` when not declared.
     """
     if source_uid is None:
         return None
     else:
-        mapped_var: Var | None = old_to_new_var.get(source_uid, None)
-        if mapped_var is None:
+        source_var: Var | None = _find_source_var_by_uid(
+            source_uid=source_uid,
+            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
+        )
+        if source_var is None:
             raise KeyError(
                 f"Dynamic-model contract UID '{source_uid}' was not duplicated"
             )
         else:
-            return mapped_var.uid
+            mapped_var: Var | None = source_non_mutable_uid_to_new_var.get(
+                source_var.non_mutable_uid,
+                None,
+            )
+            if mapped_var is None:
+                raise KeyError(
+                    f"Dynamic-model contract UID '{source_uid}' was not duplicated"
+                )
+            else:
+                return mapped_var.uid
 
 
 def _remap_duplicate_uids(
         source_uids: Iterable[int],
-        old_to_new_var: Dict[int, Var],
+        source_vars_by_non_mutable_uid: Dict[int, Var],
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
 ) -> List[int]:
     """Translate every required contract UID into a duplicated block tree.
 
     :param source_uids: Required source variable UIDs.
-    :param old_to_new_var: Source UID to duplicated variable mapping.
+    :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.
+    :param source_non_mutable_uid_to_new_var: Cloned variables keyed by source stable identity.
     :return: Duplicated variable UIDs in source order.
     """
     result: List[int] = list()
     source_uid: int
     for source_uid in source_uids:
-        mapped_var: Var | None = old_to_new_var.get(source_uid, None)
-        if mapped_var is None:
+        mapped_uid: int | None = _remap_optional_duplicate_uid(
+            source_uid=source_uid,
+            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        )
+        if mapped_uid is None:
             raise KeyError(
                 f"Dynamic-model contract UID '{source_uid}' was not duplicated"
             )
         else:
-            result.append(mapped_var.uid)
+            result.append(mapped_uid)
     return result
 
 
 def _duplicate_block(block: Block,
                      var_factory: VarFactory,
-                     old_to_new_var: Dict[int, Var],
+                     source_non_mutable_uid_to_new_var: Dict[int, Var],
                      old_to_new_const: Dict[int, Const],
                      old_to_new_block_uid: Dict[int, int]) -> Block:
     """
@@ -2297,30 +2367,30 @@ def _duplicate_block(block: Block,
 
     :param block: Source block.
     :param var_factory: Variable factory used to allocate cloned variables and constants.
-    :param old_to_new_var: UID-to-variable clone map shared across the block tree.
+    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param old_to_new_const: UID-to-constant clone map shared across the block tree.
     :param old_to_new_block_uid: Source-to-clone block UID map shared across the block tree.
     :return: Duplicated block.
     """
-    old_vars_by_uid: Dict[int, Var] = _collect_block_vars_by_uid(block)
-    owned_vars_by_uid: Dict[int, Var] = _collect_owned_block_vars_by_uid(block)
+    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    owned_vars_by_non_mutable_uid: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
 
-    source_uid: int
-    old_var: Var
-    for source_uid, old_var in old_vars_by_uid.items():
-        if source_uid in owned_vars_by_uid:
+    source_non_mutable_uid: int
+    source_var: Var
+    for source_non_mutable_uid, source_var in source_vars_by_non_mutable_uid.items():
+        if source_non_mutable_uid in owned_vars_by_non_mutable_uid:
             pass
         else:
-            existing_var: Var | None = old_to_new_var.get(source_uid, None)
+            existing_var: Var | None = source_non_mutable_uid_to_new_var.get(source_non_mutable_uid, None)
             if existing_var is None:
-                old_to_new_var[source_uid] = old_var
+                source_non_mutable_uid_to_new_var[source_non_mutable_uid] = source_var
             else:
                 # A variable already resolved by its owning parent or sibling
                 # must remain canonical throughout the recursive duplication.
                 pass
 
-    for old_var in owned_vars_by_uid.values():
-        duplicate_var(var_factory, old_to_new_var, old_var)
+    for source_var in owned_vars_by_non_mutable_uid.values():
+        duplicate_var(var_factory, source_non_mutable_uid_to_new_var, source_var)
 
     const: Const
     for const in block.parameters.values():
@@ -2329,141 +2399,170 @@ def _duplicate_block(block: Block,
     for const in block.init_values.values():
         duplicate_const(var_factory, old_to_new_const, const)
 
-    # Clone the variable containers from the shared UID map so every repeated
+    # Clone the variable containers from the shared stable-identity map so every repeated
     # reference inside the source block points to the same cloned object.
-    new_state_vars: List[Var] = [duplicate_required_var(var_factory, old_to_new_var, v) for v in block.state_vars]
+    new_state_vars: List[Var] = [
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
+        for v in block.state_vars
+    ]
     new_algebraic_vars: List[Var] = [
-        duplicate_required_var(var_factory, old_to_new_var, v)
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
         for v in block.algebraic_vars
     ]
-    new_diff_vars: List[Var] = [duplicate_required_var(var_factory, old_to_new_var, v) for v in block.diff_vars]
+    new_diff_vars: List[Var] = [
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
+        for v in block.diff_vars
+    ]
     new_reformulated_vars: List[Var] = [
-        duplicate_required_var(var_factory, old_to_new_var, v)
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
         for v in block.reformulated_vars
     ]
-    new_in_vars: List[Var] = [duplicate_required_var(var_factory, old_to_new_var, v) for v in block.in_vars]
-    new_out_vars: List[Var] = [duplicate_required_var(var_factory, old_to_new_var, v) for v in block.out_vars]
+    new_in_vars: List[Var] = [
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
+        for v in block.in_vars
+    ]
+    new_out_vars: List[Var] = [
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, v)
+        for v in block.out_vars
+    ]
 
     # Clone equations after all variables are known, otherwise expression-only
     # variables could accidentally diverge from the block variable containers.
     new_state_eqs: List[Expr] = [
-        duplicate_expr(var_factory, old_to_new_const, old_to_new_var, e)
+        duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.state_eqs
     ]
     new_algebraic_eqs: List[Expr] = [
-        duplicate_expr(var_factory, old_to_new_const, old_to_new_var, e)
+        duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.algebraic_eqs
     ]
     new_differential_eqs: List[Expr] = [
-        duplicate_expr(var_factory, old_to_new_const, old_to_new_var, e)
+        duplicate_expr(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.differential_eqs
     ]
     new_inequalities: List[Expr | Comparison] = [
-        duplicate_condition(var_factory, old_to_new_const, old_to_new_var, e)
+        duplicate_condition(var_factory, old_to_new_const, source_non_mutable_uid_to_new_var, e)
         for e in block.inequalities
     ]
 
     new_init_eqs: Dict[Var, Expr] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.init_eqs.items()
     }
 
     new_diff_init_eqs: Dict[Var, Expr] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.diff_init_eqs.items()
     }
 
     new_post_init_seed_eqs: Dict[Var, Expr | Const] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.post_init_seed_eqs.items()
     }
 
     new_discrete_eqs: Dict[Var, Expr] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.discrete_eqs.items()
     }
 
     new_event_dict: Dict[Var, Expr] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.event_dict.items()
     }
 
     new_mode_dict: Dict[Var, Expr] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_expr(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_expr(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.mode_dict.items()
     }
 
     new_boolean_guards: Dict[Var, Expr | Comparison] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_condition(
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_condition(
             var_factory,
             old_to_new_const,
-            old_to_new_var,
+            source_non_mutable_uid_to_new_var,
             v,
         )
         for k, v in block.boolean_guards.items()
     }
 
     new_parameters: Dict[Var, Const] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_const(var_factory, old_to_new_const, v)
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_const(
+            var_factory,
+            old_to_new_const,
+            v,
+        )
         for k, v in block.parameters.items()
     }
 
     new_init_values: Dict[Var, Const] = {
-        duplicate_required_var(var_factory, old_to_new_var, k): duplicate_const(var_factory, old_to_new_const, v)
+        duplicate_required_var(var_factory, source_non_mutable_uid_to_new_var, k): duplicate_const(
+            var_factory,
+            old_to_new_const,
+            v,
+        )
         for k, v in block.init_values.items()
     }
 
     new_external_mapping: Dict[VarPowerFlowReferenceType, Var | None] = {
-        k: duplicate_var(var_factory, old_to_new_var, v)
+        k: duplicate_var(var_factory, source_non_mutable_uid_to_new_var, v)
         for k, v in block.external_mapping.items()
     }
     new_api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = {
-        k: duplicate_var(var_factory, old_to_new_var, v)
+        k: duplicate_var(var_factory, source_non_mutable_uid_to_new_var, v)
         for k, v in block.api_obj_mapping.items()
     }
 
     new_children: List[Block] = [
-        _duplicate_block(child, var_factory, old_to_new_var, old_to_new_const, old_to_new_block_uid)
+        _duplicate_block(
+            child,
+            var_factory,
+            source_non_mutable_uid_to_new_var,
+            old_to_new_const,
+            old_to_new_block_uid,
+        )
         for child in block.children
     ]
 
     if block.procedural_logic:
         procedural_var_mapping: Dict[Expr | str, Expr] = _build_var_mapping(
-            old_vars_by_uid,
-            old_to_new_var,
+            source_vars_by_non_mutable_uid,
+            source_non_mutable_uid_to_new_var,
         )
         new_procedural_logic: List[ProceduralLogicEntryContract[Expr]] = list(
-            entry.remap(procedural_var_mapping)
+            entry.remap_with_structural_vars(
+                var_mapping=procedural_var_mapping,
+                structural_var_mapping=source_non_mutable_uid_to_new_var,
+            )
             for entry in block.procedural_logic
         )
     else:
@@ -2535,7 +2634,10 @@ def _duplicate_block(block: Block,
         if source_internal_var is None:
             cloned_internal_var = None
         else:
-            cloned_internal_var = old_to_new_var.get(source_internal_var.uid, None)
+            cloned_internal_var = source_non_mutable_uid_to_new_var.get(
+                source_internal_var.non_mutable_uid,
+                None,
+            )
 
         if cloned_internal_block_uid is None or cloned_internal_var is None:
             pass
@@ -2563,54 +2665,66 @@ def _duplicate_block(block: Block,
 
     target_contract.dgs_elmsym_rotor_angle_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_rotor_angle_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_speed_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_speed_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_angular_frequency_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_angular_frequency_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_rated_field_voltage_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_rated_field_voltage_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_excitation_gain_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_excitation_gain_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_active_base_factor_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_active_base_factor_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsym_reference_speed_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsym_reference_speed_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.rms_conduction_status_var_uid = _remap_optional_duplicate_uid(
         source_contract.rms_conduction_status_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.rms_topology_constraint_status_var_uid = _remap_optional_duplicate_uid(
         source_contract.rms_topology_constraint_status_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
     target_contract.dgs_elmsvs_remote_voltage_var_uid = _remap_optional_duplicate_uid(
         source_contract.dgs_elmsvs_remote_voltage_var_uid,
-        old_to_new_var,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
     )
 
     target_contract.dgs_explicit_initialization_uids = set(
         _remap_duplicate_uids(
             source_uids=source_contract.dgs_explicit_initialization_uids,
-            old_to_new_var=old_to_new_var,
+            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
         )
     )
     target_contract.runtime_equipment_shell_sync_var_uids = _remap_duplicate_uids(
         source_uids=source_contract.runtime_equipment_shell_sync_var_uids,
-        old_to_new_var=old_to_new_var,
+        source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
     )
     source_measurement_point: RmsPhysicalMeasurementPoint | None = (
         source_contract.rms_physical_measurement_point
@@ -2620,7 +2734,8 @@ def _duplicate_block(block: Block,
     else:
         remapped_measurement_uids: List[int] = _remap_duplicate_uids(
             source_uids=source_measurement_point.get_output_var_uids(),
-            old_to_new_var=old_to_new_var,
+            source_vars_by_non_mutable_uid=source_vars_by_non_mutable_uid,
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
         )
         target_contract.rms_physical_measurement_point = (
             RmsPhysicalMeasurementPoint(
@@ -2640,7 +2755,7 @@ def _duplicate_block(block: Block,
             duplicate_expr(
                 var_factory,
                 old_to_new_const,
-                old_to_new_var,
+                source_non_mutable_uid_to_new_var,
                 source_expression,
             ),
         )
@@ -2665,6 +2780,25 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
     if var_factory is None:
         raise TypeError("duplicate_block: var_factory cannot be None")
     else:
+        # Freeze the existing connection graph before allocating cloned variables.
+        # Reconnecting the duplicated variables modifies this same registry, so the
+        # traversal must use an immutable view of the original directed edges.
+        original_connections: List[tuple[int, int]] = list()
+        incoming_non_mutable_uid: int
+        connections: List[Connection]
+        connection: Connection
+        for incoming_non_mutable_uid, connections in var_factory.get_connections_dict().items():
+            for connection in connections:
+                original_connections.append((
+                    incoming_non_mutable_uid,
+                    connection.non_mutable_uid,
+                ))
+
+        # Only structurally owned variables have a real homologue in the new block.
+        # Expression-only external references can occur in the shared duplication map,
+        # but must never cause a clone to reconnect to an object from the source model.
+        owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
+
         # Every child owns an independent typed contract. Validate each local
         # owner before cloning so an invalid descendant cannot be hidden by a
         # structurally valid root contract.
@@ -2673,13 +2807,49 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
             validate_dynamic_model_contract(source_block)
         else:
             pass
+
+        source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
         duplicated_block: Block = _duplicate_block(
             block=block,
             var_factory=var_factory,
-            old_to_new_var=dict(),
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
             old_to_new_const=dict(),
             old_to_new_block_uid=dict(),
         )
+
+        # Restore every connection whose source and substituted target both belong
+        # to the duplicated tree. The registry key is the incoming variable that
+        # remains intact; each Connection identifies the variable whose UID changes.
+        substituted_non_mutable_uid: int
+        cloned_incoming_var: Var | None
+        cloned_var_to_substitute: Var | None
+        for incoming_non_mutable_uid, substituted_non_mutable_uid in original_connections:
+            if (incoming_non_mutable_uid in owned_source_vars
+                    and substituted_non_mutable_uid in owned_source_vars):
+                cloned_incoming_var = source_non_mutable_uid_to_new_var.get(
+                    incoming_non_mutable_uid,
+                    None,
+                )
+                cloned_var_to_substitute = source_non_mutable_uid_to_new_var.get(
+                    substituted_non_mutable_uid,
+                    None,
+                )
+                if cloned_incoming_var is not None and cloned_var_to_substitute is not None:
+                    if cloned_incoming_var.network_conn:
+                        var_factory.add_network_connection(
+                            var_to_subs=cloned_var_to_substitute,
+                            incoming_var=cloned_incoming_var,
+                        )
+                    else:
+                        var_factory.add_connection(
+                            var_to_subs=cloned_var_to_substitute,
+                            incoming_var=cloned_incoming_var,
+                        )
+                else:
+                    pass
+            else:
+                pass
+
         # Remapped declarations must remain local to the duplicated owner;
         # checking the root alone would not inspect meter children.
         duplicated_candidate: Block

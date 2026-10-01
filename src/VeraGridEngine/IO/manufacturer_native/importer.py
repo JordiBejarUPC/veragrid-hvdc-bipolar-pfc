@@ -78,8 +78,7 @@ def _build_native_block(result: ManufacturerNativeInspectionResult) -> Block:
                 is_input=True,
                 port_ordinal=port_ordinal,
                 element_ordinal=element_ordinal,
-                var_name=variable.name,
-                var_uid=variable.uid,
+                variable=variable,
             ))
     for port_ordinal, signal in enumerate(result.model_info.output_ports):
         for element_ordinal in range(signal.width):
@@ -96,8 +95,7 @@ def _build_native_block(result: ManufacturerNativeInspectionResult) -> Block:
                 is_input=False,
                 port_ordinal=port_ordinal,
                 element_ordinal=element_ordinal,
-                var_name=variable.name,
-                var_uid=variable.uid,
+                variable=variable,
             ))
     logic: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
         provider_idtag="pending-provider",

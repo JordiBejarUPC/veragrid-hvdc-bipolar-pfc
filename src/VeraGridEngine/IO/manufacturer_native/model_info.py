@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ManufacturerNativeRebindPlan,
 )
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 
 class ManufacturerNativeSignalInfo:
@@ -358,6 +359,7 @@ def build_manufacturer_native_rebind_plan(
         signal_records: list[Tuple[bool, int, int, str, int]] = list()
         binding: IeeeCigreDllSignalBinding
         for binding in logic.signal_bindings:
+            binding_variable: Var = binding.get_variable()
             binding_key: Tuple[bool, int, int] = (
                 binding.is_input,
                 binding.port_ordinal,
@@ -381,8 +383,8 @@ def build_manufacturer_native_rebind_plan(
                 binding.is_input,
                 mapped_port,
                 binding.element_ordinal,
-                binding.var_name,
-                binding.var_uid,
+                binding_variable.name,
+                binding_variable.non_mutable_uid,
             ))
         if actual_bindings != expected_bindings:
             raise ValueError("Rebind occurrence does not bind every signal element exactly once")
@@ -452,8 +454,8 @@ def build_manufacturer_native_rebind_plan(
                     binding.is_input,
                     binding.port_ordinal,
                     binding.element_ordinal,
-                    binding.var_name,
-                    binding.var_uid,
+                    binding.get_variable().name,
+                    binding.get_variable().non_mutable_uid,
                 )
                 for binding in logic.signal_bindings
             ),

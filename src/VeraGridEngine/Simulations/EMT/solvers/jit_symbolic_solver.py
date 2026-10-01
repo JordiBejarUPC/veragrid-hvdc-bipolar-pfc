@@ -37,6 +37,43 @@ DenseSolveBundle = Tuple[DenseFactorization, np.ndarray]
 SparseSolveBundle = Tuple[SuperLU, CscMat]
 
 
+def _has_consistent_initial_state_derivatives(
+        problem: EmtProblemTemplate,
+        x0: np.ndarray,
+        dx0: np.ndarray,
+        runtime_params: np.ndarray,
+        t0: float,
+) -> bool:
+    """Use trapezoidal BDF2 startup only when its initial slope is valid."""
+    try:
+        bindings: Dict[int, float] = {
+            uid: float(x0[idx]) for uid, idx in problem.uid2idx_vars.items()
+        }
+        bindings.update({
+            uid: float(dx0[idx]) for uid, idx in problem.uid2idx_diff.items()
+        })
+        bindings.update({
+            uid: float(runtime_params[idx])
+            for uid, idx in problem.uid2idx_event_params.items()
+        })
+        bindings.update({
+            uid: float(problem.get_parameters_values()[idx].value)
+            for uid, idx in problem.uid2idx_params.items()
+        })
+        bindings[problem.glob_time.uid] = float(t0)
+
+        for differential, equation in zip(problem.get_diff_vars(), problem.get_state_eqs()):
+            rhs = float(equation.eval_uid(bindings))
+            stored = float(dx0[problem.uid2idx_diff[differential.uid]])
+            if not np.isfinite(rhs) or not np.isfinite(stored):
+                return False
+            if abs(stored - rhs) > 1e-6 * (1.0 + max(abs(stored), abs(rhs))):
+                return False
+    except (KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError):
+        return False
+    return True
+
+
 class SymbolicCompiledNumbaKernelCache:
     """
     In-process cache of Numba-compiled symbolic kernels.
@@ -1029,6 +1066,23 @@ class JitSymbolicSolver:
         else:
             pass
 
+        use_trapezoidal_startup = (
+            method == DynamicIntegrationMethod.DaeBDF2
+            and _has_consistent_initial_state_derivatives(
+                problem=self.problem,
+                x0=x_prev,
+                dx0=dx_prev,
+                runtime_params=ev_params,
+                t0=float(self.t0),
+            )
+        )
+        if use_trapezoidal_startup:
+            startup_method = DynamicIntegrationMethod.DaeTrapezoidal
+            if startup_method not in self.jit_kernels:
+                self.build_jit_kernel(startup_method)
+            self._build_jit_symbolic_hybrid(startup_method, use_sparse=is_sparse)
+            startup_jac_key = f"{startup_method}_{is_sparse}"
+
         trace_collector = self.problem.get_newton_trace_collector()
         diag_cfg = self._newton_diag_config
         diagnostics_enabled: bool = (
@@ -1126,8 +1180,15 @@ class JitSymbolicSolver:
                 else:
                     pass
 
-                kernel_list_eff = self.jit_kernels[method]
-                current_jacobian_eff = self.jit_jacobian_symbolic[jac_key_main]
+                effective_method = (
+                    startup_method
+                    if use_trapezoidal_startup and i == 0
+                    else method
+                )
+                kernel_list_eff = self.jit_kernels[effective_method]
+                current_jacobian_eff = self.jit_jacobian_symbolic[
+                    startup_jac_key if effective_method != method else jac_key_main
+                ]
 
                 ev_params = self.problem.def_event_params_fn(ev_params, float(t_curr))
                 fill_full_parameter_buffer(ev_params, static_vals, full_params)
@@ -1156,7 +1217,7 @@ class JitSymbolicSolver:
                 cached_lu_dense: DenseSolveBundle | None = None
                 cached_lu_sparse: SparseSolveBundle | None = None
 
-                if i == 0 and is_first_local_step and method == DynamicIntegrationMethod.DaeTrapezoidal:
+                if i == 0 and is_first_local_step and effective_method == DynamicIntegrationMethod.DaeTrapezoidal:
                     self._predictor.predict(
                         x_iter=x_iter,
                         x_prev=x_prev,
@@ -1395,28 +1456,28 @@ class JitSymbolicSolver:
                     if substep_numerical_failure:
                         pass
                     else:
-                        if method == DynamicIntegrationMethod.DaeTrapezoidal:
+                        if effective_method == DynamicIntegrationMethod.DaeTrapezoidal:
                             dx_prev[:n_states] = (
                                     (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states])
                                     - dx_prev[:n_states]
                             )
-                        elif method == DynamicIntegrationMethod.DaeBackEuler:
+                        elif effective_method == DynamicIntegrationMethod.DaeBackEuler:
                             dx_prev[:n_states] = (
                                     (x_iter[:n_states] - x_prev[:n_states]) / h_eff
                             )
-                        elif method == DynamicIntegrationMethod.DaeBDF2:
+                        elif effective_method == DynamicIntegrationMethod.DaeBDF2:
                             x_prev2[:] = x_prev
                             dx_prev[:n_states] = (
-                                                         1.5 * x_iter[:n_states]
-                                                         - 2.0 * x_prev[:n_states]
-                                                         + 0.5 * x_prev2[:n_states]
-                                                 ) / h_eff
+                                1.5 * x_iter[:n_states]
+                                - 2.0 * x_prev[:n_states]
+                                + 0.5 * x_prev2[:n_states]
+                            ) / h_eff
                         else:
                             dx_prev[:n_states] = (
                                     (x_iter[:n_states] - x_prev[:n_states]) / h_eff
                             )
 
-                    if method != DynamicIntegrationMethod.DaeBDF2 and not substep_numerical_failure:
+                    if effective_method != DynamicIntegrationMethod.DaeBDF2 and not substep_numerical_failure:
                         x_prev2[:] = x_prev
                     else:
                         pass

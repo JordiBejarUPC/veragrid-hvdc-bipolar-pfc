@@ -17,9 +17,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_mti import EmtProblemMTI
-from VeraGridEngine.Simulations.EMT.solvers.emt_mti_back_euler_solver import EmtMtiBackEulerSolver
-from VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_mti_template import get_bridge_2level_3ph_emt_mti_template
+from trunk.tensygrid.problems.emt_problem_mti import EmtProblemMTI
+from trunk.tensygrid.solvers.emt_mti_back_euler_solver import EmtMtiBackEulerSolver
+from trunk.tensygrid.templates.bridge_2level_3ph_emt_mti_template import get_bridge_2level_3ph_emt_mti_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import piecewise
 from VeraGridEngine.Utils.procedural_logic import startup_handover

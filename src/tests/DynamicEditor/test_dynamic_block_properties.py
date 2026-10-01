@@ -3512,9 +3512,9 @@ def test_manufacturer_native_controller_has_transient_scene_presentation() -> No
         provider_idtag=provider.idtag,
         model_info_sha256=provider.model_info_sha256,
         signal_bindings=(
-            IeeeCigreDllSignalBinding(True, 0, 0, "u", input_variable.uid),
-            IeeeCigreDllSignalBinding(True, 0, 1, "u_q", input_vector_variable.uid),
-            IeeeCigreDllSignalBinding(False, 0, 0, "y", output_variable.uid),
+            IeeeCigreDllSignalBinding(True, 0, 0, input_variable),
+            IeeeCigreDllSignalBinding(True, 0, 1, input_vector_variable),
+            IeeeCigreDllSignalBinding(False, 0, 0, output_variable),
         ),
         parameter_overrides=tuple(),
         name="Manufacturer controller",
@@ -3682,14 +3682,17 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     provider.model_info = b"veragrid-manufacturer-native-model-info-v2\n{}"
     circuit.add_manufacturer_native_model(provider)
 
-    source_input: Var = Var(name="ppc_input")
-    source_output: Var = Var(name="ppc_output")
+    # Every variable participating in template duplication or editor aliases
+    # belongs to the same factory that owns the connection graph.
+    var_factory: VarFactory = VarFactory()
+    source_input: Var = var_factory.add_var(name="ppc_input")
+    source_output: Var = var_factory.add_var(name="ppc_output")
     source_controller: ManufacturerNativeControllerLogic = ManufacturerNativeControllerLogic(
         provider_idtag=provider.idtag,
         model_info_sha256=provider.model_info_sha256,
         signal_bindings=(
-            IeeeCigreDllSignalBinding(True, 0, 0, source_input.name, source_input.uid),
-            IeeeCigreDllSignalBinding(False, 0, 0, source_output.name, source_output.uid),
+            IeeeCigreDllSignalBinding(True, 0, 0, source_input),
+            IeeeCigreDllSignalBinding(False, 0, 0, source_output),
         ),
         parameter_overrides=tuple(),
         name="PPC controller",
@@ -3705,8 +3708,8 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     template: RmsModelTemplate = RmsModelTemplate(name="OEM PPC")
     template.block = source_block
 
-    parent_input: Var = Var(name="plant_measurement")
-    parent_output: Var = Var(name="plant_command")
+    parent_input: Var = var_factory.add_var(name="plant_measurement")
+    parent_output: Var = var_factory.add_var(name="plant_command")
     parent_block: Block = Block(
         in_vars=(parent_input,),
         out_vars=(parent_output,),
@@ -3715,7 +3718,7 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
         is_decomposable=True,
     )
     editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
-        var_factory=VarFactory(),
+        var_factory=var_factory,
         current_block=parent_block,
         root_block=parent_block,
         api_object=BlockPropertiesApiStub(),
@@ -3743,8 +3746,10 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     original_child_input_uid: int = child_block.in_vars[0].uid
     original_child_output_uid: int = child_block.out_vars[0].uid
     original_child_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
-    assert original_child_controller.signal_bindings[0].var_uid == original_child_input_uid
-    assert original_child_controller.signal_bindings[1].var_uid == original_child_output_uid
+    assert original_child_controller.signal_bindings[0].get_variable() is child_block.in_vars[0]
+    assert original_child_controller.signal_bindings[1].get_variable() is child_block.out_vars[0]
+    assert original_child_controller.signal_bindings[0].get_variable().uid == original_child_input_uid
+    assert original_child_controller.signal_bindings[1].get_variable().uid == original_child_output_uid
 
     wrapper_items: list[graph.MeasurementsItem] = [
         scene_item
@@ -3774,7 +3779,8 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     )
     editor.attach_new_connection_item(item=input_connection)
     controller_after_input: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
-    assert controller_after_input.signal_bindings[0].var_uid == child_block.in_vars[0].uid
+    assert controller_after_input.signal_bindings[0].get_variable() is child_block.in_vars[0]
+    assert controller_after_input.signal_bindings[0].get_variable().uid == child_block.in_vars[0].uid
     output_connection: graph.ConnectionItem = graph.ConnectionItem(
         source_port=child_item.outputs[0],
         target_port=output_wrappers[0].inputs[0],
@@ -3793,10 +3799,10 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     child_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
     input_binding: IeeeCigreDllSignalBinding = child_controller.signal_bindings[0]
     output_binding: IeeeCigreDllSignalBinding = child_controller.signal_bindings[1]
-    assert input_binding.var_uid == child_block.in_vars[0].uid
-    assert output_binding.var_uid == child_block.out_vars[0].uid
-    assert input_binding.var_uid == parent_input.uid
-    assert output_binding.var_uid == parent_output.uid
+    assert input_binding.get_variable() is child_block.in_vars[0]
+    assert output_binding.get_variable() is child_block.out_vars[0]
+    assert input_binding.get_variable().uid == parent_input.uid
+    assert output_binding.get_variable().uid == parent_output.uid
     assert "Provider: Qualified PPC provider" in child_item.toolTip()
     assert "Reference: Valid" in child_item.toolTip()
 
@@ -3823,8 +3829,8 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     model_info.output_ports = (output_signal,)
 
     problem: EmtProblemDae = object.__new__(EmtProblemDae)
-    problem._uid2idx_vars = {input_binding.var_uid: 0}
-    problem._uid2idx_event_params = {output_binding.var_uid: 0}
+    problem._uid2idx_vars = {input_binding.get_variable().uid: 0}
+    problem._uid2idx_event_params = {output_binding.get_variable().uid: 0}
     problem._uid2idx_params = dict()
     problem._parameters_values = list()
     runtime_session: ManufacturerNativeRuntimeSession = object.__new__(
@@ -3862,8 +3868,10 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     restored_controller: ManufacturerNativeControllerLogic = child_block.procedural_logic[0]
     restored_input_binding: IeeeCigreDllSignalBinding = restored_controller.signal_bindings[0]
     restored_output_binding: IeeeCigreDllSignalBinding = restored_controller.signal_bindings[1]
-    assert restored_input_binding.var_uid == original_child_input_uid
-    assert restored_output_binding.var_uid == original_child_output_uid
+    assert restored_input_binding.get_variable() is child_block.in_vars[0]
+    assert restored_output_binding.get_variable() is child_block.out_vars[0]
+    assert restored_input_binding.get_variable().uid == original_child_input_uid
+    assert restored_output_binding.get_variable().uid == original_child_output_uid
     assert child_block.in_vars[0].uid == original_child_input_uid
     assert child_block.out_vars[0].uid == original_child_output_uid
     assert len(parent_block.diagram.con_data) == 0

@@ -20,6 +20,7 @@ from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
 from VeraGridEngine.enumerations import (
     IeeeCigreDllPlatform,
     IeeeCigreDllVerificationStatus,
+    NativeCompilerFramework,
     NativeModelInterface,
 )
 from VeraGridEngine.IO.manufacturer_native.inspection import (
@@ -35,12 +36,18 @@ from VeraGridEngine.IO.manufacturer_native.runtime_host import (
     prepare_manufacturer_native_worker_host,
 )
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
-    _compiler_path,
+    ManufacturerNativeWorkerArtifact,
     prepare_manufacturer_native_runtime,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
+@pytest.mark.parametrize(
+    "compiler_framework",
+    (NativeCompilerFramework.CLANG_TOOL_CHAIN, NativeCompilerFramework.LOCAL_LLVM),
+)
 @pytest.mark.parametrize(
     ("fixture_directory", "native_interface", "model_name", "sample_time", "defines"),
     (
@@ -73,7 +80,8 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         native_interface: NativeModelInterface,
         model_name: str,
         sample_time: float,
-        defines: tuple[str, ...]) -> None:
+        defines: tuple[str, ...],
+        compiler_framework: NativeCompilerFramework) -> None:
     """Compile and qualify one reviewed ABI fixture on a Linux x64 host.
 
     :param tmp_path: Private build directory supplied by pytest.
@@ -82,13 +90,13 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
     :param model_name: Expected model identity returned by the ABI.
     :param sample_time: Expected exact declared sample time.
     :param defines: Required fixture compile definitions.
+    :param compiler_framework: Explicit compiler provider under test.
     :return: None.
     """
     if not sys.platform.startswith("linux") or struct.calcsize("P") != 8:
         pytest.skip("Linux x64 worker evidence runs only on a Linux x64 host")
     else:
         pass
-    prepare_manufacturer_native_runtime(timeout_seconds=120.0)
     fixture_source: Path = (
         Path(__file__).resolve().parents[1]
         / "data"
@@ -97,9 +105,26 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / (fixture_directory + ".so")
-    compiler: Path = _compiler_path()
+    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
+    if compiler_framework == NativeCompilerFramework.LOCAL_LLVM:
+        selection: NativeCompilerSelection = NativeCompilerSelection(
+            framework=compiler_framework,
+            binary_root=package_toolset.binary_root,
+            support_root=package_toolset.support_root,
+            sdk_root=package_toolset.sdk_root,
+        )
+    else:
+        selection = NativeCompilerSelection(compiler_framework)
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
+    worker_artifact: ManufacturerNativeWorkerArtifact = prepare_manufacturer_native_runtime(
+        timeout_seconds=120.0,
+        selection=selection,
+    ).artifact
     arguments: list[str] = [
-        str(compiler),
+        str(toolset.compiler_path),
+        *toolset.compiler_prefix_arguments,
         "-std=c11",
         "-O2",
         "-shared",
@@ -127,6 +152,7 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         native_interface=native_interface,
         vendor_declares_no_late_loading=True,
         vendor_declares_instance_isolation=True,
+        worker_artifact=worker_artifact,
     )
 
     assert result.model_info.model_name == model_name
@@ -179,7 +205,8 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         for failure_macro, expected_error, expected_message in failure_cases:
             failure_binary: Path = tmp_path / (failure_macro.lower() + ".so")
             failure_arguments: list[str] = [
-                str(compiler),
+                str(toolset.compiler_path),
+                *toolset.compiler_prefix_arguments,
                 "-std=c11",
                 "-O2",
                 "-shared",
@@ -232,6 +259,7 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
                     canonical_model_info=result.canonical_model_info,
                     limits=failure_limits,
                     logger=Logger(),
+                    worker_artifact=worker_artifact,
                 )
             )
             qualification_inputs: tuple[int | float, ...] = _qualification_inputs(

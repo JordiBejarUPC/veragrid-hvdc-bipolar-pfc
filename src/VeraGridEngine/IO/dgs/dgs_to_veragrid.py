@@ -3467,9 +3467,17 @@ def convert_dgs_to_line(
             admittance.phB = 2 in active_phases
             admittance.phC = 3 in active_phases
 
-    # Alex review required: retain precise AC link data while preserving its historical topology reduction.
+    # Physical line templates own phase matrices that remain authoritative even
+    # when a single- or two-phase system has no sequence-scalar representation.
+    is_physical_line: bool = isinstance(
+        line.template,
+        (dev.OverheadLineType, dev.UndergroundLineType),
+    )
+
+    # Preserve historical reduction only for scalar-defined ideal AC links.
     is_ac_topological_link: bool = (
-        np.round(float(line.R), decimals=6) == 0.0
+        not is_physical_line
+        and np.round(float(line.R), decimals=6) == 0.0
         and np.round(float(line.X), decimals=6) == 0.0
     )
     if is_ac_topological_link:

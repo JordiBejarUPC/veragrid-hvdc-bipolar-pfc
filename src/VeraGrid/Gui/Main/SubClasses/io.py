@@ -37,7 +37,6 @@ from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode
 from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE
 from VeraGridEngine.IO.file_save import FileSavingOptions
 from VeraGridEngine.IO.file_open import determine_file_type, FileOpen
-from VeraGridEngine.IO.manufacturer_native.worker_artifact import prepare_manufacturer_native_runtime
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SimulationTypes, FileType
 from VeraGridEngine.IO.veragrid.contingency_parser import import_contingencies_from_json, export_contingencies_json_file
@@ -216,21 +215,6 @@ class IoMain(ScenariosMain):
 
         :return: None.
         """
-        # Preparation is the only GUI boundary allowed to invoke the managed
-        # compiler. The importer itself remains a validation and mutation flow.
-        try:
-            prepare_manufacturer_native_runtime()
-        except (OSError, RuntimeError, TimeoutError, TypeError, ValueError) as ex:
-            error_msg(
-                text=self.tr("The OEM native runtime could not be prepared:\n{error}").format(
-                    error=str(ex),
-                ),
-                title=self.tr("Import OEM model"),
-            )
-            return
-        else:
-            pass
-
         dialog: ManufacturerNativeImporterDialog = ManufacturerNativeImporterDialog(
             assets=self.circuit,
             parent=self,

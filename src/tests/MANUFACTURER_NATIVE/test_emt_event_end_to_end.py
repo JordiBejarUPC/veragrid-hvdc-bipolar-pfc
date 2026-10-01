@@ -22,13 +22,15 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     IeeeCigreDllPlatform,
+    NativeCompilerFramework,
     NativeModelInterface,
 )
 from VeraGridEngine.IO.manufacturer_native.importer import import_manufacturer_native_model
 from VeraGridEngine.IO.manufacturer_native.model_info import ManufacturerNativeModelInfo
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import decode_manufacturer_native_model_info
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
-from VeraGridEngine.IO.manufacturer_native.worker_artifact import _compiler_path
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtBoundaryUpdateProtocol,
@@ -168,8 +170,7 @@ class _NativeEventProblem(EmtProblemTemplate):
                     is_input=True,
                     port_ordinal=port_ordinal,
                     element_ordinal=element_ordinal,
-                    var_name=input_parameter.name,
-                    var_uid=input_parameter.uid,
+                    variable=input_parameter,
                 ))
 
         output_index: int = 0
@@ -180,8 +181,7 @@ class _NativeEventProblem(EmtProblemTemplate):
                     is_input=False,
                     port_ordinal=port_ordinal,
                     element_ordinal=element_ordinal,
-                    var_name=output_parameter.name,
-                    var_uid=output_parameter.uid,
+                    variable=output_parameter,
                 ))
                 output_index += 1
 
@@ -345,8 +345,12 @@ def _compile_fixture(
     :param extra_arguments: Host-specific compiler arguments.
     :return: None.
     """
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
+        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
+    )
     arguments: list[str] = [
-        str(_compiler_path()),
+        str(toolset.compiler_path),
+        *toolset.compiler_prefix_arguments,
         "-std=c11",
         "-O2",
         "-shared",

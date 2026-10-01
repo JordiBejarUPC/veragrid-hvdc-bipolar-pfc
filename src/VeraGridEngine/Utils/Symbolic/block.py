@@ -663,7 +663,6 @@ class DynamicModelContract:
         "dgs_open_resistance_ohm",
         "rms_conduction_status_var_uid",
         "rms_topology_constraint_status_var_uid",
-        "rms_terminal_power_contributions",
         "rms_physical_measurement_point",
         "emt_terminal_current_contributions",
         "emt_internal_grounding_link",
@@ -716,7 +715,6 @@ class DynamicModelContract:
         self.dgs_open_resistance_ohm: float | None = None
         self.rms_conduction_status_var_uid: int | None = None
         self.rms_topology_constraint_status_var_uid: int | None = None
-        self.rms_terminal_power_contributions: List[RmsTerminalPowerContribution] = list()
         self.rms_physical_measurement_point: RmsPhysicalMeasurementPoint | None = None
         self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
         self.emt_internal_grounding_link: bool = False
@@ -750,7 +748,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 5,
+            "version": 6,
             "dgs_elmsym_runtime_adapter": self.dgs_elmsym_runtime_adapter,
             "dgs_elmsym_runtime_adapter_pending": self.dgs_elmsym_runtime_adapter_pending,
             "dgs_elmsym_round_rotor": self.dgs_elmsym_round_rotor,
@@ -767,10 +765,6 @@ class DynamicModelContract:
             "dgs_open_resistance_ohm": self.dgs_open_resistance_ohm,
             "rms_conduction_status_var_uid": self.rms_conduction_status_var_uid,
             "rms_topology_constraint_status_var_uid": self.rms_topology_constraint_status_var_uid,
-            "rms_terminal_power_contributions": list(
-                contribution.to_data()
-                for contribution in self.rms_terminal_power_contributions
-            ),
             "rms_physical_measurement_point": (
                 None
                 if self.rms_physical_measurement_point is None
@@ -1126,15 +1120,15 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5):
+    if version_number in (1, 2, 3, 4, 5, 6):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
 
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
-    if version_number == 1:
-        expected_keys.remove("rms_terminal_power_contributions")
+    if version_number in (2, 3, 4, 5):
+        expected_keys.add("rms_terminal_power_contributions")
     else:
         pass
     if version_number in (1, 2):
@@ -1209,12 +1203,12 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     result.rms_topology_constraint_status_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
         data, "rms_topology_constraint_status_var_uid"
     )
-    if version_number == 1:
-        result.rms_terminal_power_contributions = list()
+    if version_number in (2, 3, 4, 5):
+        # Validate and discard obsolete terminal-power metadata. Runtime
+        # assembly derives terminal ownership from canonical mapped references.
+        _read_rms_terminal_power_contributions(data)
     else:
-        result.rms_terminal_power_contributions = (
-            _read_rms_terminal_power_contributions(data)
-        )
+        pass
     if version_number in (1, 2, 3, 4):
         result.rms_physical_measurement_point = None
     else:
@@ -1442,65 +1436,6 @@ def _collect_contract_reachable_uids(
     return result
 
 
-def validate_rms_terminal_power_contributions(block: "Block") -> None:
-    """Reject ambiguous or unresolved RMS terminal power declarations.
-
-    :param block: Canonical symbolic block owning the declarations.
-    :return: None.
-    """
-    contract: DynamicModelContract = block.dynamic_model_contract
-    # Terminal declarations resolve semantic references through the owning
-    # block. No copied Var is retained, and duplicate topology sides fail
-    # before the network assembler can count one device twice.
-    terminal_sides: set[RmsTerminalSide] = set()
-    terminal_contribution: RmsTerminalPowerContribution
-    for terminal_contribution in contract.rms_terminal_power_contributions:
-        if isinstance(terminal_contribution, RmsTerminalPowerContribution):
-            pass
-        else:
-            raise TypeError(
-                "RMS terminal power contract contains an invalid declaration"
-            )
-        terminal_side: RmsTerminalSide = terminal_contribution.get_terminal_side()
-        if terminal_side in terminal_sides:
-            raise ValueError(
-                f"RMS terminal power contract duplicates side '{terminal_side.value}'"
-            )
-        else:
-            terminal_sides.add(terminal_side)
-
-        active_reference: VarPowerFlowReferenceType = (
-            terminal_contribution.get_active_power_reference()
-        )
-        active_variable: Var | None = block.external_mapping.get(
-            active_reference,
-            None,
-        )
-        if active_variable is None:
-            raise ValueError(
-                "RMS terminal power contract references an absent active-power variable"
-            )
-        else:
-            pass
-
-        reactive_reference: VarPowerFlowReferenceType | None = (
-            terminal_contribution.get_reactive_power_reference()
-        )
-        if reactive_reference is None:
-            pass
-        else:
-            reactive_variable: Var | None = block.external_mapping.get(
-                reactive_reference,
-                None,
-            )
-            if reactive_variable is None:
-                raise ValueError(
-                    "RMS terminal power contract references an absent reactive-power variable"
-                )
-            else:
-                pass
-
-
 def validate_emt_terminal_current_contributions(block: "Block") -> None:
     """Reject duplicate or unresolved EMT terminal current declarations.
 
@@ -1551,7 +1486,6 @@ def validate_dynamic_model_contract(block: "Block") -> None:
     """
     reachable_uids: set[int] = _collect_contract_reachable_uids(block)
     contract: DynamicModelContract = block.dynamic_model_contract
-    validate_rms_terminal_power_contributions(block=block)
     validate_emt_terminal_current_contributions(block=block)
     if contract.rms_physical_measurement_point is None:
         pass
