@@ -12,7 +12,7 @@ if __name__ == '__main__':
     J = sp.load_npz("J.npz")
     F = np.load("F.npz")['F']
     n, m = J.shape
-
+    print(n, m)
     solver_types = [SparseSolver.UMFPACK,
                     SparseSolver.KLU,
                     SparseSolver.SuperLU,
