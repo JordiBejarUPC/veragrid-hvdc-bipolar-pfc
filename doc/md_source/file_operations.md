@@ -288,6 +288,15 @@ Typical assumptions are:
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
 
+Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
+use the existing PV generator model and retain their active-power and voltage setpoints.
+In three-phase studies this model controls each phase magnitude; it does not reproduce a
+PowerFactory controller that regulates only positive-sequence voltage.
+
+Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
+and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
+the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
+
 #### Export assumptions
 
 The DGS exporter maps VeraGrid devices into a PowerFactory-oriented steady-state network:

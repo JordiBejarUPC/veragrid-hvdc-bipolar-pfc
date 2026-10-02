@@ -14,12 +14,83 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSind
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _apply_elmtow_tower_coupling
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling
+from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize(
+    "category,control_mode,use_vsc,out_of_service,expected_device",
+    (("Wind", "constv", False, False, DeviceType.GeneratorDevice),
+     ("Wind", "constv", False, True, DeviceType.GeneratorDevice),
+     ("Other", "constv", False, False, DeviceType.GeneratorDevice),
+     ("Wind", "constq", False, False, DeviceType.StaticGeneratorDevice),
+     ("Wind", "constq", True, False, DeviceType.VscDevice),
+     ("Wind", "constv", True, False, DeviceType.VscDevice)),
+)
+def test_dgs_static_generator_voltage_control_mapping(
+        category: str, control_mode: str, use_vsc: bool, out_of_service: bool,
+        expected_device: DeviceType, parallel_count: int,
+) -> None:
+    """Preserve PV control without changing PQ or explicit VSC import selection.
+
+    :param category: Technology label in the DGS element.
+    :param control_mode: Native PowerFactory voltage/reactive-power mode.
+    :param use_vsc: Explicit converter import option.
+    :param out_of_service: Source element availability.
+    :param expected_device: Expected VeraGrid device category.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    # Exercise real DGS objects and existing converters, with synthetic public data.
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "wind-generator"
+    source.loc_name = "Wind generator"
+    source.cCategory = category
+    source.av_mode = control_mode
+    source.outserv = int(out_of_service)
+    source.ngnum = parallel_count
+    source.pgini = 19.2
+    source.qgini = 2.5
+    source.sgn = 50.0
+    source.usetp = 1.01
+    dgs_grid.elmgenstats.append(source)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))),)),
+        use_vsc_for_injections=use_vsc, logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+
+    # Only the requested representation is created, including parallel units and state.
+    devices: list[dev.Generator | dev.StaticGenerator | dev.VSC] = list(
+        grid.get_elements_by_type(device_type=expected_device)
+    )
+    assert len(devices) == parallel_count
+    assert len(grid.generators) + len(grid.static_generators) + len(grid.vsc_devices) == parallel_count
+    assert len(set(device.idtag for device in devices)) == parallel_count
+    device: dev.Generator | dev.StaticGenerator | dev.VSC
+    for device in devices:
+        assert device.active == (not out_of_service)
+        if isinstance(device, dev.Generator):
+            assert device.bus is bus
+            assert device.P == source.pgini and device.Snom == source.sgn
+            assert device.control_mode == GeneratorControlMode.V
+            assert device.Vset == source.usetp
+        elif isinstance(device, dev.StaticGenerator):
+            assert device.bus is bus
+            assert device.P == source.pgini and device.Q == source.qgini
+        else:
+            assert device.bus_to is bus
+            assert device.bus_from.is_dc
 
 
 def test_elm_sind_writer_preserves_resistance_envelope(

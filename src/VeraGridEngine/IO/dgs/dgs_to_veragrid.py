@@ -6141,7 +6141,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     for elmgenstat in dgs_grid.elmgenstats:
         parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
         for parallel_index in range(parallel_count):
-            if elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv):
+            # Without explicit VSC import, voltage-controlled wind units use the PV path below.
+            if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
+                    and (use_vsc_for_injections or elmgenstat.av_mode != 'constv')):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
