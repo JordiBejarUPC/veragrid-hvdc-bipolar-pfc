@@ -353,6 +353,19 @@ Lines defined by `TypLne` sequence parameters use the line length, connected-bus
 and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
 the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
 
+For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
+`vector_group_number` (0 to 11). In ABC power flow it specifies the **total**
+positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
+shift on top of the winding connection. Clock 0 therefore gives no structural
+shift, including for Y-D and D-Y connections; clock 1 gives a 30-degree lag and
+clock 11 a 30-degree lead. The negative sequence rotates in the opposite direction.
+The existing zero-sequence connection and neutral paths are preserved. The clock
+direction is reversed when LV is the from terminal, and the existing `tap_phase`
+remains separate. Applying a transformer catalogue template also copies its clock.
+This corrects the previous ABC behaviour, which ignored the clock and imposed an
+implicit winding shift. Single-phase transformer primitives and the balanced
+power-flow equations are unchanged.
+
 #### Export assumptions
 
 The DGS exporter maps VeraGrid devices into a PowerFactory-oriented steady-state network:
