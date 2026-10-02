@@ -6441,89 +6441,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
-        ##########################################3
-        # var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
-        #     source_port=source_port,
-        #     target_port=target_port
-        # )
-        # if var_to_substitute is None or incoming_var is None:
-        #     return
-        # else:
-        #     pass
-        #
-        # existing_connection: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        # )
-        #
-        # # Add the graph edge only once, but replay it for every working-copy rebuild.
-        # if existing_connection is None:
-        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
-        # else:
-        #     pass
-        ##############################################################
-        #
-        # self._propagate_alias_to_working_tree(
-        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     incoming_uid=incoming_var.uid,
-        #     incoming_name=incoming_var.name,
-        # )
-
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=False)
-        # self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
-
-        # ##########################################3
-        # resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
-        #     source_port=source_port,
-        #     target_port=target_port
-        # )
-        # if resolved_vars is None:
-        #     return
-        # else:
-        #     pass
-        #
-        # var_to_substitute: Var
-        # incoming_var: Var
-        # var_to_substitute, incoming_var = resolved_vars
-        #
-        # # Root interface wrappers can expose the exact same canonical Var as
-        # # the atomic OEM block. Persist that wire visually, but never register
-        # # a symbolic edge from one UID back to itself. Duplicated child blocks
-        # # own distinct UIDs and continue through the ordinary alias path below.
-        # if var_to_substitute.uid == incoming_var.uid:
-        #     self._record_root_interface_connection_intent(
-        #         source_port=source_port,
-        #         target_port=target_port,
-        #         suppressed=False,
-        #     )
-        #     return
-        # else:
-        #     pass
-        #
-        # previous_alias_var: Var = copy.deepcopy(var_to_substitute)
-        # existing_connection: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        # )
-        #
-        # # Add the graph edge only once, but replay it for every working-copy rebuild.
-        # if existing_connection is None:
-        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
-        # else:
-        #     pass
-        #
-        # self._propagate_alias_to_working_tree(
-        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     incoming_uid=incoming_var.uid,
-        #     incoming_name=incoming_var.name,
-        #     previous_alias_var=previous_alias_var,
-        # )
-        #
-        # self._record_root_interface_connection_intent(source_port=source_port,
-        #                                               target_port=target_port,
-        #                                               suppressed=False)
 
     def _unregister_symbolic_connection_between_ports(
             self,
@@ -6542,61 +6462,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
-            source_port=source_port,
-            target_port=target_port,
-        )
-        if resolved_vars is None:
-            return
-        else:
-            pass
-
-        var_to_disconnect: Var
-        outgoing_var: Var
-        var_to_disconnect, outgoing_var = resolved_vars
-        self._unregister_symbolic_connection_between_vars(
-            var_to_disconnect=var_to_disconnect,
-            outgoing_var=outgoing_var,
-        )
+        self.var_factory.unregister_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
         self._refresh_all_variable_displays()
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=True)
 
-    def _unregister_symbolic_connection_between_vars(
-            self,
-            var_to_disconnect: Var,
-            outgoing_var: Var,
-    ) -> None:
-        """Remove one symbolic edge when graphics ports are unavailable.
-
-        Nested block diagrams are not part of the active scene while their
-        parent block is edited through Block Properties. This variable-level
-        path retains the same VarFactory restoration behavior as deleting a
-        visible wire.
-
-        :param var_to_disconnect: Target variable detached from the source.
-        :param outgoing_var: Source variable owning the connection record.
-        :return: None.
-        """
-        # connection_record: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        # )
-
-        # VarFactory restores its canonical target before deleting the edge.
-        self.var_factory.unregister_symbolic_connection(var_to_disconnect, outgoing_var)
-
-        # Mirror the saved pre-connection identity into detached working-copy vars.
-        # if connection_record is not None:
-        #     self._propagate_alias_to_working_tree(
-        #         source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        #         incoming_uid=connection_record.uid,
-        #         incoming_name=connection_record.name,
-        #     )
-        # else:
-        #     pass
 
     def _record_root_interface_connection_intent(self,
                                                  source_port: graph.PortItem,
@@ -12061,7 +11933,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         var_to_disconnect = target_variable
                         outgoing_variable = source_variable
-                    self._unregister_symbolic_connection_between_vars(
+                    self.var_factory.unregister_symbolic_connection(
                         var_to_disconnect=var_to_disconnect,
                         outgoing_var=outgoing_variable,
                     )
