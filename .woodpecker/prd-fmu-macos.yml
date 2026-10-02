@@ -35,7 +35,7 @@ steps:
       - "xcrun --find clang++"
       - ".woodpecker-venv/bin/python -c \"import pathlib,time; pathlib.Path('ci/gslv/build-start.txt').write_text(str(time.monotonic()), encoding='utf-8')\""
       - ".woodpecker-venv/bin/cmake -P ci/gslv/libs/build_third_party.cmake"
-      - ".woodpecker-venv/bin/python -m build --wheel --no-isolation --outdir ci/gslv/dist ci/gslv"
+      - ".woodpecker-venv/bin/python -m build --wheel --outdir ci/gslv/dist ci/gslv"
       - ".woodpecker-venv/bin/python -c \"import pathlib,time; print('gslv_build_seconds', round(time.monotonic() - float(pathlib.Path('ci/gslv/build-start.txt').read_text(encoding='utf-8')), 2))\""
       - "shasum -a 256 ci/gslv/dist/pygslv*.whl"
       - ".woodpecker-venv/bin/python -m pip install --no-deps ci/gslv/dist/pygslv*.whl"
