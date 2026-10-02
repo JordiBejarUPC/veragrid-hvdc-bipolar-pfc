@@ -226,6 +226,20 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         out_vars=list([i_A, i_B, i_C]),
     )
 
+    # The electrical values come directly from the static generator and are
+    # therefore required. Using a fallback source impedance would change the
+    # first EMT derivative and hide a physical-device mapping regression.
+    block.parameters[omega_base] = vf.add_const(None)
+    block.parameters[R_s] = vf.add_const(None)
+    block.parameters[X_s] = vf.add_const(None)
+
+    # Sharing targets are derived from the PF seed after the device block is
+    # registered. Neutral zero defaults are necessary during the earlier
+    # constant-validation pass and are replaced by that later seed assignment.
+    block.parameters[share_enable] = vf.add_const(0.0)
+    block.parameters[P_share_ref] = vf.add_const(0.0)
+    block.parameters[Q_share_ref] = vf.add_const(0.0)
+
     block.diff_vars = list([
         d_i_A,
         d_i_B,

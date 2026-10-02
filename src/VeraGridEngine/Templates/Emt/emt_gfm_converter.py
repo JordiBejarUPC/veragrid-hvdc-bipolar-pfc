@@ -291,7 +291,7 @@ def build_emt_gfm_aggregated_model(
             VarPowerFlowReferenceType.d_v_C: d_v_c,
         },
         api_obj_mapping={
-            ParamPowerFlowReferenceType.fn: fn,
+            ParamPowerFlowReferenceType.freq: fn,
             ParamPowerFlowReferenceType.omega_base: omega_base,
             ParamPowerFlowReferenceType.alpha1: a0,
             ParamPowerFlowReferenceType.alpha2: a1,

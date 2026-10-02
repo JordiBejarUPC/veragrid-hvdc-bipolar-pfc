@@ -334,7 +334,7 @@ def get_genqec_phasor(vfactory: VarFactory, name: str = "GENQEC phasor RMS templ
         },
 
         api_obj_mapping={
-            ParamPowerFlowReferenceType.fn: fn,
+            ParamPowerFlowReferenceType.freq: fn,
             ParamPowerFlowReferenceType.omega_base: ws,
             ParamPowerFlowReferenceType.M: M,
             ParamPowerFlowReferenceType.D: D,

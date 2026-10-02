@@ -1173,6 +1173,56 @@ def test_block_parse_rejects_malformed_structural_fields() -> None:
         Block.parse(data=malformed_name_data)
 
 
+def test_block_parsers_migrate_legacy_frequency_mapping() -> None:
+    """Migrate persisted ``fn`` API mappings to the canonical ``freq`` key.
+
+    :return: Nothing.
+    """
+    source_factory: VarFactory = VarFactory()
+    frequency: sym.Var = source_factory.add_var("frequency")
+    source_block: Block = Block(
+        algebraic_vars=list([frequency]),
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.freq: frequency}),
+        name="legacy_frequency_mapping",
+    )
+
+    # Exercise the declarative Block parser after replacing the current key
+    # with the spelling emitted by older saved dynamic-model files.
+    declarative_data: Dict[str, Any] = source_block.to_dict()
+    declarative_mapping: Dict[str, Any] = declarative_data["api_obj_mapping"]
+    declarative_mapping["fn"] = declarative_mapping.pop(ParamPowerFlowReferenceType.freq.value)
+    declarative_restored: Block = Block.parse(data=declarative_data)
+    declarative_frequency: sym.Var | None = declarative_restored.api_obj_mapping.get(
+        ParamPowerFlowReferenceType.freq,
+        None,
+    )
+
+    assert declarative_frequency is not None
+    assert declarative_frequency.uid == frequency.uid
+
+    # Exercise the legacy UID-based parser because historical project files
+    # use this second persistence representation as well.
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(source_block, main=True)
+    legacy_blocks: Dict[int, Dict[str, Any]] = copy.deepcopy(saver.get_blocks())
+    legacy_block_data: Dict[str, Any] = legacy_blocks[source_block.uid]
+    legacy_mapping: Dict[str, int | None] = legacy_block_data["api_obj_mapping"]
+    legacy_mapping["fn"] = legacy_mapping.pop(ParamPowerFlowReferenceType.freq.value)
+
+    legacy_parser: BlockParser = BlockParser(VarFactory(), logger=Logger())
+    legacy_parser.parse_consts(saver.get_const_to_save())
+    legacy_parser.parse_vars(saver.get_vars_to_save())
+    legacy_parser.parse_diff_vars(saver.get_diff_vars_to_save())
+    legacy_restored: Block = legacy_parser.parse_block(legacy_blocks, source_block.uid)
+    legacy_frequency: sym.Var | None = legacy_restored.api_obj_mapping.get(
+        ParamPowerFlowReferenceType.freq,
+        None,
+    )
+
+    assert legacy_frequency is not None
+    assert legacy_frequency.uid == frequency.uid
+
+
 def test_block_parser_only_warns_for_broken_optional_mapping_references() -> None:
     """
     Check that optional null mappings are silent while broken UIDs warn.

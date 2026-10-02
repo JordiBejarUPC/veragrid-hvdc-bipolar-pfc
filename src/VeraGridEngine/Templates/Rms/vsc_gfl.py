@@ -180,7 +180,7 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
             vd: inputs[0] * sym.sin(inputs[1] - theta),
             vq: inputs[0] * sym.cos(inputs[1] - theta),
         },
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(50)},
     )
 
@@ -240,7 +240,7 @@ def pll_transform_rms(vfactory: VarFactory, Vm, Va, name:str = ''):
             vq: Vm * sym.cos(Va - theta),
         },
         children = [PI_block],
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(50)},
     )
 

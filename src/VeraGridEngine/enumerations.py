@@ -4444,7 +4444,6 @@ class ParamPowerFlowReferenceType(Enum):
     phC = "phC"  # 1 if the C wire is active, else 0.
 
     # Machine / power flow parameters
-    fn = "fn"
     ws = "ws"
     M = "M"
     D = "D"

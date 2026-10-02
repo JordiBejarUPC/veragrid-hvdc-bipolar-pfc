@@ -1681,7 +1681,13 @@ class BlockParser:
 
         api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict()
         for key_str, var_uid in data.get("api_obj_mapping", dict()).items():
-            key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType(key_str)
+            # Legacy dynamic-block records used ``fn`` for the same nominal
+            # frequency contract now represented only by ``freq``.
+            key: ParamPowerFlowReferenceType
+            if key_str == "fn":
+                key = ParamPowerFlowReferenceType.freq
+            else:
+                key = ParamPowerFlowReferenceType(key_str)
             if var_uid is None:
                 # Older dynamic models persist optional API mappings as null.
                 # The missing target is intentional and must not be presented

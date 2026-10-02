@@ -189,7 +189,6 @@ if TYPE_CHECKING:
 #         ParamPowerFlowReferenceType.device_active,
 #         ParamPowerFlowReferenceType.injection_connection_type,
 #         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.fn,
 #         ParamPowerFlowReferenceType.ws,
 #         ParamPowerFlowReferenceType.R1,
 #         ParamPowerFlowReferenceType.X1,
@@ -217,7 +216,6 @@ if TYPE_CHECKING:
 #         ParamPowerFlowReferenceType.device_active,
 #         ParamPowerFlowReferenceType.injection_connection_type,
 #         ParamPowerFlowReferenceType.omega_base,
-#         ParamPowerFlowReferenceType.fn,
 #         ParamPowerFlowReferenceType.ws,
 #         ParamPowerFlowReferenceType.R1,
 #         ParamPowerFlowReferenceType.X1,
@@ -1497,7 +1495,7 @@ def _assign_static_api_object_mapping_for_block(
 
     # Grid bases are available to any device declaring these static mappings.
     for reference, value in (
-        (ParamPowerFlowReferenceType.fn, float(grid.fBase)),
+        (ParamPowerFlowReferenceType.freq, float(grid.fBase)),
         (ParamPowerFlowReferenceType.omega_base, 2.0 * np.pi * float(grid.fBase)),
         (ParamPowerFlowReferenceType.ws, 2.0 * np.pi * float(grid.fBase)),
     ):
@@ -2830,14 +2828,6 @@ def assign_generator_static_api_mapping(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.omega_base,
         value=omega_base,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
-        key=ParamPowerFlowReferenceType.fn,
-        value=float(grid.fBase),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,

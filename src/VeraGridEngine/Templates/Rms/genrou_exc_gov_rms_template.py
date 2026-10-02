@@ -758,7 +758,7 @@ def get_genrou_rms_template(
 
     fn_var: Var = vfactory.add_var("fn")
     block.parameters[fn_var] = vfactory.add_const(60.0)
-    block.api_obj_mapping[ParamPowerFlowReferenceType.fn] = fn_var
+    block.api_obj_mapping[ParamPowerFlowReferenceType.freq] = fn_var
     ws_expr: Expr = sym.Const(2.0 * math.pi) * fn_var
     m_var: Var = _add_parameter(block, vfactory, "M", 8.0)
     d_var: Var = _add_parameter(block, vfactory, "D", 0.0)

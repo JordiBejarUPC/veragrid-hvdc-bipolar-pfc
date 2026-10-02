@@ -482,7 +482,7 @@ def get_pvd1_complete_rms_template(vfactory: VarFactory, name: str = "PVD1 compl
             flipflop(boolset=f_trip_set, boolreset=f_trip_reset, output=f_trip_latched, name="f_trip_latch"),
             flipflop(boolset=v_trip_set, boolreset=v_trip_reset, output=v_trip_latched, name="v_trip_latch"),
         ],
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(60.0)},
     )
 

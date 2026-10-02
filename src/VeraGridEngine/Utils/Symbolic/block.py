@@ -2477,7 +2477,14 @@ def _parse_api_object_mapping(
             reference: ParamPowerFlowReferenceType = raw_reference
         else:
             if isinstance(raw_reference, str):
-                reference = ParamPowerFlowReferenceType(raw_reference)
+                # Files saved before ``freq`` became the single canonical
+                # frequency reference used the legacy serialized key ``fn``.
+                # Convert that persisted spelling while keeping it out of the
+                # live enum and every newly saved model.
+                if raw_reference == "fn":
+                    reference = ParamPowerFlowReferenceType.freq
+                else:
+                    reference = ParamPowerFlowReferenceType(raw_reference)
             else:
                 raise TypeError(
                     "Persisted API-mapping keys must be device-property references"

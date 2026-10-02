@@ -260,8 +260,8 @@ def test_existing_generator_mapping_values_remain_unchanged() -> None:
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.X0), 0.08)
 
 
-def test_generator_nominal_frequency_candidates_are_available() -> None:
-    """Generator static mapping must expose RMS-relevant frequency-base candidates."""
+def test_generator_nominal_frequency_mapping_uses_device_frequency() -> None:
+    """Generator static mapping must expose its canonical device frequency."""
     grid: SimpleNamespace = _make_grid(fbase=60.0)
     bus: Bus = Bus(name="bus", Vnom=20.0)
     generator: Generator = Generator(name="gen", freq=55.0)
@@ -269,7 +269,6 @@ def test_generator_nominal_frequency_candidates_are_available() -> None:
 
     block: Block = _make_block(
         dict({
-            ParamPowerFlowReferenceType.fn: _make_var("fn"),
             ParamPowerFlowReferenceType.omega_base: _make_var("omega_base"),
             ParamPowerFlowReferenceType.freq: _make_var("freq"),
         })
@@ -278,7 +277,7 @@ def test_generator_nominal_frequency_candidates_are_available() -> None:
     problem_mapping = dict()
     assign_static_api_object_mapping_for_device(grid=grid, device=generator, mdl=block, problem_mapping=problem_mapping, logger=None)
 
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.fn), 60.0)
+    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.freq), 55.0)
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.omega_base), 2.0 * np.pi * 60.0)
 
 
