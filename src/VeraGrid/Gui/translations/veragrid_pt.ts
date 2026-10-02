@@ -2572,24 +2572,24 @@ Tem a certeza?</translation>
         <translation>só tem valores para o instantâneo</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Tem a certeza de que deseja eliminar a pasta &apos;{0}&apos; e todo o seu conteúdo?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome da pasta:</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nova Pasta</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nova pasta</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Renomear</translation>
     </message>
 </context>
 <context>
@@ -5020,7 +5020,7 @@ selecione o formato de processamento esperado</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>Aplicar curva a Qmin, Qmax, Pmin, Pmax</translation>
     </message>
     <message>
         <source>Add</source>
@@ -8471,15 +8471,15 @@ Você concorda em esperar muito?</translation>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Coeficiente de amortecimento de 5%</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>Selecione pelo menos uma coluna X e Y válida.</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>Modos instáveis</translation>
     </message>
 </context>
 <context>
@@ -13725,7 +13725,7 @@ Tem de carregar ou criar uma rede!</translation>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>PhysicalDeviceType</translation>
     </message>
 </context>
 <context>
@@ -15288,17 +15288,17 @@ Tem de carregar ou criar uma rede!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>Árvore de diagramas e categorias disponíveis</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Se marcado, o PTDF será calculado usando a matriz Jacobiana em vez das matrizes de Suscetância, tendo em conta a tensão inicial&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar PTDF baseado em Jacobiana</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>

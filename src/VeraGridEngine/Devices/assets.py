@@ -26,6 +26,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicBase,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Devices.Dynamic.template_classification import (
     classify_dynamic_template_block,
 )
@@ -132,7 +133,6 @@ class Assets:
         '_wire_types',
         '_underground_cable_constructions',
         '_underground_cable_types',
-        '_dc_cable_types',
         '_sequence_line_types',
         '_transformer_types',
         '_branch_groups',
@@ -288,9 +288,6 @@ class Assets:
 
         # underground cable lines
         self._underground_cable_types: List[dev.UndergroundLineType] = list()
-
-        # DC cable physical catalogue types
-        self._dc_cable_types: List[dev.DcCableType] = list()
 
         # sequence modelled lines
         self._sequence_line_types: List[dev.SequenceLineType] = list()
@@ -492,7 +489,6 @@ class Assets:
                 dev.OverheadLineType(),
                 dev.UndergroundCableType(),
                 dev.UndergroundLineType(),
-                dev.DcCableType(),
                 dev.SequenceLineType(),
                 dev.TransformerType(),
             ],
@@ -3840,49 +3836,21 @@ class Assets:
     # ------------------------------------------------------------------------------------------------------------------
 
     @property
-    def dc_cable_types(self) -> List[dev.DcCableType]:
-        """
-        Get the DC cable catalogue.
-
-        :return: Canonical DC cable type list.
-        """
-        return self._dc_cable_types
+    def dc_cable_types(self) -> List[dev.UndergroundLineType]:
+        """Deprecated alias of the common Cable System catalogue (AC and DC)."""
+        return self.underground_cable_types
 
     @dc_cable_types.setter
-    def dc_cable_types(self, value: List[dev.DcCableType]) -> None:
-        """
-        Replace the DC cable catalogue.
+    def dc_cable_types(self, value: List[dev.UndergroundLineType]) -> None:
+        self.underground_cable_types = value
 
-        :param value: Canonical DC cable type list.
-        :return: None.
-        """
-        self._dc_cable_types = value
+    def add_dc_cable_type(self, obj: dev.UndergroundLineType) -> None:
+        """Compatibility alias; register the object in Cable System."""
+        self.add_underground_line(obj)
 
-    def add_dc_cable_type(self, obj: dev.DcCableType) -> None:
-        """
-        Add one DC cable type to the catalogue.
-
-        :param obj: DC cable type to register.
-        :return: None.
-        """
-        if isinstance(obj, dev.DcCableType):
-            obj.set_var_factory(self._var_factory)
-            self._dc_cable_types.append(obj)
-        else:
-            print('The template is not a DC cable type!')
-
-    def delete_dc_cable_type(self, obj: dev.DcCableType) -> None:
-        """
-        Delete one DC cable type and clear dependent line references.
-
-        :param obj: DC cable type to remove.
-        :return: None.
-        """
-        self.delete_line_template_dependency(obj=obj)
-        try:
-            self._dc_cable_types.remove(obj)
-        except ValueError:
-            pass
+    def delete_dc_cable_type(self, obj: dev.UndergroundLineType) -> None:
+        """Compatibility alias; clear AC/DC references and remove the system."""
+        self.delete_underground_line(obj)
 
     # ------------------------------------------------------------------------------------------------------------------
     # Sequence line type
@@ -6898,8 +6866,8 @@ class Assets:
                                     binding.is_input,
                                     binding.port_ordinal,
                                     binding.element_ordinal,
-                                    binding.var_name,
-                                    binding.var_uid,
+                                    binding.get_variable().name,
+                                    binding.get_variable().non_mutable_uid,
                                 )
                                 for binding in logic.signal_bindings
                             ),
@@ -6944,14 +6912,23 @@ class Assets:
             )
             binding_list: list[IeeeCigreDllSignalBinding] = list()
             signal_record: Tuple[bool, int, int, str, int]
+            signal_record_index: int = 0
             for signal_record in signal_records:
+                source_binding: IeeeCigreDllSignalBinding = (
+                    occurrences[occurrence_index].signal_bindings[signal_record_index]
+                )
+                binding_variable: Var = source_binding.get_variable()
+                if binding_variable.non_mutable_uid == signal_record[4]:
+                    pass
+                else:
+                    raise ValueError("Manufacturer native rebind variable identity is stale")
                 binding_list.append(IeeeCigreDllSignalBinding(
                     is_input=signal_record[0],
                     port_ordinal=signal_record[1],
                     element_ordinal=signal_record[2],
-                    var_name=signal_record[3],
-                    var_uid=signal_record[4],
+                    variable=binding_variable,
                 ))
+                signal_record_index += 1
             override_list: list[IeeeCigreDllParameterOverride] = list()
             override_record: Tuple[int, int, bool, int | float | str]
             for override_record in override_records:
@@ -8099,7 +8076,7 @@ class Assets:
             return self._underground_cable_constructions
 
         elif device_type == DeviceType.DcCableTypeDevice:
-            return self._dc_cable_types
+            return self._underground_cable_types
 
         elif device_type == DeviceType.SequenceLineDevice:
             return self._sequence_line_types
@@ -8422,7 +8399,7 @@ class Assets:
         elif device_type == DeviceType.DcCableTypeDevice:
             for d in devices:
                 d.set_var_factory(self._var_factory)
-            self._dc_cable_types = devices
+            self._underground_cable_types = devices
 
         elif device_type == DeviceType.SequenceLineDevice:
             for d in devices:
@@ -9675,12 +9652,16 @@ class Assets:
             elm = dev.UndergroundLineType()
             dictionary_of_lists = {
                 DeviceType.ModellingAuthority: self.modelling_authorities,
-                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(DeviceType.LineDevice),
-                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(DeviceType.LineDevice),
+                DeviceType.RmsModelTemplateDevice: (
+                    self.get_rms_models_by_device_type(DeviceType.LineDevice)
+                    + self.get_rms_models_by_device_type(DeviceType.DCLineDevice)),
+                DeviceType.EmtModelTemplateDevice: (
+                    self.get_emt_models_by_device_type(DeviceType.LineDevice)
+                    + self.get_emt_models_by_device_type(DeviceType.DCLineDevice)),
             }
 
         elif elm_type == DeviceType.DcCableTypeDevice:
-            elm = dev.DcCableType()
+            elm = dev.UndergroundLineType()
             dictionary_of_lists = {
                 DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(DeviceType.DCLineDevice),
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(DeviceType.DCLineDevice),

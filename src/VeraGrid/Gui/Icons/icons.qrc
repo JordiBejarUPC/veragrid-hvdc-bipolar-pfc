@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/fmi.png</file>
     <file>icons/pf3.png</file>
     <file>icons/message.png</file>
     <file>icons/ss_emt_icon.png</file>
@@ -55,6 +56,8 @@
     <file>icons/flag_pt.png</file>
     <file>icons/flag_es.png</file>
     <file>icons/flag_pl.png</file>
+    <file>icons/flag_tr.svg</file>
+    <file>icons/flag_tr.png</file>
     <file>icons/region.png</file>
     <file>icons/rotate.png</file>
     <file>icons/community.png</file>

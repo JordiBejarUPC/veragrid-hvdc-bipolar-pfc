@@ -279,7 +279,6 @@ def _build_pll_block(
     pll_error: Expr = voltage_magnitude * sym.sin(voltage_angle - theta)
 
     coordinate_events: dict[Var, Expr] = dict()
-    coordinate_events[nominal_frequency] = vfactory.add_const(50.0)
     coordinate_events[kp_pll] = vfactory.add_const(0.001)
     coordinate_events[ki_pll] = vfactory.add_const(0.1)
     coordinate_init: dict[Var, Expr] = dict()
@@ -297,6 +296,8 @@ def _build_pll_block(
             v_q_grid - voltage_magnitude * sym.cos(voltage_angle - theta),
         )),
         event_dict=coordinate_events,
+        parameters={nominal_frequency: vfactory.add_const(50.0)},
+        api_obj_mapping={ParamPowerFlowReferenceType.fn: nominal_frequency},
         init_eqs=coordinate_init,
         in_vars=list((voltage_magnitude, voltage_angle, omega)),
         out_vars=list((theta, v_d_grid, v_q_grid)),

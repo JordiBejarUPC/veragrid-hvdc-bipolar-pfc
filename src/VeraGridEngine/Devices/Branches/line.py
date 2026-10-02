@@ -790,8 +790,8 @@ class Line(BranchParent):
                                    Vnom=line_voltage_kv)
 
             self.template = obj
-            self.rms_template = obj.rms_template
-            self.emt_template = obj.emt_template
+            self.rms_template, self.emt_template = obj.get_branch_dynamic_templates(
+                device_type=self.device_type, logger=logger)
 
         elif isinstance(obj, SequenceLineType):
             (self.R, self.X, self.B,

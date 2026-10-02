@@ -4,8 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+import subprocess
+import struct
+import sys
 
+import pytest
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorTab
@@ -14,6 +19,7 @@ from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window i
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
 from VeraGrid.Gui.Main.SubClasses.io import IoMain
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
+import VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer as native_importer_module
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
     ManufacturerNativeBinaryVariant,
     ManufacturerNativeModel,
@@ -29,6 +35,11 @@ from VeraGridEngine.enumerations import (
 
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import (
     encode_manufacturer_native_model_info,
+)
+import VeraGridEngine.IO.manufacturer_native.inspection as native_inspection_module
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
+    ManufacturerNativeWorkerArtifact,
+    ManufacturerNativeWorkerPreparation,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import ManufacturerNativeControllerLogic
@@ -516,12 +527,11 @@ def test_native_oem_dialog_exposes_rebind_only_for_valid_migration(
     app.processEvents()
 
 
-def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -> None:
-    """Import PE32 through the real modal and refresh an open RMS library.
+def test_native_oem_action_rejects_windows_x86_model_on_linux(qt_app: object) -> None:
+    """A Linux host must leave the catalogue untouched after a Windows import."""
+    if not sys.platform.startswith("linux") or struct.calcsize("P") != 8:
+        pytest.skip("This rejection path requires 64-bit Linux")
 
-    :param qt_app: Shared Qt application fixture.
-    :return: None.
-    """
     app: QtWidgets.QApplication = qt_app
     fixture_path: Path = (
         Path(__file__).resolve().parents[1]
@@ -530,6 +540,103 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
         / "windows_x86"
         / "fixture_qualified_x86.dll"
     )
+    harness: OemImportHarness = OemImportHarness(
+        project_directory=str(fixture_path.parent)
+    )
+    driver: NativeImportAcceptDriver = NativeImportAcceptDriver(
+        app=app,
+        binary_path=fixture_path,
+        expect_acceptance=False,
+    )
+    QtCore.QTimer.singleShot(0, driver.interact)
+    IoMain.import_oem_manufacturer_native_model(harness)
+
+    assert driver.interacted
+    assert driver.failure_text == "Native inspection must run on a host matching the binary platform"
+    assert harness.circuit.manufacturer_native_models == []
+    assert harness.circuit.rms_models == []
+    assert harness.circuit.emt_models == []
+    assert harness.view_refresh_count == 0
+    harness.close()
+    harness.deleteLater()
+    app.processEvents()
+
+
+@pytest.mark.parametrize(
+    "platform",
+    (IeeeCigreDllPlatform.WINDOWS_X86, IeeeCigreDllPlatform.LINUX_X64),
+)
+def test_native_oem_action_imports_qualified_model(
+        qt_app: object,
+        tmp_path: Path,
+        platform: IeeeCigreDllPlatform,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Import a qualified native model and refresh an open RMS library.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    app: QtWidgets.QApplication = qt_app
+    fixture_root: Path = Path(__file__).resolve().parents[1] / "data" / "manufacturer_native"
+    if platform == IeeeCigreDllPlatform.WINDOWS_X86:
+        if sys.platform != "win32" or struct.calcsize("P") != 8:
+            pytest.skip("Windows x86 native worker requires a 64-bit Windows host")
+        fixture_path: Path = fixture_root / "windows_x86" / "fixture_qualified_x86.dll"
+    else:
+        if not sys.platform.startswith("linux") or struct.calcsize("P") != 8:
+            pytest.skip("Linux x64 native worker requires a 64-bit Linux host")
+        fixture_path = tmp_path / "fixture_qualified_linux_x64.so"
+        compiled: subprocess.CompletedProcess[str] = subprocess.run(
+            [
+                "cc", "-std=c11", "-O2", "-shared", "-fPIC", "-Wall", "-Wextra",
+                "-Werror", "-DQUALIFIED=1", "-o", str(fixture_path),
+                str(fixture_root / "linux_x64_v11" / "fixture.c"),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert compiled.returncode == 0, compiled.stderr
+        worker_source_root: Path = (
+            Path(native_inspection_module.__file__).resolve().parent
+            / "native_worker" / "source"
+        )
+        worker_path: Path = tmp_path / "veragrid-manufacturer-worker"
+        worker_sources: list[str] = [
+            str(worker_source_root / name)
+            for name in (
+                "worker.c", "platform_hash.c", "protocol.c",
+                "adapter_ieee_cigre_v1_1.c", "adapter_ieee_cigre_v1_0.c",
+                "adapter_iec_ese.c", "platform_linux.c",
+            )
+        ]
+        worker_build: subprocess.CompletedProcess[str] = subprocess.run(
+            [
+                "cc", "-std=c11", "-O2", "-Wall", "-Wextra",
+                "-DVERAGRID_MANUFACTURER_WORKER=1", *worker_sources,
+                "-ldl", "-lm", "-o", str(worker_path),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert worker_build.returncode == 0, worker_build.stderr
+        worker_artifact: ManufacturerNativeWorkerArtifact = ManufacturerNativeWorkerArtifact(
+            executable_path=worker_path,
+            content_sha256=hashlib.sha256(worker_path.read_bytes()).hexdigest(),
+            platform=IeeeCigreDllPlatform.LINUX_X64,
+            cache_key="gui-test-local-worker",
+        )
+        monkeypatch.setattr(
+            native_importer_module,
+            "prepare_manufacturer_native_runtime",
+            lambda: ManufacturerNativeWorkerPreparation(worker_artifact, True),
+        )
+        monkeypatch.setattr(
+            native_inspection_module,
+            "resolve_manufacturer_native_worker",
+            lambda: worker_artifact,
+        )
     harness: OemImportHarness = OemImportHarness(
         project_directory=str(fixture_path.parent)
     )
@@ -555,6 +662,7 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     driver: NativeImportAcceptDriver = NativeImportAcceptDriver(
         app=app,
         binary_path=fixture_path,
+        platform=platform,
     )
     QtCore.QTimer.singleShot(0, driver.interact)
     IoMain.import_oem_manufacturer_native_model(harness)
@@ -562,7 +670,7 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     assert driver.interacted
     assert driver.failure_text == ""
     assert "Provider: GoldenModel" in driver.summary_text
-    assert "Platform: windows_x86" in driver.summary_text
+    assert f"Platform: {platform.value}" in driver.summary_text
     assert "RMS templates created: GoldenModel RMS" in driver.summary_text
     assert "EMT templates created: GoldenModel EMT" in driver.summary_text
     assert len(harness.circuit.manufacturer_native_models) == 1
@@ -570,7 +678,7 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     assert len(harness.circuit.emt_models) == 1
     provider: ManufacturerNativeModel = harness.circuit.manufacturer_native_models[0]
     variant: ManufacturerNativeBinaryVariant | None = provider.get_platform_variant(
-        IeeeCigreDllPlatform.WINDOWS_X86
+        platform
     )
     assert variant is not None
     assert variant.verification_status == IeeeCigreDllVerificationStatus.DECLARED_AND_QUALIFIED
@@ -584,6 +692,7 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     attach_driver: NativeImportAcceptDriver = NativeImportAcceptDriver(
         app=app,
         binary_path=fixture_path,
+        platform=platform,
     )
     attach_dialog: ManufacturerNativeImporterDialog = (
         ManufacturerNativeImporterDialog(
@@ -597,7 +706,7 @@ def test_native_oem_action_imports_qualified_windows_x86_model(qt_app: object) -
     assert attach_driver.interacted
     assert attach_driver.failure_text == ""
     assert "Provider: GoldenModel" in attach_driver.summary_text
-    assert "Platform attached: windows_x86" in attach_driver.summary_text
+    assert f"Platform attached: {platform.value}" in attach_driver.summary_text
     assert "Templates created: None" in attach_driver.summary_text
     assert len(harness.circuit.manufacturer_native_models) == 1
     assert len(harness.circuit.rms_models) == 1

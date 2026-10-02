@@ -2572,24 +2572,24 @@ Are you sure?</source>
         <translation>n&apos;a que des valeurs pour l&apos;instantané</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Êtes-vous sûr de vouloir supprimer le dossier &apos;{0}&apos; et tout son contenu ?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom du dossier :</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nouveau dossier</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nouveau dossier</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Renommer</translation>
     </message>
 </context>
 <context>
@@ -5020,7 +5020,7 @@ sélectionnez le format de traitement attendu</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>Appliquer une courbe à Qmin, Qmax, Pmin, Pmax</translation>
     </message>
     <message>
         <source>Add</source>
@@ -8471,15 +8471,15 @@ Are you ok with potentially waiting a lot?</source>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Coefficient d&apos;amortissement de 5 %</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>Veuillez sélectionner au moins une colonne X et une colonne Y valides.</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>Modes instables</translation>
     </message>
 </context>
 <context>
@@ -13725,7 +13725,7 @@ Vous devez charger ou créer un réseau !</translation>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>PhysicalDeviceType</translation>
     </message>
 </context>
 <context>
@@ -15288,17 +15288,17 @@ Vous devez charger ou créer un réseau !</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>Arborescence des diagrammes et catégories disponibles</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si coché, le PTDF sera calculé à l&apos;aide de la matrice Jacobienne au lieu des matrices de Susceptance, prenant ainsi en compte la tension initiale&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>Utiliser le PTDF basé sur la Jacobienne</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>

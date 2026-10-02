@@ -11,6 +11,7 @@ from typing import Dict, Iterable, List, Optional, Protocol, Tuple
 
 import numpy as np
 
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory, find_var_by_persisted_identity
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
 from VeraGridEngine.Utils.procedural_logic_contract import (
     ProceduralLogicCodecContract,
@@ -738,6 +739,24 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         """
         _unused = var_mapping
         return build_procedural_logic_entry(procedural_logic_entry_to_dict(self))
+
+    def remap_with_structural_vars(
+            self,
+            var_mapping: VarRemap,
+            structural_var_mapping: Dict[int, Var],
+    ) -> "ProceduralLogicBase":
+        """Clone one entry with symbolic and stable structural mappings.
+
+        Ordinary procedural entries contain expressions or names and therefore
+        use their established symbolic remapping. Entries holding live variable
+        references override this method to consume the stable structural map.
+
+        :param var_mapping: Variable and name substitution map.
+        :param structural_var_mapping: Stable source identities mapped to cloned variables.
+        :return: Remapped procedural logic entry.
+        """
+        _unused: Dict[int, Var] = structural_var_mapping
+        return self.remap(var_mapping)
 
     def to_data(self) -> ProceduralLogicData:
         """Return the version-independent declarative logic representation.
@@ -3836,32 +3855,40 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
 class IeeeCigreDllSignalBinding:
     """Stable connection between one ABI signal element and one symbolic variable."""
 
-    __slots__ = ("is_input", "port_ordinal", "element_ordinal", "var_name", "var_uid")
+    __slots__ = ("is_input", "port_ordinal", "element_ordinal", "_variable")
 
     def __init__(self,
                  is_input: bool,
                  port_ordinal: int,
                  element_ordinal: int,
-                 var_name: str,
-                 var_uid: int) -> None:
+                 variable: Var) -> None:
         """Create one signal-element connection.
 
         :param is_input: ``True`` for an input port and ``False`` for an output port.
         :param port_ordinal: Zero-based stable port ordinal from ModelInfo.
         :param element_ordinal: Zero-based element ordinal inside the signal width.
-        :param var_name: Serialized symbolic variable name.
-        :param var_uid: Serialized symbolic variable identity.
+        :param variable: Live symbolic variable connected to the ABI signal element.
         :return: None.
         """
-        if port_ordinal < 0 or element_ordinal < 0 or var_uid < 0:
-            raise ValueError("IEEE/CIGRE signal binding ordinals and UID must be nonnegative")
+        if not isinstance(variable, Var):
+            raise TypeError("IEEE/CIGRE signal binding variable must be a Var")
+        else:
+            pass
+        if port_ordinal < 0 or element_ordinal < 0:
+            raise ValueError("IEEE/CIGRE signal binding ordinals must be nonnegative")
         else:
             pass
         self.is_input: bool = is_input
         self.port_ordinal: int = port_ordinal
         self.element_ordinal: int = element_ordinal
-        self.var_name: str = var_name
-        self.var_uid: int = var_uid
+        self._variable: Var = variable
+
+    def get_variable(self) -> Var:
+        """Return the live variable connected to this ABI signal element.
+
+        :return: Canonical symbolic variable owned by the controller block.
+        """
+        return self._variable
 
 
 class IeeeCigreDllParameterOverride:
@@ -4027,12 +4054,13 @@ class ManufacturerNativeControllerLogic(ProceduralLogicBase):
         signal_data: List[object] = list()
         signal_binding: IeeeCigreDllSignalBinding
         for signal_binding in self.signal_bindings:
+            variable: Var = signal_binding.get_variable()
             signal_data.append([
                 signal_binding.is_input,
                 signal_binding.port_ordinal,
                 signal_binding.element_ordinal,
-                signal_binding.var_name,
-                signal_binding.var_uid,
+                variable.name,
+                variable.non_mutable_uid,
             ])
         override_data: List[object] = list()
         parameter_override: IeeeCigreDllParameterOverride
@@ -4058,21 +4086,60 @@ class ManufacturerNativeControllerLogic(ProceduralLogicBase):
         :param var_mapping: Symbolic variable replacement map.
         :return: Remapped provider binding preserving provider identity and ordinals.
         """
-        name_mapping: Dict[str, str] = _build_name_mapping(var_mapping)
         remapped_bindings: List[IeeeCigreDllSignalBinding] = list()
         binding: IeeeCigreDllSignalBinding
         for binding in self.signal_bindings:
-            remapped_name: str = name_mapping.get(binding.var_name, binding.var_name)
-            remapped_uid_optional: int | None = _remap_var_uid(binding.var_uid, var_mapping)
-            if remapped_uid_optional is None:
-                raise ValueError("IEEE/CIGRE signal binding lost its variable UID during remap")
+            source_variable: Var = binding.get_variable()
+            replacement_expr: Expr | None = var_mapping.get(source_variable, None)
+            if isinstance(replacement_expr, Var):
+                remapped_variable: Var = replacement_expr
+            else:
+                # A live binding already observes UID and name changes on the
+                # same object. Only an explicit object replacement needs the
+                # symbolic mapping; otherwise retain the canonical reference.
+                remapped_variable = source_variable
+            remapped_bindings.append(IeeeCigreDllSignalBinding(
+                is_input=binding.is_input,
+                port_ordinal=binding.port_ordinal,
+                element_ordinal=binding.element_ordinal,
+                variable=remapped_variable,
+            ))
+        return ManufacturerNativeControllerLogic(
+            provider_idtag=self.provider_idtag,
+            model_info_sha256=self.model_info_sha256,
+            signal_bindings=tuple(remapped_bindings),
+            parameter_overrides=self.parameter_overrides,
+            name=self.name,
+        )
+
+    def remap_with_structural_vars(
+            self,
+            var_mapping: VarRemap,
+            structural_var_mapping: Dict[int, Var],
+    ) -> "ManufacturerNativeControllerLogic":
+        """Clone native bindings through stable variable identities.
+
+        :param var_mapping: Symbolic mapping retained for the common procedural contract.
+        :param structural_var_mapping: Stable source identities mapped to cloned variables.
+        :return: Remapped provider binding pointing to the cloned block variables.
+        """
+        _unused: VarRemap = var_mapping
+        remapped_bindings: List[IeeeCigreDllSignalBinding] = list()
+        binding: IeeeCigreDllSignalBinding
+        for binding in self.signal_bindings:
+            source_variable: Var = binding.get_variable()
+            remapped_variable: Var | None = structural_var_mapping.get(
+                source_variable.non_mutable_uid,
+                None,
+            )
+            if remapped_variable is None:
+                raise ValueError("IEEE/CIGRE signal binding lost its structural variable during remap")
             else:
                 remapped_bindings.append(IeeeCigreDllSignalBinding(
                     is_input=binding.is_input,
                     port_ordinal=binding.port_ordinal,
                     element_ordinal=binding.element_ordinal,
-                    var_name=remapped_name,
-                    var_uid=remapped_uid_optional,
+                    variable=remapped_variable,
                 ))
         return ManufacturerNativeControllerLogic(
             provider_idtag=self.provider_idtag,
@@ -4693,17 +4760,25 @@ def _three_phase_carrier_sampled_modulation_logic_from_dict(data: ProceduralLogi
     )
 
 
-def build_procedural_logic_entry(data: ProceduralLogicData) -> ProceduralLogicBase:
+def build_procedural_logic_entry(
+        data: ProceduralLogicData,
+        var_factory: VarFactory | None = None,
+) -> ProceduralLogicBase:
     """
     Deserialize one procedural logic entry.
 
     :param data: Serialized logic config.
+    :param var_factory: Optional factory required by entries holding live variables.
     :return: Procedural logic object.
     """
     logic_tpe_text: str = str(data.get("logic_type", data.get("logic_tpe", "")))
     logic_tpe: ProceduralLogicType = ProceduralLogicType(logic_tpe_text)
 
     if logic_tpe == ProceduralLogicType.ManufacturerNativeController:
+        if var_factory is None:
+            raise ValueError("Manufacturer native procedural logic requires a VarFactory")
+        else:
+            pass
         raw_bindings: object = data.get("signal_bindings", None)
         raw_overrides: object = data.get("parameter_overrides", None)
         if not isinstance(raw_bindings, list) or not isinstance(raw_overrides, list):
@@ -4734,13 +4809,28 @@ def build_procedural_logic_entry(data: ProceduralLogicData) -> ProceduralLogicBa
             ):
                 raise TypeError("Manufacturer native signal binding has invalid field types")
             else:
-                signal_bindings.append(IeeeCigreDllSignalBinding(
-                    is_input=is_input_raw,
-                    port_ordinal=port_ordinal_raw,
-                    element_ordinal=element_ordinal_raw,
-                    var_name=var_name_raw,
-                    var_uid=var_uid_raw,
-                ))
+                variable: Var | None = find_var_by_persisted_identity(
+                    var_dict=var_factory.get_vars_dict(),
+                    persisted_uid=var_uid_raw,
+                )
+                if variable is None:
+                    variable = find_var_by_persisted_identity(
+                        var_dict=var_factory.get_diff_var_dict(),
+                        persisted_uid=var_uid_raw,
+                    )
+                else:
+                    pass
+                if variable is None:
+                    raise ValueError(
+                        f"Manufacturer native signal variable '{var_name_raw}' was not found in VarFactory"
+                    )
+                else:
+                    signal_bindings.append(IeeeCigreDllSignalBinding(
+                        is_input=is_input_raw,
+                        port_ordinal=port_ordinal_raw,
+                        element_ordinal=element_ordinal_raw,
+                        variable=variable,
+                    ))
         parameter_overrides: List[IeeeCigreDllParameterOverride] = list()
         raw_override: object
         for raw_override in raw_overrides:
@@ -4826,11 +4916,13 @@ def procedural_logic_to_dict(entries: List[ProceduralLogicBase]) -> List[Procedu
 
 def procedural_logic_from_dict(
         entries: List[ProceduralLogicData | ProceduralLogicBase],
+        var_factory: VarFactory | None = None,
 ) -> List[ProceduralLogicBase]:
     """
     Deserialize a list of procedural logic entries.
 
     :param entries: Serialized entries.
+    :param var_factory: Optional factory required by entries holding live variables.
     :return: Procedural logic objects.
     """
     normalized_entries: List[ProceduralLogicBase] = list()
@@ -4854,7 +4946,10 @@ def procedural_logic_from_dict(
                 else:
                     pass
                 normalized_entries.append(
-                    build_procedural_logic_entry(normalized_data)
+                    build_procedural_logic_entry(
+                        data=normalized_data,
+                        var_factory=var_factory,
+                    )
                 )
             else:
                 raise TypeError(
@@ -4891,14 +4986,19 @@ class ProceduralLogicCodec(ProceduralLogicCodecContract[Expr]):
     def parse_entries(
             self,
             entries: Iterable[ProceduralLogicData],
+            var_factory: VarFactory | None = None,
     ) -> Iterable[ProceduralLogicEntryContract[Expr]]:
         """Build typed state machines from declarative entry data.
 
         :param entries: Declarative procedural entries.
+        :param var_factory: Optional factory required by entries holding live variables.
         :return: Reconstructed procedural state machines.
         """
         entry_list: List[ProceduralLogicData] = list(entries)
-        return procedural_logic_from_dict(entry_list)
+        return procedural_logic_from_dict(
+            entries=entry_list,
+            var_factory=var_factory,
+        )
 
 
 def build_boundary_updater_from_block(
@@ -4933,12 +5033,25 @@ def build_boundary_updater_from_block(
     if len(entries) == 0:
         return None
 
-    # Cross the declarative codec boundary to obtain solver-owned state
-    # machines without copying the problem or any GUI signal it may contain.
-    serialized_entries: List[ProceduralLogicData] = procedural_logic_to_dict(entries)
-    runtime_entries: List[ProceduralLogicBase] = procedural_logic_from_dict(
-        serialized_entries,
-    )
+    # Cross the declarative codec boundary for ordinary entries. Native bindings
+    # retain live references to canonical model variables, so clone those entries
+    # explicitly through an identity structural map instead of serializing them.
+    runtime_entries: List[ProceduralLogicBase] = list()
+    entry: ProceduralLogicBase
+    for entry in entries:
+        if isinstance(entry, ManufacturerNativeControllerLogic):
+            structural_var_mapping: Dict[int, Var] = dict()
+            signal_binding: IeeeCigreDllSignalBinding
+            for signal_binding in entry.signal_bindings:
+                binding_var: Var = signal_binding.get_variable()
+                structural_var_mapping[binding_var.non_mutable_uid] = binding_var
+            runtime_entries.append(entry.remap_with_structural_vars(
+                var_mapping=dict(),
+                structural_var_mapping=structural_var_mapping,
+            ))
+        else:
+            serialized_entry: ProceduralLogicData = procedural_logic_entry_to_dict(entry)
+            runtime_entries.append(build_procedural_logic_entry(data=serialized_entry))
     return BlockProceduralLogicUpdater(
         problem=problem,
         logic_entries=runtime_entries,

@@ -1571,7 +1571,7 @@ def get_smoked_dialog_class_names() -> Set[str]:
 
 def get_deferred_dialog_class_names() -> Set[str]:
     """
-    Return dialog classes that need dedicated runtime-result fixtures.
+    Return base classes and dialogs covered by dedicated GUI fixtures.
 
     :return: Deferred class names.
     """

@@ -2046,24 +2046,24 @@ Czy na pewno?</translation>
         <translation>Ma wartości tylko dla zrzutu (snapshot)</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Czy na pewno chcesz usunąć folder &apos;{0}&apos; i wszystkie jego zawartości?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nazwa folderu:</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nowy folder</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nowy folder</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Zmień nazwę</translation>
     </message>
 </context>
 <context>
@@ -4490,7 +4490,7 @@ wybierz oczekiwany format przetwarzania</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>Zastosuj krzywą do Qmin, Qmax, Pmin, Pmax</translation>
     </message>
     <message>
         <source>Add</source>
@@ -7937,15 +7937,15 @@ Czy jest Pan/Pani gotów/gotowa na potencjalne długie oczekiwanie?</translation
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Współczynnik tłumienia 5%</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>Wybierz co najmniej jedną poprawną kolumnę X i Y.</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>Niestabilne tryby</translation>
     </message>
 </context>
 <context>
@@ -13025,7 +13025,7 @@ Musisz załadować lub utworzyć sieć!</translation>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>PhysicalDeviceType</translation>
     </message>
 </context>
 <context>
@@ -13977,7 +13977,7 @@ Musisz załadować lub utworzyć sieć!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>Drzewo dostępnych diagramów i kategorii</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="3880"/>
@@ -14054,12 +14054,12 @@ Musisz załadować lub utworzyć sieć!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Jeśli zaznaczono, PTDF zostanie obliczony przy użyciu macierzy Jakobianowskiej zamiast macierzy Susceptancji, uwzględniając tym samym napięcie początkowe&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>Użyj PTDF opartego na Jakobianie</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4436"/>

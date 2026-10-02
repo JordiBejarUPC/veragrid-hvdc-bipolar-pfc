@@ -135,7 +135,7 @@ DEVICE_NOTES = {
     "ControllableShunt": "A `ControllableShunt` extends shunt modelling with discrete or controllable reactive support behaviour.",
     "CurrentInjection": "A `CurrentInjection` injects current directly at a bus and is useful when the source model is expressed naturally in current form.",
     "Line": "A `Line` is the standard AC branch model. It supports positive-sequence and phase-domain formulations, templates, and geometric line-data workflows.",
-    "DcLine": "A `DcLine` models a physical line inside a detailed DC grid, unlike the aggregated `HvdcLine` transfer model.",
+    "DcLine": "A `DcLine` models a physical line inside a detailed DC grid. It applies the common [Cable System](underground_line_type.md#applying-cable-system-to-a-dc-line) catalogue, selecting one conductor with `dc_conductor`. The system supplies DC resistance and dynamic L/C; length and rating belong to the branch. A branch without a template remains a resistive line.",
     "Winding": "A `Winding` is one terminal element of a multi-winding transformer representation and is primarily used inside transformer assemblies.",
     "Transformer2W": "A `Transformer2W` is the standard two-winding transformer model used in steady-state, short-circuit, and catalogue-driven workflows.",
     "Transformer3W": "A `Transformer3W` stores a three-winding transformer and its associated winding objects.",

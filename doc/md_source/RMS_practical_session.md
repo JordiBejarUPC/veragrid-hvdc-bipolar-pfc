@@ -52,7 +52,7 @@ At the end of the session, students should be able to:
 
 The system represents a two-bus system with a generator connected to a load by means of a line.
 
-![Two-bus system model](figures/dynamics/system_model.png)
+![Two-bus system model](figures/dynamics/static_grid_gen_load.png)
 
 ### 3.1. Modelling conventions and per-unit bases
 
@@ -203,24 +203,24 @@ There are no parameters to change.
 
 This is the built model:
 
-![Static RMS model built in VeraGrid](figures/dynamics/static_model_built.png)
+![Static RMS model built in VeraGrid](figures/dynamics/static_grid_gen_load.png)
 
 1. Buses are added by dragging a bus from the Library, located in the left vertical bar, to the centre.
 2. Injections, such as generators and loads, are added by right-clicking on the bus.
 
-![Add injection menu](figures/dynamics/add_injection_menu.png)
+![Add injection menu](figures/dynamics/add_devices_static.png)
 
 3. Drag a line connecting the buses to create the line.
 4. Add all static parameters in the left vertical bar for all devices. See the parameter values in [Section 4](#4-device-parameters).
 5. To check if the static model is correct, run a power flow by clicking on the corresponding icon in the upper bar. The result should be the following:
 
-![RMS power-flow result](figures/dynamics/rms_power_flow_result.png)
+![RMS power-flow result](figures/dynamics/powerflow.png)
 
 ### 5.2. Dynamic model construction
 
 VeraGrid allows two different dynamic simulation modes: RMS and EMT. The following explanation works for both simulation types. There are two ways of setting dynamic models to a device:
 
-1. Assigning a `rms_template` or `emt_template` from the Properties left vertical bar. This way, one cannot edit the dynamic parameters for now, so this mode is not recommended if one wants to correctly parametrise the controls and dynamic parameters. To do this, the default EMT/RMS catalogue must be added from **Actions -> Add default catalogue**, selecting the templates to be added. The templates can be seen in **Database -> Templates -> RMS/EMT Template**.
+1. Assigning a `rms_template` or `emt_template` from the Properties left vertical bar. To do this, the default EMT/RMS catalogue must be added from **Actions -> Add default catalogue**, selecting the templates to be added. The templates can be seen in **Database -> Templates -> RMS/EMT Template**.
 2. Opening the RMS/EMT editor and creating the model from there. This is the option used in this practice and explained below.
 
 To open the RMS/EMT editor, right-click on the device to be edited and click the editor to be used. In this case, select the RMS editor.

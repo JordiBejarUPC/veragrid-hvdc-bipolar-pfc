@@ -115,7 +115,9 @@ def _build_kundur_problem(
 
     xd = 0.3 * grid.Sbase / 900.0
     generators = [
-        gce.Generator(name=f"Gen{i}", P=10.0, vset=vset, Snom=900.0, x1=xd, r1=0.0, freq=60.0)
+        # The slack absorbs about 9.88 MW in this low-load fixture. Its static
+        # limit must permit the operating point now that governors use it.
+        gce.Generator(name=f"Gen{i}", P=10.0, Pmin=-100.0, vset=vset, Snom=900.0, x1=xd, r1=0.0, freq=60.0)
         for i, vset in enumerate((1.03, 1.01, 1.03, 1.01), start=1)
     ]
     for generator, bus in zip(generators, buses[:4]):
