@@ -290,29 +290,56 @@ PowerFactory project database exactly".
 
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
-They select `voltage_control_mode = Positive sequence` for three-phase power flow. This
-regulates `abs(U1)` to `Vset`, where `U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
+All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
+`U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
 The three phase magnitudes may differ. Balanced power flow continues to use the existing PV model.
 
-For manually created generators, select **Positive sequence** in the generator's
-`voltage_control_mode` property to use this control. **Per phase** remains the default
-for existing files and new manual generators, preserving the previous ABC voltage regulation.
-The setting applies to generators in voltage-control mode on non-slack buses; it does not
-change the ideal ABC slack. It is saved in native VeraGrid files.
+This behaviour applies automatically to manually created and imported generators in
+voltage-control mode (`control_mode = V`) on non-slack buses. There is no option to fix
+the three phase magnitudes independently. Existing files use the same U1 regulation;
+an older phase/sequence selector has no effect. The ideal ABC slack retains its equations.
 
-The U1 model fixes total active power and solves for total reactive power using balanced
-positive-sequence injection currents (`I0 = I2 = 0`). When reactive limits are enabled,
+The U1 model fixes total active power and solves for total reactive power. Its controlled
+positive-sequence current can coexist with passive negative- and zero-sequence responses.
+When reactive limits are enabled,
 the generator's compiled `Qmin`/`Qmax` replace voltage regulation with fixed Q at a violated
 bound. Colocated U1 generators must have the same setpoint and share their aggregate Q
-capability. Remote U1 control, missing phases and simultaneous per-phase/U1 regulators at
-the same terminal are rejected explicitly.
+capability. Remote U1 control and missing phases are rejected explicitly.
 
-This control does not automatically reproduce a PowerFactory machine's negative- or
-zero-sequence impedance response. Generator short-circuit `R0/X0/R2/X2` data are not
-activated in load flow by selecting U1 control. A comparison requiring those responses
-also needs the corresponding source data and load-flow model; changing the voltage
-objective alone does not establish full PowerFactory equivalence. Existing DGS reactive-limit
-import behaviour is unchanged; inspect the imported generator's Q limits before enabling them.
+U1 generators automatically use `R2 + j*X2`. The existing `conn` property determines
+the homopolar response: **Yg** uses `R0 + j*X0`, whereas **Y** and **D** block terminal
+zero-sequence current. There are no separate switches for using the impedances. All
+required impedances are in system-base pu and must be finite and nonzero; missing data
+and legacy near-zero short-circuit placeholders are rejected before the U1 calculation.
+Supply physical sequence data for three-phase voltage-controlled generators. The explicit
+neutral connection **Yn** is not supported by this U1 controller and is rejected rather
+than interpreted as a direct earth connection. Connection and impedance data persist
+in native VeraGrid files. Balanced positive-sequence power flow and the ideal ABC slack
+retain their existing equations.
+
+The ABC solver reuses the Fortescue transformation to form the passive admittance
+`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`, with `Y2 = 1/Z2` and `Y0 = 1/Z0` for Yg,
+or `Y0 = 0` for Y/D. It adds `-Yabc * Uabc` to the controlled positive-sequence
+current. The positive-sequence source compensates the powers absorbed by these passive
+responses so that the specified P and solved/limited Q remain **total terminal powers**.
+The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
+zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
+
+For DGS `ElmGenstat` PV import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+The importer converts machine-base impedances using `Z_system = Z_machine * Sbase/sgn`
+for each parallel machine. `3PH` (`phtech=0`) maps to **Y**, an ungrounded three-wire
+equivalent, and retains `I0=0` even when Z0 data exist. `3PH-E` (`phtech=1`) with
+`nneutral=0` maps to **Yg**. Explicit terminal/separate neutral connections map to **Yn**
+with an import warning and are rejected by the U1 calculation. Missing connection data
+or missing/invalid impedance data also produce import warnings; required impedances
+must be completed before running U1 power flow. Other phase technologies and externally
+controlled negative-sequence currents are outside this passive three-phase model.
+
+An older DGS without these optional columns cannot reproduce the corresponding sequence
+response; re-export the required fields or supply verified data manually. Existing DGS
+reactive-limit import behaviour is unchanged; inspect the imported generator's Q limits
+before enabling them. These additions do not establish complete PowerFactory equivalence
+for other equipment or control functions.
 
 Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
 and system power base for both scalar parameters and ABC matrices. Capacitance inputs use

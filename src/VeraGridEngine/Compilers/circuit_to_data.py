@@ -1101,7 +1101,7 @@ def fill_generator_parent(
 
     control_mode: GeneratorControlMode = elm.get_control_mode_prof_at(t_idx)
     data.control_mode_int[k] = control_mode.idx()
-    data.voltage_control_mode_int[k] = elm.voltage_control_mode.idx()
+    data.conn[k] = elm.conn.idx()
     data.installed_p[k] = elm.Snom
     bus_data.installed_power[i] += elm.Snom
 

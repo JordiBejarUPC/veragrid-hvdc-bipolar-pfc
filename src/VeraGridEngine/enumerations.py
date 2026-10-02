@@ -230,24 +230,6 @@ class GeneratorControlMode(str, Enum):
             return s
 
 
-class GeneratorVoltageControlMode(str, Enum):
-    """Voltage quantity regulated by a PV generator in three-phase power flow."""
-
-    PerPhase = "Per phase"
-    PositiveSequence = "Positive sequence"
-
-    def __str__(self) -> str:
-        """Return the label used by the catalogue and file formats."""
-        return self.value
-
-    def idx(self) -> int:
-        """Return the compiled selector (zero preserves the legacy behaviour)."""
-        if self == GeneratorVoltageControlMode.PositiveSequence:
-            return 1
-        else:
-            return 0
-
-
 class SynchronousMachineSpeedVariationMode(str, Enum):
     """Rotor-speed treatment in synchronous-machine stator equations."""
 

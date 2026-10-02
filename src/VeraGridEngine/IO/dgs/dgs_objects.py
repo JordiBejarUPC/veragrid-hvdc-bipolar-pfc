@@ -996,6 +996,16 @@ class ElmFeeder(DGSElement):
         self.outserv: int = 0
 
 
+class PowerFactoryGeneratorTechnology(IntEnum):
+    """Native ElmGenstat technology selector, in PowerFactory's declared order."""
+
+    ThreePhase = 0
+    ThreePhaseEarth = 1
+    SinglePhaseEarth = 2
+    SinglePhaseNeutral = 3
+    SinglePhasePhase = 4
+
+
 class ElmGenstat(DGSElement):
     __slots__ = (
         "ID",
@@ -1019,6 +1029,12 @@ class ElmGenstat(DGSElement):
         "usetp",
         "cQ_min",
         "cQ_max",
+        "phtech",
+        "nneutral",
+        "r0",
+        "x0",
+        "r2",
+        "x2",
     )
     element_type = 'ElmGenstat'
     properties_list = [
@@ -1043,6 +1059,12 @@ class ElmGenstat(DGSElement):
         DgsProperty('usetp', 'r', 'Specified voltage setpoint [pu]', py_name='usetp'),
         DgsProperty('cQ_min', 'r', 'Minimum reactive power to inject/absorb [MVAr]', py_name='cQ_min'),
         DgsProperty('cQ_max', 'r', 'Maximum reactive power to inject/absorb [MVAr]', py_name='cQ_max'),
+        DgsProperty('phtech', 'i', 'Generator phase technology', py_name='phtech', optional=True),
+        DgsProperty('nneutral', 'i', 'Neutral conductor connection', py_name='nneutral', optional=True),
+        DgsProperty('r0', 'r', 'Zero-sequence resistance on machine base [pu]', py_name='r0', optional=True),
+        DgsProperty('x0', 'r', 'Zero-sequence reactance on machine base [pu]', py_name='x0', optional=True),
+        DgsProperty('r2', 'r', 'Load-flow negative-sequence resistance on machine base [pu]', py_name='r2', optional=True),
+        DgsProperty('x2', 'r', 'Load-flow negative-sequence reactance on machine base [pu]', py_name='x2', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -1067,6 +1089,12 @@ class ElmGenstat(DGSElement):
         self.usetp: float = 0.0
         self.cQ_min: float = 0.0
         self.cQ_max: float = 0.0
+        self.phtech: int | None = None
+        self.nneutral: int | None = None
+        self.r0: float | None = None
+        self.x0: float | None = None
+        self.r2: float | None = None
+        self.x2: float | None = None
 
 
 # Alex review required: minimal source schema used to build the final three-phase VSC.

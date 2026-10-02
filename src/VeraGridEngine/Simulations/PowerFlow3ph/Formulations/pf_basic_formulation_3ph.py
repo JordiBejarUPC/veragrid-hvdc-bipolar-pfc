@@ -1150,7 +1150,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         return len(self.idx_dVa) + len(self.idx_dVm) + len(self.positive_sequence.q)
 
     def generator_currents(self, voltage: CxVec, q: Vec) -> CxVec:
-        """Combine legacy injections and the U1-controlled balanced currents.
+        """Combine legacy injections and U1 sources with their passive sequence responses.
 
         :param voltage: Retained phase voltages in pu.
         :param q: U1 regulator reactive powers in system pu.
