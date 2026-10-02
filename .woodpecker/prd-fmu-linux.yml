@@ -24,7 +24,7 @@ steps:
     commands:
       - "python -c \"import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == 'Linux'; assert platform.machine().lower() in ('x86_64', 'amd64')\""
       - "git rev-parse HEAD"
-      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = 4e4cff19fb25ecc2aef4bfb907e2c708a87f5375"
+      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = 64d3de2f9584358118b08ddf5a0b06d6ce36df2f"
       - "git -C ci/gslv rev-parse HEAD"
       - "python -m pip install --disable-pip-version-check --requirement requirements.txt"
       - "python -m pip install --disable-pip-version-check build 'setuptools>=68' wheel 'numpy>=2.0' pybind11 cmake scikit-build-core"
@@ -34,7 +34,7 @@ steps:
       - "c++ --version"
       - "python -c \"import pathlib,time; pathlib.Path('ci/gslv/build-start.txt').write_text(str(time.monotonic()), encoding='utf-8')\""
       - "cmake -DGSLV_BUILD_JOBS=4 -P ci/gslv/libs/build_third_party.cmake"
-      - "python -m build --wheel --no-isolation --outdir ci/gslv/dist ci/gslv"
+      - "python -m build --wheel --no-isolation --config-setting=--build-option=build_ext --config-setting=--build-option=--parallel=4 --outdir ci/gslv/dist ci/gslv"
       - "python -c \"import pathlib,time; print('gslv_build_seconds', round(time.monotonic() - float(pathlib.Path('ci/gslv/build-start.txt').read_text(encoding='utf-8')), 2))\""
       - "sha256sum ci/gslv/dist/pygslv*.whl"
       - "python -m pip install --no-deps ci/gslv/dist/pygslv*.whl"
