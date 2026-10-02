@@ -326,6 +326,10 @@ The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blo
 zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
 
 For DGS `ElmGenstat` PV import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
+of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).
+Their variable-set identifiers are `e:phtech`, `e:nneutral`, `e:r0`, `e:x0`, `e:r2` and `e:x2`.
+Updating this definition affects subsequent exports; an existing DGS must be exported again.
 The importer converts machine-base impedances using `Z_system = Z_machine * Sbase/sgn`
 for each parallel machine. `3PH` (`phtech=0`) maps to **Y**, an ungrounded three-wire
 equivalent, and retains `I0=0` even when Z0 data exist. `3PH-E` (`phtech=1`) with
@@ -336,8 +340,12 @@ must be completed before running U1 power flow. Other phase technologies and ext
 controlled negative-sequence currents are outside this passive three-phase model.
 
 An older DGS without these optional columns cannot reproduce the corresponding sequence
-response; re-export the required fields or supply verified data manually. Existing DGS
-reactive-limit import behaviour is unchanged; inspect the imported generator's Q limits
+response; re-export the required fields or supply verified data manually. Missing or
+invalid required impedances produce a diagnostic identifying
+**Z0 or Z2**, the affected generator and the resistance/reactance fields to check.
+The three-phase GUI displays the simulation error log instead of suggesting a missing
+slack when the engine has reported such an error. DGS reactive-limit import behaviour
+is unchanged; inspect the imported generator's Q limits
 before enabling them. These additions do not establish complete PowerFactory equivalence
 for other equipment or control functions.
 
