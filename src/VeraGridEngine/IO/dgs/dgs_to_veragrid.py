@@ -909,12 +909,12 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
             rated_current_source = None
 
     has_required_fields: bool = (
-        typlne.uline is not None
-        and rated_current_source is not None
-        and typlne.rline is not None
-        and typlne.xline is not None
-        and (typlne.cline is not None or typlne.bline is not None)
-        and typlne.frnom is not None
+            typlne.uline is not None
+            and rated_current_source is not None
+            and typlne.rline is not None
+            and typlne.xline is not None
+            and (typlne.cline is not None or typlne.bline is not None)
+            and typlne.frnom is not None
     )
     if has_required_fields:
         nominal_voltage: float = float(typlne.uline)
@@ -934,12 +934,12 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
             if typlne.bline is not None:
                 susceptance_us_per_km: float = float(typlne.bline)
                 expected_susceptance_us_per_km: float = (
-                    angular_frequency * capacitance_uf_per_km
+                        angular_frequency * capacitance_uf_per_km
                 )
                 has_comparable_capacitance_fields: bool = (
-                    math.isfinite(capacitance_uf_per_km)
-                    and math.isfinite(susceptance_us_per_km)
-                    and math.isfinite(expected_susceptance_us_per_km)
+                        math.isfinite(capacitance_uf_per_km)
+                        and math.isfinite(susceptance_us_per_km)
+                        and math.isfinite(expected_susceptance_us_per_km)
                 )
                 if has_comparable_capacitance_fields:
                     capacitance_fields_match: bool = math.isclose(
@@ -969,24 +969,24 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
             susceptance_us_per_km = float(typlne.bline)
             if math.isfinite(angular_frequency) and angular_frequency > 0.0:
                 capacitance_uf_per_km = (
-                    susceptance_us_per_km / angular_frequency
+                        susceptance_us_per_km / angular_frequency
                 )
             else:
                 capacitance_uf_per_km = 0.0
 
         has_valid_values: bool = (
-            math.isfinite(nominal_voltage)
-            and nominal_voltage > 0.0
-            and math.isfinite(rated_current)
-            and rated_current >= 0.0
-            and math.isfinite(resistance_ohm_per_km)
-            and resistance_ohm_per_km >= 0.0
-            and math.isfinite(reactance_ohm_per_km)
-            and reactance_ohm_per_km > 0.0
-            and math.isfinite(capacitance_uf_per_km)
-            and capacitance_uf_per_km > 0.0
-            and math.isfinite(frequency_hz)
-            and frequency_hz > 0.0
+                math.isfinite(nominal_voltage)
+                and nominal_voltage > 0.0
+                and math.isfinite(rated_current)
+                and rated_current >= 0.0
+                and math.isfinite(resistance_ohm_per_km)
+                and resistance_ohm_per_km >= 0.0
+                and math.isfinite(reactance_ohm_per_km)
+                and reactance_ohm_per_km > 0.0
+                and math.isfinite(capacitance_uf_per_km)
+                and capacitance_uf_per_km > 0.0
+                and math.isfinite(frequency_hz)
+                and frequency_hz > 0.0
         )
     else:
         nominal_voltage = 0.0
@@ -1040,15 +1040,15 @@ def _get_dc_resistance_pu(source_type: TypLne,
     :return: Total resistance in p.u., or ``None`` when it cannot be derived.
     """
     has_required_values: bool = (
-        source_type.rline is not None
-        and math.isfinite(float(source_type.rline))
-        and float(source_type.rline) >= 0.0
-        and math.isfinite(length)
-        and length > 0.0
-        and math.isfinite(line_voltage)
-        and line_voltage > 0.0
-        and math.isfinite(base_mva)
-        and base_mva > 0.0
+            source_type.rline is not None
+            and math.isfinite(float(source_type.rline))
+            and float(source_type.rline) >= 0.0
+            and math.isfinite(length)
+            and length > 0.0
+            and math.isfinite(line_voltage)
+            and line_voltage > 0.0
+            and math.isfinite(base_mva)
+            and base_mva > 0.0
     )
     if has_required_values:
         impedance_base: float = line_voltage * line_voltage / base_mva
@@ -1568,6 +1568,7 @@ def _order_hv_mv_lv(bus_a: dev.Bus, bus_b: dev.Bus, bus_c: dev.Bus, logger: Logg
 
     return buses_sorted[0], buses_sorted[1], buses_sorted[2]
 
+
 def _order_tr4(bus_a: dev.Bus,
                bus_b: dev.Bus,
                bus_c: dev.Bus,
@@ -1648,7 +1649,6 @@ def _order_tr4(bus_a: dev.Bus,
         indexed_buses_sorted[3][0],
         ordered_original_indices,
     )
-
 
 
 def _apply_tr3_winding_connection_data(
@@ -1776,14 +1776,15 @@ def _apply_tr3_winding_tap_data(
             tap_phase_max=winding.tap_changer.get_tap_phase_max(),
         )
 
+
 def _fill_tr4w_simple_values(trafo4w: dev.TransformerNW,
-                            nominal_voltages: Tuple[float, float, float, float],
-                            nominal_powers: Tuple[float, float, float, float],
-                            short_circuit_voltages: Tuple[float, float, float, float],
-                            copper_losses: Tuple[float, float, float, float],
-                            Pfe: float,
-                            I0: float,
-                            Sbase: float) -> None:
+                             nominal_voltages: Tuple[float, float, float, float],
+                             nominal_powers: Tuple[float, float, float, float],
+                             short_circuit_voltages: Tuple[float, float, float, float],
+                             copper_losses: Tuple[float, float, float, float],
+                             Pfe: float,
+                             I0: float,
+                             Sbase: float) -> None:
     """
     Fill four-winding transformer values from simplified per-winding input data.
 
@@ -1817,193 +1818,192 @@ def _fill_tr4w_simple_values(trafo4w: dev.TransformerNW,
 
     trafo4w.recalculate_windings_from_definition(Sbase=Sbase)
 
+
 def _fill_tr4w_complete_values(
-    trafo4w: dev.TransformerNW, V_h0: float,V_l1: float, V_l2: float, V_l3: float,
-Sn_h0: float, Sn_l1: float, Sn_l2: float, Sn_l3: float, Vsc_h0l1: float,
-Vsc_h0l2: float, Vsc_h0l3: float, Vsc_l1l2: float, Vsc_l1l3: float,
-Vsc_l2l3: float, Pcu_h0l1: float, Pcu_h0l2: float, Pcu_h0l3: float,
-Pcu_l1l2: float, Pcu_l1l3: float, Pcu_l2l3: float, Pfe: float,
-I0: float = 0.5, Sbase: float = 100,
+        trafo4w: dev.TransformerNW, V_h0: float, V_l1: float, V_l2: float, V_l3: float,
+        Sn_h0: float, Sn_l1: float, Sn_l2: float, Sn_l3: float, Vsc_h0l1: float,
+        Vsc_h0l2: float, Vsc_h0l3: float, Vsc_l1l2: float, Vsc_l1l3: float,
+        Vsc_l2l3: float, Pcu_h0l1: float, Pcu_h0l2: float, Pcu_h0l3: float,
+        Pcu_l1l2: float, Pcu_l1l3: float, Pcu_l2l3: float, Pfe: float,
+        I0: float = 0.5, Sbase: float = 100,
 ) -> None:
+    """
+    Fill four-winding transformer values from simplified per-winding input data.
+
+    :param trafo4w: Four-winding transformer.
+    :param nominal_voltages: DGS-side voltages in h0, l1, l2, l3 order.
+    :param nominal_powers: DGS-side powers in h0, l1, l2, l3 order.
+    :param short_circuit_voltages: DGS-side short-circuit voltages in h0, l1, l2, l3 order.
+    :param copper_losses: DGS-side copper losses in h0, l1, l2, l3 order.
+    :param ordered_original_indices: Mapping from transformer winding order to original DGS-side order.
+    :param Pfe: Shared iron-core losses in kW.
+    :param I0: Shared no-load current in percent.
+    :param Sbase: System base power in MVA.
+    :return: None.
+    """
+    Sr_hv = Sn_h0
+
+    def get_pairwise_impedance(
+            uk: float,
+            pcu: float,
+            Sr_a: float,
+            Sr_b: float,
+    ) -> complex:
         """
-        Fill four-winding transformer values from simplified per-winding input data.
+        Returns the pairwise short-circuit impedance in p.u.
 
-        :param trafo4w: Four-winding transformer.
-        :param nominal_voltages: DGS-side voltages in h0, l1, l2, l3 order.
-        :param nominal_powers: DGS-side powers in h0, l1, l2, l3 order.
-        :param short_circuit_voltages: DGS-side short-circuit voltages in h0, l1, l2, l3 order.
-        :param copper_losses: DGS-side copper losses in h0, l1, l2, l3 order.
-        :param ordered_original_indices: Mapping from transformer winding order to original DGS-side order.
-        :param Pfe: Shared iron-core losses in kW.
-        :param I0: Shared no-load current in percent.
-        :param Sbase: System base power in MVA.
-        :return: None.
+        uk: short-circuit voltage in %
+        pcu: copper losses in kW
+        Sr_a, Sr_b: rated powers in MVA
         """
-        Sr_hv = Sn_h0
 
-        def get_pairwise_impedance(
-                uk: float,
-                pcu: float,
-                Sr_a: float,
-                Sr_b: float,
-        ) -> complex:
-            """
-            Returns the pairwise short-circuit impedance in p.u.
+        Sr_pair = min(Sr_a, Sr_b)
 
-            uk: short-circuit voltage in %
-            pcu: copper losses in kW
-            Sr_a, Sr_b: rated powers in MVA
-            """
+        # Total impedance magnitude
+        z_abs = (uk / 100.0) * (Sr_hv / Sr_pair)
 
-            Sr_pair = min(Sr_a, Sr_b)
+        # Resistive part
+        zr = (pcu / 1000.0) * (Sr_hv / (Sr_pair ** 2))
 
-            # Total impedance magnitude
-            z_abs = (uk / 100.0) * (Sr_hv / Sr_pair)
+        # Reactive part
+        zi_squared = z_abs ** 2 - zr ** 2
 
-            # Resistive part
-            zr = (pcu / 1000.0) * (Sr_hv / (Sr_pair ** 2))
+        if zi_squared < 0.0:
+            zi = 0.0
+        else:
+            zi = math.sqrt(zi_squared)
 
-            # Reactive part
-            zi_squared = z_abs ** 2 - zr ** 2
+        return complex(zr, zi)
 
-            if zi_squared < 0.0:
-                zi = 0.0
-            else:
-                zi = math.sqrt(zi_squared)
+    def parallel(z_a: complex, z_b: complex) -> complex:
+        if abs(z_a + z_b) < 1e-12:
+            return complex(0.0, 0.0)
+        return (z_a * z_b) / (z_a + z_b)
 
-            return complex(zr, zi)
+    # Pairwise impedances
+    z_h0l1 = get_pairwise_impedance(
+        uk=Vsc_h0l1,
+        pcu=Pcu_h0l1,
+        Sr_a=Sn_h0,
+        Sr_b=Sn_l1,
+    )
 
-        def parallel(z_a: complex, z_b: complex) -> complex:
-            if abs(z_a + z_b) < 1e-12:
-                return complex(0.0, 0.0)
-            return (z_a * z_b) / (z_a + z_b)
+    z_h0l2 = get_pairwise_impedance(
+        uk=Vsc_h0l2,
+        pcu=Pcu_h0l2,
+        Sr_a=Sn_h0,
+        Sr_b=Sn_l2,
+    )
 
-        # Pairwise impedances
-        z_h0l1 = get_pairwise_impedance(
-            uk=Vsc_h0l1,
-            pcu=Pcu_h0l1,
-            Sr_a=Sn_h0,
-            Sr_b=Sn_l1,
-        )
+    z_h0l3 = get_pairwise_impedance(
+        uk=Vsc_h0l3,
+        pcu=Pcu_h0l3,
+        Sr_a=Sn_h0,
+        Sr_b=Sn_l3,
+    )
 
-        z_h0l2 = get_pairwise_impedance(
-            uk=Vsc_h0l2,
-            pcu=Pcu_h0l2,
-            Sr_a=Sn_h0,
-            Sr_b=Sn_l2,
-        )
+    z_l1l2 = get_pairwise_impedance(
+        uk=Vsc_l1l2,
+        pcu=Pcu_l1l2,
+        Sr_a=Sn_l1,
+        Sr_b=Sn_l2,
+    )
 
-        z_h0l3 = get_pairwise_impedance(
-            uk=Vsc_h0l3,
-            pcu=Pcu_h0l3,
-            Sr_a=Sn_h0,
-            Sr_b=Sn_l3,
-        )
+    z_l1l3 = get_pairwise_impedance(
+        uk=Vsc_l1l3,
+        pcu=Pcu_l1l3,
+        Sr_a=Sn_l1,
+        Sr_b=Sn_l3,
+    )
 
-        z_l1l2 = get_pairwise_impedance(
-            uk=Vsc_l1l2,
-            pcu=Pcu_l1l2,
-            Sr_a=Sn_l1,
-            Sr_b=Sn_l2,
-        )
+    z_l2l3 = get_pairwise_impedance(
+        uk=Vsc_l2l3,
+        pcu=Pcu_l2l3,
+        Sr_a=Sn_l2,
+        Sr_b=Sn_l3,
+    )
 
-        z_l1l3 = get_pairwise_impedance(
-            uk=Vsc_l1l3,
-            pcu=Pcu_l1l3,
-            Sr_a=Sn_l1,
-            Sr_b=Sn_l3,
-        )
+    # Equivalent circuit impedances
+    k1 = z_h0l2 + z_l1l3 - z_h0l1 - z_l2l3
+    k2 = z_h0l2 + z_l1l3 - z_h0l3 - z_l1l2
+    k_2 = np.abs(k1 * k2)
+    k = math.sqrt(k_2)
 
-        z_l2l3 = get_pairwise_impedance(
-            uk=Vsc_l2l3,
-            pcu=Pcu_l2l3,
-            Sr_a=Sn_l2,
-            Sr_b=Sn_l3,
-        )
+    z_internal_i = k1 + k
+    z_internal_j = k2 + k
 
-        # Equivalent circuit impedances
-        k1 = z_h0l2 + z_l1l3 - z_h0l1 - z_l2l3
-        k2 = z_h0l2 + z_l1l3 - z_h0l3 - z_l1l2
-        k_2 = np.abs(k1 * k2)
-        k = math.sqrt(k_2)
+    z_h0 = (z_h0l1 + z_h0l3 - z_l1l3 - k) / 2.0
+    z_l1 = (z_h0l1 + z_l1l2 - z_h0l2 - k) / 2.0
+    z_l2 = (z_l1l2 + z_l2l3 - z_l1l3 - k) / 2.0
+    z_l3 = (z_l2l3 + z_h0l3 - z_h0l2 - k) / 2.0
 
-        z_internal_i = k1 + k
-        z_internal_j = k2 + k
+    # Equivalent internal path impedances
+    z_path_l1 = parallel(
+        z_internal_i,
+        2.0 * z_internal_j + z_internal_i,
+    )
 
-        z_h0 = (z_h0l1 + z_h0l3 - z_l1l3 - k) / 2.0
-        z_l1 = (z_h0l1 + z_l1l2 - z_h0l2 - k) / 2.0
-        z_l2 = (z_l1l2 + z_l2l3 - z_l1l3 - k) / 2.0
-        z_l3 = (z_l2l3 + z_h0l3 - z_h0l2 - k) / 2.0
+    z_path_l2 = parallel(
+        z_internal_i + z_internal_j,
+        z_internal_j + z_internal_i,
+    )
 
-        # Equivalent internal path impedances
-        z_path_l1 = parallel(
-            z_internal_i,
-            2.0 * z_internal_j + z_internal_i,
-        )
+    z_path_l3 = parallel(
+        z_internal_j,
+        2.0 * z_internal_i + z_internal_j,
+    )
 
-        z_path_l2 = parallel(
-            z_internal_i + z_internal_j,
-            z_internal_j + z_internal_i,
-        )
+    # Add path impedance to each branch impedance
+    z_l1 += z_path_l1
+    z_l2 += z_path_l2
+    z_l3 += z_path_l3
 
-        z_path_l3 = parallel(
-            z_internal_j,
-            2.0 * z_internal_i + z_internal_j,
-        )
+    # Winding-side data in h0, l1, l2, l3 order
+    nominal_voltages = [V_h0, V_l1, V_l2, V_l3]
+    nominal_powers = [Sn_h0, Sn_l1, Sn_l2, Sn_l3]
 
-        # Add path impedance to each branch impedance
-        z_l1 += z_path_l1
-        z_l2 += z_path_l2
-        z_l3 += z_path_l3
+    # Use equivalent branch impedances obtained from the complete-input model
+    branch_impedances_hv_base = [z_h0, z_l1, z_l2, z_l3]
 
-        # Winding-side data in h0, l1, l2, l3 order
-        nominal_voltages = [V_h0, V_l1, V_l2, V_l3]
-        nominal_powers = [Sn_h0, Sn_l1, Sn_l2, Sn_l3]
+    # Optional reporting fields, expressed approximately on each winding base
+    short_circuit_voltages = []
+    copper_losses = []
 
-        # Use equivalent branch impedances obtained from the complete-input model
-        branch_impedances_hv_base = [z_h0, z_l1, z_l2, z_l3]
+    for z_branch, Sn_w in zip(branch_impedances_hv_base, nominal_powers):
+        # Convert from HV-winding base to each winding rated-power base
+        z_winding_base = z_branch * (Sn_w / Sr_hv)
 
-        # Optional reporting fields, expressed approximately on each winding base
-        short_circuit_voltages = []
-        copper_losses = []
+        short_circuit_voltages.append(abs(z_winding_base) * 100.0)
+        copper_losses.append(z_winding_base.real * (Sn_w ** 2 / Sn_w) * 1000.0)
 
-        for z_branch, Sn_w in zip(branch_impedances_hv_base, nominal_powers):
-            # Convert from HV-winding base to each winding rated-power base
-            z_winding_base = z_branch * (Sn_w / Sr_hv)
+    # Assign winding data
+    for winding_index in range(4):
+        winding: dev.Winding = trafo4w.windings[winding_index]
 
-            short_circuit_voltages.append(abs(z_winding_base) * 100.0)
-            copper_losses.append(z_winding_base.real * (Sn_w ** 2 / Sn_w) * 1000.0)
+        z_branch = branch_impedances_hv_base[winding_index]
 
-        # Assign winding data
-        for winding_index in range(4):
-            winding: dev.Winding = trafo4w.windings[winding_index]
+        # Convert impedance from transformer HV-rated-power base to VeraGrid system base
+        z_system_base = z_branch * (Sbase / Sr_hv)
 
-            z_branch = branch_impedances_hv_base[winding_index]
+        winding.HV = nominal_voltages[winding_index]
+        winding.LV = 1.0
 
-            # Convert impedance from transformer HV-rated-power base to VeraGrid system base
-            z_system_base = z_branch * (Sbase / Sr_hv)
+        winding.Sn = nominal_powers[winding_index]
+        winding.rate = nominal_powers[winding_index]
+        winding.design_rate = nominal_powers[winding_index]
 
-            winding.HV = nominal_voltages[winding_index]
-            winding.LV = 1.0
+        winding.R = z_system_base.real
+        winding.X = z_system_base.imag
 
-            winding.Sn = nominal_powers[winding_index]
-            winding.rate = nominal_powers[winding_index]
-            winding.design_rate = nominal_powers[winding_index]
+        # Negative sequence is normally equal to positive sequence for passive transformer impedances
+        winding.R2 = z_system_base.real
+        winding.X2 = z_system_base.imag
 
-            winding.R = z_system_base.real
-            winding.X = z_system_base.imag
+        winding.Pcu = copper_losses[winding_index]
+        winding.Vsc = short_circuit_voltages[winding_index]
 
-            # Negative sequence is normally equal to positive sequence for passive transformer impedances
-            winding.R2 = z_system_base.real
-            winding.X2 = z_system_base.imag
-
-            winding.Pcu = copper_losses[winding_index]
-            winding.Vsc = short_circuit_voltages[winding_index]
-
-        trafo4w.Pfe = Pfe
-        trafo4w.I0 = I0
-
-
+    trafo4w.Pfe = Pfe
+    trafo4w.I0 = I0
 
 
 def _apply_tr4_winding_tap_data(
@@ -2568,6 +2568,7 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
 
     return trafo3w
 
+
 def convert_dgs_to_transformer4w(tr4: ElmTr4,
                                  buses: List[dev.Bus],
                                  stacubic_dict: Dict[str, List[int]],
@@ -2677,7 +2678,6 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
         y=y,
     )
 
-
     if template.inputData == 0:
         _fill_tr4w_complete_values(
             trafo4w=trafo4w,
@@ -2782,7 +2782,6 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
             template.phitr_l3,
         ),
     )
-
 
     return trafo4w
 
@@ -3476,9 +3475,9 @@ def convert_dgs_to_line(
 
     # Preserve historical reduction only for scalar-defined ideal AC links.
     is_ac_topological_link: bool = (
-        not is_physical_line
-        and np.round(float(line.R), decimals=6) == 0.0
-        and np.round(float(line.X), decimals=6) == 0.0
+            not is_physical_line
+            and np.round(float(line.R), decimals=6) == 0.0
+            and np.round(float(line.X), decimals=6) == 0.0
     )
     if is_ac_topological_link:
         line.reducible = True
@@ -3989,18 +3988,18 @@ def convert_dgs_to_load(elmlod: ElmLod,
 
     use_voltage_dependency = comldf is not None and int(comldf.iopt_pq) == 1
     is_constant_current = (
-        typlod is not None
-        and typlod.aP == 0.0
-        and typlod.bP == 1.0
-        and typlod.aQ == 0.0
-        and typlod.bQ == 1.0
+            typlod is not None
+            and typlod.aP == 0.0
+            and typlod.bP == 1.0
+            and typlod.aQ == 0.0
+            and typlod.bQ == 1.0
     )
     is_constant_impedance = (
-        typlod is not None
-        and typlod.aP == 0.0
-        and typlod.bP == 0.0
-        and typlod.aQ == 0.0
-        and typlod.bQ == 0.0
+            typlod is not None
+            and typlod.aP == 0.0
+            and typlod.bP == 0.0
+            and typlod.aQ == 0.0
+            and typlod.bQ == 0.0
     )
 
     # Use the voltage-dependent model only when PowerFactory enables it.
@@ -4610,11 +4609,11 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
     phases = [phase for phase in _get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
 
     # Unbalanced
-    if elmshnt.ctech == 0: # 3PH-'D'
+    if elmshnt.ctech == 0:  # 3PH-'D'
         g_abc = [g_mw / 3] * 3
         b_abc = [b_mvar / 3] * 3
         connection = ShuntConnectionType.Delta
-    elif elmshnt.ctech in (3, 5): # 2PH-'Y' or 1PH PH-PH
+    elif elmshnt.ctech in (3, 5):  # 2PH-'Y' or 1PH PH-PH
         phase_pair = tuple(sorted(phases[:2])) if len(phases) >= 2 else (1, 2)
         branch_idx = {(1, 2): 0, (2, 3): 1, (1, 3): 2}[phase_pair]
         g_abc = [0.0] * 3
@@ -4631,14 +4630,14 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
             g_abc[phase - 1] = g_mw / phase_count
             b_abc[phase - 1] = b_mvar / phase_count
 
-        if elmshnt.ctech == 1: # 3PH-'Y'
+        if elmshnt.ctech == 1:  # 3PH-'Y'
             connection = ShuntConnectionType.FloatingStar
-        elif elmshnt.ctech in (2, 4): # 3PH-'YN' or 2PH-'YN'
+        elif elmshnt.ctech in (2, 4):  # 3PH-'YN' or 2PH-'YN'
             connection = (ShuntConnectionType.GroundedStar if elmshnt.cgnd == 0
                           else ShuntConnectionType.NeutralStar)
-        elif elmshnt.ctech == 6: # 1PH PH-N
+        elif elmshnt.ctech == 6:  # 1PH PH-N
             connection = ShuntConnectionType.NeutralStar
-        else: # 1PH PH-E and backwards-compatible fallback
+        else:  # 1PH PH-E and backwards-compatible fallback
             connection = ShuntConnectionType.GroundedStar
 
     shunt = dev.Shunt(name=name,
@@ -5496,12 +5495,12 @@ def _get_powerfactory_vsc_loss_coefficients(
     )
     if nominal_voltage_kv > 0.0:
         alpha2: float = switching_loss_factor / (
-            math.sqrt(3.0) * nominal_voltage_kv
+                math.sqrt(3.0) * nominal_voltage_kv
         )
         alpha3: float = (
-            resistive_loss_factor
-            * system_base_mva
-            / (3.0 * nominal_voltage_kv * nominal_voltage_kv)
+                resistive_loss_factor
+                * system_base_mva
+                / (3.0 * nominal_voltage_kv * nominal_voltage_kv)
         )
     else:
         alpha2 = 0.0
@@ -5513,9 +5512,9 @@ def _get_powerfactory_vsc_loss_coefficients(
     copper_loss_kw: float = 0.0 if source.Pcu is None else float(source.Pcu)
     if rated_power_mva > 0.0 and system_base_mva > 0.0:
         alpha3 += (
-            copper_loss_kw
-            * system_base_mva
-            / (1000.0 * rated_power_mva * rated_power_mva)
+                copper_loss_kw
+                * system_base_mva
+                / (1000.0 * rated_power_mva * rated_power_mva)
         )
     else:
         pass
@@ -5530,9 +5529,9 @@ def _get_powerfactory_vsc_loss_coefficients(
             and arm_resistance_ohm > 0.0
     ):
         alpha3 += (
-            arm_resistance_ohm
-            * system_base_mva
-            / (2.0 * nominal_voltage_kv * nominal_voltage_kv)
+                arm_resistance_ohm
+                * system_base_mva
+                / (2.0 * nominal_voltage_kv * nominal_voltage_kv)
         )
     else:
         pass
@@ -5585,16 +5584,16 @@ def _get_powerfactory_vsc_series_impedance(
             and (arm_resistance_ohm > 0.0 or arm_inductance_mh > 0.0)
     ):
         impedance_base_ohm: float = (
-            nominal_voltage_kv * nominal_voltage_kv / rated_power_mva
+                nominal_voltage_kv * nominal_voltage_kv / rated_power_mva
         )
         resistance_pu += arm_resistance_ohm / (2.0 * impedance_base_ohm)
         reactance_pu += (
-            2.0
-            * math.pi
-            * frequency_hz
-            * arm_inductance_mh
-            * 1.0e-3
-            / (2.0 * impedance_base_ohm)
+                2.0
+                * math.pi
+                * frequency_hz
+                * arm_inductance_mh
+                * 1.0e-3
+                / (2.0 * impedance_base_ohm)
         )
     else:
         pass
@@ -5630,7 +5629,7 @@ def _get_powerfactory_mmc_arm_capacitance_uf(
     # Reduce the pair only when both native values establish a physical capacitance.
     if submodule_capacitance_uf > 0.0 and submodules_per_arm > 0:
         arm_capacitance_uf: float = (
-            submodule_capacitance_uf / float(submodules_per_arm)
+                submodule_capacitance_uf / float(submodules_per_arm)
         )
     else:
         arm_capacitance_uf = 0.0
@@ -6654,6 +6653,7 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
                     trafo3w.winding3.group = branch_group
             grid.add_transformer3w(obj=trafo3w)
 
+
 def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
                              grid: dev.MultiCircuit,
                              stacubic_dict: Dict[str, List[int]],
@@ -6950,8 +6950,8 @@ def _add_elmbranch_groups(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[
 
 
 def add_dgs_terminal_buses(dgs_grid: DgsCircuit,
-                       grid: dev.MultiCircuit,
-                       pos_by_objid: Dict[str, Tuple[float, float]]) -> Dict[str, dev.Bus]:
+                           grid: dev.MultiCircuit,
+                           pos_by_objid: Dict[str, Tuple[float, float]]) -> Dict[str, dev.Bus]:
     """
     Add buses only after every source terminal FID is proven unambiguous.
 
@@ -7148,8 +7148,8 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
         # PF retains material properties and thicknesses for disabled layers.
         # Only the explicit existence flags establish that armour is active.
         has_armour: bool = (
-            source_cable.has_arm not in (None, 0)
-            or source_cable.cHasEl_2 not in (None, 0)
+                source_cable.has_arm not in (None, 0)
+                or source_cable.cHasEl_2 not in (None, 0)
         )
         if has_armour:
             logger.add_warning(
@@ -7281,8 +7281,8 @@ def _build_typcabsys_templates(
                     coordinate_row: List[float] = source_system.xy_c[circuit_index]
                     coordinate_axis_width: int = int(source_system.cnphas)
                     if (
-                        cable_for_circuit is not None
-                        and len(coordinate_row) >= coordinate_axis_width + phase_count
+                            cable_for_circuit is not None
+                            and len(coordinate_row) >= coordinate_axis_width + phase_count
                     ):
                         local_phase: int
                         for local_phase in range(phase_count):
@@ -7515,6 +7515,7 @@ def _build_typtr3_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr3]:
         else:
             pass
     return typtr3_dict
+
 
 def _build_typtr4_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr4]:
     """
@@ -7905,7 +7906,7 @@ def dgs_to_circuit(path: str,
         frequency = 50.0
 
     # StaCubic dictionaries
-    stacubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
+    sta_cubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
     phase_map = _build_phase_map(stacubics=dgs_grid.stacubics, logger=logger)
 
     pos_by_objid: Dict[str, Tuple[float, float]] = _build_graphics_positions(intgrfs=dgs_grid.intgrfs)
@@ -7920,8 +7921,8 @@ def dgs_to_circuit(path: str,
     _assign_elmterm_area_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, area_by_id=area_by_id)
     _assign_elmterm_zone_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, zone_by_id=zone_by_id)
 
-    typsym_dict: Dict[str, TypSym] = _build_typsym_dict(dgs_grid=dgs_grid)
-    typasmo_dict: Dict[str, TypAsmo] = _build_typasmo_dict(dgs_grid=dgs_grid)
+    typ_sym_dict: Dict[str, TypSym] = _build_typsym_dict(dgs_grid=dgs_grid)
+    typ_asmo_dict: Dict[str, TypAsmo] = _build_typasmo_dict(dgs_grid=dgs_grid)
     typ_switch_dict: Dict[str, TypSwitch] = _build_typswitch_dict(dgs_grid=dgs_grid)
 
     # switches (PowerFactory/DGS: ElmCoup is the real device; StaCubic resolves connectivity)
@@ -7941,8 +7942,8 @@ def dgs_to_circuit(path: str,
     _add_elmsym_generators(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
-        typsym_dict=typsym_dict,
+        stacubic_dict=sta_cubic_dict,
+        typsym_dict=typ_sym_dict,
         baseMVA=baseMVA,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
@@ -7951,8 +7952,8 @@ def dgs_to_circuit(path: str,
     _add_elmasm_generators(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
-        typasmo_dict=typasmo_dict,
+        stacubic_dict=sta_cubic_dict,
+        typasmo_dict=typ_asmo_dict,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -7960,7 +7961,7 @@ def dgs_to_circuit(path: str,
     _add_elmvac_loads(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -7968,7 +7969,7 @@ def dgs_to_circuit(path: str,
     _add_elmlod_loads(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -7977,7 +7978,7 @@ def dgs_to_circuit(path: str,
     _add_elmgenstat_devices(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
@@ -8006,7 +8007,7 @@ def dgs_to_circuit(path: str,
     _add_elmxnet_devices(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8014,7 +8015,7 @@ def dgs_to_circuit(path: str,
     _add_elmshnt_devices(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8024,7 +8025,7 @@ def dgs_to_circuit(path: str,
     _add_elmsvs_devices(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
@@ -8038,10 +8039,10 @@ def dgs_to_circuit(path: str,
             device_class="ElmLodlv/ElmLodlvp",
         )
 
-    typlne_dict: Dict[str, dev.SequenceLineType]
+    typ_lne_dict: Dict[str, dev.SequenceLineType]
     dc_cable_type_dict: Dict[str, dev.UndergroundLineType]
     source_line_type_dict: Dict[str, TypLne]
-    typlne_dict, dc_cable_type_dict, source_line_type_dict = _build_typlne_templates(
+    typ_lne_dict, dc_cable_type_dict, source_line_type_dict = _build_typlne_templates(
         dgs_grid=dgs_grid,
         grid=grid,
         logger=logger,
@@ -8057,13 +8058,13 @@ def dgs_to_circuit(path: str,
         cable_type_dict=underground_cable_type_dict,
         logger=logger,
     )
-    typcon_raw_dict, wire_type_dict = _build_typcon_catalogues(dgs_grid=dgs_grid, grid=grid)
+    typ_con_raw_dict, wire_type_dict = _build_typcon_catalogues(dgs_grid=dgs_grid, grid=grid)
     overhead_line_type_dict: Dict[str, dev.OverheadLineType] = _add_typtow_templates(
         dgs_grid=dgs_grid,
         grid=grid,
-        typcon_raw_dict=typcon_raw_dict,
+        typcon_raw_dict=typ_con_raw_dict,
         wire_type_dict=wire_type_dict,
-        typlne_dict=typlne_dict,
+        typlne_dict=typ_lne_dict,
         cubics_by_objid=cubics_by_objid,
         phase_map=phase_map,
         frequency=frequency,
@@ -8072,7 +8073,7 @@ def dgs_to_circuit(path: str,
     typtr2_dict, typtr2_raw_dict = _build_typtr2_templates(dgs_grid=dgs_grid, grid=grid)
     typtr3_dict: Dict[str, TypTr3] = _build_typtr3_dict(dgs_grid=dgs_grid)
     typtr4_dict: Dict[str, TypTr4] = _build_typtr4_dict(dgs_grid=dgs_grid)
-    typsind_raw_dict: Dict[str, TypSind] = _build_typsind_dict(dgs_grid=dgs_grid)
+    typ_sind_raw_dict: Dict[str, TypSind] = _build_typsind_dict(dgs_grid=dgs_grid)
 
     # ------------------------------------------------------------
     # Fallback map: ElmLne.ID -> typ_id from ElmLnesec
@@ -8097,8 +8098,8 @@ def dgs_to_circuit(path: str,
     line_by_dgs_id: Dict[str, List[dev.Line]] = _add_elmlne_lines(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
-        typlne_dict=typlne_dict,
+        stacubic_dict=sta_cubic_dict,
+        typlne_dict=typ_lne_dict,
         dc_cable_type_dict=dc_cable_type_dict,
         source_line_type_dict=source_line_type_dict,
         overhead_line_type_dict=overhead_line_type_dict,
@@ -8127,7 +8128,7 @@ def dgs_to_circuit(path: str,
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         cubics_by_objid=cubics_by_objid,
         logger=logger,
         baseMVA=baseMVA,
@@ -8137,7 +8138,7 @@ def dgs_to_circuit(path: str,
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         cubics_by_objid=cubics_by_objid,
         logger=logger,
         baseMVA=baseMVA,
@@ -8147,9 +8148,9 @@ def dgs_to_circuit(path: str,
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         cubics_by_objid=cubics_by_objid,
-        typsind_raw_dict=typsind_raw_dict,
+        typsind_raw_dict=typ_sind_raw_dict,
         logger=logger,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
@@ -8157,7 +8158,7 @@ def dgs_to_circuit(path: str,
     _add_elmtr2_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         typtr2_dict=typtr2_dict,
         typtr2_raw_dict=typtr2_raw_dict,
         frequency=frequency,
@@ -8172,7 +8173,7 @@ def dgs_to_circuit(path: str,
     _add_elmtr3_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         typtr3_dict=typtr3_dict,
         baseMVA=baseMVA,
         logger=logger,
@@ -8185,7 +8186,7 @@ def dgs_to_circuit(path: str,
     _add_elmtr4_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
-        stacubic_dict=stacubic_dict,
+        stacubic_dict=sta_cubic_dict,
         typtr4_dict=typtr4_dict,
         baseMVA=baseMVA,
         logger=logger,
@@ -8247,23 +8248,23 @@ def dgs_to_circuit(path: str,
                         pass
                     else:
                         external_grid_source_ids.add(external_grid_source.ID)
-                elmgenstat_source_ids: Set[str] = set()
-                elmgenstat_source: ElmGenstat
-                for elmgenstat_source in dgs_grid.elmgenstats:
-                    if elmgenstat_source.ID == "":
+                elm_gen_stat_source_ids: Set[str] = set()
+                elm_gen_stat_source: ElmGenstat
+                for elm_gen_stat_source in dgs_grid.elmgenstats:
+                    if elm_gen_stat_source.ID == "":
                         pass
                     else:
-                        elmgenstat_source_ids.add(elmgenstat_source.ID)
-                elmsym_source_ids: Set[str] = set()
-                elmsym_reference_source_ids: Set[str] = set()
-                elmsym_source: ElmSym
-                for elmsym_source in dgs_grid.elmsyms:
-                    if elmsym_source.ID == "":
+                        elm_gen_stat_source_ids.add(elm_gen_stat_source.ID)
+                elm_sym_source_ids: Set[str] = set()
+                elm_sym_reference_source_ids: Set[str] = set()
+                elm_sym_source: ElmSym
+                for elm_sym_source in dgs_grid.elmsyms:
+                    if elm_sym_source.ID == "":
                         pass
                     else:
-                        elmsym_source_ids.add(elmsym_source.ID)
-                        if int(elmsym_source.ip_ctrl) == 1:
-                            elmsym_reference_source_ids.add(elmsym_source.ID)
+                        elm_sym_source_ids.add(elm_sym_source.ID)
+                        if int(elm_sym_source.ip_ctrl) == 1:
+                            elm_sym_reference_source_ids.add(elm_sym_source.ID)
                         else:
                             pass
                 typeless_elmlod_source_ids: Set[str] = set()
@@ -8280,9 +8281,9 @@ def dgs_to_circuit(path: str,
                     circuit=grid,
                     external_grid_source_ids=external_grid_source_ids,
                     logger=logger,
-                    elmgenstat_source_ids=elmgenstat_source_ids,
-                    elmsym_source_ids=elmsym_source_ids,
-                    elmsym_reference_source_ids=elmsym_reference_source_ids,
+                    elmgenstat_source_ids=elm_gen_stat_source_ids,
+                    elmsym_source_ids=elm_sym_source_ids,
+                    elmsym_reference_source_ids=elm_sym_reference_source_ids,
                     typeless_elmlod_source_ids=typeless_elmlod_source_ids,
                 )
                 # Passive shells exist now, so exported meter FIDs can place
@@ -8309,10 +8310,7 @@ def dgs_to_circuit(path: str,
                     templates_by_root_dgs_id=rms_templates_by_root_dgs_id,
                     logger=logger,
                 )
-                if (
-                        prepared_actuator_count > 0
-                        and bound_actuator_count == prepared_actuator_count
-                ):
+                if 0 < prepared_actuator_count == bound_actuator_count:
                     release_dgs_logical_actuator_import_context(circuit=grid)
                 else:
                     if bound_actuator_count != prepared_actuator_count:
