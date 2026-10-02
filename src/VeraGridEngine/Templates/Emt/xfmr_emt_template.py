@@ -209,6 +209,19 @@ def get_xfmr_emt_template(
     xfmr_sc_loss_kw: Var = vf.add_var(name=f"xfmr_sc_loss_kw")
     xfmr_tap_module: Var = vf.add_var(name=f"xfmr_tap_module")
 
+    # Static API-mapped values belong to the physical transformer. ``None`` is
+    # intentional: it keeps each UID visible to the initializer while forcing
+    # the EMT assembler to supply the real device value. A numerical fallback
+    # here would silently change leakage and magnetizing branches whenever the
+    # wrapper mapping was not propagated correctly.
+    block.parameters[omega_base] = vf.add_const(None)
+    block.parameters[xfmr_s_rated_mva] = vf.add_const(None)
+    block.parameters[xfmr_oc_current_pct] = vf.add_const(None)
+    block.parameters[xfmr_oc_loss_kw] = vf.add_const(None)
+    block.parameters[xfmr_sc_voltage_pct] = vf.add_const(None)
+    block.parameters[xfmr_sc_loss_kw] = vf.add_const(None)
+    block.parameters[xfmr_tap_module] = vf.add_const(None)
+
     block.api_obj_mapping[ParamPowerFlowReferenceType.omega_base] = omega_base
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_rated_power_mva] = xfmr_s_rated_mva
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_open_circuit_current_pct] = xfmr_oc_current_pct
@@ -268,6 +281,12 @@ def get_xfmr_emt_template(
 
             block.api_obj_mapping[cf_enums[i][j]] = c_f_var
             block.api_obj_mapping[ct_enums[i][j]] = c_t_var
+
+            # The connection and clock-number mapper is the sole source of
+            # these coefficients. Required placeholders prevent an identity
+            # fallback from hiding a missing or lost physical-device mapping.
+            block.parameters[c_f_var] = vf.add_const(None)
+            block.parameters[c_t_var] = vf.add_const(None)
 
             c_f_row.append(c_f_var)
             c_t_row.append(c_t_var)
@@ -1009,7 +1028,6 @@ def get_xfmr_emt_template(
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars
 

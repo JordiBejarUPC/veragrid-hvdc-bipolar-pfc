@@ -187,6 +187,15 @@ def get_transformer_emt_template(
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_mutual_inductance_pu_s] = m12
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_magnetizing_conductance_pu] = gm
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_total_voltage_ratio] = total_voltage_ratio
+    block.parameters.update({
+        r1: vf.add_const(None),
+        r2: vf.add_const(None),
+        l1: vf.add_const(None),
+        l2: vf.add_const(None),
+        m12: vf.add_const(None),
+        gm: vf.add_const(None),
+        total_voltage_ratio: vf.add_const(None),
+    })
 
     # ------------------------------------------------------------------
     # Terminal voltages
@@ -510,8 +519,6 @@ def get_transformer_emt_template(
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars
 

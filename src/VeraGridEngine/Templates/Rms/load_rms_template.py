@@ -5,7 +5,7 @@
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType, DeviceType
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DeviceType
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
@@ -112,11 +112,11 @@ def get_load_rms_template(
         VarPowerFlowReferenceType.Q: Ql
     })
 
-    templ.block.api_obj_mapping = dict({
-        ParamPowerFlowReferenceType.Pl0: Pl0,
-        ParamPowerFlowReferenceType.Ql0: Ql0,
-    })
-
+    # Pl0 and Ql0 deliberately have no api_obj_mapping entry. Their event
+    # expressions copy the solved Pl/Ql operating point through the external
+    # mapping above, while an optional numeric expression must remain free to
+    # override that default. A static mapping would take precedence during RMS
+    # problem assembly and silently discard the editable runtime expression.
     templ.block.in_vars = inputs
     templ.block.out_vars = list([Pl, Ql])
 

@@ -255,6 +255,8 @@ def get_load_ZIP_emt_template(
         q0_var: Var = vf.add_var(name=f"Q0_{phase_label}")
 
         templ.block.event_dict[voltage_derivative_var] = vf.add_const(None)
+        templ.block.parameters[p0_var] = vf.add_const(None)
+        templ.block.parameters[q0_var] = vf.add_const(None)
 
         voltage_vars[phase_label] = voltage_var
         voltage_derivative_vars[phase_label] = voltage_derivative_var
@@ -372,6 +374,9 @@ def get_load_ZIP_emt_template(
     )
     block_model.name = resolved_name
     block_model.event_dict = templ.block.event_dict
+    block_model.parameters = templ.block.parameters
+    templ.block.parameters = dict()
+    block_model.parameters[omega] = vf.add_const(None)
 
     # The external mapping stays compatible with the fixed EMT enum contract, but
     # only active phases carry symbolic variables into the topology assembler.
@@ -411,7 +416,6 @@ def get_load_ZIP_emt_template(
 
     templ.block.children.append(block_model)
     templ.block.external_mapping = block_model.external_mapping
-    templ.block.api_obj_mapping = block_model.api_obj_mapping
     templ.block.in_vars = block_model.in_vars
     templ.block.out_vars = block_model.out_vars
 

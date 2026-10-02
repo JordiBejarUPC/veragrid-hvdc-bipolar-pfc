@@ -534,21 +534,14 @@ def get_pv_avm_grid_following_emt_template(
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
 
-    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
-    templ.block.api_obj_mapping.update({
-        # Seed mutable controller references from the solved PF operating point.
-        ParamPowerFlowReferenceType.generator_share_p_ref: vsc_block.api_obj_mapping[
-            ParamPowerFlowReferenceType.converter_control_target_1
-        ],
-        ParamPowerFlowReferenceType.generator_share_q_ref: vsc_block.api_obj_mapping[
-            ParamPowerFlowReferenceType.converter_control_target_2
-        ],
-        # Rating is a true static parameter, converted from MVA to system pu by
-        # the generator mapper, exactly like line R/X are mapped by their owner.
-        ParamPowerFlowReferenceType.pv_rated_power_pu: pv_block.api_obj_mapping[
-            ParamPowerFlowReferenceType.pv_rated_power_pu
-        ],
-    })
+    # The controller targets are owned by the VSC child. Publish the generator
+    # sharing aliases there so recursive mapping does not require root copies.
+    vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.generator_share_p_ref] = (
+        vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.converter_control_target_1]
+    )
+    vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.generator_share_q_ref] = (
+        vsc_block.api_obj_mapping[ParamPowerFlowReferenceType.converter_control_target_2]
+    )
 
     return templ
 
@@ -815,8 +808,6 @@ def get_pv_avm_boost_grid_following_emt_template(
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
-
-    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
 
     return templ
 

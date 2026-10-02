@@ -349,7 +349,6 @@ def get_emt_ideal_converter(
     converter_block.name = name
     templ.block.children.append(converter_block)
     templ.block.external_mapping = converter_block.external_mapping
-    templ.block.api_obj_mapping = converter_block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = converter_block.out_vars
     return templ
@@ -1105,5 +1104,4 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
-    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
     return templ
