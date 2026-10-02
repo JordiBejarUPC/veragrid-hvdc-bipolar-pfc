@@ -2,7 +2,7 @@ clone:
   git:
     image: woodpeckerci/plugin-git:2.10.0
     settings:
-      custom-ssl-path: "C:\\ProgramData\\eRootsCI\\certs\\eroots-ci-root-ca.crt"
+      custom-ssl-path: 'C:\ProgramData\eRootsCI\certs\eroots-ci-root-ca.crt'
       recursive: true
 
 when:
