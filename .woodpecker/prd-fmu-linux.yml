@@ -24,7 +24,7 @@ steps:
     commands:
       - "python -c \"import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == 'Linux'; assert platform.machine().lower() in ('x86_64', 'amd64')\""
       - "git rev-parse HEAD"
-      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = 64d3de2f9584358118b08ddf5a0b06d6ce36df2f"
+      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = e0b660a6f4e286743896672dd044189cebea555d"
       - "git -C ci/gslv rev-parse HEAD"
       - "python -m pip install --disable-pip-version-check --requirement requirements.txt"
       - "python -m pip install --disable-pip-version-check build 'setuptools>=68' wheel 'numpy>=2.0' pybind11 cmake scikit-build-core"
