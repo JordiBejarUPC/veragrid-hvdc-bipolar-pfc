@@ -17,7 +17,7 @@ if __name__ == '__main__':
                     SparseSolver.KLU,
                     SparseSolver.SuperLU,
                     SparseSolver.ILU,
-                    SparseSolver.GMRES,
+                    # SparseSolver.GMRES,
                     SparseSolver.Pardiso
                     ]
 
