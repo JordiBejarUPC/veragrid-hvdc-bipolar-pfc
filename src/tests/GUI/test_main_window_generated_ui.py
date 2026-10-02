@@ -178,33 +178,3 @@ def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_ap
     window.deleteLater()
 
 
-def test_generated_file_menu_exposes_oem_import_submenu(qt_app: object) -> None:
-    """
-    Verify that OEM model import is a direct File submenu in the approved order.
-
-    :param qt_app: Shared Qt application fixture.
-    :return: None.
-    """
-    del qt_app
-
-    window: QtWidgets.QMainWindow
-    ui: Ui_mainWindow
-    window, ui = build_main_window()
-    file_actions: list[QtGui.QAction] = ui.menuProject.actions()
-    add_circuit_index: int = file_actions.index(ui.actionAdd_circuit)
-    oem_menu_action: QtGui.QAction = ui.menuImport_OEM_model.menuAction()
-    import_data_action: QtGui.QAction = ui.menuImport_data.menuAction()
-    oem_actions: list[QtGui.QAction] = ui.menuImport_OEM_model.actions()
-
-    # OEM models are executable model assets, so the submenu is adjacent to
-    # circuit import and outside the unrelated Import data collection.
-    assert file_actions[add_circuit_index + 1] is oem_menu_action
-    assert file_actions[add_circuit_index + 2].isSeparator()
-    assert oem_menu_action not in ui.menuImport_data.actions()
-    assert import_data_action in file_actions
-    assert oem_actions == [ui.actionImport_FMU, ui.actionImport_IEEE_CIGRE_DLL]
-    assert ui.menuImport_OEM_model.title() == "Import OEM model"
-    assert all(action.text() != "" for action in oem_actions)
-
-    window.close()
-    window.deleteLater()

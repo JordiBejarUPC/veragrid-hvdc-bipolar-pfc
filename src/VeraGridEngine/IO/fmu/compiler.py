@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import warnings
 from types import ModuleType
 
 # Load highspy before pygslv when possible: pygslv exports HiGHS symbols that
@@ -98,9 +99,11 @@ def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> 
     :return: True only when the selected default or explicit provider resolves.
     """
 
+    fallback_attempted: bool = False
     try:
         if selection is None:
             if _default_pygslv_module() is None:
+                fallback_attempted = True
                 resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
                     NativeCompilerFramework.CLANG_TOOL_CHAIN
                 )
@@ -109,7 +112,16 @@ def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> 
                 pass
         else:
             resolve_native_compiler_toolset(selection)
-    except (OSError, RuntimeError, ValueError):
+    except (ImportError, OSError, RuntimeError, ValueError) as availability_error:
+        if fallback_attempted:
+            warnings.warn(
+                "FMU compilation is unavailable: pygslv is absent and clang_tool_chain failed: "
+                + str(availability_error),
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        else:
+            pass
         return False
     else:
         return True

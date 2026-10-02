@@ -81,9 +81,7 @@ def _build_pf_consistent_bindings(name: str) -> Dict[str, float]:
     e_B: float = Epk_init * np.sin(theta - two_pi_over_3)
     e_C: float = Epk_init * np.sin(theta + two_pi_over_3)
 
-    # Average 3-ph active / reactive power for balanced sinusoidal steady
-    # state. The runtime equations divide abc instantaneous sums by 3, so
-    # ``Pe = -(1/2)·Vpk·Ipk·cos(phi)`` and ``Qe = +(1/2)·Vpk·Ipk·sin(phi)``.
+    # Total three-phase active/reactive power on the system base.
     Pe: float = -0.5 * Vpk * Ipk * np.cos(phi)
     Qe: float = 0.5 * Vpk * Ipk * np.sin(phi)
 

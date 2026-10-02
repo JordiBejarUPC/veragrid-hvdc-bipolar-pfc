@@ -112,10 +112,8 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
     phi_ref = vf.add_var(name=f"phi_ref")
 
     # Instantaneous algebraic expressions (used at runtime, NOT for init).
-    # Sign convention: ``i_A`` is the current from the bus into the
-    # converter (branch convention). With the standard three-phase per-unit
-    # current base, abc instantaneous sums are three times system-base power,
-    # so divide by 3 to report total three-phase p.u. power.
+    # Phase currents use the system three-phase current base. The abc sum
+    # is three times total three-phase per-unit power on that base.
     Pe_expr = -(i_A * v_A + i_B * v_B + i_C * v_C) / 3.0
     Qe_expr = (-(1.0 / np.sqrt(3.0)) * (
         (v_A - v_B) * i_C
@@ -173,8 +171,7 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
     # For balanced sinusoids in sin convention (sin(omega*t + phi_*)):
     #     i_a·v_a + i_b·v_b + i_c·v_c        = (3/2)·Vpk·Ipk·cos(phi)
     #     (1/√3)·Σ (v_a−v_b)·i_c            = -(3/2)·Vpk·Ipk·sin(phi)
-    # The model's algebraic equations divide abc sums by 3 to convert standard
-    # three-phase per-unit current samples back to total system-base power, so:
+    # Divide the abc sums by three to report total system-base power:
     #     Pe_steady = -(1/2)·Vpk·Ipk·cos(phi)
     #     Qe_steady = +(1/2)·Vpk·Ipk·sin(phi)
     # For generation, ``phi ≈ π`` so ``cos(phi) < 0`` and ``Pe > 0``;

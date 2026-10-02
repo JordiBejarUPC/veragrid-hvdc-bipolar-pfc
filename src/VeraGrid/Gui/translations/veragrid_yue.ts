@@ -2012,24 +2012,24 @@ Are you sure?</source>
         <translation>僅有快照值</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>確定要刪除資料夾 &apos;{0}&apos; 及其所有內容嗎？</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>資料夾名稱：</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>新資料夾</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>新資料夾</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名</translation>
     </message>
 </context>
 <context>
@@ -4456,7 +4456,7 @@ select the expected processing format</source>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>將曲線應用於 Qmin, Qmax, Pmin, Pmax</translation>
     </message>
     <message>
         <source>Add</source>
@@ -7903,15 +7903,15 @@ Are you ok with potentially waiting a lot?</source>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>5% 阻尼比</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>請至少選擇一個有效的 X 和 Y 欄位。</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>不穩定模式</translation>
     </message>
 </context>
 <context>
@@ -12991,7 +12991,7 @@ You need to load or create a grid!</source>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>實體設備類型</translation>
     </message>
 </context>
 <context>
@@ -14550,17 +14550,17 @@ You need to load or create a grid!</source>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>可用圖表和類別樹狀結構</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果勾選，PTDF 將使用雅可比矩陣 (Jacobian matricex) 而非導納矩陣 (Susceptance matrices) 進行計算，從而考慮到初始電壓&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>使用基於雅可比的 PTDF</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>

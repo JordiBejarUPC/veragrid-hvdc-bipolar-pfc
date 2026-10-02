@@ -94,9 +94,7 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
     omega_vco = vfactory.add_var('omega_vco', shared_reference="omega_reference")
     theta = vfactory.add_var('theta', shared_reference="theta_reference")
 
-    event_dict = {
-        fn: vfactory.add_const(50),
-    }
+    event_dict = {}
 
     vco_block = Block(
         state_eqs=[2 * math.pi * fn * (omega_vco - 1)],
@@ -105,6 +103,8 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
         name= 'VCO',
         out_vars = [theta],
         in_vars= [omega_vco],
+        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        parameters={fn: vfactory.add_const(50)},
     )
 
 

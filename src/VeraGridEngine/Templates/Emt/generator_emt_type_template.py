@@ -405,7 +405,6 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
         Lmq:        vf.add_const(1.55),
         Lf:         vf.add_const(0.10),
         Rf:         vf.add_const(0.017),
-        R0:         vf.add_const(0.001),
         omega_ref:  vf.add_const(1.0),
         Lmd: Ld - La,
         d_v_A: vf.add_const(None),
@@ -422,7 +421,9 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
             (vpk_init + Ra * ipk_init * sym.cos(phi_init) + omega * (Lmq + La) * ipk_init * sym.sin(phi_init))
         ),
     }
+    templ.block.parameters[R0] = vf.add_const(0.001)
     templ.block.api_obj_mapping = {
+        ParamPowerFlowReferenceType.generator_r0_pu: R0,
         ParamPowerFlowReferenceType.omega_base : omega_base,
         ParamPowerFlowReferenceType.R1: Ra,
         ParamPowerFlowReferenceType.X1: Ld,
@@ -795,7 +796,6 @@ def get_generator_emt_type_template(vf: VarFactory, name: str = "emt_type_genera
         Rq1: vf.add_const(0.020),
         Rq2: vf.add_const(0.030),
         Rq3: vf.add_const(0.040),
-        R0: vf.add_const(0.001),
 
         # --------------------------------------------------------------------------
         # Magnetic coefficients
@@ -870,7 +870,9 @@ def get_generator_emt_type_template(vf: VarFactory, name: str = "emt_type_genera
         q_C: vf.add_const(None),
     }
 
+    templ.block.parameters[R0] = vf.add_const(0.001)
     templ.block.api_obj_mapping = {
+        ParamPowerFlowReferenceType.generator_r0_pu: R0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
         ParamPowerFlowReferenceType.R1: Ra,
         ParamPowerFlowReferenceType.X1: Ld,
@@ -1496,8 +1498,6 @@ def get_governor_emt(vf: VarFactory, name: str = "Governor") -> EmtModelTemplate
         omega_ref: vf.add_const(1),
         # Governor parameters
         K: vf.add_const(10.0),  # governor gain (inverse droop)
-        Pmax: vf.add_const(12.0),  # max mechanical power (pu)
-        Pmin: vf.add_const(-1.0),  # min mechanical power (pu)
         Uc: vf.add_const(-0.5),  # max valve closing rate (pu/s)
         Uo: vf.add_const(0.5),  # max valve opening rate (pu/s)
         T_aux: vf.add_const(0.0),
@@ -1525,6 +1525,7 @@ def get_governor_emt(vf: VarFactory, name: str = "Governor") -> EmtModelTemplate
         out_vars=[Tm],
         in_vars=inputs,
         event_dict=events_dict,
+        parameters={Pmax: vf.add_const(12.0), Pmin: vf.add_const(-1.0)},
         name=name,
 
         init_eqs={
@@ -1533,20 +1534,9 @@ def get_governor_emt(vf: VarFactory, name: str = "Governor") -> EmtModelTemplate
             Tm: ramped_torque_order
         },
         api_obj_mapping={
-            # Gains and limits
-            ParamPowerFlowReferenceType.K: K,  # governor gain (inverse droop)
+            # Generator power limits use the grid power base.
             ParamPowerFlowReferenceType.Pmax: Pmax,  # max mechanical power (pu)
             ParamPowerFlowReferenceType.Pmin: Pmin,  # min mechanical power (pu)
-            ParamPowerFlowReferenceType.Uc: Uc,  # max valve closing rate (pu/s)
-            ParamPowerFlowReferenceType.Uo: Uo,  # max valve opening rate (pu/s)
-            ParamPowerFlowReferenceType.T_aux: T_aux,
-
-            # Control
-            ParamPowerFlowReferenceType.Kp: Kp,
-            ParamPowerFlowReferenceType.Ki: Ki,
-            ParamPowerFlowReferenceType.omega_ref: omega_ref,
-            ParamPowerFlowReferenceType.p0: p0,
-            ParamPowerFlowReferenceType.P0: P0,
 
             # shared ref
             ParamPowerFlowReferenceType.generator_share_p_ref: Pm_ref

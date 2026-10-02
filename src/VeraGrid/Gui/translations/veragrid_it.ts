@@ -2570,24 +2570,24 @@ Sei sicuro?</translation>
         <translation>ha valori solo per lo snapshot</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
+        <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
+        <translation>Sei sicuro di voler eliminare la cartella &apos;{0}&apos; e tutto il suo contenuto?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome cartella:</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nuova cartella</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Nuova cartella</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Rinomina</translation>
     </message>
 </context>
 <context>
@@ -5018,7 +5018,7 @@ seleziona il formato di elaborazione previsto</translation>
     <message>
         <location filename="../DeviceEditors/GeneratorEditor/generator_editor_gui.ui" line="116"/>
         <source>Apply curve to Qmin, Qmax, Pmin, Pmax</source>
-        <translation type="unfinished"></translation>
+        <translation>Applica curva a Qmin, Qmax, Pmin, Pmax</translation>
     </message>
     <message>
         <source>Add</source>
@@ -8469,15 +8469,15 @@ Ti va bene di aspettare potenzialmente molto?</translation>
     </message>
     <message>
         <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Coefficiente di smorzamento del 5%</translation>
     </message>
     <message>
         <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
+        <translation>Selezionare almeno una colonna X e Y valida.</translation>
     </message>
     <message>
         <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
+        <translation>Modi instabili</translation>
     </message>
 </context>
 <context>
@@ -13704,7 +13704,7 @@ Devi caricare o creare una rete!</translation>
     </message>
     <message>
         <source>PhysicalDeviceType</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo di dispositivo fisico</translation>
     </message>
 </context>
 <context>
@@ -15267,17 +15267,17 @@ Devi caricare o creare una rete!</translation>
     <message>
         <location filename="../Main/MainWindow.ui" line="354"/>
         <source>Tree of available diagrams and categories</source>
-        <translation type="unfinished"></translation>
+        <translation>Albero di diagrammi e categorie disponibili</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4411"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Se spuntato, il PTDF verrà calcolato utilizzando la matrice Jacobiana invece delle matrici di Suscettanza, tenendo quindi conto della tensione iniziale&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="4414"/>
         <source>Use Jacobian based PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>Utilizzare PTDF basato su Jacobiana</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="5779"/>

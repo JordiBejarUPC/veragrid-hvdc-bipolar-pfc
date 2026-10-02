@@ -103,7 +103,6 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'underground_cable_constructions': devices.UndergroundCableType(),
         'underground_cable_types': devices.UndergroundLineType(),
         'sequence_line_types': devices.SequenceLineType(),
-        'dc_cable_types': devices.DcCableType(),
         'transformer_types': devices.TransformerType(),
 
         'branch_group': devices.BranchGroup(),
@@ -1848,6 +1847,17 @@ def handle_legacy_jsons(model_data: Dict[str, List],
     :param logger:
     :return:
     """
+    # The first resistance selector only controlled the core. Recover the
+    # former sheath material definition before the shared selector is used.
+    cable_types = elements_dict_by_type.get(DeviceType.UndergroundCableTypeDevice, {})
+    for entry in model_data.get('underground_cable_constructions', []):
+        if ('core_resistance_input' in entry and 'resistance_input' not in entry
+                and 'sheath_dc_resistance' not in entry):
+            cable = cable_types.get(entry.get('idtag'))
+            if cable is not None:
+                cable.sheath_dc_resistance = cable.get_sheath_dc_resistance_from_material()
+                logger.add_info('Recovered sheath resistance for legacy core-only input selector', device=cable.name)
+
     gt_data_list = model_data.get("generator_technology", None)
     if gt_data_list is not None:
         for entry in gt_data_list:
@@ -2114,6 +2124,49 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
     return symbolic_data
 
 
+def migrate_dc_cable_types(data: VERAGRID_FILE_TYPE, logger: Logger) -> None:
+    """Move legacy DC providers into Cable System before resolving references.
+
+    Preserve identifiers and dynamic associations. The former C field is in
+    F/km; Cable System stores microfarad/km. A 50 Hz representation preserves
+    the original frequency-neutral L/C exactly up to floating-point rounding.
+    Both native JSON and legacy DataFrame tables are accepted.
+    """
+    omega = 2.0 * np.pi * 50.0
+
+    def convert(record: dict) -> dict:
+        result = dict(record)
+        result['freq'] = 50.0
+        result['X'] = float(result.pop('L', 0.0)) * omega
+        result['C'] = float(result.get('C', 0.0)) * 1.0e6
+        result['B'] = result['C'] * omega
+        return result
+
+    model_data = data.get('model_data')
+    if model_data is not None and 'dc_cable_types' in model_data:
+        legacy = model_data.pop('dc_cable_types')
+        existing = model_data.setdefault('underground_cable_types', [])
+        existing_ids = {item.get('idtag') for item in existing}
+        for record in legacy:
+            if record.get('idtag') in existing_ids:
+                logger.add_warning('Duplicate legacy DC cable identifier; keeping Cable System',
+                                   device=record.get('idtag'))
+            else:
+                existing.append(convert(record))
+                existing_ids.add(record.get('idtag'))
+        if legacy:
+            logger.add_info('Migrated DC cable types to Cable System', value=len(legacy))
+
+    legacy_df = data.pop('dc_cable_types', None)
+    if legacy_df is not None and not legacy_df.empty:
+        converted = pd.DataFrame([convert(row) for row in legacy_df.to_dict('records')])
+        existing_df = data.get('underground_cable_types')
+        if existing_df is not None and not existing_df.empty:
+            converted = pd.concat([existing_df, converted], ignore_index=True)
+        data['underground_cable_types'] = converted
+        logger.add_info('Migrated DC cable table to Cable System', value=len(legacy_df))
+
+
 def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                         previous_circuit: Union[MultiCircuit, None] = None,
                         project_directory: str | Path | None = None,
@@ -2132,6 +2185,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     :param logger: Logger to register events
     :return: MultiCircuit instance
     """
+    migrate_dc_cable_types(data=data, logger=logger)
+
     # create circuit
     circuit = MultiCircuit()
 

@@ -73,7 +73,7 @@
 |Q                       |float                    |MVAr   |False    |         |Reactive power                                                                  |True       |       |
 |Qmin                    |float                    |MVAr   |False    |         |Minimum reactive power.                                                         |True       |       |
 |Qmax                    |float                    |MVAr   |False    |         |Maximum reactive power.                                                         |True       |       |
-|control_mode            |enum GeneratorControlMode|       |False    |         |Generator control mode                                                          |False      |       |
+|control_mode            |enum GeneratorControlMode|       |False    |         |Generator control mode                                                          |True       |       |
 |control_bus             |Bus                      |       |False    |         |Control bus                                                                     |False      |       |
 |Pf                      |float                    |       |False    |         |Power factor (cos(phi)). This is used for non-controlled generators.            |True       |       |
 |Vset                    |float                    |p.u.   |False    |         |Set voltage. This is used for controlled generators.                            |True       |       |
@@ -297,6 +297,7 @@
 |device_idtag     |str                           |    |False    |         |Unique ID                                               |False      |       |
 |tpe              |enum DeviceType               |    |False    |         |Device type                                             |False      |       |
 |device_name      |str                           |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType            |    |False    |         |Device name                                             |False      |       |
 |prop             |enum ContingencyOperationTypes|    |False    |         |Object property to change                               |False      |       |
 |value            |float                         |    |False    |         |Property value                                          |False      |       |
 |group            |Contingency Group             |    |False    |         |Contingency group                                       |False      |       |
@@ -496,94 +497,61 @@
 |Ii3                     |float                   |MVAr |False    |         |Reactive power of the current component at V=1.0 p.u.                           |True       |       |
 
 
-### DcCableType
-
-|          name          |    class_type     | unit |mandatory|max_chars|                                  descriptions                                  |has_profile|comment|
-|------------------------|-------------------|------|---------|---------|--------------------------------------------------------------------------------|-----------|-------|
-|idtag                   |str                |      |False    |         |Unique ID                                                                       |False      |       |
-|name                    |str                |      |False    |         |Name of the device.                                                             |False      |       |
-|code                    |str                |      |False    |         |Secondary ID                                                                    |False      |       |
-|rdfid                   |str                |      |False    |         |RDF ID for further compatibility                                                |False      |       |
-|action                  |enum ActionType    |      |False    |         |Object action to perform. Only used for model merging.                          |False      |       |
-|selected_to_merge       |bool               |      |False    |         |Whether this object should be applied during diff merge.                        |False      |       |
-|comment                 |str                |      |False    |         |User comment                                                                    |False      |       |
-|diff_changes            |MergeInformation   |      |False    |         |                                                                                |False      |       |
-|modelling_authority     |Modelling Authority|      |False    |         |Modelling authority of this asset                                               |False      |       |
-|commissioned_date       |int                |      |False    |         |Commissioned date of the asset                                                  |False      |       |
-|decommissioned_date     |int                |      |False    |         |Decommissioned date of the asset                                                |False      |       |
-|build_status            |enum BuildStatus   |      |False    |         |Device build status. Used in expansion planning.                                |False      |       |
-|owners                  |AssociationsList   |p.u.  |False    |         |Owners associations to injections                                               |False      |       |
-|rms_model               |DaeBlock           |      |False    |         |RMS dynamic model                                                               |False      |       |
-|emt_model               |DaeBlock           |      |False    |         |EMT dynamic model                                                               |False      |       |
-|rms_template            |RMS template       |      |False    |         |Native RMS template used. Assigning it clears rms_fmu_template.                 |False      |       |
-|emt_template            |EMT template       |      |False    |         |Native EMT template used. Assigning it clears emt_fmu_template.                 |False      |       |
-|rms_fmu_template        |FMU template       |      |False    |         |RMS FMU template used only by RMS simulations. Assigning it clears rms_template.|False      |       |
-|emt_fmu_template        |FMU template       |      |False    |         |EMT FMU template used only by EMT simulations. Assigning it clears emt_template.|False      |       |
-|rms_fmu_import_config   |str                |      |False    |         |Serialized FMU Co-Simulation RMS configuration                                  |False      |       |
-|emt_fmu_import_config   |str                |      |False    |         |Serialized FMU Co-Simulation EMT configuration                                  |False      |       |
-|rms_fmu_me_import_config|str                |      |False    |         |Serialized FMU Model Exchange RMS configuration                                 |False      |       |
-|emt_fmu_me_import_config|str                |      |False    |         |Serialized FMU Model Exchange EMT configuration                                 |False      |       |
-|Vnom                    |float              |kV    |False    |         |Rated DC voltage of the cable.                                                  |False      |       |
-|Imax                    |float              |kA    |False    |         |Continuous current rating of the represented DC cable path.                     |False      |       |
-|R                       |float              |Ohm/km|False    |         |Series resistance per kilometre.                                                |False      |       |
-|L                       |float              |H/km  |False    |         |Series inductance per kilometre.                                                |False      |       |
-|C                       |float              |F/km  |False    |         |Equivalent shunt capacitance per kilometre of the represented DC cable path.    |False      |       |
-
-
 ### DcLine
 
-|          name          |    class_type     |unit |mandatory|max_chars|                                                                                                              descriptions                                                                                                               |has_profile|comment|
-|------------------------|-------------------|-----|---------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------|
-|idtag                   |str                |     |False    |         |Unique ID                                                                                                                                                                                                                                |False      |       |
-|name                    |str                |     |False    |         |Name of the device.                                                                                                                                                                                                                      |False      |       |
-|code                    |str                |     |False    |         |Secondary ID                                                                                                                                                                                                                             |False      |       |
-|rdfid                   |str                |     |False    |         |RDF ID for further compatibility                                                                                                                                                                                                         |False      |       |
-|action                  |enum ActionType    |     |False    |         |Object action to perform. Only used for model merging.                                                                                                                                                                                   |False      |       |
-|selected_to_merge       |bool               |     |False    |         |Whether this object should be applied during diff merge.                                                                                                                                                                                 |False      |       |
-|comment                 |str                |     |False    |         |User comment                                                                                                                                                                                                                             |False      |       |
-|diff_changes            |MergeInformation   |     |False    |         |                                                                                                                                                                                                                                         |False      |       |
-|modelling_authority     |Modelling Authority|     |False    |         |Modelling authority of this asset                                                                                                                                                                                                        |False      |       |
-|commissioned_date       |int                |     |False    |         |Commissioned date of the asset                                                                                                                                                                                                           |False      |       |
-|decommissioned_date     |int                |     |False    |         |Decommissioned date of the asset                                                                                                                                                                                                         |False      |       |
-|build_status            |enum BuildStatus   |     |False    |         |Device build status. Used in expansion planning.                                                                                                                                                                                         |False      |       |
-|owners                  |AssociationsList   |p.u. |False    |         |Owners associations to injections                                                                                                                                                                                                        |False      |       |
-|rms_model               |DaeBlock           |     |False    |         |RMS dynamic model                                                                                                                                                                                                                        |False      |       |
-|emt_model               |DaeBlock           |     |False    |         |EMT dynamic model                                                                                                                                                                                                                        |False      |       |
-|rms_template            |RMS template       |     |False    |         |Native RMS template used. Assigning it clears rms_fmu_template.                                                                                                                                                                          |False      |       |
-|emt_template            |EMT template       |     |False    |         |Native EMT template used. Assigning it clears emt_fmu_template.                                                                                                                                                                          |False      |       |
-|rms_fmu_template        |FMU template       |     |False    |         |RMS FMU template used only by RMS simulations. Assigning it clears rms_template.                                                                                                                                                         |False      |       |
-|emt_fmu_template        |FMU template       |     |False    |         |EMT FMU template used only by EMT simulations. Assigning it clears emt_template.                                                                                                                                                         |False      |       |
-|rms_fmu_import_config   |str                |     |False    |         |Serialized FMU Co-Simulation RMS configuration                                                                                                                                                                                           |False      |       |
-|emt_fmu_import_config   |str                |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                                                                                                                                                           |False      |       |
-|rms_fmu_me_import_config|str                |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                                                                                                                                                          |False      |       |
-|emt_fmu_me_import_config|str                |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                                                                                                                                                          |False      |       |
-|bus_from                |Bus                |     |False    |         |Name of the bus at the "from" side                                                                                                                                                                                                       |False      |       |
-|bus_to                  |Bus                |     |False    |         |Name of the bus at the "to" side                                                                                                                                                                                                         |False      |       |
-|active                  |bool               |     |False    |         |Is active?                                                                                                                                                                                                                               |True       |       |
-|reducible               |bool               |     |False    |         |Is the branch to be reduced by the topology preprocessor?                                                                                                                                                                                |False      |       |
-|design_rate             |float              |MVA  |False    |         |Design thermal rating power that is not modified for operational reasons or otherwise                                                                                                                                                    |False      |       |
-|rate                    |float              |MVA  |False    |         |Operational thermal rating power                                                                                                                                                                                                         |True       |       |
-|contingency_factor      |float              |p.u. |False    |         |Rating multiplier for contingencies                                                                                                                                                                                                      |True       |       |
-|protection_rating_factor|float              |p.u. |False    |         |Rating multiplier that indicates the maximum flow before the protections tripping                                                                                                                                                        |True       |       |
-|monitor_loading         |bool               |     |False    |         |Monitor this device loading for OPF, NTC or contingency studies.                                                                                                                                                                         |False      |       |
-|mttf                    |float              |h    |False    |         |Mean time to failure                                                                                                                                                                                                                     |False      |       |
-|mttr                    |float              |h    |False    |         |Mean time to repair                                                                                                                                                                                                                      |False      |       |
-|Cost                    |float              |e/MWh|False    |         |Cost of overloads. Used in OPF                                                                                                                                                                                                           |True       |       |
-|capex                   |float              |e/MW |False    |         |Cost of investment. Used in expansion planning.                                                                                                                                                                                          |False      |       |
-|opex                    |float              |e/MWh|False    |         |Cost of operation. Used in expansion planning.                                                                                                                                                                                           |False      |       |
-|group                   |Branch group       |     |False    |         |Group where this branch belongs                                                                                                                                                                                                          |False      |       |
-|color                   |str                |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                            |False      |       |
-|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
-|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
-|temp_base               |float              |ºC   |False    |         |Base temperature at which R was measured.                                                                                                                                                                                                |False      |       |
-|temp_oper               |float              |ºC   |False    |         |Operation temperature to modify R.                                                                                                                                                                                                       |True       |       |
-|alpha                   |float              |1/ºC |False    |         |Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330|False      |       |
-|R                       |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                      |False      |       |
-|length                  |float              |km   |False    |         |Length of the line (not used for calculation)                                                                                                                                                                                            |False      |       |
-|r_fault                 |float              |p.u. |False    |         |Resistance of the mid-line fault.Used in short circuit studies.                                                                                                                                                                          |False      |       |
-|fault_pos               |float              |p.u. |False    |         |Per-unit positioning of the fault:0 would be at the "from" side,1 would be at the "to" side,therefore 0.5 is at the middle.                                                                                                              |False      |       |
-|template                |DC cable type      |     |False    |         |Physical DC cable type applied to this line.                                                                                                                                                                                             |False      |       |
-|locations               |Line locations     |     |False    |         |                                                                                                                                                                                                                                         |False      |       |
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| idtag | str |  | False |  | Unique ID | False |  |
+| name | str |  | False |  | Name of the device. | False |  |
+| code | str |  | False |  | Secondary ID | False |  |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False |  |
+| action | enum ActionType |  | False |  | Object action to perform. Only used for model merging. | False |  |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False |  |
+| comment | str |  | False |  | User comment | False |  |
+| diff_changes | MergeInformation |  | False |  |  | False |  |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False |  |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False |  |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False |  |
+| build_status | enum BuildStatus |  | False |  | Device build status. Used in expansion planning. | False |  |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False |  |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False |  |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False |  |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False |  |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False |  |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False |  |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False |  |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False |  |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False |  |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False |  |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False |  |
+| bus_from | Bus |  | False |  | Name of the bus at the "from" side | False |  |
+| bus_to | Bus |  | False |  | Name of the bus at the "to" side | False |  |
+| active | bool |  | False |  | Is active? | True |  |
+| reducible | bool |  | False |  | Is the branch to be reduced by the topology preprocessor? | False |  |
+| design_rate | float | MVA | False |  | Design thermal rating power that is not modified for operational reasons or otherwise | False |  |
+| rate | float | MVA | False |  | Operational thermal rating power | True |  |
+| contingency_factor | float | p.u. | False |  | Rating multiplier for contingencies | True |  |
+| protection_rating_factor | float | p.u. | False |  | Rating multiplier that indicates the maximum flow before the protections tripping | True |  |
+| monitor_loading | bool |  | False |  | Monitor this device loading for OPF, NTC or contingency studies. | False |  |
+| mttf | float | h | False |  | Mean time to failure | False |  |
+| mttr | float | h | False |  | Mean time to repair | False |  |
+| Cost | float | e/MWh | False |  | Cost of overloads. Used in OPF | True |  |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False |  |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False |  |
+| group | Branch group |  | False |  | Group where this branch belongs | False |  |
+| color | str |  | False |  | Color to paint the element in the map diagram | False |  |
+| bus_from_pos | int |  | False |  | Aid to locate devices on a busbar | False |  |
+| bus_to_pos | int |  | False |  | Aid to locate devices on a busbar | False |  |
+| temp_base | float | ºC | False |  | Base temperature at which R was measured. | False |  |
+| temp_oper | float | ºC | False |  | Operation temperature to modify R. | True |  |
+| alpha | float | 1/ºC | False |  | Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330 | False |  |
+| dc_conductor | int |  | False |  | Global conductor number in the Cable System (one-based). | False |  |
+| R | float | p.u. | False |  | Total positive sequence resistance. | False |  |
+| length | float | km | False |  | Length of the line (not used for calculation) | False |  |
+| r_fault | float | p.u. | False |  | Resistance of the mid-line fault.Used in short circuit studies. | False |  |
+| fault_pos | float | p.u. | False |  | Per-unit positioning of the fault:0 would be at the "from" side,1 would be at the "to" side,therefore 0.5 is at the middle. | False |  |
+| template | Underground line |  | False |  | Cable System applied to this DC line. | False |  |
+| locations | Line locations |  | False |  |  | False |  |
 
 
 ### DynamicPlot
@@ -663,6 +631,7 @@
 |device_idtag        |str                            |    |False    |         |Unique ID                                               |False      |       |
 |tpe                 |enum DeviceType                |    |False    |         |Device type                                             |False      |       |
 |device_name         |str                            |    |False    |         |Device name                                             |False      |       |
+|device              |PhysicalDeviceType             |    |False    |         |Device name                                             |False      |       |
 |parameter           |VarType                        |    |False    |         |parameter that the event changes                        |False      |       |
 |time                |float                          |    |False    |         |Time when the event occurs                              |False      |       |
 |end_time            |float                          |    |False    |         |End time used by ramp events                            |False      |       |
@@ -689,20 +658,21 @@
 
 ### EmtModelTemplate
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|block            |DaeBlock        |    |False    |         |DAE block                                               |False      |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|block            |DaeBlock          |    |False    |         |DAE block                                               |False      |       |
 
 
 ### ExternalGrid
@@ -927,6 +897,7 @@
 |device_idtag     |str                   |    |False    |         |Unique ID                                                    |False      |       |
 |tpe              |enum DeviceType       |    |False    |         |Device type supported by this FMU template                   |False      |       |
 |device_name      |str                   |    |False    |         |Device name                                                  |False      |       |
+|device           |PhysicalDeviceType    |    |False    |         |Device name                                                  |False      |       |
 |block            |DaeBlock              |    |False    |         |Symbolic wrapper block used by the FMU template              |False      |       |
 |domain           |enum FmuTemplateDomain|    |False    |         |Simulation domain where the FMU template can be used         |False      |       |
 |mode             |enum FmuTemplateMode  |    |False    |         |FMI 2.0 execution mode stored by the template                |False      |       |
@@ -1004,7 +975,7 @@
 |Q                       |float                    |MVAr   |False    |         |Reactive power                                                                  |True       |       |
 |Qmin                    |float                    |MVAr   |False    |         |Minimum reactive power.                                                         |True       |       |
 |Qmax                    |float                    |MVAr   |False    |         |Maximum reactive power.                                                         |True       |       |
-|control_mode            |enum GeneratorControlMode|       |False    |         |Generator control mode                                                          |False      |       |
+|control_mode            |enum GeneratorControlMode|       |False    |         |Generator control mode                                                          |True       |       |
 |control_bus             |Bus                      |       |False    |         |Control bus                                                                     |False      |       |
 |Pf                      |float                    |       |False    |         |Power factor (cos(phi)). This is used for non-controlled generators.            |True       |       |
 |Vset                    |float                    |p.u.   |False    |         |Set voltage. This is used for controlled generators.                            |True       |       |
@@ -1107,45 +1078,47 @@
 
 ### IfMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### Investment
 
-|        name        |   class_type    |unit|mandatory|max_chars|                                               descriptions                                                |has_profile|comment|
-|--------------------|-----------------|----|---------|---------|-----------------------------------------------------------------------------------------------------------|-----------|-------|
-|idtag               |str              |    |False    |         |Unique ID                                                                                                  |False      |       |
-|name                |str              |    |False    |         |Name of the device.                                                                                        |False      |       |
-|code                |str              |    |False    |         |Secondary ID                                                                                               |False      |       |
-|rdfid               |str              |    |False    |         |RDF ID for further compatibility                                                                           |False      |       |
-|action              |enum ActionType  |    |False    |         |Object action to perform. Only used for model merging.                                                     |False      |       |
-|selected_to_merge   |bool             |    |False    |         |Whether this object should be applied during diff merge.                                                   |False      |       |
-|comment             |str              |    |False    |         |User comment                                                                                               |False      |       |
-|diff_changes        |MergeInformation |    |False    |         |                                                                                                           |False      |       |
-|device_idtag        |str              |    |False    |         |Unique ID                                                                                                  |False      |       |
-|tpe                 |enum DeviceType  |    |False    |         |Device type                                                                                                |False      |       |
-|device_name         |str              |    |False    |         |Device name                                                                                                |False      |       |
-|CAPEX               |float            |M€  |False    |         |Capital expenditures. This is the investment value, it overrides the CAPEX value of the device if it exits.|False      |       |
-|status              |bool             |    |False    |         |If true the investment activates when applied, otherwise is deactivated.                                   |False      |       |
-|group               |Investments Group|    |False    |         |Investment group                                                                                           |False      |       |
-|commissioning_date  |float            |    |False    |         |Date when the investment is commissioned                                                                   |False      |       |
-|decommissioning_date|float            |    |False    |         |Date when the investment is decommissioned                                                                 |False      |       |
-|prop                |str              |    |False    |         |device property                                                                                            |False      |       |
-|value               |float            |    |False    |         |value status                                                                                               |False      |       |
+|        name        |    class_type    |unit|mandatory|max_chars|                                               descriptions                                                |has_profile|comment|
+|--------------------|------------------|----|---------|---------|-----------------------------------------------------------------------------------------------------------|-----------|-------|
+|idtag               |str               |    |False    |         |Unique ID                                                                                                  |False      |       |
+|name                |str               |    |False    |         |Name of the device.                                                                                        |False      |       |
+|code                |str               |    |False    |         |Secondary ID                                                                                               |False      |       |
+|rdfid               |str               |    |False    |         |RDF ID for further compatibility                                                                           |False      |       |
+|action              |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.                                                     |False      |       |
+|selected_to_merge   |bool              |    |False    |         |Whether this object should be applied during diff merge.                                                   |False      |       |
+|comment             |str               |    |False    |         |User comment                                                                                               |False      |       |
+|diff_changes        |MergeInformation  |    |False    |         |                                                                                                           |False      |       |
+|device_idtag        |str               |    |False    |         |Unique ID                                                                                                  |False      |       |
+|tpe                 |enum DeviceType   |    |False    |         |Device type                                                                                                |False      |       |
+|device_name         |str               |    |False    |         |Device name                                                                                                |False      |       |
+|device              |PhysicalDeviceType|    |False    |         |Device name                                                                                                |False      |       |
+|CAPEX               |float             |M€  |False    |         |Capital expenditures. This is the investment value, it overrides the CAPEX value of the device if it exits.|False      |       |
+|status              |bool              |    |False    |         |If true the investment activates when applied, otherwise is deactivated.                                   |False      |       |
+|group               |Investments Group |    |False    |         |Investment group                                                                                           |False      |       |
+|commissioning_date  |float             |    |False    |         |Date when the investment is commissioned                                                                   |False      |       |
+|decommissioning_date|float             |    |False    |         |Date when the investment is decommissioned                                                                 |False      |       |
+|prop                |str               |    |False    |         |device property                                                                                            |False      |       |
+|value               |float             |    |False    |         |value status                                                                                               |False      |       |
 
 
 ### InvestmentsGroup
@@ -1168,21 +1141,22 @@
 
 ### ItMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### Line
@@ -1348,6 +1322,7 @@
 |device_idtag        |str               |    |False    |         |Unique ID                                               |False      |       |
 |tpe                 |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
 |device_name         |str               |    |False    |         |Device name                                             |False      |       |
+|device              |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
 |group               |Market units group|    |False    |         |Investment group                                        |False      |       |
 |commissioning_date  |float             |    |False    |         |Date when the investment is commissioned                |False      |       |
 |decommissioning_date|float             |    |False    |         |Date when the investment is decommissioned              |False      |       |
@@ -1439,154 +1414,162 @@
 
 ### PfMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### PgMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### PiMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### PtMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### QfMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### QgMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### QiMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### QtMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### Region
@@ -1622,6 +1605,7 @@
 |device_idtag     |str                           |    |False    |         |Unique ID                                               |False      |       |
 |tpe              |enum DeviceType               |    |False    |         |Device type                                             |False      |       |
 |device_name      |str                           |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType            |    |False    |         |Device name                                             |False      |       |
 |prop             |enum ContingencyOperationTypes|    |False    |         |Object property to change                               |False      |       |
 |value            |float                         |    |False    |         |Property value                                          |False      |       |
 |group            |Remedial action Group         |    |False    |         |Remedial action group                                   |False      |       |
@@ -1658,6 +1642,7 @@
 |device_idtag        |str                            |    |False    |         |Unique ID                                               |False      |       |
 |tpe                 |enum DeviceType                |    |False    |         |Device type                                             |False      |       |
 |device_name         |str                            |    |False    |         |Device name                                             |False      |       |
+|device              |PhysicalDeviceType             |    |False    |         |Device name                                             |False      |       |
 |parameter           |VarType                        |    |False    |         |parameter that the event changes                        |False      |       |
 |time                |float                          |    |False    |         |Time when the event occurs                              |False      |       |
 |end_time            |float                          |    |False    |         |End time used by ramp events                            |False      |       |
@@ -1684,20 +1669,21 @@
 
 ### RmsModelTemplate
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|block            |DaeBlock        |    |False    |         |DAE block                                               |False      |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|block            |DaeBlock          |    |False    |         |DAE block                                               |False      |       |
 
 
 ### SequenceLineType
@@ -1817,6 +1803,7 @@
 |device_idtag     |str                    |    |False    |         |Unique ID                                                                     |False      |       |
 |tpe              |enum DeviceType        |    |False    |         |Device type                                                                   |False      |       |
 |device_name      |str                    |    |False    |         |Device name                                                                   |False      |       |
+|device           |PhysicalDeviceType     |    |False    |         |Device name                                                                   |False      |       |
 |fault_type       |enum FaultType         |    |False    |         |Type of short circuit                                                         |False      |       |
 |method           |enum MethodShortCircuit|    |False    |         |Method of short circuit                                                       |False      |       |
 |phases           |enum PhasesShortCircuit|    |False    |         |Phases involved                                                               |False      |       |
@@ -2345,35 +2332,37 @@
 
 ### UndergroundCableType
 
-|            name             |   class_type   | unit  |mandatory|max_chars|                                                descriptions                                                |has_profile|comment|
-|-----------------------------|----------------|-------|---------|---------|------------------------------------------------------------------------------------------------------------|-----------|-------|
-|idtag                        |str             |       |False    |         |Unique ID                                                                                                   |False      |       |
-|name                         |str             |       |False    |         |Name of the device.                                                                                         |False      |       |
-|code                         |str             |       |False    |         |Secondary ID                                                                                                |False      |       |
-|rdfid                        |str             |       |False    |         |RDF ID for further compatibility                                                                            |False      |       |
-|action                       |enum ActionType |       |False    |         |Object action to perform. Only used for model merging.                                                      |False      |       |
-|selected_to_merge            |bool            |       |False    |         |Whether this object should be applied during diff merge.                                                    |False      |       |
-|comment                      |str             |       |False    |         |User comment                                                                                                |False      |       |
-|diff_changes                 |MergeInformation|       |False    |         |                                                                                                            |False      |       |
-|nominal_voltage              |float           |kV     |False    |         |Rated cable voltage (PowerFactory uline)                                                                    |False      |       |
-|core_dc_resistance           |float           |Ohm/km |False    |         |Imported core DC resistance at 20 degrees Celsius; informational, not used by the geometric calculation     |False      |       |
-|core_diameter                |float           |mm     |False    |         |Core outer diameter                                                                                         |False      |       |
-|core_internal_diameter       |float           |mm     |False    |         |Core inner diameter                                                                                         |False      |       |
-|cable_diameter               |float           |mm     |False    |         |Overall cable diameter, including outer insulation                                                          |False      |       |
-|sheath_thickness             |float           |mm     |False    |         |Metallic sheath thickness                                                                                   |False      |       |
-|main_insulation_thickness    |float           |mm     |False    |         |Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter|False      |       |
-|core_resistivity             |float           |uOhm*cm|False    |         |Core resistivity at 20 degrees Celsius (PowerFactory crho[0])                                               |False      |       |
-|sheath_resistivity           |float           |uOhm*cm|False    |         |Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1])                                             |False      |       |
-|core_filling_factor          |float           |%      |False    |         |Core conducting filling factor (PowerFactory Cf[0])                                                         |False      |       |
-|sheath_filling_factor        |float           |%      |False    |         |Sheath conducting filling factor (PowerFactory Cf[1])                                                       |False      |       |
-|main_insulation_permittivity |float           |       |False    |         |Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0])                                     |False      |       |
-|outer_insulation_permittivity|float           |       |False    |         |Outer insulation relative permittivity (PowerFactory cepsr[1])                                              |False      |       |
-|main_insulation_loss_tangent |float           |       |False    |         |Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0])                                    |False      |       |
-|outer_insulation_loss_tangent|float           |       |False    |         |Outer insulation dielectric loss factor (PowerFactory ctand[1])                                             |False      |       |
-|core_relative_permeability   |float           |       |False    |         |Core relative magnetic permeability (PowerFactory my[0])                                                    |False      |       |
-|sheath_relative_permeability |float           |       |False    |         |Sheath relative magnetic permeability (PowerFactory my[1])                                                  |False      |       |
-|skin_effect_factor           |float           |       |False    |         |Core skin-effect factor                                                                                     |False      |       |
-|proximity_effect_factor      |float           |       |False    |         |Imported core proximity-effect factor; informational, not used by this calculation                          |False      |       |
+|name                         |class_type               |unit   |mandatory|max_chars|descriptions                                                                                                                                   |has_profile|comment|
+|-----------------------------|-------------------------|-------|---------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------|
+|idtag                        |str                      |       |False    |         |Unique ID                                                                                                                                      |False      |       |
+|name                         |str                      |       |False    |         |Name of the device.                                                                                                                            |False      |       |
+|code                         |str                      |       |False    |         |Secondary ID                                                                                                                                   |False      |       |
+|rdfid                        |str                      |       |False    |         |RDF ID for further compatibility                                                                                                               |False      |       |
+|action                       |enum ActionType          |       |False    |         |Object action to perform. Only used for model merging.                                                                                         |False      |       |
+|selected_to_merge            |bool                     |       |False    |         |Whether this object should be applied during diff merge.                                                                                       |False      |       |
+|comment                      |str                      |       |False    |         |User comment                                                                                                                                   |False      |       |
+|diff_changes                 |MergeInformation         |       |False    |         |                                                                                                                                               |False      |       |
+|nominal_voltage              |float                    |kV     |False    |         |Rated cable voltage (PowerFactory uline)                                                                                                       |False      |       |
+|resistance_input             |enum CableResistanceInput|       |False    |         |Choose the resistance inputs for both core and sheath at 20 degrees Celsius: DC resistances, or resistivities and filling factors              |False      |       |
+|core_dc_resistance           |float                    |Ohm/km |False    |         |Core DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and diameter      |False      |       |
+|sheath_dc_resistance         |float                    |Ohm/km |False    |         |Sheath DC resistance at 20 degrees Celsius: input in DC resistance mode, otherwise calculated from resistivity, filling factor and annular area|False      |       |
+|core_diameter                |float                    |mm     |False    |         |Core outer diameter                                                                                                                            |False      |       |
+|core_internal_diameter       |float                    |mm     |False    |         |Core inner diameter                                                                                                                            |False      |       |
+|cable_diameter               |float                    |mm     |False    |         |Overall cable diameter, including outer insulation                                                                                             |False      |       |
+|sheath_thickness             |float                    |mm     |False    |         |Metallic sheath thickness                                                                                                                      |False      |       |
+|main_insulation_thickness    |float                    |mm     |False    |         |Core-to-sheath insulation thickness (PowerFactory thIns[0]); outer insulation is derived from cable_diameter                                   |False      |       |
+|core_resistivity             |float                    |uOhm*cm|False    |         |Core resistivity at 20 degrees Celsius (PowerFactory crho[0]); inactive in DC resistance mode                                                  |False      |       |
+|sheath_resistivity           |float                    |uOhm*cm|False    |         |Sheath resistivity at 20 degrees Celsius (PowerFactory crho[1]); inactive in DC resistance mode                                                |False      |       |
+|core_filling_factor          |float                    |%      |False    |         |Core conducting filling factor (PowerFactory Cf[0]); inactive in DC resistance mode                                                            |False      |       |
+|sheath_filling_factor        |float                    |%      |False    |         |Sheath conducting filling factor (PowerFactory Cf[1]); inactive in DC resistance mode                                                          |False      |       |
+|main_insulation_permittivity |float                    |       |False    |         |Core-to-sheath insulation relative permittivity (PowerFactory cepsr[0])                                                                        |False      |       |
+|outer_insulation_permittivity|float                    |       |False    |         |Outer insulation relative permittivity (PowerFactory cepsr[1])                                                                                 |False      |       |
+|main_insulation_loss_tangent |float                    |       |False    |         |Core-to-sheath insulation dielectric loss factor (PowerFactory ctand[0])                                                                       |False      |       |
+|outer_insulation_loss_tangent|float                    |       |False    |         |Outer insulation dielectric loss factor (PowerFactory ctand[1])                                                                                |False      |       |
+|core_relative_permeability   |float                    |       |False    |         |Core relative magnetic permeability (PowerFactory my[0])                                                                                       |False      |       |
+|sheath_relative_permeability |float                    |       |False    |         |Sheath relative magnetic permeability (PowerFactory my[1])                                                                                     |False      |       |
+|skin_effect_factor           |float                    |       |False    |         |Core skin-effect factor                                                                                                                        |False      |       |
+|proximity_effect_factor      |float                    |       |False    |         |Imported core proximity-effect factor; informational, not used by this calculation                                                             |False      |       |
 
 
 ### UndergroundLineType
@@ -2510,40 +2499,42 @@
 
 ### VaMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### VmMeasurement
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|device_idtag     |str             |    |False    |         |Unique ID                                               |False      |       |
-|tpe              |enum DeviceType |    |False    |         |Device type                                             |False      |       |
-|device_name      |str             |    |False    |         |Device name                                             |False      |       |
-|value            |float           |    |False    |         |Value of the measurement                                |True       |       |
-|sigma            |float           |    |False    |         |Uncertainty of the measurement                          |True       |       |
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                               |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                             |False      |       |
+|device_name      |str               |    |False    |         |Device name                                             |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
+|value            |float             |    |False    |         |Value of the measurement                                |True       |       |
+|sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
 ### VoltageLevel

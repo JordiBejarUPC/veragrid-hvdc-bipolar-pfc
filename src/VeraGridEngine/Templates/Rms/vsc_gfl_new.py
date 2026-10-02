@@ -155,9 +155,7 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
     Ki_pll = vfactory.add_var('Ki_pll')
     fn = vfactory.add_var('fn')
 
-    res_event_dict = {
-        fn: vfactory.add_const(50),
-    }
+    res_event_dict = {}
 
     PI_event_dict = {
         Kp_pll: vfactory.add_const(0.001),
@@ -180,6 +178,8 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
             vd: inputs[0] * sym.sin(inputs[1] - theta),
             vq: inputs[0] * sym.cos(inputs[1] - theta),
         },
+        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        parameters={fn: vfactory.add_const(50)},
     )
 
     PI_block, omega = tf_to_block(vfactory,
@@ -212,7 +212,6 @@ def pll_transform_rms(vfactory: VarFactory, Vm, Va, name:str = ''):
     fn = vfactory.add_var('fn')
 
     event_dict = {
-        fn: vfactory.add_const(50),
         Kp_pll: vfactory.add_const(0.001),
         Ki_pll: vfactory.add_const(0.1),
     }
@@ -237,7 +236,9 @@ def pll_transform_rms(vfactory: VarFactory, Vm, Va, name:str = ''):
             vd: Vm * sym.sin(Va - theta),
             vq: Vm * sym.cos(Va - theta),
         },
-        children = [PI_block]
+        children = [PI_block],
+        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        parameters={fn: vfactory.add_const(50)},
     )
 
     outputs = [vd, vq, theta, omega]
@@ -693,13 +694,13 @@ def VscGflBuild(vfactory: VarFactory, name: str = "",
         VarPowerFlowReferenceType.Pf: Pf_vsc,
         VarPowerFlowReferenceType.Qf: Qf,
     }
-    vsc_block.api_obj_mapping = {
+    vsc_block.api_obj_mapping.update({
         ParamPowerFlowReferenceType.R1: internals["R"],
         ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
-    }
+    })
 
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)
@@ -787,13 +788,13 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "",
         VarPowerFlowReferenceType.Pf: Pf_vsc,
         VarPowerFlowReferenceType.Qf: Qf_vsc,
     }
-    vsc_block.api_obj_mapping = {
+    vsc_block.api_obj_mapping.update({
         ParamPowerFlowReferenceType.R1: internals["R"],
         ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
-    }
+    })
 
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.Q, None)

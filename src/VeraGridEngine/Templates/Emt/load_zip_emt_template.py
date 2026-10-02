@@ -183,9 +183,11 @@ def get_load_ZIP_emt_template(
     templ.name = resolved_name
     templ.block.name = resolved_name
 
-    # Shared constants are reused by every active phase and keep the original ZIP
-    # formulation numerically identical when all three phases are enabled.
+    # Shared constants are reused by every active phase.
     c2: Expr = vf.add_const(2.0)
+    # Phase powers are mapped on the grid's total three-phase Sbase.  Convert
+    # them to a per-phase base before deriving instantaneous phase currents.
+    c3: Expr = vf.add_const(3.0)
     c05: Expr = vf.add_const(0.5)
 
     # ZIP coefficients remain device-wide EMT parameters because the existing load
@@ -204,13 +206,15 @@ def get_load_ZIP_emt_template(
     templ.block.event_dict[v0] = vf.add_const(float(np.sqrt(2.0)))
     templ.block.event_dict[k_sogi] = vf.add_const(float(np.sqrt(2.0)))
     templ.block.event_dict[eps] = vf.add_const(1e-12)
-    # a1=a4=1 ct impedance,  a2=a5=1 ct current ,a3=a6=1 ct  power
-    templ.block.event_dict[a1] = vf.add_const(1.0)
+    # Pl0/Ql0 come from the static Load.P/Q fields, which power flow treats as
+    # constant power. Match that operating-point model by default; callers can
+    # still override the ZIP coefficients for current or impedance behavior.
+    templ.block.event_dict[a1] = vf.add_const(0.0)
     templ.block.event_dict[a2] = vf.add_const(0.0)
-    templ.block.event_dict[a3] = vf.add_const(0.0)
-    templ.block.event_dict[a4] = vf.add_const(1.0)
+    templ.block.event_dict[a3] = vf.add_const(1.0)
+    templ.block.event_dict[a4] = vf.add_const(0.0)
     templ.block.event_dict[a5] = vf.add_const(0.0)
-    templ.block.event_dict[a6] = vf.add_const(0.0)
+    templ.block.event_dict[a6] = vf.add_const(1.0)
 
     # Every phase-indexed structure is instantiated strictly in filtered A-B-C
     # order so 1-phase and 2-phase realizations have compact indexing.
@@ -329,11 +333,11 @@ def get_load_ZIP_emt_template(
         # The injected current is also evaluated with the guaranteed non-negative squared
         # magnitude to prevent sign-inconsistent or undefined denominators during Newton.
         algebraic_eqs.append(
-            current_var + (c2 * (u_var * (-p_var) + q_var * (-q_load_var)) / (u_var ** 2 + q_var ** 2 + eps))
+            current_var + (c3 * c2 * (u_var * (-p_var) + q_var * (-q_load_var)) / (u_var ** 2 + q_var ** 2 + eps))
         )
 
-        # The initializer keeps the same seeds as the legacy ZIP template so the
-        # change stays limited to phase-selective sizing and naming.
+        # Explicit seeds use the same three-phase-base current convention as the
+        # runtime algebraic equation.
         init_eqs[u_var] = voltage_var
         init_eqs[q_var] = -voltage_derivative_var / omega
         init_eqs[v2_var] = u_var ** 2 + q_var ** 2
@@ -342,7 +346,7 @@ def get_load_ZIP_emt_template(
         init_eqs[p_var] = -(p0_var * (a1 * ratio_var ** 2 + a2 * ratio_var + a3))
         init_eqs[q_load_var] = -(q0_var * (a4 * ratio_var ** 2 + a5 * ratio_var + a6))
         init_eqs[current_var] = -(
-            c2 * (u_var * (-p_var) + q_var * (-q_load_var)) / (u_var ** 2 + q_var ** 2 + eps)
+            c3 * c2 * (u_var * (-p_var) + q_var * (-q_load_var)) / (u_var ** 2 + q_var ** 2 + eps)
         )
 
         diff_init_eqs[d_u_var] = voltage_derivative_var
