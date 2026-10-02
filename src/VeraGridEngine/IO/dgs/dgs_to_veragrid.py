@@ -19,6 +19,7 @@ from VeraGridEngine.enumerations import (
     ConverterFaultControlType,
     GeneratorType,
     GeneratorControlMode,
+    GeneratorVoltageControlMode,
     BusGraphicType,
     ShuntConnectionType,
     DynamicSimulationMode,
@@ -4114,7 +4115,10 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
         P=float(elmgenstat.pgini),
         vset=float(elmgenstat.usetp),
         Snom=float(elmgenstat.sgn),
-        active=not bool(elmgenstat.outserv)
+        active=not bool(elmgenstat.outserv),
+        voltage_control_mode=(GeneratorVoltageControlMode.PositiveSequence
+                              if elmgenstat.av_mode == 'constv'
+                              else GeneratorVoltageControlMode.PerPhase)
     )
 
     return bus, gen

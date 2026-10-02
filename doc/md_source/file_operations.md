@@ -290,8 +290,29 @@ PowerFactory project database exactly".
 
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
-In three-phase studies this model controls each phase magnitude; it does not reproduce a
-PowerFactory controller that regulates only positive-sequence voltage.
+They select `voltage_control_mode = Positive sequence` for three-phase power flow. This
+regulates `abs(U1)` to `Vset`, where `U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
+The three phase magnitudes may differ. Balanced power flow continues to use the existing PV model.
+
+For manually created generators, select **Positive sequence** in the generator's
+`voltage_control_mode` property to use this control. **Per phase** remains the default
+for existing files and new manual generators, preserving the previous ABC voltage regulation.
+The setting applies to generators in voltage-control mode on non-slack buses; it does not
+change the ideal ABC slack. It is saved in native VeraGrid files.
+
+The U1 model fixes total active power and solves for total reactive power using balanced
+positive-sequence injection currents (`I0 = I2 = 0`). When reactive limits are enabled,
+the generator's compiled `Qmin`/`Qmax` replace voltage regulation with fixed Q at a violated
+bound. Colocated U1 generators must have the same setpoint and share their aggregate Q
+capability. Remote U1 control, missing phases and simultaneous per-phase/U1 regulators at
+the same terminal are rejected explicitly.
+
+This control does not automatically reproduce a PowerFactory machine's negative- or
+zero-sequence impedance response. Generator short-circuit `R0/X0/R2/X2` data are not
+activated in load flow by selecting U1 control. A comparison requiring those responses
+also needs the corresponding source data and load-flow model; changing the voltage
+objective alone does not establish full PowerFactory equivalence. Existing DGS reactive-limit
+import behaviour is unchanged; inspect the imported generator's Q limits before enabling them.
 
 Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
 and system power base for both scalar parameters and ABC matrices. Capacitance inputs use

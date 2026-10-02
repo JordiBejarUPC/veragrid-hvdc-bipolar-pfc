@@ -10,7 +10,7 @@ from typing import Union, Tuple, List
 from VeraGridEngine.basic_structures import Logger, CxVec
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (DeviceType, BuildStatus, SubObjectType, GeneratorType, PrpCat,
-                                         GeneratorControlMode, ParamPowerFlowReferenceType)
+                                         GeneratorControlMode, GeneratorVoltageControlMode, ParamPowerFlowReferenceType)
 from VeraGridEngine.Devices.Aggregation.market_unit import MarketUnit
 from VeraGridEngine.Devices.Associations.association import Associations
 from VeraGridEngine.Devices.Associations.fuel import Fuel
@@ -84,6 +84,7 @@ class Generator(InjectionParent):
         '_Pf',
         '_Pf_prof',
         '_control_mode',
+        '_voltage_control_mode',
         '_control_mode_prof',
         '_Snom',
         '_Vset',
@@ -178,6 +179,13 @@ class Generator(InjectionParent):
             cat=[PrpCat.PF],
             old_names=("is_controlled",),
             dyn_ref=ParamPowerFlowReferenceType.generator_control_mode,
+        ),
+        GCProp(
+            prop_name='voltage_control_mode',
+            units='',
+            tpe=GeneratorVoltageControlMode,
+            definition='Three-phase PV voltage control: per phase or positive sequence (balanced current injection).',
+            cat=[PrpCat.PF],
         ),
         GCProp(
             prop_name='control_bus',
@@ -503,7 +511,8 @@ class Generator(InjectionParent):
                  ramp_up=1e20,
                  ramp_down=1e20,
                  tpe: GeneratorType = GeneratorType.Synchronous,
-                 is_static_generator: bool = False):
+                 is_static_generator: bool = False,
+                 voltage_control_mode: GeneratorVoltageControlMode = GeneratorVoltageControlMode.PerPhase):
         """
 
         :param name: Name of the generator
@@ -513,6 +522,7 @@ class Generator(InjectionParent):
         :param power_factor: Power factor
         :param vset: Voltage set point in per unit
         :param control_mode: Generator control mode
+        :param voltage_control_mode: Voltage quantity regulated in three-phase power flow.
         :param Qmin: Minimum reactive power in MVAr
         :param Qmax: Maximum reactive power in MVAr
         :param Snom: Nominal apparent power in MVA
@@ -636,6 +646,7 @@ class Generator(InjectionParent):
 
         # If this generator is voltage controlled it produces a PV node, otherwise the node remains as PQ
         self._control_mode: GeneratorControlMode = control_mode
+        self._voltage_control_mode: GeneratorVoltageControlMode = voltage_control_mode
         self._control_mode_prof = ProfileEnum(default_value=self._control_mode, enum_type=GeneratorControlMode)
 
         # Nominal power in MVA (also the machine base)
@@ -1187,6 +1198,19 @@ class Generator(InjectionParent):
         :return: None
         """
         self._control_mode = GeneratorControlMode.V if val else GeneratorControlMode.Q
+
+    @property
+    def voltage_control_mode(self) -> GeneratorVoltageControlMode:
+        """Return the voltage quantity regulated in three-phase power flow."""
+        return self._voltage_control_mode
+
+    @voltage_control_mode.setter
+    def voltage_control_mode(self, val: GeneratorVoltageControlMode | str) -> None:
+        """Set the three-phase voltage quantity.
+
+        :param val: Selector or its serialised value.
+        """
+        self._voltage_control_mode = GeneratorVoltageControlMode(val)
 
     @property
     def control_mode(self) -> GeneratorControlMode:

@@ -23,6 +23,7 @@ class GeneratorData:
         "names",
         "idtag",
         "control_mode_int",
+        "voltage_control_mode_int",
         "installed_p",
         "active",
         "is_static_generator",
@@ -87,6 +88,7 @@ class GeneratorData:
         self.idtag: StrVec = np.empty(nelm, dtype=object)
 
         self.control_mode_int: IntVec = np.zeros(nelm, dtype=int)  # int representation of GeneratorControlMode
+        self.voltage_control_mode_int: IntVec = np.zeros(nelm, dtype=int)
         self.installed_p: Vec = np.zeros(nelm, dtype=float)
 
         self.active: BoolVec = np.zeros(nelm, dtype=bool)
@@ -174,6 +176,7 @@ class GeneratorData:
         data.idtag = self.idtag[elm_idx]
 
         data.control_mode_int = self.control_mode_int[elm_idx]
+        data.voltage_control_mode_int = self.voltage_control_mode_int[elm_idx]
         data.installed_p = self.installed_p[elm_idx]
 
         data.active = self.active[elm_idx]
@@ -285,6 +288,7 @@ class GeneratorData:
         data.idtag = self.idtag.copy()
 
         data.control_mode_int = self.control_mode_int.copy()
+        data.voltage_control_mode_int = self.voltage_control_mode_int.copy()
         data.installed_p = self.installed_p.copy()
 
         data.active = self.active.copy()

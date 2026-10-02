@@ -16,7 +16,7 @@ from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling
-from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode
+from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode, GeneratorVoltageControlMode
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
@@ -84,6 +84,7 @@ def test_dgs_static_generator_voltage_control_mapping(
             assert device.bus is bus
             assert device.P == source.pgini and device.Snom == source.sgn
             assert device.control_mode == GeneratorControlMode.V
+            assert device.voltage_control_mode == GeneratorVoltageControlMode.PositiveSequence
             assert device.Vset == source.usetp
         elif isinstance(device, dev.StaticGenerator):
             assert device.bus is bus
