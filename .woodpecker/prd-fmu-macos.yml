@@ -26,7 +26,7 @@ steps:
       - "python3.12 -m venv .woodpecker-venv"
       - ".woodpecker-venv/bin/python -c \"import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == 'Darwin'; assert platform.machine().lower() == 'arm64'\""
       - "git rev-parse HEAD"
-      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = e0b660a6f4e286743896672dd044189cebea555d"
+      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = 703f581543ca4794b7026bd3eacb09aab5bf5c98"
       - "git -C ci/gslv rev-parse HEAD"
       - ".woodpecker-venv/bin/python -m pip install --disable-pip-version-check --requirement requirements.txt"
       - ".woodpecker-venv/bin/python -m pip install --disable-pip-version-check build 'setuptools>=68' wheel 'numpy>=2.0' pybind11 cmake scikit-build-core"
