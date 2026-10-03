@@ -216,6 +216,7 @@ def fix_device_relative_assets(text: str) -> str:
     text = text.replace("](figures/", "](../figures/")
     text = text.replace('src="figures/', 'src="../figures/')
     text = text.replace("](modelling.md#", "](../modelling.md#")
+    text = text.replace("](file_operations.md#", "](../file_operations.md#")
     return text
 
 
@@ -384,6 +385,7 @@ def generate_device_docs() -> None:
     data_models_text = DATA_MODELS_FILE.read_text(encoding="utf-8")
     source_text = MODELLING_SOURCE_FILE.read_text(encoding="utf-8")
     cable_source: str = (DEVICES_DIR / "_underground_catalogue_source.md").read_text(encoding="utf-8")
+    transformer3w_source: str = (DEVICES_DIR / "_transformer_3w_source.md").read_text(encoding="utf-8")
 
     tables = parse_veragrid_tables(data_models_text)
     legacy = build_legacy_sections(source_text)
@@ -391,6 +393,7 @@ def generate_device_docs() -> None:
     root_sections: Dict[str, str] = {
         "Line": legacy["line"],
         "Transformer2W": legacy["transformer_2w"],
+        "Transformer3W": transformer3w_source,
         "Load": legacy["load"],
         "Shunt": legacy["shunt"],
         "Generator": legacy["generator"],

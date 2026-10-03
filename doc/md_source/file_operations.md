@@ -366,6 +366,17 @@ This corrects the previous ABC behaviour, which ignored the clock and imposed an
 implicit winding shift. Single-phase transformer primitives and the balanced
 power-flow equations are unchanged.
 
+Three-winding transformers use their existing internal bus and three `Winding`
+branches in ABC power flow. Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl` and
+`ur0hm`, `ur0ml`, `ur0hl` to preserve the separate zero-sequence leakage data.
+The pairwise percentages are converted on the smaller rating of each pair before
+forming the star equivalent. Negative-sequence leakage uses `Z2 = Z1` for this
+passive PF model. Each winding clock is its terminal lag relative to the common
+internal reference, so terminal-to-terminal shifts are clock differences.
+The existing winding fields retain these values when saving a native model;
+DGS export reconstructs the zero-sequence pairwise tests and connections.
+See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.
+
 #### Export assumptions
 
 The DGS exporter maps VeraGrid devices into a PowerFactory-oriented steady-state network:
