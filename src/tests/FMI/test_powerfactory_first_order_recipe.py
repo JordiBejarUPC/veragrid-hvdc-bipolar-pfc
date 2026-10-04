@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import zipfile
 
 import numpy as np
@@ -223,6 +224,12 @@ def test_supervisor_finalization_contract(tmp_path: Path) -> None:
     assert 'len(artifacts_value) == 14' in finalizer_source
     assert 'worker_exit_code != 0' in finalizer_source
     assert 'write_execution_receipt(' in finalizer_source
+    # The remaining finalizer exercise inventories Windows processes through
+    # PowerShell; the static ownership assertions above apply to every host.
+    if sys.platform != "win32":
+        pytest.skip("Native finalizer process inventory requires Windows PowerShell")
+    else:
+        pass
     run_nonce: str = "a" * 64
     worker_pid: int = 2147483000
     base_dir: Path = tmp_path / "base"

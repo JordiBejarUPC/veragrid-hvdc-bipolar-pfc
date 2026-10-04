@@ -699,6 +699,7 @@ def execute_test_emt_fmu_case(
         mode: FmuInterfaceMode,
         solver_tpe: EmtSolverTypes = EmtSolverTypes.Symbolic,
         fmi_version: FmiVersion = FmiVersion.FMI_2_0,
+        emt_tolerance: float = 1.0e-6,
 ) -> tuple[EmtSimulationDriver, Load, Path]:
     """Execute one EMT FMU integration case through the product API.
 
@@ -706,6 +707,7 @@ def execute_test_emt_fmu_case(
     :param mode: FMI interface mode exercised by the integration test.
     :param solver_tpe: EMT Jacobian backend exercised by the integration test.
     :param fmi_version: FMI generation exported and reimported by the test.
+    :param emt_tolerance: Outer EMT residual tolerance; existing callers retain 1e-6.
     :return: Completed EMT driver, attached load, and generated FMU path.
     """
 
@@ -786,7 +788,7 @@ def execute_test_emt_fmu_case(
         options=EmtOptions(
             time_step=5.0e-6,
             simulation_time=1.0e-3,
-            tolerance=1.0e-6,
+            tolerance=emt_tolerance,
             solver_type=solver_tpe,
             integration_method=integration_method,
             initialization_method=EmtInitializationMethod.Auto,
