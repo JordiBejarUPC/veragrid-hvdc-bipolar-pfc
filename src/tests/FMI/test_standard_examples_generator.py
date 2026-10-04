@@ -22,7 +22,8 @@ def test_publication_layout_contract() -> None:
     """
     with tempfile.TemporaryDirectory() as temporary_name:
         temporary_root: Path = Path(temporary_name)
-        repository_root: Path = temporary_root / "repository"
+        # Compare canonical destinations, including macOS /tmp alias resolution.
+        repository_root: Path = (temporary_root / "repository").resolve(strict=False)
         repository_root.mkdir()
         target_platform: TargetPlatform
         for target_platform in TargetPlatform:

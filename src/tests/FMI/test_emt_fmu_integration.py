@@ -63,10 +63,13 @@ def test_emt_fmu_co_simulation_runs_end_to_end(tmp_path: Path) -> None:
         driver: EmtSimulationDriver
         load: Load
         fmu_path: Path
+        # The time proxy divides current by the 0.01 ramp slope. Resolve each
+        # 5 us EMT sample below that scale before checking the 100 us FMU step.
         driver, load, fmu_path = execute_test_emt_fmu_case(
             output_dir=run_directory,
             mode=FmuInterfaceMode.CO_SIMULATION,
             fmi_version=fmi_version,
+            emt_tolerance=1.0e-9,
         )
 
         if driver.results is None:
