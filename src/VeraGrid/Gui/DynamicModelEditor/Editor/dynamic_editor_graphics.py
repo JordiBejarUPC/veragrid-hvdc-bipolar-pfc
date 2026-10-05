@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import uuid
-from typing import Dict, List, Optional, TYPE_CHECKING, Tuple
+from typing import Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QPointF, Qt
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 else:
     pass
+
 
 
 def _build_port_tooltip(direction: str, index: int, variable_name: str) -> str:
@@ -5113,3 +5114,18 @@ class DiagramScene(QGraphicsScene):
             self.editor.attach_new_connection_item(item=connection)
         else:
             pass
+
+
+DynamicBlockGraphicsItem: TypeAlias = (
+        BlockItem
+        | GenericBlockItem
+        | RoundBaseArithmeticOpItem
+        | RectBaseArithmeticOpItem
+        | UnOpItem
+        | PairedItem
+        | MeasurementsItem
+)
+DynamicColorableBlockGraphicsItem: TypeAlias = (
+        DynamicBlockGraphicsItem
+        | MeasurementsItem
+)

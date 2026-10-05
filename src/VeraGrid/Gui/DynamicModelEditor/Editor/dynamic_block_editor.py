@@ -148,21 +148,6 @@ if TYPE_CHECKING:
 else:
     pass
 
-DynamicBlockGraphicsItem: TypeAlias = (
-        graph.BlockItem
-        | graph.GenericBlockItem
-        | graph.RoundBaseArithmeticOpItem
-        | graph.RectBaseArithmeticOpItem
-        | graph.UnOpItem
-        | graph.PairedItem
-        | graph.MeasurementsItem
-)
-DynamicColorableBlockGraphicsItem: TypeAlias = (
-        DynamicBlockGraphicsItem
-        | graph.MeasurementsItem
-)
-
-
 class BlockClipboardEntry:
     """Detached clipboard snapshot for one canvas block without parent arrows."""
 
@@ -2057,8 +2042,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                     # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
 
-                    blockitems_list: List[DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
                     for child in self.main_block.children:
                         position = block_positions_dict[child.uid]
                         item = self.generate_block_item_for_block(child, position[0], position[1])
@@ -2203,8 +2188,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
 
-                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
                         for child in self.main_block.children:
                             position = block_positions_dict[child.uid]
                             item = self.generate_block_item_for_block(child, position[0], position[1])
@@ -2248,8 +2233,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                         # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
 
-                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
 
                         position = block_positions_dict[self.main_block.uid]
                         item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
@@ -2298,8 +2283,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         )
 
                         # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-                        blockitems_list: List[DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
                         for child in self.main_block.children:
                             position = block_positions_dict[child.uid]
                             item = self.generate_block_item_for_block(child, position[0], position[1])
@@ -2387,7 +2372,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return diagram_node
 
-    def apply_diagram_node_color_to_block_item(self, item: DynamicColorableBlockGraphicsItem) -> None:
+    def apply_diagram_node_color_to_block_item(self, item: graph.DynamicColorableBlockGraphicsItem) -> None:
         """Apply a persisted custom fill colour to one rebuilt block item.
 
         :param item: Scene block item that may have saved presentation state.
@@ -3733,7 +3718,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             ):
                 viewport_center: QtCore.QPoint = self.view.viewport().rect().center()
                 scene_position: QtCore.QPointF = self.view.mapToScene(viewport_center)
-                block_item: DynamicBlockGraphicsItem | graph.MeasurementsItem | None = \
+                block_item: graph.DynamicBlockGraphicsItem | graph.MeasurementsItem | None = \
                     self.create_library_payload_item(
                     payload=payload_data,
                     x_pos=scene_position.x(),
@@ -4593,13 +4578,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :param child_blocks: Internal blocks that own equations or submodels.
         :param input_output_blocks: Root interface wrapper blocks.
-        :return: Sugiyama graph with ports and shared-reference edges.
+        :return: Sugiyama graph with ports and edges inferred from shared references,
+            power-flow references, and effective variable UIDs.
         """
         layout_nodes: List[SugiyamaNode] = list()
         layout_edges: List[SugiyamaEdge] = list()
         all_blocks: List[Block] = list(child_blocks) + list(input_output_blocks)
-        out_index_by_uid: Dict[int, Dict[int, int]] = dict()
-        in_index_by_uid: Dict[int, Dict[int, int]] = dict()
+        uid_out_ports: Dict[int, List[tuple[int, int]]] = dict()
+        uid_in_ports: Dict[int, List[tuple[int, int]]] = dict()
         shared_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         shared_in_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_out_refs: Dict[object, List[tuple[int, int]]] = dict()
@@ -4610,10 +4596,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             block_height: float
             block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
             ports: List[SugiyamaPort] = list()
-            out_uid_lookup: Dict[int, int] = dict()
-            in_uid_lookup: Dict[int, int] = dict()
             for port_index, in_var in enumerate(block_model.in_vars):
-                in_uid_lookup[in_var.uid] = port_index
+                # Keep every input that shares one effective symbolic identity.
+                # A scalar UID-to-index lookup would discard repeated ports.
+                uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
                 if in_var.shared_ref is not None:
                     shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
                 else:
@@ -4633,7 +4619,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
                 )
             for port_index, out_var in enumerate(block_model.out_vars):
-                out_uid_lookup[out_var.uid] = port_index
+                # UID equality complements semantic references and restores
+                # graphical edges for aliases already connected in VarFactory.
+                uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
                 if out_var.shared_ref is not None:
                     shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
                 else:
@@ -4662,9 +4650,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     layout_options=dict((("org.vera.sugiyama.portConstraints", "FIXED_ORDER"),)),
                 )
             )
-            out_index_by_uid[block_model.uid] = out_uid_lookup
-            in_index_by_uid[block_model.uid] = in_uid_lookup
-
         edge_uid: int = 1
         seen_edges: set[tuple[int, int, int, int]] = set()
         edge_uid = append_sugiyama_edges_from_reference_maps(
@@ -4677,6 +4662,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=pf_out_refs,
             target_map=pf_in_refs,
+            seen_edges=seen_edges,
+            layout_edges=layout_edges,
+            first_edge_uid=edge_uid,
+        )
+        edge_uid = append_sugiyama_edges_from_reference_maps(
+            source_map=uid_out_ports,
+            target_map=uid_in_ports,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
@@ -4697,7 +4689,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def _connect_items_from_layout(
             self,
-            items_by_uid: Dict[int, DynamicBlockGraphicsItem],
+            items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem],
             layout_graph: SugiyamaGraph,
     ) -> None:
         """
@@ -4758,7 +4750,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return: None.
         """
-        items_by_uid: Dict[int, DynamicBlockGraphicsItem] = dict()
+        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
         child_block: Block
         scene_item: QGraphicsItem | None
 
@@ -5408,7 +5400,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 )
                 pasted_block_uids.append(pasted_block.uid)
             elif isinstance(clipboard_entry, SignalPairOutputClipboardEntry):
-                source_output_item: DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(
+                source_output_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(
                     clipboard_entry.get_signal_output_block_uid()
                 )
                 if isinstance(source_output_item, graph.PairedItem):
@@ -5449,7 +5441,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.scene.clearSelection()
         pasted_block_uid: int
         for pasted_block_uid in pasted_block_uids:
-            pasted_item: DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(pasted_block_uid)
+            pasted_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(pasted_block_uid)
             if pasted_item is not None:
                 pasted_item.setSelected(True)
             else:
@@ -6433,89 +6425,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
-        ##########################################3
-        # var_to_substitute, incoming_var = self._resolve_symbolic_connection_vars(
-        #     source_port=source_port,
-        #     target_port=target_port
-        # )
-        # if var_to_substitute is None or incoming_var is None:
-        #     return
-        # else:
-        #     pass
-        #
-        # existing_connection: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        # )
-        #
-        # # Add the graph edge only once, but replay it for every working-copy rebuild.
-        # if existing_connection is None:
-        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
-        # else:
-        #     pass
-        ##############################################################
-        #
-        # self._propagate_alias_to_working_tree(
-        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     incoming_uid=incoming_var.uid,
-        #     incoming_name=incoming_var.name,
-        # )
-
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=False)
-        # self.var_factory.register_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
-
-        # ##########################################3
-        # resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
-        #     source_port=source_port,
-        #     target_port=target_port
-        # )
-        # if resolved_vars is None:
-        #     return
-        # else:
-        #     pass
-        #
-        # var_to_substitute: Var
-        # incoming_var: Var
-        # var_to_substitute, incoming_var = resolved_vars
-        #
-        # # Root interface wrappers can expose the exact same canonical Var as
-        # # the atomic OEM block. Persist that wire visually, but never register
-        # # a symbolic edge from one UID back to itself. Duplicated child blocks
-        # # own distinct UIDs and continue through the ordinary alias path below.
-        # if var_to_substitute.uid == incoming_var.uid:
-        #     self._record_root_interface_connection_intent(
-        #         source_port=source_port,
-        #         target_port=target_port,
-        #         suppressed=False,
-        #     )
-        #     return
-        # else:
-        #     pass
-        #
-        # previous_alias_var: Var = copy.deepcopy(var_to_substitute)
-        # existing_connection: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_substitute.non_mutable_uid,
-        # )
-        #
-        # # Add the graph edge only once, but replay it for every working-copy rebuild.
-        # if existing_connection is None:
-        #     self.var_factory.add_connection(var_to_substitute, incoming_var)
-        # else:
-        #     pass
-        #
-        # self._propagate_alias_to_working_tree(
-        #     source_non_mutable_uid=incoming_var.non_mutable_uid,
-        #     incoming_uid=incoming_var.uid,
-        #     incoming_name=incoming_var.name,
-        #     previous_alias_var=previous_alias_var,
-        # )
-        #
-        # self._record_root_interface_connection_intent(source_port=source_port,
-        #                                               target_port=target_port,
-        #                                               suppressed=False)
 
     def _unregister_symbolic_connection_between_ports(
             self,
@@ -6534,61 +6446,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
-            source_port=source_port,
-            target_port=target_port,
-        )
-        if resolved_vars is None:
-            return
-        else:
-            pass
-
-        var_to_disconnect: Var
-        outgoing_var: Var
-        var_to_disconnect, outgoing_var = resolved_vars
-        self._unregister_symbolic_connection_between_vars(
-            var_to_disconnect=var_to_disconnect,
-            outgoing_var=outgoing_var,
-        )
+        self.var_factory.unregister_symbolic_connection(self._get_symbolic_var_for_port(source_port), self._get_symbolic_var_for_port(target_port))
 
         self._refresh_all_variable_displays()
         self._record_root_interface_connection_intent(source_port=source_port,
                                                       target_port=target_port,
                                                       suppressed=True)
 
-    def _unregister_symbolic_connection_between_vars(
-            self,
-            var_to_disconnect: Var,
-            outgoing_var: Var,
-    ) -> None:
-        """Remove one symbolic edge when graphics ports are unavailable.
-
-        Nested block diagrams are not part of the active scene while their
-        parent block is edited through Block Properties. This variable-level
-        path retains the same VarFactory restoration behavior as deleting a
-        visible wire.
-
-        :param var_to_disconnect: Target variable detached from the source.
-        :param outgoing_var: Source variable owning the connection record.
-        :return: None.
-        """
-        # connection_record: Connection | None = self._find_var_factory_connection(
-        #     incoming_non_mutable_uid=outgoing_var.non_mutable_uid,
-        #     substituted_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        # )
-
-        # VarFactory restores its canonical target before deleting the edge.
-        self.var_factory.unregister_symbolic_connection(var_to_disconnect, outgoing_var)
-
-        # Mirror the saved pre-connection identity into detached working-copy vars.
-        # if connection_record is not None:
-        #     self._propagate_alias_to_working_tree(
-        #         source_non_mutable_uid=var_to_disconnect.non_mutable_uid,
-        #         incoming_uid=connection_record.uid,
-        #         incoming_name=connection_record.name,
-        #     )
-        # else:
-        #     pass
 
     def _record_root_interface_connection_intent(self,
                                                  source_port: graph.PortItem,
@@ -10127,7 +9991,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             also be connected to matching model ports.
         :return: None.
         """
-        items_list: list[DynamicBlockGraphicsItem] = self._collect_non_interface_scene_items()
+        items_list: list[graph.DynamicBlockGraphicsItem] = self._collect_non_interface_scene_items()
 
         if len(items_list) > 0:
             self._rebuild_visible_symbolic_connections(items_list)
@@ -10139,7 +10003,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def _collect_non_interface_scene_items(self) -> list[DynamicBlockGraphicsItem]:
+    def _collect_non_interface_scene_items(self) -> list[graph.DynamicBlockGraphicsItem]:
         """
         Return the visible non-interface block items in the scene.
 
@@ -10151,7 +10015,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return: Block items excluding editor interface wrappers.
         """
-        items_list: list[DynamicBlockGraphicsItem] = list()
+        items_list: list[graph.DynamicBlockGraphicsItem] = list()
         scene_item: QGraphicsItem
         node_data: BlockDiagramNode | None
 
@@ -10179,7 +10043,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return items_list
 
-    def _rebuild_visible_symbolic_connections(self, items_list: List[DynamicBlockGraphicsItem]) -> None:
+    def _rebuild_visible_symbolic_connections(self, items_list: List[graph.DynamicBlockGraphicsItem]) -> None:
         """
         Recreate missing symbolic wires between all visible non-interface blocks.
 
@@ -10191,8 +10055,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param items_list: Visible non-interface block items.
         :return: None.
         """
-        item_source: DynamicBlockGraphicsItem
-        item_target: DynamicBlockGraphicsItem
+        item_source: graph.DynamicBlockGraphicsItem
+        item_target: graph.DynamicBlockGraphicsItem
         pairs: list[tuple[Var, Var]]
         power_flow_pairs: list[tuple[Var, Var]]
 
@@ -10215,7 +10079,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             self._create_missing_connection_items(item_target, item_source, pairs)
                             self._create_missing_connection_items(item_target, item_source, power_flow_pairs)
 
-    def _rebuild_editor_interface_graphical_connections(self, items_list: List[DynamicBlockGraphicsItem]) -> None:
+    def _rebuild_editor_interface_graphical_connections(self, items_list: List[graph.DynamicBlockGraphicsItem]) -> None:
         """
         Recreate visible wires between editor interface blocks and visible model blocks.
 
@@ -10244,7 +10108,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         scene_item: QGraphicsItem
         node_data: BlockDiagramNode | None
         reference_var: Var | None
-        block_item: DynamicBlockGraphicsItem
+        block_item: graph.DynamicBlockGraphicsItem
         input_index: int
         output_index: int
         input_var: Var
@@ -10591,8 +10455,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return interface_outputs_by_ref.get(model_ref, None)
 
     def _create_missing_connection_items(self,
-                                         item_source: DynamicBlockGraphicsItem,
-                                         item_dest: DynamicBlockGraphicsItem,
+                                         item_source: graph.DynamicBlockGraphicsItem,
+                                         item_dest: graph.DynamicBlockGraphicsItem,
                                          pairs: List[tuple[Var, Var]]) -> None:
         """
         Create only the currently missing connection items for one block pair.
@@ -10630,7 +10494,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
     def _find_output_port_for_var(self,
-                                  item_source: DynamicBlockGraphicsItem,
+                                  item_source: graph.DynamicBlockGraphicsItem,
                                   source_var: Var) -> graph.PortItem | None:
         """
         Find the visible output port corresponding to one symbolic variable.
@@ -10648,7 +10512,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         return None
 
     def _find_input_port_for_var(self,
-                                 item_dest: DynamicBlockGraphicsItem,
+                                 item_dest: graph.DynamicBlockGraphicsItem,
                                  target_var: Var) -> graph.PortItem | None:
         """
         Find the visible input port corresponding to one symbolic variable.
@@ -11689,7 +11553,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                     renamed_item=item)
 
     def get_scene_item_by_block_uid(self,
-                                    block_uid: int) -> DynamicBlockGraphicsItem | None:
+                                    block_uid: int) -> graph.DynamicBlockGraphicsItem | None:
         """
         Find the visible scene item representing a block uid.
 
@@ -12053,7 +11917,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         var_to_disconnect = target_variable
                         outgoing_variable = source_variable
-                    self._unregister_symbolic_connection_between_vars(
+                    self.var_factory.unregister_symbolic_connection(
                         var_to_disconnect=var_to_disconnect,
                         outgoing_var=outgoing_variable,
                     )
@@ -12131,7 +11995,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         if exported:
                             pass
                         else:
-                            scene_item: DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(owner.uid)
+                            scene_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(owner.uid)
                             if scene_item is not None:
                                 output_port: graph.PortItem
                                 for output_port in scene_item.outputs:
