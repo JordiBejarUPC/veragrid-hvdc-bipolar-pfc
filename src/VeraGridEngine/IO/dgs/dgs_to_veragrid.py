@@ -1672,8 +1672,10 @@ def _apply_tr3_winding_connection_data(
     """
     external_connection = _convert_pf_tr2_connection(code=pf_connection_code)
     if external_connection is not None:
-        winding.conn_f = WindingType.GroundedStar
-        winding.conn_t = external_connection
+        # These branches run from the physical terminal to the internal star.
+        winding.conn_f = (WindingType.FloatingStar if pf_connection_code.strip().upper() == 'Y'
+                          else external_connection)
+        winding.conn_t = WindingType.GroundedStar
     else:
         pass
 
@@ -2429,6 +2431,22 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     return trafo
 
 
+def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
+                                  base_mva: float) -> complex:
+    """Convert a PF pairwise zero-sequence test to the system base.
+
+    :param uk0: Impedance magnitude in percent on the smaller winding rating.
+    :param ur0: Resistance in percent on the same base.
+    :param rated_power: Smaller winding rating, MVA.
+    :param base_mva: Network power base, MVA.
+    :return: Pairwise impedance in system p.u.
+    """
+    if rated_power <= 0.0 or not np.isfinite(uk0) or not np.isfinite(ur0) or uk0 < abs(ur0):
+        raise ValueError('Invalid TypTr3 zero-sequence test: check uk0, ur0 and winding ratings')
+    else:
+        return complex(ur0, np.sqrt(uk0 * uk0 - ur0 * ur0)) * base_mva / (100.0 * rated_power)
+
+
 def convert_dgs_to_transformer3w(tr3: ElmTr3,
                                  buses: List[dev.Bus],
                                  stacubic_dict: Dict[str, List[int]],
@@ -2514,6 +2532,15 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
         I0=float(template.curm3),
         Sbase=float(baseMVA),
     )
+
+    # Reuse the validated pairwise-to-star conversion, retaining independent Z0.
+    trafo3w.fill_zero_sequence(
+        z12=_tr3_zero_sequence_impedance(template.uk0hm, template.ur0hm,
+                                         min(template.strn3_h, template.strn3_m), baseMVA),
+        z23=_tr3_zero_sequence_impedance(template.uk0ml, template.ur0ml,
+                                         min(template.strn3_m, template.strn3_l), baseMVA),
+        z31=_tr3_zero_sequence_impedance(template.uk0hl, template.ur0hl,
+                                         min(template.strn3_l, template.strn3_h), baseMVA))
 
     _apply_tr3_winding_tap_data(
         winding=trafo3w.winding1,
