@@ -18,8 +18,8 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     collect_rms_physical_measurement_points,
 )
-from VeraGridEngine.Utils.Symbolic.symbolic_io import (duplicate_block, expr_to_dict, parse_expr,
-                                                       BlockSaver, BlockParser)
+from VeraGridEngine.Utils.Symbolic.symbolic_io import (duplicate_block, duplicate_block_vars_uid,
+                                                       expr_to_dict, parse_expr, BlockSaver, BlockParser)
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -533,6 +533,56 @@ def test_block_deepcopy_preserves_editor_structure_metadata() -> None:
 
     assert copied_block.is_decomposable is False
     assert copied_block.tpe_uid == 73
+
+
+def test_duplicate_block_vars_uid_creates_isolated_factory_graph() -> None:
+    """Verify editor cloning preserves identities without sharing symbolic state.
+
+    :return: None.
+    """
+    source_vf: VarFactory = VarFactory()
+    source_var: sym.Var = source_vf.add_var(name="source")
+    target_var: sym.Var = source_vf.add_var(name="target")
+    source_vf.add_connection(var_to_subs=target_var, incoming_var=source_var)
+    source_block: Block = Block(
+        algebraic_vars=list((source_var, target_var)),
+        algebraic_eqs=list((source_var, target_var)),
+        in_vars=list((target_var,)),
+        out_vars=list((source_var,)),
+        name="source_block",
+    )
+    target_vf: VarFactory = VarFactory()
+
+    duplicated_block: Block = duplicate_block_vars_uid(
+        block=source_block,
+        source_var_factory=source_vf,
+        target_var_factory=target_vf,
+    )
+    duplicated_source: sym.Var = duplicated_block.out_vars[0]
+    duplicated_target: sym.Var = duplicated_block.in_vars[0]
+
+    assert duplicated_block is not source_block
+    assert duplicated_block.uid == source_block.uid
+    assert duplicated_source is not source_var
+    assert duplicated_target is not target_var
+    assert duplicated_source.uid == source_var.uid
+    assert duplicated_source.non_mutable_uid == source_var.non_mutable_uid
+    assert duplicated_target.uid == target_var.uid
+    assert duplicated_target.non_mutable_uid == target_var.non_mutable_uid
+    assert duplicated_block.algebraic_eqs[0] is duplicated_source
+    assert duplicated_block.algebraic_eqs[1] is duplicated_target
+    assert target_vf.get_var(duplicated_source.non_mutable_uid) is duplicated_source
+    assert target_vf.get_var(duplicated_target.non_mutable_uid) is duplicated_target
+    assert target_vf.get_connections_dict() is not source_vf.get_connections_dict()
+    assert len(target_vf.get_connections_dict()[duplicated_source.non_mutable_uid]) == 1
+
+    target_vf.remove_connection(
+        var_to_disconnect=duplicated_target,
+        outgoing_var=duplicated_source,
+    )
+
+    assert duplicated_source.non_mutable_uid not in target_vf.get_connections_dict()
+    assert source_var.non_mutable_uid in source_vf.get_connections_dict()
 
 
 def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -> None:

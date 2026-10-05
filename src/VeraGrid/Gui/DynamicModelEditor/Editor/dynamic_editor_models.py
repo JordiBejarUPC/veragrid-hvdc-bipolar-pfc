@@ -30,6 +30,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_vars_uid
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     emt_bus_shell_matches_grid_topology,
     reconcile_saved_emt_model_against_current_topology,
@@ -160,6 +161,24 @@ def clone_block_for_editing(block: Block) -> Block:
     :return: Deep working copy used by one editor document.
     """
     return copy.deepcopy(block)
+
+def clone_block_and_create_vf_for_editor(
+        block: Block,
+        source_var_factory: VarFactory,
+) -> tuple[Block, VarFactory]:
+    """Create an isolated working block and private symbolic factory.
+
+    :param block: Source block owned by the device or template.
+    :param source_var_factory: Factory owning the persistent connection graph.
+    :return: Working block and private factory used by one editor document.
+    """
+    working_vf: VarFactory = VarFactory()
+    working_block: Block = duplicate_block_vars_uid(
+        block=block,
+        source_var_factory=source_var_factory,
+        target_var_factory=working_vf,
+    )
+    return working_block, working_vf
 
 
 def copy_block_state(source_block: Block, target_block: Block) -> None:

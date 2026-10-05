@@ -176,7 +176,6 @@ class VarFactory(EditableDevice):
         self._references_dict: Dict[str, SharedVarReferenceType] = dict()
         self._vars_references_dict: Dict[int, List[Var]] = dict()
         self._vars_connected_dict = dict()
-        # self._vars_connected_dict: Dict[int, Dict[str, List[Var] | Dict[int, str] | Dict[int, int]]] = dict()
 
     @property
     def vars_info(self) -> Dict[Any, List[Var]]:

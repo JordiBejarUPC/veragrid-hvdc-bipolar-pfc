@@ -21,7 +21,10 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DynamicSimulationMode, BlockType, DynEditorGraphicsModes
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import clone_block_for_editing, copy_block_state
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import (
+    clone_block_and_create_vf_for_editor,
+    copy_block_state,
+)
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import DynamicEditorEntry
@@ -84,13 +87,14 @@ class DynamicEditorDocument:
     """
     Represents a single editing document opened in a tab.
 
-    A document owns exactly two block trees:
+    A document owns two block trees and one private symbolic factory:
 
     * ``original_root_block`` — the authoritative model as it was when the
       document was opened.  Never mutated during editing.
-    * ``working_root_block`` — a deep copy of the original that the editors
-      modify directly.  All navigation, scene building, and in-place edits
-      operate exclusively on this tree.
+    * ``working_root_block`` — an identity-preserving structural copy that the
+      editors modify directly.
+    * ``working_var_factory`` — an isolated factory owning every variable and
+      internal connection used by the working tree.
 
     The document also provides lifecycle operations:
 
@@ -100,20 +104,32 @@ class DynamicEditorDocument:
     * :meth:`is_dirty` — whether the working tree has unsaved changes.
     """
 
-    __slots__ = ("_original_root_block", "_working_root_block")
+    __slots__ = (
+        "_original_root_block",
+        "_source_var_factory",
+        "_working_root_block",
+        "_working_var_factory",
+    )
 
-    def __init__(self, original_root_block: Block) -> None:
+    def __init__(self,
+                 original_root_block: Block,
+                 source_var_factory: VarFactory) -> None:
         """
         Create a new document from the original (persistent) block tree.
 
-        A single deep copy is made immediately; all subsequent edits
-        target the copy.
+        An isolated structural copy and private factory are created immediately;
+        all subsequent edits target that working state.
 
         :param original_root_block: The authoritative block tree to edit.
+        :param source_var_factory: Factory owning the persistent symbolic graph.
         :return: None.
         """
         self._original_root_block: Block = original_root_block
-        self._working_root_block: Block = clone_block_for_editing(original_root_block)
+        self._source_var_factory: VarFactory = source_var_factory
+        self._working_root_block, self._working_var_factory = clone_block_and_create_vf_for_editor(
+            block=original_root_block,
+            source_var_factory=source_var_factory,
+        )
 
     # ------------------------------------------------------------------
     # Read-only properties
@@ -132,6 +148,15 @@ class DynamicEditorDocument:
         :return: The working (editable) block tree.
         """
         return self._working_root_block
+
+    @property
+    def working_var_factory(self) -> VarFactory:
+        """
+        Return the private symbolic factory owned by this editing document.
+
+        :return: Factory isolated from the persistent circuit state.
+        """
+        return self._working_var_factory
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -159,7 +184,12 @@ class DynamicEditorDocument:
 
         :return: None.
         """
-        self._working_root_block = clone_block_for_editing(self._original_root_block)
+        working_state: tuple[Block, VarFactory] = clone_block_and_create_vf_for_editor(
+            block=self._original_root_block,
+            source_var_factory=self._source_var_factory,
+        )
+        self._working_root_block = working_state[0]
+        self._working_var_factory = working_state[1]
 
     def is_dirty(self) -> bool:
         """
@@ -228,8 +258,14 @@ class DynamicEditorTab(QtWidgets.QWidget):
         self._prepared_to_delete: bool = False
 
         # ---- Document + Navigation ----
-        document = DynamicEditorDocument(block)
-        prepare_block_for_editing(document.working_root_block, var_factory)
+        document: DynamicEditorDocument = DynamicEditorDocument(
+            original_root_block=block,
+            source_var_factory=var_factory,
+        )
+        prepare_block_for_editing(
+            document.working_root_block,
+            document.working_var_factory,
+        )
         self._navigation = DynamicEditorNavigation(document)
 
         self._layout = QtWidgets.QVBoxLayout(self)
@@ -377,7 +413,10 @@ class DynamicEditorTab(QtWidgets.QWidget):
             return
         else:
             pass
-        content_block, self._block2blocktype = prepare_block_for_editing(content_block, self._var_factory)
+        content_block, self._block2blocktype = prepare_block_for_editing(
+            content_block,
+            self._navigation.document.working_var_factory,
+        )
         self._navigation.open_child(content_block)
         self._replace_editor()
 
@@ -446,7 +485,7 @@ class DynamicEditorTab(QtWidgets.QWidget):
         :return: None.
         """
         self._editor = DynamicBlockEditorGUI(
-            var_factory=self._var_factory,
+            var_factory=self._navigation.document.working_var_factory,
             root_block=self._navigation.root_block,
             current_block=block,
             api_object=self._api_object,
