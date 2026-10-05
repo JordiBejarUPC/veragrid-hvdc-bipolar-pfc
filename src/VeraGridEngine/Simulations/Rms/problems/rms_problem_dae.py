@@ -833,8 +833,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_alias_names_dict",
         "_vars_info",
         "_glob_time",
-        "_delta",
-        "_dt",
         "_external_time_parameter",
         "_external_time_uids",
         "_state_algeb_vars",
@@ -1091,7 +1089,6 @@ class RmsProblemDae(RmsProblemTemplate):
                             diff_vars=list(diff_sys_vars.values()),
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
-                            dt_var=Var("dt"),
                             compiler_names_dict=self._compiler_names_dict,
                         )
                         compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -1229,6 +1226,10 @@ class RmsProblemDae(RmsProblemTemplate):
                 else:
                     pass
 
+                if elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in mdl.external_mapping:
+                    if self.logger is not None:
+                        self.logger.add_warning("Ignoring VSC reactive power on DC from terminal", device=elm.name)
+
                 assemble_rms_mapped_power_references(
                     model=mdl,
                     bus_from_index=f,
@@ -1239,6 +1240,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     active_power_balance_used=P_used,
                     reactive_power_balance=Q,
                     reactive_power_balance_used=Q_used,
+                    ignore_dc_from_reactive=True,
                 )
                 self.sys_block.add(mdl)
 
@@ -1314,7 +1316,6 @@ class RmsProblemDae(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
@@ -1478,7 +1479,6 @@ class RmsProblemDae(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -1702,31 +1702,8 @@ class RmsProblemDae(RmsProblemTemplate):
 
         # print("created balance equations")
 
-        # We define the parameter dt and delta
-        self._dt = Var(name='dt')
-        self._delta = Var(name='delta')
-        self._variable_parameters.append(self._dt)
-        self._variable_parameters.append(self._delta)
-        self._event_parameters_eqs0.append(Const(1e-3))
-        self._event_parameters_eqs0.append(Const(1))
-
-        self._runtime_all_parameters_source.append(self._dt)
-        self._runtime_all_parameters_source.append(self._delta)
         self._runtime_all_parameters_source.append(self._external_time_parameter)
-        self._runtime_all_eqs_source.append(Const(1e-3))
-        self._runtime_all_eqs_source.append(Const(1))
         self._runtime_all_eqs_source.append(Const(0.0))
-
-        # add these parameters, m is for variable parameters
-        self._compiler_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._dt.uid] = self._n_event_params
-        self._n_event_params += 1
-
-        self._compiler_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._delta.uid] = self._n_event_params
-        self._n_event_params += 1
 
         # Imported ``time()`` variables keep their source UIDs, while the RMS
         # runtime owns one typed parameter slot whose value is updated each step.
@@ -1971,7 +1948,6 @@ class RmsProblemDae(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
             compiler_names_dict=self._compiler_names_dict
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -3300,12 +3276,8 @@ class RmsProblemDae(RmsProblemTemplate):
             raise ValueError("_gy_ct_fn is None")
         return self._gy_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_dt(self):
-        return self._dt
-
     def get_dt_value(self):
-        dt_value = self._variable_parameters_values[-2]
-        return dt_value
+        return self.options.time_step
 
     def get_compiler_names_dict(self):
         return self._compiler_names_dict
