@@ -4632,6 +4632,26 @@ class ParamPowerFlowReferenceType(Enum):
     vsc_kdp_pu = "vsc_kdp_pu"
     vsc_min_ac_voltage_pu = "vsc_min_ac_voltage_pu"
 
+    def is_runtime_parameter_reference(self) -> bool:
+        """Return whether this mapping is populated during dynamic initialization.
+
+        Generator sharing targets depend on the solved operating point and
+        therefore belong to ``Block.event_dict``. Every other parameter
+        reference describes static device data and belongs to
+        ``Block.parameters``.
+
+        :return: Whether the mapped variable has a runtime parameter role.
+        """
+        if self == ParamPowerFlowReferenceType.generator_share_enable:
+            result: bool = True
+        elif self == ParamPowerFlowReferenceType.generator_share_p_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.generator_share_q_ref:
+            result = True
+        else:
+            result = False
+        return result
+
     def __str__(self):
         return self.value
 

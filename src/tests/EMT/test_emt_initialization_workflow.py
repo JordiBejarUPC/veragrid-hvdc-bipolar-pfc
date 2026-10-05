@@ -25,7 +25,15 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicVector
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
-from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtSolverTypes, ShuntConnectionType, EmtInitializationMethod, EmtInitializationStatus, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (
+    DynamicIntegrationMethod,
+    EmtSolverTypes,
+    ShuntConnectionType,
+    EmtInitializationMethod,
+    EmtInitializationStatus,
+    ParamPowerFlowReferenceType,
+    VarPowerFlowReferenceType,
+)
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.initialization_emt import (
@@ -771,17 +779,26 @@ def test_pi_line_matrix_parameters_receive_compiler_names() -> None:
     )
     compiler_names_dict = problem.get_compiler_names_dict()
     line_block = context.get_grid().lines[0].emt_model
-    parameter_name: str = "Linv_aa"
-    found_uid: int | None = None
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Linv_aa
+    owner_block: Block | None = None
+    mapped_parameter: Var | None = None
 
-    for parameter in line_block.parameters.keys():
-        if parameter.name == parameter_name:
-            found_uid = parameter.uid
-        else:
+    # Static parameters belong to the block that publishes their API mapping.
+    # Search recursively because the line root is only an interface wrapper.
+    for candidate_block in line_block.get_all_blocks():
+        candidate_parameter: Var | None = candidate_block.api_obj_mapping.get(mapping_key, None)
+        if candidate_parameter is None:
             pass
+        else:
+            assert mapped_parameter is None, "Linv_aa must have exactly one owner in the line hierarchy"
+            owner_block = candidate_block
+            mapped_parameter = candidate_parameter
 
-    assert found_uid is not None
-    assert found_uid in compiler_names_dict
+    assert owner_block is not None
+    assert mapped_parameter is not None
+    assert mapped_parameter.name == "Linv_aa"
+    assert mapped_parameter in owner_block.parameters
+    assert mapped_parameter.uid in compiler_names_dict
 
 
 def test_real_pi_line_problem_uses_template_equivalent_static_matrix_values() -> None:

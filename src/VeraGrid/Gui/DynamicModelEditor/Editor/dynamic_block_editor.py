@@ -121,7 +121,6 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
     register_saved_emt_model_vars_for_device,
     synchronize_saved_rms_root_mappings_from_children,
-    synchronize_saved_emt_root_parameters_from_children,
     unregister_saved_emt_model_var_connections_for_device,
 )
 from VeraGridEngine.Utils.SugiyamaLayered import (
@@ -12240,12 +12239,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-            # Saved EMT wrapper roots created through the GUI can keep some
-            # static parameters only in child blocks. Mirror them into the saved
-            # root immediately after commit so EMT initialization sees the same
-            # constant-parameter contract as the scripting/template path.
-            synchronize_saved_emt_root_parameters_from_children(device=self.api_object)
-
             # The previous saved EMT model may already have bus-propagation edges
             # registered in the shared var-factory graph. Remove those stale
             # edges before registering the freshly committed model vars so the
@@ -12393,17 +12386,25 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         block: Block
         for block in blocks:
-            # Static parameters are only meaningful if the wider model can reach
-            # them through one of the supported mapping dictionaries.
-            mapped_vars: set[Var] = {
-                var for var in block.external_mapping.values() if isinstance(var, Var)
-            }
-            mapped_vars.update(var for var in block.api_obj_mapping.values() if isinstance(var, Var))
-            mapped_vars.update(var for var in block.event_dict.keys() if isinstance(var, Var))
+            # Static ownership is local: the same block must both declare the
+            # parameter and map it to a device property. Recursive traversal
+            # validates child declarations independently.
+            mapped_vars: set[Var] = set()
+            invalid_mapping_targets: list[str] = list()
+            mapped_var: Var | None
+            for mapped_var in block.api_obj_mapping.values():
+                if isinstance(mapped_var, Var):
+                    if mapped_var in block.parameters:
+                        mapped_vars.add(mapped_var)
+                    else:
+                        invalid_mapping_targets.append(mapped_var.name)
+                else:
+                    invalid_mapping_targets.append("<non-variable target>")
 
             unmapped_parameters: list[str] = sorted([
                 var.name for var in block.parameters.keys() if isinstance(var, Var) and var not in mapped_vars
             ])
+            invalid_mapping_targets.sort()
             missing_event_values: list[str] = sorted([
                 var.name for var, expr in block.event_dict.items() if isinstance(var, Var) and expr is None
             ])
@@ -12413,6 +12414,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     section=section,
                     block_label=valid.format_validation_block_label(block),
                     detail=f"params missing mapping: {', '.join(unmapped_parameters)}",
+                )
+            else:
+                pass
+
+            if invalid_mapping_targets:
+                valid.add_validation_detail(
+                    section=section,
+                    block_label=valid.format_validation_block_label(block),
+                    detail=(
+                        "mapping targets not declared in local parameters: "
+                        + ", ".join(invalid_mapping_targets)
+                    ),
                 )
             else:
                 pass

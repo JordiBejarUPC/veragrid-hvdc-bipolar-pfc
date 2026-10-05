@@ -949,17 +949,49 @@ class BlockSaver:
 
             out_vars.append(var.non_mutable_uid)
 
-        init_values: List[Dict[str, float | int]] = list()
-        for var, value in blk.init_values.items():
-            self._ensure_var_registered(var)
+        init_values: List[Dict[str, object]] = list()
+        init_value_var: Var
+        init_value_const: Const
+        for init_value_var, init_value_const in blk.init_values.items():
+            self._ensure_var_registered(init_value_var)
 
-            init_values.append({"var": var.non_mutable_uid, "value": value.value})
+            # Persist the symbolic constant by reference so its UID survives a
+            # save/load cycle. This identity is part of the block comparison
+            # contract and cannot be reconstructed from the numeric value alone.
+            init_values.append(
+                {
+                    "var": init_value_var.non_mutable_uid,
+                    "expr": expr_to_dict(
+                        expr=init_value_const,
+                        const_dict=self.var_factory.get_const_dict(),
+                        var_dict=self.var_factory.get_vars_dict(),
+                        diff_var_dict=self.var_factory.get_diff_var_dict(),
+                        composite_expression_ids=composite_expression_ids,
+                    ),
+                }
+            )
 
-        parameters: List[Dict[str, float | int]] = list()
-        for var, value in blk.parameters.items():
-            self._ensure_var_registered(var)
+        parameters: List[Dict[str, object]] = list()
+        parameter_var: Var
+        parameter_const: Const
+        for parameter_var, parameter_const in blk.parameters.items():
+            self._ensure_var_registered(parameter_var)
 
-            parameters.append({"var": var.non_mutable_uid, "value": value.value})
+            # Static-parameter fallbacks are symbolic constants as well. Their
+            # full identity must therefore use the same shared constant table as
+            # equation expressions instead of an inline value-only record.
+            parameters.append(
+                {
+                    "var": parameter_var.non_mutable_uid,
+                    "expr": expr_to_dict(
+                        expr=parameter_const,
+                        const_dict=self.var_factory.get_const_dict(),
+                        var_dict=self.var_factory.get_vars_dict(),
+                        diff_var_dict=self.var_factory.get_diff_var_dict(),
+                        composite_expression_ids=composite_expression_ids,
+                    ),
+                }
+            )
 
         # diff_vars: List[DiffVar] = list()
         for diff_var in blk.diff_vars:
@@ -1146,6 +1178,436 @@ class BlockParser:
                                     device_class=f"Block:{block_uid}")
         else:
             pass
+
+    def _add_legacy_parameter_migration_info(self, migrated_parameter_count: int) -> None:
+        """
+        Record one informational file-open entry for successful legacy repairs.
+
+        The parser reports compatibility changes through the file loader logger so
+        users can inspect what was updated while opening an old ``.veragrid`` file.
+        Successful repairs are informational because the resulting in-memory model
+        already satisfies the current RMS/EMT parameter-storage contract.
+
+        :param migrated_parameter_count: Number of parameter declarations repaired.
+        :return: None.
+        """
+        if self.logger is not None:
+            self.logger.add_info(
+                msg="Migrated legacy dynamic parameter declarations",
+                value=migrated_parameter_count,
+                expected_value=(
+                    "Static API mapping targets in Block.parameters and "
+                    "power-flow sharing references in Block.event_dict, with "
+                    "one owner per hierarchical static parameter"
+                ),
+                device_class="Dynamic model compatibility",
+                device_property="api_obj_mapping",
+            )
+        else:
+            pass
+
+    def _repair_legacy_static_parameter_ownership(
+            self,
+            root_block: Block,
+    ) -> int:
+        """Normalize historical parent/child copies of one static parameter.
+
+        Older editor and template paths could mirror a child's ``parameters``
+        and ``api_obj_mapping`` entries into a wrapper root. The recursive RMS
+        and EMT contract now requires exactly one declaring block, with the API
+        mapping stored on that same owner. This compatibility pass keeps the
+        deepest declaration, preserves a concrete fallback when available, and
+        moves or removes redundant ancestor mappings without changing symbolic
+        identities.
+
+        :param root_block: Parsed dynamic-model root to normalize.
+        :return: Number of ownership records repaired.
+        """
+        hierarchy_blocks: List[Block] = root_block.get_all_blocks()
+        block_depth_by_uid: Dict[int, int] = dict()
+        parameter_owners_by_uid: Dict[int, List[Block]] = dict()
+        ownership_repairs: int = 0
+        pending_blocks: List[tuple[Block, int]] = list(((root_block, 0),))
+
+        # Record hierarchy depth explicitly so a genuine child declaration wins
+        # over the wrapper copy introduced by old GUI save paths.
+        while len(pending_blocks) > 0:
+            pending_block: Block
+            pending_depth: int
+            pending_block, pending_depth = pending_blocks.pop()
+            previous_depth: int | None = block_depth_by_uid.get(pending_block.uid, None)
+            if previous_depth is None or pending_depth > previous_depth:
+                block_depth_by_uid[pending_block.uid] = pending_depth
+                child_block: Block
+                for child_block in pending_block.children:
+                    pending_blocks.append((child_block, pending_depth + 1))
+            else:
+                pass
+
+        # Group declarations by stable identity because connection replay may
+        # legitimately rewrite the mutable runtime UID.
+        declaration_block: Block
+        declaration_parameter: Var
+        for declaration_block in hierarchy_blocks:
+            for declaration_parameter in declaration_block.parameters:
+                optional_declaration_uid: int | None = declaration_parameter.non_mutable_uid
+                if optional_declaration_uid is None:
+                    self._add_warning(
+                        msg="Legacy static parameter has no stable symbolic identity",
+                        block_name=declaration_block.name,
+                        block_uid=declaration_block.uid,
+                        field_name="parameters",
+                        missing_uid=None,
+                    )
+                else:
+                    declaration_uid: int = optional_declaration_uid
+                    existing_owners: List[Block] | None = parameter_owners_by_uid.get(
+                        declaration_uid,
+                        None,
+                    )
+                    resolved_owners: List[Block]
+                    if existing_owners is None:
+                        resolved_owners = list()
+                        parameter_owners_by_uid[declaration_uid] = resolved_owners
+                    else:
+                        resolved_owners = existing_owners
+                    resolved_owners.append(declaration_block)
+
+        declaration_uid: int
+        declaration_owners: List[Block]
+        for declaration_uid, declaration_owners in parameter_owners_by_uid.items():
+            # Prefer the deepest block which already has a local static mapping.
+            # If no declaration has one, the deepest declaration is still the
+            # least surprising owner for an old wrapper/child model.
+            canonical_owner: Block = declaration_owners[0]
+            canonical_depth: int = block_depth_by_uid.get(canonical_owner.uid, 0)
+            canonical_has_mapping: bool = False
+            candidate_owner: Block
+            for candidate_owner in declaration_owners:
+                candidate_has_mapping: bool = False
+                candidate_key: ParamPowerFlowReferenceType
+                candidate_target: Var | None
+                for candidate_key, candidate_target in candidate_owner.api_obj_mapping.items():
+                    if (not candidate_key.is_runtime_parameter_reference()
+                            and candidate_target is not None
+                            and candidate_target.non_mutable_uid == declaration_uid):
+                        candidate_has_mapping = True
+                    else:
+                        pass
+
+                candidate_depth: int = block_depth_by_uid.get(candidate_owner.uid, 0)
+                if candidate_has_mapping and not canonical_has_mapping:
+                    canonical_owner = candidate_owner
+                    canonical_depth = candidate_depth
+                    canonical_has_mapping = True
+                elif candidate_has_mapping == canonical_has_mapping and candidate_depth > canonical_depth:
+                    canonical_owner = candidate_owner
+                    canonical_depth = candidate_depth
+                else:
+                    pass
+
+            canonical_parameter: Var | None = None
+            canonical_value: Const | None = None
+            declared_value: Const
+            for declaration_parameter, declared_value in canonical_owner.parameters.items():
+                if declaration_parameter.non_mutable_uid == declaration_uid:
+                    canonical_parameter = declaration_parameter
+                    canonical_value = declared_value
+                else:
+                    pass
+
+            if canonical_parameter is None or canonical_value is None:
+                self._add_warning(
+                    msg="Legacy static parameter owner could not be resolved",
+                    block_name=canonical_owner.name,
+                    block_uid=canonical_owner.uid,
+                    field_name="parameters",
+                    missing_uid=declaration_uid,
+                )
+            else:
+                # A numerical fallback stored by any duplicate declaration is
+                # more useful than a mirrored Const(None) on the retained owner.
+                if canonical_value.value is None:
+                    fallback_found: bool = False
+                    fallback_owner: Block
+                    for fallback_owner in declaration_owners:
+                        fallback_parameter: Var
+                        fallback_value: Const
+                        for fallback_parameter, fallback_value in fallback_owner.parameters.items():
+                            if (not fallback_found
+                                    and fallback_parameter.non_mutable_uid == declaration_uid
+                                    and fallback_value.value is not None):
+                                canonical_owner.parameters[canonical_parameter] = fallback_value
+                                fallback_found = True
+                                ownership_repairs += 1
+                            else:
+                                pass
+                else:
+                    pass
+
+                # Localize every non-runtime API mapping on the retained owner.
+                mapping_block: Block
+                for mapping_block in hierarchy_blocks:
+                    mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
+                    mapping_key: ParamPowerFlowReferenceType
+                    mapping_target: Var | None
+                    for mapping_key, mapping_target in mapping_block.api_obj_mapping.items():
+                        if (mapping_block is not canonical_owner
+                                and not mapping_key.is_runtime_parameter_reference()
+                                and mapping_target is not None
+                                and mapping_target.non_mutable_uid == declaration_uid):
+                            retained_target: Var | None = canonical_owner.api_obj_mapping.get(mapping_key, None)
+                            if retained_target is None:
+                                canonical_owner.api_obj_mapping[mapping_key] = canonical_parameter
+                                mapping_keys_to_remove.append(mapping_key)
+                                ownership_repairs += 1
+                            elif retained_target.non_mutable_uid == declaration_uid:
+                                mapping_keys_to_remove.append(mapping_key)
+                                ownership_repairs += 1
+                            else:
+                                self._add_warning(
+                                    msg="Legacy static API mapping conflicts with the retained parameter owner",
+                                    block_name=mapping_block.name,
+                                    block_uid=mapping_block.uid,
+                                    field_name="api_obj_mapping",
+                                    missing_uid=declaration_uid,
+                                )
+                        else:
+                            pass
+
+                    for mapping_key in mapping_keys_to_remove:
+                        del mapping_block.api_obj_mapping[mapping_key]
+
+                # Remove only declarations whose mappings were successfully
+                # localized. A conflicting legacy mapping remains declared so
+                # opening the file does not silently discard recoverable data.
+                duplicate_owner: Block
+                for duplicate_owner in declaration_owners:
+                    if duplicate_owner is canonical_owner:
+                        pass
+                    else:
+                        owner_still_maps_parameter: bool = False
+                        owner_mapping_key: ParamPowerFlowReferenceType
+                        owner_mapping_target: Var | None
+                        for owner_mapping_key, owner_mapping_target in duplicate_owner.api_obj_mapping.items():
+                            if (not owner_mapping_key.is_runtime_parameter_reference()
+                                    and owner_mapping_target is not None
+                                    and owner_mapping_target.non_mutable_uid == declaration_uid):
+                                owner_still_maps_parameter = True
+                            else:
+                                pass
+
+                        if owner_still_maps_parameter:
+                            pass
+                        else:
+                            duplicate_parameter: Var | None = None
+                            for declaration_parameter in duplicate_owner.parameters:
+                                if declaration_parameter.non_mutable_uid == declaration_uid:
+                                    duplicate_parameter = declaration_parameter
+                                else:
+                                    pass
+                            if duplicate_parameter is not None:
+                                del duplicate_owner.parameters[duplicate_parameter]
+                                ownership_repairs += 1
+                            else:
+                                pass
+
+        return ownership_repairs
+
+    def _migrate_legacy_static_api_parameters(self, root_block: Block) -> int:
+        """
+        Restore static parameter declarations omitted by historical model files.
+
+        Older RMS and EMT files could persist a variable only in
+        ``api_obj_mapping`` and rely on the problem to infer its storage. The
+        current RMS/EMT contract requires static targets in ``Block.parameters``.
+        Known PF-derived sharing
+        targets remain in ``event_dict`` because their values only exist after
+        operating-point seeding. Historical static targets stored as constant event
+        values are moved to ``parameters`` while preserving their numerical fallback.
+        Mappings to state variables or non-constant runtime expressions retain their
+        original symbolic storage class. A historical ancestor mapping to a
+        descendant runtime parameter is removed because the descendant expression
+        is the authoritative initialization source under the current owner-local
+        contract.
+
+        :param root_block: Fully parsed root block whose complete hierarchy is available.
+        :return: Number of parameter declarations repaired in the block hierarchy.
+        """
+        hierarchy_blocks: List[Block] = root_block.get_all_blocks()
+        migration_blocks: List[Block] = list(reversed(hierarchy_blocks))
+        parameter_uids: set[int] = set()
+        runtime_parameter_uids: set[int] = set()
+        non_parameter_uids: set[int] = set()
+        migrated_parameter_count: int = self._repair_legacy_static_parameter_ownership(
+            root_block=root_block,
+        )
+        block_item: Block
+        parameter_var: Var
+        mapping_key: ParamPowerFlowReferenceType
+        mapping_target: Var | None
+        runtime_expression: Expr | Const | None
+
+        # Classify every persisted variable before repairing mappings. Inspecting
+        # the complete tree avoids copying a child-owned parameter into a wrapper.
+        for block_item in hierarchy_blocks:
+            for parameter_var in block_item.parameters:
+                parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.event_dict:
+                runtime_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.mode_dict:
+                runtime_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.state_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.algebraic_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.diff_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.reformulated_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.in_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.out_vars:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.init_values:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.init_eqs:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.diff_init_eqs:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.discrete_eqs:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.post_init_seed_eqs:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+            for parameter_var in block_item.boolean_guards:
+                non_parameter_uids.add(parameter_var.non_mutable_uid)
+
+        # Repair every legacy mapping according to its mapping-key semantics.
+        # Sharing references remain runtime values. All other mapping keys describe
+        # static-device data and therefore own a declaration in ``parameters``.
+        # Process descendants before their wrappers. A historical composite can
+        # expose the same mapping at both levels without declaring the target in
+        # ``parameters``. The deepest mapping is the real equation owner, so it
+        # must create the declaration before an ancestor observes that identity.
+        for block_item in migration_blocks:
+            mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
+            for mapping_key, mapping_target in block_item.api_obj_mapping.items():
+                if mapping_target is None:
+                    pass
+                else:
+                    stable_uid: int = mapping_target.non_mutable_uid
+                    if mapping_target in block_item.parameters:
+                        if (not mapping_key.is_runtime_parameter_reference()
+                                and mapping_target in block_item.event_dict):
+                            runtime_expression = block_item.event_dict[mapping_target]
+                            declared_parameter_value: Const = block_item.parameters[mapping_target]
+
+                            # Prefer the historical numerical event fallback when
+                            # a previous compatibility pass created Const(None).
+                            if (declared_parameter_value.value is None
+                                    and isinstance(runtime_expression, Const)):
+                                block_item.parameters[mapping_target] = runtime_expression
+                            else:
+                                pass
+
+                            # The static declaration is now authoritative. Removing
+                            # the runtime duplicate prevents the static mapper from
+                            # reporting the same already-repaired conflict later.
+                            del block_item.event_dict[mapping_target]
+                            runtime_parameter_uids.discard(stable_uid)
+                            migrated_parameter_count += 1
+                        else:
+                            pass
+                    elif mapping_target in block_item.event_dict:
+                        if mapping_key.is_runtime_parameter_reference():
+                            # PF sharing references are intentionally initialized at
+                            # runtime and must not be converted to static constants.
+                            pass
+                        else:
+                            runtime_expression = block_item.event_dict.get(mapping_target, None)
+                            if isinstance(runtime_expression, Const):
+                                # Old editors stored ordinary static fallbacks in
+                                # event_dict. Move the declaration instead of copying
+                                # it so one symbol never has two parameter roles.
+                                del block_item.event_dict[mapping_target]
+                                block_item.parameters[mapping_target] = runtime_expression
+                                runtime_parameter_uids.discard(stable_uid)
+                                parameter_uids.add(stable_uid)
+                                migrated_parameter_count += 1
+                            else:
+                                self._add_warning(
+                                    msg=(
+                                        "Legacy static API-object mapping target has a non-constant "
+                                        "runtime role and was not promoted"
+                                    ),
+                                    block_name=block_item.name,
+                                    block_uid=block_item.uid,
+                                    field_name="api_obj_mapping",
+                                    missing_uid=stable_uid,
+                                )
+                    elif stable_uid in parameter_uids:
+                        # Historical wrapper mappings may point to a parameter
+                        # declared by one descendant. Recursive parameter discovery
+                        # resolves that owner without creating a wrapper duplicate.
+                        pass
+                    elif stable_uid in runtime_parameter_uids:
+                        if mapping_key.is_runtime_parameter_reference():
+                            pass
+                        else:
+                            # Old composite RMS loads exposed child-owned event
+                            # parameters from their wrapper. Keeping that mapping
+                            # would override the editable event expression with
+                            # static device data. The recursive runtime declaration
+                            # is already complete, so only the obsolete ancestor
+                            # mapping needs to be discarded.
+                            mapping_keys_to_remove.append(mapping_key)
+                            migrated_parameter_count += 1
+                    elif stable_uid in non_parameter_uids:
+                        self._add_warning(
+                            msg="Legacy API-object mapping target has a non-parameter symbolic role and was not promoted",
+                            block_name=block_item.name,
+                            block_uid=block_item.uid,
+                            field_name="api_obj_mapping",
+                            missing_uid=stable_uid,
+                        )
+                    else:
+                        if mapping_key.is_runtime_parameter_reference():
+                            block_item.event_dict[mapping_target] = Const(None)
+                            runtime_parameter_uids.add(stable_uid)
+                            migrated_parameter_count += 1
+                        else:
+                            block_item.parameters[mapping_target] = Const(None)
+                            parameter_uids.add(stable_uid)
+                            migrated_parameter_count += 1
+
+            # Mutate the mapping after iteration so every persisted entry is
+            # classified exactly once and dictionary traversal stays stable.
+            for mapping_key in mapping_keys_to_remove:
+                del block_item.api_obj_mapping[mapping_key]
+
+        # Newly materialized declarations can reveal legacy wrapper mappings
+        # which were impossible to classify during the initial ownership pass.
+        # Normalize once more in the same load so saving and reopening cannot
+        # cause a second structural migration.
+        migrated_parameter_count += self._repair_legacy_static_parameter_ownership(
+            root_block=root_block,
+        )
+
+        return migrated_parameter_count
 
     def _resolve_var_or_warn(self,
                              var_uid: int | None,
@@ -1343,12 +1805,16 @@ class BlockParser:
             pass
 
         parsed_blocks: List[Block] = list()
+        migrated_parameter_count: int = 0
         main_block_uid: int
         for main_block_uid in normalized_main_uids:
             if main_block_uid in normalized_blocks:
                 parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
                                                                     main_block_uid=main_block_uid,
                                                                     ancestor_uids=set())
+                migrated_parameter_count += self._migrate_legacy_static_api_parameters(
+                    root_block=parsed_block
+                )
                 parsed_blocks.append(parsed_block)
             else:
                 self._add_warning(msg="Missing main dynamic block while parsing persisted symbolic data",
@@ -1356,6 +1822,13 @@ class BlockParser:
                                   block_uid=main_block_uid,
                                   field_name="main_block_uids",
                                   missing_uid=main_block_uid)
+
+        if migrated_parameter_count > 0:
+            self._add_legacy_parameter_migration_info(
+                migrated_parameter_count=migrated_parameter_count
+            )
+        else:
+            pass
 
         return parsed_blocks
 
@@ -1372,9 +1845,19 @@ class BlockParser:
         normalized_blocks: Dict[int, Dict[str, Any]] = normalize_persisted_blocks(blocks_data=blocks_data)
         normalized_main_uid: int | None = normalize_persisted_block_uid(main_block_uid)
         if normalized_main_uid is not None and normalized_main_uid in normalized_blocks:
-            return self._parse_normalized_block(blocks_data=normalized_blocks,
-                                                main_block_uid=normalized_main_uid,
-                                                ancestor_uids=set())
+            parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
+                                                                main_block_uid=normalized_main_uid,
+                                                                ancestor_uids=set())
+            migrated_parameter_count: int = self._migrate_legacy_static_api_parameters(
+                root_block=parsed_block
+            )
+            if migrated_parameter_count > 0:
+                self._add_legacy_parameter_migration_info(
+                    migrated_parameter_count=migrated_parameter_count
+                )
+            else:
+                pass
+            return parsed_block
         else:
             raise KeyError(f"Block with persisted uid {main_block_uid} was not found")
 
@@ -1642,7 +2125,33 @@ class BlockParser:
         for entry in data.get("parameters", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "parameters")
             if var is not None:
-                parameters[var] = Const(entry["value"])
+                if "expr" in entry and isinstance(entry["expr"], dict):
+                    parsed_parameter_value: Expr | Comparison = parse_expr(
+                        data=entry["expr"],
+                        const_dict=self.var_factory.get_const_dict(),
+                        var_dict=self._var_identity_lookup,
+                        diff_var_dict=self._diff_var_identity_lookup,
+                        composite_expressions=composite_expressions,
+                    )
+                    if isinstance(parsed_parameter_value, Const):
+                        parameters[var] = parsed_parameter_value
+                    else:
+                        # A current-format parameter must reference a constant.
+                        # Preserve a recoverable inline fallback while reporting
+                        # the malformed symbolic record to the file-open logger.
+                        parameters[var] = Const(entry.get("value", None))
+                        self._add_warning(
+                            msg="Dynamic block parameter does not reference a symbolic constant",
+                            block_name=block_name,
+                            block_uid=block_uid_value,
+                            field_name="parameters",
+                            missing_uid=var.non_mutable_uid,
+                        )
+                else:
+                    # Files written before symbolic constant references stored
+                    # only the inline value. Keep that representation readable
+                    # forever and allocate an identity only for that legacy data.
+                    parameters[var] = Const(entry.get("value", None))
             else:
                 pass
 
@@ -1650,7 +2159,32 @@ class BlockParser:
         for entry in data.get("init_values", list()):
             var = self._resolve_var_or_warn(entry.get("var", None), block_name, block_uid_value, "init_values")
             if var is not None:
-                init_values[var] = Const(entry["value"])
+                if "expr" in entry and isinstance(entry["expr"], dict):
+                    parsed_initial_value: Expr | Comparison = parse_expr(
+                        data=entry["expr"],
+                        const_dict=self.var_factory.get_const_dict(),
+                        var_dict=self._var_identity_lookup,
+                        diff_var_dict=self._diff_var_identity_lookup,
+                        composite_expressions=composite_expressions,
+                    )
+                    if isinstance(parsed_initial_value, Const):
+                        init_values[var] = parsed_initial_value
+                    else:
+                        # Initialization values share the same Const-only
+                        # contract as parameters and retain the old inline value
+                        # only as a recovery path for malformed mixed records.
+                        init_values[var] = Const(entry.get("value", None))
+                        self._add_warning(
+                            msg="Dynamic block initial value does not reference a symbolic constant",
+                            block_name=block_name,
+                            block_uid=block_uid_value,
+                            field_name="init_values",
+                            missing_uid=var.non_mutable_uid,
+                        )
+                else:
+                    # Legacy archives have no expression reference here, so the
+                    # stored scalar remains the authoritative initialization.
+                    init_values[var] = Const(entry.get("value", None))
             else:
                 pass
 

@@ -2142,60 +2142,6 @@ def synchronize_saved_emt_root_contract_from_bus(device: Any) -> None:
     rehash_block_tree_var_keyed_dicts(root_block=model)
 
 
-def synchronize_saved_emt_root_parameters_from_children(device: Any) -> None:
-    """
-    Mirror child static parameters into one saved EMT root block.
-
-    Some editor-produced EMT models keep static parameters only in child blocks.
-    The EMT initialization pipeline can still compile temporary residual systems
-    starting from the saved root block contract before every wrapper/child path
-    has been flattened, so the saved root must expose the same constant vars as
-    its children for robust GUI execution.
-
-    :param device: Device whose saved EMT root parameters must be synchronized.
-    :return: None.
-    """
-    model: Block = device.emt_model
-    child_block: Block
-    parameter_var: Var
-    parameter_value: Const
-    api_key: Any
-    api_var: Var | None
-
-    if model.empty():
-        return
-    else:
-        pass
-
-    for child_block in model.children:
-        for parameter_var, parameter_value in child_block.parameters.items():
-            if parameter_var in model.parameters:
-                pass
-            else:
-                model.parameters[parameter_var] = parameter_value
-
-        # Editor-saved wrapper roots can keep static API mappings such as
-        # ``omega_base`` only on the generated child block. The EMT static
-        # parameter mapper later reads the root ``api_obj_mapping`` contract, so
-        # mirror missing child mappings into the root before assembly.
-        for api_key, api_var in child_block.api_obj_mapping.items():
-            if api_key in model.api_obj_mapping:
-                pass
-            else:
-                model.api_obj_mapping[api_key] = api_var
-
-            if api_var is None:
-                pass
-            else:
-                if api_var in child_block.parameters:
-                    if api_var in model.parameters:
-                        pass
-                    else:
-                        model.parameters[api_var] = child_block.parameters[api_var]
-                else:
-                    pass
-
-
 def synchronize_saved_rms_root_mappings_from_children(device: Any) -> None:
     """Synchronize live child RMS mappings into the saved device-model root.
 
