@@ -804,7 +804,6 @@ def build_vsc_dc_link_rms(
     vdc_state: Var
     pf_vsc: Var
     vdc_state, pf_vsc = outputs
-    qf: Var = vfactory.add_var("Qf", reference=VarPowerFlowReferenceType.Qf)
     a0: Var = vfactory.add_var("a0")
     a1: Var = vfactory.add_var("a1")
     a2: Var = vfactory.add_var("a2")
@@ -835,7 +834,6 @@ def build_vsc_dc_link_rms(
         )),
         event_dict=dict((
             (cdc, vfactory.add_const(0.40)),
-            (qf, vfactory.add_const(0.0)),
         )),
         init_eqs=dict(((vdc_state, inputs[0]),)),
         in_vars=list(inputs),
@@ -844,7 +842,6 @@ def build_vsc_dc_link_rms(
             (VarPowerFlowReferenceType.Vdc, inputs[0]),
             (VarPowerFlowReferenceType.Pt, inputs[1]),
             (VarPowerFlowReferenceType.Pf, pf_vsc),
-            (VarPowerFlowReferenceType.Qf, qf),
         )),
     )
 
@@ -993,7 +990,6 @@ def build_hvdc_vsc_gfl_rms(
         (VarPowerFlowReferenceType.Vat, voltage_angle),
         (VarPowerFlowReferenceType.Pf, pf_vsc),
         (VarPowerFlowReferenceType.Pt, pt_vsc),
-        (VarPowerFlowReferenceType.Qf, dc_link_block.external_mapping[VarPowerFlowReferenceType.Qf]),
         (VarPowerFlowReferenceType.Qt, qt_vsc),
     ))
     root_block: Block = Block(

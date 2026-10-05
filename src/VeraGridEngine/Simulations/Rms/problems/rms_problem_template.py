@@ -332,9 +332,6 @@ class RmsProblemTemplate(ABC):
         """
         return None
     
-    def get_dt(self):
-        return NotImplementedError("get_dt")
-
     def get_dt_value(self):
         return NotImplementedError("get_dt_value")
 

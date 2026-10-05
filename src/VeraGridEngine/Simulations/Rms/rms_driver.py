@@ -219,6 +219,17 @@ class RmsSimulationDriver(DriverTemplate):
                             cancel_checker=self.is_cancel,
                         )
 
+                    elif self.options.problem_type == RmsProblemTypes.PowerBalanceFullVectorized:
+                        solver = BackEulerImplicitIntegrationFullVec(
+                            problem=problem,
+                            t0=0,
+                            t_end=self.options.simulation_time,
+                            h=self.options.time_step,
+                            max_iter=self.options.max_iter,
+                            tolerance=self.options.tolerance,
+                            cancel_checker=self.is_cancel,
+                        )
+
                 else:
                     self.logger.add_info("Falling back to DAE-BackEuler method")
 
@@ -239,6 +250,17 @@ class RmsSimulationDriver(DriverTemplate):
 
                     elif self.options.problem_type == RmsProblemTypes.PowerBalanceVectorized:
                         solver = BackEulerImplicitIntegrationVec(
+                            problem=problem,
+                            t0=0,
+                            t_end=self.options.simulation_time,
+                            h=self.options.time_step,
+                            max_iter=self.options.max_iter,
+                            tolerance=self.options.tolerance,
+                            cancel_checker=self.is_cancel,
+                        )
+
+                    elif self.options.problem_type == RmsProblemTypes.PowerBalanceFullVectorized:
+                        solver = BackEulerImplicitIntegrationFullVec(
                             problem=problem,
                             t0=0,
                             t_end=self.options.simulation_time,

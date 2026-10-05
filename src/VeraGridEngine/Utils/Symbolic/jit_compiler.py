@@ -2343,7 +2343,6 @@ class RMSCompiler(EquationCompiler):
                  diff_vars: List[Var],
                  v_params: List[Var],
                  c_params: List[Var],
-                 dt_var: Var,
                  compiler_names_dict: Dict[int, str]) -> None:
         """
         Initializes the RMS Compiler with the system's mathematical components.
@@ -2353,16 +2352,15 @@ class RMSCompiler(EquationCompiler):
             diff_vars (List[Var]): Differential variables (dx/dt).
             v_params (List[Var]): Variable (event-driven) parameters.
             c_params (List[Var]): Constant parameters.
-            dt_var (Var): The symbolic variable representing the integration time step.
             compiler_names_dict (Dict[int, str]): Dictionary mapping variable UIDs to
                                                   their executable string representations.
         """
         super().__init__(variables=variables, parameters=c_params, method=DynamicIntegrationMethod.DaeBackEuler)
-        self.dt_var = dt_var
+        self.dt_var = Var(name="dt")
         self.compiler_names_dict = compiler_names_dict
         self.diff_vars = diff_vars
         self.v_params = v_params
-        self.compiler_names_dict[dt_var.uid] = 'h'
+        self.compiler_names_dict[self.dt_var.uid] = 'h'
 
     def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
@@ -2493,6 +2491,8 @@ class RMSCompiler(EquationCompiler):
             expr_str = expression2numba(eq, final_names_dict)
             lines.append(f"    out[{i}] = {expr_str}")
 
+        lines.append("    return out")
+
         raw_fn = _compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
 
@@ -2549,7 +2549,6 @@ class RMSCompilerVec(EquationCompiler):
                  diff_vars: List[Var],
                  v_params: List[Var],
                  c_params: List[Var],
-                 dt_var: Var,
                  compiler_names_dict: Dict[int, str]) -> None:
         """
         Initializes the RMS Compiler with the system's mathematical components.
@@ -2559,16 +2558,15 @@ class RMSCompilerVec(EquationCompiler):
             diff_vars (List[Var]): Differential variables (dx/dt).
             v_params (List[Var]): Variable (event-driven) parameters.
             c_params (List[Var]): Constant parameters.
-            dt_var (Var): The symbolic variable representing the integration time step.
             compiler_names_dict (Dict[int, str]): Dictionary mapping variable UIDs to
                                                   their executable string representations.
         """
         super().__init__(variables=variables, parameters=c_params, method=DynamicIntegrationMethod.DaeBackEuler)
-        self.dt_var = dt_var
+        self.dt_var = Var(name="dt")
         self.compiler_names_dict = compiler_names_dict
         self.diff_vars = diff_vars
         self.v_params = v_params
-        self.compiler_names_dict[dt_var.uid] = 'h'
+        self.compiler_names_dict[self.dt_var.uid] = 'h'
 
     def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
@@ -2702,6 +2700,8 @@ class RMSCompilerVec(EquationCompiler):
             # evaluate a simplified step-like path instead of the intended ramp.
             expr_str = expression2numba(eq, final_names_dict)
             lines.append(f"    out[{i}] = {expr_str}")
+
+        lines.append("    return out")
 
         raw_fn = _compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
