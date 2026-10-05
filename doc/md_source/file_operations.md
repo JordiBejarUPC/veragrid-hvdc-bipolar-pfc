@@ -363,6 +363,31 @@ Lines defined by `TypLne` sequence parameters use the line length, connected-bus
 and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
 the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
 
+Series reactors (`ElmSind` / `SeriesReactance`) participate in ABC power flow using
+their existing `R/X`, `R0/X0` and `R2/X2` on the system base. The compiler transforms
+the three sequence admittances to ABC and stamps a series-only branch, without
+charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.
+
+Standard single-cage asynchronous generators (`ElmAsm`, `GeneratorType.Asynchronous`)
+also participate in ABC power flow. Use `Q` control mode: the machine model computes
+reactive power; the stored Q setpoint is not imposed. The existing `Rs/Xs/Xm/Rr/Xr`
+parameters use the machine `Snom` base. A common slip is solved from U1 and the
+positive-sequence electrical P setpoint, matching PF's AS mode. Positive sequence
+uses slip `s`; negative sequence uses `2-s`. Passive negative- and zero-sequence
+losses reduce total terminal active injection under imbalance, without redispatching
+P1. The existing generating slip solver and interval are retained.
+No Jacobian selection or derivative formulas are changed.
+
+`TypAsmo.nslty` maps `D` and isolated `Y` to connections that block zero-sequence
+current. A manually defined `Yg` machine uses effective `R0/X0` on the system base,
+including any neutral grounding contribution. Missing or invalid required Z0 produces
+an explicit error. DGS `YN` machines retain an explicit-neutral connection with an
+import warning: their neutral/grounding network is not represented by this extension.
+Double-cage, saturated, DFIG, motor and mechanical-power/torque modes are not added.
+Validate machine reactive power as well as bus voltages: a colocated voltage regulator
+can hide an incorrect machine Q. The general ABC device-Q result partition remains
+unimplemented; its zero-filled per-generator tables are not machine Q measurements.
+
 For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
 `vector_group_number` (0 to 11). In ABC power flow it specifies the **total**
 positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional

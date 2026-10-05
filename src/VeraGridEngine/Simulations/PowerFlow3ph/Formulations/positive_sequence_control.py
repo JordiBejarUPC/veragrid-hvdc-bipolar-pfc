@@ -6,7 +6,7 @@ import numpy as np
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, BoolVec
-from VeraGridEngine.enumerations import BusMode, GeneratorControlMode, ShuntConnectionType
+from VeraGridEngine.enumerations import BusMode, GeneratorControlMode, ShuntConnectionType, GeneratorType
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import fortescue_012_to_abc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 
@@ -23,6 +23,13 @@ class PositiveSequenceControl:
         :param nc: Compiled island, with powers in MW/MVAr.
         :param bus_lookup: Mapping from full NABC slots to retained voltage unknowns.
         """
+        asynchronous: BoolVec = nc.generator_data.active.astype(bool) & (
+            nc.generator_data.tpe_int == GeneratorType.Asynchronous.idx())
+        if np.any(asynchronous & (nc.generator_data.control_mode_int != GeneratorControlMode.Q.idx())):
+            raise ValueError('Asynchronous generators require Q control mode in ABC; '
+                             'their reactive power is calculated from the equivalent circuit.')
+        else:
+            pass
         pv: BoolVec = nc.generator_data.active.astype(bool) & (
             nc.generator_data.control_mode_int == GeneratorControlMode.V.idx())
         selected: BoolVec = pv & (

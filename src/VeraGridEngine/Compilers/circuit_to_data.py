@@ -33,6 +33,7 @@ from VeraGridEngine.DataStructures.fluid_pump_data import FluidPumpData
 from VeraGridEngine.DataStructures.fluid_p2x_data import FluidP2XData
 from VeraGridEngine.DataStructures.fluid_path_data import FluidPathData
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -1935,6 +1936,29 @@ def get_branch_data(
 
         data.R2[ii] = elm.R2
         data.X2[ii] = elm.X2
+
+        if fill_three_phase:
+            # Reuse the sequence transformation; a reactor has no shunt branch.
+            # As for legacy lines, unspecified sequence data inherit Z1.
+            z1: complex = complex(data.R[ii], data.X[ii])
+            z0: complex = complex(data.R0[ii], data.X0[ii])
+            z2: complex = complex(data.R2[ii], data.X2[ii])
+            z0 = z0 if abs(z0) > 1e-10 else z1
+            z2 = z2 if abs(z2) > 1e-10 else z1
+            k4 = 4 * ii + idx4
+            ys: np.ndarray = np.zeros((4, 4), dtype=complex)
+            if abs(z1) > 0.0:
+                ys[1:, 1:] = fortescue_012_to_abc(1.0 / z0, 1.0 / z1, 1.0 / z2)
+            else:
+                # Ideal links are handled by the existing topology reduction.
+                pass
+            data.Yff3[k4, :] = ys
+            data.Yft3[k4, :] = -ys
+            data.Ytf3[k4, :] = -ys
+            data.Ytt3[k4, :] = ys
+            data.phA[ii] = data.phB[ii] = data.phC[ii] = True
+        else:
+            pass
 
         # store for later
         branch_dict[elm] = ii

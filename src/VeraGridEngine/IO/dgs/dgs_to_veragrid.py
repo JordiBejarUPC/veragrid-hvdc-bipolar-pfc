@@ -5337,7 +5337,16 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
                                         Xr=Xr,
                                         tpe=GeneratorType.Asynchronous)
 
-
+                    # TypAsmo nslty is D:Y:YN. Do not give a delta machine the
+                    # default grounded-star homopolar path of a generic generator.
+                    if typasmo.nslty == 0:
+                        gen.conn = ShuntConnectionType.Delta
+                    elif typasmo.nslty == 1:
+                        gen.conn = ShuntConnectionType.FloatingStar
+                    else:
+                        gen.conn = ShuntConnectionType.NeutralStar
+                        logger.add_warning('Asynchronous YN import requires explicit neutral/grounding data for ABC',
+                                           device=name, device_class='ElmAsm')
 
                 else:
                     logger.add_warning(

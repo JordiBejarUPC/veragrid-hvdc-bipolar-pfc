@@ -11,7 +11,8 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.Derivatives.ac_jacobian import create_J_vc_csc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
-    compute_fx_error, power_flow_post_process_nonlinear_3ph, floating_star_currents, floating_star_powers
+    compute_fx_error, power_flow_post_process_nonlinear_3ph, floating_star_currents, floating_star_powers,
+    asynchronous_gen_currents
 )
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_inside_method,
                                                                                      compute_slack_distribution)
@@ -24,7 +25,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, Logger
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, scipy_to_mat)
-from VeraGridEngine.enumerations import BusMode, WindingType
+from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 
 
@@ -1157,6 +1158,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :return: Generator currents in MW / pu voltage.
         """
         regular: IntVec = self.positive_sequence.regular_idx
+        asynchronous: IntVec = regular[
+            self.nc.generator_data.tpe_int[regular] == GeneratorType.Asynchronous.idx()]
+        regular = regular[self.nc.generator_data.tpe_int[regular] != GeneratorType.Asynchronous.idx()]
         currents: CxVec = compute_generators(
             bus_idx=self.nc.generator_data.bus_idx[regular],
             bus_lookup=self.bus_lookup,
@@ -1165,6 +1169,39 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             Q=self.nc.generator_data.q[regular],
             control_mode_int=self.nc.generator_data.control_mode_int[regular]
         )
+        # Asynchronous machines replace the fixed PQ injection, including on a
+        # bus shared with a voltage regulator. Their reactive power is not a setpoint.
+        gen: int
+        for gen in asynchronous:
+            phases: IntVec = self.bus_lookup[4 * self.nc.generator_data.bus_idx[gen] + np.array((1, 2, 3))]
+            if np.any(phases < 0):
+                raise ValueError('Asynchronous generator requires all three phases: '
+                                 + str(self.nc.generator_data.names[gen]))
+            else:
+                pass
+            y0: complex = 0j
+            connection: int = self.nc.generator_data.conn[gen]
+            if connection == ShuntConnectionType.GroundedStar.idx():
+                z0: complex = complex(self.nc.generator_data.r0[gen], self.nc.generator_data.x0[gen])
+                if not np.isfinite(z0) or abs(z0) < 1e-12:
+                    raise ValueError('Asynchronous generator Z0 must be finite and nonzero for Yg: '
+                                     + str(self.nc.generator_data.names[gen]) + '. Check R0/X0 and grounding data.')
+                else:
+                    # R0/X0 use the system base; the equivalent uses the machine base.
+                    y0 = self.nc.Sbase / (self.nc.generator_data.snom[gen] * z0)
+            elif connection in (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx()):
+                pass
+            else:
+                raise ValueError('Asynchronous generator with an explicit neutral is not supported in ABC: '
+                                 + str(self.nc.generator_data.names[gen]))
+            try:
+                currents[phases] += asynchronous_gen_currents(
+                    voltage=voltage[phases], Rs=self.nc.generator_data.Rs[gen],
+                    Xs=self.nc.generator_data.Xs[gen], Xm=self.nc.generator_data.Xm[gen],
+                    Rr=self.nc.generator_data.Rr[gen], Xr=self.nc.generator_data.Xr[gen],
+                    P=self.nc.generator_data.p[gen], Sr=self.nc.generator_data.snom[gen], y0=y0)
+            except ValueError as error:
+                raise ValueError(str(self.nc.generator_data.names[gen]) + ': ' + str(error)) from error
         self.positive_sequence.add_currents(currents, voltage, q)
         return currents
 
