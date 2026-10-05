@@ -1,10 +1,14 @@
+import importlib.util
 from pathlib import Path
 
 import pytest
 
 from VeraGridEngine.enumerations import NativeCompilerFramework
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 
 
 def _package_selection() -> NativeCompilerSelection:
@@ -17,18 +21,16 @@ def _package_selection() -> NativeCompilerSelection:
 
 
 def _local_selection_from_package() -> NativeCompilerSelection:
-    """Expose installed package roots as an explicit local LLVM selection.
+    """Use a configured external LLVM installation for integration tests.
 
-    :return: LOCAL_LLVM selection with every host-required root.
+    :return: LOCAL_LLVM selection or a skip if none was configured.
     """
 
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_package_selection())
-    return NativeCompilerSelection(
-        framework=NativeCompilerFramework.LOCAL_LLVM,
-        binary_root=package_toolset.binary_root,
-        support_root=package_toolset.support_root,
-        sdk_root=package_toolset.sdk_root,
-    )
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("No external LLVM installation is configured")
+    else:
+        return selection
 
 
 def test_local_llvm_requires_absolute_binary_root() -> None:
@@ -54,7 +56,7 @@ def test_local_llvm_rejects_incomplete_tool_root(tmp_path: Path) -> None:
 
 
 def test_explicit_provider_failure_does_not_fallback(tmp_path: Path) -> None:
-    """Keep a failed LOCAL_LLVM selection from falling back to the package."""
+    """Keep a failed LOCAL_LLVM selection from falling back to another provider."""
 
     selection: NativeCompilerSelection = NativeCompilerSelection(
         framework=NativeCompilerFramework.LOCAL_LLVM,
@@ -62,8 +64,6 @@ def test_explicit_provider_failure_does_not_fallback(tmp_path: Path) -> None:
     )
     with pytest.raises(FileNotFoundError):
         resolve_native_compiler_toolset(selection)
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_package_selection())
-    assert package_toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
 
 
 def test_local_llvm_resolves_explicit_toolset() -> None:
@@ -77,8 +77,12 @@ def test_local_llvm_resolves_explicit_toolset() -> None:
 
 
 def test_clang_tool_chain_resolves_complete_toolset() -> None:
-    """Resolve and authenticate the mandatory package-backed toolset."""
+    """Resolve the legacy provider only when explicitly installed."""
 
+    if importlib.util.find_spec("clang_tool_chain") is None:
+        pytest.skip("Optional legacy clang_tool_chain is not installed")
+    else:
+        pass
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_package_selection())
     assert toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
     assert toolset.compiler_path.is_file()

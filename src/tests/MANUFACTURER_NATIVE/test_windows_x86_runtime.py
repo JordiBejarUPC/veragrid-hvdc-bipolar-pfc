@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+import importlib.util
 import os
 from pathlib import Path
 import struct
@@ -47,6 +48,10 @@ def _compile_windows_x86_fixture(source: Path,
     :param definitions: Optional ordered preprocessor definitions.
     :return: None after successful compilation.
     """
+    if importlib.util.find_spec("clang_tool_chain") is None:
+        pytest.skip("Optional legacy compiler for PE32 fixture generation is not installed")
+    else:
+        pass
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
         NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
     )

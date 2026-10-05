@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 from pathlib import Path
 import struct
 import subprocess
@@ -40,7 +41,10 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     prepare_manufacturer_native_runtime,
 )
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
@@ -105,18 +109,17 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / (fixture_directory + ".so")
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
     if compiler_framework == NativeCompilerFramework.LOCAL_LLVM:
-        selection: NativeCompilerSelection = NativeCompilerSelection(
-            framework=compiler_framework,
-            binary_root=package_toolset.binary_root,
-            support_root=package_toolset.support_root,
-            sdk_root=package_toolset.sdk_root,
-        )
+        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+        if saved_selection is None:
+            pytest.skip("External LLVM is not configured")
+        else:
+            selection: NativeCompilerSelection = saved_selection
     else:
-        selection = NativeCompilerSelection(compiler_framework)
+        if importlib.util.find_spec("clang_tool_chain") is None:
+            pytest.skip("Optional legacy compiler package is not installed")
+        else:
+            selection = NativeCompilerSelection(compiler_framework)
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     worker_artifact: ManufacturerNativeWorkerArtifact = prepare_manufacturer_native_runtime(
         timeout_seconds=120.0,

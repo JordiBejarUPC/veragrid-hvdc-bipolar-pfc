@@ -10,6 +10,8 @@ when:
   - event: push
     branch:
       - codex/prd-fmu-woodpecker-20261002
+      - devel_dynamics_rebuild
+      - main
 
 labels:
   platform: darwin/arm64
@@ -41,5 +43,5 @@ steps:
       - ".woodpecker-venv/bin/python -m pip install --no-deps ci/gslv/dist/pygslv*.whl"
       - ".woodpecker-venv/bin/python -c \"import hashlib,pathlib,pygslv,sys; module_path: pathlib.Path = pathlib.Path(pygslv.__file__).resolve(); assert pathlib.Path(sys.prefix).resolve() in module_path.parents; print('pygslv_extension', module_path, hashlib.sha256(module_path.read_bytes()).hexdigest())\""
       - ".woodpecker-venv/bin/python -m pytest -q -rs --junitxml=ci/gslv/focused.xml src/tests/FMI/test_fmu_compiler.py::test_default_provider_prefers_pygslv_and_preserves_failure src/tests/FMI/test_fmu_compiler.py::test_pygslv_inspection_rejects_invalid_binary_facts src/tests/FMI/test_fmu_compiler.py::test_pygslv_compiles_headers_and_math_fmu src/tests/FMI/test_fmi_one_export.py::test_fmi_one_co_simulation_export_is_schema_valid_and_loopback_ready"
-      - ".woodpecker-venv/bin/python -c \"import xml.etree.ElementTree as ET; suite: ET.Element = next(ET.parse('ci/gslv/focused.xml').getroot().iter('testsuite')); assert int(suite.get('tests', '0')) == 23; assert int(suite.get('skipped', '0')) == 0; print('focused_results', suite.get('tests'), suite.get('skipped'))\""
+      - ".woodpecker-venv/bin/python -c \"import xml.etree.ElementTree as ET; suite: ET.Element = next(ET.parse('ci/gslv/focused.xml').getroot().iter('testsuite')); assert int(suite.get('tests', '0')) == 23; assert int(suite.get('skipped', '0')) == 0; assert int(suite.get('failures', '0')) == 0; assert int(suite.get('errors', '0')) == 0; print('focused_results', suite.get('tests'), suite.get('skipped'))\""
       - ".woodpecker-venv/bin/python -m pytest -q -rs src/tests/FMI/test_fmu_compiler.py"

@@ -9,6 +9,8 @@ when:
   - event: push
     branch:
       - codex/prd-fmu-woodpecker-20261002
+      - devel_dynamics_rebuild
+      - main
 
 labels:
   platform: windows/amd64

@@ -36,6 +36,7 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     resolve_manufacturer_native_worker,
     resolve_packaged_windows_x86_worker,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
 from VeraGridEngine.IO.manufacturer_native.worker_protocol import (
     ManufacturerNativeWorkerOpcode,
     ManufacturerNativeWorkerRequest,
@@ -407,7 +408,8 @@ def inspect_manufacturer_native(source_path: str | Path,
                            vendor_declares_no_late_loading: bool,
                            vendor_declares_instance_isolation: bool,
                            limits: ManufacturerNativeInspectionLimits | None = None,
-                           worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> ManufacturerNativeInspectionResult:
+                            worker_artifact: ManufacturerNativeWorkerArtifact | None = None,
+                            compiler_selection: NativeCompilerSelection | None = None) -> ManufacturerNativeInspectionResult:
     """Statically validate then inspect a host-compatible manufacturer library in a child.
 
     :param source_path: Manufacturer-supplied precompiled DLL or shared object.
@@ -417,6 +419,7 @@ def inspect_manufacturer_native(source_path: str | Path,
     :param vendor_declares_instance_isolation: Vendor attestation required for shared workers.
     :param limits: Optional finite inspection limits.
     :param worker_artifact: Exact prepared worker selected by the caller.
+    :param compiler_selection: Explicit LLVM snapshot used when resolving a worker.
     :return: Complete pre-mutation inspection evidence.
     """
     if not vendor_declares_no_late_loading:
@@ -481,13 +484,22 @@ def inspect_manufacturer_native(source_path: str | Path,
         platform=platform,
         file_path=str(path),
     )
+    if worker_artifact is not None and compiler_selection is not None:
+        raise ValueError("Specify either a prepared worker or a compiler selection")
+    else:
+        pass
     if worker_artifact is not None:
         artifact: ManufacturerNativeWorkerArtifact = worker_artifact
     else:
         if platform == IeeeCigreDllPlatform.WINDOWS_X86:
             artifact = resolve_packaged_windows_x86_worker()
         else:
-            artifact = resolve_manufacturer_native_worker()
+            # Resolve the exact compiler snapshot and reverify the worker just
+            # before staging vendor bytes; a changed saved profile is ignored.
+            artifact = resolve_manufacturer_native_worker(
+                selection=compiler_selection,
+                prepare_if_missing=True,
+            )
     if artifact.platform != platform:
         raise ValueError("Prepared manufacturer worker platform differs from the selected binary")
     else:
