@@ -192,6 +192,32 @@ class ShuntControlMode(str, Enum):
             return s
 
 
+class StaticGeneratorControlMode(str, Enum):
+    """Reactive-power objectives of a static AC injection."""
+
+    PQ = "PQ"
+    QVDroop = "Q-V droop"
+
+    def __str__(self) -> str:
+        """Return the GUI label.
+
+        :return: Control objective label.
+        """
+        return self.value
+
+    @staticmethod
+    def argparse(value: str) -> "StaticGeneratorControlMode | str":
+        """Read a stored control objective using the existing enum convention.
+
+        :param value: Member name.
+        :return: Enum member or the unrecognised input.
+        """
+        try:
+            return StaticGeneratorControlMode[value]
+        except KeyError:
+            return value
+
+
 class GeneratorControlMode(str, Enum):
     """
     Modes of operation of generator control modes.

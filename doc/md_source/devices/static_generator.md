@@ -2,9 +2,63 @@
 
 ## StaticGenerator
 
-A `StaticGenerator` represents a fixed injection without the full control surface of a synchronous generator.
+A `StaticGenerator` is a bus-connected injection. The default `control_mode = PQ`
+preserves fixed P/Q behaviour, including existing phase inputs and profiles.
+`control_mode = Q-V droop` enables the same steady-state reactive droop curve as a VSC,
+without introducing a DC bus or a converter branch.
 
-This device connects to a bus and contributes power, current, or admittance to the solved network model.
+### Q-V droop inputs and convention
+
+Select **Q-V droop** in the Static Generator properties and provide:
+
+| Property | Meaning |
+| --- | --- |
+| `P`, `Q` | Total active injection and reactive reference, MW and MVAr. Positive values inject into the network. |
+| `Snom` | Positive nominal apparent power in MVA; base of the droop percentage. |
+| `droop` | Positive voltage droop in percent on `Snom`. For example, 3 means 3%, not 0.03. |
+| `Vset` | Voltage reference in pu. |
+| `Vset_min`, `Vset_max` | Clamps on the measured voltage used by the curve; defaults 0.9 and 1.1 pu. These do not enforce network voltage limits. |
+
+If `use_kw` is enabled, enter `P`, `Q` and `Snom` in kW, kVAr and kVA;
+compilation converts them to MW, MVAr and MVA, following the generator convention.
+
+With `u = clip(abs(U1), Vset_min, Vset_max)`, the injected reactive power is
+`Qinj = Q + (100 * Snom / droop) * (Vset - u)` in MVAr.
+The implementation calls the existing VSC `voltage_q_droop()` function and converts
+between absorbed and injected power signs and system pu units.
+It retains that function's present behaviour: voltage clamping, with no additional
+reactive-power clipping. The curve is not an SVC capability-limit or dynamic model.
+
+### Positive-sequence and ABC power flow
+
+In positive-sequence power flow, `U1` is the local bus voltage. The controller is
+evaluated in the residual of the existing full nonlinear formulation, using the
+same curve as the VSC. For NR, LM or Powell, select the existing
+`use_autodiff_jacobian = True` option, as in the VSC droop study: it evaluates the
+Jacobian numerically from the residual. No analytic droop derivatives are added,
+and neither the Jacobian implementation nor its selection is changed.
+
+In ABC power flow, `U1 = (Ua + a*Ub + a^2*Uc)/3`, with `a = exp(j*2*pi/3)`.
+The existing positive-sequence controller projects this voltage and injects balanced
+positive-sequence current corresponding to the total `P + j*Qinj`.
+It does not impose equal phase voltages or equal phase powers under imbalance.
+There are no passive zero- or negative-sequence branches for this static equivalent.
+All three AC phases are required. In this mode, total `P` and `Q` (and their profiles)
+are used; separate per-phase power inputs do not define the controlled injection.
+The ABC formulation retains its existing numerical Jacobian by default.
+
+### PowerFactory import and persistence
+
+Without the explicit VSC import option, `ElmSvs` with voltage droop
+(`i_ctrl = 1`, `i_droop != 0`) becomes a `StaticGenerator` in Q-V droop mode.
+`Srated`, `ddroop` and `usetp` map to `Snom`, `droop` and `Vset`;
+the P/Q references are zero, as in the existing SVC-to-VSC route.
+Other SVC modes keep their previous shunt mapping. Selecting VSC import retains
+the converter mapping. This is a local terminal-voltage equivalent.
+
+The control settings survive native `.veragrid` save/load. Older native static
+generators default to PQ. This addition extends power flow and DGS import;
+it does not add the droop equations to OPF, dynamic simulation or the DGS exporter.
 
 ### Registered properties
 Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`, `Q`, `Qa`, `Qb`, `Qc`.
@@ -64,3 +118,8 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`
 |Qb                      |float                   |MVAr |False    |         |Phase B reactive power                                                          |True       |       |
 |Qc                      |float                   |MVAr |False    |         |Phase C reactive power                                                          |True       |       |
 |Snom                    |float                   |MVA  |False    |         |Nominal power.                                                                  |False      |       |
+|control_mode            |enum StaticGeneratorControlMode|     |False    |         |Fixed P/Q or the VSC Q-V droop law; ABC control uses positive-sequence voltage. |False      |       |
+|Vset                    |float                   |p.u. |False    |         |Droop voltage reference.                                                        |False      |       |
+|droop                   |float                   |%    |False    |         |Voltage droop on Snom; must be positive in Q-V droop mode.                      |False      |       |
+|Vset_min                |float                   |p.u. |False    |         |Lower clamp on the voltage used by the droop curve.                             |False      |       |
+|Vset_max                |float                   |p.u. |False    |         |Upper clamp on the voltage used by the droop curve.                             |False      |       |

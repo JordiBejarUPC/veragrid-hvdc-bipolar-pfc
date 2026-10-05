@@ -1931,7 +1931,11 @@
 |Qb                      |float                   |MVAr |False    |         |Phase B reactive power                                                          |True       |       |
 |Qc                      |float                   |MVAr |False    |         |Phase C reactive power                                                          |True       |       |
 |Snom                    |float                   |MVA  |False    |         |Nominal power.                                                                  |False      |       |
-
+|control_mode            |enum StaticGeneratorControlMode|     |False    |         |Fixed P/Q or the VSC Q-V droop law; ABC control uses positive-sequence voltage. |False      |       |
+|Vset                    |float                   |p.u. |False    |         |Droop voltage reference.                                                        |False      |       |
+|droop                   |float                   |%    |False    |         |Voltage droop on Snom; must be positive in Q-V droop mode.                      |False      |       |
+|Vset_min                |float                   |p.u. |False    |         |Lower clamp on the voltage used by the droop curve.                             |False      |       |
+|Vset_max                |float                   |p.u. |False    |         |Upper clamp on the voltage used by the droop curve.                             |False      |       |
 
 ### Substation
 

@@ -8,13 +8,14 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, BoolVec
 from VeraGridEngine.enumerations import BusMode, GeneratorControlMode, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import fortescue_012_to_abc
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 
 
 class PositiveSequenceControl:
     """Local U1 control with terminal P/Q and sequence responses set by the connection."""
 
     __slots__ = ('bus_idx', 'phases', 'regular_idx', 'p', 'q', 'vset', 'qmin', 'qmax',
-                 'limited', 'qbound', 'rotation', 'sbase', 'yabc')
+                 'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -40,6 +41,13 @@ class PositiveSequenceControl:
         self.rotation: CxVec = np.exp(-2j * np.pi / 3 * np.arange(3))
         self.sbase: float = nc.Sbase
         self.yabc: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
+        self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
+        self.droop_phases: np.ndarray = bus_lookup[
+            4 * self.static_droop.bus_idx[:, None] + np.array((1, 2, 3))]
+        if np.any(self.droop_phases < 0):
+            raise ValueError('Static generator Q-V droop requires all three terminal phases.')
+        else:
+            pass
 
         # Colocated regulators share one voltage constraint and aggregate Q capability.
         index: int
@@ -101,6 +109,12 @@ class PositiveSequenceControl:
         # P/Q are total terminal injections, including the powers absorbed by Z0/Z2.
         i1: CxVec = np.conj((self.p + 1j * q - passive_power) / v1)
         currents[self.phases] += (i1[:, None] * self.rotation + passive_current) * self.sbase / 3.0
+        # Reuse the same U1 projection and ABC rotation for controlled static injections.
+        # Their Q is an explicit function of U1, so no additional Newton unknown is needed.
+        droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
+        droop_i1: CxVec = np.conj(self.static_droop.power(droop_v1) / droop_v1)
+        np.add.at(currents, self.droop_phases,
+                  droop_i1[:, None] * self.rotation * self.sbase / 3.0)
 
     def residual(self, voltage: CxVec, q: Vec) -> Vec:
         """Return U1 constraints, or fixed Q constraints after a capability limit.

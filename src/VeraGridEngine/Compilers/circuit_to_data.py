@@ -14,7 +14,8 @@ from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjection
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalGridMode, DeviceType,
                                          TapModuleControl, TapPhaseControl, HvdcControlType, ConverterControlType,
-                                         ShuntConnectionType, ShuntControlMode, GeneratorControlMode, WindingType)
+                                         ShuntConnectionType, ShuntControlMode, GeneratorControlMode, WindingType,
+                                         StaticGeneratorControlMode)
 from VeraGridEngine.basic_structures import BoolVec, IntVec
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -649,7 +650,25 @@ def get_load_data(data: LoadData,
             data.cost[ii] = elm.get_Cost_at(t_idx)
             data.shift_key[ii] = elm.get_shift_key_at(t_idx)
 
-            if fill_three_phase:
+            if elm.control_mode == StaticGeneratorControlMode.QVDroop and data.active[ii]:
+                if (not np.all(np.isfinite((elm.Snom, elm.droop, elm.Vset, elm.Vset_min, elm.Vset_max)))
+                        or elm.Snom <= 0.0 or elm.droop <= 0.0
+                        or elm.Vset_min <= 0.0 or elm.Vset_min >= elm.Vset_max):
+                    raise ValueError('Static generator Q-V droop requires positive Snom/droop and valid voltage clamps: '
+                                     + elm.name)
+                elif elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC):
+                    raise ValueError('Static generator Q-V droop requires an AC bus and all ABC phases: ' + elm.name)
+                else:
+                    data.q_droop[ii] = elm.droop
+                    data.q_droop_snom[ii] = elm.Snom / 1000.0 if elm.use_kw else elm.Snom
+                    data.q_droop_vset[ii] = elm.Vset
+                    data.q_droop_vmin[ii] = elm.Vset_min
+                    data.q_droop_vmax[ii] = elm.Vset_max
+            else:
+                pass
+
+            # Controlled units inject I1 in the ABC formulation, not three fixed phase powers.
+            if fill_three_phase and data.q_droop[ii] == 0.0:
                 # Distribute missing P and Q independently, preserving explicit phase values.
                 phase_power: np.ndarray = np.array((elm.get_Sa_at(t_idx),
                                                     elm.get_Sb_at(t_idx),
@@ -674,6 +693,9 @@ def get_load_data(data: LoadData,
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
 
+            else:
+                pass
+
             if elm.use_kw:
                 # pass kW to MW
                 data.S[ii] /= 1000.0
@@ -681,7 +703,10 @@ def get_load_data(data: LoadData,
 
             # reactive power sharing data
             if data.active[ii]:
-                bus_data.q_fixed[i] += data.S[ii].imag
+                if data.q_droop[ii] > 0.0:
+                    bus_data.q_fixed[i] -= data.S[ii].imag
+                else:
+                    bus_data.q_fixed[i] += data.S[ii].imag
                 # bus_data.ii_fixed[i] += data.I[ii].imag
                 # bus_data.b_fixed[i] += data.Y[ii].imag
 

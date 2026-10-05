@@ -288,6 +288,16 @@ Typical assumptions are:
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
 
+Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
+become [StaticGenerator](devices/static_generator.md) devices in Q-V droop mode.
+`Srated`, `ddroop` and `usetp` retain the existing VSC curve's rating, percentage
+and local voltage reference; P/Q references remain zero. Positive-sequence and
+ABC power flow evaluate this curve inside the nonlinear solve; ABC uses `abs(U1)`
+and positive-sequence current. Other SVC modes and the explicit VSC import route
+keep their existing mappings. The voltage clamps are 0.9 and 1.1 pu by default;
+the VSC curve currently does not clip reactive power. Native `.veragrid` files
+retain these settings; DGS export does not yet represent this static-generator control.
+
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
 All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
