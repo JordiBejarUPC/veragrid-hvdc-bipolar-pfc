@@ -8,6 +8,7 @@ import numpy as np
 from scipy.sparse import csc_matrix
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, CscMat, CxMat, BoolVec
 from VeraGridEngine.enumerations import GeneratorType
+from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 from typing import Tuple
 
 
@@ -414,25 +415,6 @@ def compute_current(Ybus: csc_matrix, V: CxVec) -> CxVec:
     :return: Calculated current injections
     """
     return Ybus @ V
-
-
-def fortescue_012_to_abc(z0: complex, z1: complex, z2: complex) -> CxMat:
-    """
-    Convert 012 to abc
-    :param z0: zero-sequence impedance
-    :param z1: positive-sequence impedance
-    :param z2: negative-sequence impedance
-    :return: abc impedance matrix
-    """
-
-    a = 1.0 * np.exp(1j * 2 * np.pi / 3)
-    Zabc = 1 / 3 * np.array([
-        [z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2],
-        [z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2, z0 + a * z1 + a ** 2 * z2],
-        [z0 + a * z1 + a ** 2 * z2, z0 + a ** 2 * z1 + a * z2, z0 + z1 + z2]
-    ])
-
-    return Zabc
 
 
 @nb.jit(cache=True, fastmath=True)

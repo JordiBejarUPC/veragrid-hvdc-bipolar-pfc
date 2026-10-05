@@ -25,6 +25,7 @@ from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, Logger
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, scipy_to_mat)
 from VeraGridEngine.enumerations import BusMode, WindingType
+from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 
 
 @nb.jit(cache=True)
@@ -278,9 +279,10 @@ def compute_generators(bus_idx: IntVec,
         b2 = bus_lookup[b]
         c2 = bus_lookup[c]
 
-        Igen[a2] = np.conj((P[k] + Q[k] * 1j) / 3 / V[a2])
-        Igen[b2] = np.conj((P[k] + Q[k] * 1j) / 3 / V[b2])
-        Igen[c2] = np.conj((P[k] + Q[k] * 1j) / 3 / V[c2])
+        # Fixed-power units can share a terminal with each other and a U1 regulator.
+        Igen[a2] += np.conj((P[k] + Q[k] * 1j) / 3 / V[a2])
+        Igen[b2] += np.conj((P[k] + Q[k] * 1j) / 3 / V[b2])
+        Igen[c2] += np.conj((P[k] + Q[k] * 1j) / 3 / V[c2])
 
     return Igen
 
@@ -1041,6 +1043,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "idx_dVm",
         "idx_dP",
         "idx_dQ",
+        "positive_sequence",
     )
 
     def __init__(self,
@@ -1070,13 +1073,18 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.logger = logger
         self.nc = nc
         self.S0: CxVec = S0[self.mask].copy()
+        self.positive_sequence: PositiveSequenceControl = PositiveSequenceControl(nc, self.bus_lookup)
 
         self.Qmin = expand3ph(Qmin)[self.mask] * 100e6
         self.Qmax = expand3ph(Qmax)[self.mask] * 100e6
 
+        # U1 regulation retains all phase balance equations; its extra Q unknown
+        # and voltage constraint replace the three fixed phase magnitudes.
+        bus_types: IntVec = self.nc.bus_data.bus_types.copy()
+        bus_types[self.positive_sequence.bus_idx] = BusMode.PQ_tpe.value
         vd, pq, pv, pqv, p, no_slack = compile_types(
             Pbus=S0.real,
-            types=self.nc.bus_data.bus_types
+            types=bus_types
         )
 
         self.vd = expand_slice_indices_3ph(vd, self.bus_lookup)
@@ -1102,6 +1110,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # update the vectors
         self.Va[self.idx_dVa] = x[0:a]
         self.Vm[self.idx_dVm] = x[a:b]
+        self.positive_sequence.q[:] = x[b:]
 
     def var2x(self) -> Vec:
         """
@@ -1110,7 +1119,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         """
         return np.r_[
             self.Va[self.idx_dVa],
-            self.Vm[self.idx_dVm]
+            self.Vm[self.idx_dVm],
+            self.positive_sequence.q
         ]
 
     def update_bus_types(self, pq: IntVec, pv: IntVec, pqv: IntVec, p: IntVec) -> None:
@@ -1137,7 +1147,26 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         Size of the jacobian matrix
         :return:
         """
-        return len(self.idx_dVa) + len(self.idx_dVm)
+        return len(self.idx_dVa) + len(self.idx_dVm) + len(self.positive_sequence.q)
+
+    def generator_currents(self, voltage: CxVec, q: Vec) -> CxVec:
+        """Combine legacy injections and U1 sources with their passive sequence responses.
+
+        :param voltage: Retained phase voltages in pu.
+        :param q: U1 regulator reactive powers in system pu.
+        :return: Generator currents in MW / pu voltage.
+        """
+        regular: IntVec = self.positive_sequence.regular_idx
+        currents: CxVec = compute_generators(
+            bus_idx=self.nc.generator_data.bus_idx[regular],
+            bus_lookup=self.bus_lookup,
+            V=voltage,
+            P=self.nc.generator_data.p[regular],
+            Q=self.nc.generator_data.q[regular],
+            control_mode_int=self.nc.generator_data.control_mode_int[regular]
+        )
+        self.positive_sequence.add_currents(currents, voltage, q)
+        return currents
 
     def compute_f(self, x: Vec) -> Vec:
         """
@@ -1162,14 +1191,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = compute_generators(
-            bus_idx=self.nc.generator_data.bus_idx,
-            bus_lookup=self.bus_lookup,
-            V=V,
-            P=self.nc.generator_data.p,
-            Q=self.nc.generator_data.q,
-            control_mode_int=self.nc.generator_data.control_mode_int
-        )
+        Igen = self.generator_currents(V, x[b:])
 
         (Ipower,
          Y_power_linear,
@@ -1199,7 +1221,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         dI = (Icalc - Ibus)  # compute the mismatch
         _f = np.r_[
             dI[self.idx_dP].real,
-            dI[self.idx_dQ].imag
+            dI[self.idx_dQ].imag,
+            self.positive_sequence.residual(V, x[b:])
         ]
 
         return _f
@@ -1225,14 +1248,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = compute_generators(
-            bus_idx=self.nc.generator_data.bus_idx,
-            bus_lookup=self.bus_lookup,
-            V=V,
-            P=self.nc.generator_data.p,
-            Q=self.nc.generator_data.q,
-            control_mode_int=self.nc.generator_data.control_mode_int
-        )
+        Igen = self.generator_currents(V, x[b:])
 
         (Ipower,
          Y_power_linear,
@@ -1261,7 +1277,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         dI = (Icalc - Ibus)  # compute the mismatch
         _f = np.r_[
             dI[self.idx_dP].real,
-            dI[self.idx_dQ].imag
+            dI[self.idx_dQ].imag,
+            self.positive_sequence.residual(V, x[b:])
         ]
 
         # compute the error
@@ -1283,14 +1300,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = compute_generators(
-            bus_idx=self.nc.generator_data.bus_idx,
-            bus_lookup=self.bus_lookup,
-            V=self.V,
-            P=self.nc.generator_data.p,
-            Q=self.nc.generator_data.q,
-            control_mode_int=self.nc.generator_data.control_mode_int
-        )
+        Igen = self.generator_currents(self.V, self.positive_sequence.q)
 
         (Ipower,
          Y_power_linear,
@@ -1317,7 +1327,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         dI = (Icalc - Ibus)  # compute the mismatch
         self._f = np.r_[
             dI[self.idx_dP].real,
-            dI[self.idx_dQ].imag
+            dI[self.idx_dQ].imag,
+            self.positive_sequence.residual(self.V, self.positive_sequence.q)
         ]
 
         # compute the error
@@ -1328,7 +1339,10 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # since with higher errors, the Q values may be far from realistic
         # finally, the Q control only makes sense if there are pv nodes
         if update_controls and self._error < self._controls_tol:
-            any_change = False
+            if self.options.control_Q:
+                any_change = self.positive_sequence.enforce_limits()
+            else:
+                any_change = False
 
             # update Q limits control
             if self.options.control_Q and (len(self.pv) + len(self.p)) > 0:
@@ -1384,14 +1398,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         # NOTE: Assumes the internal vars were updated already with self.x2var()
 
-        Igen = compute_generators(
-            bus_idx=self.nc.generator_data.bus_idx,
-            bus_lookup=self.bus_lookup,
-            V=self.V,
-            P=self.nc.generator_data.p,
-            Q=self.nc.generator_data.q,
-            control_mode_int=self.nc.generator_data.control_mode_int
-        )
+        Igen = self.generator_currents(self.V, self.positive_sequence.q)
 
         Ipower, Y_power_linear, self.Un_floating_power = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
                                                                              bus_lookup=self.bus_lookup,
@@ -1410,7 +1417,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
         Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
 
-        self._f = compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ)
+        self._f = np.r_[compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
+                        self.positive_sequence.residual(self.V, self.positive_sequence.q)]
 
         return self._f
 
@@ -1425,7 +1433,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         if self.Ybus.format != 'csc':
             self.Ybus = self.Ybus.tocsc()
 
-        if autodiff:
+        if autodiff or len(self.positive_sequence.q) > 0:
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
@@ -1448,6 +1456,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         """
         cols = [f'dVa {i}' for i in self.idx_dVa]
         cols += [f'dVm {i}' for i in self.idx_dVm]
+        cols += [f'Q U1 bus {i}' for i in self.positive_sequence.bus_idx]
 
         return cols
 
@@ -1458,6 +1467,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         """
         rows = [f'dP {i}' for i in self.idx_dP]
         rows += [f'dQ {i}' for i in self.idx_dQ]
+        rows += [f'U1 or Q limit bus {i}' for i in self.positive_sequence.bus_idx]
 
         return rows
 

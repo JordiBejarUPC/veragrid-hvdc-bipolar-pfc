@@ -14,7 +14,7 @@ from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjection
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalGridMode, DeviceType,
                                          TapModuleControl, TapPhaseControl, HvdcControlType, ConverterControlType,
-                                         ShuntConnectionType, ShuntControlMode, GeneratorControlMode)
+                                         ShuntConnectionType, ShuntControlMode, GeneratorControlMode, WindingType)
 from VeraGridEngine.basic_structures import BoolVec, IntVec
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -1101,6 +1101,7 @@ def fill_generator_parent(
 
     control_mode: GeneratorControlMode = elm.get_control_mode_prof_at(t_idx)
     data.control_mode_int[k] = control_mode.idx()
+    data.conn[k] = elm.conn.idx()
     data.installed_p[k] = elm.Snom
     bus_data.installed_power[i] += elm.Snom
 
@@ -1811,9 +1812,21 @@ def get_branch_data(
             data.G2[ii] = elm.G2
             data.B2[ii] = elm.B2
 
+            if fill_three_phase:
+                k4 = 4 * ii + idx4
+                (data.Yff3[k4, :], data.Yft3[k4, :],
+                 data.Ytf3[k4, :], data.Ytt3[k4, :]) = elm.transformer_admittance(
+                    vtap_f=data.virtual_tap_f[ii], vtap_t=data.virtual_tap_t[ii], logger=logger)
+                data.phN[ii], data.phA[ii], data.phB[ii], data.phC[ii] = elm.transformer_phases(logger)
+            else:
+                pass
+
             data.conn[ii] = elm.conn.idx()
-            data.conn_f[ii] = elm.conn_f.idx()
-            data.conn_t[ii] = elm.conn_t.idx()
+            winding_conn_f: WindingType
+            winding_conn_t: WindingType
+            winding_conn_f, winding_conn_t = elm.get_winding_connections()
+            data.conn_f[ii] = winding_conn_f.idx()
+            data.conn_t[ii] = winding_conn_t.idx()
             data.m_taps[ii] = elm.tap_changer.tap_modules_array
             data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
