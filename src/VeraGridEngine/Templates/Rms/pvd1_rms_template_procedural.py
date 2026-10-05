@@ -526,7 +526,7 @@ def get_pvd1_complete_rms_template(vfactory: VarFactory, name: str = "PVD1 compl
         },
         mode_dict=mode_dict,
         procedural_logic=procedural_logic,
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(60.0)},
     )
 

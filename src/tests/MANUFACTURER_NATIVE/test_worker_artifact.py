@@ -10,9 +10,10 @@ import shutil
 
 import pytest
 
-from VeraGridEngine.enumerations import NativeCompilerFramework
+from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeCompilerFramework
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     ManufacturerNativeWorkerPreparation,
+    _host_platform,
     _worker_sources,
     prepare_manufacturer_native_runtime,
     resolve_manufacturer_native_worker,
@@ -20,6 +21,20 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
 )
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+
+
+@pytest.fixture
+def _supported_worker_host() -> IeeeCigreDllPlatform:
+    """Admit worker runtime tests through the existing host selector.
+
+    :return: Supported host platform, or a pytest skip for an unsupported host.
+    """
+    try:
+        platform: IeeeCigreDllPlatform = _host_platform()
+    except RuntimeError as error:
+        pytest.skip(str(error))
+    else:
+        return platform
 
 
 def test_worker_source_package_is_complete_and_source_only() -> None:
@@ -55,6 +70,7 @@ def test_worker_source_package_is_complete_and_source_only() -> None:
         assert "SPDX-License-Identifier: MPL-2.0" in source.read_text(encoding="utf-8")
 
 
+@pytest.mark.usefixtures("_supported_worker_host")
 def test_prepare_then_resolve_reuses_verified_content_cache() -> None:
     """Prepare explicitly once and resolve the identical artifact without compilation.
 
@@ -71,6 +87,7 @@ def test_prepare_then_resolve_reuses_verified_content_cache() -> None:
     assert resolved.executable_path == first.artifact.executable_path
 
 
+@pytest.mark.usefixtures("_supported_worker_host")
 def test_worker_verification_rejects_changed_executable(tmp_path: Path) -> None:
     """Reject cached worker bytes that differ from the immutable manifest.
 
@@ -97,6 +114,7 @@ def test_worker_verification_rejects_changed_executable(tmp_path: Path) -> None:
         )
 
 
+@pytest.mark.usefixtures("_supported_worker_host")
 def test_worker_artifact_uses_local_llvm() -> None:
     """Build and resolve the worker with an explicit LOCAL_LLVM provider."""
 
@@ -121,6 +139,7 @@ def test_worker_artifact_uses_local_llvm() -> None:
     assert resolved.cache_key == prepared.artifact.cache_key
 
 
+@pytest.mark.usefixtures("_supported_worker_host")
 def test_worker_cache_identity_separates_compiler_providers() -> None:
     """Give package and local providers distinct content-addressed cache keys."""
 
@@ -143,6 +162,7 @@ def test_worker_cache_identity_separates_compiler_providers() -> None:
     assert package_preparation.artifact.cache_key != local_preparation.artifact.cache_key
 
 
+@pytest.mark.usefixtures("_supported_worker_host")
 def test_worker_artifact_rebuilds_legacy_manifest_schema() -> None:
     """Replace a legacy host-cache manifest instead of trusting or migrating it."""
 

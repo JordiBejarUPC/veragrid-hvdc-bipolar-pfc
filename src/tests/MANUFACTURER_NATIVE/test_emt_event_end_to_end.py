@@ -29,6 +29,7 @@ from VeraGridEngine.IO.manufacturer_native.importer import import_manufacturer_n
 from VeraGridEngine.IO.manufacturer_native.model_info import ManufacturerNativeModelInfo
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import decode_manufacturer_native_model_info
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import prepare_manufacturer_native_runtime
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
@@ -465,6 +466,9 @@ def run_native_contract_event_case(
     extension: str
     extra_arguments: Tuple[str, ...]
     platform, extension, extra_arguments = _host_target()
+
+    # Runtime selection only resolves prepared artifacts; the event test owns this prerequisite.
+    prepare_manufacturer_native_runtime()
 
     fixture_root: Path = (
         Path(__file__).resolve().parents[1] / "data" / "manufacturer_native"

@@ -1,0 +1,3 @@
+[submodule "ci/gslv"]
+	path = ci/gslv
+	url = https://andre@eroots-ci.local:3000/andre/gslv-prd-fmu-ci.git

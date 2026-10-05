@@ -297,7 +297,7 @@ def _build_pll_block(
         )),
         event_dict=coordinate_events,
         parameters={nominal_frequency: vfactory.add_const(50.0)},
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: nominal_frequency},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: nominal_frequency},
         init_eqs=coordinate_init,
         in_vars=list((voltage_magnitude, voltage_angle, omega)),
         out_vars=list((theta, v_d_grid, v_q_grid)),
