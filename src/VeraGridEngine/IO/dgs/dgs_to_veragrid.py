@@ -4101,11 +4101,11 @@ def convert_dgs_to_load(elmlod: ElmLod,
     return bus, load
 
 
-def _set_generator_load_flow_sequences(gen: dev.Generator, source: ElmGenstat,
+def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator, source: ElmGenstat,
                                        Sbase: float, logger: Logger) -> None:
     """Import the physical connection and available load-flow sequence impedances.
 
-    :param gen: U1-regulated generator to populate.
+    :param gen: Voltage-controlled or fixed-power sequence injection to populate.
     :param source: ElmGenstat with optional advanced load-flow fields.
     :param Sbase: Circuit power base in MVA.
     :param logger: Import diagnostics; missing values must not become short circuits.
@@ -4264,7 +4264,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
                               cubics_by_objid: Dict[str, List[StaCubic]],
                               bus_by_term_id: Dict[str, dev.Bus],
                               parallel_index: int = 0,
-                              parallel_count: int = 1) -> Tuple[dev.Bus, dev.StaticGenerator]:
+                              parallel_count: int = 1,
+                              Sbase: float = 100.0) -> Tuple[dev.Bus, dev.StaticGenerator]:
     """
     Convert dgs to static gen.
 
@@ -4276,6 +4277,7 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
+    :param Sbase: Circuit base for imported sequence impedances.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -4300,6 +4302,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
         Snom=float(elmgenstat.sgn),
         active=not bool(elmgenstat.outserv)
     )
+
+    _set_generator_load_flow_sequences(gen=stagen, source=elmgenstat, Sbase=Sbase, logger=logger)
 
     return bus, stagen
 
@@ -5036,6 +5040,14 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     bmin: float = float(elmsvs.qmin)
     bmax: float = float(elmsvs.qmax)
     vset: float = float(elmsvs.usetp)
+    if elmsvs.i_ctrl == 1 and elmsvs.i_droop == 0 and (
+            elmsvs.nxcap != 0 or elmsvs.nfixcap != 0 or elmsvs.tcrmax != 0.0):
+        # Reuse the SVS range already calculated by the VSC import route.
+        # qmin is one capacitor step, not the whole bank's capacitive capability.
+        bmin = elmsvs.qmin * elmsvs.nxcap + elmsvs.Qfixcap * elmsvs.nfixcap
+        bmax = elmsvs.tcrmax + elmsvs.Qfixcap * elmsvs.nfixcap
+    else:
+        pass
 
     if bmin < 0.0 and bmax > 0.0:
         b_steps: np.ndarray = np.array([bmin, -bmin, bmax], dtype=float)
@@ -5068,6 +5080,8 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     cshunt.g_steps = np.zeros(len(b_steps), dtype=float)
     cshunt.active_steps = np.ones(len(b_steps), dtype=int)
     cshunt.step = int(initial_step)
+    # ElmSvs susceptances connect AB, BC and CA, including with balanced control.
+    cshunt.conn = ShuntConnectionType.Delta
 
     return bus, cshunt
 
@@ -6263,7 +6277,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         cubics_by_objid=cubics_by_objid,
                         bus_by_term_id=bus_by_term_id,
                         parallel_index=parallel_index,
-                        parallel_count=parallel_count
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
                     )
                     grid.add_static_generator(bus=bus, api_obj=stagen)
             elif elmgenstat.cCategory == 'HVDC Terminal':
@@ -6329,7 +6344,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    Sbase=grid.Sbase
                 )
                 grid.add_static_generator(bus=bus, api_obj=stagen)
 

@@ -398,6 +398,7 @@ def generate_device_docs() -> None:
         "Shunt": legacy["shunt"],
         "Generator": legacy["generator"],
         "StaticGenerator": (DEVICES_DIR / "_static_generator_source.md").read_text(encoding="utf-8"),
+        "ControllableShunt": (DEVICES_DIR / "_controllable_shunt_source.md").read_text(encoding="utf-8"),
         "HvdcLine": legacy["hvdc_line"],
         "VSC": legacy["vsc"],
         "UndergroundCableType": extract_between(cable_source, "## UndergroundCableType", "## UndergroundLineType"),

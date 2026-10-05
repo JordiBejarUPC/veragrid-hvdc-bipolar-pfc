@@ -1936,6 +1936,10 @@
 |droop                   |float                   |%    |False    |         |Voltage droop on Snom; must be positive in Q-V droop mode.                      |False      |       |
 |Vset_min                |float                   |p.u. |False    |         |Lower clamp on the voltage used by the droop curve.                             |False      |       |
 |Vset_max                |float                   |p.u. |False    |         |Upper clamp on the voltage used by the droop curve.                             |False      |       |
+|R0                      |float                   |p.u. |False    |         |Zero-sequence resistance on the system power base for three-phase PQ studies.   |False      |       |
+|X0                      |float                   |p.u. |False    |         |Zero-sequence reactance on the system power base for three-phase PQ studies.    |False      |       |
+|R2                      |float                   |p.u. |False    |         |Negative-sequence resistance on the system power base for three-phase PQ studies.|False     |       |
+|X2                      |float                   |p.u. |False    |         |Negative-sequence reactance on the system power base for three-phase PQ studies.|False      |       |
 
 ### Substation
 

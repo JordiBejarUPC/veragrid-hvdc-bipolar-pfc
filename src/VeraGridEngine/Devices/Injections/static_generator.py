@@ -13,9 +13,22 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp
 
 
 class StaticGenerator(LoadParent):
-    __slots__ = ("_Snom", "_control_mode", "_Vset", "_droop", "_Vset_min", "_Vset_max")
+    __slots__ = ("_Snom", "_control_mode", "_Vset", "_droop", "_Vset_min", "_Vset_max",
+                 "_R0", "_X0", "_R2", "_X2")
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(prop_name='R0', units='p.u.', tpe=float,
+               definition='Zero-sequence resistance on the system base; used by grounded sequence injections.',
+               cat=[PrpCat.PF3]),
+        GCProp(prop_name='X0', units='p.u.', tpe=float,
+               definition='Zero-sequence reactance on the system base; used by grounded sequence injections.',
+               cat=[PrpCat.PF3]),
+        GCProp(prop_name='R2', units='p.u.', tpe=float,
+               definition='Negative-sequence resistance on the system base. R2=X2=0 omits the passive response.',
+               cat=[PrpCat.PF3]),
+        GCProp(prop_name='X2', units='p.u.', tpe=float,
+               definition='Negative-sequence reactance on the system base. R2=X2=0 omits the passive response.',
+               cat=[PrpCat.PF3]),
         GCProp(
             prop_name='Snom',
             units='MVA',
@@ -45,7 +58,8 @@ class StaticGenerator(LoadParent):
                  capex: float = 0, opex: float = 0, build_status: BuildStatus = BuildStatus.Commissioned,
                  control_mode: StaticGeneratorControlMode = StaticGeneratorControlMode.PQ,
                  vset: float = 1.0, droop: float = 3.0,
-                 vset_min: float = 0.9, vset_max: float = 1.1) -> None:
+                 vset_min: float = 0.9, vset_max: float = 1.1,
+                 r0: float = 0.0, x0: float = 0.0, r2: float = 0.0, x2: float = 0.0) -> None:
         """
 
         :param name:
@@ -72,6 +86,10 @@ class StaticGenerator(LoadParent):
         :param droop: Voltage droop in percent on Snom.
         :param vset_min: Lower measured-voltage clamp in pu.
         :param vset_max: Upper measured-voltage clamp in pu.
+        :param r0: Zero-sequence resistance on the system base.
+        :param x0: Zero-sequence reactance on the system base.
+        :param r2: Negative-sequence resistance on the system base.
+        :param x2: Negative-sequence reactance on the system base.
         """
 
         LoadParent.__init__(self,
@@ -103,6 +121,74 @@ class StaticGenerator(LoadParent):
         self._droop: float = float(droop)
         self._Vset_min: float = float(vset_min)
         self._Vset_max: float = float(vset_max)
+        self._R0: float = float(r0)
+        self._X0: float = float(x0)
+        self._R2: float = float(r2)
+        self._X2: float = float(x2)
+
+    @property
+    def R0(self) -> float:
+        """Read zero-sequence resistance.
+
+        :return: Resistance on the system base, pu.
+        """
+        return self._R0
+
+    @R0.setter
+    def R0(self, value: float) -> None:
+        """Set zero-sequence resistance.
+
+        :param value: Resistance on the system base, pu.
+        """
+        self._R0 = float(value)
+
+    @property
+    def X0(self) -> float:
+        """Read zero-sequence reactance.
+
+        :return: Reactance on the system base, pu.
+        """
+        return self._X0
+
+    @X0.setter
+    def X0(self, value: float) -> None:
+        """Set zero-sequence reactance.
+
+        :param value: Reactance on the system base, pu.
+        """
+        self._X0 = float(value)
+
+    @property
+    def R2(self) -> float:
+        """Read negative-sequence resistance.
+
+        :return: Resistance on the system base, pu.
+        """
+        return self._R2
+
+    @R2.setter
+    def R2(self, value: float) -> None:
+        """Set negative-sequence resistance.
+
+        :param value: Resistance on the system base, pu.
+        """
+        self._R2 = float(value)
+
+    @property
+    def X2(self) -> float:
+        """Read negative-sequence reactance.
+
+        :return: Reactance on the system base, pu.
+        """
+        return self._X2
+
+    @X2.setter
+    def X2(self, value: float) -> None:
+        """Set negative-sequence reactance.
+
+        :param value: Reactance on the system base, pu.
+        """
+        self._X2 = float(value)
 
     @property
     def control_mode(self) -> StaticGeneratorControlMode:

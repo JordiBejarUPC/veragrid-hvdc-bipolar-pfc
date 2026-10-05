@@ -298,6 +298,14 @@ keep their existing mappings. The voltage clamps are 0.9 and 1.1 pu by default;
 the VSC curve currently does not clip reactive power. Native `.veragrid` files
 retain these settings; DGS export does not yet represent this static-generator control.
 
+Voltage-controlled `ElmSvs` without droop remains a
+[ControllableShunt](devices/controllable_shunt.md), with its physical AB/BC/CA connection.
+Continuous ABC shunts now regulate `abs(U1)` by adjusting a common susceptance, so phase
+voltage magnitudes can differ. The bank's available capacitor/reactor data determine
+the nominal susceptance limits using the same range as the existing VSC import route;
+native `qmin` alone is a single capacitor step. Reimport the DGS to refresh those limits
+and the connection. The control uses existing solvers and Jacobian routines.
+
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
 All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
@@ -335,7 +343,16 @@ responses so that the specified P and solved/limited Q remain **total terminal p
 The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
 zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
 
-For DGS `ElmGenstat` PV import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+Fixed-PQ `ElmGenstat` devices imported as `StaticGenerator` use the same connection
+and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
+current from P1/Q1 and adds passive I2 and connection-dependent I0. This matches the
+native constq cases validated against PowerFactory; total terminal power includes
+passive sequence absorption, unlike the PV compensation described above. Existing
+explicit phase-power inputs keep their model. No additional earth connection or U0
+constraint is introduced. See [StaticGenerator](devices/static_generator.md) for
+units, legacy defaults and the distinction between PQ and Q-V droop.
+
+For DGS `ElmGenstat` PV and PQ import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
 Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
 of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).
 Their variable-set identifiers are `e:phtech`, `e:nneutral`, `e:r0`, `e:x0`, `e:r2` and `e:x2`.

@@ -29,7 +29,7 @@ between absorbed and injected power signs and system pu units.
 It retains that function's present behaviour: voltage clamping, with no additional
 reactive-power clipping. The curve is not an SVC capability-limit or dynamic model.
 
-### Positive-sequence and ABC power flow
+### Q-V droop in positive-sequence and ABC power flow
 
 In positive-sequence power flow, `U1` is the local bus voltage. The controller is
 evaluated in the residual of the existing full nonlinear formulation, using the
@@ -47,7 +47,45 @@ All three AC phases are required. In this mode, total `P` and `Q` (and their pro
 are used; separate per-phase power inputs do not define the controlled injection.
 The ABC formulation retains its existing numerical Jacobian by default.
 
+### Fixed PQ with sequence responses in ABC power flow
+
+For a three-phase PQ device without explicit phase powers, a floating-star `conn = Y`
+or nonzero sequence-impedance data selects the sequence model automatically.
+There is no separate selector. The source maintains `P + j*Q` in positive sequence:
+`I1 = conj((P + j*Q) / (Sbase * U1))` in system pu.
+Passive negative-sequence current is `I2 = -U2 / (R2 + j*X2)`.
+Terminal total power includes the absorption in the passive sequence branches;
+the source does not compensate those losses. Balanced power flow is unchanged.
+
+The existing `conn` property determines the return path. **Y** and **D** block
+terminal zero-sequence current. **Yg** uses `I0 = -U0 / (R0 + j*X0)` and requires
+a finite, nonzero effective zero-sequence impedance. An explicit neutral (**Yn**)
+is not supported by this sequence model. `R0`, `X0`, `R2` and `X2` are in pu on the
+network's `Sbase`, irrespective of `use_kw`. All three AC phases must be connected.
+An unset `R2 = X2 = 0` means no passive negative-sequence response, not a short circuit;
+provide the physical impedance when that response is required.
+
+The implementation reuses the existing Fortescue transform, shunt-admittance storage
+and positive-sequence current projection. It adds no earth connections or voltage
+reference constraints. In a component with no homopolar return path, absolute
+phase-to-earth voltages can remain indeterminate; compare phase-to-phase voltages
+and the determined sequence components without interpreting a common displacement
+as a physical voltage drop.
+
+Explicit phase powers and their profiles take precedence and retain the phase-power
+model, without passive sequence branches. Existing Yg/D PQ devices with no sequence
+data also retain that model. Q-V droop keeps its separate behaviour described above.
+These are steady-state power-flow models, not converter fault-current-limit controls.
+
 ### PowerFactory import and persistence
+
+`ElmGenstat` devices imported as fixed-PQ static generators retain `phtech`,
+`nneutral` and `r0/x0/r2/x2` through the same connection and impedance conversion
+as PV generators. Machine-base impedances are converted to system base, including
+parallel units. In particular, **3PH** blocks terminal I0 rather than creating an
+earth connection. The PQ sequence source reproduces the P1/Q1 behaviour validated
+against native PowerFactory constq cases; it does not copy the PV controller's
+terminal-power compensation. Connection and sequence data survive native save/load.
 
 Without the explicit VSC import option, `ElmSvs` with voltage droop
 (`i_ctrl = 1`, `i_droop != 0`) becomes a `StaticGenerator` in Q-V droop mode.
@@ -123,3 +161,7 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`
 |droop                   |float                   |%    |False    |         |Voltage droop on Snom; must be positive in Q-V droop mode.                      |False      |       |
 |Vset_min                |float                   |p.u. |False    |         |Lower clamp on the voltage used by the droop curve.                             |False      |       |
 |Vset_max                |float                   |p.u. |False    |         |Upper clamp on the voltage used by the droop curve.                             |False      |       |
+|R0                      |float                   |p.u. |False    |         |Zero-sequence resistance on the system power base for three-phase PQ studies.   |False      |       |
+|X0                      |float                   |p.u. |False    |         |Zero-sequence reactance on the system power base for three-phase PQ studies.    |False      |       |
+|R2                      |float                   |p.u. |False    |         |Negative-sequence resistance on the system power base for three-phase PQ studies.|False     |       |
+|X2                      |float                   |p.u. |False    |         |Negative-sequence reactance on the system power base for three-phase PQ studies.|False      |       |

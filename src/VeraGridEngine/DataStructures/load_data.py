@@ -23,6 +23,7 @@ class LoadData:
         "is_static_generator",
         "q_droop", "q_droop_snom", "q_droop_vset", "q_droop_vmin", "q_droop_vmax",
         "S",
+        "is_positive_sequence",
         "I",
         "Y",
         "S3_delta",
@@ -66,6 +67,8 @@ class LoadData:
         self.q_droop_vmin: Vec = np.full(nelm, 0.9)
         self.q_droop_vmax: Vec = np.full(nelm, 1.1)
         self.S: Vec = np.zeros(nelm, dtype=complex)
+        # Use S as a positive-sequence power source in ABC, retaining the load sign.
+        self.is_positive_sequence: BoolVec = np.zeros(nelm, dtype=bool)
         self.I: Vec = np.zeros(nelm, dtype=complex)
         self.Y: Vec = np.zeros(nelm, dtype=complex)
 
@@ -127,6 +130,7 @@ class LoadData:
         data.q_droop_vmin = self.q_droop_vmin[elm_idx]
         data.q_droop_vmax = self.q_droop_vmax[elm_idx]
         data.S = self.S[elm_idx]
+        data.is_positive_sequence = self.is_positive_sequence[elm_idx]
         data.I = self.I[elm_idx]
         data.Y = self.Y[elm_idx]
 
@@ -197,6 +201,7 @@ class LoadData:
         data.q_droop_vmin = self.q_droop_vmin.copy()
         data.q_droop_vmax = self.q_droop_vmax.copy()
         data.S = self.S.copy()
+        data.is_positive_sequence = self.is_positive_sequence.copy()
         data.I = self.I.copy()
         data.Y = self.Y.copy()
 

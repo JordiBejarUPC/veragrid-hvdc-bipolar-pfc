@@ -669,30 +669,66 @@ def get_load_data(data: LoadData,
                 pass
 
             # Controlled units inject I1 in the ABC formulation, not three fixed phase powers.
-            if fill_three_phase and data.q_droop[ii] == 0.0:
+            if fill_three_phase and data.active[ii] and data.q_droop[ii] == 0.0:
                 # Distribute missing P and Q independently, preserving explicit phase values.
                 phase_power: np.ndarray = np.array((elm.get_Sa_at(t_idx),
                                                     elm.get_Sb_at(t_idx),
                                                     elm.get_Sc_at(t_idx)), dtype=complex)
-                if not np.any(phase_power.real):
-                    phase_power.real = elm.get_P_at(t_idx) / 3.0
+                sequence_model: bool = (elm.conn == ShuntConnectionType.FloatingStar
+                                        or any((elm.R0, elm.X0, elm.R2, elm.X2)))
+                if sequence_model and not np.any(phase_power):
+                    if elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC):
+                        raise ValueError('Static generator sequence model requires all AC phases: ' + elm.name)
+                    else:
+                        pass
+                    z0: complex = complex(elm.R0, elm.X0)
+                    z2: complex = complex(elm.R2, elm.X2)
+                    if not np.isfinite(z0) or not np.isfinite(z2):
+                        raise ValueError('Static generator Z0/Z2 must be finite: ' + elm.name)
+                    else:
+                        pass
+                    y0: complex = 0j
+                    if elm.conn == ShuntConnectionType.GroundedStar:
+                        if abs(z0) < 1e-12:
+                            raise ValueError('Grounded static generator needs nonzero Z0 (R0/X0): ' + elm.name)
+                        else:
+                            y0 = 1.0 / z0
+                    elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
+                        pass
+                    else:
+                        raise ValueError('Static generator sequence model does not support an explicit neutral: '
+                                         + elm.name)
+                    y2: complex = 1.0 / z2 if abs(z2) >= 1e-12 else 0j
+                    # Keep the passive response in the existing ABC admittance storage.
+                    # The positive sequence is a power source, never a passive shunt.
+                    data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
+                        fortescue_012_to_abc(y0, 0j, y2) * circuit.Sbase / 3.0)
+                    data.is_positive_sequence[ii] = True
                 else:
                     pass
 
-                if not np.any(phase_power.imag):
-                    phase_power.imag = elm.get_Q_at(t_idx) / 3.0
+                if not sequence_model or np.any(phase_power):
+                    # Explicit phase powers keep their original connection and profiles.
+                    if not np.any(phase_power.real):
+                        phase_power.real = elm.get_P_at(t_idx) / 3.0
+                    else:
+                        pass
+
+                    if not np.any(phase_power.imag):
+                        phase_power.imag = elm.get_Q_at(t_idx) / 3.0
+                    else:
+                        pass
+
+                    if elm.conn == ShuntConnectionType.GroundedStar:
+                        data.S3_star[4 * ii + 1:4 * ii + 4] -= phase_power
+                    elif elm.conn == ShuntConnectionType.Delta:
+                        data.S3_delta[4 * ii + 1:4 * ii + 4] -= phase_power
+                    elif elm.conn == ShuntConnectionType.FloatingStar:
+                        data.S3_floatingstar[4 * ii + 1:4 * ii + 4] -= phase_power
+                    else:
+                        raise ValueError(f'Unhandled static generator connection {elm.conn}: {elm.name}')
                 else:
                     pass
-
-                # Each device occupies N, A, B, C; generation has the negative load sign.
-                if elm.conn == ShuntConnectionType.GroundedStar:
-                    data.S3_star[4 * ii + 1:4 * ii + 4] -= phase_power
-
-                elif elm.conn == ShuntConnectionType.Delta:
-                    data.S3_delta[4 * ii + 1:4 * ii + 4] -= phase_power
-
-                else:
-                    raise Exception(f"Unhandled connection type {elm.conn}")
 
             else:
                 pass
@@ -886,6 +922,7 @@ def get_shunt_data(
 
             data.active[k] = elm.get_active_at(t_idx)
             data.grounds_neutral[k] = elm.phN and elm.conn == ShuntConnectionType.GroundedStar
+            data.conn[k] = elm.conn.idx()
             data.Y[k] = elm.get_Y_at(t_idx)
 
             if fill_three_phase:
@@ -996,8 +1033,9 @@ def get_shunt_data(
             data.mttr[ii] = elm.mttr
 
             data.control_mode_int[ii] = elm.control_mode.idx()
+            data.conn[ii] = elm.conn.idx()
 
-            data.vset[ii] = elm.Vset
+            data.vset[ii] = elm.get_Vset_at(t_idx)
             data.vmin[ii] = elm.Vmin
             data.vmax[ii] = elm.Vmax
             if elm.control_mode == ShuntControlMode.Continuous:
@@ -1030,7 +1068,31 @@ def get_shunt_data(
                 data.Y[ii] += complex(cum_g[s], cum_b[s])
 
             if fill_three_phase:
-                if elm.conn == ShuntConnectionType.GroundedStar:
+                if elm.control_mode == ShuntControlMode.Continuous:
+                    # U1 control solves a common susceptance in the existing controller.
+                    # Keep only conductance here, avoiding a second fixed B contribution.
+                    if elm.conn == ShuntConnectionType.GroundedStar:
+                        pattern: np.ndarray = np.eye(3, dtype=complex)
+                    elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
+                        pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+                    else:
+                        raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
+                                         + elm.name)
+                    admittance: complex = complex(data.Y[ii].real)
+                    if bus_data.bus_types[i] == BusMode.Slack_tpe.value:
+                        # The ideal slack supplies voltage control; retain this shunt's fixed step.
+                        admittance = data.Y[ii]
+                    else:
+                        pass
+                    if elm.use_kw:
+                        admittance /= 1000.0
+                    else:
+                        pass
+                    data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
+                        pattern * admittance * data.active[ii] / 3.0)
+                    data.qmin[ii] /= 1000.0 if elm.use_kw else 1.0
+                    data.qmax[ii] /= 1000.0 if elm.use_kw else 1.0
+                elif elm.conn == ShuntConnectionType.GroundedStar:
 
                     data.Y3_star[3 * ii + 0, 1] = elm.get_Ya_at(t_idx)
                     data.Y3_star[3 * ii + 1, 2] = elm.get_Yb_at(t_idx)
@@ -1047,7 +1109,7 @@ def get_shunt_data(
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
 
-            if elm.control_mode == ShuntControlMode.Continuous and elm.active:
+            if elm.control_mode == ShuntControlMode.Continuous and data.active[ii]:
                 if elm.control_bus is not None:
                     remote_control = True
                     j = bus_dict[elm.control_bus]
