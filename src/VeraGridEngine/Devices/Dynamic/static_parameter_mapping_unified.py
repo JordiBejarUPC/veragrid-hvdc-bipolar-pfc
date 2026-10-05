@@ -407,6 +407,7 @@ def assign_api_mapping_value_if_present(
     :return: ``True`` if the value was assigned, ``False`` otherwise.
     """
     assigned: bool = False
+    #TODO: is it necessary copy or not?
     api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = mdl.api_obj_mapping
 
     # The mapping is optional: a model receives only the static parameters it
@@ -3305,6 +3306,11 @@ def assign_transformer2w_static_api_mapping(
     :param problem_mapping:
     :return: None.
     """
+
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.Sbase, value=float(grid.Sbase),
+        logger=logger, device_name=str(transformer.name), problem_mapping=problem_mapping,
+    )
 
     vtap_f, vtap_t = transformer.get_virtual_taps()
 

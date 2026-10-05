@@ -659,54 +659,32 @@ def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
 def _block_has_complete_explicit_initialization(mdl: Block,
                                                 init_guess: Dict[int, float | int | complex | None],
                                                 uid2idx_vars: Dict[int, int]) -> bool:
-    """
-    Return whether a block can be safely initialized by explicit equations only.
-
-    :param mdl: RMS symbolic block to inspect.
-    :param init_guess: Initial values already seeded from power flow or previous blocks.
-    :param uid2idx_vars: Global system variable index map.
-    :return: ``True`` when every local state/algebraic variable has an explicit value source.
-    """
+    """Return whether every local variable has an explicit initialization source."""
     explicit_eq_uids: Set[int] = set()
+    for blk in mdl.get_all_blocks():
+        explicit_eq_uids.update(
+            var.uid for var in blk.init_eqs if isinstance(var, Var)
+        )
+        explicit_eq_uids.update(
+            var.uid for var in blk.diff_init_eqs if isinstance(var, Var)
+        )
 
     for blk in mdl.get_all_blocks():
-        for init_var in blk.init_eqs.keys():
-            if isinstance(init_var, Var):
-                explicit_eq_uids.add(init_var.uid)
-            else:
-                pass
-        for init_var in blk.diff_init_eqs.keys():
-            if isinstance(init_var, Var):
-                explicit_eq_uids.add(init_var.uid)
-            else:
-                pass
-
-    for blk in mdl.get_all_blocks():
-        local_vars: List[Var] = list()
-        local_vars.extend(blk.state_vars)
-        local_vars.extend(blk.algebraic_vars)
-
         for event_var, event_value in blk.event_dict.items():
-            if isinstance(event_var, Var) and isinstance(event_value, Const) and event_value.value is None:
-                if event_var.uid in explicit_eq_uids:
-                    pass
-                else:
-                    return False
-            else:
-                pass
-
-        for var in local_vars:
-            if not isinstance(var, Var):
-                pass
-            elif var.uid not in uid2idx_vars:
-                pass
-            elif var.uid in init_guess and init_guess[var.uid] is not None:
-                pass
-            elif var.uid in explicit_eq_uids:
-                pass
-            else:
+            if (isinstance(event_var, Var)
+                    and isinstance(event_value, Const)
+                    and event_value.value is None
+                    and event_var.uid not in explicit_eq_uids):
                 return False
 
+        for var in list(blk.state_vars) + list(blk.algebraic_vars):
+            if not isinstance(var, Var) or var.uid not in uid2idx_vars:
+                continue
+            if var.uid in init_guess and init_guess[var.uid] is not None:
+                continue
+            if var.uid in explicit_eq_uids:
+                continue
+            return False
     return True
 
 
@@ -724,16 +702,36 @@ def _select_rms_initialization_method(configured_method: RmsInitializationMethod
     :return: Concrete initialization method to execute.
     """
     if configured_method == RmsInitializationMethod.Auto:
-        if _block_has_complete_explicit_initialization(mdl=mdl,
-                                                       init_guess=init_guess,
-                                                       uid2idx_vars=uid2idx_vars):
-            selected_method: RmsInitializationMethod = RmsInitializationMethod.Explicit
-        else:
-            selected_method = RmsInitializationMethod.PseudoTransient
+        selected_method = (
+            RmsInitializationMethod.Explicit
+            if _block_has_complete_explicit_initialization(
+                mdl=mdl,
+                init_guess=init_guess,
+                uid2idx_vars=uid2idx_vars,
+            )
+            else RmsInitializationMethod.PseudoTransient
+        )
+    elif configured_method == RmsInitializationMethod.ConsistentNewton:
+        # Explicit equations provide the seed for the global consistency solve.
+        selected_method = RmsInitializationMethod.Explicit
     else:
         selected_method = configured_method
 
     return selected_method
+
+
+def _run_rms_model_pseudo_transient(*,
+                                    auto_fallback: bool,
+                                    **kwargs) -> Dict[int, float]:
+    """Run model-wise PTC, allowing Auto to continue to global Newton on failure."""
+    try:
+        return init_pseudo_transient(**kwargs)
+    except RuntimeError as error:
+        if not auto_fallback:
+            raise
+        if kwargs.get("verbose", False):
+            print(f"[RMS Auto] model-wise pseudo-transient failed; continuing to global Newton: {error}")
+        return kwargs["init_guess"]
 
 
 class RmsProblemDae(RmsProblemTemplate):
@@ -1117,7 +1115,8 @@ class RmsProblemDae(RmsProblemTemplate):
                             verbose=bool(self.options.verbose > 0),
                         )
                     elif initialization_method == RmsInitializationMethod.PseudoTransient:
-                        self.init_guess = init_pseudo_transient(
+                        self.init_guess = _run_rms_model_pseudo_transient(
+                            auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
                             variable_parameters=self._variable_parameters,
@@ -1342,7 +1341,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
 
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
-                    self.init_guess = init_pseudo_transient(
+                    self.init_guess = _run_rms_model_pseudo_transient(
+                        auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         variable_parameters=self._variable_parameters,
@@ -1507,7 +1507,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     # run_rms_native_initialization(self, self.options)
 
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
-                    self.init_guess = init_pseudo_transient(
+                    self.init_guess = _run_rms_model_pseudo_transient(
+                        auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         variable_parameters=self._variable_parameters,
@@ -1782,6 +1783,14 @@ class RmsProblemDae(RmsProblemTemplate):
         for it, eq in enumerate(self._event_parameters_eqs0):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
+
+        if self.options.initialization_method in {
+            RmsInitializationMethod.ConsistentNewton,
+            RmsInitializationMethod.Auto,
+        }:
+            # Import lazily to avoid a cycle through the EMT initialization helpers.
+            from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
+            run_rms_consistent_initialization(problem=self, options=self.options)
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
         """Bind imported external inputs and retain their exact runtime UIDs.

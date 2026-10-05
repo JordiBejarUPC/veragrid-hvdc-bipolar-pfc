@@ -386,18 +386,18 @@ def get_grounding_link_emt_template(
 
     if include_c:
         capacitance_var: Var = vf.add_var(f"C")
+        capacitor_current_var: Var = vf.add_var(f"iC")
         capacitor_voltage_var: Var = vf.add_var(f"vCap")
         capacitor_voltage_diff_var: Var = vf.add_diff_var(name=f"dvCap", base_var=capacitor_voltage_var)
         templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
-        # The capacitor voltage is constrained by an algebraic voltage-drop
-        # equation while its derivative participates in the current equation.
-        # It is therefore an implicit derivative-bearing algebraic variable,
-        # not an explicit state requiring one state RHS.
-        templ.block.algebraic_vars.append(capacitor_voltage_var)
+        templ.block.algebraic_vars.append(capacitor_current_var)
+        templ.block.state_vars.append(capacitor_voltage_var)
         templ.block.diff_vars.append(capacitor_voltage_diff_var)
-        templ.block.diff_init_eqs[capacitor_voltage_diff_var] = vf.add_const(0.0)
+        templ.block.init_eqs[capacitor_voltage_var] = voltage_drop
+        templ.block.diff_init_eqs[capacitor_voltage_diff_var] = capacitor_current_var / capacitance_var
+        templ.block.state_eqs.append(capacitor_current_var / capacitance_var)
         templ.block.algebraic_eqs.append(capacitor_voltage_var - voltage_drop)
-        current_expr = current_expr + capacitance_var * capacitor_voltage_diff_var
+        current_expr = current_expr + capacitor_current_var
     else:
         pass
 
@@ -1035,11 +1035,12 @@ def _get_delta_shunt_rlc_combo_emt_template(
             )
             block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
             algebraic_vars.append(capacitor_current_var)
-            algebraic_vars.append(capacitor_voltage_var)
+            state_vars.append(capacitor_voltage_var)
             diff_vars.append(capacitor_voltage_diff_var)
-            block.diff_init_eqs[capacitor_voltage_diff_var] = vf.add_const(0.0)
+            block.init_eqs[capacitor_voltage_var] = voltage_drop
+            block.diff_init_eqs[capacitor_voltage_diff_var] = capacitor_current_var / capacitance_var
+            state_eqs.append(capacitor_current_var / capacitance_var)
             algebraic_eqs.append(capacitor_voltage_var - voltage_drop)
-            algebraic_eqs.append(capacitor_current_var - capacitance_var * capacitor_voltage_diff_var)
             phase_current_exprs[phase_from] = phase_current_exprs[phase_from] + capacitor_current_var
             phase_current_exprs[phase_to] = phase_current_exprs[phase_to] - capacitor_current_var
         else:
@@ -1184,7 +1185,7 @@ def get_shunt_r_emt_template(
         # this shunt-R template, which can leave ``Pl0`` at zero until one later
         # explicit override or scheduled event writes the intended resistance.
         # Clamp the denominator so the runtime parameter vector stays finite.
-        block.event_dict[resistance_var] = vnom_var ** 2 / max(pl0_var, 1.0e-9)
+        block.event_dict[resistance_var] = vnom_var ** 2 / (vf.add_const(3.0) * max(pl0_var, 1.0e-9))
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1270,7 +1271,7 @@ def get_shunt_l_emt_template(
 
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
-        block.event_dict[inductance_var] = vnom_var ** 2 / (ql0_var * omega_base_var)
+        block.event_dict[inductance_var] = vnom_var ** 2 / (vf.add_const(3.0) * ql0_var * omega_base_var)
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1281,7 +1282,7 @@ def get_shunt_l_emt_template(
 
         diff_var: Var = vf.add_diff_var(name=f"d_i_{phase_label}", base_var=current_var)
         diff_vars.append(diff_var)
-        block.diff_init_eqs[diff_var] = vf.add_const(0.0)
+        block.diff_init_eqs[diff_var] = -voltage_var / inductance_var
 
         # The differential law is unchanged per phase; only the number and order
         # of replicated phase equations now depend on the active phase mask.
@@ -1322,8 +1323,7 @@ def get_shunt_c_emt_template(
     :param name: Optional symbolic model name.
     :return: Configured capacitor EMT template.
     """
-    # The capacitor uses two derivative-bearing algebraic variables and two
-    # algebraic equations per active phase.
+    # Each capacitor voltage is a state constrained to its terminal voltage.
     active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_count: int = len(active_phases)
     resolved_name: str = _get_phase_count_name("Shunt_C", phase_count, name)
@@ -1334,6 +1334,7 @@ def get_shunt_c_emt_template(
 
     in_vars: List[Var] = list()
     state_vars: List[Var] = list()
+    state_eqs: List[Expr] = list()
     diff_vars: List[Var] = list()
     algebraic_vars: List[Var] = list()
     algebraic_eqs: List[Expr] = list()
@@ -1365,7 +1366,7 @@ def get_shunt_c_emt_template(
 
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
-        block.event_dict[capacitance_var] = ql0_var / (vnom_var ** 2 * omega_base_var)
+        block.event_dict[capacitance_var] = -vf.add_const(3.0) * ql0_var / (vnom_var ** 2 * omega_base_var)
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1375,22 +1376,24 @@ def get_shunt_c_emt_template(
         algebraic_vars.append(current_var)
 
         capacitor_voltage_var: Var = vf.add_var(f"vCap{phase_label}")
-        algebraic_vars.append(capacitor_voltage_var)
+        state_vars.append(capacitor_voltage_var)
 
         capacitor_voltage_diff_var: Var = vf.add_diff_var(
             name=f"dvCap{phase_label}",
             base_var=capacitor_voltage_var,
         )
         diff_vars.append(capacitor_voltage_diff_var)
-        block.diff_init_eqs[capacitor_voltage_diff_var] = vf.add_const(0.0)
+        block.init_eqs[capacitor_voltage_var] = voltage_var
+        block.diff_init_eqs[capacitor_voltage_diff_var] = -current_var / capacitance_var
 
         # Bind the implicit capacitor voltage to the bus voltage and derive
         # current from its differential variable.
         algebraic_eqs.append(capacitor_voltage_var - voltage_var)
-        algebraic_eqs.append(current_var + capacitance_var * capacitor_voltage_diff_var)
+        state_eqs.append(-current_var / capacitance_var)
 
     block.in_vars = in_vars
     block.state_vars = state_vars
+    block.state_eqs = state_eqs
     block.diff_vars = diff_vars
     block.algebraic_vars = algebraic_vars
     block.algebraic_eqs = algebraic_eqs
@@ -1695,6 +1698,7 @@ def get_shunt_rlc_combo_emt_template(
             inductive_current_vars[phase_label] = inductive_current_var
             inductance_vars[phase_label] = inductance_var
             diff_vars.append(inductive_diff_var)
+            templ.block.diff_init_eqs[inductive_diff_var] = -voltage_drop / inductance_var
             state_eqs.append(-voltage_drop / inductance_var)
             phase_current_expr = phase_current_expr - inductive_current_var
         else:
@@ -1710,21 +1714,25 @@ def get_shunt_rlc_combo_emt_template(
                 else:
                     pass
                 templ.block.event_dict[capacitance_var] = (
-                    vf.add_const(3.0) * ql0_var
+                    -vf.add_const(3.0) * ql0_var
                     / (vnom_var ** 2 * omega_base_var))
             else:
                 templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
 
+            capacitor_current_var: Var = vf.add_var(f"iC_{phase_label}")
             capacitor_voltage_var: Var = vf.add_var(f"vCap{phase_label}")
             capacitor_voltage_diff_var: Var = vf.add_diff_var(
                 name=f"dvCap{phase_label}",
                 base_var=capacitor_voltage_var,
             )
-            algebraic_vars.append(capacitor_voltage_var)
+            algebraic_vars.append(capacitor_current_var)
+            state_vars.append(capacitor_voltage_var)
             diff_vars.append(capacitor_voltage_diff_var)
-            templ.block.diff_init_eqs[capacitor_voltage_diff_var] = vf.add_const(0.0)
+            templ.block.init_eqs[capacitor_voltage_var] = voltage_drop
+            templ.block.diff_init_eqs[capacitor_voltage_diff_var] = -capacitor_current_var / capacitance_var
+            state_eqs.append(-capacitor_current_var / capacitance_var)
             algebraic_eqs.append(capacitor_voltage_var - voltage_drop)
-            phase_current_expr = phase_current_expr + capacitance_var * capacitor_voltage_diff_var
+            phase_current_expr = phase_current_expr - capacitor_current_var
         else:
             pass
 
@@ -1732,11 +1740,9 @@ def get_shunt_rlc_combo_emt_template(
 
     if (
             include_l
-            and connection_type == ShuntConnectionType.FloatingStar
             and set(active_phases) == {"A", "B", "C"}
+            and omega_base_var is not None
     ):
-        if omega_base_var is None:
-            raise ValueError("Floating-star EMT inductor initialization requires omega_base")
         sqrt_three = vf.add_const(np.sqrt(3.0))
         rotating_voltage = {
             "A": phase_voltage_vars["C"] - phase_voltage_vars["B"],

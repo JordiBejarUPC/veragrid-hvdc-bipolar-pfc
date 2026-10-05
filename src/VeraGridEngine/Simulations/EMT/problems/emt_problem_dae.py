@@ -8686,6 +8686,10 @@ class EmtProblemDae(EmtProblemTemplate):
         v_t0_red = np.zeros(rt.m, dtype=np.float64)
         i_f0_red = np.zeros(rt.m, dtype=np.float64)
         i_t0_red = np.zeros(rt.m, dtype=np.float64)
+        v_f_phasor = np.zeros(rt.m, dtype=np.complex128)
+        v_t_phasor = np.zeros(rt.m, dtype=np.complex128)
+        i_f_phasor = np.zeros(rt.m, dtype=np.complex128)
+        i_t_phasor = np.zeros(rt.m, dtype=np.complex128)
 
         for k, ph in enumerate(rt.active_ph):
             voltage_array = voltage_dict[ph]
@@ -8696,6 +8700,8 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 vf_ph = voltage_array[f_bus_idx]
                 vt_ph = voltage_array[t_bus_idx]
+            v_f_phasor[k] = vf_ph
+            v_t_phasor[k] = vt_ph
 
             # Instantaneous voltage at t = 0 with your EMT convention
             v_f0_red[k] = float(np.sqrt(2.0) * np.imag(vf_ph))
@@ -8719,6 +8725,8 @@ class EmtProblemDae(EmtProblemTemplate):
             # Instantaneous current at t = 0 with your EMT convention
             i_f0_red[k] = float(np.sqrt(2.0) * np.imag(i_f))
             i_t0_red[k] = float(np.sqrt(2.0) * np.imag(i_t))
+            i_f_phasor[k] = i_f
+            i_t_phasor[k] = i_t
 
         Ih_f0_red = i_f0_red - rt.Gc_red @ v_f0_red
         Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
@@ -8734,11 +8742,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
             )
 
-        rt.initialize_buffers_from_initial_point(
-            v_f0_red=v_f0_red,
-            v_t0_red=v_t0_red,
-            i_f0_red=i_f0_red,
-            i_t0_red=i_t0_red,
+        rt.initialize_buffers_from_phasors(
+            v_f=v_f_phasor,
+            v_t=v_t_phasor,
+            i_f=i_f_phasor,
+            i_t=i_t_phasor,
+            frequency_hz=self.grid.fBase,
         )
 
     def _try_set_bergeron_pf_init_balanced(
@@ -8790,6 +8799,10 @@ class EmtProblemDae(EmtProblemTemplate):
         v_t0_red = np.zeros(rt.m, dtype=np.float64)
         i_f0_red = np.zeros(rt.m, dtype=np.float64)
         i_t0_red = np.zeros(rt.m, dtype=np.float64)
+        v_f_phasor = np.zeros(rt.m, dtype=np.complex128)
+        v_t_phasor = np.zeros(rt.m, dtype=np.complex128)
+        i_f_phasor = np.zeros(rt.m, dtype=np.complex128)
+        i_t_phasor = np.zeros(rt.m, dtype=np.complex128)
 
         for k, ph in enumerate(rt.active_ph):
 
@@ -8849,6 +8862,10 @@ class EmtProblemDae(EmtProblemTemplate):
             v_t0_red[k] = float(np.sqrt(2.0) * np.imag(vt_ph))
             i_f0_red[k] = float(np.sqrt(2.0) * np.imag(i_f))
             i_t0_red[k] = float(np.sqrt(2.0) * np.imag(i_t))
+            v_f_phasor[k] = vf_ph
+            v_t_phasor[k] = vt_ph
+            i_f_phasor[k] = i_f
+            i_t_phasor[k] = i_t
 
         Ih_f0_red = i_f0_red - rt.Gc_red @ v_f0_red
         Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
@@ -8864,11 +8881,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
             )
 
-        rt.initialize_buffers_from_initial_point(
-            v_f0_red=v_f0_red,
-            v_t0_red=v_t0_red,
-            i_f0_red=i_f0_red,
-            i_t0_red=i_t0_red,
+        rt.initialize_buffers_from_phasors(
+            v_f=v_f_phasor,
+            v_t=v_t_phasor,
+            i_f=i_f_phasor,
+            i_t=i_t_phasor,
+            frequency_hz=self.grid.fBase,
         )
 
     def _try_set_jmarti_pf_init(
@@ -8942,12 +8960,12 @@ class EmtProblemDae(EmtProblemTemplate):
             if sf_array is None or abs(vf_ph) <= 1.0e-12:
                 i_f = 0.0 + 0.0j
             else:
-                i_f = np.conj(complex(sf_array[branch_index]) / sbase / vf_ph)
+                i_f = np.conj(3.0 * complex(sf_array[branch_index]) / sbase / vf_ph)
 
             if st_array is None or abs(vt_ph) <= 1.0e-12:
                 i_t = 0.0 + 0.0j
             else:
-                i_t = np.conj(complex(st_array[branch_index]) / sbase / vt_ph)
+                i_t = np.conj(3.0 * complex(st_array[branch_index]) / sbase / vt_ph)
 
             i_f0_phasor_red[phase_index] = i_f
             i_t0_phasor_red[phase_index] = i_t
@@ -8963,8 +8981,8 @@ class EmtProblemDae(EmtProblemTemplate):
 
         phase_index = 0
         while phase_index < rt.m:
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])))
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])))
+            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
+            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])), persist_after_native_init=True)
             phase_index += 1
 
     def _try_set_jmarti_pf_init_balanced(
@@ -8993,8 +9011,10 @@ class EmtProblemDae(EmtProblemTemplate):
         v_t_bus: complex = complex(pf_results.voltage[t_bus_idx])
         s_f_3ph: complex = complex(pf_results.Sf[branch_index]) / sbase
         s_t_3ph: complex = complex(pf_results.St[branch_index]) / sbase
-        s_f_phase: complex = s_f_3ph / 3.0
-        s_t_phase: complex = s_t_3ph / 3.0
+        # On the system three-phase current base, balanced per-unit S/V
+        # already gives per-phase current pu; do not divide the power by three.
+        s_f_pu: complex = s_f_3ph
+        s_t_pu: complex = s_t_3ph
         v_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
         v_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
         i_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
@@ -9032,12 +9052,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 if abs(vf_ph) <= 1.0e-12:
                     i_f = 0.0 + 0.0j
                 else:
-                    i_f = np.conj(s_f_phase / vf_ph)
+                    i_f = np.conj(s_f_pu / vf_ph)
 
                 if abs(vt_ph) <= 1.0e-12:
                     i_t = 0.0 + 0.0j
                 else:
-                    i_t = np.conj(s_t_phase / vt_ph)
+                    i_t = np.conj(s_t_pu / vt_ph)
 
             v_f0_phasor_red[phase_index] = vf_ph
             v_t0_phasor_red[phase_index] = vt_ph
@@ -9055,8 +9075,8 @@ class EmtProblemDae(EmtProblemTemplate):
 
         phase_index = 0
         while phase_index < rt.m:
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])))
-            self._set_runtime_parameter_value_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])))
+            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
+            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])), persist_after_native_init=True)
             phase_index += 1
 
 
