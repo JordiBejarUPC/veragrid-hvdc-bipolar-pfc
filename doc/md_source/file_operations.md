@@ -288,6 +288,95 @@ Typical assumptions are:
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
 
+Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
+use the existing PV generator model and retain their active-power and voltage setpoints.
+All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
+`U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
+The three phase magnitudes may differ. Balanced power flow continues to use the existing PV model.
+
+This behaviour applies automatically to manually created and imported generators in
+voltage-control mode (`control_mode = V`) on non-slack buses. There is no option to fix
+the three phase magnitudes independently. Existing files use the same U1 regulation;
+an older phase/sequence selector has no effect. The ideal ABC slack retains its equations.
+
+The U1 model fixes total active power and solves for total reactive power. Its controlled
+positive-sequence current can coexist with passive negative- and zero-sequence responses.
+When reactive limits are enabled,
+the generator's compiled `Qmin`/`Qmax` replace voltage regulation with fixed Q at a violated
+bound. Colocated U1 generators must have the same setpoint and share their aggregate Q
+capability. Remote U1 control and missing phases are rejected explicitly.
+
+U1 generators automatically use `R2 + j*X2`. The existing `conn` property determines
+the homopolar response: **Yg** uses `R0 + j*X0`, whereas **Y** and **D** block terminal
+zero-sequence current. There are no separate switches for using the impedances. All
+required impedances are in system-base pu and must be finite and nonzero; missing data
+and legacy near-zero short-circuit placeholders are rejected before the U1 calculation.
+Supply physical sequence data for three-phase voltage-controlled generators. The explicit
+neutral connection **Yn** is not supported by this U1 controller and is rejected rather
+than interpreted as a direct earth connection. Connection and impedance data persist
+in native VeraGrid files. Balanced positive-sequence power flow and the ideal ABC slack
+retain their existing equations.
+
+The ABC solver reuses the Fortescue transformation to form the passive admittance
+`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`, with `Y2 = 1/Z2` and `Y0 = 1/Z0` for Yg,
+or `Y0 = 0` for Y/D. It adds `-Yabc * Uabc` to the controlled positive-sequence
+current. The positive-sequence source compensates the powers absorbed by these passive
+responses so that the specified P and solved/limited Q remain **total terminal powers**.
+The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
+zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
+
+For DGS `ElmGenstat` PV import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
+of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).
+Their variable-set identifiers are `e:phtech`, `e:nneutral`, `e:r0`, `e:x0`, `e:r2` and `e:x2`.
+Updating this definition affects subsequent exports; an existing DGS must be exported again.
+The importer converts machine-base impedances using `Z_system = Z_machine * Sbase/sgn`
+for each parallel machine. `3PH` (`phtech=0`) maps to **Y**, an ungrounded three-wire
+equivalent, and retains `I0=0` even when Z0 data exist. `3PH-E` (`phtech=1`) with
+`nneutral=0` maps to **Yg**. Explicit terminal/separate neutral connections map to **Yn**
+with an import warning and are rejected by the U1 calculation. Missing connection data
+or missing/invalid impedance data also produce import warnings; required impedances
+must be completed before running U1 power flow. Other phase technologies and externally
+controlled negative-sequence currents are outside this passive three-phase model.
+
+An older DGS without these optional columns cannot reproduce the corresponding sequence
+response; re-export the required fields or supply verified data manually. Missing or
+invalid required impedances produce a diagnostic identifying
+**Z0 or Z2**, the affected generator and the resistance/reactance fields to check.
+The three-phase GUI displays the simulation error log instead of suggesting a missing
+slack when the engine has reported such an error. DGS reactive-limit import behaviour
+is unchanged; inspect the imported generator's Q limits
+before enabling them. These additions do not establish complete PowerFactory equivalence
+for other equipment or control functions.
+
+Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
+and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
+the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
+
+For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
+`vector_group_number` (0 to 11). In ABC power flow it specifies the **total**
+positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
+shift on top of the winding connection. Clock 0 therefore gives no structural
+shift, including for Y-D and D-Y connections; clock 1 gives a 30-degree lag and
+clock 11 a 30-degree lead. The negative sequence rotates in the opposite direction.
+The existing zero-sequence connection and neutral paths are preserved. The clock
+direction is reversed when LV is the from terminal, and the existing `tap_phase`
+remains separate. Applying a transformer catalogue template also copies its clock.
+This corrects the previous ABC behaviour, which ignored the clock and imposed an
+implicit winding shift. Single-phase transformer primitives and the balanced
+power-flow equations are unchanged.
+
+Three-winding transformers use their existing internal bus and three `Winding`
+branches in ABC power flow. Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl` and
+`ur0hm`, `ur0ml`, `ur0hl` to preserve the separate zero-sequence leakage data.
+The pairwise percentages are converted on the smaller rating of each pair before
+forming the star equivalent. Negative-sequence leakage uses `Z2 = Z1` for this
+passive PF model. Each winding clock is its terminal lag relative to the common
+internal reference, so terminal-to-terminal shifts are clock differences.
+The existing winding fields retain these values when saving a native model;
+DGS export reconstructs the zero-sequence pairwise tests and connections.
+See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.
+
 #### Export assumptions
 
 The DGS exporter maps VeraGrid devices into a PowerFactory-oriented steady-state network:

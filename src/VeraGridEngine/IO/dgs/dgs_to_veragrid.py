@@ -1666,8 +1666,10 @@ def _apply_tr3_winding_connection_data(
     """
     external_connection = _convert_pf_tr2_connection(code=pf_connection_code)
     if external_connection is not None:
-        winding.conn_f = WindingType.GroundedStar
-        winding.conn_t = external_connection
+        # These branches run from the physical terminal to the internal star.
+        winding.conn_f = (WindingType.FloatingStar if pf_connection_code.strip().upper() == 'Y'
+                          else external_connection)
+        winding.conn_t = WindingType.GroundedStar
     else:
         pass
 
@@ -2423,6 +2425,22 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     return trafo
 
 
+def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
+                                  base_mva: float) -> complex:
+    """Convert a PF pairwise zero-sequence test to the system base.
+
+    :param uk0: Impedance magnitude in percent on the smaller winding rating.
+    :param ur0: Resistance in percent on the same base.
+    :param rated_power: Smaller winding rating, MVA.
+    :param base_mva: Network power base, MVA.
+    :return: Pairwise impedance in system p.u.
+    """
+    if rated_power <= 0.0 or not np.isfinite(uk0) or not np.isfinite(ur0) or uk0 < abs(ur0):
+        raise ValueError('Invalid TypTr3 zero-sequence test: check uk0, ur0 and winding ratings')
+    else:
+        return complex(ur0, np.sqrt(uk0 * uk0 - ur0 * ur0)) * base_mva / (100.0 * rated_power)
+
+
 def convert_dgs_to_transformer3w(tr3: ElmTr3,
                                  buses: List[dev.Bus],
                                  stacubic_dict: Dict[str, List[int]],
@@ -2508,6 +2526,15 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
         I0=float(template.curm3),
         Sbase=float(baseMVA),
     )
+
+    # Reuse the validated pairwise-to-star conversion, retaining independent Z0.
+    trafo3w.fill_zero_sequence(
+        z12=_tr3_zero_sequence_impedance(template.uk0hm, template.ur0hm,
+                                         min(template.strn3_h, template.strn3_m), baseMVA),
+        z23=_tr3_zero_sequence_impedance(template.uk0ml, template.ur0ml,
+                                         min(template.strn3_m, template.strn3_l), baseMVA),
+        z31=_tr3_zero_sequence_impedance(template.uk0hl, template.ur0hl,
+                                         min(template.strn3_l, template.strn3_h), baseMVA))
 
     _apply_tr3_winding_tap_data(
         winding=trafo3w.winding1,
@@ -4072,6 +4099,62 @@ def convert_dgs_to_load(elmlod: ElmLod,
     return bus, load
 
 
+def _set_generator_load_flow_sequences(gen: dev.Generator, source: ElmGenstat,
+                                       Sbase: float, logger: Logger) -> None:
+    """Import the physical connection and available load-flow sequence impedances.
+
+    :param gen: U1-regulated generator to populate.
+    :param source: ElmGenstat with optional advanced load-flow fields.
+    :param Sbase: Circuit power base in MVA.
+    :param logger: Import diagnostics; missing values must not become short circuits.
+    """
+    if source.phtech not in (PowerFactoryGeneratorTechnology.ThreePhase,
+                             PowerFactoryGeneratorTechnology.ThreePhaseEarth):
+        logger.add_warning('Generator sequence response not imported: missing or unsupported phase technology.',
+                           device=gen.name)
+        return
+    else:
+        technology: PowerFactoryGeneratorTechnology = PowerFactoryGeneratorTechnology(source.phtech)
+    # Reuse the injection connection, which also governs manually created generators.
+    if technology == PowerFactoryGeneratorTechnology.ThreePhase:
+        gen.conn = ShuntConnectionType.FloatingStar
+    elif source.nneutral == 0:
+        gen.conn = ShuntConnectionType.GroundedStar
+    elif source.nneutral in (1, 2):
+        gen.conn = ShuntConnectionType.NeutralStar
+        logger.add_warning('Generator has an explicit neutral connection unsupported by U1 power flow.',
+                           device=gen.name)
+    else:
+        logger.add_warning('Generator sequence response not imported: export a valid nneutral connection.',
+                           device=gen.name)
+        return
+    if not np.isfinite(source.sgn) or source.sgn <= 0.0 or not np.isfinite(Sbase) or Sbase <= 0.0:
+        logger.add_warning('Generator sequence response not imported: invalid power base.', device=gen.name)
+        return
+    else:
+        factor: float = Sbase / source.sgn
+
+    # Preserve provided Z0 even when blocked; the connection determines whether it acts.
+    if source.r0 is not None and source.x0 is not None:
+        z0: complex = complex(source.r0, source.x0) * factor
+        if np.isfinite(z0) and abs(z0) >= 1e-12:
+            gen.R0, gen.X0 = z0.real, z0.imag
+        else:
+            logger.add_warning('Generator Z0 not imported: impedance must be finite and nonzero.', device=gen.name)
+    elif technology == PowerFactoryGeneratorTechnology.ThreePhaseEarth:
+        logger.add_warning('Generator Z0 response omitted: export both r0 and x0.', device=gen.name)
+    else:
+        pass
+    if source.r2 is not None and source.x2 is not None:
+        z2: complex = complex(source.r2, source.x2) * factor
+        if np.isfinite(z2) and abs(z2) >= 1e-12:
+            gen.R2, gen.X2 = z2.real, z2.imag
+        else:
+            logger.add_warning('Generator Z2 response omitted: impedance must be finite and nonzero.', device=gen.name)
+    else:
+        logger.add_warning('Generator Z2 response omitted: export both r2 and x2.', device=gen.name)
+
+
 def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
@@ -4079,7 +4162,8 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
                                  cubics_by_objid: Dict[str, List[StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
                                  parallel_index: int = 0,
-                                 parallel_count: int = 1) -> Tuple[dev.Bus, dev.Generator]:
+                                 parallel_count: int = 1,
+                                 Sbase: float = 100.0) -> Tuple[dev.Bus, dev.Generator]:
     """
     Convert dgs staticgen to gen.
 
@@ -4091,6 +4175,7 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
+    :param Sbase: Circuit base for imported sequence impedances.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -4113,8 +4198,10 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
         P=float(elmgenstat.pgini),
         vset=float(elmgenstat.usetp),
         Snom=float(elmgenstat.sgn),
-        active=not bool(elmgenstat.outserv)
+        active=not bool(elmgenstat.outserv),
     )
+
+    _set_generator_load_flow_sequences(gen=gen, source=elmgenstat, Sbase=Sbase, logger=logger)
 
     return bus, gen
 
@@ -6140,7 +6227,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     for elmgenstat in dgs_grid.elmgenstats:
         parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
         for parallel_index in range(parallel_count):
-            if elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv):
+            # Without explicit VSC import, voltage-controlled wind units use the PV path below.
+            if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
+                    and (use_vsc_for_injections or elmgenstat.av_mode != 'constv')):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
@@ -6175,7 +6264,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    Sbase=grid.Sbase
                 )
                 grid.add_generator(bus=bus, api_obj=gen)
 
@@ -6215,7 +6305,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    Sbase=grid.Sbase
                 )
                 grid.add_generator(bus=bus, api_obj=gen)
             else:

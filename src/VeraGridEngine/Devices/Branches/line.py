@@ -802,10 +802,9 @@ class Line(BranchParent):
                                          line_Vnom=self.get_max_bus_nominal_voltage(),
                                          decimals_rounding=decimals_rounding)
 
-            self.ys = obj.get_ys_nabc()
-            self.ysh = obj.get_ysh_nabc()
-
             self.template = obj
+            # Reuse total per-unit sequence values, including length, base and frequency conversion.
+            self.fill_3_phase_from_sequence()
             self.rms_template = obj.rms_template
             self.emt_template = obj.emt_template
 
