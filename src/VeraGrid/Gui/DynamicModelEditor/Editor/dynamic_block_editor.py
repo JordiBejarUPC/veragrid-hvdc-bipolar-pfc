@@ -12038,12 +12038,34 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.rebuild_scene_from_diagram()
         self.select_block_by_uid(block_uid)
 
+    def _rebuild_working_document_after_commit(self) -> None:
+        """
+        Recreate the isolated document and schedule editor rebinding.
+
+        :return: None.
+        """
+        if self._document is not None:
+            self._document.rebuild_working_state()
+        else:
+            pass
+
+        if self._navigation_delegate is not None:
+            self._navigation_delegate.request_refresh_after_commit()
+        else:
+            pass
+
     def apply_changes(self) -> None:
         """
         Commit the edited working copy back into the original block.
 
         :return:
         """
+        persistent_var_factory: VarFactory
+        if self._document is not None:
+            persistent_var_factory = self._document.source_var_factory
+        else:
+            persistent_var_factory = self.var_factory
+
         if self.mode == DynamicSimulationMode.RMS:
             self._synchronize_root_interface_names_before_commit()
             # When the user overwrites a template-assigned EMT model, the device must
@@ -12073,8 +12095,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # consistent with the rest of the dynamic network representation.
             dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
                                                                                 circuit=self.circuit,
-                                                                                var_factory=self.var_factory,
+                                                                                var_factory=persistent_var_factory,
                                                                                 mode=self.mode)
+            self._rebuild_working_document_after_commit()
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False
@@ -12099,6 +12122,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # just like the RMS save path does. The bus attachment helper is the
             # only stage that should connect the saved model to the bus shells.
             self._remove_shared_branch_emt_root_refs()
+            # Remove the previous persistent device subgraph before the accepted
+            # working connections are merged or the legacy model is reattached.
+            unregister_saved_emt_model_var_connections_for_device(
+                device=self.api_object,
+                var_factory=persistent_var_factory,
+            )
             if self._document is not None:
                 self._document.commit()
             else:
@@ -12110,27 +12139,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # constant-parameter contract as the scripting/template path.
             synchronize_saved_emt_root_parameters_from_children(device=self.api_object)
 
-            # The previous saved EMT model may already have bus-propagation edges
-            # registered in the shared var-factory graph. Remove those stale
-            # edges before registering the freshly committed model vars so the
-            # next attach step does not accumulate old and new symbolic links.
-            unregister_saved_emt_model_var_connections_for_device(device=self.api_object,
-                                                                  var_factory=self.var_factory)
-
-            # The committed editor block is a fresh symbolic clone. Register its
-            # vars in the shared factory before reconnecting so bus-side uid
-            # propagation and EmtProblemDae external-mapping recovery see the
-            # same authoritative objects as the scripting/template path.
+            # Rebuild device ownership lists from the directly transferred block
+            # before reconnecting its stable identities to the bus contracts.
             register_saved_emt_model_vars_for_device(device=self.api_object,
-                                                     var_factory=self.var_factory)
+                                                     var_factory=persistent_var_factory)
 
             dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
                                                                                 circuit=self.circuit,
-                                                                                var_factory=self.var_factory,
+                                                                                var_factory=persistent_var_factory,
                                                                                 mode=self.mode)
             attach_emt_model_to_buses(device=self.api_object,
                                       model=self.api_object.emt_model,
-                                      var_factory=self.var_factory)
+                                      var_factory=persistent_var_factory)
+            self._rebuild_working_document_after_commit()
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False

@@ -1979,9 +1979,19 @@ def duplicate_var_uid(
             else:
                 pass
 
-            shared_reference_name: str | None = (
-                None if var.shared_ref is None else var.shared_ref.name
-            )
+            shared_reference_name: str | None
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name is not None:
+                    if shared_reference_name not in var_factory.get_references_dict():
+                        var_factory.create_reference(
+                            reference_name=shared_reference_name,
+                            uid=var.shared_ref.uid,
+                        )
+                    else:
+                        pass
             new_var = var_factory.add_diff_var(
                 name=var.name,
                 reference=var.ref,
@@ -1994,7 +2004,17 @@ def duplicate_var_uid(
             )
             source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var
         else:
-            shared_reference_name = None if var.shared_ref is None else var.shared_ref.name
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name not in var_factory.get_references_dict():
+                    var_factory.create_reference(
+                        reference_name=shared_reference_name,
+                        uid=var.shared_ref.uid,
+                    )
+                else:
+                    pass
             new_var = var_factory.add_var(
                 name=var.name,
                 reference=var.ref,
@@ -2047,6 +2067,30 @@ def duplicate_const(var_factory: VarFactory,
 
     new_const = var_factory.add_const(value=const.value, name=const.name)
     old_to_new_const[const.uid] = new_const
+    return new_const
+
+
+def duplicate_const_uid(var_factory: VarFactory,
+                        source_uid_to_new_const: Dict[int, Const],
+                        const: Const) -> Const:
+    """
+    Duplicate one constant while preserving its symbolic UID.
+
+    :param var_factory: Private factory that owns the editor constant.
+    :param source_uid_to_new_const: Editor constants keyed by source UID.
+    :param const: Source constant.
+    :return: Independent constant carrying the source UID.
+    """
+    existing_const: Const | None = source_uid_to_new_const.get(const.uid, None)
+    if existing_const is not None:
+        new_const: Const = existing_const
+    else:
+        new_const = var_factory.add_const(
+            value=const.value,
+            uid=const.uid,
+            name=const.name,
+        )
+        source_uid_to_new_const[const.uid] = new_const
     return new_const
 
 
@@ -2891,6 +2935,90 @@ def _copy_editor_block_identity(
         )
 
 
+def _remember_expression_consts(expr: Expr | Comparison,
+                                consts_by_uid: Dict[int, Const]) -> None:
+    """
+    Collect constants reachable from one symbolic expression tree.
+
+    :param expr: Expression or comparison to inspect.
+    :param consts_by_uid: Constant accumulator keyed by symbolic UID.
+    :return: None.
+    """
+    if isinstance(expr, Const):
+        consts_by_uid[expr.uid] = expr
+    elif isinstance(expr, BinOp):
+        _remember_expression_consts(expr.left, consts_by_uid)
+        _remember_expression_consts(expr.right, consts_by_uid)
+    elif isinstance(expr, UnOp):
+        _remember_expression_consts(expr.operand, consts_by_uid)
+    elif isinstance(expr, Func):
+        _remember_expression_consts(expr.arg, consts_by_uid)
+    elif isinstance(expr, Func2):
+        _remember_expression_consts(expr.arg1, consts_by_uid)
+        _remember_expression_consts(expr.arg2, consts_by_uid)
+    elif isinstance(expr, Comparison):
+        _remember_expression_consts(expr.lhs, consts_by_uid)
+        if isinstance(expr.rhs, Expr):
+            _remember_expression_consts(expr.rhs, consts_by_uid)
+        else:
+            pass
+    else:
+        pass
+
+
+def _collect_block_consts_by_uid(block: Block) -> Dict[int, Const]:
+    """
+    Collect every symbolic constant owned by one recursive block tree.
+
+    :param block: Root block to inspect.
+    :return: Constants keyed by their source UID.
+    """
+    consts_by_uid: Dict[int, Const] = dict()
+    current_block: Block
+    expression_groups: tuple[List[Expr], ...]
+    expression_group: List[Expr]
+    expression: Expr
+    condition: Expr | Comparison
+    mapped_expression: Expr | Const
+    source_const: Const
+
+    for current_block in block.get_all_blocks():
+        for source_const in current_block.parameters.values():
+            consts_by_uid[source_const.uid] = source_const
+        for source_const in current_block.init_values.values():
+            consts_by_uid[source_const.uid] = source_const
+
+        expression_groups = (
+            current_block.state_eqs,
+            current_block.algebraic_eqs,
+            current_block.differential_eqs,
+        )
+        for expression_group in expression_groups:
+            for expression in expression_group:
+                _remember_expression_consts(expression, consts_by_uid)
+
+        for condition in current_block.inequalities:
+            _remember_expression_consts(condition, consts_by_uid)
+        for mapped_expression in current_block.init_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.diff_init_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.post_init_seed_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.discrete_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.event_dict.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.mode_dict.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for condition in current_block.boolean_guards.values():
+            _remember_expression_consts(condition, consts_by_uid)
+        for expression in current_block.dynamic_model_contract.explicit_init_override_init_exprs.values():
+            _remember_expression_consts(expression, consts_by_uid)
+
+    return consts_by_uid
+
+
 def _duplicate_block_uid(
         block: Block,
         var_factory: VarFactory,
@@ -2905,7 +3033,10 @@ def _duplicate_block_uid(
     :return: Independent editor block preserving persistent identifiers.
     """
     source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_consts_by_uid: Dict[int, Const] = _collect_block_consts_by_uid(block)
+    source_uid_to_new_const: Dict[int, Const] = dict()
     source_var: Var
+    source_const: Const
 
     # Preallocate every variable through the private factory. Once this map is
     # complete, the established structural duplicator rebuilds all expressions
@@ -2917,11 +3048,18 @@ def _duplicate_block_uid(
             var=source_var,
         )
 
+    for source_const in source_consts_by_uid.values():
+        duplicate_const_uid(
+            var_factory=var_factory,
+            source_uid_to_new_const=source_uid_to_new_const,
+            const=source_const,
+        )
+
     duplicated_block: Block = _duplicate_block(
         block=block,
         var_factory=var_factory,
         source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
-        old_to_new_const=dict(),
+        old_to_new_const=source_uid_to_new_const,
         old_to_new_block_uid=dict(),
     )
     _copy_editor_block_identity(

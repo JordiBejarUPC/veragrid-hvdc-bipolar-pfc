@@ -251,8 +251,189 @@ class VarFactory(EditableDevice):
     def save_var_in_vars_references_dict(self, var: Var, reference: str):
         self._vars_references_dict[self._references_dict[reference].uid].append(var)
 
-    def create_reference(self, reference_name: str):
-        self._references_dict[reference_name] = SharedVarReferenceType(name=reference_name)
+    def create_reference(self,
+                         reference_name: str,
+                         uid: int | None = None) -> None:
+        """
+        Create one shared-variable reference with an optional existing identity.
+
+        :param reference_name: Stable textual reference name.
+        :param uid: Existing reference UID, or ``None`` to allocate one.
+        :return: None.
+        """
+        self._references_dict[reference_name] = SharedVarReferenceType(
+            name=reference_name,
+            uid=uid,
+        )
+        self._vars_references_dict[self._references_dict[reference_name].uid] = list()
+
+    def merge_editor_var_factory(self, working_var_factory: "VarFactory") -> None:
+        """
+        Merge the working var factory into this var factory.
+
+        Stable variable and constant identities select the entries replaced by
+        the editor objects. Registry lists are updated in place so their device
+        and shared-reference ownership remains unchanged. Internal connection
+        edges among editor-owned variables are replaced by the final working
+        graph, while edges crossing into the rest of the circuit are preserved.
+
+        :param working_var_factory: Private factory containing the accepted editor state.
+        :return: None.
+        """
+        working_vars_by_non_mutable_uid: Dict[int, Var] = dict()
+        working_non_mutable_uid: int
+        working_var: Var
+
+        for working_non_mutable_uid, working_var in working_var_factory.get_vars_dict().items():
+            working_vars_by_non_mutable_uid[working_non_mutable_uid] = working_var
+
+        for working_non_mutable_uid, working_var in working_var_factory.get_diff_var_dict().items():
+            working_vars_by_non_mutable_uid[working_non_mutable_uid] = working_var
+
+        # Shared references must belong to the persistent factory after the
+        # editor factory is discarded. Existing names remain canonical.
+        reference_name: str
+        working_reference: SharedVarReferenceType
+        persistent_reference: SharedVarReferenceType | None
+        for reference_name, working_reference in working_var_factory.get_references_dict().items():
+            persistent_reference = self._references_dict.get(reference_name, None)
+            if persistent_reference is None:
+                persistent_reference = working_reference
+                self._references_dict[reference_name] = persistent_reference
+                self._vars_references_dict[persistent_reference.uid] = list()
+            else:
+                pass
+
+        for working_var in working_vars_by_non_mutable_uid.values():
+            if working_var.shared_ref is not None:
+                persistent_reference = self._references_dict.get(working_var.shared_ref.name, None)
+                if persistent_reference is not None:
+                    working_var.shared_ref = persistent_reference
+                else:
+                    raise KeyError(
+                        f"Missing persistent shared reference '{working_var.shared_ref.name}'"
+                    )
+            else:
+                pass
+
+        # Replace existing variables and include symbols created in the editor.
+        for working_non_mutable_uid, working_var in working_var_factory.get_vars_dict().items():
+            self._var_dict[working_non_mutable_uid] = working_var
+
+        for working_non_mutable_uid, working_var in working_var_factory.get_diff_var_dict().items():
+            self._diff_var_dict[working_non_mutable_uid] = working_var
+
+        working_const_uid: int
+        working_const: Const
+        for working_const_uid, working_const in working_var_factory.get_const_dict().items():
+            self._const_dict[working_const_uid] = working_const
+
+        # Replace variables held in device registration lists without changing
+        # their owners or their established ordering.
+        registered_vars: List[Var]
+        registered_var_index: int
+        registered_var: Var
+        replacement_var: Var | None
+        for registered_vars in self._vars_info.values():
+            for registered_var_index, registered_var in enumerate(registered_vars):
+                replacement_var = working_vars_by_non_mutable_uid.get(
+                    registered_var.non_mutable_uid,
+                    None,
+                )
+                if replacement_var is not None:
+                    registered_vars[registered_var_index] = replacement_var
+                else:
+                    pass
+
+        # Shared-reference lists require the same object replacement as device
+        # lists, while keeping their canonical reference UID keys.
+        referenced_vars: List[Var]
+        for referenced_vars in self._vars_references_dict.values():
+            for registered_var_index, registered_var in enumerate(referenced_vars):
+                replacement_var = working_vars_by_non_mutable_uid.get(
+                    registered_var.non_mutable_uid,
+                    None,
+                )
+                if replacement_var is not None:
+                    referenced_vars[registered_var_index] = replacement_var
+                else:
+                    pass
+
+        # Include variables assigned to shared references created during the
+        # editing session. Stable identities prevent duplicate list entries.
+        working_reference_uid: int
+        working_referenced_vars: List[Var]
+        persistent_referenced_vars: List[Var]
+        persistent_referenced_uids: set[int]
+        for working_reference_uid, working_referenced_vars in \
+                working_var_factory._vars_references_dict.items():
+            persistent_referenced_vars = self._vars_references_dict.get(
+                working_reference_uid,
+                list(),
+            )
+            persistent_referenced_uids = set()
+            for registered_var in persistent_referenced_vars:
+                persistent_referenced_uids.add(registered_var.non_mutable_uid)
+
+            for working_var in working_referenced_vars:
+                if working_var.non_mutable_uid not in persistent_referenced_uids:
+                    persistent_referenced_vars.append(working_var)
+                    persistent_referenced_uids.add(working_var.non_mutable_uid)
+                else:
+                    pass
+
+            self._vars_references_dict[working_reference_uid] = persistent_referenced_vars
+
+        working_scope: set[int] = set(working_vars_by_non_mutable_uid.keys())
+        persistent_source_uid: int
+        persistent_connections: List[Connection]
+        retained_connections: List[Connection]
+        persistent_connection: Connection
+
+        # Remove the previous internal subgraph. Cross-model and bus edges keep
+        # their stable endpoints and therefore remain valid after replacement.
+        for persistent_source_uid, persistent_connections in list(self._vars_connected_dict.items()):
+            if persistent_source_uid in working_scope:
+                retained_connections = list()
+                for persistent_connection in persistent_connections:
+                    if persistent_connection.non_mutable_uid in working_scope:
+                        pass
+                    else:
+                        retained_connections.append(persistent_connection)
+
+                if len(retained_connections) > 0:
+                    self._vars_connected_dict[persistent_source_uid] = retained_connections
+                else:
+                    del self._vars_connected_dict[persistent_source_uid]
+            else:
+                pass
+
+        # Copy the final internal graph, including restoration UID/name metadata.
+        working_connections: List[Connection]
+        working_connection: Connection
+        merged_connections: List[Connection]
+        for working_non_mutable_uid, working_connections in working_var_factory.get_connections_dict().items():
+            if working_non_mutable_uid in working_scope:
+                merged_connections = self._vars_connected_dict.get(
+                    working_non_mutable_uid,
+                    list(),
+                )
+                for working_connection in working_connections:
+                    if working_connection.non_mutable_uid in working_scope:
+                        merged_connections.append(Connection(
+                            non_mutable_uid=working_connection.non_mutable_uid,
+                            name=working_connection.name,
+                            uid=working_connection.uid,
+                        ))
+                    else:
+                        pass
+
+                if len(merged_connections) > 0:
+                    self._vars_connected_dict[working_non_mutable_uid] = merged_connections
+                else:
+                    pass
+            else:
+                pass
 
     def get_var(self, uid: int) -> Var | None:
         """

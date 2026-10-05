@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Dict
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Signal
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -158,6 +158,15 @@ class DynamicEditorDocument:
         """
         return self._working_var_factory
 
+    @property
+    def source_var_factory(self) -> VarFactory:
+        """
+        Return the persistent circuit variable factory.
+
+        :return: Factory receiving accepted editor transactions.
+        """
+        return self._source_var_factory
+
     # ------------------------------------------------------------------
     # Lifecycle
     # ------------------------------------------------------------------
@@ -176,11 +185,16 @@ class DynamicEditorDocument:
             source_block=self._working_root_block,
             target_block=self._original_root_block,
         )
+        self._source_var_factory.merge_editor_var_factory(
+            working_var_factory=self._working_var_factory,
+        )
 
-    def discard(self) -> None:
+    def rebuild_working_state(self) -> None:
         """
-        Discard the current working tree and recreate it from the
-        original tree.
+        Recreate an isolated editing session from the committed circuit state.
+
+        This step runs after bus and device reconciliation so the next editor
+        observes the final persistent identities produced by the save workflow.
 
         :return: None.
         """
@@ -190,6 +204,15 @@ class DynamicEditorDocument:
         )
         self._working_root_block = working_state[0]
         self._working_var_factory = working_state[1]
+
+    def discard(self) -> None:
+        """
+        Discard the current working tree and recreate it from the
+        original tree.
+
+        :return: None.
+        """
+        self.rebuild_working_state()
 
     def is_dirty(self) -> bool:
         """
@@ -438,6 +461,14 @@ class DynamicEditorTab(QtWidgets.QWidget):
         """
         self._refresh_breadcrumb()
 
+    def request_refresh_after_commit(self) -> None:
+        """
+        Schedule editor recreation after the active save callback returns.
+
+        :return: None.
+        """
+        QtCore.QTimer.singleShot(0, self._refresh_after_document_commit)
+
     # ------------------------------------------------------------------
     # Editor delegation — forward commonly accessed attributes
     # ------------------------------------------------------------------
@@ -477,6 +508,15 @@ class DynamicEditorTab(QtWidgets.QWidget):
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
+
+    def _refresh_after_document_commit(self) -> None:
+        """
+        Rebind navigation and graphics to the refreshed working document.
+
+        :return: None.
+        """
+        self._navigation.reset()
+        self._replace_editor()
 
     def _create_editor(self, block: Block) -> None:
         """Create the single block editor hosted by this tab.
