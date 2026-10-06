@@ -5,9 +5,10 @@
 
 """Case 2: start the RES/VSC and connect the grid-forming load.
 
-The file builds only the PCC, the RES converter, S3 and the GFM load. It
-writes ``results/vsc_gfml_startup/vsc_gfml_startup.veragrid``, containing only
-``EG_02_vsc_gfml_startup``, and produces startup comparison plots.
+The case retains the complete physical benchmark topology so the open S0, S1,
+S4 and S5 breaker snubbers contribute the same small currents as in Simulink.
+Only the Case-2 event group is simulated. Results are written below
+``results/vsc_gfml_startup`` and compared with the source startup trace.
 """
 
 import csv
@@ -25,27 +26,20 @@ from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
-from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
-from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
-from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.enumerations import (
-    BranchImpedanceMode,
     DynamicEventTransitionType,
     DynamicIntegrationMethod,
     EmtInitializationMethod,
     EmtSolverTypes,
-    GeneratorControlMode,
-    ShuntConnectionType,
-    SolverType,
 )
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.res_converter import get_complete_res_converter
+from trunk.GridsForLoads_dynamic.complete_GFL_model.complete_GFL_model_script import (
+    build_static_network,
+    run_initialization_power_flow,
+)
 
 
 def get_model_variable(model: Block, variable_name: str) -> Var:
@@ -108,10 +102,21 @@ def configure_gfm_load_for_black_start(gfm_model: Block, zero_value: Expr) -> No
     pll.init_eqs[pll.state_vars[1]] = initial_pll_angle
     pll_delayed_angle: Var = list(pll.mode_dict.keys())[0]
     pll.mode_dict[pll_delayed_angle] = initial_pll_angle
-    # The reference CSV shows the energized PCC almost entirely on the GFM
-    # q-axis at connection. With the inverse Park convention used by the SLX,
-    # this requires the same -pi/2 initial phase as the black-start PLL.
-    lagfm.init_eqs[lagfm.state_vars[0]] = initial_pll_angle
+
+    # The source current and its qd transform expose the exact LAGFM angle at
+    # S3 closure.  Simulink's trapezoidal Discrete-Time Integrator and logged
+    # major-step scheduling place that angle 1.5 controller samples ahead of
+    # the continuous-time origin.  Reproducing the offset aligns the delayed
+    # converter-voltage command before the first electrically connected step.
+    simulink_sample_time_seconds: float = 1.0e-5
+    nominal_angular_frequency: float = 2.0 * np.pi * 50.0
+    source_phase_advance_samples: float = 1.5
+    lagfm_initial_angle: Expr = initial_pll_angle + (
+        source_phase_advance_samples
+        * nominal_angular_frequency
+        * simulink_sample_time_seconds
+    )
+    lagfm.init_eqs[lagfm.state_vars[0]] = lagfm_initial_angle
 
     state_variable: Var
     for state_variable in virtual_admittance.state_vars:
@@ -119,11 +124,16 @@ def configure_gfm_load_for_black_start(gfm_model: Block, zero_value: Expr) -> No
     for state_variable in current_controller.state_vars:
         current_controller.init_eqs[state_variable] = zero_value
 
-    # Keep the isolated GFM converter voltage loop dormant until S3 connects it
-    # to the energized island. Otherwise, its nominal voltage reference excites
-    # the controller while the terminal has no electrical reference.
+    # Step4 keeps the virtual-admittance voltage reference at zero before
+    # synchronization. The current controller has a separate constant Vac
+    # feed-forward, while the source Step2 and Step3 blocks keep its PI errors
+    # and voltage output disabled until the sample preceding S3 closure.
     gfm_model.set_parameter_in_model("v_q_ref_GFM_virtual_admittance", 0.0)
     gfm_model.set_parameter_in_model("v_d_ref_GFM_virtual_admittance", 0.0)
+    gfm_model.set_parameter_in_model("v_q_feedforward_GFM_current_controller", np.sqrt(2.0))
+    gfm_model.set_parameter_in_model("v_d_feedforward_GFM_current_controller", 0.0)
+    gfm_model.set_parameter_in_model("pi_enable_GFM_current_controller", 0.0)
+    gfm_model.set_parameter_in_model("output_enable_GFM_current_controller", 0.0)
 
     # Disable the DC demand while the converter is isolated. A non-zero minimum
     # power would discharge Cdc to zero at 0.2 s and make the 1 / Vdc equations
@@ -140,75 +150,30 @@ def configure_gfm_load_for_black_start(gfm_model: Block, zero_value: Expr) -> No
 
 
 def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block], list[gce.Switch]]:
-    """Build the reduced RES, S3 and GFM-load network for Case 2.
+    """Build the complete benchmark topology configured for Case 2.
 
-    :return: Grid, aligned static devices/models and initially open switches.
+    The omitted branches in the former reduced network were not electrically
+    inert: their finite open-breaker snubbers draw a small active current from
+    the PCC. Keeping the common topology preserves that measured current while
+    the open switches still isolate every device outside the Case-2 prefix.
+
+    :return: Grid, Case-2 devices/models and all initially open switches.
     """
-    system_base_mva: float = 4.0
-    frequency_hz: float = 50.0
-    lv_impedance_base_ohm: float = 33.0 * 33.0 / system_base_mva
-    grid: gce.MultiCircuit = gce.MultiCircuit(
-        name="Case 2 - RES and GFM-load startup",
-        Sbase=system_base_mva,
-        fbase=frequency_hz,
-    )
+    grid: gce.MultiCircuit
+    all_devices: list[EditableDevice]
+    all_models: list[Block]
+    _grid_source_angle: Var
+    open_switches: list[gce.Switch]
+    grid, all_devices, all_models, _grid_source_angle, open_switches = build_static_network()
 
-    # S3 is the only topology boundary required by this cumulative prefix.
-    bus_pcc: gce.Bus = gce.Bus(name="Black-start island PCC 33 kV", Vnom=33.0)
-    bus_gfm: gce.Bus = gce.Bus(name="GFM load terminal 33 kV", Vnom=33.0)
-    buses: list[gce.Bus] = list([bus_pcc, bus_gfm])
-    bus: gce.Bus
-    for bus in buses:
-        grid.add_bus(bus)
-        get_bus_emt_template(grid=grid, bus=bus)
-
-    res_generator: gce.Generator = gce.Generator(
-        name="RES black-start converter",
-        P=0.0,
-        Q=0.0,
-        vset=1.0,
-        control_mode=GeneratorControlMode.Q,
-        Snom=system_base_mva,
-        freq=frequency_hz,
-        Pmin=0.0,
-        Pmax=system_base_mva,
-    )
-    gfm_breaker: gce.Switch = gce.Switch(
-        name="S3 GFM-load connection breaker",
-        bus_from=bus_pcc,
-        bus_to=bus_gfm,
-        r=0.001 / lv_impedance_base_ohm,
-        x=0.0,
-        active=False,
-    )
-    gfm_load: gce.Load = gce.Load(
-        name="2 MW grid-forming load",
-        P=2.0,
-        Q=0.0,
-        P1=2.0 / 3.0,
-        P2=2.0 / 3.0,
-        P3=2.0 / 3.0,
-        Q1=0.0,
-        Q2=0.0,
-        Q3=0.0,
-    )
-    gfm_load.conn = ShuntConnectionType.GroundedStar
-    grid.add_generator(bus=bus_pcc, api_obj=res_generator)
-    grid.add_switch(gfm_breaker)
-    grid.add_load(bus=bus_gfm, api_obj=gfm_load)
-
-    res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
-    gfm_breaker_model: Block = get_switch_emt_template(
-        vf=grid.var_factory,
-        signal_controlled=False,
-        seed_from_pf_active=False,
-        initial_closed=False,
-        open_conductance=lv_impedance_base_ohm / 1.0e9,
-        closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
-        algebraic_branch=True,
-        name="S3_GFM_load_breaker_EMT",
-    ).block
-    gfm_model: Block = get_complete_gfm_load(vf=grid.var_factory).block
+    # The common builder documents RES, S3 and the GFM load at indices 6-8.
+    # Reapply the Case-2 controller seeds because this experiment contains the
+    # source-specific discrete angle and enable-state alignment.
+    res_device_index: int = 6
+    gfm_breaker_index: int = 7
+    gfm_load_index: int = 8
+    res_model: Block = all_models[res_device_index]
+    gfm_model: Block = all_models[gfm_load_index]
 
     zero_value: Expr = grid.var_factory.add_const(0.0)
     configure_res_for_black_start(res_model, zero_value)
@@ -219,65 +184,17 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     gfm_model.set_parameter_in_model("x_filter_emt_pu_GFM_current_controller", 0.20)
     configure_gfm_load_for_black_start(gfm_model, zero_value)
 
-    devices: list[EditableDevice] = list([res_generator, gfm_breaker, gfm_load])
-    models: list[Block] = list([res_model, gfm_breaker_model, gfm_model])
-    device_index: int
-    for device_index in range(len(devices)):
-        set_emt_model(
-            device=devices[device_index],
-            model=models[device_index],
-            var_factory=grid.var_factory,
-        )
-    return grid, devices, models, list([gfm_breaker])
-
-
-def run_initialization_power_flow(grid: gce.MultiCircuit,
-                                  open_switches: list[gce.Switch]) -> PowerFlowResults:
-    """Run and validate the zero-voltage power flow used by the EMT DAE.
-
-    :param grid: Reduced Case-2 circuit.
-    :param open_switches: Switches that must remain open during initialization.
-    :return: Zero-voltage balanced power-flow results.
-    """
-    switch: gce.Switch
-    for switch in open_switches:
-        if switch.active:
-            raise RuntimeError("Black-start initialization requires an open switch: " + switch.name)
-        else:
-            pass
-    power_flow_options: PowerFlowOptions = PowerFlowOptions(
-        solver_type=SolverType.NR,
-        retry_with_other_methods=False,
-        verbose=0,
-        initialize_with_existing_solution=True,
-        tolerance=1.0e-8,
-        max_iter=50,
-        control_q=False,
-        control_taps_modules=False,
-        control_taps_phase=False,
-        control_remote_voltage=False,
-        orthogonalize_controls=False,
-        apply_temperature_correction=False,
-        branch_impedance_tolerance_mode=BranchImpedanceMode.Specified,
-        distributed_slack=False,
-        ignore_single_node_islands=False,
-        trust_radius=1.0,
-        backtracking_parameter=0.05,
-        use_stored_guess=False,
-        initialize_angles=False,
-        generate_report=False,
-    )
-    power_flow: PowerFlowDriver = PowerFlowDriver(grid=grid, options=power_flow_options)
-    power_flow.run()
-    power_flow_results: PowerFlowResults = power_flow.results
-    maximum_voltage: float = float(np.max(np.abs(power_flow_results.voltage)))
-    print("Power flow converged: " + str(bool(power_flow_results.converged)))
-    print(power_flow_results.get_bus_df())
-    if maximum_voltage <= 1.0e-12:
-        pass
-    else:
-        raise RuntimeError("Case 2 power flow energized the dead island.")
-    return power_flow_results
+    devices: list[EditableDevice] = list([
+        all_devices[res_device_index],
+        all_devices[gfm_breaker_index],
+        all_devices[gfm_load_index],
+    ])
+    models: list[Block] = list([
+        res_model,
+        all_models[gfm_breaker_index],
+        gfm_model,
+    ])
+    return grid, devices, models, open_switches
 
 
 def add_event(grid: gce.MultiCircuit, event_group: EmtEventsGroup,
@@ -325,9 +242,11 @@ def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
     grid.add_emt_events_group(event_group)
     discrete_step_offset: float = 1.0e-5
 
-    # A Simulink discrete Step retains its old output at the configured time
-    # and exposes the new value at the following fixed-step sample. Apply that
-    # one-sample offset to reproduce the exported 10 microsecond time series.
+    # Direct Step outputs appear one sample after their configured time in the
+    # exported Simulink series. The current-controller output additionally
+    # crosses a one-sample Delay, so its two source Steps must be applied at the
+    # nominal 1.75 s sample, before the physical S3 topology event at 1.75001 s.
+    # Commands processed by a Rate Limiter keep their nominal event time.
     add_event(
         grid, event_group, devices[0], models[0], "v_q_ref_RES_virtual_admittance",
         "Ramp RES voltage reference from zero to nominal", 1.0e-5,
@@ -343,8 +262,18 @@ def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
     add_event(
         grid, event_group, devices[2], models[2], "v_q_ref_GFM_virtual_admittance",
         "Enable the connected GFM-load voltage reference",
-        1.75 + discrete_step_offset, 1.75 + discrete_step_offset,
+        1.75, 1.75,
         np.sqrt(2.0), DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, event_group, devices[2], models[2], "pi_enable_GFM_current_controller",
+        "Enable the GFM-load current-controller PI errors",
+        1.75, 1.75, 1.0, DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, event_group, devices[2], models[2], "output_enable_GFM_current_controller",
+        "Enable the GFM-load voltage command before its sample delay",
+        1.75, 1.75, 1.0, DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[2], models[2], "power_minimum_GFM_dc_load_control",
@@ -355,19 +284,19 @@ def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
     add_event(
         grid, event_group, devices[2], models[2], "power_command_GFM_dc_load_control",
         "Start the 1.5 s GFM-load power ramp",
-        2.25 + discrete_step_offset, 2.25 + discrete_step_offset, 1.0,
+        2.25, 2.25, 1.0,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[0], models[0], "gfm_command_RES_mode_transition",
         "Ramp the RES primitive-GFM weight down",
-        4.5 + discrete_step_offset, 4.5 + discrete_step_offset, 0.0,
+        4.5, 4.5, 0.0,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[0], models[0], "gfl_command_RES_mode_transition",
         "Ramp the RES GFL weight up",
-        4.5 + discrete_step_offset, 4.5 + discrete_step_offset, 1.0,
+        4.5, 4.5, 1.0,
         DynamicEventTransitionType.Step,
     )
     return event_group
@@ -407,6 +336,8 @@ def collect_signals(problem: EmtProblemDae, state_values: np.ndarray,
     """
     signals: list[tuple[str, str, np.ndarray]] = list()
     res_plant: Block = res_model.children[0]
+    res_pll: Block = res_model.children[1]
+    res_oscillator: Block = res_model.children[2]
     res_measurement: Block = res_model.children[3]
     res_transition: Block = res_model.children[6]
     gfm_plant: Block = gfm_model.children[0]
@@ -416,8 +347,19 @@ def collect_signals(problem: EmtProblemDae, state_values: np.ndarray,
     phase_voltage_base_v: float = 33000.0 / np.sqrt(3.0)
     current_base_a: float = 4.0e6 / (3.0 * phase_voltage_base_v)
     phase_names: list[str] = list(["a", "b", "c"])
+    sample_count: int = state_values.shape[0]
+    gfm_current_pu: np.ndarray = np.empty((3, sample_count), dtype=float)
+    gfm_voltage_pu: np.ndarray = np.empty((3, sample_count), dtype=float)
     phase_index: int
     for phase_index in range(3):
+        # Retain terminal quantities once so abc plots and P/Q reconstruction
+        # use exactly the same accepted EMT samples.
+        gfm_current_pu[phase_index, :] = get_result_series(
+            problem, state_values, gfm_plant.out_vars[phase_index],
+        )
+        gfm_voltage_pu[phase_index, :] = get_result_series(
+            problem, state_values, gfm_plant.in_vars[phase_index],
+        )
         signals.append((
             "pcc_voltage_" + phase_names[phase_index], "V",
             get_result_series(problem, state_values, res_plant.in_vars[phase_index]) * phase_voltage_base_v,
@@ -428,8 +370,31 @@ def collect_signals(problem: EmtProblemDae, state_values: np.ndarray,
         ))
         signals.append((
             "gfm_current_" + phase_names[phase_index], "A",
-            get_result_series(problem, state_values, gfm_plant.out_vars[phase_index]) * current_base_a,
+            gfm_current_pu[phase_index, :] * current_base_a,
         ))
+        signals.append((
+            "gfm_voltage_" + phase_names[phase_index], "V",
+            gfm_voltage_pu[phase_index, :] * phase_voltage_base_v,
+        ))
+
+    # Match the Simulink instantaneous three-phase power meter without adding
+    # a diagnostic algebraic unknown to the physical EMT model.
+    gfm_voltage_alpha: np.ndarray = (
+        2.0 * gfm_voltage_pu[0, :] - gfm_voltage_pu[1, :] - gfm_voltage_pu[2, :]
+    ) / 3.0
+    gfm_voltage_beta: np.ndarray = (
+        gfm_voltage_pu[1, :] - gfm_voltage_pu[2, :]
+    ) / np.sqrt(3.0)
+    gfm_current_alpha: np.ndarray = (
+        2.0 * gfm_current_pu[0, :] - gfm_current_pu[1, :] - gfm_current_pu[2, :]
+    ) / 3.0
+    gfm_current_beta: np.ndarray = (
+        gfm_current_pu[1, :] - gfm_current_pu[2, :]
+    ) / np.sqrt(3.0)
+    gfm_reactive_power: np.ndarray = 0.5 * (
+        gfm_voltage_beta * gfm_current_alpha
+        - gfm_voltage_alpha * gfm_current_beta
+    )
 
     signals.append(("res_p", "pu", get_result_series(problem, state_values, res_plant.out_vars[3])))
     signals.append(("res_q", "pu", get_result_series(problem, state_values, res_plant.out_vars[4])))
@@ -438,7 +403,13 @@ def collect_signals(problem: EmtProblemDae, state_values: np.ndarray,
     signals.append(("res_i_q", "pu peak", get_result_series(problem, state_values, res_measurement.out_vars[2])))
     signals.append(("res_i_d", "pu peak", get_result_series(problem, state_values, res_measurement.out_vars[3])))
     signals.append(("res_frequency", "Hz", get_result_series(problem, state_values, res_transition.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("res_pll_frequency", "Hz", get_result_series(problem, state_values, res_pll.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("res_gfm_frequency", "Hz", get_result_series(problem, state_values, res_oscillator.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("res_control_angle", "rad", get_result_series(problem, state_values, res_transition.out_vars[0])))
+    signals.append(("res_pll_angle", "rad", get_result_series(problem, state_values, res_pll.out_vars[0])))
+    signals.append(("res_gfm_angle", "rad", get_result_series(problem, state_values, res_oscillator.out_vars[0])))
     signals.append(("gfm_p", "pu", get_result_series(problem, state_values, gfm_plant.out_vars[3])))
+    signals.append(("gfm_q", "pu", gfm_reactive_power))
     signals.append(("gfm_dc_voltage", "pu", get_result_series(problem, state_values, gfm_plant.out_vars[4])))
     signals.append(("gfm_dc_current", "pu", get_result_series(problem, state_values, gfm_plant.out_vars[5])))
     signals.append(("gfm_power_reference", "pu", get_result_series(problem, state_values, gfm_dc_control.out_vars[1])))
@@ -447,6 +418,7 @@ def collect_signals(problem: EmtProblemDae, state_values: np.ndarray,
     signals.append(("gfm_i_q", "pu peak", get_result_series(problem, state_values, gfm_measurement.out_vars[2])))
     signals.append(("gfm_i_d", "pu peak", get_result_series(problem, state_values, gfm_measurement.out_vars[3])))
     signals.append(("gfm_frequency", "Hz", get_result_series(problem, state_values, gfm_lagfm.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("gfm_angle", "rad", get_result_series(problem, state_values, gfm_lagfm.out_vars[0])))
     return signals
 
 
@@ -563,6 +535,52 @@ def plot_results(output_folder: Path, time_values: np.ndarray,
     dq_figure.savefig(plot_folder / "case_02_dq_signals.png", dpi=160)
     plt.close(dq_figure)
 
+    # Isolate the GFM-to-GFL handover so an energy-controller frequency error
+    # can be distinguished from the RES PLL and from the blended output angle.
+    transition_figure: Figure
+    transition_axes: np.ndarray
+    transition_figure, transition_axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
+    transition_axes[0].plot(time_values, find_signal(signals, "res_frequency"), label="RES blended")
+    transition_axes[0].plot(time_values, find_signal(signals, "res_pll_frequency"), label="RES PLL")
+    transition_axes[0].plot(time_values, find_signal(signals, "res_gfm_frequency"), label="RES GFM oscillator")
+    transition_axes[0].plot(time_values, find_signal(signals, "gfm_frequency"), label="GFM-load LAGFM")
+    res_gfm_angle: np.ndarray = find_signal(signals, "res_gfm_angle")
+    transition_axes[1].plot(
+        time_values,
+        find_signal(signals, "res_pll_angle") - res_gfm_angle,
+        label="RES PLL - RES GFM",
+    )
+    transition_axes[1].plot(
+        time_values,
+        find_signal(signals, "res_control_angle") - res_gfm_angle,
+        label="RES control - RES GFM",
+    )
+    transition_axes[1].plot(
+        time_values,
+        find_signal(signals, "gfm_angle") - res_gfm_angle,
+        label="GFM-load - RES GFM",
+    )
+    transition_axes[2].plot(
+        time_values,
+        find_signal(signals, "gfm_dc_voltage"),
+        label="GFM-load DC voltage",
+    )
+    transition_axes[2].axhline(1.0, color="black", linestyle=":", linewidth=0.8, label="DC reference")
+    for axis in list([transition_axes[0], transition_axes[1], transition_axes[2]]):
+        axis.axvline(4.5, color="black", linestyle="--", linewidth=0.7)
+        axis.axvline(5.0, color="black", linestyle="--", linewidth=0.7)
+        axis.set_xlim(4.45, 5.25)
+        axis.grid(True)
+        axis.legend()
+        axis.set_xlabel("Time [s]")
+    transition_axes[0].set_ylabel("Frequency [Hz]")
+    transition_axes[1].set_ylabel("Relative angle [rad]")
+    transition_axes[2].set_ylabel("DC voltage [pu]")
+    transition_figure.suptitle("Case 2 - mode-transition frequency and phase diagnostics")
+    transition_figure.tight_layout()
+    transition_figure.savefig(plot_folder / "case_02_mode_transition_diagnostics.png", dpi=180)
+    plt.close(transition_figure)
+
 
 def main() -> None:
     """Build, save, simulate and plot the standalone Case-2 benchmark.
@@ -582,7 +600,7 @@ def main() -> None:
     event_group: EmtEventsGroup = build_event_group(grid, devices, models)
     model_path: Path = output_folder / "vsc_gfml_startup.veragrid"
     gce.save_file(grid=grid, filename=str(model_path))
-    print("Saved reduced Case-2 model: " + str(model_path))
+    print("Saved physical Case-2 model: " + str(model_path))
 
     initialization_newton_tolerance: float = 1.0e-11
     runtime_newton_tolerance: float = 1.0e-7

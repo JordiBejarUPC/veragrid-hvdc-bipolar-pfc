@@ -6,8 +6,10 @@
 """Compare one selected black-start benchmark case against its Simulink CSV.
 
 The comparisons use absolute benchmark time and explicit signal/unit mappings.
-Multi-gigabyte Simulink CSV files are read in bounded chunks. Case 1 preserves
-every 10 microsecond sample; longer cases use 100 microsecond plot sampling.
+Multi-gigabyte Simulink CSV files are read in bounded chunks. Overview figures
+use bounded plot sampling, while event and sinusoidal diagnostic windows retain
+every 10 microsecond sample so timing and phase are never inferred from a
+decimated waveform.
 """
 
 from pathlib import Path
@@ -30,8 +32,8 @@ def main() -> int:
     # ---------------------------------------------------------------------
     # CASE TO COMPARE: uncomment exactly one of the following assignments.
     # ---------------------------------------------------------------------
-    case_name: str = "vsc_startup"
-    # case_name: str = "vsc_gfml_startup"
+    # case_name: str = "vsc_startup"
+    case_name: str = "vsc_gfml_startup"
     # case_name: str = "island_load_tests"
     # case_name: str = "full_black_start"
 
@@ -131,20 +133,28 @@ def get_res_qd_specs() -> list[tuple[str, str, str, str, str, float, float, floa
 def get_gfm_specs(include_qd: bool) -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
     """Return mappings for GFM-load channels saved by a case.
 
-    :param include_qd: Include qd signals when present in the VeraGrid CSV.
+    :param include_qd: Include Case-2 reactive-power and qd diagnostics.
     :return: GFM-load comparison mappings.
     """
     power_base_va: float = 4.0e6
     voltage_base_v: float = 33000.0 / np.sqrt(3.0)
     current_base_a: float = 4.0e6 / (3.0 * voltage_base_v)
     specifications: list[tuple[str, str, str, str, str, float, float, float, bool]] = list([
-        ("gfm_p [pu]", "P_lag", "GFM-load active power", "W", "gfm_power_frequency", power_base_va, 1.0, 1.0, False),
-        ("gfm_frequency [Hz]", "f_lag", "GFM internal frequency", "Hz", "gfm_power_frequency", 1.0, 1.0, 1.0, False),
+        ("gfm_p [pu]", "P_lag", "GFM-load active power", "W", "gfm_power_frequency", power_base_va, 1.0, -1.0, False),
     ])
     if include_qd:
+        specifications.append(
+            ("gfm_q [pu]", "Q_lag", "GFM-load reactive power", "var", "gfm_power_frequency", power_base_va, 1.0, -1.0, False),
+        )
+    else:
+        pass
+    specifications.append(
+        ("gfm_frequency [Hz]", "f_lag", "GFM internal frequency", "Hz", "gfm_power_frequency", 1.0, 1.0, 1.0, False),
+    )
+    if include_qd:
         specifications.extend(list([
-            ("gfm_i_q [pu peak]", "idq_lag_1", "GFM-load q-axis current", "A", "gfm_qd", current_base_a, 1.0, 1.0, False),
-            ("gfm_i_d [pu peak]", "idq_lag_2", "GFM-load d-axis current", "A", "gfm_qd", current_base_a, 1.0, 1.0, False),
+            ("gfm_i_q [pu peak]", "idq_lag_1", "GFM-load q-axis current", "A", "gfm_qd", current_base_a, 1.0, -1.0, False),
+            ("gfm_i_d [pu peak]", "idq_lag_2", "GFM-load d-axis current", "A", "gfm_qd", current_base_a, 1.0, -1.0, False),
             ("gfm_v_q [pu peak]", "vqd_lag_1", "GFM-load q-axis voltage", "V", "gfm_qd", voltage_base_v, 1.0, 1.0, False),
             ("gfm_v_d [pu peak]", "vqd_lag_2", "GFM-load d-axis voltage", "V", "gfm_qd", voltage_base_v, 1.0, 1.0, False),
         ]))
@@ -167,9 +177,12 @@ def get_case_specs(case_name: str) -> list[tuple[str, str, str, str, str, float,
         specifications.extend(get_res_qd_specs())
         specifications.extend(get_gfm_specs(include_qd=True))
         specifications.extend(list([
-            ("gfm_current_a [A]", "iabc_lag_1", "GFM-load terminal current A", "A", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
-            ("gfm_current_b [A]", "iabc_lag_2", "GFM-load terminal current B", "A", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
-            ("gfm_current_c [A]", "iabc_lag_3", "GFM-load terminal current C", "A", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+            ("gfm_voltage_a [V]", "vabc_lag_1", "GFM-load terminal voltage A", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+            ("gfm_voltage_b [V]", "vabc_lag_2", "GFM-load terminal voltage B", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+            ("gfm_voltage_c [V]", "vabc_lag_3", "GFM-load terminal voltage C", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+            ("gfm_current_a [A]", "iabc_lag_1", "GFM-load terminal current A", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
+            ("gfm_current_b [A]", "iabc_lag_2", "GFM-load terminal current B", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
+            ("gfm_current_c [A]", "iabc_lag_3", "GFM-load terminal current C", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
         ]))
     elif case_name == "island_load_tests":
         specifications.extend(get_gfm_specs(include_qd=False))
@@ -382,6 +395,130 @@ def read_sampled_csv(csv_path: Path, columns: list[str], time_column: str,
     return sampled
 
 
+def get_full_resolution_windows(case_name: str) -> list[tuple[str, float, float, bool]]:
+    """Return short windows that require every fixed-step sample.
+
+    The Boolean field distinguishes sinusoidal phase windows from narrow event
+    windows. Keeping both types in one collection lets each large CSV be read
+    only once for all high-resolution diagnostics.
+
+    :param case_name: Benchmark case name.
+    :return: Label, start time, end time and phase-window flag.
+    """
+    windows: list[tuple[str, float, float, bool]] = list()
+    if case_name == "vsc_gfml_startup":
+        windows.extend(list([
+            ("gfm_connection", 1.7498, 1.7510, False),
+            ("power_ramp_start", 2.2498, 2.2510, False),
+            ("power_ramp_end", 3.7498, 3.7510, False),
+            ("mode_transition_start", 4.4998, 4.5010, False),
+            ("after_gfm_connection", 1.7600, 1.8000, True),
+            ("before_mode_transition", 4.4600, 4.5000, True),
+            ("mode_transition_end", 4.9800, 5.0200, True),
+            ("final_cycle", 5.9600, 6.0000, True),
+        ]))
+    else:
+        stop_time: float = get_case_stop_time(case_name)
+        windows.append(("final_cycle", stop_time - 0.04, stop_time, True))
+    return windows
+
+
+def read_windowed_csv(
+        csv_path: Path,
+        columns: list[str],
+        time_column: str,
+        windows: list[tuple[str, float, float, bool]],
+) -> pd.DataFrame | None:
+    """Read exact fixed-step rows belonging to any diagnostic window.
+
+    :param csv_path: Simulink or VeraGrid CSV path.
+    :param columns: Minimal columns required for the case.
+    :param time_column: Source-specific time column.
+    :param windows: Diagnostic time windows.
+    :return: Numeric windowed data, or ``None`` when no valid rows exist.
+    """
+    windowed_chunks: list[pd.DataFrame] = list()
+    chunk: pd.DataFrame
+    for chunk in pd.read_csv(csv_path, usecols=columns, chunksize=100000):
+        numeric_time: pd.Series = pd.to_numeric(chunk[time_column], errors="coerce")
+        chunk_times: np.ndarray = numeric_time.to_numpy(dtype=float)
+        selected_mask: np.ndarray = np.zeros(len(chunk.index), dtype=bool)
+        window: tuple[str, float, float, bool]
+        for window in windows:
+            selected_mask = np.logical_or(
+                selected_mask,
+                np.logical_and(chunk_times >= window[1] - 1.0e-12,
+                               chunk_times <= window[2] + 1.0e-12),
+            )
+        if np.any(selected_mask):
+            selected: pd.DataFrame = chunk.loc[selected_mask, :].copy()
+            column_name: str
+            for column_name in columns:
+                selected[column_name] = pd.to_numeric(selected[column_name], errors="coerce")
+            valid_mask: np.ndarray = np.ones(len(selected.index), dtype=bool)
+            for column_name in columns:
+                valid_mask = np.logical_and(
+                    valid_mask,
+                    np.isfinite(selected[column_name].to_numpy(dtype=float)),
+                )
+            valid_selected: pd.DataFrame = selected.loc[valid_mask, :]
+            if len(valid_selected.index) > 0:
+                windowed_chunks.append(valid_selected)
+            else:
+                pass
+        else:
+            pass
+    if len(windowed_chunks) > 0:
+        windowed: pd.DataFrame = pd.concat(windowed_chunks, ignore_index=True)
+    else:
+        print("No rows found in the diagnostic windows of: " + str(csv_path))
+        return None
+    return windowed
+
+
+def estimate_integer_sample_lag(
+        simulink_values: np.ndarray,
+        veragrid_values: np.ndarray,
+        maximum_lag_samples: int,
+) -> tuple[int, float]:
+    """Find the integer lag that minimizes waveform RMSE.
+
+    A positive result means that the VeraGrid waveform occurs later than the
+    Simulink waveform. This is a diagnostic only; the main comparison remains
+    on absolute benchmark time and is never shifted automatically.
+
+    :param simulink_values: Simulink samples on the common time vector.
+    :param veragrid_values: VeraGrid samples on the common time vector.
+    :param maximum_lag_samples: Symmetric integer search limit.
+    :return: Best VeraGrid lag in samples and its shifted RMSE.
+    """
+    best_lag: int = 0
+    best_rmse: float = np.inf
+    lag_samples: int
+    for lag_samples in range(-maximum_lag_samples, maximum_lag_samples + 1):
+        if lag_samples > 0:
+            simulink_overlap: np.ndarray = simulink_values[:-lag_samples]
+            veragrid_overlap: np.ndarray = veragrid_values[lag_samples:]
+        elif lag_samples < 0:
+            advance_samples: int = -lag_samples
+            simulink_overlap = simulink_values[advance_samples:]
+            veragrid_overlap = veragrid_values[:-advance_samples]
+        else:
+            simulink_overlap = simulink_values
+            veragrid_overlap = veragrid_values
+        if simulink_overlap.size >= 3:
+            error: np.ndarray = simulink_overlap - veragrid_overlap
+            lag_rmse: float = float(np.sqrt(np.mean(error * error)))
+            if lag_rmse < best_rmse:
+                best_rmse = lag_rmse
+                best_lag = lag_samples
+            else:
+                pass
+        else:
+            pass
+    return best_lag, best_rmse
+
+
 def compare_signals(
         simulink: pd.DataFrame,
         veragrid: pd.DataFrame,
@@ -477,6 +614,191 @@ def plot_comparison(case_name: str, common_time: np.ndarray,
         figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.98))
         figure.savefig(output_folder / (group_name + ".png"), dpi=160, bbox_inches="tight")
         plt.close(figure)
+
+
+def plot_diagnostic_group(
+        case_name: str,
+        window_label: str,
+        common_time: np.ndarray,
+        group_results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
+        output_folder: Path,
+) -> None:
+    """Write one full-resolution overlay for a signal group and short window.
+
+    :param case_name: Benchmark case name.
+    :param window_label: Filesystem-safe diagnostic-window label.
+    :param common_time: Exact fixed-step comparison time.
+    :param group_results: Aligned signals belonging to one plot group.
+    :param output_folder: Case-specific output folder.
+    :return: None.
+    """
+    signal_count: int = len(group_results)
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(
+        signal_count,
+        1,
+        figsize=(14.0, max(3.0 * signal_count, 5.0)),
+        squeeze=False,
+        sharex=True,
+    )
+    signal_index: int
+    for signal_index in range(signal_count):
+        comparison: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+        comparison = group_results[signal_index]
+        axis: Axes = axes[signal_index, 0]
+        axis.plot(common_time, comparison[5], linewidth=1.3, label="VeraGrid")
+        if comparison[6] < 0.0:
+            simulink_label: str = "Simulink (sensor polarity reversed)"
+        else:
+            simulink_label = "Simulink"
+        axis.plot(
+            common_time,
+            comparison[4],
+            linewidth=1.1,
+            linestyle="--",
+            label=simulink_label,
+        )
+        axis.set_ylabel(comparison[1] + " [" + comparison[2] + "]")
+        axis.grid(True, alpha=0.3)
+        axis.legend(loc="best")
+    axes[signal_count - 1, 0].set_xlabel("Benchmark time [s]")
+    group_name: str = group_results[0][3]
+    figure.suptitle(
+        "Simulink vs VeraGrid - " + case_name + " - "
+        + group_name.replace("_", " ") + " - " + window_label.replace("_", " ")
+        + " (10 us samples)"
+    )
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.98))
+    figure.savefig(
+        output_folder / ("full_resolution_" + window_label + "_" + group_name + ".png"),
+        dpi=180,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+
+
+def write_full_resolution_diagnostics(
+        case_name: str,
+        simulink: pd.DataFrame,
+        veragrid: pd.DataFrame,
+        specifications: list[tuple[str, str, str, str, str, float, float, float, bool]],
+        windows: list[tuple[str, float, float, bool]],
+        output_folder: Path,
+) -> None:
+    """Plot exact-sample windows and report integer timing/phase offsets.
+
+    Event-window lag is calculated from first differences so ramp timing is
+    separated from amplitude error. Sinusoidal-window lag is calculated from
+    the waveform itself and also expressed as electrical degrees at 50 Hz.
+
+    :param case_name: Benchmark case name.
+    :param simulink: Exact Simulink rows retained in diagnostic windows.
+    :param veragrid: Exact VeraGrid rows retained in diagnostic windows.
+    :param specifications: Explicit channel mappings.
+    :param windows: Full-resolution diagnostic windows.
+    :param output_folder: Case-specific output folder.
+    :return: None.
+    """
+    output_folder.mkdir(parents=True, exist_ok=True)
+    report_rows: list[tuple[str, str, str, str, int, float, float, float, float]] = list()
+    window: tuple[str, float, float, bool]
+    for window in windows:
+        simulink_mask: np.ndarray = np.logical_and(
+            simulink["time"].to_numpy(dtype=float) >= window[1] - 1.0e-12,
+            simulink["time"].to_numpy(dtype=float) <= window[2] + 1.0e-12,
+        )
+        veragrid_mask: np.ndarray = np.logical_and(
+            veragrid["time_s"].to_numpy(dtype=float) >= window[1] - 1.0e-12,
+            veragrid["time_s"].to_numpy(dtype=float) <= window[2] + 1.0e-12,
+        )
+        simulink_window: pd.DataFrame = simulink.loc[simulink_mask, :]
+        veragrid_window: pd.DataFrame = veragrid.loc[veragrid_mask, :]
+        if len(simulink_window.index) >= 3 and len(veragrid_window.index) >= 3:
+            common_time: np.ndarray
+            results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]]
+            common_time, results = compare_signals(simulink_window, veragrid_window, specifications)
+            if common_time.size >= 3:
+                sample_time: float = float(np.median(np.diff(common_time)))
+            else:
+                sample_time = 1.0e-5
+            if window[3]:
+                diagnostic_kind: str = "sinusoidal_phase"
+                target_groups: list[str] = list(["res_terminal_abc", "gfm_terminal_abc"])
+                maximum_lag_samples: int = 200
+            else:
+                diagnostic_kind = "event_slope"
+                target_groups = list(["res_power_frequency", "gfm_power_frequency"])
+                maximum_lag_samples = 20
+                if window[0] == "gfm_connection":
+                    # Show the exact voltage available on both sides of S3
+                    # together with the abc currents that reveal any inrush.
+                    target_groups.extend(list(["res_terminal_abc", "gfm_terminal_abc"]))
+                else:
+                    pass
+            group_name: str
+            for group_name in target_groups:
+                group_results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]] = list()
+                result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+                for result in results:
+                    if result[3] == group_name:
+                        group_results.append(result)
+                    else:
+                        pass
+                if len(group_results) > 0:
+                    plot_diagnostic_group(
+                        case_name,
+                        window[0],
+                        common_time,
+                        group_results,
+                        output_folder,
+                    )
+                else:
+                    pass
+                for result in group_results:
+                    if window[3]:
+                        simulink_analysis: np.ndarray = result[4]
+                        veragrid_analysis: np.ndarray = result[5]
+                    else:
+                        simulink_analysis = np.diff(result[4])
+                        veragrid_analysis = np.diff(result[5])
+                    best_lag: int
+                    shifted_rmse: float
+                    best_lag, shifted_rmse = estimate_integer_sample_lag(
+                        simulink_analysis,
+                        veragrid_analysis,
+                        maximum_lag_samples,
+                    )
+                    lag_microseconds: float = best_lag * sample_time * 1.0e6
+                    if window[3]:
+                        phase_degrees: float = best_lag * sample_time * 50.0 * 360.0
+                    else:
+                        phase_degrees = np.nan
+                    report_rows.append((
+                        diagnostic_kind,
+                        window[0],
+                        result[0],
+                        result[1],
+                        best_lag,
+                        lag_microseconds,
+                        phase_degrees,
+                        result[8],
+                        shifted_rmse,
+                    ))
+        else:
+            print("Insufficient full-resolution rows for window: " + window[0])
+    report: pd.DataFrame = pd.DataFrame(report_rows, columns=list([
+        "diagnostic_kind",
+        "window",
+        "simulink_column",
+        "signal",
+        "veragrid_lag_samples",
+        "veragrid_lag_microseconds",
+        "phase_shift_degrees_at_50_hz",
+        "unshifted_waveform_rmse",
+        "best_shifted_analysis_rmse",
+    ]))
+    report.to_csv(output_folder / "sample_alignment_summary.csv", index=False)
 
 
 def write_reports(case_name: str,
@@ -623,6 +945,33 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
         veragrid_path,
         output_folder,
     )
+    # Read the short diagnostic windows a second time without decimation. This
+    # keeps the overview lightweight while preserving exact 10 us event and
+    # sinusoidal timing in the dedicated plots and alignment report.
+    diagnostic_windows: list[tuple[str, float, float, bool]] = get_full_resolution_windows(case_name)
+    simulink_windowed_optional: pd.DataFrame | None = read_windowed_csv(
+        simulink_path,
+        simulink_columns,
+        "time",
+        diagnostic_windows,
+    )
+    veragrid_windowed_optional: pd.DataFrame | None = read_windowed_csv(
+        veragrid_path,
+        veragrid_columns,
+        "time_s",
+        diagnostic_windows,
+    )
+    if simulink_windowed_optional is not None and veragrid_windowed_optional is not None:
+        write_full_resolution_diagnostics(
+            case_name,
+            simulink_windowed_optional,
+            veragrid_windowed_optional,
+            specifications,
+            diagnostic_windows,
+            output_folder,
+        )
+    else:
+        print("Full-resolution diagnostic windows could not be generated for: " + case_name)
     print("Compared case " + case_name + ": " + str(output_folder))
     return True
 

@@ -12,14 +12,19 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Utils.procedural_logic import bool_and, flipflop, gradlim_const, pickup_dropoff
+from VeraGridEngine.Utils.procedural_logic import (
+    bool_and,
+    flipflop,
+    gradlim_const,
+    pickup_dropoff,
+    sampled_value,
+)
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 from trunk.GridsForLoads_dynamic.GFM_Load_no_constraints.gridsforloads_converter_template_V3 import (
     get_PLL_GFL,
     get_clark_park_transforms_qd_GFL,
     get_current_limiter_GFL,
-    get_current_loop_GFL,
     get_virtual_admittance_GFL,
 )
 
@@ -209,8 +214,8 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
 
     The Simulink controller works on the 2 MVA converter base. Its output is
     multiplied by 0.5 here because the complete VeraGrid case uses a 4 MVA
-    system base. The squared DC-voltage feedback, limiter and ramp slopes are
-    otherwise kept unchanged.
+    system base. The squared DC-voltage feedback, limiter, ramp slopes and
+    one-sample output delay are otherwise kept unchanged.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -221,15 +226,11 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
     template.name = name
     template.block.name = name
 
-    omega_base_value: float = 2.0 * np.pi * 50.0
     k_h_value: float = (1.0 / 50.0) / (1.0 - 665.0 * 665.0 / (850.0 * 850.0))
-    c_dc_device_pu: float = 0.04
-    z_apparent: float = 0.5
-    damping: float = 0.8
-    k_p_value: float = (
-        damping * 2.0 * np.sqrt(k_h_value * (1.0 / z_apparent) * omega_base_value * 2.0 / c_dc_device_pu)
-        / (k_h_value * (1.0 / z_apparent) * omega_base_value)
-    )
+    # This branch uses the lower-case ``k_p`` value from the Simulink
+    # workspace. It is the 20 pu DC-voltage feedback gain, not the separately
+    # calculated upper-case ``kP`` gain used inside the LAGFM frequency loop.
+    k_p_value: float = 20.0
 
     v_dc: Var = vf.add_var(name=f"v_dc_{name}")
     power_command: Var = vf.add_var(name=f"power_command_{name}")
@@ -242,6 +243,7 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
     power_ramp: Var = vf.add_var(name=f"power_ramp_{name}")
     p_device: Var = vf.add_var(name=f"P_device_{name}")
     p_system: Var = vf.add_var(name=f"P_system_{name}")
+    i_dc_load_command: Var = vf.add_var(name=f"i_dc_load_command_{name}")
     i_dc_load: Var = vf.add_var(name=f"i_dc_load_{name}")
     voltage_correction: sym.Expr = k_h * k_p * (v_dc * v_dc - vf.add_const(1.0))
     p_device_expr: sym.Expr = sym.max(
@@ -253,15 +255,19 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
 
     template.block = Block(
         name=name,
-        algebraic_vars=list([p_device, p_system, i_dc_load]),
+        algebraic_vars=list([p_device, p_system, i_dc_load_command]),
         algebraic_eqs=list([
             p_device - p_device_expr,
             p_system - p_system_expr,
-            i_dc_load - i_expr,
+            i_dc_load_command - i_expr,
         ]),
         in_vars=list([v_dc]),
         out_vars=list([i_dc_load, p_system]),
-        init_eqs=dict({p_device: p_device_expr, p_system: p_system_expr, i_dc_load: i_expr}),
+        init_eqs=dict({
+            p_device: p_device_expr,
+            p_system: p_system_expr,
+            i_dc_load_command: i_expr,
+        }),
         event_dict=dict({
             power_command: vf.add_const(1.0),
             k_h: vf.add_const(k_h_value),
@@ -271,7 +277,10 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
             device_to_system_power_scale: vf.add_const(0.5),
             power_ramp_rate: vf.add_const(1.0 / 1.5),
         }),
-        mode_dict=dict({power_ramp: vf.add_const(1.0)}),
+        mode_dict=dict({
+            power_ramp: vf.add_const(1.0),
+            i_dc_load: vf.add_const(0.0),
+        }),
         procedural_logic=list([
             gradlim_const(
                 input_expr=power_command,
@@ -279,6 +288,13 @@ def get_gfm_dc_load_control(vf: VarFactory, name: str = "GFM_dc_load_control") -
                 gradmax=power_ramp_rate,
                 output=power_ramp,
                 name=f"power_ramp_{name}",
+            ),
+            # The Simulink ``Delay2`` block applies the calculated DC-load
+            # current one fixed controller sample later.
+            sampled_value(
+                output=i_dc_load,
+                source=i_dc_load_command,
+                name=f"sample_i_dc_load_{name}",
             ),
         ]),
     )
@@ -497,6 +513,181 @@ def get_gfm_synchronizer(vf: VarFactory, name: str = "GFM_synchronizer") -> EmtM
     return template
 
 
+def get_gfm_current_controller(
+        vf: VarFactory,
+        name: str = "GFM_current_controller",
+) -> EmtModelTemplate:
+    """Build the black-start GFM current controller from the active Simulink path.
+
+    The source subsystem contains two trapezoidal discrete PI integrators. Its
+    q-axis feed-forward is the constant ``Vac`` reference and its d-axis
+    feed-forward is zero. Separate synchronization steps gate the PI errors and
+    the qd output, and no measured-voltage feed-forward filters are present.
+    Expressing the two integrators as continuous states is exactly equivalent
+    when the complete EMT problem is integrated with trapezoidal rule at the
+    Simulink sample time.
+
+    :param vf: EMT variable factory.
+    :param name: Symbolic block name.
+    :return: Black-start GFM current-controller template.
+    """
+    template: EmtModelTemplate = EmtModelTemplate()
+    template.tpe = DeviceType.NoDevice
+    template.name = name
+    template.block.name = name
+
+    omega_base_value: float = 2.0 * np.pi * 50.0
+    current_control_time_constant: float = 0.001
+
+    # Simulink keeps the Vac feed-forward constant and applies two independent
+    # Step blocks at synchronization: one gates both PI errors and the other
+    # gates both qd output commands before the qd-to-abc transform.
+    v_q_feedforward: Var = vf.add_var(name=f"v_q_feedforward_{name}")
+    v_d_feedforward: Var = vf.add_var(name=f"v_d_feedforward_{name}")
+    pi_enable: Var = vf.add_var(name=f"pi_enable_{name}")
+    output_enable: Var = vf.add_var(name=f"output_enable_{name}")
+    i_q: Var = vf.add_var(name=f"i_q_{name}")
+    i_d: Var = vf.add_var(name=f"i_d_{name}")
+    phase: Var = vf.add_var(name=f"phase_{name}")
+    omega: Var = vf.add_var(name=f"omega_{name}")
+    i_q_limited: Var = vf.add_var(name=f"i_q_limited_{name}")
+    i_d_limited: Var = vf.add_var(name=f"i_d_limited_{name}")
+
+    r_filter: Var = vf.add_var(name=f"r_filter_emt_pu_{name}")
+    x_filter: Var = vf.add_var(name=f"x_filter_emt_pu_{name}")
+    filter_inductance: sym.Expr = x_filter / omega_base_value
+    proportional_gain: sym.Expr = filter_inductance / current_control_time_constant
+    integral_gain: sym.Expr = r_filter / current_control_time_constant
+
+    xi_q: Var = vf.add_var(name=f"xi_q_{name}")
+    xi_d: Var = vf.add_var(name=f"xi_d_{name}")
+    d_xi_q: Var = vf.add_diff_var(name=f"d_xi_q_{name}", base_var=xi_q)
+    d_xi_d: Var = vf.add_diff_var(name=f"d_xi_d_{name}", base_var=xi_d)
+
+    error_q: Var = vf.add_var(name=f"error_q_{name}")
+    error_d: Var = vf.add_var(name=f"error_d_{name}")
+    pi_q: Var = vf.add_var(name=f"pi_q_{name}")
+    pi_d: Var = vf.add_var(name=f"pi_d_{name}")
+    v_converter_q: Var = vf.add_var(name=f"v_converter_q_{name}")
+    v_converter_d: Var = vf.add_var(name=f"v_converter_d_{name}")
+    alpha: Var = vf.add_var(name=f"alpha_{name}")
+    beta: Var = vf.add_var(name=f"beta_{name}")
+    v_converter_a: Var = vf.add_var(name=f"v_converter_A_{name}")
+    v_converter_b: Var = vf.add_var(name=f"v_converter_B_{name}")
+    v_converter_c: Var = vf.add_var(name=f"v_converter_C_{name}")
+    v_converter_a_delayed: Var = vf.add_var(name=f"v_converter_A_delayed_{name}")
+    v_converter_b_delayed: Var = vf.add_var(name=f"v_converter_B_delayed_{name}")
+    v_converter_c_delayed: Var = vf.add_var(name=f"v_converter_C_delayed_{name}")
+
+    error_q_expression: sym.Expr = pi_enable * (i_q_limited - i_q)
+    error_d_expression: sym.Expr = pi_enable * (i_d_limited - i_d)
+    d_xi_q_expression: sym.Expr = integral_gain * error_q
+    d_xi_d_expression: sym.Expr = integral_gain * error_d
+    pi_q_expression: sym.Expr = proportional_gain * error_q + xi_q
+    pi_d_expression: sym.Expr = proportional_gain * error_d + xi_d
+
+    # VeraGrid currents use the opposite reference direction to the Simulink
+    # measurements.  Reversing both reference and feedback currents converts
+    # the Simulink negative PI and decoupling paths into these positive-error
+    # equations without changing the physical converter voltage.
+    v_converter_q_expression: sym.Expr = output_enable * (
+        v_q_feedforward + pi_q + omega * filter_inductance * i_d
+    )
+    v_converter_d_expression: sym.Expr = output_enable * (
+        v_d_feedforward + pi_d - omega * filter_inductance * i_q
+    )
+    alpha_expression: sym.Expr = (
+        v_converter_q * sym.cos(phase) + v_converter_d * sym.sin(phase)
+    )
+    beta_expression: sym.Expr = (
+        -v_converter_q * sym.sin(phase) + v_converter_d * sym.cos(phase)
+    )
+
+    template.block = Block(
+        name=name,
+        state_vars=list([xi_q, xi_d]),
+        diff_vars=list([d_xi_q, d_xi_d]),
+        state_eqs=list([d_xi_q_expression, d_xi_d_expression]),
+        algebraic_vars=list([
+            error_q, error_d, pi_q, pi_d, v_converter_q, v_converter_d,
+            alpha, beta, v_converter_a, v_converter_b, v_converter_c,
+        ]),
+        algebraic_eqs=list([
+            error_q - error_q_expression,
+            error_d - error_d_expression,
+            pi_q - pi_q_expression,
+            pi_d - pi_d_expression,
+            v_converter_q - v_converter_q_expression,
+            v_converter_d - v_converter_d_expression,
+            alpha - alpha_expression,
+            beta - beta_expression,
+            v_converter_a - alpha,
+            v_converter_b - 0.5 * (-alpha - np.sqrt(3.0) * beta),
+            v_converter_c - 0.5 * (-alpha + np.sqrt(3.0) * beta),
+        ]),
+        in_vars=list([
+            i_q, i_d, phase, omega, i_q_limited, i_d_limited,
+        ]),
+        # Simulink's Delay block holds every three-phase voltage command for
+        # exactly one 10 us controller sample before the ideal sources use it.
+        out_vars=list([
+            v_converter_a_delayed,
+            v_converter_b_delayed,
+            v_converter_c_delayed,
+        ]),
+        init_eqs=dict({
+            xi_q: vf.add_const(0.0),
+            xi_d: vf.add_const(0.0),
+            error_q: error_q_expression,
+            error_d: error_d_expression,
+            pi_q: pi_q_expression,
+            pi_d: pi_d_expression,
+            v_converter_q: v_converter_q_expression,
+            v_converter_d: v_converter_d_expression,
+            alpha: alpha_expression,
+            beta: beta_expression,
+            v_converter_a: alpha,
+            v_converter_b: 0.5 * (-alpha - np.sqrt(3.0) * beta),
+            v_converter_c: 0.5 * (-alpha + np.sqrt(3.0) * beta),
+        }),
+        diff_init_eqs=dict({
+            d_xi_q: d_xi_q_expression,
+            d_xi_d: d_xi_d_expression,
+        }),
+        event_dict=dict({
+            r_filter: vf.add_const(0.02),
+            x_filter: vf.add_const(0.20),
+            v_q_feedforward: vf.add_const(np.sqrt(2.0)),
+            v_d_feedforward: vf.add_const(0.0),
+            pi_enable: vf.add_const(1.0),
+            output_enable: vf.add_const(1.0),
+        }),
+        mode_dict=dict({
+            v_converter_a_delayed: vf.add_const(0.0),
+            v_converter_b_delayed: vf.add_const(0.0),
+            v_converter_c_delayed: vf.add_const(0.0),
+        }),
+        procedural_logic=list([
+            sampled_value(
+                output=v_converter_a_delayed,
+                source=v_converter_a,
+                name=f"sample_voltage_a_{name}",
+            ),
+            sampled_value(
+                output=v_converter_b_delayed,
+                source=v_converter_b,
+                name=f"sample_voltage_b_{name}",
+            ),
+            sampled_value(
+                output=v_converter_c_delayed,
+                source=v_converter_c,
+                name=f"sample_voltage_c_{name}",
+            ),
+        ]),
+    )
+    return template
+
+
 def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> EmtModelTemplate:
     """Assemble the complete GFM load from separate plant and control blocks.
 
@@ -523,7 +714,7 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
         vf=vf,
         name="GFM_current_limiter",
     ).block
-    current_controller: Block = get_current_loop_GFL(
+    current_controller: Block = get_gfm_current_controller(
         vf=vf,
         name="GFM_current_controller",
     ).block
@@ -583,43 +774,38 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
     )
     virtual_admittance.init_eqs[virtual_admittance.state_vars[7]] = vf.add_const(0.0)
 
-    # The shared controller is also used by the black-start example, where its
-    # voltage feed-forward states correctly begin at zero. This case is already
-    # energized, so seed only this controller instance at its operating point.
-    feedforward_q_state: Var = current_controller.state_vars[0]
-    feedforward_d_state: Var = current_controller.state_vars[1]
-    current_pi_q_state: Var = current_controller.state_vars[2]
-    current_pi_d_state: Var = current_controller.state_vars[3]
-    current_controller.init_eqs[feedforward_q_state] = current_controller.in_vars[0]
-    current_controller.init_eqs[feedforward_d_state] = current_controller.in_vars[1]
+    # Seed the two active Simulink PI integrators.  The voltage feed-forward is
+    # algebraic in the source model and therefore does not add controller state.
+    current_pi_q_state: Var = current_controller.state_vars[0]
+    current_pi_d_state: Var = current_controller.state_vars[1]
 
-    # Seed the two PI outputs with the voltage drop required by the physical
-    # converter-side RL section. The validated shared controller keeps its own
-    # equations and parameter Vars; only this already-operational instance gets
-    # a power-flow-consistent state initialization.
+    # Seed the two PI outputs with the voltage drop required by both physical
+    # RL sections.  This initialization is used by an already-operational
+    # instance; the black-start scripts explicitly replace both seeds by zero.
     plant_parameters: list[Var] = list(plant.event_dict.keys())
     controller_parameters: list[Var] = list(current_controller.event_dict.keys())
-    plant_resistance: Var = plant_parameters[0]
+    plant_section_resistance: Var = plant_parameters[0]
     plant_inductance_inverse: Var = plant_parameters[1]
     controller_reactance: Var = controller_parameters[1]
     omega_base: sym.Expr = vf.add_const(2.0 * np.pi * 50.0)
     controller_inductance: sym.Expr = controller_reactance / omega_base
     controller_proportional_gain: sym.Expr = controller_inductance / vf.add_const(0.001)
-    current_q: Var = current_controller.in_vars[2]
-    current_d: Var = current_controller.in_vars[3]
-    omega_control: Var = current_controller.in_vars[5]
-    current_q_error: sym.Expr = current_controller.in_vars[6] - current_q
-    current_d_error: sym.Expr = current_controller.in_vars[7] - current_d
+    current_q: Var = current_controller.in_vars[0]
+    current_d: Var = current_controller.in_vars[1]
+    omega_control: Var = current_controller.in_vars[3]
+    current_q_error: sym.Expr = current_controller.in_vars[4] - current_q
+    current_d_error: sym.Expr = current_controller.in_vars[5] - current_d
+    total_plant_resistance: sym.Expr = 2.0 * plant_section_resistance
     inductance_difference: sym.Expr = (
-        vf.add_const(1.0) / plant_inductance_inverse - controller_inductance
+        2.0 / plant_inductance_inverse - controller_inductance
     )
     current_controller.init_eqs[current_pi_q_state] = (
-        plant_resistance * current_q
+        total_plant_resistance * current_q
         + omega_control * inductance_difference * current_d
         - controller_proportional_gain * current_q_error
     )
     current_controller.init_eqs[current_pi_d_state] = (
-        plant_resistance * current_d
+        total_plant_resistance * current_d
         - omega_control * inductance_difference * current_q
         - controller_proportional_gain * current_d_error
     )
@@ -649,8 +835,15 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
     _connect_signal(vf, synchronizer.in_vars[2], pll.out_vars[1], f"{name}_omega_grid")
     _connect_signal(vf, synchronizer.in_vars[3], lagfm.out_vars[1], f"{name}_omega_gfm")
     _connect_signal(vf, lagfm.in_vars[0], plant.out_vars[4], f"{name}_v_dc")
+    # Simulink's ``Pac`` meter multiplies ``Vcon_abc`` by ``Iabc``. Therefore,
+    # the LAGFM must receive the ideal converter-source power, before both RL
+    # sections. Using the intermediate-node voltage adds a non-existent RL
+    # stored-energy term to the frequency loop and reduces its damping.
     _connect_signal(vf, lagfm.in_vars[1], plant.out_vars[6], f"{name}_p_converter")
-    _connect_signal(vf, lagfm.in_vars[2], plant.out_vars[5], f"{name}_i_dc")
+    # The source ``Idc`` measurement is the current drawn by the controlled
+    # DC load after its one-sample delay. It is not the ideal converter current
+    # reconstructed from AC power.
+    _connect_signal(vf, lagfm.in_vars[2], dc_control.out_vars[0], f"{name}_i_dc_load")
     _connect_signal(vf, lagfm.in_vars[3], synchronizer.out_vars[1], f"{name}_sync_adjustment")
     _connect_signal(vf, lagfm.in_vars[4], pll.out_vars[1], f"{name}_omega_generator")
 
@@ -660,14 +853,15 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
     _connect_signal(vf, limiter.in_vars[0], virtual_admittance.out_vars[0], f"{name}_i_q_reference")
     _connect_signal(vf, limiter.in_vars[1], virtual_admittance.out_vars[1], f"{name}_i_d_reference")
 
-    _connect_signal(vf, current_controller.in_vars[0], measurement.out_vars[0], f"{name}_v_q")
-    _connect_signal(vf, current_controller.in_vars[1], measurement.out_vars[1], f"{name}_v_d")
-    _connect_signal(vf, current_controller.in_vars[2], measurement.out_vars[2], f"{name}_i_q")
-    _connect_signal(vf, current_controller.in_vars[3], measurement.out_vars[3], f"{name}_i_d")
-    _connect_signal(vf, current_controller.in_vars[4], lagfm.out_vars[0], f"{name}_theta_control")
-    _connect_signal(vf, current_controller.in_vars[5], lagfm.out_vars[1], f"{name}_omega_control")
-    _connect_signal(vf, current_controller.in_vars[6], limiter.out_vars[0], f"{name}_i_q_limited")
-    _connect_signal(vf, current_controller.in_vars[7], limiter.out_vars[1], f"{name}_i_d_limited")
+    # The source controller owns its constant Vac/zero feed-forward pair.
+    # Only measured currents, angle, frequency and limited references cross
+    # child-block boundaries; the two synchronization gates are parameters.
+    _connect_signal(vf, current_controller.in_vars[0], measurement.out_vars[2], f"{name}_i_q")
+    _connect_signal(vf, current_controller.in_vars[1], measurement.out_vars[3], f"{name}_i_d")
+    _connect_signal(vf, current_controller.in_vars[2], lagfm.out_vars[0], f"{name}_theta_control")
+    _connect_signal(vf, current_controller.in_vars[3], lagfm.out_vars[1], f"{name}_omega_control")
+    _connect_signal(vf, current_controller.in_vars[4], limiter.out_vars[0], f"{name}_i_q_limited")
+    _connect_signal(vf, current_controller.in_vars[5], limiter.out_vars[1], f"{name}_i_d_limited")
 
     for phase_index in range(3):
         _connect_signal(
