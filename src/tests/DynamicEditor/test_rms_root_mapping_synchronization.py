@@ -93,8 +93,8 @@ def test_vsc_capacitor_resolves_static_loss_coefficients(
     original_events: dict[Var, Expr | Const] = dict(capacitor.event_dict)
     problem_mapping: dict[Var, Const] = dict()
 
-    # Exercise the same root synchronization and dispatcher used by RMS,
-    # rather than seeding the capacitor constants directly in the test.
+    # Exercise the same interface synchronization and recursive dispatcher used
+    # by RMS, rather than seeding the capacitor constants directly in the test.
     synchronize_saved_rms_root_mappings_from_children(device=device)
     assign_static_api_object_mapping_for_device(
         grid=grid, device=device, mdl=root, problem_mapping=problem_mapping,
@@ -109,7 +109,7 @@ def test_vsc_capacitor_resolves_static_loss_coefficients(
             ParamPowerFlowReferenceType.alpha3,
     ), loss_coefficients):
         parameter: Var = capacitor.api_obj_mapping[key]
-        assert root.api_obj_mapping[key] is parameter
+        assert key not in root.api_obj_mapping
         assert problem_mapping[parameter].value == expected_value
         # No fallback is written into the template; only the problem receives
         # the resolved static value, without duplicating constant owners.
@@ -120,8 +120,8 @@ def test_vsc_capacitor_resolves_static_loss_coefficients(
 
 
 @pytest.mark.parametrize("roundtrip", (False, True))
-def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> None:
-    """Repair stale root metadata after replacing a complete VSC with children.
+def test_rms_save_keeps_child_static_mappings_owner_local(roundtrip: bool) -> None:
+    """Keep recursively discovered VSC static mappings on their owning children.
 
     :param roundtrip: Whether to serialize and restore the stale tree first.
     :return: None.
@@ -129,17 +129,20 @@ def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> No
     factory: VarFactory = VarFactory()
     old_model: Block = build_hvdc_vsc_gfl_rms(vfactory=factory).block
     new_model: Block = build_hvdc_vsc_gfl_rms(vfactory=factory).block
-    # The old complete model is no longer a child. Its root mappings survive,
-    # reproducing a library rebuild with identical names but different UIDs.
+    # The editor root owns ports, while each inserted model child keeps its own
+    # static mapping contract.
     root: Block = Block(
         children=list((Block(children=list(new_model.children)),)),
         in_vars=list(new_model.in_vars),
         out_vars=list(new_model.out_vars),
         external_mapping=dict(old_model.external_mapping),
-        api_obj_mapping=dict(old_model.api_obj_mapping),
+        api_obj_mapping=dict((
+            (
+                ParamPowerFlowReferenceType.alpha1,
+                new_model.children[1].api_obj_mapping[ParamPowerFlowReferenceType.alpha1],
+            ),
+        )),
     )
-    root.api_obj_mapping[ParamPowerFlowReferenceType.R1] = factory.add_var("R")
-    root.api_obj_mapping[ParamPowerFlowReferenceType.X1] = factory.add_var("L")
     expected_external_uids: dict[VarPowerFlowReferenceType, int] = dict(
         (key, variable.uid) for key, variable in new_model.external_mapping.items()
         if variable is not None
@@ -161,8 +164,8 @@ def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> No
     original_inputs: tuple[Var, ...] = tuple(root.in_vars)
     original_outputs: tuple[Var, ...] = tuple(root.out_vars)
 
-    # A second save must preserve the repaired mappings, including references
-    # to nested current-controller and electrical-model symbols.
+    # Repeated saves must preserve the repaired external interface without
+    # promoting nested static mappings to the editor root.
     iteration: int
     for iteration in range(2):
         synchronize_saved_rms_root_mappings_from_children(device=device)
@@ -170,14 +173,11 @@ def test_rms_save_replaces_deleted_vsc_component_mappings(roundtrip: bool) -> No
             (key, variable.uid) for key, variable in root.external_mapping.items()
             if variable is not None
         ) == expected_external_uids
-        assert dict(
-            (key, variable.uid) for key, variable in root.api_obj_mapping.items()
-        ) == expected_api_uids
+        assert root.api_obj_mapping == dict()
         assert tuple(root.in_vars) == original_inputs
         assert tuple(root.out_vars) == original_outputs
 
-    # After repairing metadata, the dispatcher must resolve the surviving
-    # capacitor's constants, not just identically named deleted variables.
+    # Recursive dispatch must still resolve all surviving child constants.
     problem_mapping: dict[Var, Const] = dict()
     assign_static_api_object_mapping_for_device(
         grid=MultiCircuit(), device=device, mdl=root,

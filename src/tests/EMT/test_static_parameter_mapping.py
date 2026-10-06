@@ -20,9 +20,23 @@ from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
+)
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import (
+    get_emt_ideal_converter_multilinear,
+)
+from VeraGridEngine.Templates.Emt.converter_emt_template import (
+    get_emt_ideal_converter,
+    get_full_pseudo_emt_converter,
+)
+from VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template import (
+    get_soft_switched_emt_converter,
+)
+from VeraGridEngine.Templates.Emt.converter_switched_emt_template import (
+    get_switched_emt_converter,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -45,8 +59,30 @@ def _make_var(name: str) -> Var:
 
 
 def _make_block(mapping: dict[ParamPowerFlowReferenceType, Var | None]) -> Block:
-    """Create a symbolic block exposing an ``api_obj_mapping``."""
-    return Block(api_obj_mapping=dict(mapping))
+    """Create a block whose mapped variables have their declared local owner.
+
+    :param mapping: API references and their optional symbolic targets.
+    :return: Block with static targets in ``parameters`` and runtime targets in
+        ``event_dict``.
+    """
+    parameters: dict[Var, Const] = dict()
+    event_dict: dict[Var, Const] = dict()
+    key: ParamPowerFlowReferenceType
+    target: Var | None
+
+    for key, target in mapping.items():
+        if target is None:
+            pass
+        elif key.is_runtime_parameter_reference():
+            event_dict[target] = Const(None)
+        else:
+            parameters[target] = Const(None)
+
+    return Block(
+        api_obj_mapping=dict(mapping),
+        parameters=parameters,
+        event_dict=event_dict,
+    )
 
 
 def _const_value(mapping: dict[Var, Const], block: Block, key: ParamPowerFlowReferenceType) -> float:
@@ -94,6 +130,59 @@ def test_missing_keys_are_skipped_silently() -> None:
 
     assert assigned is False
     assert len(block.parameters) == 0
+
+
+def test_static_mapping_requires_same_block_parameter_owner() -> None:
+    """Reject a static target which is not declared by the mapping block.
+
+    :return: None.
+    """
+    target: Var = _make_var("undeclared_static_param")
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.device_active: target}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.device_active,
+        value=1.0,
+        logger=None,
+        device_name="device",
+        problem_mapping=problem_mapping,
+    )
+
+    assert assigned is False
+    assert problem_mapping == dict()
+
+
+def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> None:
+    """Enforce the static/runtime ownership contract in every EMT converter.
+
+    :return: None.
+    """
+    templates: list[Block] = list((
+        get_emt_ideal_converter(vf=VarFactory()).block,
+        get_emt_ideal_converter_multilinear(vf=VarFactory()).block,
+        get_full_pseudo_emt_converter(vf=VarFactory()).block,
+        get_switched_emt_converter(vf=VarFactory()).block,
+        get_soft_switched_emt_converter(vf=VarFactory()).block,
+    ))
+    root_block: Block
+    current_block: Block
+    mapping_key: ParamPowerFlowReferenceType
+    mapping_target: Var | None
+
+    for root_block in templates:
+        for current_block in root_block.get_all_blocks():
+            for mapping_key, mapping_target in current_block.api_obj_mapping.items():
+                assert mapping_target is not None
+                if mapping_key.is_runtime_parameter_reference():
+                    assert mapping_target in current_block.event_dict
+                    assert mapping_target not in current_block.parameters
+                else:
+                    assert mapping_target in current_block.parameters
+                    assert mapping_target not in current_block.event_dict
 
 
 def test_load_subset_mapping_assigns_only_requested_keys() -> None:
@@ -302,8 +391,8 @@ def test_dc_load_mapping_preserves_explicit_power_and_conductance_terms() -> Non
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.g), 0.12)
 
 
-def test_existing_vsc_static_values_remain_unchanged() -> None:
-    """Historical VSC EMT keys must keep their existing values."""
+def test_vsc_static_mapping_skips_runtime_control_values() -> None:
+    """VSC controls must stay outside the shared static parameter mapping."""
     grid: SimpleNamespace = _make_grid(sbase=150.0, fbase=50.0)
     bus_dc: Bus = Bus(name="dc", Vnom=2.0, is_dc=True)
     bus_ac: Bus = Bus(name="ac", Vnom=20.0, is_dc=False)
@@ -333,10 +422,18 @@ def test_existing_vsc_static_values_remain_unchanged() -> None:
 
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Sbase), 150.0)
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.omega_base), 2.0 * np.pi * 50.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_mode_1), 1.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_mode_2), 6.0)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_target_1), 1.05)
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.converter_control_target_2), 20.0)
+    runtime_key: ParamPowerFlowReferenceType
+    for runtime_key in (
+            ParamPowerFlowReferenceType.converter_control_mode_1,
+            ParamPowerFlowReferenceType.converter_control_mode_2,
+            ParamPowerFlowReferenceType.converter_control_target_1,
+            ParamPowerFlowReferenceType.converter_control_target_2,
+    ):
+        runtime_target: Var | None = block.api_obj_mapping.get(runtime_key, None)
+        assert runtime_target is not None
+        assert runtime_target not in problem_mapping
+        assert runtime_target in block.event_dict
+        assert block.event_dict[runtime_target].value is None
 
 
 def test_existing_dc_line_mapping_values_remain_unchanged() -> None:
@@ -451,7 +548,11 @@ def test_transformer_equivalent_circuit_keys_receive_only_derived_values() -> No
     omega: float = 2.0 * np.pi * 50.0
     total_ratio: float = (110.0 / 20.0) * 1.1
     total_ratio_square: float = total_ratio * total_ratio
-    magnetizing_l_primary: float = 1000.0 / omega
+    # A zero static susceptance represents an absent magnetizing branch. The
+    # finite 1e7-pu fallback keeps the coupled-inductance matrix invertible while
+    # making the artificial magnetizing current electrically negligible.
+    x_magnetizing: float = 1.0e7
+    magnetizing_l_primary: float = x_magnetizing / omega
     magnetizing_l_secondary: float = magnetizing_l_primary / total_ratio_square
     mutual_inductance: float = magnetizing_l_primary / total_ratio
     leakage_l_primary: float = 0.5 * 0.08 / omega
@@ -513,7 +614,9 @@ def test_transformer_direct_and_derived_keys_receive_both_sets() -> None:
 
     omega: float = 2.0 * np.pi * 50.0
     total_ratio: float = (110.0 / 20.0) * 1.1
-    magnetizing_l_primary: float = 1000.0 / omega
+    # Preserve the open-magnetizing-branch approximation used when B is zero.
+    x_magnetizing: float = 1.0e7
+    magnetizing_l_primary: float = x_magnetizing / omega
     mutual_inductance: float = magnetizing_l_primary / total_ratio
 
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.tap_module), 1.1)

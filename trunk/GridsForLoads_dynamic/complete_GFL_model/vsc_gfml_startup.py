@@ -63,12 +63,22 @@ def get_model_variable(model: Block, variable_name: str) -> Var:
         raise KeyError("Variable '" + variable_name + "' is not present in model '" + model.name + "'.")
 
 
-def configure_res_for_black_start(res_model: Block) -> None:
+def configure_res_for_black_start(res_model: Block, zero_value: Expr) -> None:
     """Set the RES controller to zero-voltage primitive-GFM operation.
 
     :param res_model: Complete RES converter EMT block.
+    :param zero_value: Symbolic zero owned by the circuit variable factory.
     :return: None.
     """
+    pll: Block = res_model.children[1]
+    initial_pll_angle: Expr = zero_value - np.pi / 4.0
+
+    # The active Simulink RES PLL trapezoidal angle integrator explicitly uses
+    # -pi/4. Preserve the same value in its one-sample measurement delay.
+    pll.init_eqs[pll.state_vars[0]] = initial_pll_angle
+    pll_delayed_angle: Var = list(pll.mode_dict.keys())[0]
+    pll.mode_dict[pll_delayed_angle] = initial_pll_angle
+
     res_model.set_parameter_in_model("P_initial_RES_electrical_plant", 0.0)
     res_model.set_parameter_in_model("Q_initial_RES_electrical_plant", 0.0)
     res_model.set_parameter_in_model("v_q_ref_RES_virtual_admittance", 0.0)
@@ -98,7 +108,10 @@ def configure_gfm_load_for_black_start(gfm_model: Block, zero_value: Expr) -> No
     pll.init_eqs[pll.state_vars[1]] = initial_pll_angle
     pll_delayed_angle: Var = list(pll.mode_dict.keys())[0]
     pll.mode_dict[pll_delayed_angle] = initial_pll_angle
-    lagfm.init_eqs[lagfm.state_vars[0]] = zero_value
+    # The reference CSV shows the energized PCC almost entirely on the GFM
+    # q-axis at connection. With the inverse Park convention used by the SLX,
+    # this requires the same -pi/2 initial phase as the black-start PLL.
+    lagfm.init_eqs[lagfm.state_vars[0]] = initial_pll_angle
 
     state_variable: Var
     for state_variable in virtual_admittance.state_vars:
@@ -197,13 +210,13 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     ).block
     gfm_model: Block = get_complete_gfm_load(vf=grid.var_factory).block
 
-    configure_res_for_black_start(res_model)
+    zero_value: Expr = grid.var_factory.add_const(0.0)
+    configure_res_for_black_start(res_model, zero_value)
     gfm_model.set_parameter_in_model("r_virtual_emt_pu_GFM_virtual_admittance", 0.04)
     gfm_model.set_parameter_in_model("x_virtual_emt_pu_GFM_virtual_admittance", 0.40)
     gfm_model.set_parameter_in_model("i_max_emt_pu_GFM_current_limiter", 0.5 * 1.1 * np.sqrt(2.0))
     gfm_model.set_parameter_in_model("r_filter_emt_pu_GFM_current_controller", 0.02)
     gfm_model.set_parameter_in_model("x_filter_emt_pu_GFM_current_controller", 0.20)
-    zero_value: Expr = grid.var_factory.add_const(0.0)
     configure_gfm_load_for_black_start(gfm_model, zero_value)
 
     devices: list[EditableDevice] = list([res_generator, gfm_breaker, gfm_load])
@@ -310,39 +323,51 @@ def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
     """
     event_group: EmtEventsGroup = EmtEventsGroup(name="EG_02_vsc_gfml_startup")
     grid.add_emt_events_group(event_group)
+    discrete_step_offset: float = 1.0e-5
+
+    # A Simulink discrete Step retains its old output at the configured time
+    # and exposes the new value at the following fixed-step sample. Apply that
+    # one-sample offset to reproduce the exported 10 microsecond time series.
     add_event(
         grid, event_group, devices[0], models[0], "v_q_ref_RES_virtual_admittance",
-        "Ramp RES voltage reference from zero to nominal", 1.0e-5, 1.5,
+        "Ramp RES voltage reference from zero to nominal", 1.0e-5,
+        1.5 + discrete_step_offset,
         np.sqrt(2.0), DynamicEventTransitionType.Ramp,
     )
     add_event(
         grid, event_group, devices[1], models[1], "switch_closed_mode",
-        "Close S3 and connect the GFM load", 1.75, 1.75, 1.0,
+        "Close S3 and connect the GFM load",
+        1.75 + discrete_step_offset, 1.75 + discrete_step_offset, 1.0,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[2], models[2], "v_q_ref_GFM_virtual_admittance",
-        "Enable the connected GFM-load voltage reference", 1.75, 1.75,
+        "Enable the connected GFM-load voltage reference",
+        1.75 + discrete_step_offset, 1.75 + discrete_step_offset,
         np.sqrt(2.0), DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[2], models[2], "power_minimum_GFM_dc_load_control",
-        "Enable the GFM-load minimum demand", 2.25, 2.25, 0.1,
+        "Enable the GFM-load minimum demand after the off-delay",
+        3.75 + discrete_step_offset, 3.75 + discrete_step_offset, 0.1,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[2], models[2], "power_command_GFM_dc_load_control",
-        "Start the 1.5 s GFM-load power ramp", 2.25, 2.25, 1.0,
+        "Start the 1.5 s GFM-load power ramp",
+        2.25 + discrete_step_offset, 2.25 + discrete_step_offset, 1.0,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[0], models[0], "gfm_command_RES_mode_transition",
-        "Ramp the RES primitive-GFM weight down", 4.5, 4.5, 0.0,
+        "Ramp the RES primitive-GFM weight down",
+        4.5 + discrete_step_offset, 4.5 + discrete_step_offset, 0.0,
         DynamicEventTransitionType.Step,
     )
     add_event(
         grid, event_group, devices[0], models[0], "gfl_command_RES_mode_transition",
-        "Ramp the RES GFL weight up", 4.5, 4.5, 1.0,
+        "Ramp the RES GFL weight up",
+        4.5 + discrete_step_offset, 4.5 + discrete_step_offset, 1.0,
         DynamicEventTransitionType.Step,
     )
     return event_group
