@@ -213,7 +213,6 @@ def get_esd1_rms_template(vfactory: VarFactory, name: str = "ESD1 RMS template")
     templ.block.children.append(block)
     templ.block.name = name
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = block.out_vars
     templ.comment = 'Battery ESD1 RMS model'

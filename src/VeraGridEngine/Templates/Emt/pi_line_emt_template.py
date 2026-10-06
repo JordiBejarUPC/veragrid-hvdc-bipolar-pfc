@@ -160,9 +160,9 @@ def get_pi_line_emt_template(vf: VarFactory,
     ])
 
     # -----------------------------
-    # Create the symbolic model block first.
-    # The wrapped editor contract keeps the equations in one child block, but the
-    # same symbolic variables must also be visible from the root wrapper later.
+    # Create the symbolic model block first. The child owns both its equations
+    # and static-parameter contract; problem assembly discovers it recursively,
+    # so the wrapper must not duplicate those declarations.
     # -----------------------------
     block: Block = Block()
 
@@ -412,8 +412,6 @@ def get_pi_line_emt_template(vf: VarFactory,
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars
 

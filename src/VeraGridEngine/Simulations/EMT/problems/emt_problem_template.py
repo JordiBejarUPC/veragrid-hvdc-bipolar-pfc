@@ -41,96 +41,6 @@ def _get_external_mapping(mdl: Block) -> Optional[Dict[Any, Var]]:
         return external_mapping
 
 
-def _register_referenced_static_parameter_vars(state_eqs: List[Any],
-                                               algebraic_eqs: List[Any],
-                                               diff_init_eqs: Dict[Var, Any],
-                                               init_eqs: Dict[Var, Any],
-                                               static_parameter_values: Dict[Var, Const],
-                                               known_state_vars: List[Var],
-                                               known_algebraic_vars: List[Var],
-                                               known_diff_vars: List[Var],
-                                               runtime_parameter_vars: List[Var]) -> None:
-    """
-    Register referenced static parameter vars that are not explicit block members.
-
-    Some EMT templates keep static quantities such as ``omega_base`` outside the
-    block ``parameters`` dictionary while still referencing them from state or
-    initialization equations. The EMT compiler-name tables are built only from the
-    collected states, algebraics, runtime parameters, diff vars, and static
-    parameters. This helper therefore scans the device equations and promotes any
-    already-known static parameter var into ``static_parameter_values`` when it is
-    referenced symbolically but absent from the explicit block collections.
-
-    :param state_eqs: State equations collected from the system block tree.
-    :type state_eqs: List[Any]
-    :param algebraic_eqs: Algebraic equations collected from the system block tree.
-    :type algebraic_eqs: List[Any]
-    :param diff_init_eqs: Differential initialization equations.
-    :type diff_init_eqs: Dict[Var, Any]
-    :param init_eqs: Initialization equations.
-    :type init_eqs: Dict[Var, Any]
-    :param static_parameter_values: Static parameter mapping being assembled.
-    :type static_parameter_values: Dict[Var, Const]
-    :param known_state_vars: Collected state variables.
-    :type known_state_vars: List[Var]
-    :param known_algebraic_vars: Collected algebraic variables.
-    :type known_algebraic_vars: List[Var]
-    :param known_diff_vars: Collected differential variables.
-    :type known_diff_vars: List[Var]
-    :param runtime_parameter_vars: Collected runtime parameter variables.
-    :type runtime_parameter_vars: List[Var]
-    :return: None.
-    :rtype: None
-    """
-    known_uids: set[int] = set()
-    static_parameter_value_by_uid: Dict[int, Const] = dict()
-    expression_collections: List[List[Any]] = list()
-    expression_list: List[Any] = list()
-    expression_item: Any
-    referenced_var: Var
-
-    for referenced_var in known_state_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in known_algebraic_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in known_diff_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in runtime_parameter_vars:
-        known_uids.add(referenced_var.uid)
-
-    for referenced_var in static_parameter_values.keys():
-        known_uids.add(referenced_var.uid)
-        static_parameter_value_by_uid[referenced_var.uid] = static_parameter_values[referenced_var]
-
-    expression_collections.append(state_eqs)
-    expression_collections.append(algebraic_eqs)
-    expression_collections.append(list(diff_init_eqs.values()))
-    expression_collections.append(list(init_eqs.values()))
-
-    for expression_list in expression_collections:
-        for expression_item in expression_list:
-            for referenced_var in get_expression_vars(expression_item):
-                if referenced_var.uid in known_uids:
-                    if referenced_var in static_parameter_values:
-                        pass
-                    else:
-                        static_parameter_value: Const | None = static_parameter_value_by_uid.get(referenced_var.uid, None)
-                        if static_parameter_value is None:
-                            pass
-                        else:
-                            static_parameter_values[referenced_var] = static_parameter_value
-                else:
-                    static_parameter_value = static_parameter_value_by_uid.get(referenced_var.uid, None)
-                    if static_parameter_value is None:
-                        pass
-                    else:
-                        static_parameter_values[referenced_var] = static_parameter_value
-                        known_uids.add(referenced_var.uid)
-
-
 def _register_equation_variable_aliases(state_eqs: List[Any],
                                         algebraic_eqs: List[Any],
                                         diff_init_eqs: Dict[Var, Any],
@@ -609,12 +519,15 @@ class EmtProblemTemplate(ABC):
 
         self._static_parameter_values: Dict[Var, Const] = dict()
         static_parameter_values_by_uid: Dict[int, Const] = dict()
+        registered_parameter_uids: set[int] = set()
         self._variable_parameters: List[Var] = list()
         self._event_parameters_eqs: List[Any] = list()
         self._runtime_mode_uids: set[int] = set()
 
+        # The API-object mapping provides values only. ``Block.parameters`` is
+        # the authoritative declaration of which symbolic constants belong to
+        # the EMT problem, matching the RMS registration contract.
         for const_var, const_expr in static_parameter_values_mapping.items():
-            self._static_parameter_values[const_var] = const_expr
             static_parameter_values_by_uid[const_var.uid] = const_expr
 
         for block_item in block_sequence:
@@ -625,12 +538,19 @@ class EmtProblemTemplate(ABC):
             self._diff_vars.extend(block_item.diff_vars)
 
             for const_var, const_expr in block_item.parameters.items():
-                if const_var.uid in static_parameter_values_by_uid:
-                    canonical_const_expr: Const = static_parameter_values_by_uid[const_var.uid]
-                    self._static_parameter_values[const_var] = canonical_const_expr
+                if const_var.uid in registered_parameter_uids:
+                    raise ValueError(
+                        f"EMT constant parameter '{const_var.name}' (uid={const_var.uid}) "
+                        + "is declared more than once in the block hierarchy."
+                    )
                 else:
-                    self._static_parameter_values[const_var] = const_expr
-                    static_parameter_values_by_uid[const_var.uid] = const_expr
+                    registered_parameter_uids.add(const_var.uid)
+
+                    mapped_const_expr: Const | None = static_parameter_values_by_uid.get(const_var.uid, None)
+                    if mapped_const_expr is None:
+                        self._static_parameter_values[const_var] = const_expr
+                    else:
+                        self._static_parameter_values[const_var] = mapped_const_expr
 
             for runtime_var, runtime_expr in block_item.event_dict.items():
                 self._variable_parameters.append(runtime_var)
@@ -640,23 +560,6 @@ class EmtProblemTemplate(ABC):
                 self._variable_parameters.append(runtime_var)
                 self._event_parameters_eqs.append(runtime_expr)
                 self._runtime_mode_uids.add(runtime_var.uid)
-
-        # Some EMT templates expose static symbolic quantities through the shared
-        # API-object mapping but keep them outside ``block.parameters``. They can
-        # still appear inside the final state and initialization equations, so the
-        # problem must keep those vars in the constant-parameter set before it
-        # builds compiler-name tables.
-        _register_referenced_static_parameter_vars(
-            state_eqs=self._state_eqs,
-            algebraic_eqs=self._algebraic_eqs,
-            diff_init_eqs=self._diff_init_eqs_flat,
-            init_eqs=self._init_eqs_flat,
-            static_parameter_values=self._static_parameter_values,
-            known_state_vars=self._state_vars,
-            known_algebraic_vars=self._algebraic_vars,
-            known_diff_vars=self._diff_vars,
-            runtime_parameter_vars=self._variable_parameters,
-        )
 
         self._constant_parameters: List[Var] = list(self._static_parameter_values.keys())
         self._parameters_values: List[Const] = list(self._static_parameter_values.values())
@@ -748,23 +651,6 @@ class EmtProblemTemplate(ABC):
 
         :return: None
         """
-
-        parameter_var: Var
-        parameter_value: Const
-
-        # The unified EMT builder may assemble wrapped models where the final
-        # flattened ``sys_block`` owns static parameter vars that were not present
-        # in the earlier pre-flattened mapping snapshot. Reconcile against the
-        # definitive unified parameter dictionary here so every referenced static
-        # var receives one constant-array slot before symbolic compilation.
-        for parameter_var, parameter_value in self.sys_block.parameters.items():
-            if parameter_var in self._static_parameter_values:
-                pass
-            else:
-                self._static_parameter_values[parameter_var] = parameter_value
-
-        self._constant_parameters = list(self._static_parameter_values.keys())
-        self._parameters_values = list(self._static_parameter_values.values())
 
         self._diff_vars = sorted(self._diff_vars, key=_get_diff_var_sort_key)
 

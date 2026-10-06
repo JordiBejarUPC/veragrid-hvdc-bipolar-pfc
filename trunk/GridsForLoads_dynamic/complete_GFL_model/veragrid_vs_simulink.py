@@ -6,8 +6,8 @@
 """Compare one selected black-start benchmark case against its Simulink CSV.
 
 The comparisons use absolute benchmark time and explicit signal/unit mappings.
-Multi-gigabyte Simulink CSV files are read in bounded chunks and decimated to
-100 microseconds, preserving the transient and six-pulse waveforms.
+Multi-gigabyte Simulink CSV files are read in bounded chunks. Case 1 preserves
+every 10 microsecond sample; longer cases use 100 microsecond plot sampling.
 """
 
 from pathlib import Path
@@ -246,6 +246,82 @@ def validate_schema(csv_path: Path, required_columns: list[str]) -> bool:
     return valid
 
 
+def read_initial_time_step(csv_path: Path, time_column: str) -> float | None:
+    """Read and validate the first two fixed-step intervals of a result CSV.
+
+    The benchmark is discrete and both exporters include the initial sample.
+    Inspecting three consecutive timestamps catches a wrong configured step
+    before interpolation or plotting can hide the mismatch.
+
+    :param csv_path: Simulink or VeraGrid result CSV path.
+    :param time_column: Name of the CSV time column.
+    :return: Fixed time step in seconds, or ``None`` when it cannot be verified.
+    """
+    time_frame: pd.DataFrame = pd.read_csv(csv_path, usecols=list([time_column]), nrows=3)
+    time_values: np.ndarray = pd.to_numeric(
+        time_frame[time_column], errors="coerce",
+    ).to_numpy(dtype=float)
+    if time_values.size == 3 and np.all(np.isfinite(time_values)):
+        time_steps: np.ndarray = np.diff(time_values)
+        if np.all(time_steps > 0.0) and np.allclose(
+                time_steps, time_steps[0], rtol=0.0, atol=1.0e-14):
+            return float(time_steps[0])
+        else:
+            print("The first result intervals are not one fixed time step: " + str(csv_path))
+    else:
+        print("Cannot read three finite timestamps from: " + str(csv_path))
+    return None
+
+
+def validate_discretization(simulink_path: Path, veragrid_path: Path,
+                            solver_status_path: Path, expected_time_step: float) -> bool:
+    """Require identical Tustin/trapezoidal discretization before comparison.
+
+    Simulink's attached benchmark is configured as ``FixedStepDiscrete`` with
+    a 10 microsecond step, powergui Tustin and trapezoidal control integrators.
+    The VeraGrid runner records its integration method in ``solver_status``.
+    Rejecting stale BDF2 or Backward-Euler results prevents phase and damping
+    differences from being mistaken for model errors.
+
+    :param simulink_path: Simulink benchmark CSV path.
+    :param veragrid_path: VeraGrid benchmark CSV path.
+    :param solver_status_path: VeraGrid solver-status text path.
+    :param expected_time_step: Required fixed step in seconds.
+    :return: ``True`` only when method and both exported steps match.
+    """
+    valid: bool = True
+    expected_method: str = "integration_method=DAE_Trapezoidal"
+    if solver_status_path.is_file():
+        solver_status: str = solver_status_path.read_text(encoding="utf-8")
+        if expected_method in solver_status:
+            pass
+        else:
+            print("Refusing comparison because VeraGrid did not use DAE_Trapezoidal: "
+                  + str(solver_status_path))
+            valid = False
+    else:
+        print("Cannot verify the VeraGrid integration method; missing: " + str(solver_status_path))
+        valid = False
+
+    simulink_time_step: float | None = read_initial_time_step(simulink_path, "time")
+    veragrid_time_step: float | None = read_initial_time_step(veragrid_path, "time_s")
+    if simulink_time_step is not None and veragrid_time_step is not None:
+        time_tolerance: float = 1.0e-14
+        if (abs(simulink_time_step - expected_time_step) <= time_tolerance
+                and abs(veragrid_time_step - expected_time_step) <= time_tolerance
+                and abs(simulink_time_step - veragrid_time_step) <= time_tolerance):
+            pass
+        else:
+            print("Refusing comparison with unequal fixed steps: Simulink="
+                  + str(simulink_time_step) + " s, VeraGrid="
+                  + str(veragrid_time_step) + " s, required="
+                  + str(expected_time_step) + " s.")
+            valid = False
+    else:
+        valid = False
+    return valid
+
+
 def read_sampled_csv(csv_path: Path, columns: list[str], time_column: str,
                      stop_time: float, sample_period: float) -> pd.DataFrame | None:
     """Read a large CSV by chunks and retain one row per time bin.
@@ -478,6 +554,22 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
     """
     simulink_path: Path = case_directory / ("GridForLoads_BlackStart_" + case_name + ".csv")
     veragrid_path: Path = case_directory / "results" / case_name / "csv" / "signals.csv"
+    solver_status_path: Path = case_directory / "results" / case_name / "solver_status.txt"
+
+    # Every case runner overwrites its CSV, including when a Newton threshold
+    # is missed, so the current diagnostic trajectory remains
+    # inspectable.  Warn about that status but still build the overlays needed
+    # to locate the failing interval and signal.
+    if solver_status_path.is_file():
+        solver_status: str = solver_status_path.read_text(encoding="utf-8")
+        if "well_initialized=True" in solver_status and "converged=True" in solver_status:
+            pass
+        else:
+            print("WARNING: diagnostic VeraGrid trajectory did not meet every Newton threshold: "
+                  + str(solver_status_path))
+    else:
+        pass
+
     if simulink_path.is_file() and veragrid_path.is_file():
         pass
     else:
@@ -490,6 +582,12 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
         else:
             print("VeraGrid result not generated yet for " + case_name + ": " + str(veragrid_path))
         return False
+    expected_time_step: float = 1.0e-5
+    if validate_discretization(
+            simulink_path, veragrid_path, solver_status_path, expected_time_step):
+        pass
+    else:
+        return False
     specifications: list[tuple[str, str, str, str, str, float, float, float, bool]] = get_case_specs(case_name)
     simulink_columns: list[str] = get_required_columns(specifications, False)
     veragrid_columns: list[str] = get_required_columns(specifications, True)
@@ -498,7 +596,12 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
     else:
         return False
     stop_time: float = get_case_stop_time(case_name)
-    sample_period: float = 1.0e-4
+    # Preserve every 10 us sample in Case 1 so the Tustin sample-to-sample
+    # component is visible instead of being aliased by 100 us plot decimation.
+    if case_name == "vsc_startup":
+        sample_period: float = expected_time_step
+    else:
+        sample_period = 1.0e-4
     simulink_optional: pd.DataFrame | None = read_sampled_csv(simulink_path, simulink_columns, "time", stop_time, sample_period)
     veragrid_optional: pd.DataFrame | None = read_sampled_csv(veragrid_path, veragrid_columns, "time_s", stop_time, sample_period)
     if simulink_optional is not None and veragrid_optional is not None:

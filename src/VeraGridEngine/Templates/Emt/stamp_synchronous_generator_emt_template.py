@@ -186,6 +186,9 @@ def get_stamp_synchronous_machine_6th_order_emt_template(
         q_c: vf.add_const(None),
     }
     templ.block.parameters.update({
+        omega_b: vf.add_const(None),
+        ra: vf.add_const(None),
+        xd: vf.add_const(None),
         xq: vf.add_const(1.70),
         xdp: vf.add_const(0.30),
         xqp: vf.add_const(0.55),
@@ -612,15 +615,6 @@ def get_stamp_synchronous_generator_emt_template(
         VarPowerFlowReferenceType.Q_B: gen_mdl.external_mapping[VarPowerFlowReferenceType.Q_B],
         VarPowerFlowReferenceType.P_C: gen_mdl.external_mapping[VarPowerFlowReferenceType.P_C],
         VarPowerFlowReferenceType.Q_C: gen_mdl.external_mapping[VarPowerFlowReferenceType.Q_C],
-    }
-
-    templ.block.api_obj_mapping = {
-        ParamPowerFlowReferenceType.omega_base: gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.omega_base],
-        ParamPowerFlowReferenceType.R1: gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.R1],
-        ParamPowerFlowReferenceType.X1: gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.X1],
-        ParamPowerFlowReferenceType.X0: gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.X0],
-        ParamPowerFlowReferenceType.generator_share_p_ref:
-            governor_mdl.api_obj_mapping[ParamPowerFlowReferenceType.generator_share_p_ref],
     }
 
     return templ

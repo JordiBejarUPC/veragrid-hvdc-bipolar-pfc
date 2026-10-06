@@ -19,6 +19,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     BlockSymbolDraftRow,
     DynamicBlockPropertiesDialog,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_dialog import AddSymbolSelection
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_block_editor
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models as dialog_models
@@ -1122,9 +1123,17 @@ def test_adding_input_from_properties_rebuilds_the_visible_block_port() -> None:
             var_factory=editor.var_factory,
         )
         dialogue.blockApplied.connect(editor.on_block_properties_applied)
-        dialogue._add_symbol_ui.new_symbol_name.setText("additional_input")
-        dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.INPUT.value)
-        dialogue.add_staged_symbol()
+        add_selection: AddSymbolSelection = AddSymbolSelection(
+            owner=generic_block,
+            name="additional_input",
+            kind=BlockSymbolKind.INPUT,
+            exported=False,
+            value=0.0,
+            create_derivative=False,
+            external_reference=None,
+            static_reference=None,
+        )
+        dialogue._stage_add_symbol_selection(selection=add_selection)
 
         dialogue.apply_changes()
         dialogue = None

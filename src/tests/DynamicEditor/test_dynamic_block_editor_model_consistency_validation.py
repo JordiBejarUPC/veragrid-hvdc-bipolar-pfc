@@ -894,7 +894,7 @@ def test_show_issues_highlights_block_for_repeated_variable_names() -> None:
     sections: list[ValidationSection] = editor.collect_model_consistency_sections()
     editor.show_validation_issues_in_model(section_results=sections)
 
-    duplicate_section: ValidationSection | None = _get_section_by_title(sections, "Repeated Variable Names")
+    duplicate_section: ValidationSection | None = _get_section_by_title(sections, "Repeated variable names")
     assert duplicate_section is not None
     block_found: bool = False
     row = None
@@ -904,7 +904,7 @@ def test_show_issues_highlights_block_for_repeated_variable_names() -> None:
         else:
             pass
     assert block_found
-    assert editor._find_scene_block_item_by_validation_label(format_validation_block_label(editor.main_block)) is None
+    assert editor._find_scene_block_item_by_validation_uid(editor.main_block.uid) is None
     editor.close()
 
 
@@ -928,7 +928,7 @@ def test_show_issues_highlights_block_for_equation_count_issue() -> None:
     sections: list[ValidationSection] = editor.collect_model_consistency_sections()
     editor.show_validation_issues_in_model(section_results=sections)
 
-    equation_section = _get_section_by_title(sections, "Equation Counts")
+    equation_section = _get_section_by_title(sections, "Equation counts")
     assert equation_section is not None
     block_found: bool = False
     row = None
@@ -961,7 +961,7 @@ def test_show_issues_highlights_block_for_parameter_mapping_issue() -> None:
     sections: list[ValidationSection] = editor.collect_model_consistency_sections()
     editor.show_validation_issues_in_model(section_results=sections)
 
-    parameter_section = _get_section_by_title(sections, "Parameter Mappings")
+    parameter_section = _get_section_by_title(sections, "Static parameter mappings")
     assert parameter_section is not None
     block_found: bool = False
     row = None
@@ -998,7 +998,7 @@ def test_show_issues_highlights_block_for_variable_initialization_issue() -> Non
     sections: list[ValidationSection] = editor.collect_model_consistency_sections()
     editor.show_validation_issues_in_model(section_results=sections)
 
-    init_section = _get_section_by_title(sections, "Variable Initialization")
+    init_section = _get_section_by_title(sections, "Variable initialization")
     assert init_section is not None
     block_found: bool = False
     row = None

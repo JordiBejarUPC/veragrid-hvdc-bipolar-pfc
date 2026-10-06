@@ -421,7 +421,13 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
             (vpk_init + Ra * ipk_init * sym.cos(phi_init) + omega * (Lmq + La) * ipk_init * sym.sin(phi_init))
         ),
     }
-    templ.block.parameters[R0] = vf.add_const(0.001)
+    templ.block.parameters.update({
+        R0: vf.add_const(0.001),
+        omega_base: vf.add_const(None),
+        Ra: vf.add_const(None),
+        Ld: vf.add_const(None),
+        L0: vf.add_const(None),
+    })
     templ.block.api_obj_mapping = {
         ParamPowerFlowReferenceType.generator_r0_pu: R0,
         ParamPowerFlowReferenceType.omega_base : omega_base,
@@ -870,7 +876,13 @@ def get_generator_emt_type_template(vf: VarFactory, name: str = "emt_type_genera
         q_C: vf.add_const(None),
     }
 
-    templ.block.parameters[R0] = vf.add_const(0.001)
+    templ.block.parameters.update({
+        R0: vf.add_const(0.001),
+        omega_base: vf.add_const(None),
+        Ra: vf.add_const(None),
+        Ld: vf.add_const(None),
+        L0: vf.add_const(None),
+    })
     templ.block.api_obj_mapping = {
         ParamPowerFlowReferenceType.generator_r0_pu: R0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
@@ -1335,6 +1347,12 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
         q_C: vf.add_const(None),
     }
 
+    templ.block.parameters.update({
+        omega_b: vf.add_const(None),
+        ra: vf.add_const(None),
+        xd: vf.add_const(None),
+        x0: vf.add_const(None),
+    })
     templ.block.api_obj_mapping = {
         ParamPowerFlowReferenceType.omega_base: omega_b,
         ParamPowerFlowReferenceType.R1: ra,
@@ -1487,10 +1505,10 @@ def get_governor_emt(vf: VarFactory, name: str = "Governor") -> EmtModelTemplate
 
     events_dict = {
         # control parameters
-        # The complete generator wrapper may replace this placeholder with a
-        # model-level shared-power reference. The standalone governor keeps a
-        # neutral default until the wrapper or initialization layer provides it.
-        # Pm_ref: vf.add_const(None),
+        # Mechanical-power reference is derived from the solved operating point.
+        # Keeping it in runtime storage lets the EMT seed assignment provide the
+        # value after the static device parameters have been assembled.
+        Pm_ref: vf.add_const(None),
         Kp: vf.add_const(-0.01),
         Ki: vf.add_const(-0.01),
         p0: vf.add_const(1.0),
@@ -1525,7 +1543,10 @@ def get_governor_emt(vf: VarFactory, name: str = "Governor") -> EmtModelTemplate
         out_vars=[Tm],
         in_vars=inputs,
         event_dict=events_dict,
-        parameters={Pmax: vf.add_const(12.0), Pmin: vf.add_const(-1.0)},
+        parameters={
+            Pmax: vf.add_const(12.0),
+            Pmin: vf.add_const(-1.0),
+        },
         name=name,
 
         init_eqs={
@@ -1892,18 +1913,6 @@ def get_complete_generator_template_emt(vf: VarFactory, name="complete_generator
         VarPowerFlowReferenceType.Q_B: gen_mdl.external_mapping[VarPowerFlowReferenceType.Q_B],
         VarPowerFlowReferenceType.P_C: gen_mdl.external_mapping[VarPowerFlowReferenceType.P_C],
         VarPowerFlowReferenceType.Q_C: gen_mdl.external_mapping[VarPowerFlowReferenceType.Q_C],
-    }
-
-    templ.block.api_obj_mapping = {
-        ParamPowerFlowReferenceType.omega_base:
-            gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.omega_base],
-        ParamPowerFlowReferenceType.R1:
-            gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.R1],
-        ParamPowerFlowReferenceType.X1:
-            gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.X1],
-        ParamPowerFlowReferenceType.X0:
-            gen_mdl.api_obj_mapping[ParamPowerFlowReferenceType.X0],
-        ParamPowerFlowReferenceType.generator_share_p_ref: governor_mdl.api_obj_mapping[ParamPowerFlowReferenceType.generator_share_p_ref],
     }
 
     templ.block.in_vars = [v_a_in, v_b_in, v_c_in] # v_abc

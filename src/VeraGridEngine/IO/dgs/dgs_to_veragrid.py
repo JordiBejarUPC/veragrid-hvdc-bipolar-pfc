@@ -19,6 +19,7 @@ from VeraGridEngine.enumerations import (
     ConverterFaultControlType,
     GeneratorType,
     GeneratorControlMode,
+    StaticGeneratorControlMode,
     BusGraphicType,
     ShuntConnectionType,
     DynamicSimulationMode,
@@ -4099,11 +4100,11 @@ def convert_dgs_to_load(elmlod: ElmLod,
     return bus, load
 
 
-def _set_generator_load_flow_sequences(gen: dev.Generator, source: ElmGenstat,
+def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator, source: ElmGenstat,
                                        Sbase: float, logger: Logger) -> None:
     """Import the physical connection and available load-flow sequence impedances.
 
-    :param gen: U1-regulated generator to populate.
+    :param gen: Voltage-controlled or fixed-power sequence injection to populate.
     :param source: ElmGenstat with optional advanced load-flow fields.
     :param Sbase: Circuit power base in MVA.
     :param logger: Import diagnostics; missing values must not become short circuits.
@@ -4262,7 +4263,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
                               cubics_by_objid: Dict[str, List[StaCubic]],
                               bus_by_term_id: Dict[str, dev.Bus],
                               parallel_index: int = 0,
-                              parallel_count: int = 1) -> Tuple[dev.Bus, dev.StaticGenerator]:
+                              parallel_count: int = 1,
+                              Sbase: float = 100.0) -> Tuple[dev.Bus, dev.StaticGenerator]:
     """
     Convert dgs to static gen.
 
@@ -4274,6 +4276,7 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
+    :param Sbase: Circuit base for imported sequence impedances.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -4298,6 +4301,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
         Snom=float(elmgenstat.sgn),
         active=not bool(elmgenstat.outserv)
     )
+
+    _set_generator_load_flow_sequences(gen=stagen, source=elmgenstat, Sbase=Sbase, logger=logger)
 
     return bus, stagen
 
@@ -5034,6 +5039,14 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     bmin: float = float(elmsvs.qmin)
     bmax: float = float(elmsvs.qmax)
     vset: float = float(elmsvs.usetp)
+    if elmsvs.i_ctrl == 1 and elmsvs.i_droop == 0 and (
+            elmsvs.nxcap != 0 or elmsvs.nfixcap != 0 or elmsvs.tcrmax != 0.0):
+        # Reuse the SVS range already calculated by the VSC import route.
+        # qmin is one capacitor step, not the whole bank's capacitive capability.
+        bmin = elmsvs.qmin * elmsvs.nxcap + elmsvs.Qfixcap * elmsvs.nfixcap
+        bmax = elmsvs.tcrmax + elmsvs.Qfixcap * elmsvs.nfixcap
+    else:
+        pass
 
     if bmin < 0.0 and bmax > 0.0:
         b_steps: np.ndarray = np.array([bmin, -bmin, bmax], dtype=float)
@@ -5066,6 +5079,8 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     cshunt.g_steps = np.zeros(len(b_steps), dtype=float)
     cshunt.active_steps = np.ones(len(b_steps), dtype=int)
     cshunt.step = int(initial_step)
+    # ElmSvs susceptances connect AB, BC and CA, including with balanced control.
+    cshunt.conn = ShuntConnectionType.Delta
 
     return bus, cshunt
 
@@ -5335,7 +5350,16 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
                                         Xr=Xr,
                                         tpe=GeneratorType.Asynchronous)
 
-
+                    # TypAsmo nslty is D:Y:YN. Do not give a delta machine the
+                    # default grounded-star homopolar path of a generic generator.
+                    if typasmo.nslty == 0:
+                        gen.conn = ShuntConnectionType.Delta
+                    elif typasmo.nslty == 1:
+                        gen.conn = ShuntConnectionType.FloatingStar
+                    else:
+                        gen.conn = ShuntConnectionType.NeutralStar
+                        logger.add_warning('Asynchronous YN import requires explicit neutral/grounding data for ABC',
+                                           device=name, device_class='ElmAsm')
 
                 else:
                     logger.add_warning(
@@ -6252,7 +6276,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         cubics_by_objid=cubics_by_objid,
                         bus_by_term_id=bus_by_term_id,
                         parallel_index=parallel_index,
-                        parallel_count=parallel_count
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
                     )
                     grid.add_static_generator(bus=bus, api_obj=stagen)
             elif elmgenstat.cCategory == 'HVDC Terminal':
@@ -6318,7 +6343,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    Sbase=grid.Sbase
                 )
                 grid.add_static_generator(bus=bus, api_obj=stagen)
 
@@ -6443,6 +6469,16 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
             grid.add_bus(dc_bus)
             grid.add_vsc(vsc)
+        elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
+            # Keep the established VSC droop parameters without inventing a DC terminal for ABC.
+            bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
+                buses=grid.buses, cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            static_gen: dev.StaticGenerator = dev.StaticGenerator(
+                name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
+                idtag=_ref_id(elmsvs.ID), active=not bool(elmsvs.outserv), P=0.0, Q=0.0,
+                Snom=float(elmsvs.Srated), control_mode=StaticGeneratorControlMode.QVDroop,
+                vset=float(elmsvs.usetp), droop=float(elmsvs.ddroop))
+            grid.add_static_generator(bus=bus, api_obj=static_gen)
         else:
             bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
                 elmsvs=elmsvs,
@@ -7888,7 +7924,8 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                                  overhead_line_type_dict: Dict[str, dev.OverheadLineType],
                                  baseMVA: float,
                                  frequency: float,
-                                 logger: Logger) -> None:
+                                 logger: Logger,
+                                 grid: dev.MultiCircuit | None = None) -> None:
     """
     Apply elmtow tower coupling.
 
@@ -7898,6 +7935,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
     :param baseMVA: baseMVA parameter.
     :param frequency: frequency parameter.
     :param logger: logger parameter.
+    :param grid: Catalogue receiving physical phase-layout variants.
     :return: Function result.
     """
     for elmtow in dgs_grid.elmtows:
@@ -7933,6 +7971,52 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
             )
             continue
 
+        if len(elmtow.dphasing) < len(elmtow.plines):
+            logger.add_warning("Missing tower phase arrangement; assuming ABC. Export ElmTow e:dphasing.",
+                               device=elmtow.loc_name, device_class="ElmTow")
+        else:
+            pass
+        if any(code < 0 or code > 5 for code in elmtow.dphasing):
+            raise ValueError(f"{elmtow.loc_name}: unsupported ElmTow dphasing {elmtow.dphasing}")
+        else:
+            pass
+        complete_section: bool = not any(value != 0 for value in elmtow.ctransp) and len(elmtow.pGeo) == 1
+        if not complete_section:
+            logger.add_warning("Transposed or multi-section tower coupling is not supported; "
+                               "retaining independent line templates.",
+                               device=elmtow.loc_name, device_class="ElmTow")
+        else:
+            pass
+        if any(code != 0 for code in elmtow.dphasing):
+            # Relabel a catalogue variant; never change the geometry shared by other sections.
+            phase_labels: tuple[tuple[int, int, int], ...] = (
+                (1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1))
+            original: dev.OverheadLineType = ohl_type
+            ohl_type = ohl_type.copy(forced_new_idtag=True)
+            ohl_type.wires_in_tower.data.clear()
+            ohl_type.name = f"{ohl_type.name} ({elmtow.loc_name})"
+            for relationship in original.wires_in_tower.data:
+                new_phase: int = relationship.phase
+                if relationship.phase > 0:
+                    circuit: int = (relationship.phase - 1) // 3
+                    phase: int = (relationship.phase - 1) % 3
+                    code: int = elmtow.dphasing[circuit] if circuit < len(elmtow.dphasing) else 0
+                    new_phase = 3 * circuit + phase_labels[code][phase]
+                else:
+                    pass
+                ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
+                                              ypos=relationship.ypos, phase=new_phase)
+            # Existing per-circuit template accessors expect N, then electrical ABC blocks.
+            order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
+            ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
+            ohl_type.compute()
+            if grid is not None:
+                grid.overhead_line_types.append(ohl_type)
+            else:
+                pass
+        else:
+            pass
+
         for idx, line_ptr in enumerate(elmtow.plines):
             if line_ptr is None:
                 continue
@@ -7954,6 +8038,11 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                 try:
                     api_line.set_circuit_idx(val=circuit_idx, obj=ohl_type)
                     api_line.apply_template(obj=ohl_type, Sbase=baseMVA, freq=frequency, logger=logger)
+                    if complete_section:
+                        api_line.coupling_group = str(elmtow.ID)
+                        api_line.coupling_reversed = idx < len(elmtow.dpolar) and elmtow.dpolar[idx] != 0
+                    else:
+                        pass
                 except ValueError as e:
                     logger.add_warning(
                         str(e).strip() or "Failed to apply tower template.",
@@ -8213,6 +8302,7 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         frequency=frequency,
         logger=logger,
+        grid=grid,
     )
 
     _add_elmzpu_series_reactances(

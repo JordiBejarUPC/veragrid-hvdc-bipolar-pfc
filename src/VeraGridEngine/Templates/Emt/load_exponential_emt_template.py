@@ -245,8 +245,8 @@ def get_exponential_load_emt(
         q0_var: Var = vf.add_var(name=f"Q0_{phase_label}")
 
         templ.block.event_dict[voltage_derivative_var] = vf.add_const(None)
-        templ.block.event_dict[p0_var] = vf.add_const(0.1 / 3.0)
-        templ.block.event_dict[q0_var] = vf.add_const(0.01 / 3.0)
+        templ.block.parameters[p0_var] = vf.add_const(0.1 / 3.0)
+        templ.block.parameters[q0_var] = vf.add_const(0.01 / 3.0)
 
         voltage_vars[phase_label] = voltage_var
         voltage_derivative_vars[phase_label] = voltage_derivative_var
@@ -357,6 +357,8 @@ def get_exponential_load_emt(
     )
     block_model.name = resolved_name
     block_model.event_dict = templ.block.event_dict
+    block_model.parameters = templ.block.parameters
+    templ.block.parameters = dict()
     block_model.parameters[omega] = vf.add_const(2.0 * np.pi * 50.0)
 
     # The external mapping keeps the fixed EMT enum contract, but only active
@@ -398,7 +400,6 @@ def get_exponential_load_emt(
 
     templ.block.children.append(block_model)
     templ.block.external_mapping = block_model.external_mapping
-    templ.block.api_obj_mapping = block_model.api_obj_mapping
     templ.block.in_vars = block_model.in_vars
     templ.block.out_vars = block_model.out_vars
 

@@ -9,9 +9,10 @@ Unified static API-object parameter mapping.
 This module contains the static-device to problem-parameter assignment layer
 shared by EMT and RMS problem builders. The contract is intentionally narrow:
 
-* ``Block.api_obj_mapping`` maps ``ParamPowerFlowReferenceType`` keys to
-  symbolic problem parameters. Shunt admittances and VSC controls explicitly
-  seed event parameters while retaining their runtime event ownership.
+* Static entries in ``Block.api_obj_mapping`` map
+  ``ParamPowerFlowReferenceType`` keys to variables declared in the same
+  block's ``parameters`` collection. Runtime references use ``event_dict`` and
+  are initialized by their explicit runtime paths, not by this module.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
 * ``Block.event_dict`` is never written by this module. Runtime/event
@@ -26,9 +27,9 @@ The unified mapper combines two strategies:
   the target dynamic model contract.
 
 The problem parser should call ``assign_static_api_object_mapping_for_device``
-after processing each device block. The dynamic model template chooses which
-static values it consumes by exposing only the desired enum keys in
-``api_obj_mapping``.
+for each device model root. The function recursively visits all blocks, and the
+dynamic model template chooses which static values it consumes by exposing only
+the desired enum keys in each owner block's ``api_obj_mapping``.
 """
 
 from __future__ import annotations
@@ -413,6 +414,19 @@ def assign_api_mapping_value_if_present(
 
     if target is None:
         assigned = False
+    elif key.is_runtime_parameter_reference():
+        # Runtime references have a separate, explicit assignment path. Keeping
+        # this guard here prevents a future device handler from silently treating
+        # an event parameter as one of the shared RMS/EMT static constants.
+        add_static_mapping_warning(
+            logger=logger,
+            device_name=device_name,
+            message="Scripted model-template mapping conflict: runtime API mapping reached the static assignment path; value skipped.",
+            value=f"{mdl.name}: {key} -> {target.name}",
+            expected_value="Use the runtime API mapping assignment path and declare the target in Block.event_dict.",
+            device_property="model template api_obj_mapping",
+        )
+        assigned = False
     else:
         event_dict: Dict[Var, Expr | Const] = mdl.event_dict
 
@@ -433,6 +447,19 @@ def assign_api_mapping_value_if_present(
                 message="Scripted model-template mapping conflict: static API mapping targets a runtime event parameter; static value skipped.",
                 value=f"{mdl.name}: {key} -> {target.name}",
                 expected_value="Declare the mapped variable in Block.parameters, or remove its static API mapping if it must remain in event_dict.",
+                device_property="model template api_obj_mapping",
+            )
+            assigned = False
+        elif target not in mdl.parameters:
+            # A static reference is owner-local. A mapping on a wrapper must not
+            # borrow a parameter declared by a descendant because recursive block
+            # discovery already visits the actual owner in both RMS and EMT.
+            add_static_mapping_warning(
+                logger=logger,
+                device_name=device_name,
+                message="Scripted model-template mapping conflict: static API mapping target is not declared by the same block; static value skipped.",
+                value=f"{mdl.name}: {key} -> {target.name}",
+                expected_value="Declare the mapped variable in the same Block.parameters collection.",
                 device_property="model template api_obj_mapping",
             )
             assigned = False
@@ -1193,7 +1220,6 @@ def resolve_direct_dyn_ref_value(
         pass
 
     if key in (
-            ParamPowerFlowReferenceType.device_active,
             ParamPowerFlowReferenceType.branch_rate_mva,
             ParamPowerFlowReferenceType.branch_temp_base_deg_c,
             ParamPowerFlowReferenceType.branch_temp_oper_deg_c,
@@ -2376,9 +2402,9 @@ def assign_common_injection_static_api_mapping(
     """
     Assign static parameters inherited from ``InjectionParent``.
 
-    ``injection_use_kw`` is a static boolean flag and
     ``injection_connection_type`` is a stable numeric encoding of the static
-    connection enum.
+    connection enum. The inherited ``device_active`` property follows the
+    common direct ``GCProp.dyn_ref`` path used by every device family.
 
     :param grid: Static network model.
     :param device: Injection-like static device.
@@ -2388,15 +2414,6 @@ def assign_common_injection_static_api_mapping(
     :return: None.
     """
     device_name: str = str(device.name)
-
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
-        key=ParamPowerFlowReferenceType.device_active,
-        value=1.0 if bool(device.active) else 0.0,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
 
     assign_api_mapping_value_if_present(
         mdl=mdl,
@@ -2415,7 +2432,11 @@ def assign_common_branch_static_api_mapping(
         logger: Logger | None,
 ) -> None:
     """
-    Assign static parameters inherited from ``BranchParent``.
+    Assign contract-sensitive static parameters inherited from ``BranchParent``.
+
+    The inherited ``device_active`` property follows the common direct
+    ``GCProp.dyn_ref`` path. This handler is reserved for branch properties
+    whose conversion remains explicit in the shared RMS/EMT mapper.
 
     :param device: Branch-like static device.
     :param mdl: EMT block receiving constants.
@@ -2425,14 +2446,6 @@ def assign_common_branch_static_api_mapping(
     """
     device_name: str = str(device.name)
 
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
-        key=ParamPowerFlowReferenceType.device_active,
-        value=1.0 if bool(device.active) else 0.0,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.branch_rate_mva,
@@ -2711,9 +2724,14 @@ def assign_shunt_static_api_mapping(
             (ParamPowerFlowReferenceType.g, float(shunt.G) / float(grid.Sbase)),
             (ParamPowerFlowReferenceType.b, float(shunt.B) / float(grid.Sbase)),
     ):
-        target: Var | None = mdl.api_obj_mapping.get(key, None)
-        if target is not None:
-            problem_mapping[target] = Const(value)
+        assign_api_mapping_value_if_present(
+            mdl=mdl,
+            key=key,
+            value=value,
+            logger=logger,
+            device_name=device_name,
+            problem_mapping=problem_mapping,
+        )
 
     # Also support templates using the unambiguous shunt-specific references.
     assign_api_mapping_value_if_present(
@@ -3135,18 +3153,6 @@ def assign_vsc_static_api_mapping(
     """
     device_name: str = str(vsc.name)
     omega_base: float = 2.0 * np.pi * float(grid.fBase)
-
-    # Control modes and setpoints can change during a simulation. Seed their
-    # runtime targets from the static VSC without changing event ownership.
-    for key, value in (
-            (ParamPowerFlowReferenceType.converter_control_mode_1, converter_control_code(vsc.control1)),
-            (ParamPowerFlowReferenceType.converter_control_mode_2, converter_control_code(vsc.control2)),
-            (ParamPowerFlowReferenceType.converter_control_target_1, float(vsc.control1_val)),
-            (ParamPowerFlowReferenceType.converter_control_target_2, float(vsc.control2_val)),
-    ):
-        target: Var | None = mdl.api_obj_mapping.get(key, None)
-        if target is not None:
-            problem_mapping[target] = Const(value)
 
     assign_api_mapping_value_if_present(
         mdl=mdl,

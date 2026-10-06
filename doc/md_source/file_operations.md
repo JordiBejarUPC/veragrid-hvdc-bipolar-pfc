@@ -288,6 +288,24 @@ Typical assumptions are:
 So DGS import is best understood as "bring the electrical model into VeraGrid", not "reproduce the full
 PowerFactory project database exactly".
 
+Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
+become [StaticGenerator](devices/static_generator.md) devices in Q-V droop mode.
+`Srated`, `ddroop` and `usetp` retain the existing VSC curve's rating, percentage
+and local voltage reference; P/Q references remain zero. Positive-sequence and
+ABC power flow evaluate this curve inside the nonlinear solve; ABC uses `abs(U1)`
+and positive-sequence current. Other SVC modes and the explicit VSC import route
+keep their existing mappings. The voltage clamps are 0.9 and 1.1 pu by default;
+the VSC curve currently does not clip reactive power. Native `.veragrid` files
+retain these settings; DGS export does not yet represent this static-generator control.
+
+Voltage-controlled `ElmSvs` without droop remains a
+[ControllableShunt](devices/controllable_shunt.md), with its physical AB/BC/CA connection.
+Continuous ABC shunts now regulate `abs(U1)` by adjusting a common susceptance, so phase
+voltage magnitudes can differ. The bank's available capacitor/reactor data determine
+the nominal susceptance limits using the same range as the existing VSC import route;
+native `qmin` alone is a single capacitor step. Reimport the DGS to refresh those limits
+and the connection. The control uses existing solvers and Jacobian routines.
+
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
 All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
@@ -325,7 +343,16 @@ responses so that the specified P and solved/limited Q remain **total terminal p
 The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
 zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
 
-For DGS `ElmGenstat` PV import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
+Fixed-PQ `ElmGenstat` devices imported as `StaticGenerator` use the same connection
+and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
+current from P1/Q1 and adds passive I2 and connection-dependent I0. This matches the
+native constq cases validated against PowerFactory; total terminal power includes
+passive sequence absorption, unlike the PV compensation described above. Existing
+explicit phase-power inputs keep their model. No additional earth connection or U0
+constraint is introduced. See [StaticGenerator](devices/static_generator.md) for
+units, legacy defaults and the distinction between PQ and Q-V droop.
+
+For DGS `ElmGenstat` PV and PQ import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
 Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
 of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).
 Their variable-set identifiers are `e:phtech`, `e:nneutral`, `e:r0`, `e:x0`, `e:r2` and `e:x2`.
@@ -353,6 +380,37 @@ Lines defined by `TypLne` sequence parameters use the line length, connected-bus
 and system power base for both scalar parameters and ABC matrices. Capacitance inputs use
 the network frequency. Geometrical tower and cable templates retain their physical matrix calculation.
 
+Series reactors (`ElmSind` / `SeriesReactance`) participate in ABC power flow using
+their existing `R/X`, `R0/X0` and `R2/X2` on the system base. The compiler transforms
+the three sequence admittances to ABC and stamps a series-only branch, without
+charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.
+
+Series capacitors (`ElmScap`) already use the same `SeriesReactance` model with
+negative `X`, so this ABC calculation also applies to them. The current scalar
+import uses `xcap` and does not import separate capacitor sequence or phase data;
+the missing Z0/Z2 values therefore inherit the capacitive Z1. No separate ABC
+capacitor model is needed for this representation.
+
+Standard single-cage asynchronous generators (`ElmAsm`, `GeneratorType.Asynchronous`)
+also participate in ABC power flow. Use `Q` control mode: the machine model computes
+reactive power; the stored Q setpoint is not imposed. The existing `Rs/Xs/Xm/Rr/Xr`
+parameters use the machine `Snom` base. A common slip is solved from U1 and the
+positive-sequence electrical P setpoint, matching PF's AS mode. Positive sequence
+uses slip `s`; negative sequence uses `2-s`. Passive negative- and zero-sequence
+losses reduce total terminal active injection under imbalance, without redispatching
+P1. The existing generating slip solver and interval are retained.
+No Jacobian selection or derivative formulas are changed.
+
+`TypAsmo.nslty` maps `D` and isolated `Y` to connections that block zero-sequence
+current. A manually defined `Yg` machine uses effective `R0/X0` on the system base,
+including any neutral grounding contribution. Missing or invalid required Z0 produces
+an explicit error. DGS `YN` machines retain an explicit-neutral connection with an
+import warning: their neutral/grounding network is not represented by this extension.
+Double-cage, saturated, DFIG, motor and mechanical-power/torque modes are not added.
+Validate machine reactive power as well as bus voltages: a colocated voltage regulator
+can hide an incorrect machine Q. The general ABC device-Q result partition remains
+unimplemented; its zero-filled per-generator tables are not machine Q measurements.
+
 For three-phase two-winding transformers, `TypTr2.nt2ag` is imported as
 `vector_group_number` (0 to 11). In ABC power flow it specifies the **total**
 positive-sequence HV-to-LV lag in steps of 30 degrees, rather than an additional
@@ -376,6 +434,28 @@ internal reference, so terminal-to-terminal shifts are clock differences.
 The existing winding fields retain these values when saving a native model;
 DGS export reconstructs the zero-sequence pairwise tests and connections.
 See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.
+
+For coupled overhead lines (`ElmTow`), include `e:dphasing`, `e:dpolar` and
+`e:ctransp` in the PowerFactory export definition, together with `pGeo` and
+`plines`. Export the DGS again after updating the definition. `dphasing` maps
+the physical conductor positions to electrical ABC phases; the importer creates
+a separate geometric template variant when needed, preserving the shared catalogue.
+`dpolar` preserves circuit orientation.
+
+Each imported physical tower section has a common `Line.coupling_group` and
+per-line `coupling_reversed` flag. ABC compilation retains the complete series
+and shunt matrices between its circuits. Merely sharing a catalogue template
+does not couple unrelated lines. The existing tower calculation supplies the
+matrices, including its earth-wire reduction; a tower guard wire is not exposed
+as a load neutral. These associations survive native `.veragrid` save/load.
+
+This supports one untransposed geometry and distinct ABC circuits. Each self block
+uses its circuit's own length; mutual blocks use the shorter of the two circuit
+lengths, preserving unequal lengths as in PowerFactory. Transposed or multi-section
+couplings retain the previous independent templates with an import warning.
+Older exports without `dphasing` are readable,
+but warn that ABC is assumed: their original phase arrangement cannot be recovered.
+DGS export from VeraGrid does not currently reconstruct these `ElmTow` associations.
 
 #### Export assumptions
 

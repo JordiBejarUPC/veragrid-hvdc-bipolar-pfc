@@ -552,11 +552,15 @@ def main() -> None:
     gce.save_file(grid=grid, filename=str(model_path))
     print("Saved reduced Case-3 model: " + str(model_path))
 
+    initialization_newton_tolerance: float = 1.0e-11
+    runtime_newton_tolerance: float = 1.0e-7
+    integration_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeTrapezoidal
     emt_options: EmtOptions = EmtOptions(
-        time_step=time_step, simulation_time=stop_time, tolerance=1.0e-7,
+        time_step=time_step, simulation_time=stop_time, tolerance=runtime_newton_tolerance,
         solver_type=EmtSolverTypes.Automatic,
         initialization_method=EmtInitializationMethod.Auto,
-        integration_method=DynamicIntegrationMethod.DaeBackEuler,
+        init_newton_tol=initialization_newton_tolerance,
+        integration_method=integration_method,
         newton_enable_fallback=True, verbose=1,
     )
     problem: EmtProblemDae = EmtProblemDae(
@@ -583,6 +587,21 @@ def main() -> None:
     )
     print("Case 3 EMT well initialized: " + str(well_initialized))
     print("Case 3 EMT converged: " + str(converged))
+    solver_status_lines: list[str] = list([
+        "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
+        "runtime_newton_tolerance=" + str(runtime_newton_tolerance),
+        "integration_method=" + str(integration_method),
+        "native_initialization_status=" + str(problem.initialization_report.status),
+        "native_initialization_method=" + str(problem.initialization_report.method_used),
+        "native_initial_residual_inf=" + str(problem.initialization_report.initial_residual_inf),
+        "native_final_residual_inf=" + str(problem.initialization_report.final_residual_inf),
+        "native_newton_iterations=" + str(problem.initialization_report.newton_iterations),
+        "well_initialized=" + str(well_initialized),
+        "converged=" + str(converged),
+        "results_saved=True",
+    ])
+    solver_status_path: Path = output_folder / "solver_status.txt"
+    solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")
     signals: list[tuple[str, str, np.ndarray]] = collect_signals(problem, state_values, models)
     save_results(output_folder, time_values, state_values, derivative_values, signals)
     plot_results(output_folder, time_values, signals)
