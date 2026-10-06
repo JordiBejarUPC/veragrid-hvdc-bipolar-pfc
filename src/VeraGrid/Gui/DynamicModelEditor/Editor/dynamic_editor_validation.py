@@ -1,6 +1,11 @@
-from __future__ import annotations
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
 
-from typing import cast, Optional, TYPE_CHECKING
+"""Typed validation results and their Dynamic Editor presentation dialog."""
+
+from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtWidgets import QDialog
@@ -9,12 +14,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation_dialog imp
 from VeraGridEngine.enumerations import ValidationFilterType
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-
-if TYPE_CHECKING:
-    from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-else:
-    pass
-
 
 def collect_block_tree(root_block: Block) -> list[Block]:
     """
@@ -39,37 +38,109 @@ def format_validation_block_label(block: Block) -> str:
     :param block: Block to label.
     :return: User-facing label with the block name and uid suffix.
     """
-    block_name: str = block.name if block.name else "Unnamed block"
+    block_name: str = block.name if block.name else QtCore.QCoreApplication.translate(
+        "DynamicBlockEditorGUI",
+        "Unnamed block",
+    )
     uid_suffix: str = str(block.uid)[-8:]
     return f"{block_name} [{uid_suffix}]"
 
-def append_vars_to_name_uid_map(name_to_uids: dict[str, set[int]], vars_list: list[Var]) -> None:
-    """
-    Register one list of variables into the duplicate-name lookup map.
 
-    :param name_to_uids: Mutable mapping from variable name to seen uid set.
+class ValidationNameEntry:
+    """Track the symbolic identities registered under one visible name."""
+
+    __slots__ = ("_name", "_uids")
+
+    def __init__(self, name: str) -> None:
+        """Create an empty identity group for one variable name.
+
+        :param name: Symbolic variable name represented by this entry.
+        :return: None.
+        """
+        self._name: str = name
+        self._uids: set[int] = set()
+
+    def get_name(self) -> str:
+        """Return the symbolic name represented by this entry.
+
+        :return: Symbolic variable name.
+        """
+        return self._name
+
+    def add_uid(self, uid: int) -> None:
+        """Register one symbolic identity for the represented name.
+
+        :param uid: Stable variable identity to register.
+        :return: None.
+        """
+        self._uids.add(uid)
+
+    def has_multiple_uids(self) -> bool:
+        """Return whether the name belongs to more than one variable.
+
+        :return: ``True`` when the name is duplicated by identity.
+        """
+        return len(self._uids) > 1
+
+
+def get_or_create_validation_name_entry(
+        name_entries: list[ValidationNameEntry],
+        name: str,
+) -> ValidationNameEntry:
+    """Return the duplicate-check entry for one name, creating it if absent.
+
+    :param name_entries: Ordered duplicate-check entries for one block.
+    :param name: Symbolic variable name to resolve.
+    :return: Existing or newly created name entry.
+    """
+    name_entry: ValidationNameEntry
+    for name_entry in name_entries:
+        if name_entry.get_name() == name:
+            return name_entry
+        else:
+            pass
+
+    new_entry: ValidationNameEntry = ValidationNameEntry(name=name)
+    name_entries.append(new_entry)
+    return new_entry
+
+
+def append_vars_to_name_entries(
+        name_entries: list[ValidationNameEntry],
+        vars_list: list[Var],
+) -> None:
+    """
+    Register one list of variables into the duplicate-name entries.
+
+    :param name_entries: Mutable identity groups indexed by their typed name property.
     :param vars_list: Variables to register.
     :return: None.
     """
     var: Var
     for var in vars_list:
-        uid_set: set[int] = name_to_uids.setdefault(var.name, set())
-        uid_set.add(var.uid)
+        name_entry: ValidationNameEntry = get_or_create_validation_name_entry(
+            name_entries=name_entries,
+            name=var.name,
+        )
+        name_entry.add_uid(uid=var.uid)
+
 
 class ValidationRow:
     """
     Row of validation output associated with one block.
     """
 
-    __slots__ = ("_block_label", "_details", "_highlight_block")
+    __slots__ = ("_block_uid", "_block_label", "_details", "_highlight_block")
 
-    def __init__(self, block_label: str) -> None:
+    def __init__(self, block_uid: int, block_label: str) -> None:
         """
         Build one validation row.
 
+        :param block_uid: Stable identity of the validated block.
         :param block_label: Human-readable block label.
         :return: None.
         """
+        self._block_uid: int = block_uid
         self._block_label: str = block_label
         self._details: list[str] = list()
         self._highlight_block: bool = False
@@ -81,6 +152,13 @@ class ValidationRow:
         :return: Block label.
         """
         return self._block_label
+
+    def get_block_uid(self) -> int:
+        """Return the stable identity of the validated block.
+
+        :return: Block uid.
+        """
+        return self._block_uid
 
     def get_details(self) -> list[str]:
         """
@@ -149,20 +227,23 @@ class ValidationSection:
         """
         return self._rows
 
-    def get_or_create_row(self, block_label: str) -> ValidationRow:
+    def get_or_create_row(self, block: Block) -> ValidationRow:
         """Return the row for one block, creating it when absent.
 
-        :param block_label: Display label identifying the validated block.
+        :param block: Validated block owning the row.
         :return: Existing or newly appended validation row.
         """
         row: ValidationRow
         for row in self._rows:
-            if row.get_block_label() == block_label:
+            if row.get_block_uid() == block.uid:
                 return row
             else:
                 pass
 
-        new_row: ValidationRow = ValidationRow(block_label=block_label)
+        new_row: ValidationRow = ValidationRow(
+            block_uid=block.uid,
+            block_label=format_validation_block_label(block=block),
+        )
         self._rows.append(new_row)
         return new_row
 
@@ -274,16 +355,16 @@ def collect_validation_traversal_list(root_node: ValidationTraversalNode) -> lis
     return flat_nodes
 
 
-def add_validation_detail(section: ValidationSection, block_label: str, detail: str) -> None:
+def add_validation_detail(section: ValidationSection, block: Block, detail: str) -> None:
     """
     Append one formatted validation detail to a section.
 
     :param section: Mutable validation section.
-    :param block_label: Human-readable block identifier.
+    :param block: Validated block owning the detail.
     :param detail: One validation detail for that block.
     :return: None.
     """
-    row: ValidationRow = section.get_or_create_row(block_label=block_label)
+    row: ValidationRow = section.get_or_create_row(block=block)
     row.add_detail(detail=detail)
 
 
@@ -355,7 +436,15 @@ class ValidationSectionDialog(QDialog):
         "_ok_icon",
     )
 
-    def __init__(self, section_results: list[ValidationSection], parent: Optional[QtWidgets.QWidget] = None) -> None:
+    issuesRequested: QtCore.Signal = QtCore.Signal(object)
+    # Symbolic UIDs may exceed Qt's 32-bit integer signal payload.
+    issueSelected: QtCore.Signal = QtCore.Signal(object)
+
+    def __init__(
+            self,
+            section_results: list[ValidationSection],
+            parent: QtWidgets.QWidget | None = None,
+    ) -> None:
         """
         Build one validation-results dialog.
 
@@ -366,7 +455,7 @@ class ValidationSectionDialog(QDialog):
         super().__init__(parent)
         self._section_results: list[ValidationSection] = section_results
         self._ui: Ui_ValidationSectionDialog = Ui_ValidationSectionDialog()
-        self._ui.setupUi(validation_section_dialog=self)
+        self._ui.setupUi(self)
 
         # A single standard item model keeps all result scrolling and sizing in
         # the table view, instead of nesting one manually sized table per check.
@@ -397,6 +486,7 @@ class ValidationSectionDialog(QDialog):
         self._update_summary()
         self._refresh_table(filter_index=0)
         self._ui.resultsFilterComboBox.currentIndexChanged.connect(self._refresh_table)
+        self._ui.resultsTableView.doubleClicked.connect(self._show_selected_issue_in_model)
 
         self._show_issues_button: QtWidgets.QPushButton = self._ui.showIssuesButton
         self._show_issues_button.setEnabled(self._has_any_issue_rows())
@@ -527,6 +617,17 @@ class ValidationSectionDialog(QDialog):
         detail_item: QtGui.QStandardItem = QtGui.QStandardItem(details_text)
         detail_item.setToolTip(details_text)
 
+        # Every visible cell carries the stable block identity so selection is
+        # independent from translated labels and duplicate block names.
+        # Block identities are UUID-v4 integers and therefore use 128 bits.
+        # QVariant integer conversion cannot represent that complete range, so
+        # the item model stores the lossless decimal representation instead.
+        block_uid_text: str = str(row.get_block_uid())
+        status_item.setData(block_uid_text, QtCore.Qt.ItemDataRole.UserRole)
+        check_item.setData(block_uid_text, QtCore.Qt.ItemDataRole.UserRole)
+        block_item.setData(block_uid_text, QtCore.Qt.ItemDataRole.UserRole)
+        detail_item.setData(block_uid_text, QtCore.Qt.ItemDataRole.UserRole)
+
         table_items: list[QtGui.QStandardItem] = list()
         table_items.append(status_item)
         table_items.append(check_item)
@@ -585,14 +686,29 @@ class ValidationSectionDialog(QDialog):
 
         :return: None.
         """
-        # Construction is owned by the dynamic editor. A typed cast keeps the
-        # validation module independent from the editor's runtime import cycle.
-        parent_widget: DynamicBlockEditorGUI | None = cast("DynamicBlockEditorGUI | None", self.parent())
-
-        if parent_widget is not None:
-            parent_widget.show_validation_issues_in_model(section_results=self.get_section_results())
+        if self._has_any_issue_rows():
+            # The dialog publishes intent and does not depend on its parent
+            # implementation, keeping the reusable results view decoupled.
+            self.issuesRequested.emit(self.get_section_results())
             self.accept()
         else:
+            pass
+
+    def _show_selected_issue_in_model(self, index: QtCore.QModelIndex) -> None:
+        """Request navigation to the block represented by one result row.
+
+        :param index: Double-clicked result-table index.
+        :return: None.
+        """
+        block_uid_data: object = index.data(QtCore.Qt.ItemDataRole.UserRole)
+        if isinstance(block_uid_data, str) and block_uid_data.isdecimal():
+            # Conversion occurs in Python, whose integers preserve the complete
+            # UUID value without passing it through a bounded QVariant integer.
+            block_uid: int = int(block_uid_data)
+            self.issueSelected.emit(block_uid)
+            self.accept()
+        else:
+            # Successful summary rows deliberately carry no block identity.
             pass
 
 def build_validation_row_highlight_metadata(section_results: list[ValidationSection]) -> None:

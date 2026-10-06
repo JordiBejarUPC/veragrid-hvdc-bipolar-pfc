@@ -52,7 +52,11 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog 
 from VeraGrid.Gui.DynamicModelEditor.Workspace.detachable_editor_tabs_widget import DynamicEditorPickerDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
-from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation import ValidationSectionDialog
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation import (
+    ValidationSection,
+    ValidationSectionDialog,
+    add_validation_detail,
+)
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
@@ -1878,6 +1882,36 @@ def test_validation_dialogue_releases_each_modal_instance(
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     app.processEvents()
     assert not shiboken6.isValid(owner_dialog)
+
+
+def test_validation_dialogue_preserves_uuid_block_identity(
+        qt_app: QtWidgets.QApplication) -> None:
+    """Store and emit a 128-bit block UID without QVariant integer overflow.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    _unused_application: QtWidgets.QApplication = qt_app
+    block_uid: int = (1 << 127) + 12345
+    block: Block = Block(name="UUID block", uid=block_uid)
+    section: ValidationSection = ValidationSection(title="Identity check")
+    add_validation_detail(section=section, block=block, detail="Example issue")
+    dialog: ValidationSectionDialog = ValidationSectionDialog(
+        section_results=list((section,)),
+    )
+
+    # Qt item data receives a decimal string because QVariant cannot represent
+    # the complete UUID-v4 integer range used by symbolic blocks.
+    result_index: QtCore.QModelIndex = dialog._table_model.index(0, 0)
+    stored_uid: object = result_index.data(QtCore.Qt.ItemDataRole.UserRole)
+    assert stored_uid == str(block_uid)
+
+    signal_spy: QtTest.QSignalSpy = QtTest.QSignalSpy(dialog.issueSelected)
+    dialog._show_selected_issue_in_model(index=result_index)
+    assert signal_spy.count() == 1
+    emitted_arguments: list[object] = signal_spy.at(0)
+    assert emitted_arguments[0] == block_uid
+    dialog.close()
 
 
 def test_grid_reduce_accepts_before_log_display(qt_app: QtWidgets.QApplication, monkeypatch: Any) -> None:

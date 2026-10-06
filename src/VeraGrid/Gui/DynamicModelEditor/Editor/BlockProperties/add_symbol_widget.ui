@@ -84,11 +84,6 @@
     </layout>
    </item>
    <item>
-    <widget class="QComboBox" name="new_symbol_category">
-     <property name="visible"><bool>false</bool></property>
-    </widget>
-   </item>
-   <item>
     <widget class="QStackedWidget" name="symbol_options_stack">
      <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Preferred"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
      <property name="currentIndex"><number>0</number></property>
@@ -169,7 +164,7 @@
        </item>
        <item row="1" column="0">
         <widget class="QLabel" name="new_static_reference_label">
-         <property name="text"><string>Device property</string></property>
+         <property name="text"><string>Static parameter</string></property>
         </widget>
        </item>
        <item row="1" column="1">

@@ -109,12 +109,6 @@ class Ui_AddSymbolDialog(object):
 
         self.verticalLayout.addLayout(self.common_form_layout)
 
-        self.new_symbol_category = QComboBox(AddSymbolDialog)
-        self.new_symbol_category.setObjectName(u"new_symbol_category")
-        self.new_symbol_category.setVisible(False)
-
-        self.verticalLayout.addWidget(self.new_symbol_category)
-
         self.symbol_options_stack = QStackedWidget(AddSymbolDialog)
         self.symbol_options_stack.setObjectName(u"symbol_options_stack")
         sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -281,34 +275,7 @@ class Ui_AddSymbolDialog(object):
 #endif // QT_CONFIG(tooltip)
         self.new_external_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Power-flow initialization source", None))
         self.new_parameter_value_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Initial value", None))
-        self.new_static_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Device property", None))
+        self.new_static_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Static parameter", None))
         self.retained_mode_description.setText(QCoreApplication.translate("AddSymbolDialog", u"Retained modes preserve discrete state between simulation steps.", None))
-        self.add_symbol_status_label.setText("")
-    # retranslateUi
-
-le.",
-                None,
-            )
-        )
-        self.new_external_reference_label.setText(
-            QCoreApplication.translate(
-                "AddSymbolDialog",
-                u"Power-flow initialization source",
-                None,
-            )
-        )
-        self.new_parameter_value_label.setText(
-            QCoreApplication.translate("AddSymbolDialog", u"Initial value", None)
-        )
-        self.new_static_reference_label.setText(
-            QCoreApplication.translate("AddSymbolDialog", u"Device property", None)
-        )
-        self.retained_mode_description.setText(
-            QCoreApplication.translate(
-                "AddSymbolDialog",
-                u"Retained modes preserve discrete state between simulation steps.",
-                None,
-            )
-        )
         self.add_symbol_status_label.setText("")
     # retranslateUi
