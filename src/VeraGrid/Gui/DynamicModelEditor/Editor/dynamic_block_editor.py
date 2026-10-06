@@ -10771,40 +10771,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         new_name: str = name_edit.text().strip()
         return accepted, new_name
 
-    def _synchronize_root_connection_var_name(self,
-                                              var: Var,
-                                              new_name: str) -> None:
-        """
-        Persist one renamed connection variable back into the root block contract.
-
-        :param var: Renamed editor-side connection variable.
-        :param new_name: New variable name.
-        :return: None.
-        """
-        root_var: Var
-
-        for root_var in self.root_block.in_vars:
-            if root_var.non_mutable_uid == var.non_mutable_uid:
-                root_var.set_name(new_name)
-            else:
-                pass
-
-        for root_var in self.root_block.out_vars:
-            if root_var.non_mutable_uid == var.non_mutable_uid:
-                root_var.set_name(new_name)
-            else:
-                pass
-
-        mapped_var: Var | None
-        for mapped_var in self.root_block.external_mapping.values():
-            if mapped_var is not None and mapped_var.non_mutable_uid == var.non_mutable_uid:
-                mapped_var.set_name(new_name)
-            else:
-                pass
-
-        self._synchronize_rms_bus_connection_var_name(var=var, new_name=new_name)
-        self._synchronize_emt_bus_connection_var_name(var=var, new_name=new_name)
-
     def _namespace_has_conflicting_variable_name(self,
                                                  var: Var,
                                                  candidate_name: str) -> bool:
@@ -11090,129 +11056,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return None
 
-    def _synchronize_root_interface_names_before_commit(self) -> None:
-        """
-        Normalize root-interface aliases and names immediately before commit.
-
-        :return: None.
-        """
-        root_var_groups: tuple[List[Var], List[Var]] = (
-            self.main_block.in_vars,
-            self.main_block.out_vars,
-        )
-        root_var_group: List[Var]
-        root_var: Var
-        mapped_var: Var | None
-
-        # Replay every root alias so the committed working tree matches the
-        # VarFactory graph even when the connection was restored after reopen.
-        for root_var_group in root_var_groups:
-            for root_var in root_var_group:
-                self._propagate_alias_to_working_tree(
-                    source_non_mutable_uid=root_var.non_mutable_uid,
-                    incoming_uid=root_var.uid,
-                    incoming_name=root_var.name,
-                )
-
-                if isinstance(root_var.ref, VarPowerFlowReferenceType):
-                    mapped_var = self.main_block.external_mapping.get(root_var.ref, None)
-                    if mapped_var is not None:
-                        mapped_var.set_name(root_var.name)
-                    else:
-                        pass
-                else:
-                    pass
-
-    def _synchronize_rms_bus_connection_var_name(
-            self,
-            var: Var,
-            new_name: str,
-    ) -> None:
-        """
-        Persist one renamed RMS root variable into matching bus model aliases.
-
-        :param var: Renamed editor-side interface variable.
-        :param new_name: New symbolic name.
-        :return: None.
-        """
-        if self.mode == DynamicSimulationMode.RMS:
-            if isinstance(self.api_object, InjectionParent):
-                if self.api_object.bus is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            elif isinstance(self.api_object, BranchParent):
-                if self.api_object.bus_from is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_from.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-
-                if self.api_object.bus_to is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_to.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
-    def _synchronize_emt_bus_connection_var_name(
-            self,
-            var: Var,
-            new_name: str,
-    ) -> None:
-        """
-        Persist one renamed EMT root variable into matching bus model aliases.
-
-        :param var: Renamed editor-side interface variable.
-        :param new_name: New symbolic name.
-        :return: None.
-        """
-        if self.mode == DynamicSimulationMode.EMT:
-            if isinstance(self.api_object, InjectionParent):
-                if self.api_object.bus is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            elif isinstance(self.api_object, BranchParent):
-                if self.api_object.bus_from is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_from.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-
-                if self.api_object.bus_to is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_to.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
     def refresh_editor_block_name_displays(self,
                                            block: Block) -> None:
         """
@@ -11462,8 +11305,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             incoming_name=candidate_name,
         )
         canonical_var.set_name(candidate_name)
-        self._synchronize_root_connection_var_name(var=canonical_var,
-                                                   new_name=candidate_name)
 
         block = renamed_item.subsys if renamed_item is not None else None
         if block is not None:
@@ -12053,7 +11894,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             persistent_var_factory = self.var_factory
 
         if self.mode == DynamicSimulationMode.RMS:
-            self._synchronize_root_interface_names_before_commit()
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
@@ -12095,7 +11935,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         elif self.mode == DynamicSimulationMode.EMT:
-            self._synchronize_root_interface_names_before_commit()
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
