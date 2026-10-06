@@ -54,10 +54,6 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
 )
 from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
 
-# Previous mapper:
-# from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_rms import (
-#     assign_static_api_object_mapping_for_device,
-# )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_static_api_object_mapping_for_device,
 )
