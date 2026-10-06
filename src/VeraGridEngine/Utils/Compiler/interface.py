@@ -8,8 +8,9 @@ import platform
 import subprocess
 import os
 from abc import ABC, abstractmethod
-from typing import List, Dict, Any
+from typing import List
 from VeraGridEngine.Utils.Compiler.compiler_detection import detect_os, COMPILERS_MAP, check_compiler_availability
+
 
 # --- Global Utility Functions ---
 def get_os_name() -> str:
@@ -21,6 +22,7 @@ def get_os_name() -> str:
     else:  # Windows
         return "Windows"
 
+
 # --- Compiler Interface (Abstract Base Class) ---
 class CompilerInterface(ABC):
     """Defines the interface for all compiler handlers."""
@@ -30,7 +32,7 @@ class CompilerInterface(ABC):
             raise EnvironmentError(f"Cannot initialize {compiler_name}: Setup failed.")
 
     @abstractmethod
-    def compile(self, source_files: List[str], output_dir: str) -> subprocess.CompletedProcess:
+    def compile(self, source_files: List[str], output_dir: str, lib_name: str = "") -> str:
         """Core compilation method."""
         pass
 
@@ -43,6 +45,35 @@ class CompilerInterface(ABC):
     def _is_setup_valid(self) -> bool:
         """Check if the compiler is properly configured."""
         pass
+
+    def test_compiler(self) -> bool:
+        """
+        Test that a basic compilation is possible
+        """
+        # Test compilation with a simple source
+        fname = "test.c"
+        test_source = "int main() { return 0; }"
+        with open(fname, "w") as f:
+            f.write(test_source)
+
+        try:
+            lib_path = self.compile(source_files=[fname], output_dir="build")
+            print(f"Shared library created at: {lib_path}")
+
+            # Verify it exists
+            if os.path.exists(lib_path):
+                print("✓ Library file exists")
+                print(f"✓ File size: {os.path.getsize(lib_path)} bytes")
+                return True
+
+            else:
+                print("✗ Library file does not exist!")
+                return False
+
+        except Exception as e:
+            print(f"Compilation failed: {e}")
+            return False
+
 
 # --- Concrete Implementations ---
 class GCCHandler(CompilerInterface):
@@ -57,18 +88,46 @@ class GCCHandler(CompilerInterface):
         print(f"[GCC] Executing: {' '.join(command)}")
         return subprocess.run(command, cwd=cwd, check=True, capture_output=True)
 
-    def compile(self, source_files: List[str], output_dir: str) -> subprocess.CompletedProcess:
-        """Compile source files into an executable."""
-        print(f"\n[GCC] Compiling {len(source_files)} files...")
+    def compile(self, source_files: List[str], output_dir: str, lib_name: str = "liboutput.so") -> str:
+        """
+        Compile source files into a shared library (.so).
+        :param source_files:
+        :param output_dir:
+        :param lib_name:
+        :return:
+        """
+
+        if not os.path.exists(output_dir):
+            os.mkdir(output_dir)
+
+        print(f"\n[GCC] Compiling {len(source_files)} files into shared library...")
+
+        lib_path = os.path.join(output_dir, lib_name)
+
         obj_files = [os.path.join(output_dir, f"{src[:-3]}.o") for src in source_files]
 
-        # Step 1: Compile each file to object
+        # Step 1: Compile each file to object with -fPIC
         for src in source_files:
-            self._execute_command(["gcc", "-c", src, "-o", os.path.join(output_dir, f"{src[:-3]}.o")], cwd=os.getcwd())
+            self._execute_command(["gcc", "-c", "-fPIC", src, "-o", obj_files[source_files.index(src)]],
+                                  cwd=os.getcwd())
 
-        # Step 2: Link objects into executable
-        link_cmd = ["gcc"] + obj_files + ["-o", "output_program"]
-        return self._execute_command(link_cmd, cwd=os.getcwd())
+        # Step 2: Link objects into shared library
+        link_cmd = ["gcc", "-shared"] + obj_files + ["-o", lib_path]
+        self._execute_command(link_cmd, cwd=os.getcwd())
+
+        # Verify the library was created
+        if not os.path.exists(lib_path):
+            raise FileNotFoundError(f"Shared library was not created: {lib_path}")
+
+        # Optional: Verify it's a valid shared library
+        try:
+            # Try to check if it's a valid ELF file (Linux)
+            if platform.system() == "Linux":
+                subprocess.run(["readelf", "-h", lib_path], check=True, capture_output=True)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            print(f"Warning: Could not verify shared library format for {lib_path}")
+
+        return lib_path
 
     def _is_setup_valid(self) -> bool:
         try:
@@ -76,6 +135,7 @@ class GCCHandler(CompilerInterface):
             return True
         except (subprocess.CalledProcessError, FileNotFoundError):
             return False
+
 
 class ClangHandler(CompilerInterface):
     """Handles compilation for LLVM/Clang on macOS."""
@@ -89,18 +149,47 @@ class ClangHandler(CompilerInterface):
         print(f"[Clang] Executing: {' '.join(command)}")
         return subprocess.run(command, cwd=cwd, check=True, capture_output=True)
 
-    def compile(self, source_files: List[str], output_dir: str) -> subprocess.CompletedProcess:
-        """Compile source files into an executable."""
-        print(f"\n[Clang] Compiling {len(source_files)} files...")
+    def compile(self, source_files: List[str], output_dir: str, lib_name: str = "liboutput.dylib") -> str:
+        """
+        Compile source files into a shared library (.dylib).
+        :param source_files:
+        :param output_dir:
+        :param lib_name:
+        :return:
+        """
+
+        if not os.path.exists(output_dir):
+            os.mkdir(output_dir)
+
+        print(f"\n[Clang] Compiling {len(source_files)} files into shared library...")
+
+        lib_path = os.path.join(output_dir, lib_name)
+
         obj_files = [os.path.join(output_dir, f"{src[:-3]}.o") for src in source_files]
 
-        # Step 1: Compile each file to object
+        # Step 1: Compile each file to object with -fPIC
         for src in source_files:
-            self._execute_command(["clang", "-c", src, "-o", os.path.join(output_dir, f"{src[:-3]}.o")], cwd=os.getcwd())
+            self._execute_command(
+                ["clang", "-c", "-fPIC", src, "-o", obj_files[source_files.index(src)]],
+                cwd=os.getcwd()
+            )
 
-        # Step 2: Link objects into executable
-        link_cmd = ["clang"] + obj_files + ["-o", "output_program"]
-        return self._execute_command(link_cmd, cwd=os.getcwd())
+        # Step 2: Link objects into shared library
+        link_cmd = ["clang", "-shared"] + obj_files + ["-o", lib_path]
+        self._execute_command(link_cmd, cwd=os.getcwd())
+
+        # Verify the library was created
+        if not os.path.exists(lib_path):
+            raise FileNotFoundError(f"Shared library was not created: {lib_path}")
+
+        # Optional: Verify it's a valid Mach-O file (macOS)
+        try:
+            if platform.system() == "Darwin":
+                subprocess.run(["otool", "-f", lib_path], check=True, capture_output=True)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            print(f"Warning: Could not verify shared library format for {lib_path}")
+
+        return lib_path
 
     def _is_setup_valid(self) -> bool:
         try:
@@ -108,6 +197,7 @@ class ClangHandler(CompilerInterface):
             return True
         except (subprocess.CalledProcessError, FileNotFoundError):
             return False
+
 
 class MSVCHandler(CompilerInterface):
     """Handles compilation for Microsoft Visual C++ (MSVC) on Windows."""
@@ -125,18 +215,44 @@ class MSVCHandler(CompilerInterface):
         # Note: On Windows, MSVC often requires running in a Developer Command Prompt.
         return subprocess.run(command, cwd=cwd, check=True)
 
-    def compile(self, source_files: List[str], output_dir: str) -> subprocess.CompletedProcess:
-        """Compile source files into an executable (MSVC-specific)."""
-        print(f"\n[MSVC] Compiling {len(source_files)} files...")
+    def compile(self, source_files: List[str], output_dir: str, lib_name: str = "output.dll") -> str:
+        """
+        Compile source files into a shared library (.dll).
+        :param source_files:
+        :param output_dir:
+        :param lib_name:
+        :return:
+        """
+
+        if not os.path.exists(output_dir):
+            os.mkdir(output_dir)
+
+        print(f"\n[MSVC] Compiling {len(source_files)} files into shared library...")
+
+        lib_path = os.path.join(output_dir, lib_name)
+
         obj_files = [os.path.join(output_dir, f"{src[:-3]}.obj") for src in source_files]
 
         # Step 1: Compile each file to object
         for src in source_files:
-            self._execute_command(["cl", "/c", src], cwd=os.getcwd())
+            self._execute_command(["cl", "/c", "/LD", src], cwd=os.getcwd())
 
-        # Step 2: Link objects into executable (MSVC uses /link)
-        link_cmd = ["cl"] + obj_files + ["/out:output_program.exe"]
-        return self._execute_command(link_cmd, cwd=os.getcwd())
+        # Step 2: Link objects into shared library
+        link_cmd = ["cl", "/LD"] + obj_files + [f"/out:{lib_path}"]
+        self._execute_command(link_cmd, cwd=os.getcwd())
+
+        # Verify the library was created
+        if not os.path.exists(lib_path):
+            raise FileNotFoundError(f"Shared library was not created: {lib_path}")
+
+        # Optional: Verify it's a valid PE file (Windows)
+        try:
+            # Use dumpbin to verify (if available)
+            subprocess.run(["dumpbin", "/headers", lib_path], check=True, capture_output=True)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            print(f"Warning: Could not verify shared library format for {lib_path}")
+
+        return lib_path
 
     def _is_setup_valid(self) -> bool:
         try:
@@ -146,16 +262,21 @@ class MSVCHandler(CompilerInterface):
         except (subprocess.CalledProcessError, FileNotFoundError):
             return False
 
+
 # --- Factory Function to Dynamically Select Compiler ---
-def get_compiler(compiler_name: str) -> CompilerInterface:
-    """Factory function to instantiate the correct compiler handler."""
+def get_compiler(compiler_name: str) -> GCCHandler | ClangHandler | MSVCHandler | None:
+    """
+    Factory function to instantiate the correct compiler handler.
+    :param compiler_name:
+    :return:
+    """
     os_type = get_os_name()
 
     if os_type == "Linux":
         if compiler_name.lower() == "gcc":
             return GCCHandler()
         elif compiler_name.lower() == "clang":
-            raise ValueError("Clang is not supported on Linux.")
+            return ClangHandler()
         else:
             raise ValueError(f"Unsupported compiler: {compiler_name}.")
 
@@ -168,6 +289,10 @@ def get_compiler(compiler_name: str) -> CompilerInterface:
     elif os_type == "Windows":
         if compiler_name.lower() == "msvc":
             return MSVCHandler()
+        elif compiler_name.lower() == "gcc":
+            return GCCHandler()
+        elif compiler_name.lower() == "clang":
+            return ClangHandler()
         else:
             raise ValueError(f"Unsupported compiler: {compiler_name}.")
 
@@ -233,12 +358,16 @@ def get_preferred_compiler() -> GCCHandler | ClangHandler | MSVCHandler | None:
     else:
         return None
 
+
 # --- Example Usage ---
 if __name__ == "__main__":
 
     #
     compiler = get_preferred_compiler()
+
     if compiler is not None:
         print(f"Selected Compiler: {compiler.__class__.__name__}")
+
+        compiler.test_compiler()
     else:
         print("No compiler found :(")
