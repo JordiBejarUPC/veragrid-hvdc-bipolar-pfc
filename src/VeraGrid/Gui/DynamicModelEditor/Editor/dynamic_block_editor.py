@@ -12035,12 +12035,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for block in blocks:
             # The first structural consistency rule checks equation balance for
             # each symbolic subsystem independently.
-            block_label: str = valid.format_validation_block_label(block)
             if len(block.state_vars) != len(block.state_eqs):
                 valid.add_validation_detail(
                     section=section,
-                    block_label=block_label,
-                    detail=f"state vars={len(block.state_vars)}, state eqs={len(block.state_eqs)}",
+                    block=block,
+                    detail=self.tr("state variables={variable_count}, state equations={equation_count}").format(
+                        variable_count=len(block.state_vars),
+                        equation_count=len(block.state_eqs),
+                    ),
                 )
             else:
                 pass
@@ -12048,8 +12050,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if len(block.algebraic_vars) != len(block.algebraic_eqs):
                 valid.add_validation_detail(
                     section=section,
-                    block_label=block_label,
-                    detail=f"algebraic vars={len(block.algebraic_vars)}, algebraic eqs={len(block.algebraic_eqs)}",
+                    block=block,
+                    detail=self.tr(
+                        "algebraic variables={variable_count}, algebraic equations={equation_count}"
+                    ).format(
+                        variable_count=len(block.algebraic_vars),
+                        equation_count=len(block.algebraic_eqs),
+                    ),
                 )
             else:
                 pass
@@ -12066,30 +12073,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for block in blocks:
             # Duplicate-name validation must inspect every collection that can
             # expose symbolic variables inside one block.
-            name_to_uids: dict[str, set[int]] = dict()
+            name_entries: list[valid.ValidationNameEntry] = list()
             parameter_vars: list[Var] = list(block.parameters.keys())
             event_vars: list[Var] = list(block.event_dict.keys())
             mode_vars: list[Var] = list(block.mode_dict.keys())
 
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=block.state_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=block.algebraic_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=block.diff_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=block.in_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=block.out_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=parameter_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=event_vars)
-            valid.append_vars_to_name_uid_map(name_to_uids=name_to_uids, vars_list=mode_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=block.state_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=block.algebraic_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=block.diff_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=block.in_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=block.out_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=parameter_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=event_vars)
+            valid.append_vars_to_name_entries(name_entries=name_entries, vars_list=mode_vars)
 
             # Out vars, in vars, mappings and parameter dictionaries often reuse
             # the exact same Var object that already exists in the block state or
             # algebraic collections. That is valid. We only flag names that map
             # to multiple distinct symbolic variables.
-            duplicates: list[str] = sorted([name for name, uids in name_to_uids.items() if len(uids) > 1])
-            if duplicates:
+            duplicates: list[str] = sorted([
+                name_entry.get_name()
+                for name_entry in name_entries
+                if name_entry.has_multiple_uids()
+            ])
+            if len(duplicates) > 0:
                 valid.add_validation_detail(
                     section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=f"vars: {', '.join(duplicates)}",
+                    block=block,
+                    detail=self.tr("variables: {variable_names}").format(
+                        variable_names=", ".join(duplicates),
+                    ),
                 )
             else:
                 pass
@@ -12127,32 +12140,35 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 var.name for var, expr in block.event_dict.items() if isinstance(var, Var) and expr is None
             ])
 
-            if unmapped_parameters:
+            if len(unmapped_parameters) > 0:
                 valid.add_validation_detail(
                     section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=f"params missing mapping: {', '.join(unmapped_parameters)}",
-                )
-            else:
-                pass
-
-            if invalid_mapping_targets:
-                valid.add_validation_detail(
-                    section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=(
-                        "mapping targets not declared in local parameters: "
-                        + ", ".join(invalid_mapping_targets)
+                    block=block,
+                    detail=self.tr("parameters missing a static mapping: {parameter_names}").format(
+                        parameter_names=", ".join(unmapped_parameters),
                     ),
                 )
             else:
                 pass
 
-            if missing_event_values:
+            if len(invalid_mapping_targets) > 0:
                 valid.add_validation_detail(
                     section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=f"event params with no value: {', '.join(missing_event_values)}",
+                    block=block,
+                    detail=self.tr(
+                        "mapping targets not declared as local parameters: {parameter_names}"
+                    ).format(parameter_names=", ".join(invalid_mapping_targets)),
+                )
+            else:
+                pass
+
+            if len(missing_event_values) > 0:
+                valid.add_validation_detail(
+                    section=section,
+                    block=block,
+                    detail=self.tr("event parameters with no value: {parameter_names}").format(
+                        parameter_names=", ".join(missing_event_values),
+                    ),
                 )
             else:
                 pass
@@ -12194,20 +12210,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if isinstance(var, Var) and var not in external_vars and var not in block.diff_init_eqs
             ])
 
-            if missing_init_vars:
+            if len(missing_init_vars) > 0:
                 valid.add_validation_detail(
                     section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=f"vars missing init/external mapping: {', '.join(missing_init_vars)}",
+                    block=block,
+                    detail=self.tr(
+                        "variables missing initialization or a power-flow source: {variable_names}"
+                    ).format(variable_names=", ".join(missing_init_vars)),
                 )
             else:
                 pass
 
-            if missing_diff_init_vars:
+            if len(missing_diff_init_vars) > 0:
                 valid.add_validation_detail(
                     section=section,
-                    block_label=valid.format_validation_block_label(block),
-                    detail=f"diff vars missing diff init/external mapping: {', '.join(missing_diff_init_vars)}",
+                    block=block,
+                    detail=self.tr(
+                        "derivative variables missing initialization or a power-flow source: {variable_names}"
+                    ).format(variable_names=", ".join(missing_diff_init_vars)),
                 )
             else:
                 pass
@@ -12227,10 +12247,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         )
         traversal_nodes: list[valid.ValidationTraversalNode] = valid.collect_validation_traversal_list(
             root_node=traversal_root)
-        equation_section: valid.ValidationSection = valid.ValidationSection(title="Equation Counts")
-        duplicate_section: valid.ValidationSection = valid.ValidationSection(title="Repeated Variable Names")
-        parameter_section: valid.ValidationSection = valid.ValidationSection(title="Parameter Mappings")
-        init_section: valid.ValidationSection = valid.ValidationSection(title="Variable Initialization")
+        equation_section: valid.ValidationSection = valid.ValidationSection(title=self.tr("Equation counts"))
+        duplicate_section: valid.ValidationSection = valid.ValidationSection(title=self.tr("Repeated variable names"))
+        parameter_section: valid.ValidationSection = valid.ValidationSection(title=self.tr("Static parameter mappings"))
+        init_section: valid.ValidationSection = valid.ValidationSection(title=self.tr("Variable initialization"))
         self._validate_equation_counts(section=equation_section, blocks=blocks)
         self._validate_duplicate_variable_names(section=duplicate_section, blocks=blocks)
         self._validate_parameter_mappings(section=parameter_section, blocks=blocks)
@@ -12253,6 +12273,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         section_results: list[valid.ValidationSection] = self.collect_model_consistency_sections()
         dialog: valid.ValidationSectionDialog = valid.ValidationSectionDialog(section_results=section_results,
                                                                               parent=self)
+        dialog.issuesRequested.connect(self.show_validation_issues_in_model)
+        dialog.issueSelected.connect(self.show_validation_issue_in_model)
         exec_dialog_safely(dialog=dialog)
 
     def _iter_scene_block_items(
@@ -12291,45 +12313,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._validation_issue_overlay_active = False
 
-    def _find_scene_block_item_by_validation_label(self,
-                                                   block_label: str) -> graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None:
+    def _find_scene_block_item_by_validation_uid(
+            self,
+            block_uid: int,
+    ) -> graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None:
         """
-        Resolve one validation block label to its visible scene block item.
+        Resolve one stable validation block identity to its visible scene item.
 
-        :param block_label: Validation block label.
+        :param block_uid: Stable identity of the validated block.
         :return: Matching scene block item or ``None``.
         """
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
-        formatted_label: str
 
-        # Validation rows use the same stable block label formatter as the model
-        # traversal, so the scene lookup can remain string-based and local.
+        # The UID is model identity, unlike translated labels or editable names,
+        # and therefore remains safe when several blocks share the same name.
         for scene_block_item in self._iter_scene_block_items():
-            if isinstance(scene_block_item,
-                          graph.ProtectedConnectionBlockItem) and scene_block_item.name == block_label:
-                return scene_block_item
-            else:
-                pass
-
             if scene_block_item.subsys is not None:
-                node_data: BlockDiagramNode | None = self.diagram.node_data.get(scene_block_item.subsys.uid, None)
-            else:
-                node_data = None
-
-            if node_data is not None and node_data.name == block_label:
-                return scene_block_item
-            else:
-                pass
-
-            formatted_label = valid.format_validation_block_label(scene_block_item.subsys)
-            if formatted_label == block_label:
-                return scene_block_item
-            elif scene_block_item.subsys.name == block_label:
-                return scene_block_item
-            elif scene_block_item.name == block_label:
-                return scene_block_item
-            elif scene_block_item.name_item is not None and scene_block_item.name_item.toPlainText() == block_label:
-                return scene_block_item
+                if scene_block_item.subsys.uid == block_uid:
+                    return scene_block_item
+                else:
+                    pass
             else:
                 pass
 
@@ -12348,21 +12351,45 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         section: valid.ValidationSection
         row: valid.ValidationRow
         scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None
+        has_highlighted_block: bool = False
 
         # The validation rules are projected onto the owning block.
         for section in section_results:
             for row in section.get_rows():
-                scene_block_item = self._find_scene_block_item_by_validation_label(block_label=row.get_block_label())
+                scene_block_item = self._find_scene_block_item_by_validation_uid(block_uid=row.get_block_uid())
 
                 if scene_block_item is None:
                     pass
                 else:
                     if row.get_highlight_block():
                         scene_block_item.set_validation_highlighted(True)
+                        has_highlighted_block = True
                     else:
                         pass
 
-        self._validation_issue_overlay_active = True
+        self._validation_issue_overlay_active = has_highlighted_block
+
+    def show_validation_issue_in_model(self, block_uid: int) -> None:
+        """Highlight, select and center the block for one validation result.
+
+        :param block_uid: Stable identity of the block selected in the results table.
+        :return: None.
+        """
+        self.clear_validation_issue_overlay()
+        scene_block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None = (
+            self._find_scene_block_item_by_validation_uid(block_uid=block_uid)
+        )
+
+        if scene_block_item is not None:
+            # A focused result uses the same transient overlay as the aggregate
+            # view while also bringing the selected block into view.
+            scene_block_item.set_validation_highlighted(True)
+            self.scene.clearSelection()
+            scene_block_item.setSelected(True)
+            self.view.centerOn(scene_block_item)
+            self._validation_issue_overlay_active = True
+        else:
+            self._validation_issue_overlay_active = False
 
     def _add_manufacturer_native_controller_presentations(self) -> None:
         """Decorate real manufacturer-native blocks with provider context.

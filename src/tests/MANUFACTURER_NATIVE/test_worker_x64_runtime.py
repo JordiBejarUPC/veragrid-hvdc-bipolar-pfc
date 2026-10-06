@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import struct
@@ -40,7 +41,10 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     prepare_manufacturer_native_runtime,
 )
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
@@ -70,18 +74,17 @@ def test_windows_x64_fixture_qualifies_through_prepared_c_worker(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_qualified_x64.dll"
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
     if compiler_framework == NativeCompilerFramework.LOCAL_LLVM:
-        selection: NativeCompilerSelection = NativeCompilerSelection(
-            framework=compiler_framework,
-            binary_root=package_toolset.binary_root,
-            support_root=package_toolset.support_root,
-            sdk_root=package_toolset.sdk_root,
-        )
+        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+        if saved_selection is None:
+            pytest.skip("External LLVM is not configured")
+        else:
+            selection: NativeCompilerSelection = saved_selection
     else:
-        selection = NativeCompilerSelection(compiler_framework)
+        if importlib.util.find_spec("clang_tool_chain") is None:
+            pytest.skip("Optional legacy compiler package is not installed")
+        else:
+            selection = NativeCompilerSelection(compiler_framework)
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     worker_artifact: ManufacturerNativeWorkerArtifact = prepare_manufacturer_native_runtime(
         selection=selection
@@ -256,9 +259,11 @@ def test_windows_x64_ieee_cigre_v1_0_fixture_qualifies_through_c_adapter(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_ieee_cigre_v1_0.dll"
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     arguments: list[str] = [
         str(toolset.compiler_path),
         *toolset.compiler_prefix_arguments,
@@ -397,9 +402,11 @@ def test_windows_x64_iec_ese_fixture_qualifies_through_c_adapter(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / "fixture_iec_ese.dll"
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     arguments: list[str] = [
         str(toolset.compiler_path), *toolset.compiler_prefix_arguments,
         "-std=c11", "-O2", "-shared", "-Wall", "-Wextra",

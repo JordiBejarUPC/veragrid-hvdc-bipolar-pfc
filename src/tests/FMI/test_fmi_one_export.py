@@ -16,6 +16,7 @@ from fmpy import simulate_fmu
 from fmpy.validation import validate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion
+from VeraGridEngine.IO.fmu.compiler import fmu_compiler_available
 from VeraGridEngine.IO.fmu.export_platform import (
     binary_directory,
     detect_target_platform,
@@ -28,6 +29,7 @@ from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
 from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
 
 
+@pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")
 @pytest.mark.parametrize("build_index", range(20))
 def test_fmi_one_co_simulation_export_is_schema_valid_and_loopback_ready(
     tmp_path: Path, build_index: int,
@@ -130,6 +132,7 @@ def test_fmi_one_co_simulation_export_is_schema_valid_and_loopback_ready(
     )
 
 
+@pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")
 def test_fmi_one_model_exchange_export_is_schema_valid_and_loopback_ready(
     tmp_path: Path,
 ) -> None:

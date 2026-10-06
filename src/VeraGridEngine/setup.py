@@ -124,7 +124,6 @@ dependencies: List[str] = ["numpy>=2.2.0",
                 "h5py>=3.12.0",
                 "cbcbox>=2.935",
                 "numba>=0.61",  # to compile routines natively
-                "clang-tool-chain>=1.5.9",
                 "pyproj>=3.7.2",
                 "pulp>=4.0.0",
                 "pyarrow>=23.0.1",

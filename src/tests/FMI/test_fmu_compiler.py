@@ -30,8 +30,10 @@ from VeraGridEngine.IO.fmu.compiler import (
     compile_fmu_shared_library,
     fmu_compiler_available,
 )
-from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+)
 
 
 
@@ -239,39 +241,39 @@ def test_runtime_dependency_parser_rejects_rpath_and_foreign_library() -> None:
 
 
 def test_default_provider_uses_clang_only_when_pygslv_absent() -> None:
-    """Use packaged Clang only for a genuinely missing top-level pygslv.
+    """Use configured external LLVM only when pygslv is genuinely absent.
 
     :return: None.
     """
 
     if importlib.util.find_spec("pygslv") is None:
-        if fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)):
+        if load_saved_local_llvm_selection() is not None:
             compiler_session: FmuCompilerSession = FmuCompilerSession()
             try:
                 assert compiler_session._pygslv_module is None
                 assert compiler_session._toolset is not None
-                assert compiler_session._toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
+                assert compiler_session._toolset.framework == NativeCompilerFramework.LOCAL_LLVM
             finally:
                 compiler_session.close()
         else:
-            pytest.skip("clang_tool_chain is unavailable on this host")
+            pytest.skip("External LLVM is not configured on this host")
     else:
         pytest.skip("pygslv is installed on this host")
 
 
 def test_default_provider_reports_missing_both() -> None:
-    """Report both provider names when neither optional package exists.
+    """Report unavailable FMU when neither pygslv nor selected LLVM exists.
 
     :return: None.
     """
 
-    if importlib.util.find_spec("pygslv") is None and importlib.util.find_spec("clang_tool_chain") is None:
+    if importlib.util.find_spec("pygslv") is None and load_saved_local_llvm_selection() is None:
         with pytest.warns(RuntimeWarning, match="pygslv is absent"):
             assert not fmu_compiler_available()
-        with pytest.raises(RuntimeError, match="Neither pygslv nor clang_tool_chain"):
+        with pytest.raises(RuntimeError, match="pygslv or a configured external LLVM"):
             FmuCompilerSession()
     else:
-        pytest.skip("At least one FMU compiler provider is installed")
+        pytest.skip("At least one FMU compiler provider is configured")
 
 
 def test_default_provider_prefers_pygslv_and_preserves_failure(tmp_path: Path) -> None:
@@ -402,7 +404,7 @@ def test_compiler_rejects_missing_source(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.skipif(not fmu_compiler_available(), reason="The approved compiler package is unavailable on this host")
+@pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")
 def test_compiler_rejects_binary_without_fmi_symbols(tmp_path: Path) -> None:
     """Compile a valid shared library and reject its absent FMI 1 contract.
 
@@ -478,43 +480,6 @@ def test_compiler_rejects_foreign_library_suffix(tmp_path: Path) -> None:
             tmp_path / ("model" + foreign_suffix),
             FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
         )
-
-
-@pytest.mark.skipif(
-    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
-    reason="The clang_tool_chain package is unavailable on this host",
-)
-def test_compiler_session_reuses_one_extraction_and_closes(tmp_path: Path) -> None:
-    """Compile twice through shared tools and remove only session state.
-
-    :param tmp_path: Isolated source and binary directory.
-    :return: None.
-    """
-
-    source_path: Path = tmp_path / "complete.c"
-    _write_complete_fmi_two_cs_stub(source_path)
-    compiler_session: FmuCompilerSession = FmuCompilerSession(
-        selection=NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
-    library_suffix: str = compiler_session._library_suffix
-    workspace_root: Path = compiler_session._workspace_root
-    toolchain_root: Path = compiler_session._toolset.binary_root
-    try:
-        first_path: Path = compiler_session.compile_shared_library(
-            (source_path,), (tmp_path,), tmp_path / ("first" + library_suffix), FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
-        )
-        second_path: Path = compiler_session.compile_shared_library(
-            (source_path,), (tmp_path,), tmp_path / ("second" + library_suffix), FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
-        )
-        assert first_path.is_file()
-        assert second_path.is_file()
-        assert workspace_root.is_dir()
-    finally:
-        compiler_session.close()
-    assert not workspace_root.exists()
-    assert toolchain_root.is_dir()
-    compiler_session.close()
-    assert compiler_session._closed
 
 
 def test_compiler_session_rejects_use_after_close(tmp_path: Path) -> None:
@@ -625,61 +590,32 @@ def test_owned_session_cleanup_failure_preserves_primary_error(tmp_path: Path) -
     assert isinstance(captured.value.__cause__, OSError)
 
 
-@pytest.mark.skipif(
-    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
-    reason="The clang_tool_chain package is unavailable on this host",
-)
-def test_compiler_session_remains_reusable_after_compile_failure(tmp_path: Path) -> None:
-    """Clear active state after failure so a valid compile can follow.
-
-    :param tmp_path: Isolated source and binary directory.
-    :return: None.
-    """
-
-    source_path: Path = tmp_path / "model.c"
-    source_path.write_text("this is invalid C\n", encoding="utf-8")
-    compiler_session: FmuCompilerSession = FmuCompilerSession(
-        selection=NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
-    library_suffix: str = compiler_session._library_suffix
-    try:
-        with pytest.raises(RuntimeError, match="Clang failed"):
-            compiler_session.compile_shared_library(
-                (source_path,), (tmp_path,), tmp_path / ("invalid" + library_suffix), FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
-            )
-        assert not compiler_session._compile_active
-        _write_complete_fmi_two_cs_stub(source_path)
-        valid_path: Path = compiler_session.compile_shared_library(
-            (source_path,), (tmp_path,), tmp_path / ("valid" + library_suffix), FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
-        )
-        assert valid_path.is_file()
-    finally:
-        compiler_session.close()
-
-@pytest.mark.skipif(
-    not fmu_compiler_available(NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)),
-    reason="The clang_tool_chain package is unavailable on this host",
-)
 def test_fmu_compiler_session_uses_local_llvm(tmp_path: Path) -> None:
-    """Compile and validate one FMI binary through explicit LOCAL_LLVM roots.
+    """Validate local LLVM compilation, recovery, reuse, and owned cleanup.
 
     :param tmp_path: Isolated source and output directory.
     :return: None.
     """
 
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
-    local_selection: NativeCompilerSelection = NativeCompilerSelection(
-        framework=NativeCompilerFramework.LOCAL_LLVM,
-        binary_root=package_toolset.binary_root,
-        support_root=package_toolset.support_root,
-        sdk_root=package_toolset.sdk_root,
-    )
+    local_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if local_selection is None:
+        pytest.skip("No external LLVM installation is configured")
+    else:
+        pass
     source_path: Path = tmp_path / "local_complete.c"
-    _write_complete_fmi_two_cs_stub(source_path)
+    source_path.write_text("this is invalid C\n", encoding="utf-8")
     compiler_session: FmuCompilerSession = FmuCompilerSession(selection=local_selection)
+    workspace_root: Path = compiler_session._workspace_root
+    toolchain_root: Path = compiler_session._toolset.binary_root
     try:
+        # A compiler error must not poison this session for later FMU builds.
+        with pytest.raises(RuntimeError, match="Clang failed"):
+            compiler_session.compile_shared_library(
+                (source_path,), (tmp_path,), tmp_path / ("invalid" + compiler_session._library_suffix),
+                FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+            )
+        assert not compiler_session._compile_active
+        _write_complete_fmi_two_cs_stub(source_path)
         output_path: Path = tmp_path / ("local_complete" + compiler_session._library_suffix)
         compiled_path: Path = compiler_session.compile_shared_library(
             source_files=(source_path,),
@@ -688,6 +624,17 @@ def test_fmu_compiler_session_uses_local_llvm(tmp_path: Path) -> None:
             interface=FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
         )
         assert compiled_path.is_file()
+        # Reusing the selected tools must not require a second provider setup.
+        second_path: Path = compiler_session.compile_shared_library(
+            (source_path,), (tmp_path,), tmp_path / ("local_second" + compiler_session._library_suffix),
+            FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+        )
+        assert second_path.is_file()
         assert compiler_session._toolset.framework == NativeCompilerFramework.LOCAL_LLVM
+        assert workspace_root.is_dir()
     finally:
         compiler_session.close()
+    assert not workspace_root.exists()
+    assert toolchain_root.is_dir()
+    compiler_session.close()
+    assert compiler_session._closed

@@ -5412,6 +5412,14 @@ class EquationExportSection(Enum):
     DERIVATIVE_INITIALIZATION = "Derivative initialization equations"
 
 
+class ValidationFilterType(Enum):
+    """Available scopes for a grouped validation result collection."""
+
+    ALL_CHECKS = "All checks"
+    ISSUES_ONLY = "Issues only"
+    SECTION = "Section"
+
+
 class JMartiDataSourceMode(Enum):
     """Available sources for the offline JMarti frequency-domain fit."""
 

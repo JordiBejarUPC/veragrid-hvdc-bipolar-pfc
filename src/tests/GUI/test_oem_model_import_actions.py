@@ -221,7 +221,10 @@ class NativeImportAcceptDriver(QtCore.QObject):
                 self.failure_text = active_widget.text()
             active_widget.accept()
         else:
-            pass
+            if isinstance(active_widget, QtWidgets.QFileDialog):
+                active_widget.reject()
+            else:
+                pass
 
     @QtCore.Slot()
     def interact(self) -> None:

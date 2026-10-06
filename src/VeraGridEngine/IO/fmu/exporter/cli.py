@@ -8,12 +8,18 @@ from argparse import ArgumentParser
 from importlib import import_module
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
+from VeraGridEngine.enumerations import NativeCompilerFramework
+from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession, fmu_compiler_available
 from VeraGridEngine.IO.fmu.exporter.api import export_fmu
 from VeraGridEngine.IO.fmu.exporter.config import ExportConfig, IntegrationMethod, TargetPlatform, detect_target_platform
 from VeraGridEngine.IO.fmu.exporter.host_validation import validate_exported_pilot
 from VeraGridEngine.IO.fmu.exporter.real_pilots import get_pilot_model, pilot_output_path
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
+from VeraGridEngine.IO.native_compiler.selected_interface import save_local_llvm_selection
 
 
 def _load_module(module_arg: str) -> Any:
@@ -46,12 +52,51 @@ def build_parser() -> ArgumentParser:
     parser.add_argument("--keep-build-dir", action="store_true")
     parser.add_argument("--skip-compile", action="store_true")
     parser.add_argument("--validate", action="store_true", help="Run FMPy validation after exporting a built-in pilot")
+    parser.add_argument("--llvm-bin-dir", help="Absolute bin directory of installed LLVM")
+    parser.add_argument("--llvm-support-dir", help="Absolute MinGW/UCRT support root on Windows")
+    parser.add_argument("--llvm-sdk-dir", help="Absolute native macOS SDK root")
+    parser.add_argument("--remember-llvm", action="store_true", help="Save this validated LLVM selection for later runs")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    compiler_selection: NativeCompilerSelection | None = None
+    if args.llvm_bin_dir is None:
+        if args.llvm_support_dir is not None or args.llvm_sdk_dir is not None or args.remember_llvm:
+            parser.error("--llvm-support-dir, --llvm-sdk-dir and --remember-llvm require --llvm-bin-dir")
+        else:
+            pass
+    else:
+        binary_root: Path = Path(args.llvm_bin_dir)
+        if sys.platform == "win32":
+            support_root: Path | None = Path(args.llvm_support_dir) if args.llvm_support_dir else binary_root.parent
+            sdk_root: Path | None = None
+        else:
+            support_root = Path(args.llvm_support_dir) if args.llvm_support_dir else None
+            if sys.platform == "darwin" and args.llvm_sdk_dir is None:
+                sdk_result: subprocess.CompletedProcess[str] = subprocess.run(
+                    ("/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"),
+                    check=False, capture_output=True, text=True, timeout=10.0, shell=False,
+                )
+                if sdk_result.returncode == 0:
+                    sdk_root = Path(sdk_result.stdout.strip())
+                else:
+                    parser.error("A native macOS SDK is required; pass --llvm-sdk-dir")
+            else:
+                sdk_root = Path(args.llvm_sdk_dir) if args.llvm_sdk_dir else None
+        compiler_selection = NativeCompilerSelection(
+            NativeCompilerFramework.LOCAL_LLVM,
+            binary_root=binary_root,
+            support_root=support_root,
+            sdk_root=sdk_root,
+        )
+        if fmu_compiler_available(compiler_selection):
+            pass
+        else:
+            parser.error("The selected LLVM installation cannot link a native shared library")
 
     target_platform = TargetPlatform(args.target_platform) if args.target_platform else detect_target_platform()
 
@@ -72,8 +117,21 @@ def main(argv: list[str] | None = None) -> int:
                 keep_build_dir=args.keep_build_dir,
                 compile_binary=not args.skip_compile,
             )
-            built_path = export_fmu(pilot.model, cfg)
+            compiler_session: FmuCompilerSession | None = (
+                FmuCompilerSession(compiler_selection) if compiler_selection is not None else None
+            )
+            try:
+                built_path = export_fmu(pilot.model, cfg, compiler_session=compiler_session)
+            finally:
+                if compiler_session is not None:
+                    compiler_session.close()
+                else:
+                    pass
             report = validate_exported_pilot(args.pilot, built_path)
+            if args.remember_llvm and compiler_selection is not None:
+                save_local_llvm_selection(compiler_selection)
+            else:
+                pass
             print(report)
             return 0
 
@@ -90,7 +148,18 @@ def main(argv: list[str] | None = None) -> int:
             keep_build_dir=args.keep_build_dir,
             compile_binary=not args.skip_compile,
         )
-        built_path = export_fmu(pilot.model, cfg)
+        compiler_session = FmuCompilerSession(compiler_selection) if compiler_selection is not None else None
+        try:
+            built_path = export_fmu(pilot.model, cfg, compiler_session=compiler_session)
+        finally:
+            if compiler_session is not None:
+                compiler_session.close()
+            else:
+                pass
+        if args.remember_llvm and compiler_selection is not None:
+            save_local_llvm_selection(compiler_selection)
+        else:
+            pass
         print(built_path)
         return 0
 
@@ -117,7 +186,18 @@ def main(argv: list[str] | None = None) -> int:
         keep_build_dir=args.keep_build_dir,
         compile_binary=not args.skip_compile,
     )
-    output_path = export_fmu(factory(), cfg)
+    compiler_session = FmuCompilerSession(compiler_selection) if compiler_selection is not None else None
+    try:
+        output_path = export_fmu(factory(), cfg, compiler_session=compiler_session)
+    finally:
+        if compiler_session is not None:
+            compiler_session.close()
+        else:
+            pass
+    if args.remember_llvm and compiler_selection is not None:
+        save_local_llvm_selection(compiler_selection)
+    else:
+        pass
     print(output_path)
     return 0
 
