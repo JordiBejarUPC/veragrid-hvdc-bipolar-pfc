@@ -7952,7 +7952,8 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                                  overhead_line_type_dict: Dict[str, dev.OverheadLineType],
                                  baseMVA: float,
                                  frequency: float,
-                                 logger: Logger) -> None:
+                                 logger: Logger,
+                                 grid: dev.MultiCircuit | None = None) -> None:
     """
     Apply elmtow tower coupling.
 
@@ -7962,6 +7963,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
     :param baseMVA: baseMVA parameter.
     :param frequency: frequency parameter.
     :param logger: logger parameter.
+    :param grid: Catalogue receiving physical phase-layout variants.
     :return: Function result.
     """
     for elmtow in dgs_grid.elmtows:
@@ -7997,6 +7999,52 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
             )
             continue
 
+        if len(elmtow.dphasing) < len(elmtow.plines):
+            logger.add_warning("Missing tower phase arrangement; assuming ABC. Export ElmTow e:dphasing.",
+                               device=elmtow.loc_name, device_class="ElmTow")
+        else:
+            pass
+        if any(code < 0 or code > 5 for code in elmtow.dphasing):
+            raise ValueError(f"{elmtow.loc_name}: unsupported ElmTow dphasing {elmtow.dphasing}")
+        else:
+            pass
+        complete_section: bool = not any(value != 0 for value in elmtow.ctransp) and len(elmtow.pGeo) == 1
+        if not complete_section:
+            logger.add_warning("Transposed or multi-section tower coupling is not supported; "
+                               "retaining independent line templates.",
+                               device=elmtow.loc_name, device_class="ElmTow")
+        else:
+            pass
+        if any(code != 0 for code in elmtow.dphasing):
+            # Relabel a catalogue variant; never change the geometry shared by other sections.
+            phase_labels: tuple[tuple[int, int, int], ...] = (
+                (1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1))
+            original: dev.OverheadLineType = ohl_type
+            ohl_type = ohl_type.copy(forced_new_idtag=True)
+            ohl_type.wires_in_tower.data.clear()
+            ohl_type.name = f"{ohl_type.name} ({elmtow.loc_name})"
+            for relationship in original.wires_in_tower.data:
+                new_phase: int = relationship.phase
+                if relationship.phase > 0:
+                    circuit: int = (relationship.phase - 1) // 3
+                    phase: int = (relationship.phase - 1) % 3
+                    code: int = elmtow.dphasing[circuit] if circuit < len(elmtow.dphasing) else 0
+                    new_phase = 3 * circuit + phase_labels[code][phase]
+                else:
+                    pass
+                ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
+                                              ypos=relationship.ypos, phase=new_phase)
+            # Existing per-circuit template accessors expect N, then electrical ABC blocks.
+            order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
+            ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
+            ohl_type.compute()
+            if grid is not None:
+                grid.overhead_line_types.append(ohl_type)
+            else:
+                pass
+        else:
+            pass
+
         for idx, line_ptr in enumerate(elmtow.plines):
             if line_ptr is None:
                 continue
@@ -8018,6 +8066,11 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                 try:
                     api_line.set_circuit_idx(val=circuit_idx, obj=ohl_type)
                     api_line.apply_template(obj=ohl_type, Sbase=baseMVA, freq=frequency, logger=logger)
+                    if complete_section:
+                        api_line.coupling_group = str(elmtow.ID)
+                        api_line.coupling_reversed = idx < len(elmtow.dpolar) and elmtow.dpolar[idx] != 0
+                    else:
+                        pass
                 except ValueError as e:
                     logger.add_warning(
                         str(e).strip() or "Failed to apply tower template.",
@@ -8277,6 +8330,7 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         frequency=frequency,
         logger=logger,
+        grid=grid,
     )
 
     _add_elmzpu_series_reactances(

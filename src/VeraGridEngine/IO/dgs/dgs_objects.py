@@ -6251,6 +6251,8 @@ class ElmTow(DGSElement):
         "pGeo",
         "plines",
         "dpolar",
+        "dphasing",
+        "ctransp",
     )
 
     element_type = 'ElmTow'
@@ -6278,6 +6280,8 @@ class ElmTow(DGSElement):
         self.pGeo: List[str | None] = list()  # Pointers to TypTow/TypGeo
         self.plines: List[str | None] = list()  # Pointers to ElmLne / ElmLneRoute
         self.dpolar: List[float] = list()  # Polarity flags
+        self.dphasing: List[int] = list()  # Physical phase arrangement per circuit
+        self.ctransp: List[float] = list()  # Transposition per circuit
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
@@ -6322,5 +6326,18 @@ class ElmTow(DGSElement):
             raw_v = _dgs_get(parts, header_map, f'dpolar:{i}')
             raw_v = raw_v.strip() if raw_v is not None else ''
             obj.dpolar.append(float(raw_v.replace(',', '.')) if raw_v != '' and raw_v != '*' else 0.0)
+
+        raw_count: str | None = _dgs_get(parts, header_map, 'dphasing:SIZEROW')
+        count: int = int(float(raw_count.replace(',', '.'))) if raw_count is not None and raw_count.strip() else 0
+        for i in range(count):
+            raw_value: str | None = _dgs_get(parts, header_map, f'dphasing:{i}')
+            obj.dphasing.append(int(float(raw_value.replace(',', '.')))
+                                if raw_value is not None and raw_value.strip() not in ('', '*') else 0)
+        raw_count = _dgs_get(parts, header_map, 'ctransp:SIZEROW')
+        count = int(float(raw_count.replace(',', '.'))) if raw_count is not None and raw_count.strip() else 0
+        for i in range(count):
+            raw_value = _dgs_get(parts, header_map, f'ctransp:{i}')
+            obj.ctransp.append(float(raw_value.replace(',', '.'))
+                               if raw_value is not None and raw_value.strip() not in ('', '*') else 0.0)
 
         return obj

@@ -5,7 +5,8 @@
 from typing import Tuple, List, Callable
 import numba as nb
 import numpy as np
-from scipy.sparse import lil_matrix, csc_matrix
+from scipy.sparse import lil_matrix, csc_matrix, vstack
+from scipy.sparse.linalg import splu
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -27,6 +28,7 @@ from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, 
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, scipy_to_mat)
 from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
+from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
 
 
 @nb.jit(cache=True)
@@ -134,6 +136,13 @@ def compute_ybus(nc: NumericalCircuit) -> Tuple[csc_matrix, csc_matrix, csc_matr
 
         Cf[k4, f4] = 1
         Ct[k4, t4] = 1
+
+    if nc.passive_branch_data.Ycoupling3.nnz > 0:
+        mutual: csc_matrix = nc.passive_branch_data.Ycoupling3 @ vstack((Cf, Ct), format='csc')
+        Yf += mutual[:4 * m, :]
+        Yt += mutual[4 * m:, :]
+    else:
+        pass
 
     zero_mask = (R == 0)
     Cfcopy = Cf.copy()
@@ -1017,6 +1026,44 @@ def expand_matrix(magnitude: np.ndarray, lookup: IntVec) -> CxMat:
     return magnitude_expanded
 
 
+def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
+                              mask: BoolVec) -> Tuple[IntVec, csc_matrix | None]:
+    """Eliminate only linear, zero-injection neutral equations by exact Schur reduction.
+
+    The voltage map reconstructs neutral voltages; no neutral is grounded and no
+    phase common mode is constrained. Singular neutral blocks remain explicit.
+
+    :param nc: Compiled network and nonlinear injection connections.
+    :param ybus: Admittance matrix after removing absent or grounded conductors.
+    :param mask: Full NABC conductor mask corresponding to ybus.
+    :return: Retained indices and optional full-voltage reconstruction matrix.
+    """
+    candidates: BoolVec = np.flatnonzero(mask) % 4 == 0
+    protected: BoolVec = np.zeros(nc.nbus, dtype=bool)
+    # Explicit star P/I loads need their neutral voltage during each iteration.
+    for k in range(nc.load_data.nelm):
+        if nc.load_data.S3_star[4 * k] != 0 or nc.load_data.I3_star[4 * k] != 0:
+            protected[nc.load_data.bus_idx[k]] = True
+        else:
+            pass
+    candidates &= ~np.repeat(protected, 4)[mask]
+    keep: IntVec = np.flatnonzero(~candidates)
+    neutral: IntVec = np.flatnonzero(candidates)
+    if len(neutral) == 0:
+        return keep, None
+    else:
+        try:
+            response: CxMat = -splu(ybus[neutral, :][:, neutral].tocsc()).solve(
+                ybus[neutral, :][:, keep].toarray())
+        except RuntimeError:
+            return np.arange(ybus.shape[0]), None
+        else:
+            lift: lil_matrix = lil_matrix((ybus.shape[0], len(keep)), dtype=complex)
+            lift[keep, np.arange(len(keep))] = 1.0
+            lift[neutral, :] = response
+            return keep, lift.tocsc()
+
+
 class PfBasicFormulation3Ph(PfFormulationTemplate):
 
     __slots__ = (
@@ -1027,6 +1074,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "mask",
         "bus_lookup",
         "branch_lookup",
+        "full_admittances",
+        "retained",
+        "voltage_lift",
         "Un_floating_current",
         "Un_floating_power",
         "logger",
@@ -1045,6 +1095,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "idx_dP",
         "idx_dQ",
         "positive_sequence",
+        "common_mode",
     )
 
     def __init__(self,
@@ -1064,7 +1115,21 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param nc: NumericalCircuit
         :param options: PowerFlowOptions
         """
-        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc)
+        self.full_admittances: tuple = compute_ybus(nc)
+        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = self.full_admittances
+        self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask)
+        if self.voltage_lift is not None:
+            # Schur complement of passive N equations, using the existing solver unchanged.
+            self.Ybus = (self.Ybus[self.retained, :] @ self.voltage_lift).tocsc()
+            self.Yf = (self.Yf @ self.voltage_lift).tocsc()
+            self.Yt = (self.Yt @ self.voltage_lift).tocsc()
+            self.Yshunt_bus = self.Yshunt_bus[np.ix_(self.retained, self.retained)]
+            retained_full: IntVec = np.flatnonzero(self.mask)[self.retained]
+            self.mask = np.zeros_like(self.mask)
+            self.mask[retained_full] = True
+            self.bus_lookup = lookup_from_mask(self.mask)
+        else:
+            pass
         V0new = V0[self.mask]
 
         self.Un_floating_current = np.zeros(len(V0new), dtype=complex)
@@ -1099,6 +1164,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dVm = np.r_[self.pq, self.p]
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
+
+        self.common_mode: CommonModeControl = CommonModeControl(
+            nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
 
     def x2var(self, x: Vec) -> None:
         """
@@ -1142,6 +1210,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dVm = np.r_[self.pq, self.p]
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
+
+        self.common_mode = CommonModeControl(
+            self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
 
     def size(self) -> int:
         """
@@ -1262,6 +1333,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.positive_sequence.residual(V, x[b:])
         ]
 
+        self.common_mode.apply(V, _f)
         return _f
 
     def check_error(self, x: Vec) -> Tuple[float, Vec]:
@@ -1319,7 +1391,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         ]
 
         # compute the error
-        return compute_fx_error(_f), x
+        original_error: float = compute_fx_error(_f)
+        self.common_mode.apply(V, _f)
+        return max(original_error, compute_fx_error(_f)), x
 
     def update(self, x: Vec, update_controls: bool = False) -> Tuple[float, bool, Vec, Vec]:
         """
@@ -1368,8 +1442,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.positive_sequence.residual(self.V, self.positive_sequence.q)
         ]
 
-        # compute the error
-        self._error = compute_fx_error(self._f)
+        # Keep every original KCL/control equation in the convergence check. A reference
+        # must never hide an incompatible injection in the replaced equation.
+        original_error: float = compute_fx_error(self._f)
+        self.common_mode.apply(self.V, self._f)
+        self._error = max(original_error, compute_fx_error(self._f))
 
         # review reactive power limits
         # it is only worth checking Q limits with a low error
@@ -1419,7 +1496,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                 self._f = self.fx()
 
                 # compute the error
-                self._error = compute_fx_error(self._f)
+                self._error, _ = self.check_error(x)
 
         # converged?
         self._converged = self._error < self.options.tolerance
@@ -1457,6 +1534,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self._f = np.r_[compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
                         self.positive_sequence.residual(self.V, self.positive_sequence.q)]
 
+        self.common_mode.apply(self.V, self._f)
         return self._f
 
     def Jacobian(self, autodiff: bool = True) -> CSC:
@@ -1470,7 +1548,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         if self.Ybus.format != 'csc':
             self.Ybus = self.Ybus.tocsc()
 
-        if autodiff or len(self.positive_sequence.q) > 0:
+        if autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0:
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
@@ -1515,23 +1593,33 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param iterations: Iteration number
         :return: NumericPowerFlowResults
         """
+        # Reconstruct passive neutrals before the existing full-network post-processing.
+        ybus, yf, yt, ysh, mask, lookup, branch_lookup = self.full_admittances
+        voltage: CxVec = self.V
+        floating: CxVec = self.Un_floating_current + self.Un_floating_power
+        if self.voltage_lift is not None:
+            voltage = self.voltage_lift @ self.V
+            floating = np.zeros(len(voltage), dtype=complex)
+            floating[self.retained] = self.Un_floating_current + self.Un_floating_power
+        else:
+            pass
         # Compute the Branches power and the slack buses power
         Sf, St, If, It, Vbranch, loading, losses, Sbus, V_expanded = power_flow_post_process_nonlinear_3ph(
             Sbus=self.Scalc,
-            V=self.V,
-            Vn_floating=(self.Un_floating_current + self.Un_floating_power),
+            V=voltage,
+            Vn_floating=floating,
             F=expand_indices_3ph(self.nc.passive_branch_data.F),
             T=expand_indices_3ph(self.nc.passive_branch_data.T),
-            pv=self.pv,
-            vd=self.vd,
-            Ybus=self.Ybus,
-            Yf=self.Yf,
-            Yt=self.Yt,
-            Yshunt_bus=self.Yshunt_bus,
+            pv=self.retained[self.pv],
+            vd=self.retained[self.vd],
+            Ybus=ybus,
+            Yf=yf,
+            Yt=yt,
+            Yshunt_bus=ysh,
             branch_rates=expand3ph(self.nc.passive_branch_data.rates),
             Sbase=self.nc.Sbase,
-            bus_lookup=self.bus_lookup,
-            branch_lookup=self.branch_lookup
+            bus_lookup=lookup,
+            branch_lookup=branch_lookup
         )
 
         return NumericPowerFlowResults(

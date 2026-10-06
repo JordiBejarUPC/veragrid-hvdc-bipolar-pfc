@@ -818,7 +818,7 @@ class BaseDiagramWidget(QSplitter):
             plot_dialogue.select_default_catalog_series()
             plot_dialogue.set_series_selector_visible(visible=True)
             self.gui.register_open_plot_dialog(plot_dialogue)
-            plot_dialogue.show()
+            plot_dialogue.open_from_context_menu()
         else:
             plot_dialogue.reject()
             info_msg(self.tr("This device has no numeric profiles or time-series results to plot."), dialog_title)

@@ -594,6 +594,44 @@ At least one slack bus is required in order to solve the power flow problem.
 | PQ    | Computed | Computed | Set      | Set      |
 | PV    | Set      | Computed | Set      | Computed |
 
+Passive neutral nodes with zero injected current are eliminated algebraically
+before iteration. Partitioning the existing admittance matrix into retained
+conductors $a$ and passive neutrals $n$ gives
+
+$$
+Y_{\mathrm{red}} = Y_{aa} - Y_{an}Y_{nn}^{-1}Y_{na},
+\qquad V_n = -Y_{nn}^{-1}Y_{na}V_a.
+$$
+
+The same power-flow solvers operate on this reduced system. Neutral voltages
+are reconstructed before calculating branch currents and powers. Neutrals used
+by explicit star constant-power or constant-current loads remain in the nonlinear
+system; singular neutral blocks also remain explicit. This reduction introduces
+no grounding and does not constrain the common-mode voltage of floating ABC buses.
+It is separate from the physical earth-wire reduction of overhead tower templates.
+
+Floating common voltage modes are handled separately in the ABC formulation.
+The calculation checks the compiled branch terminal matrices, each shunt, the
+assembled nodal matrix, and the connections of nonlinear injections and controls.
+A candidate displacement moves all present NABC conductors at each bus together.
+Connected groups are checked for an independent null direction; a delta connection
+or a small singular value of the assembled matrix alone is not sufficient.
+
+For a confirmed free group, one redundant complex current-balance equation is
+replaced by $U_0=(U_a+U_b+U_c)/3=0$ at one representative bus. This selects a
+voltage reference without adding an earth admittance or changing any device data.
+All original current-balance and control equations remain in the convergence
+check, including the replaced equation. The existing numerical solvers and their
+numerical differentiation routine are reused.
+
+The detection uses local summation-roundoff bounds, independently of the power-flow
+tolerance. Declared zero-sequence earth paths, including very weak shunts and
+generator paths, are retained. Slack buses and earth-referenced injections prevent
+a group from receiving a free reference; unsupported or ambiguous groups retain
+their original equations. Detection is rebuilt with each formulation, so a newly
+compiled phase-to-earth fault can remove a previously free reference. This does
+not constitute a general short-circuit solver or remove other causes of poor
+conditioning, such as extremely small physical impedances.
 
 ### The Newton-Raphson Method
 

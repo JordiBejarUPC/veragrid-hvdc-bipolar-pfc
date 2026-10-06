@@ -385,6 +385,12 @@ their existing `R/X`, `R0/X0` and `R2/X2` on the system base. The compiler trans
 the three sequence admittances to ABC and stamps a series-only branch, without
 charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.
 
+Series capacitors (`ElmScap`) already use the same `SeriesReactance` model with
+negative `X`, so this ABC calculation also applies to them. The current scalar
+import uses `xcap` and does not import separate capacitor sequence or phase data;
+the missing Z0/Z2 values therefore inherit the capacitive Z1. No separate ABC
+capacitor model is needed for this representation.
+
 Standard single-cage asynchronous generators (`ElmAsm`, `GeneratorType.Asynchronous`)
 also participate in ABC power flow. Use `Q` control mode: the machine model computes
 reactive power; the stored Q setpoint is not imposed. The existing `Rs/Xs/Xm/Rr/Xr`
@@ -428,6 +434,28 @@ internal reference, so terminal-to-terminal shifts are clock differences.
 The existing winding fields retain these values when saving a native model;
 DGS export reconstructs the zero-sequence pairwise tests and connections.
 See [Transformer3W](devices/transformer_3w.md) for supported connections and limits.
+
+For coupled overhead lines (`ElmTow`), include `e:dphasing`, `e:dpolar` and
+`e:ctransp` in the PowerFactory export definition, together with `pGeo` and
+`plines`. Export the DGS again after updating the definition. `dphasing` maps
+the physical conductor positions to electrical ABC phases; the importer creates
+a separate geometric template variant when needed, preserving the shared catalogue.
+`dpolar` preserves circuit orientation.
+
+Each imported physical tower section has a common `Line.coupling_group` and
+per-line `coupling_reversed` flag. ABC compilation retains the complete series
+and shunt matrices between its circuits. Merely sharing a catalogue template
+does not couple unrelated lines. The existing tower calculation supplies the
+matrices, including its earth-wire reduction; a tower guard wire is not exposed
+as a load neutral. These associations survive native `.veragrid` save/load.
+
+This supports one untransposed geometry and distinct ABC circuits. Each self block
+uses its circuit's own length; mutual blocks use the shorter of the two circuit
+lengths, preserving unequal lengths as in PowerFactory. Transposed or multi-section
+couplings retain the previous independent templates with an import warning.
+Older exports without `dphasing` are readable,
+but warn that ABC is assumed: their original phase arrangement cannot be recovered.
+DGS export from VeraGrid does not currently reconstruct these `ElmTow` associations.
 
 #### Export assumptions
 
