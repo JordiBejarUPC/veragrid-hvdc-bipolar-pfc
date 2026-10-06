@@ -22,7 +22,7 @@ copies only the authenticated 15-file generated source closure per interface,
 changes only guarded `fmi3EnterConfigurationMode` and
 `fmi3ExitConfigurationMode`, and compiles through VeraGrid's public
 `compile_fmu_shared_library`. Compiler discovery remains owned by VeraGrid's public
-`clang-tool-chain` integration; this example never imports or inspects private
+`pygslv` or selected local LLVM integration; this example never imports or inspects private
 subpackages. Standard and derivative FMU hashes are retained separately. This opt-in compatibility profile is PowerFactory-specific; it is
 not a change to the product exporter or the FMI conformance claim.
 

@@ -2868,6 +2868,22 @@ def duplicate_var(
         if source_non_mutable_uid in source_non_mutable_uid_to_new_var:
             new_var = source_non_mutable_uid_to_new_var[source_non_mutable_uid]
         else:
+            # Shared references belong to their factory. Recreate the source
+            # identity once in the destination so cloned variables never retain
+            # the reference object owned by the source block or template.
+            shared_reference_name: str | None
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name not in var_factory.get_references_dict():
+                    var_factory.create_reference(
+                        reference_name=shared_reference_name,
+                        uid=var.shared_ref.uid,
+                    )
+                else:
+                    pass
+
             if var.base_var is not None:
                 base_var_new: Var = duplicate_required_var(
                     var_factory,
@@ -2881,7 +2897,7 @@ def duplicate_var(
                     name=var.name,
                     reference=var.ref,
                     network_conn=var.network_conn,
-                    shared_reference=var.shared_ref,
+                    shared_reference=shared_reference_name,
                     diff_var=None,
                     base_var=base_var_new
                 )
@@ -2893,9 +2909,95 @@ def duplicate_var(
                     name=var.name,
                     reference=var.ref,
                     network_conn=var.network_conn,
-                    shared_reference=var.shared_ref,
+                    shared_reference=shared_reference_name,
                 )
 
+            source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var
+
+    return new_var
+
+
+def duplicate_var_uid(
+        var_factory: VarFactory,
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+        var: Var | None,
+) -> Var | None:
+    """
+    Duplicate one variable while preserving both of its symbolic identities.
+
+    The returned object is allocated by ``var_factory`` and is independent of
+    the source object. Repeated structural references reuse the same duplicate.
+
+    :param var_factory: Private factory that owns the editor variable.
+    :param source_non_mutable_uid_to_new_var: Editor variables keyed by stable identity.
+    :param var: Source variable or ``None``.
+    :return: Independent variable with the source UID values, or ``None``.
+    """
+    if var is None:
+        new_var: Var | None = None
+    else:
+        source_non_mutable_uid: int = var.non_mutable_uid
+        existing_var: Var | None = source_non_mutable_uid_to_new_var.get(
+            source_non_mutable_uid,
+            None,
+        )
+        if existing_var is not None:
+            new_var = existing_var
+        elif var.base_var is not None:
+            duplicated_base_var: Var | None = duplicate_var_uid(
+                var_factory=var_factory,
+                source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+                var=var.base_var,
+            )
+            if duplicated_base_var is None:
+                raise TypeError("duplicate_var_uid: differential base variable cannot be None")
+            else:
+                pass
+
+            shared_reference_name: str | None
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name is not None:
+                    if shared_reference_name not in var_factory.get_references_dict():
+                        var_factory.create_reference(
+                            reference_name=shared_reference_name,
+                            uid=var.shared_ref.uid,
+                        )
+                    else:
+                        pass
+            new_var = var_factory.add_diff_var(
+                name=var.name,
+                reference=var.ref,
+                network_conn=var.network_conn,
+                shared_reference=shared_reference_name,
+                non_mutable_uid=var.non_mutable_uid,
+                uid=var.uid,
+                diff_var=None,
+                base_var=duplicated_base_var,
+            )
+            source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var
+        else:
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name not in var_factory.get_references_dict():
+                    var_factory.create_reference(
+                        reference_name=shared_reference_name,
+                        uid=var.shared_ref.uid,
+                    )
+                else:
+                    pass
+            new_var = var_factory.add_var(
+                name=var.name,
+                reference=var.ref,
+                network_conn=var.network_conn,
+                shared_reference=shared_reference_name,
+                non_mutable_uid=var.non_mutable_uid,
+                uid=var.uid,
+            )
             source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var
 
     return new_var
@@ -2940,6 +3042,30 @@ def duplicate_const(var_factory: VarFactory,
 
     new_const = var_factory.add_const(value=const.value, name=const.name)
     old_to_new_const[const.uid] = new_const
+    return new_const
+
+
+def duplicate_const_uid(var_factory: VarFactory,
+                        source_uid_to_new_const: Dict[int, Const],
+                        const: Const) -> Const:
+    """
+    Duplicate one constant while preserving its symbolic UID.
+
+    :param var_factory: Private factory that owns the editor constant.
+    :param source_uid_to_new_const: Editor constants keyed by source UID.
+    :param const: Source constant.
+    :return: Independent constant carrying the source UID.
+    """
+    existing_const: Const | None = source_uid_to_new_const.get(const.uid, None)
+    if existing_const is not None:
+        new_const: Const = existing_const
+    else:
+        new_const = var_factory.add_const(
+            value=const.value,
+            uid=const.uid,
+            name=const.name,
+        )
+        source_uid_to_new_const[const.uid] = new_const
     return new_const
 
 
@@ -3731,6 +3857,194 @@ def _duplicate_block(block: Block,
     return new_block
 
 
+def _copy_editor_block_identity(
+        source_block: Block,
+        duplicated_block: Block,
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+) -> None:
+    """
+    Restore persistent block metadata on one editor duplicate tree.
+
+    ``_duplicate_block`` intentionally allocates new block identities for model
+    instantiation. Editor copies instead represent the same persistent document,
+    so block identifiers, diagrams and non-symbolic configuration stay stable.
+
+    :param source_block: Persistent block being copied.
+    :param duplicated_block: Independent editor block receiving stable metadata.
+    :param source_non_mutable_uid_to_new_var: Editor variables keyed by stable identity.
+    :return: None.
+    """
+    source_child: Block
+    duplicated_child: Block
+    mapped_var: Var
+
+    duplicated_block.uid = source_block.uid
+    duplicated_block.is_decomposable = source_block.is_decomposable
+    duplicated_block.tpe_uid = source_block.tpe_uid
+    duplicated_block.vars_glob_name2uid = copy.deepcopy(source_block.vars_glob_name2uid)
+    duplicated_block.connection_intents = copy.deepcopy(source_block.connection_intents)
+    duplicated_block.diagram = copy.deepcopy(source_block.diagram)
+    duplicated_block.dynamic_model_contract = copy.deepcopy(source_block.dynamic_model_contract)
+    duplicated_block._modal_template_kind = copy.deepcopy(source_block._modal_template_kind)
+    duplicated_block._modal_template_config = copy.deepcopy(source_block._modal_template_config)
+    duplicated_block._jmarti_fit_bundle = copy.deepcopy(source_block._jmarti_fit_bundle)
+    duplicated_block._jmarti_runtime_data = copy.deepcopy(source_block._jmarti_runtime_data)
+
+    # Preserve every explicit textual lookup while redirecting its values to
+    # variables owned by the private editor factory.
+    duplicated_block.var_mapping = dict()
+    for variable_name, source_var in source_block.var_mapping.items():
+        mapped_var = source_non_mutable_uid_to_new_var[source_var.non_mutable_uid]
+        duplicated_block.var_mapping[variable_name] = mapped_var
+
+    if len(source_block.children) != len(duplicated_block.children):
+        raise ValueError("Editor block duplication changed the child count")
+    else:
+        pass
+
+    for source_child, duplicated_child in zip(source_block.children, duplicated_block.children):
+        _copy_editor_block_identity(
+            source_block=source_child,
+            duplicated_block=duplicated_child,
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        )
+
+
+def _remember_expression_consts(expr: Expr | Comparison,
+                                consts_by_uid: Dict[int, Const]) -> None:
+    """
+    Collect constants reachable from one symbolic expression tree.
+
+    :param expr: Expression or comparison to inspect.
+    :param consts_by_uid: Constant accumulator keyed by symbolic UID.
+    :return: None.
+    """
+    if isinstance(expr, Const):
+        consts_by_uid[expr.uid] = expr
+    elif isinstance(expr, BinOp):
+        _remember_expression_consts(expr.left, consts_by_uid)
+        _remember_expression_consts(expr.right, consts_by_uid)
+    elif isinstance(expr, UnOp):
+        _remember_expression_consts(expr.operand, consts_by_uid)
+    elif isinstance(expr, Func):
+        _remember_expression_consts(expr.arg, consts_by_uid)
+    elif isinstance(expr, Func2):
+        _remember_expression_consts(expr.arg1, consts_by_uid)
+        _remember_expression_consts(expr.arg2, consts_by_uid)
+    elif isinstance(expr, Comparison):
+        _remember_expression_consts(expr.lhs, consts_by_uid)
+        if isinstance(expr.rhs, Expr):
+            _remember_expression_consts(expr.rhs, consts_by_uid)
+        else:
+            pass
+    else:
+        pass
+
+
+def _collect_block_consts_by_uid(block: Block) -> Dict[int, Const]:
+    """
+    Collect every symbolic constant owned by one recursive block tree.
+
+    :param block: Root block to inspect.
+    :return: Constants keyed by their source UID.
+    """
+    consts_by_uid: Dict[int, Const] = dict()
+    current_block: Block
+    expression_groups: tuple[List[Expr], ...]
+    expression_group: List[Expr]
+    expression: Expr
+    condition: Expr | Comparison
+    mapped_expression: Expr | Const
+    source_const: Const
+
+    for current_block in block.get_all_blocks():
+        for source_const in current_block.parameters.values():
+            consts_by_uid[source_const.uid] = source_const
+        for source_const in current_block.init_values.values():
+            consts_by_uid[source_const.uid] = source_const
+
+        expression_groups = (
+            current_block.state_eqs,
+            current_block.algebraic_eqs,
+            current_block.differential_eqs,
+        )
+        for expression_group in expression_groups:
+            for expression in expression_group:
+                _remember_expression_consts(expression, consts_by_uid)
+
+        for condition in current_block.inequalities:
+            _remember_expression_consts(condition, consts_by_uid)
+        for mapped_expression in current_block.init_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.diff_init_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.post_init_seed_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.discrete_eqs.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.event_dict.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for mapped_expression in current_block.mode_dict.values():
+            _remember_expression_consts(mapped_expression, consts_by_uid)
+        for condition in current_block.boolean_guards.values():
+            _remember_expression_consts(condition, consts_by_uid)
+        for expression in current_block.dynamic_model_contract.explicit_init_override_init_exprs.values():
+            _remember_expression_consts(expression, consts_by_uid)
+
+    return consts_by_uid
+
+
+def _duplicate_block_uid(
+        block: Block,
+        var_factory: VarFactory,
+        source_non_mutable_uid_to_new_var: Dict[int, Var],
+) -> Block:
+    """
+    Duplicate one block tree with variables preallocated under source identities.
+
+    :param block: Persistent source block.
+    :param var_factory: Private editor factory owning every duplicated variable.
+    :param source_non_mutable_uid_to_new_var: Editor variables keyed by stable identity.
+    :return: Independent editor block preserving persistent identifiers.
+    """
+    source_vars_by_non_mutable_uid: Dict[int, Var] = _collect_block_vars_by_non_mutable_uid(block)
+    source_consts_by_uid: Dict[int, Const] = _collect_block_consts_by_uid(block)
+    source_uid_to_new_const: Dict[int, Const] = dict()
+    source_var: Var
+    source_const: Const
+
+    # Preallocate every variable through the private factory. Once this map is
+    # complete, the established structural duplicator rebuilds all expressions
+    # and containers without ever falling back to a source-tree Var object.
+    for source_var in source_vars_by_non_mutable_uid.values():
+        duplicate_var_uid(
+            var_factory=var_factory,
+            source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+            var=source_var,
+        )
+
+    for source_const in source_consts_by_uid.values():
+        duplicate_const_uid(
+            var_factory=var_factory,
+            source_uid_to_new_const=source_uid_to_new_const,
+            const=source_const,
+        )
+
+    duplicated_block: Block = _duplicate_block(
+        block=block,
+        var_factory=var_factory,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        old_to_new_const=source_uid_to_new_const,
+        old_to_new_block_uid=dict(),
+    )
+    _copy_editor_block_identity(
+        source_block=block,
+        duplicated_block=duplicated_block,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+    )
+    return duplicated_block
+
+
 def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
     """
     Create a duplicate of this block with new variable UIDs.
@@ -3823,6 +4137,170 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
         else:
             pass
         return duplicated_block
+
+
+def duplicate_block_across_factories(
+        block: Block,
+        source_var_factory: VarFactory,
+        target_var_factory: VarFactory,
+) -> Block:
+    """Create a new block instance in a different variable factory.
+
+    Variables, constants, shared references, and connection records are
+    allocated in ``target_var_factory``. Only source-factory connections whose
+    two endpoints belong structurally to ``block`` are restored in the target.
+
+    :param block: Source block owned by ``source_var_factory``.
+    :param source_var_factory: Factory containing the source connection graph.
+    :param target_var_factory: Factory receiving the duplicated block graph.
+    :return: Independent block instance owned by the target factory.
+    """
+    # Define the structural boundary before reading the shared source graph so
+    # external device and bus connections cannot leak into the editor factory.
+    owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
+    source_connections: List[tuple[int, int]] = list()
+    incoming_non_mutable_uid: int
+    connection_records: List[Connection]
+    connection_record: Connection
+    for incoming_non_mutable_uid, connection_records in (
+            source_var_factory.get_connections_dict().items()
+    ):
+        if incoming_non_mutable_uid in owned_source_vars:
+            for connection_record in connection_records:
+                if connection_record.non_mutable_uid in owned_source_vars:
+                    source_connections.append((
+                        incoming_non_mutable_uid,
+                        connection_record.non_mutable_uid,
+                    ))
+                else:
+                    pass
+        else:
+            pass
+
+    # Validate every local contract before allocating any destination objects.
+    source_block: Block
+    for source_block in block.get_all_blocks():
+        validate_dynamic_model_contract(source_block)
+    else:
+        pass
+
+    # The established structural duplicator creates fresh variables, constants,
+    # expressions, block identities, and factory-local shared references.
+    source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+    duplicated_block: Block = _duplicate_block(
+        block=block,
+        var_factory=target_var_factory,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        old_to_new_const=dict(),
+        old_to_new_block_uid=dict(),
+    )
+
+    # Replay each internal source edge with cloned endpoints. Registration in
+    # the target propagates the incoming UID and name through its alias graph.
+    source_incoming_uid: int
+    source_substituted_uid: int
+    duplicated_incoming_var: Var | None
+    duplicated_substituted_var: Var | None
+    for source_incoming_uid, source_substituted_uid in source_connections:
+        duplicated_incoming_var = source_non_mutable_uid_to_new_var.get(
+            source_incoming_uid,
+            None,
+        )
+        duplicated_substituted_var = source_non_mutable_uid_to_new_var.get(
+            source_substituted_uid,
+            None,
+        )
+        if duplicated_incoming_var is not None and duplicated_substituted_var is not None:
+            if duplicated_incoming_var.network_conn:
+                target_var_factory.add_network_connection(
+                    var_to_subs=duplicated_substituted_var,
+                    incoming_var=duplicated_incoming_var,
+                )
+            else:
+                target_var_factory.add_connection(
+                    var_to_subs=duplicated_substituted_var,
+                    incoming_var=duplicated_incoming_var,
+                )
+        else:
+            pass
+
+    # Validate remapped contracts on every duplicated owner before publication.
+    duplicated_candidate: Block
+    for duplicated_candidate in duplicated_block.get_all_blocks():
+        validate_dynamic_model_contract(duplicated_candidate)
+    else:
+        pass
+    return duplicated_block
+
+
+def duplicate_block_vars_uid(
+        block: Block,
+        source_var_factory: VarFactory,
+        target_var_factory: VarFactory,
+) -> Block:
+    """
+    Create an isolated editor duplicate while preserving symbolic identities.
+
+    Every variable in the duplicated tree is a new object registered in
+    ``target_var_factory`` with the same ``uid`` and ``non_mutable_uid`` as its
+    source. Internal connection records are copied from ``source_var_factory``
+    without replaying them, because their current propagated UIDs and saved
+    restoration metadata already describe the source state.
+
+    :param block: Persistent block tree to duplicate.
+    :param source_var_factory: Factory containing the persistent connection graph.
+    :param target_var_factory: Empty private factory for the editor session.
+    :return: Independent block tree owned symbolically by the target factory.
+    """
+    source_block: Block
+    source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+
+    if len(target_var_factory.get_vars_dict()) > 0 or len(target_var_factory.get_diff_var_dict()) > 0:
+        raise ValueError("duplicate_block_vars_uid requires an empty target VarFactory")
+    else:
+        pass
+
+    for source_block in block.get_all_blocks():
+        validate_dynamic_model_contract(source_block)
+
+    duplicated_block: Block = _duplicate_block_uid(
+        block=block,
+        var_factory=target_var_factory,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+    )
+
+    source_non_mutable_uid: int
+    source_connections: List[Connection]
+    source_connection: Connection
+    duplicated_connections: List[Connection]
+    target_connection_graph: Dict[int, List[Connection]] = target_var_factory.get_connections_dict()
+
+    # Copy only edges fully contained in the duplicated tree. A device block is
+    # not allowed to import foreign variables into the editor-owned factory.
+    for source_non_mutable_uid, source_connections in source_var_factory.get_connections_dict().items():
+        if source_non_mutable_uid in source_non_mutable_uid_to_new_var:
+            duplicated_connections = list()
+            for source_connection in source_connections:
+                if source_connection.non_mutable_uid in source_non_mutable_uid_to_new_var:
+                    duplicated_connections.append(Connection(
+                        non_mutable_uid=source_connection.non_mutable_uid,
+                        name=source_connection.name,
+                        uid=source_connection.uid,
+                    ))
+                else:
+                    pass
+
+            if len(duplicated_connections) > 0:
+                target_connection_graph[source_non_mutable_uid] = duplicated_connections
+            else:
+                pass
+        else:
+            pass
+
+    for source_block in duplicated_block.get_all_blocks():
+        validate_dynamic_model_contract(source_block)
+
+    return duplicated_block
 
 
 def compare_blocks(

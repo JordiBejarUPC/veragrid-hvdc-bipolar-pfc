@@ -109,7 +109,10 @@ from VeraGrid.Gui.toast_widget import ToastManager
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp, Comparison, Const, Expr, Func, Func2, UnOp, Var,
 )
-from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import (
+    duplicate_block,
+    duplicate_block_across_factories,
+)
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,
@@ -5233,7 +5236,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return:
         """
         item_name: str = template.name
-        block_model: Block = duplicate_block(template.block, var_factory=self.var_factory)
+        block_model: Block
+        if self._document is not None:
+            block_model = duplicate_block_across_factories(
+                block=template.block,
+                source_var_factory=self._document.source_var_factory,
+                target_var_factory=self.var_factory,
+            )
+        else:
+            block_model = duplicate_block(
+                block=template.block,
+                var_factory=self.var_factory,
+            )
         if block_type is not None:
             self._block2blocktype[block_model.uid] = block_type
         else:
@@ -5590,125 +5604,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
-    def _merge_signal_pair_connection_sources(
-            self,
-            obsolete_source_non_mutable_uid: int,
-            canonical_source_non_mutable_uid: int,
-
-    ) -> None:
-        """
-        Move downstream VarFactory edges to the canonical signal-pair identity.
-
-        Parsed legacy models can recreate the From and To variables with equal
-        mutable UIDs but different ``non_mutable_uid`` values. Downstream edges
-        then remain owned by the To-side identity and no longer receive aliases
-        propagated through the From-side identity. This method merges those edge
-        lists before both graphical tags are rebound to one symbolic variable.
-
-        :param obsolete_source_non_mutable_uid: Stable UID currently owning edges.
-        :param canonical_source_non_mutable_uid: Stable UID selected for the pair.
-        :return: None.
-        """
-
-        if obsolete_source_non_mutable_uid == canonical_source_non_mutable_uid:
-            pass
-        # if the above is false, we need to connect the variables and also propagate to the conections that the signal_to might have
-        else:
-            connection_graph = self.var_factory.get_connections_dict()
-            # get the connections that the signal_to has
-            obsolete_connections = connection_graph.get(
-                obsolete_source_non_mutable_uid,
-                None,
-            )
-
-            if obsolete_connections is None:
-                #if it doesn't have any connection we don't need to propagate
-                pass
-
-            else:
-                # get the connections that the signal_from has
-                canonical_connections = connection_graph.get(
-                    canonical_source_non_mutable_uid,
-                    None,
-                )
-                #initialize if needed
-                if canonical_connections is None:
-                    canonical_connections = list()
-                    connection_graph[canonical_source_non_mutable_uid] = canonical_connections
-                else:
-                    pass
-
-                # A target stable UID identifies one logical edge. Preserve the
-                # first saved restoration record and discard duplicate aliases.
-                for obsolete_connection in obsolete_connections:
-                    duplicate_target = False
-                    # if the connection is already made
-                    for canonical_connection in canonical_connections:
-                        if (canonical_connection.non_mutable_uid
-                                == obsolete_connection.non_mutable_uid):
-                            duplicate_target = True
-                        else:
-                            pass
-
-                    if duplicate_target:
-                        pass
-                    else:
-                        # append connection
-                        canonical_connections.append(obsolete_connection)
-
-                del connection_graph[obsolete_source_non_mutable_uid]
-
-    def _bind_signal_pair_items(
-            self,
-            signal_input_item: graph.PairedItem,
-            signal_output_items: List[graph.PairedItem],
-    ) -> None:
-        """
-        Bind one From tag and its To tags to one authoritative signal variable.
-
-        :param signal_input_item: From/input tag that owns the canonical variable.
-        :param signal_output_items: To/output tags exposing the same signal.
-        :return: None.
-        """
-        canonical_var = signal_input_item.get_signal_var()
-
-        bound_output_count: int = 0
-
-
-        for signal_output_item in signal_output_items:
-            output_var = signal_output_item.get_signal_var()
-
-            if output_var.non_mutable_uid is not None and canonical_var.non_mutable_uid is not None:
-
-
-                self._merge_signal_pair_connection_sources(
-                    obsolete_source_non_mutable_uid=output_var.non_mutable_uid,
-                    canonical_source_non_mutable_uid=canonical_var.non_mutable_uid,
-                )
-                signal_output_item.subsys.out_vars[0] = canonical_var
-                signal_input_item.set_paired_item(signal_output_item)
-                signal_output_item.set_paired_item(signal_input_item)
-                bound_output_count += 1
-
-
-        if bound_output_count > 0:
-            # Replaying the canonical alias now reaches every migrated
-            # downstream edge and every detached working-copy variable.
-            # will not be necessary when all vars and connections are in var_factory
-            self._propagate_alias_to_working_tree(
-                source_non_mutable_uid=canonical_var.non_mutable_uid,
-                incoming_uid=canonical_var.uid,
-                incoming_name=canonical_var.name,
-            )
-            component_non_mutable_uids: set[int] = self._get_alias_component_stable_uids(
-                starting_non_mutable_uids=set(list((canonical_var.non_mutable_uid,))),
-            )
-            self._refresh_alias_component_displays(
-                component_non_mutable_uids=component_non_mutable_uids,
-            )
-        else:
-            pass
-
     def _restore_signal_pair_relationships(
             self,
             signal_input_items: List[graph.PairedItem],
@@ -5756,7 +5651,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         pass
 
             if len(matching_outputs) > 0:
-                self._bind_signal_pair_items(
+                graph.bind_signal_pair_items(
                     signal_input_item=signal_input_item,
                     signal_output_items=matching_outputs,
                 )
@@ -5786,7 +5681,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             pass
 
                 if candidate_input is not None and candidate_count == 1:
-                    self._bind_signal_pair_items(
+                    graph.bind_signal_pair_items(
                         signal_input_item=candidate_input,
                         signal_output_items=list((signal_output_item,)),
                     )
@@ -5851,14 +5746,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             tpe="signal_out",
             device_uid=blk_out.uid
         )
-        # Not necessary at all
-        ################################################################################3
-        # self._bind_signal_pair_items(
-        #     signal_input_item=item_in,
-        #     signal_output_items=list((item_out,)),
-        # )
-        #####################################################################################
-        #we only need this:
 
         item_in.set_paired_item(item_out)
         item_out.set_paired_item(item_in)
@@ -7551,13 +7438,39 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if bus.is_dc:
             Vdc, _, _ = get_bus_rms_algebraic_vars(bus.rms_model)
             if Vdc is not None:
-                bus_vars.append(Vdc)
+                # Vdc is the variable from the original block, we have to duplicate the variable to add it in the working block
+                Vdc_working_block = self.var_factory.add_var(
+                        name=Vdc.name,
+                        reference=Vdc.ref,
+                        network_conn=Vdc.network_conn,
+                        # non_mutable_uid=Vf_dc.non_mutable_uid,
+                        uid=Vdc.uid,
+                    )
+                bus_vars.append(Vdc_working_block)
             else:
                 pass
         else:
             _, Vm, Va = get_bus_rms_algebraic_vars(bus.rms_model)
-            bus_vars.append(Vm)
-            bus_vars.append(Va)
+
+            # Vm and Va are the variables from the original model, we have to make a coppy to add it to the working model
+            if Vm is not None:
+                Vm_working_block = self.var_factory.add_var(
+                    name=Vm.name,
+                    reference=Vm.ref,
+                    network_conn=Vm.network_conn,
+                    # non_mutable_uid=Vm.non_mutable_uid,
+                    uid=Vm.uid,
+                )
+            if Va is not None:
+                Va_working_block = self.var_factory.add_var(
+                    name=Va.name,
+                    reference=Va.ref,
+                    network_conn=Va.network_conn,
+                    # non_mutable_uid=Va.non_mutable_uid,
+                    uid=Va.uid,
+                )
+            bus_vars.append(Vm_working_block)
+            bus_vars.append(Va_working_block)
 
         return bus_vars
 
@@ -7574,9 +7487,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus_from.is_dc:
                 Vf_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_from.rms_model)
                 if Vf_dc is not None:
-                    self.main_block.in_vars.append(Vf_dc)
+                    # Vf_dc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vf_dc_working_block = self.var_factory.add_var(
+                        name=Vf_dc.name,
+                        reference=Vf_dc.ref,
+                        network_conn=Vf_dc.network_conn,
+                        # non_mutable_uid=Vf_dc.non_mutable_uid,
+                        uid=Vf_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vf_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vmf, Vf_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vmf, Vf_dc_working_block),)))
                     # add connection variables
                     Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
                     self.main_block.out_vars.append(Pf)
@@ -7586,13 +7507,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 _, Vmf, Vaf = get_bus_rms_algebraic_vars(self.api_object.bus_from.rms_model)
 
-                self.main_block.in_vars.append(Vmf)
-                self.main_block.in_vars.append(Vaf)
+                # Vmf and Vaf are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vmf is not None:
+                    Vmf_working_block = self.var_factory.add_var(
+                        name=Vmf.name,
+                        reference=Vmf.ref,
+                        network_conn=Vmf.network_conn,
+                        # non_mutable_uid=Vmf.non_mutable_uid,
+                        uid=Vmf.uid,
+                    )
+                if Vaf is not None:
+                    Vaf_working_block = self.var_factory.add_var(
+                        name=Vaf.name,
+                        reference=Vaf.ref,
+                        network_conn=Vaf.network_conn,
+                        # non_mutable_uid=Vaf.non_mutable_uid,
+                        uid=Vaf.uid,
+                    )
+
+                self.main_block.in_vars.append(Vmf_working_block)
+                self.main_block.in_vars.append(Vaf_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vmf, Vmf),)))
+                    dict(((VarPowerFlowReferenceType.Vmf, Vmf_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vaf, Vaf),)))
+                    dict(((VarPowerFlowReferenceType.Vaf, Vaf_working_block),)))
 
                 # add connection variables
                 Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
@@ -7608,9 +7547,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus_to.is_dc:
                 Vt_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_to.rms_model)
                 if Vt_dc is not None:
-                    self.main_block.in_vars.append(Vt_dc)
+                    # Vt_dc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vt_dc_working_block = self.var_factory.add_var(
+                        name=Vt_dc.name,
+                        reference=Vt_dc.ref,
+                        network_conn=Vt_dc.network_conn,
+                        # non_mutable_uid=Vt_dc.non_mutable_uid,
+                        uid=Vt_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vt_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc_working_block),)))
                     # add connection variables
                     Pt = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
                     self.main_block.out_vars.append(Pt)
@@ -7621,13 +7568,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 _, Vmt, Vat = get_bus_rms_algebraic_vars(self.api_object.bus_to.rms_model)
 
-                self.main_block.in_vars.append(Vmt)
-                self.main_block.in_vars.append(Vat)
+                # Vmt and Vat are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vmt is not None:
+                    Vmt_working_block = self.var_factory.add_var(
+                        name=Vmt.name,
+                        reference=Vmt.ref,
+                        network_conn=Vmt.network_conn,
+                        # non_mutable_uid=Vmt.non_mutable_uid,
+                        uid=Vmt.uid,
+                    )
+                if Vat is not None:
+                    Vat_working_block = self.var_factory.add_var(
+                        name=Vat.name,
+                        reference=Vat.ref,
+                        network_conn=Vat.network_conn,
+                        # non_mutable_uid=Vat.non_mutable_uid,
+                        uid=Vat.uid,
+                    )
+
+                self.main_block.in_vars.append(Vmt_working_block)
+                self.main_block.in_vars.append(Vat_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vmt, Vmt),)))
+                    dict(((VarPowerFlowReferenceType.Vmt, Vmt_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vat, Vat),)))
+                    dict(((VarPowerFlowReferenceType.Vat, Vat_working_block),)))
                 # add connection variables
                 P_t = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
                 Q_t = self.var_factory.add_var('net_conn_Qt', VarPowerFlowReferenceType.Qt, True)
@@ -7645,9 +7610,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus.is_dc:
                 Vdc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus.rms_model)
                 if Vdc is not None:
-                    self.main_block.in_vars.append(Vdc)
+
+                    # Vdc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vdc_working_block = self.var_factory.add_var(
+                        name=Vdc.name,
+                        reference=Vdc.ref,
+                        network_conn=Vdc.network_conn,
+                        # non_mutable_uid=Vdc.non_mutable_uid,
+                        uid=Vdc.uid,
+                    )
+                    self.main_block.in_vars.append(Vdc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vdc, Vdc),)))
+                        dict(((VarPowerFlowReferenceType.Vdc, Vdc_working_block),)))
 
                     # add connection variables
                     P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
@@ -7658,13 +7632,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
             else:
                 _, Vm, Va = get_bus_rms_algebraic_vars(self.api_object.bus.rms_model)
-                self.main_block.in_vars.append(Vm)
-                self.main_block.in_vars.append(Va)
+
+                # Vm and Va are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vm is not None:
+                    Vm_working_block = self.var_factory.add_var(
+                        name=Vm.name,
+                        reference=Vm.ref,
+                        network_conn=Vm.network_conn,
+                        # non_mutable_uid=Vm.non_mutable_uid,
+                        uid=Vm.uid,
+                    )
+                if Va is not None:
+                    Va_working_block = self.var_factory.add_var(
+                        name=Va.name,
+                        reference=Va.ref,
+                        network_conn=Va.network_conn,
+                        # non_mutable_uid=Va.non_mutable_uid,
+                        uid=Va.uid,
+                    )
+                self.main_block.in_vars.append(Vm_working_block)
+                self.main_block.in_vars.append(Va_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vm, Vm),)))
+                    dict(((VarPowerFlowReferenceType.Vm, Vm_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Va, Va),)))
+                    dict(((VarPowerFlowReferenceType.Va, Va_working_block),)))
 
                 # add connection variables
                 P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
@@ -10779,40 +10771,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         new_name: str = name_edit.text().strip()
         return accepted, new_name
 
-    def _synchronize_root_connection_var_name(self,
-                                              var: Var,
-                                              new_name: str) -> None:
-        """
-        Persist one renamed connection variable back into the root block contract.
-
-        :param var: Renamed editor-side connection variable.
-        :param new_name: New variable name.
-        :return: None.
-        """
-        root_var: Var
-
-        for root_var in self.root_block.in_vars:
-            if root_var.non_mutable_uid == var.non_mutable_uid:
-                root_var.set_name(new_name)
-            else:
-                pass
-
-        for root_var in self.root_block.out_vars:
-            if root_var.non_mutable_uid == var.non_mutable_uid:
-                root_var.set_name(new_name)
-            else:
-                pass
-
-        mapped_var: Var | None
-        for mapped_var in self.root_block.external_mapping.values():
-            if mapped_var is not None and mapped_var.non_mutable_uid == var.non_mutable_uid:
-                mapped_var.set_name(new_name)
-            else:
-                pass
-
-        self._synchronize_rms_bus_connection_var_name(var=var, new_name=new_name)
-        self._synchronize_emt_bus_connection_var_name(var=var, new_name=new_name)
-
     def _namespace_has_conflicting_variable_name(self,
                                                  var: Var,
                                                  candidate_name: str) -> bool:
@@ -11098,129 +11056,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return None
 
-    def _synchronize_root_interface_names_before_commit(self) -> None:
-        """
-        Normalize root-interface aliases and names immediately before commit.
-
-        :return: None.
-        """
-        root_var_groups: tuple[List[Var], List[Var]] = (
-            self.main_block.in_vars,
-            self.main_block.out_vars,
-        )
-        root_var_group: List[Var]
-        root_var: Var
-        mapped_var: Var | None
-
-        # Replay every root alias so the committed working tree matches the
-        # VarFactory graph even when the connection was restored after reopen.
-        for root_var_group in root_var_groups:
-            for root_var in root_var_group:
-                self._propagate_alias_to_working_tree(
-                    source_non_mutable_uid=root_var.non_mutable_uid,
-                    incoming_uid=root_var.uid,
-                    incoming_name=root_var.name,
-                )
-
-                if isinstance(root_var.ref, VarPowerFlowReferenceType):
-                    mapped_var = self.main_block.external_mapping.get(root_var.ref, None)
-                    if mapped_var is not None:
-                        mapped_var.set_name(root_var.name)
-                    else:
-                        pass
-                else:
-                    pass
-
-    def _synchronize_rms_bus_connection_var_name(
-            self,
-            var: Var,
-            new_name: str,
-    ) -> None:
-        """
-        Persist one renamed RMS root variable into matching bus model aliases.
-
-        :param var: Renamed editor-side interface variable.
-        :param new_name: New symbolic name.
-        :return: None.
-        """
-        if self.mode == DynamicSimulationMode.RMS:
-            if isinstance(self.api_object, InjectionParent):
-                if self.api_object.bus is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            elif isinstance(self.api_object, BranchParent):
-                if self.api_object.bus_from is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_from.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-
-                if self.api_object.bus_to is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_to.rms_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
-    def _synchronize_emt_bus_connection_var_name(
-            self,
-            var: Var,
-            new_name: str,
-    ) -> None:
-        """
-        Persist one renamed EMT root variable into matching bus model aliases.
-
-        :param var: Renamed editor-side interface variable.
-        :param new_name: New symbolic name.
-        :return: None.
-        """
-        if self.mode == DynamicSimulationMode.EMT:
-            if isinstance(self.api_object, InjectionParent):
-                if self.api_object.bus is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            elif isinstance(self.api_object, BranchParent):
-                if self.api_object.bus_from is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_from.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-
-                if self.api_object.bus_to is not None:
-                    synchronize_matching_mapping_var_name(
-                        block_model=self.api_object.bus_to.emt_model,
-                        reference_var=var,
-                        new_name=new_name,
-                    )
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
     def refresh_editor_block_name_displays(self,
                                            block: Block) -> None:
         """
@@ -11470,8 +11305,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             incoming_name=candidate_name,
         )
         canonical_var.set_name(candidate_name)
-        self._synchronize_root_connection_var_name(var=canonical_var,
-                                                   new_name=candidate_name)
 
         block = renamed_item.subsys if renamed_item is not None else None
         if block is not None:
@@ -12031,12 +11864,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def apply_changes(self) -> None:
         """
-        Commit the edited working copy back into the original block.
+        Apply changes through the owner responsible for the editor lifecycle.
 
-        :return:
+        Workspace editors delegate to their tab so the active editor remains
+        alive until persistence has returned. Standalone editors persist their
+        state directly because they have no surrounding tab to rebuild.
+
+        :return: None.
         """
+        if self._navigation_delegate is not None:
+            self._navigation_delegate.apply_changes()
+        else:
+            self.persist_changes_only()
+
+    def persist_changes_only(self) -> None:
+        """
+        Persist the current model without rebuilding its graphical editor.
+
+        The workspace tab calls this method synchronously and replaces the
+        editor only after every persistent model and factory update has
+        completed.
+
+        :return: None.
+        """
+        persistent_var_factory: VarFactory
+        if self._document is not None:
+            persistent_var_factory = self._document.source_var_factory
+        else:
+            persistent_var_factory = self.var_factory
+
         if self.mode == DynamicSimulationMode.RMS:
-            self._synchronize_root_interface_names_before_commit()
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
@@ -12064,7 +11921,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # consistent with the rest of the dynamic network representation.
             dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
                                                                                 circuit=self.circuit,
-                                                                                var_factory=self.var_factory,
+                                                                                var_factory=persistent_var_factory,
                                                                                 mode=self.mode)
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
@@ -12078,7 +11935,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         elif self.mode == DynamicSimulationMode.EMT:
-            self._synchronize_root_interface_names_before_commit()
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
@@ -12090,6 +11946,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # just like the RMS save path does. The bus attachment helper is the
             # only stage that should connect the saved model to the bus shells.
             self._remove_shared_branch_emt_root_refs()
+            # Remove the previous persistent device subgraph before the accepted
+            # working connections are merged or the legacy model is reattached.
+            unregister_saved_emt_model_var_connections_for_device(
+                device=self.api_object,
+                var_factory=persistent_var_factory,
+            )
             if self._document is not None:
                 self._document.commit()
             else:
@@ -12107,15 +11969,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # propagation and EmtProblemDae external-mapping recovery see the
             # same authoritative objects as the scripting/template path.
             register_saved_emt_model_vars_for_device(device=self.api_object,
-                                                     var_factory=self.var_factory)
+                                                     var_factory=persistent_var_factory)
 
             dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
                                                                                 circuit=self.circuit,
-                                                                                var_factory=self.var_factory,
+                                                                                var_factory=persistent_var_factory,
                                                                                 mode=self.mode)
             attach_emt_model_to_buses(device=self.api_object,
                                       model=self.api_object.emt_model,
-                                      var_factory=self.var_factory)
+                                      var_factory=persistent_var_factory)
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False

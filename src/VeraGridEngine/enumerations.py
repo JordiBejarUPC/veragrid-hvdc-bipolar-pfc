@@ -729,7 +729,6 @@ class NativeModelInterface(Enum):
 class NativeCompilerFramework(Enum):
     """Native compiler providers supported by VeraGrid build consumers."""
 
-    CLANG_TOOL_CHAIN = "clang_tool_chain"
     LOCAL_LLVM = "local_llvm"
 
     def __str__(self) -> str:

@@ -15,10 +15,32 @@ import tempfile
 import threading
 import warnings
 from types import ModuleType
-from VeraGridEngine.enumerations import NativeCompilerFramework
+
+# Load highspy before pygslv when possible: pygslv exports HiGHS symbols that
+# otherwise can bind a later highspy import to the wrong native implementation.
+try:
+    import highspy
+except (ImportError, OSError):
+    # A broken installed highspy must prevent pygslv from loading first. The
+    # default provider reports that condition; explicit native tools still work.
+    pass
+
+if isinstance(sys.modules.get("highspy", None), ModuleType) or importlib.util.find_spec("highspy") is None:
+    try:
+        import pygslv
+    except (ImportError, OSError):
+        # Keep explicit Clang/local LLVM available. A default request later
+        # distinguishes a genuinely absent package from an installed failure.
+        pass
+else:
+    pass
+
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.compiler_interface import _native_host_contract
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 
 
 class FmuBinaryInterface(Enum):
@@ -73,10 +95,10 @@ def _default_pygslv_module() -> ModuleType | None:
 
 
 def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> bool:
-    """Return whether the selected provider resolves on this host.
+    """Return whether pygslv or selected LLVM can produce a native library.
 
-    :param selection: Explicit provider selection or the package-backed default.
-    :return: True only when the selected default or explicit provider resolves.
+    :param selection: Explicit provider selection or the pygslv-first default.
+    :return: True only when the chosen provider can compile on this host.
     """
 
     fallback_attempted: bool = False
@@ -84,18 +106,22 @@ def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> 
         if selection is None:
             if _default_pygslv_module() is None:
                 fallback_attempted = True
-                resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-                    NativeCompilerFramework.CLANG_TOOL_CHAIN
-                )
-                resolve_native_compiler_toolset(resolved_selection)
+                saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+                if saved_selection is None:
+                    raise RuntimeError("Select an external LLVM bin directory and platform support root")
+                else:
+                    selected_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(saved_selection)
+                    _probe_local_llvm_link(selected_toolset)
             else:
                 pass
         else:
-            resolve_native_compiler_toolset(selection)
-    except (ImportError, OSError, RuntimeError, ValueError) as availability_error:
+            selected_toolset = resolve_native_compiler_toolset(selection)
+            # A selected external compiler must prove it can link on this host.
+            _probe_local_llvm_link(selected_toolset)
+    except (ImportError, OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as availability_error:
         if fallback_attempted:
             warnings.warn(
-                "FMU compilation is unavailable: pygslv is absent and clang_tool_chain failed: "
+                "FMU compilation is unavailable: pygslv is absent and selected LLVM is unusable: "
                 + str(availability_error),
                 RuntimeWarning,
                 stacklevel=2,
@@ -148,6 +174,38 @@ def _compile_command(
     else:
         command.append("-lm")
     return tuple(command)
+
+
+def _probe_local_llvm_link(toolset: NativeCompilerToolset) -> None:
+    """Compile and inspect a small native shared library with selected LLVM.
+
+    :param toolset: Authenticated local LLVM tools and platform support roots.
+    :return: None when the selected installation can link for this host.
+    """
+
+    toolset.assert_unchanged()
+    with tempfile.TemporaryDirectory(prefix="veragrid_llvm_probe_") as temporary_directory:
+        probe_root: Path = Path(temporary_directory)
+        source_path: Path = probe_root / "probe.c"
+        output_path: Path = probe_root / ("probe" + toolset.library_suffix)
+        # A true link exercises the Windows sysroot and runtime libraries too.
+        source_path.write_text("int veragrid_llvm_probe(void) { return 1; }\n", encoding="utf-8")
+        command: tuple[str, ...] = _compile_command(toolset, (source_path,), (probe_root,), output_path)
+        result: subprocess.CompletedProcess[str] = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=probe_root,
+            timeout=30.0,
+            shell=False,
+        )
+        if result.returncode == 0 and output_path.is_file():
+            _validate_binary_header(output_path, toolset.objdump_path, toolset.package_platform, toolset.package_arch)
+            _validate_runtime_dependencies(output_path, toolset.objdump_path, toolset.package_platform)
+        else:
+            diagnostic: str = (result.stdout + "\n" + result.stderr)[-4000:]
+            raise RuntimeError("Selected LLVM cannot link a native shared library: " + diagnostic)
 
 
 def _binary_header_matches(header_text: str, package_platform: str, package_arch: str) -> bool:
@@ -715,22 +773,20 @@ class FmuCompilerSession:
     def __init__(self, selection: NativeCompilerSelection | None = None) -> None:
         """Create and authenticate one selected-provider compiler session.
 
-        :param selection: Explicit provider selection or the package-backed default.
+        :param selection: Explicit provider selection or the pygslv-first default.
         :return: None.
         """
 
         if selection is None:
-            # Only genuine absence of pygslv chooses the existing packaged
-            # Clang tools. An installed but unusable extension fails here.
+            # Only genuine pygslv absence selects the remembered external LLVM.
+            # An installed but unusable pygslv never silently changes provider.
             self._pygslv_module: ModuleType | None = _default_pygslv_module()
             if self._pygslv_module is None:
-                if importlib.util.find_spec("clang_tool_chain") is None:
-                    raise RuntimeError("Neither pygslv nor clang_tool_chain is available for FMU compilation")
+                saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+                if saved_selection is None:
+                    raise RuntimeError("FMU compilation requires pygslv or a configured external LLVM installation")
                 else:
-                    resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-                        NativeCompilerFramework.CLANG_TOOL_CHAIN
-                    )
-                    self._toolset: NativeCompilerToolset | None = resolve_native_compiler_toolset(resolved_selection)
+                    self._toolset: NativeCompilerToolset | None = resolve_native_compiler_toolset(saved_selection)
             else:
                 self._toolset = None
         else:
