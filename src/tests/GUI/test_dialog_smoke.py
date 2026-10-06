@@ -51,6 +51,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.lookup_table_dialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import MeasurementsDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.detachable_editor_tabs_widget import DynamicEditorPickerDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import AddSymbolDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation import (
     ValidationSection,
@@ -129,6 +130,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.enumerations import BlockSymbolCategory
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import DynamicSimulationMode
@@ -173,6 +175,7 @@ class DialogSmokeTarget(Enum):
     MEASUREMENTS = "MeasurementsDialog"
     DYNAMIC_BLOCK_EDITOR = "DynamicBlockEditorGUI"
     DYNAMIC_BLOCK_PROPERTIES = "DynamicBlockPropertiesDialog"
+    ADD_SYMBOL = "AddSymbolDialog"
     DYNAMIC_EDITOR_PICKER = "DynamicEditorPickerDialog"
     DYNAMIC_EDITOR_WORKSPACE = "DynamicEditorWorkspaceWindow"
     VALIDATION_SECTION = "ValidationSectionDialog"
@@ -1050,6 +1053,15 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
             block=block,
             block_type_name=BlockType.GAIN.name,
             var_factory=VarFactory(),
+        )
+    elif target == DialogSmokeTarget.ADD_SYMBOL:
+        owner_block: Block = Block(name="Owner")
+        owners: list[Block] = list()
+        owners.append(owner_block)
+        dialog = AddSymbolDialog(
+            category=BlockSymbolCategory.VARIABLES,
+            owners=owners,
+            preferred_owner=owner_block,
         )
     elif target == DialogSmokeTarget.DYNAMIC_EDITOR_PICKER:
         dialog = DynamicEditorPickerDialog(entries=list())
