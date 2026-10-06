@@ -5604,124 +5604,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
-    def _merge_signal_pair_connection_sources(
-            self,
-            obsolete_source_non_mutable_uid: int,
-            canonical_source_non_mutable_uid: int,
-
-    ) -> None:
-        """
-        Move downstream VarFactory edges to the canonical signal-pair identity.
-
-        Parsed legacy models can recreate the From and To variables with equal
-        mutable UIDs but different ``non_mutable_uid`` values. Downstream edges
-        then remain owned by the To-side identity and no longer receive aliases
-        propagated through the From-side identity. This method merges those edge
-        lists before both graphical tags are rebound to one symbolic variable.
-
-        :param obsolete_source_non_mutable_uid: Stable UID currently owning edges.
-        :param canonical_source_non_mutable_uid: Stable UID selected for the pair.
-        :return: None.
-        """
-
-        if obsolete_source_non_mutable_uid == canonical_source_non_mutable_uid:
-            pass
-        # if the above is false, we need to connect the variables and also propagate to the conections that the signal_to might have
-        else:
-            connection_graph = self.var_factory.get_connections_dict()
-            # get the connections that the signal_to has
-            obsolete_connections = connection_graph.get(
-                obsolete_source_non_mutable_uid,
-                None,
-            )
-
-            if obsolete_connections is None:
-                #if it doesn't have any connection we don't need to propagate
-                pass
-
-            else:
-                # get the connections that the signal_from has
-                canonical_connections = connection_graph.get(
-                    canonical_source_non_mutable_uid,
-                    None,
-                )
-                #initialize if needed
-                if canonical_connections is None:
-                    canonical_connections = list()
-                    connection_graph[canonical_source_non_mutable_uid] = canonical_connections
-                else:
-                    pass
-
-                # A target stable UID identifies one logical edge. Preserve the
-                # first saved restoration record and discard duplicate aliases.
-                for obsolete_connection in obsolete_connections:
-                    duplicate_target = False
-                    # if the connection is already made
-                    for canonical_connection in canonical_connections:
-                        if (canonical_connection.non_mutable_uid
-                                == obsolete_connection.non_mutable_uid):
-                            duplicate_target = True
-                        else:
-                            pass
-
-                    if duplicate_target:
-                        pass
-                    else:
-                        # append connection
-                        canonical_connections.append(obsolete_connection)
-
-                del connection_graph[obsolete_source_non_mutable_uid]
-
-    def _bind_signal_pair_items(
-            self,
-            signal_input_item: graph.PairedItem,
-            signal_output_items: List[graph.PairedItem],
-    ) -> None:
-        """
-        Bind one From tag and its To tags to one authoritative signal variable.
-
-        :param signal_input_item: From/input tag that owns the canonical variable.
-        :param signal_output_items: To/output tags exposing the same signal.
-        :return: None.
-        """
-        canonical_var = signal_input_item.get_signal_var()
-
-        bound_output_count: int = 0
-
-
-        for signal_output_item in signal_output_items:
-            output_var = signal_output_item.get_signal_var()
-
-            if output_var.non_mutable_uid is not None and canonical_var.non_mutable_uid is not None:
-
-
-                self._merge_signal_pair_connection_sources(
-                    obsolete_source_non_mutable_uid=output_var.non_mutable_uid,
-                    canonical_source_non_mutable_uid=canonical_var.non_mutable_uid,
-                )
-                signal_output_item.subsys.out_vars[0] = canonical_var
-                signal_input_item.set_paired_item(signal_output_item)
-                signal_output_item.set_paired_item(signal_input_item)
-                bound_output_count += 1
-
-
-        if bound_output_count > 0:
-            # Replaying the canonical alias now reaches every migrated
-            # downstream edge and every detached working-copy variable.
-            # will not be necessary when all vars and connections are in var_factory
-            self._propagate_alias_to_working_tree(
-                source_non_mutable_uid=canonical_var.non_mutable_uid,
-                incoming_uid=canonical_var.uid,
-                incoming_name=canonical_var.name,
-            )
-            component_non_mutable_uids: set[int] = self._get_alias_component_stable_uids(
-                starting_non_mutable_uids=set(list((canonical_var.non_mutable_uid,))),
-            )
-            self._refresh_alias_component_displays(
-                component_non_mutable_uids=component_non_mutable_uids,
-            )
-        else:
-            pass
 
     def _restore_signal_pair_relationships(
             self,
@@ -5770,7 +5652,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         pass
 
             if len(matching_outputs) > 0:
-                self._bind_signal_pair_items(
+                graph.bind_signal_pair_items(
                     signal_input_item=signal_input_item,
                     signal_output_items=matching_outputs,
                 )
@@ -5800,7 +5682,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             pass
 
                 if candidate_input is not None and candidate_count == 1:
-                    self._bind_signal_pair_items(
+                    graph.bind_signal_pair_items(
                         signal_input_item=candidate_input,
                         signal_output_items=list((signal_output_item,)),
                     )

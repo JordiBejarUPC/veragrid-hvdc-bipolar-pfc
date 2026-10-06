@@ -189,6 +189,26 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
     editor.mark_unapplied_changes()
     return new_item
 
+def bind_signal_pair_items(
+        self,
+        signal_input_item: graph.PairedItem,
+        signal_output_items: List[graph.PairedItem],
+) -> None:
+    """
+    Bind one From tag and its To tags to one authoritative signal variable.
+
+    :param signal_input_item: From/input tag that owns the canonical variable.
+    :param signal_output_items: To/output tags exposing the same signal.
+    :return: None.
+    """
+    # canonical_var = signal_input_item.get_signal_var()
+
+    # bound_output_count: int = 0
+
+    for signal_output_item in signal_output_items:
+        signal_input_item.set_paired_item(signal_output_item)
+        signal_output_item.set_paired_item(signal_input_item)
+
 
 def truncate_port_label(text: str, max_chars: int) -> str:
     """Truncate one port label while preserving a readable suffix.
