@@ -429,11 +429,13 @@ def _packaged_windows_x86_cache_key(sources: tuple[Path, ...]) -> str:
     :param sources: Common worker source set.
     :return: Lowercase SHA-256 package identity.
     """
-    digest = hashlib.sha256()
-    digest.update(b"veragrid-manufacturer-worker-windows-x86-v1\x00")
-    digest.update(bytes.fromhex(_source_digest(sources)))
-    digest.update(b"i686-pc-windows-msvc\x00clang-tool-chain\x00lld-link")
-    return digest.hexdigest()
+    # Bind the common sources to the reviewed PE32 target and local tool owner.
+    identity: bytes = (
+        b"veragrid-manufacturer-worker-windows-x86-v1\x00"
+        + bytes.fromhex(_source_digest(sources))
+        + b"i686-w64-windows-gnu\x00local_llvm\x00ld.lld"
+    )
+    return hashlib.sha256(identity).hexdigest()
 
 
 def resolve_packaged_windows_x86_worker() -> ManufacturerNativeWorkerArtifact:

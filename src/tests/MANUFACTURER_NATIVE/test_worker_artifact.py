@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-import importlib.util
 from pathlib import Path
 import shutil
 
@@ -171,29 +170,6 @@ def test_worker_artifact_uses_local_llvm() -> None:
     assert resolved.cache_key == prepared.artifact.cache_key
 
 
-@pytest.mark.usefixtures("_supported_worker_host")
-def test_worker_cache_identity_separates_compiler_providers() -> None:
-    """Give package and local providers distinct content-addressed cache keys."""
-
-    if importlib.util.find_spec("clang_tool_chain") is None:
-        pytest.skip("Optional legacy compiler package is not installed")
-    else:
-        pass
-    local_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
-    if local_selection is None:
-        pytest.skip("External LLVM is not configured")
-    else:
-        pass
-    package_selection: NativeCompilerSelection = NativeCompilerSelection(
-        NativeCompilerFramework.CLANG_TOOL_CHAIN
-    )
-    package_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
-        selection=package_selection
-    )
-    local_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
-        selection=local_selection
-    )
-    assert package_preparation.artifact.cache_key != local_preparation.artifact.cache_key
 
 
 @pytest.mark.usefixtures("_supported_worker_host")

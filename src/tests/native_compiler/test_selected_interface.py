@@ -1,4 +1,3 @@
-import importlib.util
 from pathlib import Path
 
 import pytest
@@ -11,16 +10,7 @@ from VeraGridEngine.IO.native_compiler.selected_interface import (
 )
 
 
-def _package_selection() -> NativeCompilerSelection:
-    """Create the stable default package selection.
-
-    :return: Explicit clang-tool-chain selection.
-    """
-
-    return NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-
-
-def _local_selection_from_package() -> NativeCompilerSelection:
+def _local_selection() -> NativeCompilerSelection:
     """Use a configured external LLVM installation for integration tests.
 
     :return: LOCAL_LLVM selection or a skip if none was configured.
@@ -69,24 +59,8 @@ def test_explicit_provider_failure_does_not_fallback(tmp_path: Path) -> None:
 def test_local_llvm_resolves_explicit_toolset() -> None:
     """Resolve and authenticate an explicitly rooted local LLVM toolset."""
 
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_local_selection_from_package())
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_local_selection())
     assert toolset.framework == NativeCompilerFramework.LOCAL_LLVM
     assert toolset.compiler_path.is_file()
     assert len(toolset.tool_hashes) == 4
-    toolset.assert_unchanged()
-
-
-def test_clang_tool_chain_resolves_complete_toolset() -> None:
-    """Resolve the legacy provider only when explicitly installed."""
-
-    if importlib.util.find_spec("clang_tool_chain") is None:
-        pytest.skip("Optional legacy clang_tool_chain is not installed")
-    else:
-        pass
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(_package_selection())
-    assert toolset.framework == NativeCompilerFramework.CLANG_TOOL_CHAIN
-    assert toolset.compiler_path.is_file()
-    assert toolset.linker_path.is_file()
-    assert toolset.nm_path.is_file()
-    assert toolset.objdump_path.is_file()
     toolset.assert_unchanged()

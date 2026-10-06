@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 from pathlib import Path
 import struct
 import subprocess
@@ -21,7 +20,6 @@ from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
 from VeraGridEngine.enumerations import (
     IeeeCigreDllPlatform,
     IeeeCigreDllVerificationStatus,
-    NativeCompilerFramework,
     NativeModelInterface,
 )
 from VeraGridEngine.IO.manufacturer_native.inspection import (
@@ -48,10 +46,6 @@ from VeraGridEngine.IO.native_compiler.selected_interface import (
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
-@pytest.mark.parametrize(
-    "compiler_framework",
-    (NativeCompilerFramework.CLANG_TOOL_CHAIN, NativeCompilerFramework.LOCAL_LLVM),
-)
 @pytest.mark.parametrize(
     ("fixture_directory", "native_interface", "model_name", "sample_time", "defines"),
     (
@@ -84,8 +78,7 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         native_interface: NativeModelInterface,
         model_name: str,
         sample_time: float,
-        defines: tuple[str, ...],
-        compiler_framework: NativeCompilerFramework) -> None:
+        defines: tuple[str, ...]) -> None:
     """Compile and qualify one reviewed ABI fixture on a Linux x64 host.
 
     :param tmp_path: Private build directory supplied by pytest.
@@ -94,7 +87,6 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
     :param model_name: Expected model identity returned by the ABI.
     :param sample_time: Expected exact declared sample time.
     :param defines: Required fixture compile definitions.
-    :param compiler_framework: Explicit compiler provider under test.
     :return: None.
     """
     if not sys.platform.startswith("linux") or struct.calcsize("P") != 8:
@@ -109,17 +101,11 @@ def test_linux_x64_fixture_qualifies_through_prepared_c_worker(
         / "fixture.c"
     )
     fixture_binary: Path = tmp_path / (fixture_directory + ".so")
-    if compiler_framework == NativeCompilerFramework.LOCAL_LLVM:
-        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
-        if saved_selection is None:
-            pytest.skip("External LLVM is not configured")
-        else:
-            selection: NativeCompilerSelection = saved_selection
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
     else:
-        if importlib.util.find_spec("clang_tool_chain") is None:
-            pytest.skip("Optional legacy compiler package is not installed")
-        else:
-            selection = NativeCompilerSelection(compiler_framework)
+        pass
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     worker_artifact: ManufacturerNativeWorkerArtifact = prepare_manufacturer_native_runtime(
         timeout_seconds=120.0,

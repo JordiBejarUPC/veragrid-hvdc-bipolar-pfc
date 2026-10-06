@@ -657,7 +657,7 @@ def verify_runtime_inputs(
         "source_closure": closure,
         "compiler": {
             "owner": "VeraGridEngine.IO.fmu.compiler.FmuCompilerSession",
-            "dependency": "clang-tool-chain",
+            "selection_policy": "pygslv-first, otherwise configured local LLVM",
             "status": "PASS",
         },
         "binding": {

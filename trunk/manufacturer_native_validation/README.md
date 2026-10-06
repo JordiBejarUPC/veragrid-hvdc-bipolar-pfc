@@ -44,8 +44,8 @@ fixture behavior remains unchanged unless evidence mode is explicitly enabled.
 1. Use a 64-bit Windows or Linux host supported by the native worker.
 2. Check out the reviewed commit and confirm that unrelated local changes are
    not present.
-3. Use the repository `.venv`. Do not install or select a system compiler;
-   the test uses VeraGrid's managed compiler toolchain.
+3. Use the repository `.venv` and select an existing local LLVM installation
+   through VeraGrid's native compiler configuration before running the gate.
 
 ### 2. Run the focused release gate
 

@@ -16,8 +16,8 @@ The maintained exporter lives in `VeraGridEngine.IO.fmu`.
 
 FMU export uses `pygslv` first when it is installed and healthy. Otherwise,
 select an external LLVM installation. The Python packages `clang` and
-`libclang` do not supply the required compiler executables. VeraGrid does not
-install `clang-tool-chain` as a mandatory Python dependency.
+`libclang` do not supply the required compiler executables. VeraGrid authenticates
+the compiler and support roots from the selected external installation.
 
 The selected `bin` directory must contain `clang`, `ld.lld` (or `ld64.lld` on
 macOS), `llvm-nm`, and `llvm-objdump` from the same installation. Windows also

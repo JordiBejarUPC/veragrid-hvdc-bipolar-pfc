@@ -35,7 +35,6 @@ if isinstance(sys.modules.get("highspy", None), ModuleType) or importlib.util.fi
 else:
     pass
 
-from VeraGridEngine.enumerations import NativeCompilerFramework
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.compiler_interface import _native_host_contract
 from VeraGridEngine.IO.native_compiler.selected_interface import (
@@ -117,10 +116,8 @@ def fmu_compiler_available(selection: NativeCompilerSelection | None = None) -> 
                 pass
         else:
             selected_toolset = resolve_native_compiler_toolset(selection)
-            if selection.framework == NativeCompilerFramework.LOCAL_LLVM:
-                _probe_local_llvm_link(selected_toolset)
-            else:
-                pass
+            # A selected external compiler must prove it can link on this host.
+            _probe_local_llvm_link(selected_toolset)
     except (ImportError, OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as availability_error:
         if fallback_attempted:
             warnings.warn(
