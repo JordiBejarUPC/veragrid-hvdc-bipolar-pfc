@@ -1,11 +1,11 @@
 clone:
   git:
-    image: woodpeckerci/plugin-git:2.10.0
+    image: plugin-git.exe
     settings:
       custom-ssl-path: 'C:\ProgramData\eRootsCI\certs\eroots-ci-root-ca.crt'
 
 when:
-  - event: push
+  - event: [push, manual]
     branch:
       - devel_dynamics_rebuild
       - main
@@ -16,7 +16,7 @@ labels:
 
 concurrency:
   limit: 1
-  group: veragrid-native-compiler
+  group: veragrid-native-compiler-windows
 
 steps:
   - name: native-compiler-windows

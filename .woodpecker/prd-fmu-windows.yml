@@ -1,12 +1,12 @@
 clone:
   git:
-    image: woodpeckerci/plugin-git:2.10.0
+    image: plugin-git.exe
     settings:
       custom-ssl-path: 'C:\ProgramData\eRootsCI\certs\eroots-ci-root-ca.crt'
       recursive: true
 
 when:
-  - event: push
+  - event: manual
     branch:
       - codex/prd-fmu-woodpecker-20261002
       - devel_dynamics_rebuild

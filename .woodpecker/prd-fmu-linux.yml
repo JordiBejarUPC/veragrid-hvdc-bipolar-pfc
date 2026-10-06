@@ -6,7 +6,7 @@ clone:
       recursive: true
 
 when:
-  - event: push
+  - event: manual
     branch:
       - codex/prd-fmu-woodpecker-20261002
       - devel_dynamics_rebuild

@@ -5,7 +5,7 @@ clone:
       custom-ssl-path: /etc/ssl/certs/eroots-ci-root-ca.crt
 
 when:
-  - event: push
+  - event: [push, manual]
     branch:
       - devel_dynamics_rebuild
       - main
@@ -16,7 +16,7 @@ labels:
 
 concurrency:
   limit: 1
-  group: veragrid-native-compiler
+  group: veragrid-native-compiler-linux
 
 steps:
   - name: native-compiler-linux
