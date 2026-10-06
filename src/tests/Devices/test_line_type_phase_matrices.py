@@ -1,6 +1,7 @@
 from typing import Any
 
 import numpy as np
+import pytest
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
@@ -11,6 +12,70 @@ from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLin
 from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
+
+
+@pytest.mark.parametrize("voltage,base_power,length", ((132.0, 100.0, 3.7), (33.0, 50.0, 0.15)))
+@pytest.mark.parametrize("frequency", (50.0, 60.0))
+@pytest.mark.parametrize("use_capacitance", (False, True))
+def test_sequence_template_compiles_total_per_unit_admittances(
+        voltage: float, base_power: float, length: float,
+        frequency: float, use_capacitance: bool,
+) -> None:
+    """Check the compiled pi model against physical sequence impedances and charging.
+
+    :param voltage: Line-to-line base voltage in kV.
+    :param base_power: Three-phase system power base in MVA.
+    :param length: Line length in km.
+    :param frequency: Network frequency in Hz.
+    :param use_capacitance: Use capacitance instead of susceptance as template input.
+    :return: None.
+    """
+    # Non-unit lengths and bases expose missing conversions in the ABC compiler path.
+    grid: MultiCircuit = MultiCircuit(Sbase=base_power, fbase=frequency)
+    source: Bus = grid.add_bus(Bus(name="Source", Vnom=voltage))
+    target: Bus = grid.add_bus(Bus(name="Target", Vnom=voltage))
+    template: SequenceLineType = SequenceLineType(
+        Vnom=voltage, R=0.06, X=0.11, R0=0.18, X0=0.33,
+        B=120.0, B0=60.0, CnF=200.0, CnF0=100.0,
+        use_conductance=use_capacitance,
+    )
+    line: Line = Line(bus_from=source, bus_to=target, length=length)
+    grid.add_line(line)
+    line.apply_template(obj=template, Sbase=base_power, freq=frequency,
+                        logger=Logger(), decimals_rounding=16)
+
+    # Independent sequence projectors include mutual terms, not just phase diagonals.
+    impedance_base: float = voltage * voltage / base_power
+    zero_projector: np.ndarray = np.ones((3, 3), dtype=complex) / 3.0
+    other_projector: np.ndarray = np.eye(3, dtype=complex) - zero_projector
+    expected_series: np.ndarray = np.zeros((4, 4), dtype=complex)
+    expected_shunt: np.ndarray = np.zeros((4, 4), dtype=complex)
+    expected_series[1:, 1:] = impedance_base / length * (
+        other_projector / (0.06 + 0.11j) + zero_projector / (0.18 + 0.33j)
+    )
+    if use_capacitance:
+        susceptance: float = 2.0 * np.pi * frequency * 200.0e-9
+        zero_susceptance: float = 2.0 * np.pi * frequency * 100.0e-9
+    else:
+        susceptance = 120.0e-6
+        zero_susceptance = 60.0e-6
+    expected_shunt[1:, 1:] = 1j * length * impedance_base * (
+        susceptance * other_projector + zero_susceptance * zero_projector
+    )
+    numerical: Any = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    np.testing.assert_allclose(numerical.passive_branch_data.Yff3, expected_series + expected_shunt / 2.0)
+    np.testing.assert_allclose(numerical.passive_branch_data.Ytt3, expected_series + expected_shunt / 2.0)
+    np.testing.assert_allclose(numerical.passive_branch_data.Yft3, -expected_series)
+    np.testing.assert_allclose(numerical.passive_branch_data.Ytf3, -expected_series)
+    np.testing.assert_allclose(line.ysh.values * 1e-6, expected_shunt)
+
+    # Reapplication must neither accumulate scaling nor alter catalogue values.
+    line.apply_template(obj=template, Sbase=base_power, freq=frequency,
+                        logger=Logger(), decimals_rounding=16)
+    np.testing.assert_allclose(line.ys.values, expected_series)
+    np.testing.assert_allclose(line.ysh.values * 1e-6, expected_shunt)
+    assert line.template is template
+    assert template.R == 0.06 and template.B == 120.0 and template.Cnf == 200.0
 
 
 def _expected_phase_matrix(positive_sequence_value: complex,

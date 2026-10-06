@@ -81,6 +81,7 @@ def resolve_rms_mapped_power_references(
         bus_to_is_dc: bool | None = None,
         bus_index: int | None = None,
         bus_is_dc: bool | None = None,
+        ignore_dc_from_reactive: bool = False,
 ) -> list[RmsMappedPowerEntry]:
     """Normalize canonical P/Q mappings against static-device topology."""
     p: Var | None = _resolve_mapped_power(model, VarPowerFlowReferenceType.P)
@@ -123,7 +124,10 @@ def resolve_rms_mapped_power_references(
         else:
             pass
         if qf is not None and bus_from_is_dc:
-            raise ValueError("RMS terminal declares reactive power on a DC bus")
+            if ignore_dc_from_reactive:
+                qf = None
+            else:
+                raise ValueError("RMS terminal declares reactive power on a DC bus")
         else:
             pass
         result.append(RmsMappedPowerEntry(
@@ -191,6 +195,7 @@ def assemble_rms_mapped_power_references(
         bus_to_is_dc: bool | None = None,
         bus_index: int | None = None,
         bus_is_dc: bool | None = None,
+        ignore_dc_from_reactive: bool = False,
 ) -> bool:
     """Assemble mapped RMS powers using topology supplied by the static device.
 
@@ -210,6 +215,7 @@ def assemble_rms_mapped_power_references(
         bus_to_is_dc=bus_to_is_dc,
         bus_index=bus_index,
         bus_is_dc=bus_is_dc,
+        ignore_dc_from_reactive=ignore_dc_from_reactive,
     )
     for entry in entries:
         if entry.active_power is not None:

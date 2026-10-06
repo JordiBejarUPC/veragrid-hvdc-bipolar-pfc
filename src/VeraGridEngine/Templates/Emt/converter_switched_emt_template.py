@@ -304,7 +304,6 @@ def _build_pseudo_emt_converter_vsc_block(vf: VarFactory, name: str) -> Block:
     )
     block.api_obj_mapping = dict([
         (ParamPowerFlowReferenceType.Sbase, sbase),
-        (ParamPowerFlowReferenceType.P0, P0_sched),
         # Use the same IEC 62751 loss coefficients as the VSC power-flow model.
         # In particular, alpha1 is the no-load loss that remains at zero power;
         # omitting it made the PF current seed exceed the EMT operating point by
@@ -1066,7 +1065,5 @@ def get_switched_emt_converter(vf: VarFactory, name: str = "switched_converter_e
         (VarPowerFlowReferenceType.phi_v, data_phi_v),
         (VarPowerFlowReferenceType.Vpk, data_vpk),
     ])
-
-    templ.block.api_obj_mapping = dict(data_block.api_obj_mapping)
 
     return templ

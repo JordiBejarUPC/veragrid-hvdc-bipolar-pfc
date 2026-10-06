@@ -16,7 +16,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicB
 from VeraGridEngine.enumerations import BlockSymbolKind
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     BlockParameterDraftModel,
-    BlockSymbolDraftModel,
     BlockSymbolDraftRow,
     BlockCodeBuffer,
     BlockEquationDraft,
@@ -107,6 +106,9 @@ from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     build_procedural_block_catalog_template,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    LibraryDeviceTemplateSpec,
+    build_dynamic_library_device_template,
+    get_dynamic_library_device_specs,
     get_dynamic_library_procedural_descriptors,
 )
 
@@ -615,6 +617,7 @@ def build_test_block() -> tuple[Block, Var, Var, Const]:
         state_vars=[state_variable],
         state_eqs=[parameter_variable],
         parameters={parameter_variable: parameter_constant},
+        api_obj_mapping={ParamPowerFlowReferenceType.Pl0: parameter_variable},
         init_eqs={state_variable: Const(1.0)},
     )
     return block, state_variable, parameter_variable, parameter_constant
@@ -902,6 +905,7 @@ def test_equation_code_removes_only_redundant_root_parentheses() -> None:
         state_eqs=[expression],
         in_vars=[input_variable],
         parameters={divisor_variable: Const(2.0, name="divisor")},
+        api_obj_mapping={ParamPowerFlowReferenceType.Pl0: divisor_variable},
     )
 
     code: str = build_equation_code(block)
@@ -1103,6 +1107,37 @@ def test_recursive_dialog_selects_child_with_equations_and_labels_output_role() 
     assert [variable.name for variable in child.algebraic_vars][-1] == "child_probe"
     assert all(variable.name != "child_probe" for variable in root.algebraic_vars)
     dialogue.close()
+
+
+def test_governor_runtime_share_mapping_survives_noop_apply() -> None:
+    """A valid event-backed generator sharing reference must survive Apply.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    var_factory: VarFactory = VarFactory()
+    governor: Block = get_governor_emt(var_factory).block
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.generator_share_p_ref
+    runtime_parameter: Var | None = governor.api_obj_mapping.get(mapping_key, None)
+    assert runtime_parameter is not None
+    assert mapping_key.is_runtime_parameter_reference()
+    assert runtime_parameter in governor.event_dict
+    assert runtime_parameter not in governor.parameters
+    emitted_uids: list[int] = list()
+
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        governor,
+        "CUSTOM",
+        var_factory,
+    )
+    dialogue.blockApplied.connect(emitted_uids.append)
+    dialogue.apply_changes()
+
+    assert emitted_uids == [governor.uid]
+    assert governor.api_obj_mapping[mapping_key] is runtime_parameter
+    assert runtime_parameter in governor.event_dict
+    assert runtime_parameter not in governor.parameters
+    application.processEvents()
 
 
 def test_staged_symbol_is_created_only_when_apply_is_pressed() -> None:
@@ -1424,6 +1459,7 @@ def test_input_and_parameter_cannot_be_exported() -> None:
         name="output_roles",
         in_vars=list([input_variable]),
         parameters=dict({parameter_variable: Const(1.0)}),
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: parameter_variable}),
     )
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "CUSTOM", VarFactory())
     input_output_index: QtCore.QModelIndex = dialogue._symbol_model.index(0, 3)
@@ -1452,6 +1488,8 @@ def test_load_rms_operating_point_event_parameters_are_editable() -> None:
     assert symbolic_to_string(child.event_dict[event_variables["Ql0"]]) == "Ql"
     assert event_variables["Pl0"] not in child.init_eqs
     assert event_variables["Ql0"] not in child.init_eqs
+    assert block.api_obj_mapping == dict()
+    assert child.api_obj_mapping == dict()
 
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
         block,
@@ -1505,14 +1543,15 @@ def test_general_parameters_show_only_event_dict_values() -> None:
             mapped_parameter: Const(None),
             local_parameter: Const(2.0),
         }),
+        api_obj_mapping=dict({
+            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
+            ParamPowerFlowReferenceType.dc_line_l_pu_seconds: local_parameter,
+        }),
         event_dict=dict({dynamic_parameter: Const(0.05)}),
     )
     root: Block = Block(
         name="mapped_root",
         children=list((child,)),
-        api_obj_mapping=dict({
-            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
-        }),
     )
 
     parameter_model: BlockParameterDraftModel = BlockParameterDraftModel(root)
@@ -1529,38 +1568,13 @@ def test_general_parameters_show_only_event_dict_values() -> None:
     assert mapped_parameter in child.parameters
     assert local_parameter in child.parameters
     assert (
-        root.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
+        child.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
         is mapped_parameter
     )
-
-
-def test_symbol_apply_preserves_root_mapping_to_child_parameter() -> None:
-    """Do not delete a composite root's mapping-only parameter on Apply.
-
-    :return: None.
-    """
-    var_factory: VarFactory = VarFactory()
-    mapped_parameter: Var = var_factory.add_var("mapped_parameter")
-    child: Block = Block(
-        name="parameter_owner",
-        parameters=dict({mapped_parameter: Const(None)}),
-    )
-    root: Block = Block(
-        name="mapped_root",
-        children=list((child,)),
-        api_obj_mapping=dict({
-            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
-        }),
-    )
-    symbol_model: BlockSymbolDraftModel = BlockSymbolDraftModel(root)
-
-    symbol_model.apply_to_blocks(var_factory=var_factory)
-
     assert (
-        root.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
-        is mapped_parameter
+        child.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_l_pu_seconds]
+        is local_parameter
     )
-    assert child.parameters[mapped_parameter].value is None
 
 
 def test_legacy_event_parameter_initialization_is_normalized_once() -> None:
@@ -2233,8 +2247,8 @@ def test_custom_block_disables_online_catalogue_documentation() -> None:
     assert resolve_block_documentation_url("CUSTOM", custom_block.name) is None
 
 
-def test_property_tree_groups_symbols_without_migrating_unmapped_static_parameters() -> None:
-    """Property groups share drafts and flag inconsistent static templates."""
+def test_property_tree_rejects_unmapped_static_parameters() -> None:
+    """Validation and Apply must reject a static parameter without a local mapping."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     block: Block
@@ -2245,6 +2259,7 @@ def test_property_tree_groups_symbols_without_migrating_unmapped_static_paramete
     _unused_state_variable: Var = state_variable
     _unused_parameter_variable: Var = parameter_variable
     _unused_parameter_constant: Const = parameter_constant
+    block.api_obj_mapping.clear()
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", VarFactory())
 
     assert dialogue.ui.property_tree.model() is dialogue._property_tree_model
@@ -2257,6 +2272,11 @@ def test_property_tree_groups_symbols_without_migrating_unmapped_static_paramete
     assert find_property_index(dialogue, "x").isValid()
     assert find_property_index(dialogue, "gain").siblingAtColumn(2).data() == "Missing PF mapping"
     assert parameter_variable not in block.event_dict
+    with pytest.raises(ValueError, match="requires a device static mapping"):
+        dialogue._symbol_model.build_validation_namespace(build_block_symbol_namespace(block))
+    dialogue.apply_changes()
+    assert block.api_obj_mapping == dict()
+    assert block.parameters[parameter_variable] is parameter_constant
     dialogue.close()
 
 
@@ -2410,6 +2430,85 @@ def test_new_dynamic_parameter_value_binds_applied_identity() -> None:
     assert block.event_dict[applied_variable].value == 6.0
     dialogue.close()
     application.processEvents()
+
+
+def test_new_static_parameter_requires_and_applies_local_mapping() -> None:
+    """A new static parameter must be declared and mapped by the same block.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="new_static_parameter")
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+
+    # A placeholder forces an explicit device-property choice and must not stage
+    # a partially declared static parameter.
+    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
+    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.PARAMETER.value)
+    dialogue._add_symbol_ui.new_symbol_name.setText("rated_power")
+    assert dialogue._add_symbol_ui.new_static_reference.currentData() is None
+    assert dialogue._add_symbol_ui.new_static_reference.findData(
+        ParamPowerFlowReferenceType.generator_share_p_ref
+    ) == -1
+    dialogue.add_staged_symbol()
+    assert not find_property_index(dialogue, "rated_power").isValid()
+
+    # Once selected, Apply must write the same identity into both owner-local
+    # collections used by RMS and EMT static-parameter initialization.
+    mapping_index: int = dialogue._add_symbol_ui.new_static_reference.findData(
+        ParamPowerFlowReferenceType.Pl0
+    )
+    assert mapping_index >= 0
+    dialogue._add_symbol_ui.new_static_reference.setCurrentIndex(mapping_index)
+    dialogue.add_staged_symbol()
+    dialogue.apply_changes()
+
+    applied_parameters: list[Var] = [
+        variable for variable in block.parameters.keys() if variable.name == "rated_power"
+    ]
+    assert len(applied_parameters) == 1
+    assert block.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is applied_parameters[0]
+    dialogue.close()
+    application.processEvents()
+
+
+def test_emt_library_templates_declare_each_static_parameter_once() -> None:
+    """Require unique hierarchical ownership in every registered EMT template.
+
+    This catalogue-wide contract prevents a wrapper and one of its descendants
+    from exposing the same symbolic constant twice, which would make recursive
+    EMT problem assembly count one physical parameter more than once.
+
+    :return: None.
+    """
+    template_specs: list[LibraryDeviceTemplateSpec] = get_dynamic_library_device_specs(
+        mode=DynamicSimulationMode.EMT,
+    )
+    template_spec: LibraryDeviceTemplateSpec
+    for template_spec in template_specs:
+        built_template: RmsModelTemplate | EmtModelTemplate | None = build_dynamic_library_device_template(
+            spec=template_spec,
+            var_factory=VarFactory(),
+        )
+        assert isinstance(built_template, EmtModelTemplate)
+
+        parameter_owner_by_uid: dict[int, Block] = dict()
+        owner_block: Block
+        for owner_block in built_template.block.get_all_blocks():
+            parameter_variable: Var
+            for parameter_variable in owner_block.parameters:
+                stable_uid: int | None = parameter_variable.non_mutable_uid
+                assert stable_uid is not None
+                previous_owner: Block | None = parameter_owner_by_uid.get(stable_uid, None)
+                assert previous_owner is None, (
+                    f"{template_spec.unique_key}: parameter '{parameter_variable.name}' "
+                    + f"is declared by both '{previous_owner.name}' and '{owner_block.name}'"
+                )
+                parameter_owner_by_uid[stable_uid] = owner_block
 
 
 def test_retained_mode_category_hides_redundant_type_selector() -> None:
@@ -2772,8 +2871,8 @@ def test_pending_symbol_rename_updates_code_and_numeric_parameters() -> None:
     application.processEvents()
 
 
-def test_composite_static_mapping_is_grouped_as_a_parameter() -> None:
-    """A root exposing a child parameter through api_obj_mapping is not a variable.
+def test_parent_mapping_to_child_static_parameter_is_rejected() -> None:
+    """A static mapping must be owned by the block declaring its parameter.
 
     :return: None.
     """
@@ -2785,12 +2884,13 @@ def test_composite_static_mapping_is_grouped_as_a_parameter() -> None:
     )
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(root, "GENERIC", VarFactory())
     root_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", root)
-    assert root_index.parent().parent().data() == "Parameters"
+    assert root_index.parent().parent().data() == "Variables"
     assert root_index.siblingAtColumn(2).data() == "Pl0"
-    dialogue.apply_changes()
-    assert root.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is rating
-    assert rating not in root.parameters
-    assert rating in child.parameters
+    child_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", child)
+    assert child_index.parent().parent().data() == "Parameters"
+    assert child_index.siblingAtColumn(2).data() == "Missing PF mapping"
+    with pytest.raises(ValueError, match="not declared in that block's parameters"):
+        dialogue._symbol_model.build_validation_namespace(build_block_symbol_namespace(root))
     dialogue.close()
     application.processEvents()
 
@@ -2965,6 +3065,10 @@ def test_mapping_editability_matches_variable_and_parameter_semantics() -> None:
     assert dialogue._symbol_model.setData(
         static_index,
         "ParamPowerFlowReferenceType.Pl0",
+    )
+    assert not dialogue._symbol_model.setData(
+        static_index,
+        "None",
     )
     assert not dialogue._symbol_model.setData(
         static_index,

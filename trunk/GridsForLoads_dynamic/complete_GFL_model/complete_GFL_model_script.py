@@ -58,6 +58,9 @@ from VeraGridEngine.enumerations import (
 )
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.pi_line_nyquist_damped import (
+    get_nyquist_damped_pi_line_emt_template,
+)
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.res_converter import get_complete_res_converter
 
 
@@ -482,8 +485,10 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e8,
         algebraic_branch=True, name="S1_transformer_breaker_EMT",
     ).block
-    lv_grid_impedance_model: Block = get_pi_line_emt_template(
-        vf=grid.var_factory, name="Transformer_to_PCC_impedance_EMT", numerical_damping_conductance=0.0,
+    lv_grid_impedance_model: Block = get_nyquist_damped_pi_line_emt_template(
+        vf=grid.var_factory,
+        damping_conductance=2.5e-5,
+        name="Transformer_to_PCC_impedance_EMT",
     ).block
     res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
     gfm_breaker_model: Block = get_switch_emt_template(
@@ -1697,13 +1702,19 @@ def run_case(case_name: str, results_root: Path) -> None:
     # The PF supplies zero electrical seeds for the dead islands, while the
     # open switch modes and zeroed device-control references define the EMT
     # black-start sequence.
+    initialization_newton_tolerance: float = 1.0e-11
+    runtime_newton_tolerance: float = 1.0e-7
+    integration_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeTrapezoidal
     emt_options: EmtOptions = EmtOptions(
         time_step=time_step,
         simulation_time=stop_time,
-        tolerance=1.0e-7,
+        tolerance=runtime_newton_tolerance,
         solver_type=EmtSolverTypes.Automatic,
         initialization_method=EmtInitializationMethod.Auto,
-        integration_method=DynamicIntegrationMethod.DaeBackEuler,
+        init_newton_tol=initialization_newton_tolerance,
+        # Match the benchmark powergui Tustin discretization and its 10 us
+        # fixed-step discrete controller integrators exactly.
+        integration_method=integration_method,
         newton_enable_fallback=True,
         verbose=1,
     )
@@ -1752,6 +1763,21 @@ def run_case(case_name: str, results_root: Path) -> None:
     print(case_name + " EMT converged: " + str(converged))
     print("Initialization status: " + str(problem.initialization_report.status))
     print("Initialization message: " + str(problem.initialization_report.message))
+    solver_status_lines: list[str] = list([
+        "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
+        "runtime_newton_tolerance=" + str(runtime_newton_tolerance),
+        "integration_method=" + str(integration_method),
+        "native_initialization_status=" + str(problem.initialization_report.status),
+        "native_initialization_method=" + str(problem.initialization_report.method_used),
+        "native_initial_residual_inf=" + str(problem.initialization_report.initial_residual_inf),
+        "native_final_residual_inf=" + str(problem.initialization_report.final_residual_inf),
+        "native_newton_iterations=" + str(problem.initialization_report.newton_iterations),
+        "well_initialized=" + str(well_initialized),
+        "converged=" + str(converged),
+        "results_saved=True",
+    ])
+    solver_status_path: Path = output_folder / "solver_status.txt"
+    solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")
 
     signals: list[tuple[str, str, np.ndarray]] = collect_case_signals(
         case_name=case_name,

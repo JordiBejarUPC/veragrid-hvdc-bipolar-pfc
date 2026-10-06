@@ -192,6 +192,32 @@ class ShuntControlMode(str, Enum):
             return s
 
 
+class StaticGeneratorControlMode(str, Enum):
+    """Reactive-power objectives of a static AC injection."""
+
+    PQ = "PQ"
+    QVDroop = "Q-V droop"
+
+    def __str__(self) -> str:
+        """Return the GUI label.
+
+        :return: Control objective label.
+        """
+        return self.value
+
+    @staticmethod
+    def argparse(value: str) -> "StaticGeneratorControlMode | str":
+        """Read a stored control objective using the existing enum convention.
+
+        :param value: Member name.
+        :return: Enum member or the unrecognised input.
+        """
+        try:
+            return StaticGeneratorControlMode[value]
+        except KeyError:
+            return value
+
+
 class GeneratorControlMode(str, Enum):
     """
     Modes of operation of generator control modes.
@@ -4631,6 +4657,70 @@ class ParamPowerFlowReferenceType(Enum):
     # VSC static parameters
     vsc_kdp_pu = "vsc_kdp_pu"
     vsc_min_ac_voltage_pu = "vsc_min_ac_voltage_pu"
+
+    def is_runtime_parameter_reference(self) -> bool:
+        """Return whether this mapping is populated during dynamic initialization.
+
+        Generator sharing targets and converter operating controls depend on
+        the initialized operating point and therefore belong to
+        ``Block.event_dict``. All other references describe static device data
+        and belong to ``Block.parameters``.
+
+        :return: Whether the mapped variable has a runtime parameter role.
+        """
+        if self == ParamPowerFlowReferenceType.generator_share_enable:
+            result: bool = True
+        elif self == ParamPowerFlowReferenceType.generator_share_p_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.generator_share_q_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.P0:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_mode_1:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_mode_2:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_target_1:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_target_2:
+            result = True
+        else:
+            result = False
+        return result
+
+    def is_legacy_governor_dynamic_reference(self) -> bool:
+        """Return whether this key could identify an old governor dynamic value.
+
+        Historical governor files wrote editable model parameters to both
+        ``Block.event_dict`` and ``Block.api_obj_mapping``. These references are
+        retained in the enumeration so those files remain readable. The parser
+        must additionally verify the complete legacy governor mapping signature,
+        because ``P0`` is also a runtime operating-point reference in converter
+        models.
+
+        :return: Whether this reference can identify an old governor dynamic value.
+        """
+        if self == ParamPowerFlowReferenceType.K:
+            result: bool = True
+        elif self == ParamPowerFlowReferenceType.Uc:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Uo:
+            result = True
+        elif self == ParamPowerFlowReferenceType.T_aux:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Kp:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Ki:
+            result = True
+        elif self == ParamPowerFlowReferenceType.omega_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.p0:
+            result = True
+        elif self == ParamPowerFlowReferenceType.P0:
+            result = True
+        else:
+            result = False
+        return result
 
     def __str__(self):
         return self.value

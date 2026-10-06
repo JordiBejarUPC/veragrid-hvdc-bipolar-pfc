@@ -345,7 +345,6 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
 
     templ.block.children.append(converter_block)
     templ.block.external_mapping = converter_block.external_mapping
-    templ.block.api_obj_mapping = converter_block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = converter_block.out_vars
 

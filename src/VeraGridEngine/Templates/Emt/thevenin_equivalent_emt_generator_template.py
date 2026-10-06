@@ -233,13 +233,6 @@ def get_generator_thevenin_rl_emt_template_with_ref(
     block.parameters[R_s] = vf.add_const(None)
     block.parameters[X_s] = vf.add_const(None)
 
-    # Sharing targets are derived from the PF seed after the device block is
-    # registered. Neutral zero defaults are necessary during the earlier
-    # constant-validation pass and are replaced by that later seed assignment.
-    block.parameters[share_enable] = vf.add_const(0.0)
-    block.parameters[P_share_ref] = vf.add_const(0.0)
-    block.parameters[Q_share_ref] = vf.add_const(0.0)
-
     block.diff_vars = list([
         d_i_A,
         d_i_B,
@@ -304,6 +297,12 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         E_scale: vf.add_const(1.0),
         theta_deviation_param: vf.add_const(0.0),
         w_scale: vf.add_const(1.0),
+        # Sharing data depends on the solved operating point and bus topology.
+        # Required runtime placeholders prevent a static fallback from hiding a
+        # missing PF seed while keeping the static parameter contract physical.
+        share_enable: vf.add_const(None),
+        P_share_ref: vf.add_const(None),
+        Q_share_ref: vf.add_const(None),
     })
 
     # ------------------------------------------------------------------
@@ -337,8 +336,6 @@ def get_generator_thevenin_rl_emt_template_with_ref(
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = inputs
     templ.block.out_vars = block.out_vars
 

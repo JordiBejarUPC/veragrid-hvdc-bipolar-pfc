@@ -309,8 +309,6 @@ def get_emt_ideal_converter(
     )
     converter_block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
-        ParamPowerFlowReferenceType.converter_loss_power_0: P_loss,
-        # ParamPowerFlowReferenceType.P0: P0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
         ParamPowerFlowReferenceType.converter_control_mode_1: control1,
         ParamPowerFlowReferenceType.converter_control_mode_2: control2,
@@ -349,7 +347,6 @@ def get_emt_ideal_converter(
     converter_block.name = name
     templ.block.children.append(converter_block)
     templ.block.external_mapping = converter_block.external_mapping
-    templ.block.api_obj_mapping = converter_block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = converter_block.out_vars
     return templ
@@ -584,7 +581,6 @@ def _build_pseudo_emt_converter_vsc_block(
     )
     block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
-        ParamPowerFlowReferenceType.P0: P0_sched,
         ParamPowerFlowReferenceType.alpha1: P_loss0,
         ParamPowerFlowReferenceType.alpha2: P_loss_i1,
         ParamPowerFlowReferenceType.alpha3: P_loss_i2,
@@ -1105,5 +1101,4 @@ def get_full_pseudo_emt_converter(
         VarPowerFlowReferenceType.phi_v: vsc_block.out_vars[9],
         VarPowerFlowReferenceType.Vpk: vsc_block.out_vars[10],
     }
-    templ.block.api_obj_mapping = dict(vsc_block.api_obj_mapping)
     return templ

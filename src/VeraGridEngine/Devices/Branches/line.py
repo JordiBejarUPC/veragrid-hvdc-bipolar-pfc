@@ -66,6 +66,8 @@ class Line(BranchParent):
         '_temp_oper_prof',
         'alpha',
         '_circuit_idx',
+        'coupling_group',
+        'coupling_reversed',
         'template',
         'possible_tower_types',
         'possible_underground_line_types',
@@ -210,6 +212,20 @@ class Line(BranchParent):
             definition='Length of the line (not used for calculation)',
             cat=[PrpCat.TP],
             dyn_ref=ParamPowerFlowReferenceType.line_length_km,
+        ),
+        GCProp(
+            prop_name='coupling_group',
+            units='',
+            tpe=str,
+            definition='Physical tower section shared by coupled circuits; empty for independent lines.',
+            cat=[PrpCat.PF3],
+        ),
+        GCProp(
+            prop_name='coupling_reversed',
+            units='',
+            tpe=bool,
+            definition='The line runs opposite to the reference direction of its coupling group.',
+            cat=[PrpCat.PF3],
         ),
         GCProp(
             prop_name='template',
@@ -386,6 +402,8 @@ class Line(BranchParent):
         self._ysh = AdmittanceMatrix()
 
         self._circuit_idx: int = int(circuit_idx)
+        self.coupling_group: str = ''
+        self.coupling_reversed: bool = False
 
         # type template
         self.template: OverheadLineType | SequenceLineType | UndergroundLineType | None = template
@@ -802,10 +820,9 @@ class Line(BranchParent):
                                          line_Vnom=self.get_max_bus_nominal_voltage(),
                                          decimals_rounding=decimals_rounding)
 
-            self.ys = obj.get_ys_nabc()
-            self.ysh = obj.get_ysh_nabc()
-
             self.template = obj
+            # Reuse total per-unit sequence values, including length, base and frequency conversion.
+            self.fill_3_phase_from_sequence()
             self.rms_template = obj.rms_template
             self.emt_template = obj.emt_template
 

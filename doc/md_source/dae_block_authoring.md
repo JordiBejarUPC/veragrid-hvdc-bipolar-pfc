@@ -235,9 +235,13 @@ This is different from `external_mapping`:
 - `external_mapping` identifies operating-point and network-interface variables;
 - `api_obj_mapping` identifies configuration values copied from the associated API device.
 
-The public mapping contract is static-device data to a fixed model parameter. The mapped value must therefore be the same `Var` that appears in `parameters`, not in `event_dict` or `mode_dict`. Use one semantic mapping key only once in the effective block hierarchy. The available keys and their intended units are defined by `ParamPowerFlowReferenceType`; use the GUI selector or inspect that enum rather than inventing a string key.
+The public static mapping contract is static-device data to a fixed model parameter. The mapped value must therefore be the same `Var` that appears in `parameters` on the block that owns the mapping. The declaration in `parameters` is authoritative: a mapping-only variable is not registered as a static parameter by either RMS or EMT. Its declared value may be a usable fallback or `Const(None)` when the device mapping is required.
 
-Dynamic parameters do not expose an API mapping selector in the GUI. If a runtime reference must start from static device data, map that data to a fixed parameter and use the fixed parameter in the runtime reference's initialization expression. Controller-specific gains with no corresponding static device property should retain their template value; place them in `parameters` unless they are genuine event targets.
+Mappings follow block ownership recursively. When a child owns a static parameter, declare both its `parameters` entry and its `api_obj_mapping` entry on that child. Do not copy either entry to the root wrapper; the RMS and EMT problem builders traverse the hierarchy. A block flattened with `unify_blocks()` owns the merged declarations after its children have been consumed, so it also does not need a second wrapper copy.
+
+Use one semantic mapping key only once in the effective block hierarchy. The available keys and their intended units are defined by `ParamPowerFlowReferenceType`; use the GUI selector or inspect that enum rather than inventing a string key. The file loader repairs historical mapping-only static targets with `Const(None)` so old `.veragrid` files remain readable, but new templates must always declare the parameter explicitly.
+
+Dynamic parameters do not expose a static API mapping selector in the GUI. A few established EMT models use API keys to seed variables already owned by `event_dict`; this is runtime initialization and does not make those variables static. The loader and problem builder preserve that distinction and never promote event or mode targets into `parameters`. Historical mapping-only generator-sharing targets are also recognized explicitly and restored as required runtime parameters. Controller-specific gains with no corresponding static device property should retain their template value; place them in `parameters` unless they are genuine event targets.
 
 ## Ports, children, and connections
 

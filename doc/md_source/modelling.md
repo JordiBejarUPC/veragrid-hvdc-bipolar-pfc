@@ -1340,9 +1340,59 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `G`, `G0`, `Ga`, `Gb`
 
 ## ControllableShunt
 
-A `ControllableShunt` extends shunt modelling with discrete or controllable reactive support behaviour.
+A `ControllableShunt` provides reactive support with continuous, discrete or locked control.
 
-This device connects to a bus and contributes power, current, or admittance to the solved network model.
+### Continuous voltage control in ABC power flow
+
+Continuous control automatically regulates the local positive-sequence voltage magnitude,
+`abs(U1) = Vset`, where `U1 = (Ua + a*Ub + a^2*Uc)/3` and `a = exp(j*2*pi/3)`.
+It adjusts one common susceptance for the three phases. Phase voltage magnitudes may
+differ under imbalance; there is no option to constrain them independently.
+
+The device retains its physical shunt response: current is proportional to voltage,
+including its negative-sequence component. **Yg** also carries zero-sequence current;
+**Y** and **D** block terminal I0. No extra earth connection or U0 constraint is added.
+For Y/D, the current depends on `Uabc - U0`; for Yg it depends on `Uabc`.
+All three phases and local voltage control are required. Explicit-neutral and remote
+continuous ABC regulation currently produce a diagnostic instead of changing the connection.
+
+The existing `Bmin`/`Bmax` convention is retained: the injected nominal susceptance lies
+between `-Bmax` and `-Bmin`, in MVAr at 1 pu. With reactive-limit enforcement enabled,
+reaching a bound releases voltage regulation and holds susceptance constant. Terminal
+reactive power therefore varies with voltage squared; it is not clamped as a constant Q.
+Total conductance `G` remains a fixed balanced admittance. The initial `B` is replaced
+by the solved susceptance, so it is not counted twice. At an ideal slack bus, the shunt
+keeps its fixed `G + j*B` and does not add another voltage constraint.
+
+`Vset` and `active` profiles are respected. With `use_kw`, conductance and nominal
+susceptance inputs are converted from kW/kVAr to MW/MVAr. Independent phase inputs
+do not define separate controls in continuous mode.
+
+Colocated U1 generators and continuous shunts share one voltage constraint and must
+use the same setpoint. Their existing capability ranges determine participation:
+the common control variable moves each device through the same fraction of its range.
+Generator limits apply to terminal Q; shunt limits apply to nominal susceptance.
+The implementation reuses the existing U1 residual and limit enforcement, without
+changes to numerical solvers or Jacobian routines.
+
+Discrete and locked control retain their existing behaviour. Positive-sequence power
+flow retains its existing formulation. This extension does not add short-circuit or
+dynamic control equations.
+
+### PowerFactory import
+
+Without explicit VSC import, an `ElmSvs` in voltage control without droop is represented
+by a continuous `ControllableShunt`. Its susceptances connect AB/BC/CA, so import uses
+**D**. ABC regulation uses U1 and a common susceptance, as for PowerFactory's balanced
+SVS control with positive-sequence voltage selected.
+
+When bank data are available, the importer reuses the existing VSC-route range:
+`Bmin = qmin*nxcap + Qfixcap*nfixcap` and `Bmax = tcrmax + Qfixcap*nfixcap`.
+Here, native `qmin` describes one capacitor step, not the whole bank. Legacy exports
+without bank data retain the earlier `qmin/qmax` fallback. Reimport the DGS to update
+previously imported connections and bank limits.
+
+The separate [StaticGenerator Q-V droop](static_generator.md) route is unchanged.
 
 ### Registered properties
 Profile-enabled properties: `active`, `Cost`, `shift_key`, `G`, `G0`, `Ga`, `Gb`, `Gc`, `B`, `B0`, `Ba`, `Bb`, `Bc`, `step`, `Vset`.
@@ -1484,9 +1534,101 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `Ir`, `Ir1`, `Ir2`, `
 
 ## StaticGenerator
 
-A `StaticGenerator` represents a fixed injection without the full control surface of a synchronous generator.
+A `StaticGenerator` is a bus-connected injection. The default `control_mode = PQ`
+preserves fixed P/Q behaviour, including existing phase inputs and profiles.
+`control_mode = Q-V droop` enables the same steady-state reactive droop curve as a VSC,
+without introducing a DC bus or a converter branch.
 
-This device connects to a bus and contributes power, current, or admittance to the solved network model.
+### Q-V droop inputs and convention
+
+Select **Q-V droop** in the Static Generator properties and provide:
+
+| Property | Meaning |
+| --- | --- |
+| `P`, `Q` | Total active injection and reactive reference, MW and MVAr. Positive values inject into the network. |
+| `Snom` | Positive nominal apparent power in MVA; base of the droop percentage. |
+| `droop` | Positive voltage droop in percent on `Snom`. For example, 3 means 3%, not 0.03. |
+| `Vset` | Voltage reference in pu. |
+| `Vset_min`, `Vset_max` | Clamps on the measured voltage used by the curve; defaults 0.9 and 1.1 pu. These do not enforce network voltage limits. |
+
+If `use_kw` is enabled, enter `P`, `Q` and `Snom` in kW, kVAr and kVA;
+compilation converts them to MW, MVAr and MVA, following the generator convention.
+
+With `u = clip(abs(U1), Vset_min, Vset_max)`, the injected reactive power is
+`Qinj = Q + (100 * Snom / droop) * (Vset - u)` in MVAr.
+The implementation calls the existing VSC `voltage_q_droop()` function and converts
+between absorbed and injected power signs and system pu units.
+It retains that function's present behaviour: voltage clamping, with no additional
+reactive-power clipping. The curve is not an SVC capability-limit or dynamic model.
+
+### Q-V droop in positive-sequence and ABC power flow
+
+In positive-sequence power flow, `U1` is the local bus voltage. The controller is
+evaluated in the residual of the existing full nonlinear formulation, using the
+same curve as the VSC. For NR, LM or Powell, select the existing
+`use_autodiff_jacobian = True` option, as in the VSC droop study: it evaluates the
+Jacobian numerically from the residual. No analytic droop derivatives are added,
+and neither the Jacobian implementation nor its selection is changed.
+
+In ABC power flow, `U1 = (Ua + a*Ub + a^2*Uc)/3`, with `a = exp(j*2*pi/3)`.
+The existing positive-sequence controller projects this voltage and injects balanced
+positive-sequence current corresponding to the total `P + j*Qinj`.
+It does not impose equal phase voltages or equal phase powers under imbalance.
+There are no passive zero- or negative-sequence branches for this static equivalent.
+All three AC phases are required. In this mode, total `P` and `Q` (and their profiles)
+are used; separate per-phase power inputs do not define the controlled injection.
+The ABC formulation retains its existing numerical Jacobian by default.
+
+### Fixed PQ with sequence responses in ABC power flow
+
+For a three-phase PQ device without explicit phase powers, a floating-star `conn = Y`
+or nonzero sequence-impedance data selects the sequence model automatically.
+There is no separate selector. The source maintains `P + j*Q` in positive sequence:
+`I1 = conj((P + j*Q) / (Sbase * U1))` in system pu.
+Passive negative-sequence current is `I2 = -U2 / (R2 + j*X2)`.
+Terminal total power includes the absorption in the passive sequence branches;
+the source does not compensate those losses. Balanced power flow is unchanged.
+
+The existing `conn` property determines the return path. **Y** and **D** block
+terminal zero-sequence current. **Yg** uses `I0 = -U0 / (R0 + j*X0)` and requires
+a finite, nonzero effective zero-sequence impedance. An explicit neutral (**Yn**)
+is not supported by this sequence model. `R0`, `X0`, `R2` and `X2` are in pu on the
+network's `Sbase`, irrespective of `use_kw`. All three AC phases must be connected.
+An unset `R2 = X2 = 0` means no passive negative-sequence response, not a short circuit;
+provide the physical impedance when that response is required.
+
+The implementation reuses the existing Fortescue transform, shunt-admittance storage
+and positive-sequence current projection. It adds no earth connections or voltage
+reference constraints. In a component with no homopolar return path, absolute
+phase-to-earth voltages can remain indeterminate; compare phase-to-phase voltages
+and the determined sequence components without interpreting a common displacement
+as a physical voltage drop.
+
+Explicit phase powers and their profiles take precedence and retain the phase-power
+model, without passive sequence branches. Existing Yg/D PQ devices with no sequence
+data also retain that model. Q-V droop keeps its separate behaviour described above.
+These are steady-state power-flow models, not converter fault-current-limit controls.
+
+### PowerFactory import and persistence
+
+`ElmGenstat` devices imported as fixed-PQ static generators retain `phtech`,
+`nneutral` and `r0/x0/r2/x2` through the same connection and impedance conversion
+as PV generators. Machine-base impedances are converted to system base, including
+parallel units. In particular, **3PH** blocks terminal I0 rather than creating an
+earth connection. The PQ sequence source reproduces the P1/Q1 behaviour validated
+against native PowerFactory constq cases; it does not copy the PV controller's
+terminal-power compensation. Connection and sequence data survive native save/load.
+
+Without the explicit VSC import option, `ElmSvs` with voltage droop
+(`i_ctrl = 1`, `i_droop != 0`) becomes a `StaticGenerator` in Q-V droop mode.
+`Srated`, `ddroop` and `usetp` map to `Snom`, `droop` and `Vset`;
+the P/Q references are zero, as in the existing SVC-to-VSC route.
+Other SVC modes keep their previous shunt mapping. Selecting VSC import retains
+the converter mapping. This is a local terminal-voltage equivalent.
+
+The control settings survive native `.veragrid` save/load. Older native static
+generators default to PQ. This addition extends power flow and DGS import;
+it does not add the droop equations to OPF, dynamic simulation or the DGS exporter.
 
 ### Registered properties
 Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`, `Q`, `Qa`, `Qb`, `Qc`.
@@ -1546,6 +1688,15 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`
 |Qb                      |float                   |MVAr |False    |         |Phase B reactive power                                                          |True       |       |
 |Qc                      |float                   |MVAr |False    |         |Phase C reactive power                                                          |True       |       |
 |Snom                    |float                   |MVA  |False    |         |Nominal power.                                                                  |False      |       |
+|control_mode            |enum StaticGeneratorControlMode|     |False    |         |Fixed P/Q or the VSC Q-V droop law; ABC control uses positive-sequence voltage. |False      |       |
+|Vset                    |float                   |p.u. |False    |         |Droop voltage reference.                                                        |False      |       |
+|droop                   |float                   |%    |False    |         |Voltage droop on Snom; must be positive in Q-V droop mode.                      |False      |       |
+|Vset_min                |float                   |p.u. |False    |         |Lower clamp on the voltage used by the droop curve.                             |False      |       |
+|Vset_max                |float                   |p.u. |False    |         |Upper clamp on the voltage used by the droop curve.                             |False      |       |
+|R0                      |float                   |p.u. |False    |         |Zero-sequence resistance on the system power base for three-phase PQ studies.   |False      |       |
+|X0                      |float                   |p.u. |False    |         |Zero-sequence reactance on the system power base for three-phase PQ studies.    |False      |       |
+|R2                      |float                   |p.u. |False    |         |Negative-sequence resistance on the system power base for three-phase PQ studies.|False     |       |
+|X2                      |float                   |p.u. |False    |         |Negative-sequence reactance on the system power base for three-phase PQ studies.|False      |       |
 
 ## ExternalGrid
 
@@ -2965,9 +3116,60 @@ Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_
 
 ## Transformer3W
 
-A `Transformer3W` stores a three-winding transformer and its associated winding objects.
+A `Transformer3W` retains three `Winding` branches connected to its existing internal
+bus. ABC power flow compiles each branch into four 4-by-4 NABC admittance blocks,
+using the same network assembly and solver as other three-phase branches.
+The internal bus is a mathematical star-equivalent node, not a shared physical neutral.
 
-This device links terminals or represents a network element between buses.
+### Sequence impedances and connections
+
+The existing positive-sequence conversion from pairwise tests is unchanged.
+On a common system base, the three equivalent leg impedances are
+`zH = (zHM + zHL - zML)/2`, `zM = (zHM + zML - zHL)/2` and
+`zL = (zHL + zML - zHM)/2`. Individual equivalent legs may have negative resistance
+or reactance; they must not be clipped independently.
+
+Set zero-sequence data in the existing `R0`/`X0` fields of each winding, or use
+`Transformer3W.fill_zero_sequence(z12, z23, z31)` with pairwise complex impedances
+in system p.u. These values are independent of the positive-sequence design data
+and persist with the winding objects. Missing or near-zero required `Z0` produces
+a diagnostic identifying the winding. It is not replaced with `Z1`.
+
+For the passive transformer model, an unspecified negative-sequence impedance
+uses `Z2 = Z1`, as in PowerFactory. Explicit finite `R2`/`X2` values on a winding
+are used by ABC power flow.
+
+The external connection is `conn_f`; the internal star is `conn_t` for the default
+external-to-internal branch orientation. Grounded star carries zero-sequence
+current. Floating star blocks it. Delta blocks external zero-sequence current
+but retains its internal circulating path, including when the tertiary has no load.
+`NeutralStar` with phase N included represents an explicit neutral terminal.
+Older native DGS imports with the external connection stored at the internal end
+are interpreted compatibly during compilation and DGS export.
+
+Each winding's `vector_group_number` gives its terminal lag relative to the common
+internal reference, in multiples of 30 degrees. Terminal-to-terminal displacements
+are the differences between these clocks; negative sequence rotates oppositely.
+Zero clocks introduce no additional displacement for star or delta windings.
+Tap modules, tap phases and virtual voltage ratios remain separate.
+
+This extension covers the leakage-star equivalent with star and delta windings.
+It does not add a galvanic autotransformer model, zigzag winding primitives, or a
+common zero-sequence magnetising branch. Existing positive-sequence treatment of
+no-load losses is unchanged. An out-of-service winding removes its branch; a
+disconnected delta that must remain physically present requires a separate model
+of its internal circulating path.
+
+### PowerFactory DGS
+
+Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl`, `ur0hm`, `ur0ml` and `ur0hl`, alongside
+the existing winding ratings, connections and clocks. Percentages use the smaller
+rating of each winding pair and are converted to the network power base before
+forming the star equivalent. DGS export reconstructs these pairwise tests from
+the winding `R0`/`X0` values. DGS has no independent negative-sequence test here;
+the imported passive model uses `Z2 = Z1`.
+
+See [DGS conversion assumptions](file_operations.md#dgs) for the export workflow.
 
 ### Registered properties
 Profile-enabled properties: `active`.

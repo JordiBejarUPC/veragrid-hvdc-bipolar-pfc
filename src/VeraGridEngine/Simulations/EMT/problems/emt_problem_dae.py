@@ -65,13 +65,6 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
     assemble_emt_mapped_current_references,
 )
-# Previous mapper:
-# from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (
-#     abc_to_nabc,
-#     assign_static_api_object_mapping_for_device,
-#     get_load_power_phase_values_pu_abc,
-#     get_shunt_phase_values_pu_abc,
-# )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
@@ -204,7 +197,7 @@ def _resolve_emt_constant_parameter_value(
             + f"'{parameter.name}' in block '{owner_block.name}' of "
             + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
             + "A parameter declared as Const(None) must be linked to a supported "
-            + "static device property through the EMT root api_obj_mapping."
+            + "static device property through api_obj_mapping on its owning block."
         )
     else:
         pass
@@ -668,30 +661,6 @@ def _has_vsc_positive_sequence_pf_contract(mdl: Block) -> bool:
         return False
 
 
-def _get_api_obj_mapping_local(problem: Any, mdl: Block) -> Dict[ParamPowerFlowReferenceType, Any]:
-    """
-    Return the problem-local flattened API-object mapping for one block.
-
-    The EMT refactor stores resolved API-object mappings on the problem object
-    instead of rewriting the persistent model kept in ``MultiCircuit``.
-
-    :param problem: EMT problem instance.
-    :param mdl: Root block to inspect.
-    :return: Effective API-object mapping.
-    """
-    local_registry: Any = problem._local_api_mapping_by_block_uid
-    local_mapping: Optional[Dict[ParamPowerFlowReferenceType, Any]]
-
-    if isinstance(local_registry, dict):
-        local_mapping = local_registry.get(mdl.uid, None)
-        if local_mapping is None:
-            return _collect_api_obj_mapping_from_block(mdl)
-        else:
-            return local_mapping
-    else:
-        return _collect_api_obj_mapping_from_block(mdl)
-
-
 def _collect_block_hierarchy(mdl: Block) -> List[Block]:
     """
     Collect every block reachable from one root block.
@@ -810,96 +779,6 @@ def _sanitize_external_mapping_for_explicit_dc_terminals(mapping: Dict[Any, Var]
     return sanitized_mapping
 
 
-def _collect_api_obj_mapping_from_block(mdl: Block) -> Dict[ParamPowerFlowReferenceType, Any]:
-    """
-    Collect the API-object mapping from one block hierarchy.
-
-    Wrapper models may keep the parameter mapping in nested child blocks. This
-    helper traverses the hierarchy and preserves the first mapping occurrence of
-    each key so PF-derived parameter assignment still sees the expected metadata.
-
-    :param mdl: Root block to inspect.
-    :return: Flattened API-object mapping.
-    """
-    mapping: Dict[ParamPowerFlowReferenceType, Any] = dict()
-    blocks: List[Block] = _collect_block_hierarchy(mdl)
-    block: Block
-
-    # The same hierarchy walk used for external mappings is reused here so the
-    # wrapper-recovery policy stays identical for all PF initialization data.
-    for block in blocks:
-        local_mapping: Dict[ParamPowerFlowReferenceType, Any] = block.api_obj_mapping
-        key: ParamPowerFlowReferenceType
-        value: Any
-        for key, value in local_mapping.items():
-            if key not in mapping:
-                mapping[key] = value
-            else:
-                pass
-
-    return mapping
-
-
-def _realign_static_parameter_mapping_with_unified_block(
-        sys_block: Block,
-        static_parameter_values_mapping: Dict[Var, Const],
-) -> None:
-    """
-    Rebind static parameter values to the vars present in the unified root block.
-
-    EMT compilation uses the final flattened ``sys_block`` equations. Static
-    parameters are collected earlier while device models may still live in wrapper
-    hierarchies. After unification and deduplication, the final equation graph can
-    reference var instances that share the same UID but are not the same Python
-    object as the ones used as keys in the pre-collected static mapping. This
-    helper rebuilds the dictionary on top of the vars that actually belong to the
-    unified block so compiler-name generation stays aligned with the final system.
-
-    :param sys_block: Unified EMT root block.
-    :param static_parameter_values_mapping: Static parameter mapping to realign.
-    :return: None.
-    """
-    uid_to_parameter_var: Dict[int, Var] = dict()
-    parameter_var: Var
-
-    # Some custom EMT templates keep parameter variables only in nested blocks.
-    # After block unification the final compiled equations may still reference
-    # those vars by UID even when the root ``sys_block.parameters`` dictionary is
-    # not the original object that first held them. Walk the full hierarchy to
-    # realign every constant parameter against the vars that survive in the
-    # unified graph.
-    all_blocks: List[Block] = sys_block.get_all_blocks()
-    block_obj: Block
-    parameter_value: Const
-
-    for block_obj in all_blocks:
-        for parameter_var, parameter_value in block_obj.parameters.items():
-            if parameter_var not in static_parameter_values_mapping:
-                static_parameter_values_mapping[parameter_var] = parameter_value
-            else:
-                pass
-            uid_to_parameter_var[parameter_var.uid] = parameter_var
-
-    if len(uid_to_parameter_var) == 0:
-        return
-    else:
-        pass
-
-    updated_mapping: Dict[Var, Const] = dict()
-    original_parameter_var: Var
-    parameter_value: Const
-
-    for original_parameter_var, parameter_value in static_parameter_values_mapping.items():
-        unified_parameter_var: Var | None = uid_to_parameter_var.get(original_parameter_var.uid, None)
-
-        if unified_parameter_var is None:
-            updated_mapping[original_parameter_var] = parameter_value
-        else:
-            updated_mapping[unified_parameter_var] = parameter_value
-
-    static_parameter_values_mapping.clear()
-    static_parameter_values_mapping.update(updated_mapping)
-
 def _build_device_idtag_lookup(devices: List[Any]) -> Dict[str, int]:
     """
     Build one idtag-to-index lookup table.
@@ -958,47 +837,6 @@ def _get_bus_balanced_injection_power(pf_results: PowerFlowResults, bus_index: i
         return complex(pf_results.Sbus[bus_index] / sbase)
     except (AttributeError, IndexError, TypeError, ValueError):
         return 0.0 + 0.0j
-
-
-def _promote_child_static_parameters_to_wrapper_root(mdl: Block) -> None:
-    """
-    Mirror child static parameters into one wrapper root block.
-
-    Some EMT templates are authored as one thin wrapper root plus one child block
-    that owns the actual equations and parameter vars. The reduced native-init
-    path may inspect the wrapper-local block before the full hierarchy has been
-    flattened, so every child constant parameter must also be visible from the
-    wrapper root to keep the compiler namespace complete.
-
-    :param mdl: Root EMT model block.
-    :return: None.
-    """
-    child_block: Block
-    parameter_var: Var
-    parameter_value: Const
-
-    for child_block in mdl.children:
-        for parameter_var, parameter_value in child_block.parameters.items():
-            if parameter_var in mdl.parameters:
-                pass
-            else:
-                mdl.parameters[parameter_var] = parameter_value
-
-
-def _restore_wrapper_root_parameter_snapshot(mdl: Block, original_parameters: Dict[Var, Const]) -> None:
-    """
-    Restore the wrapper-root parameter dictionary after EMT collection.
-
-    EMT needs one temporary root-level mirror of child parameters so wrapped
-    templates compile and initialize correctly. RMS recursively registers both
-    wrapper and child blocks, so the temporary mirror must not leak back into
-    shared model objects after EMT assembly finishes.
-
-    :param mdl: Root EMT model block.
-    :param original_parameters: Snapshot of the original root parameter mapping.
-    :return: None.
-    """
-    mdl.parameters = dict(original_parameters)
 
 
 def _get_source_seed_weight(injection: Any) -> float:
@@ -2074,7 +1912,6 @@ class EmtProblemDae(EmtProblemTemplate):
         "_device_models_with_init_eqs",
         "_device_models_with_init_eqs_seen",
         "_device_models_for_ptc",
-        "_local_api_mapping_by_block_uid",
         "_local_external_mapping_by_block_uid",
         "_temp_init_guess",
         "_temp_diff_init_guess",
@@ -2140,7 +1977,6 @@ class EmtProblemDae(EmtProblemTemplate):
         self._active_events_group: EmtEventsGroup | None = None
         self._local_bus_kcl_blocks: List[Block] = list()
         self._local_external_mapping_by_block_uid: Dict[int, Dict[Any, Var]] = dict()
-        self._local_api_mapping_by_block_uid: Dict[int, Dict[ParamPowerFlowReferenceType, Any]] = dict()
         self._runtime_parameter_owner_blocks: Dict[int, Block] = dict()
         self._runtime_parameter_devices: Dict[int, ALL_DEV_TYPES] = dict()
 
@@ -2191,16 +2027,6 @@ class EmtProblemDae(EmtProblemTemplate):
         sys_block.state_vars = _unique_keep_order(sys_block.state_vars)
         sys_block.algebraic_vars = _unique_keep_order(sys_block.algebraic_vars)
         sys_block.diff_vars = _unique_keep_order(sys_block.diff_vars)
-        # The EMT problem compiles the unified root block, so the static-parameter
-        # table must be realigned with the final flattened symbolic graph before
-        # compiler names are generated. Wrapper, GUI and cloned workflows can keep
-        # API-mapped parameter vars only in child blocks during collection, and the
-        # subsequent unification step can then leave the pre-collected parameter map
-        # out of sync with the actual vars referenced by the final equations.
-        _realign_static_parameter_mapping_with_unified_block(
-            sys_block=sys_block,
-            static_parameter_values_mapping=static_parameter_values_mapping,
-        )
         unify_blocks_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
@@ -4188,9 +4014,9 @@ class EmtProblemDae(EmtProblemTemplate):
         Register a device EMT model into the global system block.
 
         The device model is flattened before being attached to the system block.
-        Some wrapper-style models store PF-initialization metadata in nested child
-        blocks. For that reason, the relevant mappings are rebuilt first and then
-        restored on the device root before the block is added to the global system.
+        Static parameters and API mappings remain owned by their declaring blocks;
+        recursive processing discovers child-owned declarations without copying
+        them to the wrapper root.
 
         :param dev: Device object from the grid.
         :param mdl: Device block.
@@ -4201,17 +4027,19 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         resolved_external_mapping: Dict[Any, Var]
 
-        # Validate static constants while this device still owns its complete
-        # hierarchy. Child-first traversal preserves the most specific block name
-        # when wrapper parameters have been temporarily mirrored at the root.
-        validated_parameter_uids: set[int] = set()
+        # Validate every static declaration before flattening. Repeated symbolic
+        # UIDs are an invalid ownership contract and must not be deduplicated.
+        declared_parameter_uids: set[int] = set()
         validation_block: Block
         constant_parameter: Var
         declared_constant: Const
-        for validation_block in reversed(mdl.get_all_blocks()):
+        for validation_block in mdl.get_all_blocks():
             for constant_parameter, declared_constant in validation_block.parameters.items():
-                if constant_parameter.uid in validated_parameter_uids:
-                    pass
+                if constant_parameter.uid in declared_parameter_uids:
+                    raise ValueError(
+                        f"EMT constant parameter '{constant_parameter.name}' (uid={constant_parameter.uid}) "
+                        + "is declared more than once in the device block hierarchy."
+                    )
                 else:
                     _resolve_emt_constant_parameter_value(
                         device=dev,
@@ -4221,19 +4049,10 @@ class EmtProblemDae(EmtProblemTemplate):
                         declared_value=declared_constant,
                         static_parameter_values=static_parameter_values_mapping,
                     )
-                    validated_parameter_uids.add(constant_parameter.uid)
+                    declared_parameter_uids.add(constant_parameter.uid)
 
-        # Wrapper roots may not own the PF-parameter mapping directly, so the
-        # hierarchy is flattened into one root-visible mapping before build use.
-        resolved_api_mapping: Dict[ParamPowerFlowReferenceType, Any] = _collect_api_obj_mapping_from_block(mdl)
-        if len(resolved_api_mapping) > 0:
-            self._local_api_mapping_by_block_uid[mdl.uid] = resolved_api_mapping
-        else:
-            pass
-
-        # Wrapper roots may also hide PF variable references in leaf blocks.
-        # Re-attaching the merged mapping on the root keeps all later lookups
-        # consistent with the already recovered API-object mapping.
+        # The external electrical interface is distinct from static parameter
+        # ownership and is flattened for the later network-connection stage.
         resolved_external_mapping = _collect_external_mapping_from_block(mdl)
         if len(resolved_external_mapping) > 0:
             self._local_external_mapping_by_block_uid[mdl.uid] = resolved_external_mapping
@@ -4358,50 +4177,6 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return mdl
 
-    def _assign_api_mapping_value_if_present(self,
-                                             mdl: Block,
-                                             key: ParamPowerFlowReferenceType,
-                                             value: Any,
-                                             static_parameter_values_mapping: Dict[Var, Const],
-                                             ) -> None:
-        """
-        Assign one static API-object parameter into ``mdl.parameters``.
-
-        This function intentionally never writes into ``mdl.event_dict``.
-        The ``api_obj_mapping`` contract is static-device to constant EMT
-        parameter mapping only. Runtime/event parameters belong to the
-        explicit initialization/runtime event path.
-
-        :param mdl: EMT model block.
-        :param key: Static parameter reference key.
-        :param value: Static value to assign.
-        :param static_parameter_values_mapping: Dictionary with static parameters and their values.
-        :return: Assignment status.
-        """
-        api_obj_mapping: Dict[ParamPowerFlowReferenceType, Any] = _get_api_obj_mapping_local(self, mdl)
-        event_owner: Optional[Block]
-
-        if len(api_obj_mapping) > 0:
-            target: Any | None = api_obj_mapping.get(key, None)
-
-            if target is not None:
-                if isinstance(target, Var):
-                    # Wrapper roots may expose API mappings for parameters whose
-                    # actual runtime storage belongs to a nested child block.
-                    # Static assignment must therefore skip every target that is
-                    # owned by any child ``event_dict`` in the hierarchy.
-                    event_owner = _find_event_var_owner(mdl, target)
-                    if event_owner is not None:
-                        pass
-                    else:
-                        static_parameter_values_mapping[target] = value if isinstance(value, Const) else Const(float(value))
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
     def _assign_event_mapping_value_if_present(self,
                                                mdl: Block,
                                                key: ParamPowerFlowReferenceType,
@@ -4421,13 +4196,14 @@ class EmtProblemDae(EmtProblemTemplate):
         :param value: Runtime value to assign.
         :return: None.
         """
-        api_obj_mapping: Dict[ParamPowerFlowReferenceType, Any] = _get_api_obj_mapping_local(self, mdl)
+        mapping_block: Block
         owner_block: Optional[Block]
         target: Any | None
 
-        if len(api_obj_mapping) > 0:
-            target = api_obj_mapping.get(key, None)
-
+        # Runtime initialization follows the same local-ownership traversal as
+        # static mapping. A parent block does not need to copy a child mapping.
+        for mapping_block in mdl.get_all_blocks():
+            target = mapping_block.api_obj_mapping.get(key, None)
             if target is None:
                 pass
             else:
@@ -4452,8 +4228,6 @@ class EmtProblemDae(EmtProblemTemplate):
                         self._set_runtime_parameter_value_by_uid(uid=target.uid, value=float(value))
                 else:
                     pass
-        else:
-            pass
 
     def _build_emt_bus_working_models(self, grid: MultiCircuit) -> Dict[Any, Block]:
         """
@@ -4537,8 +4311,6 @@ class EmtProblemDae(EmtProblemTemplate):
         f: int = bus_dict[branch.bus_from]
         t: int = bus_dict[branch.bus_to]
         br_working_mdl: Block = branch.emt_model
-        original_root_parameters: Dict[Var, Const] = dict(br_working_mdl.parameters)
-
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=branch,
@@ -4560,15 +4332,12 @@ class EmtProblemDae(EmtProblemTemplate):
                     value=value,
                 )
 
-        _promote_child_static_parameters_to_wrapper_root(br_working_mdl)
         mdl: Block = self._process_device_model(
             dev=branch,
             mdl=br_working_mdl,
             sys_block=sys_block,
             static_parameter_values_mapping=static_parameter_values_mapping,
         )
-        _restore_wrapper_root_parameter_snapshot(br_working_mdl, original_root_parameters)
-
         is_bergeron: bool
         is_jmarti: bool
         is_bergeron, is_jmarti = _is_history_runtime_line_block_name(mdl.name)
@@ -5133,8 +4902,6 @@ class EmtProblemDae(EmtProblemTemplate):
             return
 
         inj_working_mdl: Block = injection.emt_model
-        original_root_parameters: Dict[Var, Const] = dict(inj_working_mdl.parameters)
-
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=injection,
@@ -5148,15 +4915,12 @@ class EmtProblemDae(EmtProblemTemplate):
             value=float(grid.Sbase),
         )
 
-        _promote_child_static_parameters_to_wrapper_root(inj_working_mdl)
         mdl: Block = self._process_device_model(
             dev=injection,
             mdl=inj_working_mdl,
             sys_block=sys_block,
             static_parameter_values_mapping=static_parameter_values_mapping,
         )
-        _restore_wrapper_root_parameter_snapshot(inj_working_mdl, original_root_parameters)
-
         b: int = bus_dict[injection.bus]
 
         assemble_emt_mapped_current_references(
@@ -5181,7 +4945,6 @@ class EmtProblemDae(EmtProblemTemplate):
             seed_store=seed_store,
             injection_index=injection_index,
             generator_count_same_bus=generator_count_same_bus,
-            static_parameter_values_mapping=static_parameter_values_mapping,
         )
 
     def _seed_injection_device_by_type(self,
@@ -5190,8 +4953,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                        bus_index: int,
                                        seed_store: Optional[EmtInjectionSeedStore],
                                        injection_index: int,
-                                       generator_count_same_bus: Dict[int, int],
-                                       static_parameter_values_mapping: Dict[Var, Const]) -> None:
+                                       generator_count_same_bus: Dict[int, int]) -> None:
         """
         Dispatch one injection seed application to the explicit ``DeviceType`` path.
 
@@ -5201,7 +4963,6 @@ class EmtProblemDae(EmtProblemTemplate):
         :param seed_store: Precomputed seed store.
         :param injection_index: Injection loop index.
         :param generator_count_same_bus: Number of generators per bus.
-        :param static_parameter_values_mapping: Static parameter mapping.
         :return: None.
         """
         if seed_store is None:
@@ -5231,7 +4992,6 @@ class EmtProblemDae(EmtProblemTemplate):
                     mdl=mdl,
                     phase_power=phase_power_seed,
                     generator_count_same_bus=generator_count_local,
-                    static_parameter_values_mapping=static_parameter_values_mapping,
                 )
             else:
                 pass
@@ -9943,21 +9703,21 @@ class EmtProblemDae(EmtProblemTemplate):
 
     def _assign_generator_sharing_targets_from_seed(
             self,
-            inj: Any,
+            inj: InjectionParent,
             mdl: Block,
             phase_power: np.ndarray,
             generator_count_same_bus: int,
-            static_parameter_values_mapping: Dict[Var, Const],
     ) -> None:
         """
         Assign optional sharing references to one generator from its EMT seed.
 
-        The Thevenin generator template accepts total active and reactive power
-        references. These are derived from the already computed per-device EMT
-        seed so the dynamic controller starts from the same sharing target used
-        during the PF-to-EMT initialization.
+        Generator controllers may accept total active and reactive power
+        references. These runtime values are derived from the already computed
+        per-device EMT seed so the controller starts from the same sharing target
+        used during PF-to-EMT initialization.
 
         :param inj: Generator device.
+        :param mdl: Registered EMT model whose runtime references receive the seed.
         :param phase_power: Complex power seed in NABC order.
         :param generator_count_same_bus: Number of generators connected to the same bus.
         :return: None.
@@ -9974,28 +9734,15 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             share_enable_value = 0.0
 
-        self._assign_api_mapping_value_if_present(
+        self._assign_event_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.generator_share_enable,
             value=share_enable_value,
-            static_parameter_values_mapping=static_parameter_values_mapping,
-        )
-        self._assign_api_mapping_value_if_present(
-            mdl=mdl,
-            key=ParamPowerFlowReferenceType.generator_share_p_ref,
-            value=p_ref_value,
-            static_parameter_values_mapping=static_parameter_values_mapping,
         )
         self._assign_event_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.generator_share_p_ref,
             value=p_ref_value,
-        )
-        self._assign_api_mapping_value_if_present(
-            mdl=mdl,
-            key=ParamPowerFlowReferenceType.generator_share_q_ref,
-            value=q_ref_value,
-            static_parameter_values_mapping=static_parameter_values_mapping,
         )
         self._assign_event_mapping_value_if_present(
             mdl=mdl,

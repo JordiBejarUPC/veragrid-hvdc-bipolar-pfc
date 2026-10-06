@@ -965,9 +965,15 @@ class BlockSymbolDraftRow:
         self._value_text: str = value_text
         self._original_value_text: str = value_text
         self._derivative_base_row: BlockSymbolDraftRow | None = derivative_base_row
-        if self.supports_external_reference():
-            self._external_reference: VarPowerFlowReferenceType | None = external_reference
-            self._static_reference: ParamPowerFlowReferenceType | None = None
+        if static_reference is not None:
+            # Keep every API-parameter mapping visible even when its current
+            # symbol role is invalid. Validation can then distinguish supported
+            # runtime references from misplaced parent/child static mappings.
+            self._external_reference: VarPowerFlowReferenceType | None = None
+            self._static_reference: ParamPowerFlowReferenceType | None = static_reference
+        elif self.supports_external_reference():
+            self._external_reference = external_reference
+            self._static_reference = None
         elif self.supports_static_reference():
             self._external_reference = None
             self._static_reference = static_reference
@@ -1418,13 +1424,6 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                         owner,
                         variable,
                     )
-                    # Composite blocks may expose a child's static parameter only
-                    # through api_obj_mapping. It is still a parameter, not an
-                    # output-only variable, and must keep its static mapping editor.
-                    if static_reference is not None and kind == BlockSymbolKind.OUTPUT_ONLY:
-                        kind = BlockSymbolKind.PARAMETER
-                    else:
-                        pass
                     self._rows.append(
                         BlockSymbolDraftRow(
                             owner,
@@ -1590,9 +1589,13 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         normalized: str = mapping_text.strip()
         accepted: bool = False
         if normalized == "None" or len(normalized) == 0:
-            row.set_external_reference(None)
-            row.set_static_reference(None)
-            accepted = True
+            if row.supports_static_reference():
+                # A static parameter may replace its mapping but may not clear it.
+                accepted = False
+            else:
+                row.set_external_reference(None)
+                row.set_static_reference(None)
+                accepted = True
         elif normalized.startswith("VarPowerFlowReferenceType.") and row.supports_external_reference():
             reference_name: str = normalized.removeprefix("VarPowerFlowReferenceType.")
             if reference_name in VarPowerFlowReferenceType.__members__:
@@ -1823,7 +1826,7 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         # New expressions can reference symbols added later in the form, so
         # parse them only once every temporary identity is in the namespace.
         self.get_new_event_expressions(namespace)
-        self._validate_unique_mappings()
+        self._validate_symbol_mappings()
         return namespace
 
     def build_editing_namespace(self, base_namespace: Mapping[str, Expr]) -> Dict[str, Expr]:
@@ -1879,9 +1882,8 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                 pass
         return expressions
 
-    def _validate_unique_mappings(self) -> None:
-        """
-        Reject duplicate initialization/static keys inside one owner block.
+    def _validate_symbol_mappings(self) -> None:
+        """Validate typed parameter mappings and duplicate owner-local keys.
 
         :return: None.
         """
@@ -1891,6 +1893,38 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         for row in self._rows:
             external_reference: VarPowerFlowReferenceType | None = row.get_external_reference()
             static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
+            if row.get_kind() == BlockSymbolKind.PARAMETER:
+                if static_reference is None:
+                    raise ValueError(
+                        f"Static parameter '{row.get_name()}' in block '{row.get_owner().name}' "
+                        + "requires a device static mapping"
+                    )
+                elif static_reference.is_runtime_parameter_reference():
+                    raise ValueError(
+                        f"Runtime mapping '{static_reference.name}' in block "
+                        + f"'{row.get_owner().name}' must target event_dict"
+                    )
+                else:
+                    pass
+            elif row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
+                if static_reference is None:
+                    pass
+                elif static_reference.is_runtime_parameter_reference():
+                    pass
+                else:
+                    raise ValueError(
+                        f"Device static mapping '{static_reference.name}' in block "
+                        + f"'{row.get_owner().name}' targets '{row.get_name()}', which is not "
+                        + "declared in that block's parameters"
+                    )
+            elif static_reference is not None:
+                raise ValueError(
+                    f"Device static mapping '{static_reference.name}' in block "
+                    + f"'{row.get_owner().name}' targets '{row.get_name()}', which is not "
+                    + "declared in that block's parameters"
+                )
+            else:
+                pass
             if external_reference is not None:
                 external_key: tuple[int, VarPowerFlowReferenceType] = (
                     row.get_owner().uid,
@@ -2242,10 +2276,8 @@ def apply_symbol_mapping(block: Block,
     else:
         pass
 
-    # A composite root can expose a child-owned parameter through
-    # ``api_obj_mapping``. Such a variable is mapping-only from the root's
-    # perspective and appears there as OUTPUT_ONLY, so that synthetic row must
-    # not delete the authoritative static mapping during an unrelated Apply.
+    # Reclassification away from a static parameter must remove its former
+    # mapping. Other symbol kinds never own static mappings.
     manages_static_mapping: bool = (
         row.get_kind() == BlockSymbolKind.PARAMETER
         or row.get_original_kind() == BlockSymbolKind.PARAMETER
@@ -5586,7 +5618,13 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                 return self._symbols.data(source.siblingAtColumn(4), role)
         elif role == Qt.ItemDataRole.ToolTipRole:
             external_reference: VarPowerFlowReferenceType | None = row.get_external_reference()
-            if external_reference is not None:
+            static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
+            if static_reference is not None and not row.supports_static_reference():
+                return self.tr(
+                    "Invalid static mapping: the mapped parameter is not declared "
+                    "in this block's parameters."
+                )
+            elif external_reference is not None:
                 return self.tr(
                     "Power-flow reference; variable mappings are used for initialization."
                 )
@@ -5594,8 +5632,12 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                 return None
         elif role == Qt.ItemDataRole.DisplayRole:
             reference: ParamPowerFlowReferenceType | VarPowerFlowReferenceType | None = (
-                row.get_static_reference() if row.supports_static_reference() else row.get_external_reference()
+                row.get_static_reference()
             )
+            if reference is None:
+                reference = row.get_external_reference()
+            else:
+                pass
             if reference is not None:
                 return reference.name
             else:
@@ -5783,12 +5825,15 @@ class BlockPropertyValueDelegate(StructuralSettingDelegate):
             return QtWidgets.QLineEdit(parent)
         else:
             combo: QtWidgets.QComboBox = QtWidgets.QComboBox(parent)
-            combo.addItem(self.tr("None"), None)
             if row.supports_static_reference():
                 static_reference: ParamPowerFlowReferenceType
                 for static_reference in ParamPowerFlowReferenceType:
-                    combo.addItem(f"ParamPowerFlowReferenceType.{static_reference.name}", static_reference)
+                    if static_reference.is_runtime_parameter_reference():
+                        pass
+                    else:
+                        combo.addItem(f"ParamPowerFlowReferenceType.{static_reference.name}", static_reference)
             else:
+                combo.addItem(self.tr("None"), None)
                 external_reference: VarPowerFlowReferenceType
                 for external_reference in VarPowerFlowReferenceType:
                     combo.addItem(f"VarPowerFlowReferenceType.{external_reference.name}", external_reference)
@@ -6306,13 +6351,19 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 f"VarPowerFlowReferenceType.{external_reference.name}",
                 external_reference,
             )
-        self._add_symbol_ui.new_static_reference.addItem(self.tr("None"), None)
+        self._add_symbol_ui.new_static_reference.addItem(
+            self.tr("Select a static device mapping"),
+            None,
+        )
         static_reference: ParamPowerFlowReferenceType
         for static_reference in ParamPowerFlowReferenceType:
-            self._add_symbol_ui.new_static_reference.addItem(
-                f"ParamPowerFlowReferenceType.{static_reference.name}",
-                static_reference,
-            )
+            if static_reference.is_runtime_parameter_reference():
+                pass
+            else:
+                self._add_symbol_ui.new_static_reference.addItem(
+                    f"ParamPowerFlowReferenceType.{static_reference.name}",
+                    static_reference,
+                )
 
         self.update_new_symbol_category()
         self.update_new_symbol_controls()
@@ -7434,35 +7485,43 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             external_reference: VarPowerFlowReferenceType | None = (
                 self._get_selected_new_external_reference(selected_data)
             )
-            self._symbol_model.add_symbol(
-                owner=selected_owner,
-                name=name,
-                kind=selected_data,
-                exported=self._add_symbol_ui.new_symbol_exported.isChecked(),
-                value=self._add_symbol_ui.new_parameter_value.value(),
-                create_derivative=creates_derivative,
-                external_reference=external_reference,
-                static_reference=self._get_selected_new_static_reference(selected_data),
+            static_reference: ParamPowerFlowReferenceType | None = (
+                self._get_selected_new_static_reference(selected_data)
             )
-            # Adding a declaration must remain possible while procedural code
-            # still contains placeholders that refer to that future symbol.
-            # Complete semantic validation is deferred to Validate and Apply.
-            self._namespace = self._build_staged_editing_namespace()
-            self._add_symbol_ui.new_symbol_name.clear()
-            self._synchronize_dae_variable_declarations_for_block(selected_owner)
-            initialization_inserted: bool = self._insert_default_initialization_for_new_symbol(
-                owner=selected_owner,
-                name=name,
-                kind=selected_data,
-                external_reference=external_reference,
-                creates_derivative=creates_derivative,
-            )
-            self._refresh_dae_language_context()
-            if initialization_inserted:
-                self._clear_dae_validation_feedback()
-                self._add_symbol_dialog.accept()
+            if selected_data == BlockSymbolKind.PARAMETER and static_reference is None:
+                self._show_validation_error(
+                    self.tr("Select a static device mapping for the static parameter.")
+                )
             else:
-                pass
+                self._symbol_model.add_symbol(
+                    owner=selected_owner,
+                    name=name,
+                    kind=selected_data,
+                    exported=self._add_symbol_ui.new_symbol_exported.isChecked(),
+                    value=self._add_symbol_ui.new_parameter_value.value(),
+                    create_derivative=creates_derivative,
+                    external_reference=external_reference,
+                    static_reference=static_reference,
+                )
+                # Adding a declaration must remain possible while procedural code
+                # still contains placeholders that refer to that future symbol.
+                # Complete semantic validation is deferred to Validate and Apply.
+                self._namespace = self._build_staged_editing_namespace()
+                self._add_symbol_ui.new_symbol_name.clear()
+                self._synchronize_dae_variable_declarations_for_block(selected_owner)
+                initialization_inserted: bool = self._insert_default_initialization_for_new_symbol(
+                    owner=selected_owner,
+                    name=name,
+                    kind=selected_data,
+                    external_reference=external_reference,
+                    creates_derivative=creates_derivative,
+                )
+                self._refresh_dae_language_context()
+                if initialization_inserted:
+                    self._clear_dae_validation_feedback()
+                    self._add_symbol_dialog.accept()
+                else:
+                    pass
 
     def _insert_default_initialization_for_new_symbol(
             self,
@@ -7821,7 +7880,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         """
         if selected_kind == BlockSymbolKind.PARAMETER:
             selected_reference: object = self._add_symbol_ui.new_static_reference.currentData()
-            if isinstance(selected_reference, ParamPowerFlowReferenceType):
+            if (isinstance(selected_reference, ParamPowerFlowReferenceType)
+                    and not selected_reference.is_runtime_parameter_reference()):
                 result: ParamPowerFlowReferenceType | None = selected_reference
             else:
                 result = None

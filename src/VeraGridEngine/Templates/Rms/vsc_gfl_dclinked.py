@@ -111,7 +111,6 @@ def build_vsc_rms(vfactory: VarFactory, name:str = 'vsc_rms_template'):
     block.in_vars =  inputs
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.comment = 'VSC grid-following RMS model'
     return templ

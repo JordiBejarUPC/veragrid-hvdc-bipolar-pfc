@@ -14,12 +14,206 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSind
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _apply_elmtow_tower_coupling
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling
+from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode, ShuntConnectionType
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize(
+    "category,control_mode,use_vsc,out_of_service,expected_device",
+    (("Wind", "constv", False, False, DeviceType.GeneratorDevice),
+     ("Wind", "constv", False, True, DeviceType.GeneratorDevice),
+     ("Other", "constv", False, False, DeviceType.GeneratorDevice),
+     ("Wind", "constq", False, False, DeviceType.StaticGeneratorDevice),
+     ("Wind", "constq", True, False, DeviceType.VscDevice),
+     ("Wind", "constv", True, False, DeviceType.VscDevice)),
+)
+def test_dgs_static_generator_voltage_control_mapping(
+        category: str, control_mode: str, use_vsc: bool, out_of_service: bool,
+        expected_device: DeviceType, parallel_count: int,
+) -> None:
+    """Preserve PV control without changing PQ or explicit VSC import selection.
+
+    :param category: Technology label in the DGS element.
+    :param control_mode: Native PowerFactory voltage/reactive-power mode.
+    :param use_vsc: Explicit converter import option.
+    :param out_of_service: Source element availability.
+    :param expected_device: Expected VeraGrid device category.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    # Exercise real DGS objects and existing converters, with synthetic public data.
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "wind-generator"
+    source.loc_name = "Wind generator"
+    source.cCategory = category
+    source.av_mode = control_mode
+    source.outserv = int(out_of_service)
+    source.ngnum = parallel_count
+    source.pgini = 19.2
+    source.qgini = 2.5
+    source.sgn = 50.0
+    source.usetp = 1.01
+    dgs_grid.elmgenstats.append(source)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))),)),
+        use_vsc_for_injections=use_vsc, logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+
+    # Only the requested representation is created, including parallel units and state.
+    devices: list[dev.Generator | dev.StaticGenerator | dev.VSC] = list(
+        grid.get_elements_by_type(device_type=expected_device)
+    )
+    assert len(devices) == parallel_count
+    assert len(grid.generators) + len(grid.static_generators) + len(grid.vsc_devices) == parallel_count
+    assert len(set(device.idtag for device in devices)) == parallel_count
+    device: dev.Generator | dev.StaticGenerator | dev.VSC
+    for device in devices:
+        assert device.active == (not out_of_service)
+        if isinstance(device, dev.Generator):
+            assert device.bus is bus
+            assert device.P == source.pgini and device.Snom == source.sgn
+            assert device.control_mode == GeneratorControlMode.V
+            assert device.Vset == source.usetp
+        elif isinstance(device, dev.StaticGenerator):
+            assert device.bus is bus
+            assert device.P == source.pgini and device.Q == source.qgini
+        else:
+            assert device.bus_to is bus
+            assert device.bus_from.is_dc
+
+
+@pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))
+@pytest.mark.parametrize("technology,neutral,connection",
+                         ((0, 0, ShuntConnectionType.FloatingStar),
+                          (1, 0, ShuntConnectionType.GroundedStar),
+                          (1, 1, ShuntConnectionType.NeutralStar),
+                          (1, 2, ShuntConnectionType.NeutralStar),
+                          (1, None, None), (None, None, None), (2, 0, None)))
+def test_dgs_generator_sequence_connection_and_bases(
+        tmp_path: Path, Sbase: float, parallel_count: int, technology: int | None,
+        neutral: int | None, connection: ShuntConnectionType | None,
+) -> None:
+    """Respect the exported return path and each parallel machine's power base.
+
+    :param tmp_path: Isolated DGS round-trip directory.
+    :param Sbase: Network power base in MVA.
+    :param parallel_count: Number of identical machines exported in one element.
+    :param technology: PowerFactory phase technology, or an absent export field.
+    :param neutral: PowerFactory neutral connection, or an absent export field.
+    :param connection: Expected physical connection, or missing/unsupported source data.
+    :return: None.
+    """
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "sequence-generator"
+    source.loc_name = "Sequence generator"
+    source.cCategory = "Wind"
+    source.av_mode = "constv"
+    source.phtech = technology
+    source.nneutral = neutral
+    source.sgn = 50.0
+    source.ngnum = parallel_count
+    source.r0, source.x0 = 0.0, 0.10
+    source.r2, source.x2 = 0.01, 0.15
+    exported: DgsCircuit = DgsCircuit()
+    exported.elmgenstats.append(source)
+    path: Path = tmp_path / "generator_sequences.dgs"
+    exported.write_dgs(path=str(path))
+    imported: DgsCircuit = DgsCircuit()
+    imported.parse_dgs(path=str(path))
+    assert imported.elmgenstats[0].phtech == technology
+    assert imported.elmgenstats[0].nneutral == neutral
+    assert imported.elmgenstats[0].r0 == 0.0
+
+    grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=Sbase)
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    logger: Logger = Logger()
+    _add_elmgenstat_devices(
+        dgs_grid=imported, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))),)),
+        use_vsc_for_injections=False, logger=logger,
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+    assert len(grid.generators) == parallel_count
+    gen: dev.Generator
+    for gen in grid.generators:
+        if connection is not None:
+            assert gen.conn == connection
+            assert complex(gen.R2, gen.X2) == pytest.approx(complex(0.01, 0.15) * Sbase / 50.0)
+            # A blocked connection retains its data without activating a return path.
+            assert complex(gen.R0, gen.X0) == pytest.approx(0.10j * Sbase / 50.0)
+        else:
+            assert len(logger.entries) > 0
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    if connection is None or connection == ShuntConnectionType.NeutralStar:
+        # Invalid source data or an explicit neutral must never become an implicit ground.
+        with pytest.raises(ValueError, match='finite and nonzero|explicit neutral'):
+            PositiveSequenceControl(numerical, np.arange(4))
+    else:
+        controls: PositiveSequenceControl = PositiveSequenceControl(numerical, np.arange(4))
+        assert len(controls.bus_idx) == 1
+
+
+@pytest.mark.parametrize("r0,x0,r2,x2,sgn,valid_zero,valid_negative",
+                         ((None, None, None, None, 50.0, False, False),
+                          (0.0, None, None, 0.15, 50.0, False, False),
+                          (0.0, 0.0, 0.0, 0.0, 50.0, False, False),
+                          (np.nan, 0.1, 0.01, np.inf, 50.0, False, False),
+                          (0.0, 0.1, 0.01, 0.15, 0.0, False, False),
+                          (0.0, 0.1, None, None, 50.0, True, False),
+                          (None, None, 0.01, 0.15, 50.0, False, True)))
+def test_dgs_missing_or_invalid_generator_sequences(
+        r0: float | None, x0: float | None, r2: float | None, x2: float | None,
+        sgn: float, valid_zero: bool, valid_negative: bool,
+) -> None:
+    """Report missing data and reject an incomplete U1 model before solving.
+
+    :param r0: Optional zero-sequence resistance.
+    :param x0: Optional zero-sequence reactance.
+    :param r2: Optional negative-sequence resistance.
+    :param x2: Optional negative-sequence reactance.
+    :param sgn: Machine base in MVA.
+    :param valid_zero: Whether usable Z0 data were exported.
+    :param valid_negative: Whether usable Z2 data were exported.
+    :return: None.
+    """
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "incomplete-generator"
+    source.av_mode = "constv"
+    source.phtech, source.nneutral = 1, 0
+    source.sgn = sgn
+    source.r0, source.x0, source.r2, source.x2 = r0, x0, r2, x2
+    dgs_grid: DgsCircuit = DgsCircuit()
+    dgs_grid.elmgenstats.append(source)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    logger: Logger = Logger()
+    _add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))),)),
+        use_vsc_for_injections=False, logger=logger,
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+    gen: dev.Generator = grid.generators[0]
+    assert bool(abs(complex(gen.R0, gen.X0)) >= 1e-12) == valid_zero
+    assert bool(abs(complex(gen.R2, gen.X2)) >= 1e-12) == valid_negative
+    assert len(logger.entries) > 0
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    with pytest.raises(ValueError, match='finite and nonzero'):
+        PositiveSequenceControl(numerical, np.arange(4))
 
 
 def test_elm_sind_writer_preserves_resistance_envelope(

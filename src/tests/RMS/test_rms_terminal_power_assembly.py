@@ -41,6 +41,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
+from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
 from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
@@ -230,6 +231,36 @@ def test_mapped_reactive_power_rejects_dc_topology() -> None:
         )
 
 
+def test_vsc_dc_from_reactive_fallback_keeps_ac_reactive_balance() -> None:
+    """A legacy VSC Qf mapping must not enter the DC nodal balance."""
+    model = Block(external_mapping={
+        VarPowerFlowReferenceType.Pf: Var(name="Pf"),
+        VarPowerFlowReferenceType.Qf: Var(name="Qf"),
+        VarPowerFlowReferenceType.Pt: Var(name="Pt"),
+        VarPowerFlowReferenceType.Qt: Var(name="Qt"),
+    })
+    active = np.zeros(2, dtype=object)
+    reactive = np.zeros(2, dtype=object)
+    active_used = np.zeros(2, dtype=bool)
+    reactive_used = np.zeros(2, dtype=bool)
+
+    assemble_rms_mapped_power_references(
+        model=model,
+        active_power_balance=active,
+        active_power_balance_used=active_used,
+        reactive_power_balance=reactive,
+        reactive_power_balance_used=reactive_used,
+        bus_from_index=0,
+        bus_to_index=1,
+        bus_from_is_dc=True,
+        bus_to_is_dc=False,
+        ignore_dc_from_reactive=True,
+    )
+
+    assert active_used.tolist() == [True, True]
+    assert reactive_used.tolist() == [False, True]
+
+
 def test_mapped_power_rejects_mixed_terminal_reference_families() -> None:
     """Reject an ambiguous physical model even when topology is available."""
     model = Block(external_mapping={
@@ -264,6 +295,34 @@ def test_gfm_vsc_root_exposes_only_branch_power_references() -> None:
     assert VarPowerFlowReferenceType.Qf in model.external_mapping
     assert VarPowerFlowReferenceType.Pt in model.external_mapping
     assert VarPowerFlowReferenceType.Qt in model.external_mapping
+
+
+def test_hvdc_vsc_v2_declares_reactive_power_only_at_ac_terminal() -> None:
+    """The DC terminal has active power but no reactive power reference."""
+    model = build_hvdc_vsc_gfl_rms(vfactory=VarFactory()).block
+
+    assert VarPowerFlowReferenceType.Pf in model.external_mapping
+    assert VarPowerFlowReferenceType.Qf not in model.external_mapping
+    assert VarPowerFlowReferenceType.Pt in model.external_mapping
+    assert VarPowerFlowReferenceType.Qt in model.external_mapping
+
+    active = np.zeros(2, dtype=object)
+    reactive = np.zeros(2, dtype=object)
+    active_used = np.zeros(2, dtype=bool)
+    reactive_used = np.zeros(2, dtype=bool)
+    assemble_rms_mapped_power_references(
+        model=model,
+        active_power_balance=active,
+        active_power_balance_used=active_used,
+        reactive_power_balance=reactive,
+        reactive_power_balance_used=reactive_used,
+        bus_from_index=0,
+        bus_to_index=1,
+        bus_from_is_dc=True,
+        bus_to_is_dc=False,
+    )
+    assert active_used.tolist() == [True, True]
+    assert reactive_used.tolist() == [False, True]
 
 
 def build_legacy_vsc_dae_case(

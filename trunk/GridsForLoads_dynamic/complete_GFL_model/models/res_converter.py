@@ -341,10 +341,11 @@ def get_res_internal_oscillator(
 ) -> EmtModelTemplate:
     """Build the fixed-frequency angle generator used in RES GFM mode.
 
-    Simulink integrates the constant ``2*pi*50`` signal and then adds
-    ``-pi/2`` before the angle enters the qd transforms and current controller.
-    The state stored here is that final control angle so every downstream
-    block uses the same phase convention without an extra algebraic block.
+    Simulink integrates the constant ``2*pi*50`` signal with its discrete
+    trapezoidal integrator and then adds ``-pi/2`` before the angle enters the
+    qd transforms and current controller. Its first retained output includes
+    half of the first integration interval. The initial angle therefore carries
+    the matching ``omega * sample_time / 2`` offset.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -359,6 +360,10 @@ def get_res_internal_oscillator(
     d_theta: Var = vf.add_diff_var(name=f"d_theta_{name}", base_var=theta)
     omega: Var = vf.add_var(name=f"omega_{name}")
     omega_reference: Var = vf.add_var(name=f"omega_reference_{name}")
+    sample_time: Var = vf.add_var(name=f"sample_time_{name}")
+    theta_initial: sym.Expr = (
+        -0.5 * np.pi + 0.5 * omega_reference * sample_time
+    )
 
     template.block = Block(
         name=name,
@@ -368,9 +373,12 @@ def get_res_internal_oscillator(
         algebraic_vars=list([omega]),
         algebraic_eqs=list([omega - omega_reference]),
         out_vars=list([theta, omega]),
-        init_eqs=dict({theta: vf.add_const(-0.5 * np.pi), omega: omega_reference}),
+        init_eqs=dict({theta: theta_initial, omega: omega_reference}),
         diff_init_eqs=dict({d_theta: omega}),
-        event_dict=dict({omega_reference: vf.add_const(2.0 * np.pi * 50.0)}),
+        event_dict=dict({
+            omega_reference: vf.add_const(2.0 * np.pi * 50.0),
+            sample_time: vf.add_const(1.0e-5),
+        }),
     )
     return template
 
@@ -464,7 +472,14 @@ def get_res_virtual_admittance(vf: VarFactory, name: str = "RES_virtual_admittan
 
 
 def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -> EmtModelTemplate:
-    """Blend RES GFM/GFL angles and currents through Simulink slew limits.
+    """Blend RES GFM/GFL frames through the Simulink slew limits.
+
+    The Simulink current selector does not use the separately calculated P/Q
+    current order during this transition.  It blends the direct virtual-
+    admittance current with that same current rotated into the PLL frame.  In
+    particular, the direct current must be selected while the converter is in
+    GFM mode; rotating it prematurely introduces a one-sample phase error and
+    a spurious d-axis current.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -481,8 +496,6 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
     omega_gfm: Var = vf.add_var(name=f"omega_gfm_{name}")
     i_q_gfm: Var = vf.add_var(name=f"i_q_gfm_{name}")
     i_d_gfm: Var = vf.add_var(name=f"i_d_gfm_{name}")
-    i_q_gfl: Var = vf.add_var(name=f"i_q_gfl_{name}")
-    i_d_gfl: Var = vf.add_var(name=f"i_d_gfl_{name}")
     gfm_command: Var = vf.add_var(name=f"gfm_command_{name}")
     gfl_command: Var = vf.add_var(name=f"gfl_command_{name}")
     gfm_weight: Var = vf.add_var(name=f"gfm_weight_{name}")
@@ -502,19 +515,19 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
         algebraic_eqs=list([
             theta - (gfm_weight * theta_gfm + gfl_weight * theta_pll),
             omega - (gfm_weight * omega_gfm + gfl_weight * omega_pll),
-            i_q_ref - (gfm_weight * i_q_gfm_shifted + gfl_weight * i_q_gfl),
-            i_d_ref - (gfm_weight * i_d_gfm_shifted + gfl_weight * i_d_gfl),
+            i_q_ref - (gfm_weight * i_q_gfm + gfl_weight * i_q_gfm_shifted),
+            i_d_ref - (gfm_weight * i_d_gfm + gfl_weight * i_d_gfm_shifted),
         ]),
         in_vars=list([
             theta_pll, omega_pll, theta_gfm, omega_gfm,
-            i_q_gfm, i_d_gfm, i_q_gfl, i_d_gfl,
+            i_q_gfm, i_d_gfm,
         ]),
         out_vars=list([theta, omega, i_q_ref, i_d_ref]),
         init_eqs=dict({
             theta: gfm_weight * theta_gfm + gfl_weight * theta_pll,
             omega: gfm_weight * omega_gfm + gfl_weight * omega_pll,
-            i_q_ref: gfm_weight * i_q_gfm_shifted + gfl_weight * i_q_gfl,
-            i_d_ref: gfm_weight * i_d_gfm_shifted + gfl_weight * i_d_gfl,
+            i_q_ref: gfm_weight * i_q_gfm + gfl_weight * i_q_gfm_shifted,
+            i_d_ref: gfm_weight * i_d_gfm + gfl_weight * i_d_gfm_shifted,
         }),
         event_dict=dict({
             gfm_command: vf.add_const(0.0),
@@ -614,6 +627,9 @@ def get_res_current_controller(vf: VarFactory, name: str = "RES_current_controll
     e_a: Var = vf.add_var(name=f"e_A_{name}")
     e_b: Var = vf.add_var(name=f"e_B_{name}")
     e_c: Var = vf.add_var(name=f"e_C_{name}")
+    e_a_delayed: Var = vf.add_var(name=f"e_A_delayed_{name}")
+    e_b_delayed: Var = vf.add_var(name=f"e_B_delayed_{name}")
+    e_c_delayed: Var = vf.add_var(name=f"e_C_delayed_{name}")
     error_q: sym.Expr = i_q_ref - i_q
     error_d: sym.Expr = i_d_ref - i_d
     r_converter_plant: Var = vf.add_var(name=f"r_converter_plant_emt_pu_{name}")
@@ -644,7 +660,9 @@ def get_res_current_controller(vf: VarFactory, name: str = "RES_current_controll
             i_q, i_d, i_q_ref, i_d_ref, theta, omega,
             v_q_measurement, v_d_measurement,
         ]),
-        out_vars=list([e_a, e_b, e_c]),
+        # Delay5/6/7 in the SLX model retain the three phase commands for one
+        # 10 us sample before applying them to the converter voltage source.
+        out_vars=list([e_a_delayed, e_b_delayed, e_c_delayed]),
         init_eqs=dict({
             # Initialize the PI outputs at the voltage required behind the
             # converter-side Simulink RL section. This avoids restarting an
@@ -676,6 +694,16 @@ def get_res_current_controller(vf: VarFactory, name: str = "RES_current_controll
             r_converter_plant: vf.add_const(0.01),
             x_converter_plant: vf.add_const(0.10),
         }),
+        mode_dict=dict({
+            e_a_delayed: alpha,
+            e_b_delayed: 0.5 * (-alpha - np.sqrt(3.0) * beta),
+            e_c_delayed: 0.5 * (-alpha + np.sqrt(3.0) * beta),
+        }),
+        procedural_logic=list([
+            sampled_value(output=e_a_delayed, source=e_a, name=f"sample_voltage_a_{name}"),
+            sampled_value(output=e_b_delayed, source=e_b, name=f"sample_voltage_b_{name}"),
+            sampled_value(output=e_c_delayed, source=e_c, name=f"sample_voltage_c_{name}"),
+        ]),
     )
     return template
 
@@ -706,8 +734,8 @@ def get_complete_res_converter(vf: VarFactory, name: str = "RES_complete_convert
     limiter: Block = get_res_current_limiter(vf=vf).block
     current_controller: Block = get_res_current_controller(vf=vf).block
 
-    # Simulink measures voltage between the two active RL sections. The plant
-    # exports that reconstructed physical node after its terminal quantities.
+    # Simulink measures voltage at the intermediate node between its two
+    # active series RL sections. The plant exports that reconstructed node.
     for phase_index in range(3):
         _connect_signal(vf, pll.in_vars[phase_index], plant.out_vars[phase_index + 5], f"{name}_v_measurement_{phase_index}")
         _connect_signal(
@@ -725,6 +753,9 @@ def get_complete_res_converter(vf: VarFactory, name: str = "RES_complete_convert
     # Using the PLL angle unconditionally would mix feedback and actuation
     # frames during black start and introduce a non-physical feedback path.
     _connect_signal(vf, measurement.in_vars[6], transition.out_vars[0], f"{name}_theta_control")
+    # The benchmark diagram calculates the P/Q follower orders but leaves them
+    # outside the active current selector. Keep the child observable without
+    # feeding those orders into the GFM-to-PLL frame transition.
     _connect_signal(vf, power_reference.in_vars[0], measurement.out_vars[0], f"{name}_v_q")
     _connect_signal(vf, power_reference.in_vars[1], measurement.out_vars[1], f"{name}_v_d")
     _connect_signal(vf, virtual_admittance.in_vars[0], measurement.out_vars[0], f"{name}_v_q")
@@ -737,8 +768,6 @@ def get_complete_res_converter(vf: VarFactory, name: str = "RES_complete_convert
     _connect_signal(vf, transition.in_vars[3], oscillator.out_vars[1], f"{name}_omega_gfm")
     _connect_signal(vf, transition.in_vars[4], virtual_admittance.out_vars[0], f"{name}_i_q_gfm")
     _connect_signal(vf, transition.in_vars[5], virtual_admittance.out_vars[1], f"{name}_i_d_gfm")
-    _connect_signal(vf, transition.in_vars[6], power_reference.out_vars[0], f"{name}_i_q_gfl")
-    _connect_signal(vf, transition.in_vars[7], power_reference.out_vars[1], f"{name}_i_d_gfl")
     _connect_signal(vf, limiter.in_vars[0], transition.out_vars[2], f"{name}_i_q_ref")
     _connect_signal(vf, limiter.in_vars[1], transition.out_vars[3], f"{name}_i_d_ref")
 

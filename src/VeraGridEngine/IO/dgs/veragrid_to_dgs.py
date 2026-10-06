@@ -890,6 +890,7 @@ def _build_typtr3_and_elmtr3(
         element_id: str,
         fold_id: str,
         t: int | None,
+        sbase_mva: float = 100.0,
 ) -> Tuple[TypTr3, ElmTr3, List[dev.Bus]]:
     """
     Convert a VeraGrid 3W transformer into DGS ``TypTr3`` and ``ElmTr3`` objects.
@@ -898,6 +899,8 @@ def _build_typtr3_and_elmtr3(
     :param type_id: DGS type ID
     :param element_id: DGS element ID
     :param fold_id: Parent folder ID
+    :param t: Optional profile index.
+    :param sbase_mva: Network power base, MVA.
     :return: Tuple with TypTr3, ElmTr3, and the ordered buses [HV, MV, LV]
     """
     ordered_sides: List[Tuple[dev.Bus, dev.Winding, float, float, float, float, float, float]] = list()
@@ -931,12 +934,23 @@ def _build_typtr3_and_elmtr3(
     typtr3.uktr3_h = vsc_hv
     typtr3.uktr3_m = vsc_mv
     typtr3.uktr3_l = vsc_lv
-    typtr3.tr3cn_h = _winding_type_to_pf_code(winding_hv.conn_t)
-    typtr3.tr3cn_m = _winding_type_to_pf_code(winding_mv.conn_t)
-    typtr3.tr3cn_l = _winding_type_to_pf_code(winding_lv.conn_t)
+    typtr3.tr3cn_h = _winding_type_to_pf_code(winding_hv.get_winding_connections()[0])
+    typtr3.tr3cn_m = _winding_type_to_pf_code(winding_mv.get_winding_connections()[0])
+    typtr3.tr3cn_l = _winding_type_to_pf_code(winding_lv.get_winding_connections()[0])
     typtr3.nt3ag_h = float(winding_hv.vector_group_number)
     typtr3.nt3ag_m = float(winding_mv.vector_group_number)
     typtr3.nt3ag_l = float(winding_lv.vector_group_number)
+
+    # PF stores pairwise tests, whereas the existing Winding objects store legs.
+    z0_hm: complex = complex(winding_hv.R0 + winding_mv.R0, winding_hv.X0 + winding_mv.X0)
+    z0_ml: complex = complex(winding_mv.R0 + winding_lv.R0, winding_mv.X0 + winding_lv.X0)
+    z0_hl: complex = complex(winding_hv.R0 + winding_lv.R0, winding_hv.X0 + winding_lv.X0)
+    base_hm: float = 100.0 * min(rated_power_hv, rated_power_mv) / sbase_mva
+    base_ml: float = 100.0 * min(rated_power_mv, rated_power_lv) / sbase_mva
+    base_hl: float = 100.0 * min(rated_power_hv, rated_power_lv) / sbase_mva
+    typtr3.uk0hm, typtr3.ur0hm = abs(z0_hm) * base_hm, z0_hm.real * base_hm
+    typtr3.uk0ml, typtr3.ur0ml = abs(z0_ml) * base_ml, z0_ml.real * base_ml
+    typtr3.uk0hl, typtr3.ur0hl = abs(z0_hl) * base_hl, z0_hl.real * base_hl
 
     hv_current_position, hv_minimum_position, hv_maximum_position, hv_neutral_position, hv_step_percent, hv_phase_angle = (
         _get_tr3_winding_tap_fields_from_vgrid(winding=winding_hv)
@@ -980,7 +994,7 @@ def _build_typtr3_and_elmtr3(
     elmtr3.t3ldc = 0
     elmtr3.usp_low = 0.99
     elmtr3.usp_up = 1.01
-    elmtr3.i3loc = 0
+    typtr3.i3loc = 0
 
     controlled_side: int | None = None
     for side_index, winding in enumerate((winding_hv, winding_mv, winding_lv)):
@@ -1598,6 +1612,7 @@ def circuit_to_dgs(
             element_id=dgs_grid.new_id(),
             fold_id=net.ID,
             t=export_t_idx,
+            sbase_mva=float(grid.Sbase),
         )
         dgs_grid.typtr3s.append(typtr3)
         dgs_grid.elmtr3s.append(elmtr3)
