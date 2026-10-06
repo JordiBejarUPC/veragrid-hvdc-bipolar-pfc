@@ -49,6 +49,7 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
     get_bus_rms_algebraic_vars,
 )
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu.importer.co_simulation import (
     advance_rms_fmu_cs_devices,
     align_rms_fmu_cs_device_output_parameters,
@@ -656,6 +657,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
+        "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
         "_rhs_algeb_fn_by_types",
@@ -703,8 +705,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_alias_names_dict_vect",
         "_vars_info",
         "_glob_time",
-        "_delta",
-        "_dt",
         "_state_algeb_vars",
         "_x_gather_idx",
         "_dx_gather_idx",
@@ -860,6 +860,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._mode_runtime_expression_by_uid: Dict[int, Expr | Const] = dict()
         self._mode_runtime_initialized_uids: Set[int] = set()
         self._procedural_logic_updater: BlockProceduralLogicUpdater | None = None
+        self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
 
         self._rhs_state_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec], Vec]] = dict()
         self._rhs_algeb_fn_by_types: Dict[int, Callable[[Vec, Vec, Vec, Vec], Vec]] = dict()
@@ -1084,7 +1085,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             diff_vars=list(diff_sys_vars.values()),
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
-                            dt_var=Var("dt"),
                             compiler_names_dict=self._compiler_names_dict,
                         )
                         compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -1222,6 +1222,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 else:
                     pass
 
+                if elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in mdl.external_mapping:
+                    if self.logger is not None:
+                        self.logger.add_warning("Ignoring VSC reactive power on DC from terminal", device=elm.name)
+
                 assemble_rms_mapped_power_references(
                     model=mdl,
                     bus_from_index=f,
@@ -1232,6 +1236,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     active_power_balance_used=P_used,
                     reactive_power_balance=Q,
                     reactive_power_balance_used=Q_used,
+                    ignore_dc_from_reactive=True,
                 )
                 self.sys_block.add(mdl)
 
@@ -1300,7 +1305,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
@@ -1450,7 +1454,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -1621,32 +1624,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self._n_event_params
         )
         self._n_event_params += 1
-
-        # We define the parameter dt and delta
-        self._dt = Var(name='dt')
-        self._delta = Var(name='delta')
-        self._variable_parameters.append(self._dt)
-        self._variable_parameters.append(self._delta)
-        self._event_parameters_eqs0.append(Const(1e-3))
-        self._event_parameters_eqs0.append(Const(1))
-
-        self._runtime_all_parameters_source.append(self._dt)
-        self._runtime_all_parameters_source.append(self._delta)
-        self._runtime_all_eqs_source.append(Const(1e-3))
-        self._runtime_all_eqs_source.append(Const(1))
-
-        # add these parameters, m is for variable parameters
-        self._compiler_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._dt.uid] = self._n_event_params
-        self._n_event_params += 1
-
-        self._compiler_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._delta.uid] = self._n_event_params
-        self._n_event_params += 1
-
-
 
         self._runtime_all_eqs_source0 = list(self._runtime_all_eqs_source)
 
@@ -1937,7 +1914,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
             compiler_names_dict=self._compiler_names_dict
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -1965,7 +1941,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    dt_var=self._dt,
                     compiler_names_dict=self._compiler_names_dict_vect[model_type]
                 )
 
@@ -2232,6 +2207,31 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         :return: None.
         """
         self._procedural_logic_updater = build_boundary_updater_from_block(self)
+
+    def _set_manufacturer_native_runtime_session(
+            self,
+            runtime_session: ManufacturerNativeRuntimeSessionProtocol | None,
+    ) -> None:
+        """Attach or detach the driver-owned manufacturer runtime session."""
+        self._manufacturer_native_runtime_session = runtime_session
+        self._procedural_logic_updater = build_boundary_updater_from_block(
+            problem=self,
+            runtime_session=runtime_session,
+            model_mode=2 if runtime_session is not None else None,
+        )
+        self._block_boundary_updater = self._procedural_logic_updater
+
+    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
+        """Commit manufacturer model outputs after an accepted RMS step."""
+        updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
+        if updater is not None and self._manufacturer_native_runtime_session is not None:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
+            else:
+                constant_params = self._constant_params
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            updater.commit_boundary(float(t), x, full_params)
+            self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
 
     def _register_runtime_event_parameters(self, dev: ALL_DEV_TYPES, mdl: Block) -> None:
         """
@@ -2708,6 +2708,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 bus_to_index=self.bus_dict[elm.bus_to],
                 bus_from_is_dc=elm.bus_from.is_dc,
                 bus_to_is_dc=elm.bus_to.is_dc,
+                ignore_dc_from_reactive=elm in self.grid.get_vsc(),
             )
         bus_indices = [entry.bus_index for entry in entries]
         active_expressions = [
@@ -3825,12 +3826,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # Preserve the existing full-vectorized and network-balance assembly.
         return self.get_j22_vec(x=x, dx=dx, h=h)
 
-    def get_dt(self):
-        return self._dt
-
     def get_dt_value(self):
-        dt_value = self._variable_parameters_values[-2]
-        return dt_value
+        return self.options.time_step
 
     def get_compiler_names_dict(self):
         return self._compiler_names_dict
