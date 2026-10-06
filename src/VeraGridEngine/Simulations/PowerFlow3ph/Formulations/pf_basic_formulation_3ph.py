@@ -28,6 +28,7 @@ from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, 
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, scipy_to_mat)
 from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
+from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
 
 
 @nb.jit(cache=True)
@@ -1094,6 +1095,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "idx_dP",
         "idx_dQ",
         "positive_sequence",
+        "common_mode",
     )
 
     def __init__(self,
@@ -1163,6 +1165,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
 
+        self.common_mode: CommonModeControl = CommonModeControl(
+            nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+
     def x2var(self, x: Vec) -> None:
         """
         Convert X to decision variables
@@ -1205,6 +1210,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dVm = np.r_[self.pq, self.p]
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
+
+        self.common_mode = CommonModeControl(
+            self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
 
     def size(self) -> int:
         """
@@ -1325,6 +1333,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.positive_sequence.residual(V, x[b:])
         ]
 
+        self.common_mode.apply(V, _f)
         return _f
 
     def check_error(self, x: Vec) -> Tuple[float, Vec]:
@@ -1382,7 +1391,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         ]
 
         # compute the error
-        return compute_fx_error(_f), x
+        original_error: float = compute_fx_error(_f)
+        self.common_mode.apply(V, _f)
+        return max(original_error, compute_fx_error(_f)), x
 
     def update(self, x: Vec, update_controls: bool = False) -> Tuple[float, bool, Vec, Vec]:
         """
@@ -1431,8 +1442,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.positive_sequence.residual(self.V, self.positive_sequence.q)
         ]
 
-        # compute the error
-        self._error = compute_fx_error(self._f)
+        # Keep every original KCL/control equation in the convergence check. A reference
+        # must never hide an incompatible injection in the replaced equation.
+        original_error: float = compute_fx_error(self._f)
+        self.common_mode.apply(self.V, self._f)
+        self._error = max(original_error, compute_fx_error(self._f))
 
         # review reactive power limits
         # it is only worth checking Q limits with a low error
@@ -1482,7 +1496,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                 self._f = self.fx()
 
                 # compute the error
-                self._error = compute_fx_error(self._f)
+                self._error, _ = self.check_error(x)
 
         # converged?
         self._converged = self._error < self.options.tolerance
@@ -1520,6 +1534,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self._f = np.r_[compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
                         self.positive_sequence.residual(self.V, self.positive_sequence.q)]
 
+        self.common_mode.apply(self.V, self._f)
         return self._f
 
     def Jacobian(self, autodiff: bool = True) -> CSC:
@@ -1533,7 +1548,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         if self.Ybus.format != 'csc':
             self.Ybus = self.Ybus.tocsc()
 
-        if autodiff or len(self.positive_sequence.q) > 0:
+        if autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0:
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
