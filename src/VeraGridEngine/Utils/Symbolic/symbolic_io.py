@@ -3180,6 +3180,100 @@ def duplicate_block(block: Block, var_factory: VarFactory | None) -> Block:
         return duplicated_block
 
 
+def duplicate_block_across_factories(
+        block: Block,
+        source_var_factory: VarFactory,
+        target_var_factory: VarFactory,
+) -> Block:
+    """Create a new block instance in a different variable factory.
+
+    Variables, constants, shared references, and connection records are
+    allocated in ``target_var_factory``. Only source-factory connections whose
+    two endpoints belong structurally to ``block`` are restored in the target.
+
+    :param block: Source block owned by ``source_var_factory``.
+    :param source_var_factory: Factory containing the source connection graph.
+    :param target_var_factory: Factory receiving the duplicated block graph.
+    :return: Independent block instance owned by the target factory.
+    """
+    # Define the structural boundary before reading the shared source graph so
+    # external device and bus connections cannot leak into the editor factory.
+    owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
+    source_connections: List[tuple[int, int]] = list()
+    incoming_non_mutable_uid: int
+    connection_records: List[Connection]
+    connection_record: Connection
+    for incoming_non_mutable_uid, connection_records in (
+            source_var_factory.get_connections_dict().items()
+    ):
+        if incoming_non_mutable_uid in owned_source_vars:
+            for connection_record in connection_records:
+                if connection_record.non_mutable_uid in owned_source_vars:
+                    source_connections.append((
+                        incoming_non_mutable_uid,
+                        connection_record.non_mutable_uid,
+                    ))
+                else:
+                    pass
+        else:
+            pass
+
+    # Validate every local contract before allocating any destination objects.
+    source_block: Block
+    for source_block in block.get_all_blocks():
+        validate_dynamic_model_contract(source_block)
+    else:
+        pass
+
+    # The established structural duplicator creates fresh variables, constants,
+    # expressions, block identities, and factory-local shared references.
+    source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+    duplicated_block: Block = _duplicate_block(
+        block=block,
+        var_factory=target_var_factory,
+        source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+        old_to_new_const=dict(),
+        old_to_new_block_uid=dict(),
+    )
+
+    # Replay each internal source edge with cloned endpoints. Registration in
+    # the target propagates the incoming UID and name through its alias graph.
+    source_incoming_uid: int
+    source_substituted_uid: int
+    duplicated_incoming_var: Var | None
+    duplicated_substituted_var: Var | None
+    for source_incoming_uid, source_substituted_uid in source_connections:
+        duplicated_incoming_var = source_non_mutable_uid_to_new_var.get(
+            source_incoming_uid,
+            None,
+        )
+        duplicated_substituted_var = source_non_mutable_uid_to_new_var.get(
+            source_substituted_uid,
+            None,
+        )
+        if duplicated_incoming_var is not None and duplicated_substituted_var is not None:
+            if duplicated_incoming_var.network_conn:
+                target_var_factory.add_network_connection(
+                    var_to_subs=duplicated_substituted_var,
+                    incoming_var=duplicated_incoming_var,
+                )
+            else:
+                target_var_factory.add_connection(
+                    var_to_subs=duplicated_substituted_var,
+                    incoming_var=duplicated_incoming_var,
+                )
+        else:
+            pass
+
+    # Validate remapped contracts on every duplicated owner before publication.
+    duplicated_candidate: Block
+    for duplicated_candidate in duplicated_block.get_all_blocks():
+        validate_dynamic_model_contract(duplicated_candidate)
+    else:
+        pass
+    return duplicated_block
+
+
 def duplicate_block_vars_uid(
         block: Block,
         source_var_factory: VarFactory,

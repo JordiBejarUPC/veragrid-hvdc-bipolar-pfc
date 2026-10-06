@@ -109,7 +109,10 @@ from VeraGrid.Gui.toast_widget import ToastManager
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp, Comparison, Const, Expr, Func, Func2, UnOp, Var,
 )
-from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import (
+    duplicate_block,
+    duplicate_block_across_factories,
+)
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,
@@ -5234,7 +5237,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return:
         """
         item_name: str = template.name
-        block_model: Block = duplicate_block(template.block, var_factory=self.var_factory)
+        block_model: Block
+        if self._document is not None:
+            block_model = duplicate_block_across_factories(
+                block=template.block,
+                source_var_factory=self._document.source_var_factory,
+                target_var_factory=self.var_factory,
+            )
+        else:
+            block_model = duplicate_block(
+                block=template.block,
+                var_factory=self.var_factory,
+            )
         if block_type is not None:
             self._block2blocktype[block_model.uid] = block_type
         else:
