@@ -5604,7 +5604,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
-
     def _restore_signal_pair_relationships(
             self,
             signal_input_items: List[graph.PairedItem],
@@ -5747,14 +5746,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             tpe="signal_out",
             device_uid=blk_out.uid
         )
-        # Not necessary at all
-        ################################################################################3
-        # self._bind_signal_pair_items(
-        #     signal_input_item=item_in,
-        #     signal_output_items=list((item_out,)),
-        # )
-        #####################################################################################
-        #we only need this:
 
         item_in.set_paired_item(item_out)
         item_out.set_paired_item(item_in)

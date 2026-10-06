@@ -190,9 +190,8 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
     return new_item
 
 def bind_signal_pair_items(
-        self,
-        signal_input_item: graph.PairedItem,
-        signal_output_items: List[graph.PairedItem],
+        signal_input_item: PairedItem,
+        signal_output_items: List[PairedItem],
 ) -> None:
     """
     Bind one From tag and its To tags to one authoritative signal variable.
@@ -201,9 +200,6 @@ def bind_signal_pair_items(
     :param signal_output_items: To/output tags exposing the same signal.
     :return: None.
     """
-    # canonical_var = signal_input_item.get_signal_var()
-
-    # bound_output_count: int = 0
 
     for signal_output_item in signal_output_items:
         signal_input_item.set_paired_item(signal_output_item)
