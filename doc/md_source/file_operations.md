@@ -385,6 +385,12 @@ their existing `R/X`, `R0/X0` and `R2/X2` on the system base. The compiler trans
 the three sequence admittances to ABC and stamps a series-only branch, without
 charging. Missing legacy Z0 or Z2 values inherit Z1, as in the line fallback.
 
+Series capacitors (`ElmScap`) already use the same `SeriesReactance` model with
+negative `X`, so this ABC calculation also applies to them. The current scalar
+import uses `xcap` and does not import separate capacitor sequence or phase data;
+the missing Z0/Z2 values therefore inherit the capacitive Z1. No separate ABC
+capacitor model is needed for this representation.
+
 Standard single-cage asynchronous generators (`ElmAsm`, `GeneratorType.Asynchronous`)
 also participate in ABC power flow. Use `Q` control mode: the machine model computes
 reactive power; the stored Q setpoint is not imposed. The existing `Rs/Xs/Xm/Rr/Xr`
