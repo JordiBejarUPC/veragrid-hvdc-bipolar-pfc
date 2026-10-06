@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Iterator
 
 import numpy as np
+import shiboken6
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtTest import QTest
@@ -72,6 +73,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
     BlockType,
+    BlockSymbolCategory,
     DeviceType,
     DynamicSimulationMode,
     EmtFaultPlacementSide,
@@ -2448,7 +2450,10 @@ def test_new_static_parameter_requires_and_applies_local_mapping() -> None:
     # A placeholder forces an explicit device-property choice and must not stage
     # a partially declared static parameter.
     dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.PARAMETER.value)
+    static_parameter_index: int = dialogue._add_symbol_ui.new_symbol_kind.findData(
+        BlockSymbolKind.PARAMETER
+    )
+    dialogue._add_symbol_ui.new_symbol_kind.setCurrentIndex(static_parameter_index)
     dialogue._add_symbol_ui.new_symbol_name.setText("rated_power")
     assert dialogue._add_symbol_ui.new_static_reference.currentData() is None
     assert dialogue._add_symbol_ui.new_static_reference.findData(
@@ -2536,6 +2541,90 @@ def test_retained_mode_category_hides_redundant_type_selector() -> None:
     assert not dialogue._add_symbol_ui.new_symbol_kind.isHidden()
     dialogue.close()
     application.processEvents()
+
+
+def test_add_symbol_dialog_uses_focused_category_pages() -> None:
+    """Each context category must expose only its relevant controls.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="focused_add_symbol_form")
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+
+    # The category is internal state selected by the context-menu action, not a
+    # second user decision inside the modal form.
+    assert dialogue._add_symbol_ui.new_symbol_category.isHidden()
+    parameter_index: int = dialogue._add_symbol_ui.new_symbol_category.findData(
+        BlockSymbolCategory.PARAMETERS
+    )
+    dialogue._add_symbol_ui.new_symbol_category.setCurrentIndex(parameter_index)
+    assert dialogue._add_symbol_ui.symbol_options_stack.currentWidget() is (
+        dialogue._add_symbol_ui.parameter_page
+    )
+    assert dialogue._add_symbol_ui.new_symbol_kind.itemData(0) == BlockSymbolKind.EVENT_PARAMETER
+    assert dialogue._add_symbol_ui.new_symbol_kind.itemData(1) == BlockSymbolKind.PARAMETER
+
+    variable_index: int = dialogue._add_symbol_ui.new_symbol_category.findData(
+        BlockSymbolCategory.VARIABLES
+    )
+    dialogue._add_symbol_ui.new_symbol_category.setCurrentIndex(variable_index)
+    assert dialogue._add_symbol_ui.symbol_options_stack.currentWidget() is (
+        dialogue._add_symbol_ui.variable_page
+    )
+    assert dialogue._add_symbol_ui.new_symbol_kind.itemData(0) == BlockSymbolKind.INPUT
+    assert dialogue._add_symbol_ui.new_symbol_kind.itemData(1) == BlockSymbolKind.STATE
+    assert dialogue._add_symbol_ui.new_symbol_kind.itemData(2) == BlockSymbolKind.ALGEBRAIC
+
+    dialogue.close()
+    application.processEvents()
+
+
+def test_add_symbol_dialog_can_be_replaced_repeatedly() -> None:
+    """Replaced add-symbol dialogues must release their complete Qt trees.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="repeatable_add_symbol_form")
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+    first_dialog: QtWidgets.QDialog = dialogue._add_symbol_dialog
+
+    dialogue._replace_add_symbol_dialog()
+    second_dialog: QtWidgets.QDialog = dialogue._add_symbol_dialog
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    application.processEvents()
+
+    assert not shiboken6.isValid(first_dialog)
+    assert shiboken6.isValid(second_dialog)
+    assert dialogue.findChildren(QtWidgets.QDialog) == list((second_dialog,))
+
+    dialogue._replace_add_symbol_dialog()
+    third_dialog: QtWidgets.QDialog = dialogue._add_symbol_dialog
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    application.processEvents()
+
+    assert second_dialog is not first_dialog
+    assert third_dialog is not second_dialog
+    assert not shiboken6.isValid(second_dialog)
+    assert shiboken6.isValid(third_dialog)
+    assert dialogue.findChildren(QtWidgets.QDialog) == list((third_dialog,))
+    assert dialogue._add_symbol_ui.new_symbol_owner.count() == 1
+
+    dialogue.close()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    application.processEvents()
+
+    assert not shiboken6.isValid(third_dialog)
+    assert not shiboken6.isValid(dialogue)
 
 
 def test_property_tree_reveals_categories_after_their_first_staged_row() -> None:

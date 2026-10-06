@@ -92,6 +92,7 @@ from VeraGrid.Gui.SyncDialogue.sync_dialogue import SyncDialogueWindow
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 from VeraGrid.Gui.general_dialogues import ArrayEditor
 from VeraGrid.Gui.general_dialogues import CgmesOptionsSelector
@@ -1839,6 +1840,44 @@ def test_delete_dialog_safely_deletes_child_widgets(qt_app: QtWidgets.QApplicati
     assert not shiboken6.isValid(nested_widget)
     assert not shiboken6.isValid(child_widget)
     assert not shiboken6.isValid(dialog)
+
+
+def test_validation_dialogue_releases_each_modal_instance(
+        qt_app: QtWidgets.QApplication) -> None:
+    """Validation modals must not retain Qt objects across repeated runs.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    app: QtWidgets.QApplication = qt_app
+    owner_dialog: QtWidgets.QDialog = QtWidgets.QDialog()
+    dialog_index: int
+    for dialog_index in range(3):
+        _unused_dialog_index: int = dialog_index
+        dialog: ValidationSectionDialog = ValidationSectionDialog(
+            section_results=list(),
+            parent=owner_dialog,
+        )
+        table_model: QtGui.QStandardItemModel = dialog._table_model
+        results_table: QtWidgets.QTableView = dialog._ui.resultsTableView
+
+        # Close the modal from its own event loop, then deliver the deferred
+        # deletion posted by the shared dialogue lifecycle helper.
+        QtCore.QTimer.singleShot(0, dialog.accept)
+        dialog_result: int = exec_dialog_safely(dialog=dialog)
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        app.processEvents()
+
+        assert dialog_result == QtWidgets.QDialog.DialogCode.Accepted
+        assert not shiboken6.isValid(results_table)
+        assert not shiboken6.isValid(table_model)
+        assert not shiboken6.isValid(dialog)
+        assert owner_dialog.findChildren(ValidationSectionDialog) == list()
+
+    delete_dialog_safely(dialog=owner_dialog)
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    app.processEvents()
+    assert not shiboken6.isValid(owner_dialog)
 
 
 def test_grid_reduce_accepts_before_log_display(qt_app: QtWidgets.QApplication, monkeypatch: Any) -> None:

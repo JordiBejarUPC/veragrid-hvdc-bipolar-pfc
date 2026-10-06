@@ -39,10 +39,14 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_proper
     Ui_DynamicBlockPropertiesDialog,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_widget import (
-    Ui_Form as Ui_AddSymbolWidget,
+    Ui_AddSymbolDialog,
 )
 from VeraGrid.Gui.toast_widget import ToastManager
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import (
+    delete_dialog_safely,
+    exec_dialog_safely,
+    is_dialog_available,
+)
 from VeraGridEngine.enumerations import (
     BlockType,
     BlockSymbolCategory,
@@ -6006,10 +6010,9 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         # Variable, parameter, and retained-mode creation is intentionally
         # absent from the General page. The tree context menu opens this
         # Designer-owned child dialogue only when the user requests an addition.
-        self._add_symbol_dialog: QtWidgets.QDialog = QtWidgets.QDialog(self)
-        self._add_symbol_dialog.setModal(True)
-        self._add_symbol_ui: Ui_AddSymbolWidget = Ui_AddSymbolWidget()
-        self._add_symbol_ui.setupUi(self._add_symbol_dialog)
+        self._add_symbol_dialog: QtWidgets.QDialog
+        self._add_symbol_ui: Ui_AddSymbolDialog
+        self._add_symbol_dialog, self._add_symbol_ui = self._create_add_symbol_dialog()
 
         # Procedural-logic insertion belongs to the DAE page because it edits
         # source rather than adding a property-tree row.
@@ -6040,7 +6043,13 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 self.tr("Manufacturer model bindings are managed by their provider and are read-only here.")
             )
             self.ui.procedural_add_button.setEnabled(False)
-            self._add_symbol_ui.add_symbol_button.setEnabled(False)
+            add_symbol_button: QtWidgets.QPushButton | None = self._add_symbol_ui.button_box.button(
+                QtWidgets.QDialogButtonBox.StandardButton.Ok
+            )
+            if add_symbol_button is not None:
+                add_symbol_button.setEnabled(False)
+            else:
+                pass
             self.ui.property_tree.setEditTriggers(
                 QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
             )
@@ -6075,8 +6084,16 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._prepared_to_delete = True
             self._disconnect_child_signals()
             self._property_tree_model.prepare_to_delete()
-            self._add_symbol_dialog.reject()
-            self._add_symbol_dialog.deleteLater()
+            if is_dialog_available(dialog=self._add_symbol_dialog):
+                self._add_symbol_dialog.reject()
+                self._add_symbol_ui.new_symbol_owner.clear()
+                self._add_symbol_ui.new_symbol_category.clear()
+                self._add_symbol_ui.new_symbol_kind.clear()
+                self._add_symbol_ui.new_external_reference.clear()
+                self._add_symbol_ui.new_static_reference.clear()
+            else:
+                pass
+            delete_dialog_safely(dialog=self._add_symbol_dialog)
             self._procedural_add_menu.clear()
             self._procedural_add_menu.deleteLater()
             self._dae_editor.prepare_to_delete()
@@ -6093,11 +6110,6 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self.ui.latex_selection_tree.clear()
             self.ui.latex_source_preview.clear()
             self.ui.equation_owner_combo.clear()
-            self._add_symbol_ui.new_symbol_owner.clear()
-            self._add_symbol_ui.new_symbol_category.clear()
-            self._add_symbol_ui.new_symbol_kind.clear()
-            self._add_symbol_ui.new_external_reference.clear()
-            self._add_symbol_ui.new_static_reference.clear()
             self._property_tree_model.deleteLater()
             self._retained_mode_model.deleteLater()
             self._symbol_model.deleteLater()
@@ -6314,6 +6326,59 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
         self.ui.tab_widget.setCurrentWidget(self.ui.general_page)
 
+    def _create_add_symbol_dialog(self) -> tuple[QtWidgets.QDialog, Ui_AddSymbolDialog]:
+        """Create one independently owned add-property dialogue.
+
+        The safe modal executor deletes every dialogue after it closes. A new
+        instance is therefore required for every invocation instead of retaining
+        and reopening a Qt wrapper whose C++ object has already been destroyed.
+
+        :return: Fresh dialogue and its generated Designer interface.
+        """
+        # The Designer file is a real QDialog, so its preview and runtime layout
+        # now share the same top-level widget and minimum sizing behaviour.
+        dialog: QtWidgets.QDialog = QtWidgets.QDialog(self)
+        dialog_ui: Ui_AddSymbolDialog = Ui_AddSymbolDialog()
+        dialog_ui.setupUi(dialog)
+        return dialog, dialog_ui
+
+    def _replace_add_symbol_dialog(self) -> None:
+        """Replace the current add-property dialogue with a fresh instance.
+
+        :return: None.
+        """
+        # The previous instance is either an unused standby form or a form that
+        # the safe executor has already queued for deferred deletion.
+        delete_dialog_safely(dialog=self._add_symbol_dialog)
+        self._add_symbol_dialog, self._add_symbol_ui = self._create_add_symbol_dialog()
+        self._configure_add_symbol_dialog()
+        self._connect_add_symbol_dialog_signals()
+
+    def _configure_searchable_symbol_combo(self,
+                                           combo: QtWidgets.QComboBox,
+                                           placeholder: str) -> None:
+        """Configure one large mapping selector for substring search.
+
+        :param combo: Editable mapping selector to configure.
+        :param placeholder: Translated search hint shown by the line editor.
+        :return: None.
+        """
+        # Users know mapping codes such as ``Vm`` or ``Pl0``. Substring matching
+        # reaches those codes without requiring the old enum-class prefix.
+        combo.setInsertPolicy(QtWidgets.QComboBox.InsertPolicy.NoInsert)
+        completer: QtWidgets.QCompleter | None = combo.completer()
+        if completer is not None:
+            completer.setCaseSensitivity(QtCore.Qt.CaseSensitivity.CaseInsensitive)
+            completer.setFilterMode(QtCore.Qt.MatchFlag.MatchContains)
+        else:
+            pass
+        line_edit: QtWidgets.QLineEdit | None = combo.lineEdit()
+        if line_edit is not None:
+            line_edit.setPlaceholderText(placeholder)
+            line_edit.setClearButtonEnabled(True)
+        else:
+            pass
+
     def _configure_add_symbol_dialog(self) -> None:
         """
         Populate the Designer-owned symbol form used by the tree context menu.
@@ -6328,45 +6393,70 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             owner_label: str = f"{child_block.name} [{block_index + 1}]"
             self._add_symbol_ui.new_symbol_owner.addItem(owner_label, child_block)
 
-        # Category choices cover every addable property-tree row.
+        # The hidden category combo remains typed state for the three focused
+        # pages. The context-menu action chooses it; users no longer have to make
+        # the same category choice for a second time inside the dialogue.
         self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.VARIABLES.value,
+            self.tr("Variables"),
             BlockSymbolCategory.VARIABLES,
         )
         self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.PARAMETERS.value,
+            self.tr("Parameters"),
             BlockSymbolCategory.PARAMETERS,
         )
         self._add_symbol_ui.new_symbol_category.addItem(
-            BlockSymbolCategory.RETAINED_MODES.value,
+            self.tr("Retained modes"),
             BlockSymbolCategory.RETAINED_MODES,
         )
 
-        # Mapping options keep the enum itself as data so downstream logic
-        # never depends on translated or editable display strings.
+        # Mapping selectors show only the concise domain code. The complete enum
+        # remains item data so persistence and model logic stay fully typed.
         self._add_symbol_ui.new_external_reference.addItem(self.tr("None"), None)
         external_reference: VarPowerFlowReferenceType
         for external_reference in VarPowerFlowReferenceType:
-            self._add_symbol_ui.new_external_reference.addItem(
-                f"VarPowerFlowReferenceType.{external_reference.name}",
-                external_reference,
-            )
+            if external_reference == VarPowerFlowReferenceType.NOTHING:
+                pass
+            else:
+                self._add_symbol_ui.new_external_reference.addItem(
+                    external_reference.value,
+                    external_reference,
+                )
         self._add_symbol_ui.new_static_reference.addItem(
-            self.tr("Select a static device mapping"),
+            self.tr("Select a device property"),
             None,
         )
         static_reference: ParamPowerFlowReferenceType
         for static_reference in ParamPowerFlowReferenceType:
-            if static_reference.is_runtime_parameter_reference():
+            excluded_reference: bool = (
+                static_reference == ParamPowerFlowReferenceType.NOTHING
+                or static_reference.is_runtime_parameter_reference()
+            )
+            if excluded_reference:
                 pass
             else:
                 self._add_symbol_ui.new_static_reference.addItem(
-                    f"ParamPowerFlowReferenceType.{static_reference.name}",
+                    static_reference.value,
                     static_reference,
                 )
 
+        self._configure_searchable_symbol_combo(
+            combo=self._add_symbol_ui.new_external_reference,
+            placeholder=self.tr("Search power-flow variables"),
+        )
+        self._configure_searchable_symbol_combo(
+            combo=self._add_symbol_ui.new_static_reference,
+            placeholder=self.tr("Search device properties"),
+        )
+
         self.update_new_symbol_category()
         self.update_new_symbol_controls()
+        add_symbol_button: QtWidgets.QPushButton | None = self._add_symbol_ui.button_box.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+        )
+        if add_symbol_button is not None:
+            add_symbol_button.setEnabled(not self._read_only)
+        else:
+            pass
 
     def _configure_procedural_menu(self) -> None:
         """
@@ -6403,11 +6493,19 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
     def _fit_add_symbol_form_to_contents(self) -> None:
         """
-        Resize the context-menu-owned symbol dialogue after option changes.
+        Refresh the add-property layout after context-dependent option changes.
 
         :return: None.
         """
-        self._add_symbol_dialog.adjustSize()
+        # Reflow the active page without shrinking a user-resized dialogue. The
+        # Designer minimum size guarantees that newly revealed rows remain visible.
+        dialog_layout: QtWidgets.QLayout | None = self._add_symbol_dialog.layout()
+        if dialog_layout is not None:
+            dialog_layout.invalidate()
+            dialog_layout.activate()
+            self._add_symbol_dialog.updateGeometry()
+        else:
+            pass
 
     def show_add_symbol_dialog(self,
                                category: BlockSymbolCategory,
@@ -6419,6 +6517,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param owner: Preferred owner resolved from the clicked tree branch.
         :return: None.
         """
+        # The current form is always a fresh standby instance. The safe executor
+        # consumes it exactly once and a replacement is prepared afterwards.
         category_index: int = self._add_symbol_ui.new_symbol_category.findData(category)
         if category_index >= 0:
             self._add_symbol_ui.new_symbol_category.setCurrentIndex(category_index)
@@ -6438,8 +6538,13 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._add_symbol_ui.add_symbol_status_label.hide()
         self.update_new_symbol_category()
         self.update_new_symbol_controls()
-        self._add_symbol_dialog.adjustSize()
-        exec_dialog_safely(dialog=self._add_symbol_dialog)
+        self._add_symbol_ui.new_symbol_name.setFocus()
+        try:
+            exec_dialog_safely(dialog=self._add_symbol_dialog)
+        finally:
+            # Keep a live standby form because property-tree selection signals
+            # may update form state between modal invocations.
+            self._replace_add_symbol_dialog()
 
     @QtCore.Slot()
     def restore_property_tree(self) -> None:
@@ -6617,6 +6722,26 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         else:
             pass
 
+    def _connect_add_symbol_dialog_signals(self) -> None:
+        """Connect controls owned by the current add-property dialogue.
+
+        :return: None.
+        """
+        # These connections must be rebuilt with each fresh modal instance.
+        self._add_symbol_ui.new_symbol_category.currentIndexChanged.connect(
+            self.update_new_symbol_category
+        )
+        self._add_symbol_ui.new_symbol_kind.currentIndexChanged.connect(
+            self.update_new_symbol_controls
+        )
+        add_symbol_button: QtWidgets.QPushButton | None = self._add_symbol_ui.button_box.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+        )
+        if add_symbol_button is not None:
+            add_symbol_button.clicked.connect(self.add_staged_symbol)
+        else:
+            pass
+
     def _connect_signals(self) -> None:
         """
         Connect actions with explicit named slots.
@@ -6627,9 +6752,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self.ui.validate_code_button.clicked.connect(self.validate_complete_dae_code)
         self._dae_editor.textChanged.connect(self.on_dae_code_changed)
         self.ui.equation_owner_combo.currentIndexChanged.connect(self.on_equation_owner_changed)
-        self._add_symbol_ui.new_symbol_category.currentIndexChanged.connect(self.update_new_symbol_category)
-        self._add_symbol_ui.new_symbol_kind.currentIndexChanged.connect(self.update_new_symbol_controls)
-        self._add_symbol_ui.add_symbol_button.clicked.connect(self.add_staged_symbol)
+        self._connect_add_symbol_dialog_signals()
         self._procedural_add_menu.triggered.connect(self.insert_procedural_logic)
         self._symbol_model.dataChanged.connect(self.on_symbol_draft_changed)
         self._symbol_model.rowsInserted.connect(self.refresh_draft_state)
@@ -7346,7 +7469,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
 
     @QtCore.Slot(int)
     def update_new_symbol_category(self, unused_index: int = 0) -> None:
-        """Populate symbol types after Variable or Parameter is selected.
+        """Populate the focused page selected by the context-menu action.
 
         :param unused_index: Qt combo index supplied by the signal.
         :return: None.
@@ -7354,35 +7477,78 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         _unused_index: int = unused_index
         selected_category: object = self._add_symbol_ui.new_symbol_category.currentData()
         self._add_symbol_ui.new_symbol_kind.clear()
+        add_symbol_button: QtWidgets.QPushButton | None = self._add_symbol_ui.button_box.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+        )
         if selected_category == BlockSymbolCategory.VARIABLES:
-            variable_kind: BlockSymbolKind
-            for variable_kind in (
+            # The variable action exposes only the three declaration roles that
+            # a user can create directly in the property tree.
+            self._add_symbol_ui.new_symbol_kind.addItem(
+                self.tr("Input"),
                 BlockSymbolKind.INPUT,
+            )
+            self._add_symbol_ui.new_symbol_kind.addItem(
+                self.tr("State"),
                 BlockSymbolKind.STATE,
+            )
+            self._add_symbol_ui.new_symbol_kind.addItem(
+                self.tr("Algebraic"),
                 BlockSymbolKind.ALGEBRAIC,
-            ):
-                self._add_symbol_ui.new_symbol_kind.addItem(variable_kind.value, variable_kind)
+            )
+            self._add_symbol_ui.symbol_options_stack.setCurrentWidget(
+                self._add_symbol_ui.variable_page
+            )
+            self._add_symbol_ui.new_symbol_kind_label.setText(self.tr("Variable type"))
+            self._add_symbol_ui.dialog_heading.setText(self.tr("Add variable"))
+            self._add_symbol_ui.dialog_description.setText(
+                self.tr("Declare a variable owned by the selected dynamic block.")
+            )
+            self._add_symbol_dialog.setWindowTitle(self.tr("Add variable"))
+            if add_symbol_button is not None:
+                add_symbol_button.setText(self.tr("Add variable"))
+            else:
+                pass
         elif selected_category == BlockSymbolCategory.PARAMETERS:
-            parameter_kind: BlockSymbolKind
-            for parameter_kind in (
+            # Parameter roles use user-facing terminology while retaining the
+            # exact engine enum in the item data.
+            self._add_symbol_ui.new_symbol_kind.addItem(
+                self.tr("Dynamic parameter"),
                 BlockSymbolKind.EVENT_PARAMETER,
+            )
+            self._add_symbol_ui.new_symbol_kind.addItem(
+                self.tr("Static parameter"),
                 BlockSymbolKind.PARAMETER,
-            ):
-                self._add_symbol_ui.new_symbol_kind.addItem(parameter_kind.value, parameter_kind)
-                if parameter_kind == BlockSymbolKind.EVENT_PARAMETER:
-                    dynamic_parameter_index: int = self._add_symbol_ui.new_symbol_kind.count() - 1
-                    self._add_symbol_ui.new_symbol_kind.setItemData(
-                        dynamic_parameter_index,
-                        self.tr("Parameter whose value may change during the simulation."),
-                        Qt.ItemDataRole.ToolTipRole,
-                    )
-                else:
-                    pass
+            )
+            self._add_symbol_ui.symbol_options_stack.setCurrentWidget(
+                self._add_symbol_ui.parameter_page
+            )
+            self._add_symbol_ui.new_symbol_kind_label.setText(self.tr("Parameter type"))
+            self._add_symbol_ui.dialog_heading.setText(self.tr("Add parameter"))
+            self._add_symbol_ui.dialog_description.setText(
+                self.tr("Declare a configurable value owned by the selected dynamic block.")
+            )
+            self._add_symbol_dialog.setWindowTitle(self.tr("Add parameter"))
+            if add_symbol_button is not None:
+                add_symbol_button.setText(self.tr("Add parameter"))
+            else:
+                pass
         elif selected_category == BlockSymbolCategory.RETAINED_MODES:
             self._add_symbol_ui.new_symbol_kind.addItem(
                 self.tr("Retained mode"),
                 BlockSymbolKind.MODE_PARAMETER,
             )
+            self._add_symbol_ui.symbol_options_stack.setCurrentWidget(
+                self._add_symbol_ui.retained_mode_page
+            )
+            self._add_symbol_ui.dialog_heading.setText(self.tr("Add retained mode"))
+            self._add_symbol_ui.dialog_description.setText(
+                self.tr("Declare discrete state that persists between simulation steps.")
+            )
+            self._add_symbol_dialog.setWindowTitle(self.tr("Add retained mode"))
+            if add_symbol_button is not None:
+                add_symbol_button.setText(self.tr("Add retained mode"))
+            else:
+                pass
         else:
             pass
         # Retained modes currently have one and only one supported kind. Keep
@@ -7391,6 +7557,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         shows_kind_selector: bool = selected_category != BlockSymbolCategory.RETAINED_MODES
         self._add_symbol_ui.new_symbol_kind_label.setVisible(shows_kind_selector)
         self._add_symbol_ui.new_symbol_kind.setVisible(shows_kind_selector)
+        self._add_symbol_ui.new_symbol_kind_description.setVisible(shows_kind_selector)
         self.update_new_symbol_controls()
 
     @QtCore.Slot(int)
@@ -7422,13 +7589,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._add_symbol_ui.new_state_derivative.setVisible(selected_data == BlockSymbolKind.STATE)
             self._add_symbol_ui.new_external_reference_label.setVisible(supports_external_reference)
             self._add_symbol_ui.new_external_reference.setVisible(supports_external_reference)
-            shows_variable_options: bool = selected_data in (
-                BlockSymbolKind.INPUT,
-                BlockSymbolKind.STATE,
-                BlockSymbolKind.ALGEBRAIC,
+            shows_variable_options: bool = (
+                supports_export or selected_data == BlockSymbolKind.STATE
             )
             shows_initial_value: bool = selected_data == BlockSymbolKind.EVENT_PARAMETER
             shows_static_mapping: bool = selected_data == BlockSymbolKind.PARAMETER
+            self._add_symbol_ui.variable_options_label.setVisible(shows_variable_options)
             self._add_symbol_ui.new_variable_options.setVisible(shows_variable_options)
             self._add_symbol_ui.new_parameter_value_label.setVisible(shows_initial_value)
             self._add_symbol_ui.new_parameter_value.setVisible(shows_initial_value)
@@ -7442,8 +7608,41 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 self._add_symbol_ui.new_state_derivative.setChecked(False)
             else:
                 pass
+
+            # A short explanation makes the two creation workflows understandable
+            # without exposing enum terminology or requiring tooltips.
+            if selected_data == BlockSymbolKind.INPUT:
+                kind_description: str = self.tr(
+                    "Receives its value from an incoming block connection."
+                )
+            elif selected_data == BlockSymbolKind.STATE:
+                kind_description = self.tr(
+                    "Represents a differential state integrated during the simulation."
+                )
+            elif selected_data == BlockSymbolKind.ALGEBRAIC:
+                kind_description = self.tr(
+                    "Represents a value solved by the algebraic equations."
+                )
+            elif selected_data == BlockSymbolKind.EVENT_PARAMETER:
+                kind_description = self.tr(
+                    "Starts from a numeric value and may change during the simulation."
+                )
+            elif selected_data == BlockSymbolKind.PARAMETER:
+                kind_description = self.tr(
+                    "Reads its value from a property of the associated grid device."
+                )
+            elif selected_data == BlockSymbolKind.MODE_PARAMETER:
+                kind_description = self.tr(
+                    "Preserves discrete state between simulation steps."
+                )
+            else:
+                kind_description = self.tr(
+                    "Choose how this symbol participates in the dynamic model."
+                )
+            self._add_symbol_ui.new_symbol_kind_description.setText(kind_description)
         else:
             self._add_symbol_ui.new_symbol_exported.setEnabled(False)
+            self._add_symbol_ui.variable_options_label.setVisible(False)
             self._add_symbol_ui.new_variable_options.setVisible(False)
             self._add_symbol_ui.new_parameter_value_label.setVisible(False)
             self._add_symbol_ui.new_parameter_value.setVisible(False)
