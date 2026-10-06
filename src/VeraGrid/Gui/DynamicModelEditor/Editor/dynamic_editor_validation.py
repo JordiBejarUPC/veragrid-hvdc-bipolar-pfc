@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from typing import cast, Optional, TYPE_CHECKING
 
-from PySide6 import QtGui, QtWidgets
-from PySide6.QtCore import QObject, Qt
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QScrollArea, QTableWidget, QTableWidgetItem, \
-    QHBoxLayout, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtWidgets import QDialog
 
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation_dialog import Ui_ValidationSectionDialog
+from VeraGrid.Gui.DynamicModelEditor.enumerations import ValidationFilterType
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
@@ -62,7 +61,7 @@ class ValidationRow:
     Row of validation output associated with one block.
     """
 
-    __slots__ = ("_block_label", "_details", "_ok", "_highlight_block")
+    __slots__ = ("_block_label", "_details", "_highlight_block")
 
     def __init__(self, block_label: str) -> None:
         """
@@ -73,7 +72,6 @@ class ValidationRow:
         """
         self._block_label: str = block_label
         self._details: list[str] = list()
-        self._ok: bool = False
         self._highlight_block: bool = False
 
     def get_block_label(self) -> str:
@@ -101,14 +99,6 @@ class ValidationRow:
         """
         self._details.append(detail)
 
-    def is_ok(self) -> bool:
-        """
-        Return whether the row is informationally correct.
-
-        :return: Stored row status.
-        """
-        return self._ok
-
     def set_highlight_block(self, val: bool) -> None:
         """
         Store whether the owning block should be highlighted.
@@ -131,21 +121,17 @@ class ValidationSection:
     Group of validation rows for one validation rule family.
     """
 
-    __slots__ = ("_title", "_rows", "_first_column_title", "_show_issue_label")
+    __slots__ = ("_title", "_rows")
 
-    def __init__(self, title: str, first_column_title: str = "Block", show_issue_label: bool = True) -> None:
+    def __init__(self, title: str) -> None:
         """
         Build one validation section.
 
         :param title: Section title.
-        :param first_column_title: First table-column title.
-        :param show_issue_label: Whether to show the section issue summary label.
         :return: None.
         """
         self._title: str = title
         self._rows: list[ValidationRow] = list()
-        self._first_column_title: str = first_column_title
-        self._show_issue_label: bool = show_issue_label
 
     def get_title(self) -> str:
         """
@@ -162,22 +148,6 @@ class ValidationSection:
         :return: Ordered validation rows.
         """
         return self._rows
-
-    def get_first_column_title(self) -> str:
-        """
-        Return the first table-column title.
-
-        :return: First column title.
-        """
-        return self._first_column_title
-
-    def get_show_issue_label(self) -> bool:
-        """
-        Return whether the section should show its issue label.
-
-        :return: Issue-label visibility flag.
-        """
-        return self._show_issue_label
 
     def get_or_create_row(self, block_label: str) -> ValidationRow:
         """Return the row for one block, creating it when absent.
@@ -317,12 +287,73 @@ def add_validation_detail(section: ValidationSection, block_label: str, detail: 
     row.add_detail(detail=detail)
 
 
+class ValidationFilterChoice:
+    """Typed filter option exposed by the validation-results combo box."""
+
+    __slots__ = ("_label", "_filter_type", "_section")
+
+    def __init__(
+            self,
+            label: str,
+            filter_type: ValidationFilterType,
+            section: ValidationSection | None,
+    ) -> None:
+        """Create one validation-result filter choice.
+
+        :param label: User-facing combo-box label.
+        :param filter_type: Scope represented by this filter choice.
+        :param section: Optional validation section to display exclusively.
+        :return: None.
+        """
+        self._label: str = label
+        self._filter_type: ValidationFilterType = filter_type
+        self._section: ValidationSection | None = section
+
+    def get_label(self) -> str:
+        """Return the user-facing filter label.
+
+        :return: Filter label.
+        """
+        return self._label
+
+    def is_issues_only(self) -> bool:
+        """Return whether this choice excludes successful checks.
+
+        :return: Issues-only state.
+        """
+        return self._filter_type == ValidationFilterType.ISSUES_ONLY
+
+    def includes_section(self, section: ValidationSection, has_issues: bool) -> bool:
+        """Return whether one validation section belongs in this filter.
+
+        :param section: Candidate validation section.
+        :param has_issues: Whether the section contains reported issue rows.
+        :return: Whether the section must be rendered.
+        """
+        if self._filter_type == ValidationFilterType.ALL_CHECKS:
+            return True
+        elif self._filter_type == ValidationFilterType.ISSUES_ONLY:
+            return has_issues
+        elif self._filter_type == ValidationFilterType.SECTION:
+            return self._section is section
+        else:
+            return False
+
+
 class ValidationSectionDialog(QDialog):
     """
     Dialog showing model-consistency results grouped by validation section.
     """
 
-    __slots__ = ("_section_results", "_show_issues_button")
+    __slots__ = (
+        "_section_results",
+        "_ui",
+        "_show_issues_button",
+        "_filter_choices",
+        "_table_model",
+        "_issue_icon",
+        "_ok_icon",
+    )
 
     def __init__(self, section_results: list[ValidationSection], parent: Optional[QtWidgets.QWidget] = None) -> None:
         """
@@ -334,182 +365,193 @@ class ValidationSectionDialog(QDialog):
         """
         super().__init__(parent)
         self._section_results: list[ValidationSection] = section_results
-        self.setWindowTitle("Model Consistency Validation")
-        self.resize(860, 620)
+        self._ui: Ui_ValidationSectionDialog = Ui_ValidationSectionDialog()
+        self._ui.setupUi(validation_section_dialog=self)
 
-        layout: QVBoxLayout = QVBoxLayout(self)
-        # The outer layout keeps the scroll area and the close button compact so
-        # the report can fit more validation content before requiring scrolling.
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(4)
-
-        scroll_area: QScrollArea = QScrollArea(self)
-        scroll_area.setWidgetResizable(True)
-        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        layout.addWidget(scroll_area)
-
-        scroll_widget: QWidget = QWidget(scroll_area)
-        scroll_area.setWidget(scroll_widget)
-        scroll_layout: QVBoxLayout = QVBoxLayout(scroll_widget)
-        # The inner layout uses tight spacing so each section title stays visually
-        # attached to its content and the full report is denser to read.
-        scroll_layout.setContentsMargins(6, 6, 6, 6)
-        scroll_layout.setSpacing(2)
-
-        intro_label: QLabel = QLabel(
-            "Run an informational validation of the edited model structure, mappings, initialization, and port connectivity. "
-            "This check reports issues but does not block saving the model."
+        # A single standard item model keeps all result scrolling and sizing in
+        # the table view, instead of nesting one manually sized table per check.
+        self._table_model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self)
+        self._table_model.setColumnCount(4)
+        self._table_model.setHorizontalHeaderLabels(
+            list((self.tr("Status"), self.tr("Check"), self.tr("Block"), self.tr("Details"),))
         )
-        intro_label.setWordWrap(True)
-        scroll_layout.addWidget(intro_label)
-        scroll_layout.addSpacing(2)
+        self._ui.resultsTableView.setModel(self._table_model)
+
+        table_header: QtWidgets.QHeaderView = self._ui.resultsTableView.horizontalHeader()
+        table_header.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        table_header.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        table_header.setSectionResizeMode(2, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        table_header.setSectionResizeMode(3, QtWidgets.QHeaderView.ResizeMode.Stretch)
+
+        # Standard Qt status icons follow the active platform and theme without
+        # imposing fixed light-theme foreground colours on the result table.
+        self._issue_icon: QtGui.QIcon = self.style().standardIcon(
+            QtWidgets.QStyle.StandardPixmap.SP_MessageBoxWarning
+        )
+        self._ok_icon: QtGui.QIcon = self.style().standardIcon(
+            QtWidgets.QStyle.StandardPixmap.SP_DialogApplyButton
+        )
+
+        self._filter_choices: list[ValidationFilterChoice] = list()
+        self._populate_filter_choices()
+        self._update_summary()
+        self._refresh_table(filter_index=0)
+        self._ui.resultsFilterComboBox.currentIndexChanged.connect(self._refresh_table)
+
+        self._show_issues_button: QtWidgets.QPushButton = self._ui.showIssuesButton
+        self._show_issues_button.setEnabled(self._has_any_issue_rows())
+        self._show_issues_button.clicked.connect(self._show_issues_in_model)
+
+    def _populate_filter_choices(self) -> None:
+        """Populate the result filter with overview and section choices.
+
+        :return: None.
+        """
+        self._filter_choices.clear()
+        self._ui.resultsFilterComboBox.clear()
+
+        all_checks_choice: ValidationFilterChoice = ValidationFilterChoice(
+            label=self.tr("All checks"),
+            filter_type=ValidationFilterType.ALL_CHECKS,
+            section=None,
+        )
+        issues_only_choice: ValidationFilterChoice = ValidationFilterChoice(
+            label=self.tr("Issues only"),
+            filter_type=ValidationFilterType.ISSUES_ONLY,
+            section=None,
+        )
+        self._filter_choices.append(all_checks_choice)
+        self._filter_choices.append(issues_only_choice)
 
         section: ValidationSection
         for section in self._section_results:
-            self._add_section_widget(layout=scroll_layout, section=section)
+            section_choice: ValidationFilterChoice = ValidationFilterChoice(
+                label=section.get_title(),
+                filter_type=ValidationFilterType.SECTION,
+                section=section,
+            )
+            self._filter_choices.append(section_choice)
 
-        # Keep the compact validation rows anchored to the top of the scroll
-        # area so extra dialog height becomes empty space below the sections.
-        scroll_layout.addStretch(1)
+        filter_choice: ValidationFilterChoice
+        for filter_choice in self._filter_choices:
+            self._ui.resultsFilterComboBox.addItem(filter_choice.get_label())
 
-        button_box: QDialogButtonBox = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, self)
-        self._show_issues_button: QtWidgets.QPushButton = button_box.addButton(
-            "Show Issues",
-            QDialogButtonBox.ButtonRole.ActionRole,
-        )
-        self._show_issues_button.setToolTip("Show issues in the model")
-        self._show_issues_button.setEnabled(self._has_any_issue_rows())
-        self._show_issues_button.clicked.connect(self._show_issues_in_model)
-        button_box.accepted.connect(self.accept)
-        layout.addWidget(button_box)
+    def _update_summary(self) -> None:
+        """Display aggregate validation counts above the table.
 
-    def _add_section_widget(self, layout: QVBoxLayout, section: ValidationSection) -> None:
-        """
-        Append one rendered validation section to the dialog layout.
-
-        :param layout: Parent vertical layout receiving the widgets.
-        :param section: Validation section to render.
         :return: None.
         """
-        rows: list[ValidationRow] = section.get_rows()
-        has_issues: bool = len(rows) > 0
-        section_header_widget: QWidget = QWidget(self)
-        section_header_layout: QHBoxLayout = QHBoxLayout(section_header_widget)
-        title_background_color: QColor = section_header_widget.palette().color(QtGui.QPalette.ColorRole.Button)
-
-        # The header row must stay compact and use the active Qt theme background
-        # so the collapsed state visually matches the dynamic-editor toolbar style.
-        section_header_layout.setContentsMargins(0, 0, 0, 0)
-        section_header_layout.setSpacing(0)
-        section_header_widget.setStyleSheet(
-            f"background-color: {title_background_color.name()}; color: #173042;"
-        )
-        section_header_widget.setMinimumHeight(0)
-        section_header_widget.setMaximumHeight(24)
-
-        # The left control owns the expand/collapse state and shows the section
-        # title using the standard Qt arrow affordance.
-        title_button: QToolButton = QToolButton(section_header_widget)
-        title_button.setText(section.get_title())
-        title_button.setCheckable(True)
-        title_button.setChecked(False)
-        title_button.setArrowType(Qt.ArrowType.RightArrow)
-        title_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        title_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        title_button.setContentsMargins(2, 0, 2, 0)
-        title_button.setMinimumHeight(16)
-        title_button.setMaximumHeight(20)
-        title_button.setStyleSheet(
-            "border: none; background: transparent; color: #173042; padding-top: 0px; padding-bottom: 0px;"
-        )
-
-        # The right status text keeps the collapsed overview readable without
-        # requiring the user to expand every validation section.
-        status_summary_label: QLabel = QLabel(section_header_widget)
-        if has_issues:
-            status_summary_label.setText("Issues found")
-            status_summary_label.setStyleSheet("color: #b42318; background: transparent;")
-        else:
-            status_summary_label.setText("All good")
-            status_summary_label.setStyleSheet("color: #027a48; background: transparent;")
-        status_summary_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        status_summary_label.setContentsMargins(0, 0, 2, 0)
-        status_summary_label.setMinimumHeight(16)
-        status_summary_label.setMaximumHeight(20)
-
-        section_header_layout.addWidget(title_button)
-        section_header_layout.addWidget(status_summary_label)
-        layout.addWidget(section_header_widget)
-
-        # The content widget starts collapsed and is toggled only from the header
-        # control so the report opens as a compact section summary list.
-        section_content_widget: QWidget = QWidget(self)
-        section_content_layout: QVBoxLayout = QVBoxLayout(section_content_widget)
-        section_content_layout.setContentsMargins(0, 0, 0, 0)
-        section_content_layout.setSpacing(0)
-        section_content_widget.setVisible(False)
-
-        if len(rows) == 0:
-            # A successful section already exposes its status in the collapsed
-            # header summary, so the expanded body stays empty instead of
-            # repeating the same message.
-            pass
-        else:
-            if section.get_show_issue_label():
-                # The warning label is kept, but spacing is reduced so the table is
-                # still visible together with the section title in normal cases.
-                warning_label: QLabel = QLabel("Issues found in this section")
-                warning_label.setStyleSheet("color: #b42318;")
-                warning_label.setContentsMargins(4, 0, 4, 0)
-                section_content_layout.addWidget(warning_label)
+        issue_section_count: int = 0
+        finding_count: int = 0
+        section: ValidationSection
+        for section in self._section_results:
+            rows: list[ValidationRow] = section.get_rows()
+            if len(rows) > 0:
+                issue_section_count = issue_section_count + 1
             else:
                 pass
 
-            table_widget: QTableWidget = QTableWidget(self)
-            table_widget.setColumnCount(2)
-            table_widget.setHorizontalHeaderLabels(list((section.get_first_column_title(), "Details",)))
-            table_widget.setRowCount(len(rows))
-            table_widget.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-            table_widget.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
-            table_widget.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            table_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-            table_widget.verticalHeader().setVisible(False)
-            table_widget.horizontalHeader().setStretchLastSection(True)
-            table_widget.setContentsMargins(0, 0, 0, 0)
-            table_widget.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
-            table_widget.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
-
-            row_index: int = 0
             row: ValidationRow
             for row in rows:
-                details_text: str = "\n".join(row.get_details())
-                block_item: QTableWidgetItem = QTableWidgetItem(row.get_block_label())
-                detail_item: QTableWidgetItem = QTableWidgetItem(details_text)
-                if row.is_ok():
-                    ok_brush: QtGui.QBrush = QtGui.QBrush(QColor("#027a48"))
-                    block_item.setForeground(ok_brush)
-                    detail_item.setForeground(ok_brush)
+                finding_count = finding_count + len(row.get_details())
+
+        check_count: int = len(self._section_results)
+        if finding_count == 0:
+            summary_text: str = self.tr("{check_count} checks · No issues found").format(
+                check_count=check_count
+            )
+        else:
+            summary_text = self.tr(
+                "{check_count} checks · {issue_section_count} checks with issues · {finding_count} findings"
+            ).format(
+                check_count=check_count,
+                issue_section_count=issue_section_count,
+                finding_count=finding_count,
+            )
+        self._ui.summaryLabel.setText(summary_text)
+
+    def _refresh_table(self, filter_index: int) -> None:
+        """Rebuild the visible rows for one selected validation filter.
+
+        :param filter_index: Index of the selected typed filter choice.
+        :return: None.
+        """
+        existing_row_count: int = self._table_model.rowCount()
+        if existing_row_count > 0:
+            self._table_model.removeRows(0, existing_row_count)
+        else:
+            pass
+
+        if 0 <= filter_index < len(self._filter_choices):
+            filter_choice: ValidationFilterChoice = self._filter_choices[filter_index]
+        else:
+            filter_choice = self._filter_choices[0]
+
+        section: ValidationSection
+        for section in self._section_results:
+            rows: list[ValidationRow] = section.get_rows()
+            has_issues: bool = len(rows) > 0
+            if filter_choice.includes_section(section=section, has_issues=has_issues):
+                if has_issues:
+                    row: ValidationRow
+                    for row in rows:
+                        self._append_issue_table_row(section=section, row=row)
                 else:
-                    error_brush: QtGui.QBrush = QtGui.QBrush(QColor("#b42318"))
-                    block_item.setForeground(error_brush)
-                    detail_item.setForeground(error_brush)
+                    self._append_success_table_row(section=section)
+            else:
+                pass
 
-                table_widget.setItem(row_index, 0, block_item)
-                table_widget.setItem(row_index, 1, detail_item)
-                row_index = row_index + 1
+        has_visible_rows: bool = self._table_model.rowCount() > 0
+        self._ui.resultsTableView.setVisible(has_visible_rows)
+        self._ui.emptyStateLabel.setVisible(not has_visible_rows)
+        if has_visible_rows:
+            self._ui.resultsTableView.resizeRowsToContents()
+        else:
+            if filter_choice.is_issues_only() and not self._has_any_issue_rows():
+                self._ui.emptyStateLabel.setText(self.tr("No issues found."))
+            else:
+                self._ui.emptyStateLabel.setText(self.tr("No validation results match this filter."))
 
-            table_widget.resizeRowsToContents()
-            table_widget.setMinimumHeight(
-                table_widget.verticalHeader().length() + table_widget.horizontalHeader().height() + 8)
-            table_widget.setMaximumHeight(
-                table_widget.verticalHeader().length() + table_widget.horizontalHeader().height() + 8)
-            section_content_layout.addWidget(table_widget)
+    def _append_issue_table_row(self, section: ValidationSection, row: ValidationRow) -> None:
+        """Append one issue-bearing block row to the shared results model.
 
-        title_button.toggled.connect(section_content_widget.setVisible)
-        title_button.toggled.connect(self._update_section_toggle_arrow)
-        layout.addWidget(section_content_widget)
-        layout.addSpacing(1)
+        :param section: Validation check that reported the issue.
+        :param row: Block-level validation result.
+        :return: None.
+        """
+        status_item: QtGui.QStandardItem = QtGui.QStandardItem(self._issue_icon, self.tr("Issue"))
+        status_item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        check_item: QtGui.QStandardItem = QtGui.QStandardItem(section.get_title())
+        block_item: QtGui.QStandardItem = QtGui.QStandardItem(row.get_block_label())
+        details_text: str = "\n".join(row.get_details())
+        detail_item: QtGui.QStandardItem = QtGui.QStandardItem(details_text)
+        detail_item.setToolTip(details_text)
+
+        table_items: list[QtGui.QStandardItem] = list()
+        table_items.append(status_item)
+        table_items.append(check_item)
+        table_items.append(block_item)
+        table_items.append(detail_item)
+        self._table_model.appendRow(table_items)
+
+    def _append_success_table_row(self, section: ValidationSection) -> None:
+        """Append one compact successful-check row to the shared results model.
+
+        :param section: Validation check with no reported issues.
+        :return: None.
+        """
+        status_item: QtGui.QStandardItem = QtGui.QStandardItem(self._ok_icon, self.tr("OK"))
+        status_item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        check_item: QtGui.QStandardItem = QtGui.QStandardItem(section.get_title())
+        block_item: QtGui.QStandardItem = QtGui.QStandardItem("—")
+        detail_item: QtGui.QStandardItem = QtGui.QStandardItem(self.tr("No issues found"))
+
+        table_items: list[QtGui.QStandardItem] = list()
+        table_items.append(status_item)
+        table_items.append(check_item)
+        table_items.append(block_item)
+        table_items.append(detail_item)
+        self._table_model.appendRow(table_items)
 
     def get_section_results(self) -> list[ValidationSection]:
         """
@@ -536,25 +578,6 @@ class ValidationSectionDialog(QDialog):
                 pass
 
         return False
-
-    def _update_section_toggle_arrow(self, expanded: bool) -> None:
-        """
-        Update one section-header arrow to match its expanded state.
-
-        :param expanded: Whether the controlled section content is visible.
-        :return: None.
-        """
-        sender_button: QObject | None = self.sender()
-
-        # The slot is shared by all section buttons, so the sender must be
-        # resolved and checked before mutating the arrow visual state.
-        if isinstance(sender_button, QToolButton):
-            if expanded:
-                sender_button.setArrowType(Qt.ArrowType.DownArrow)
-            else:
-                sender_button.setArrowType(Qt.ArrowType.RightArrow)
-        else:
-            pass
 
     def _show_issues_in_model(self) -> None:
         """
