@@ -6,7 +6,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtWidgets import QDialog
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation_dialog import Ui_ValidationSectionDialog
-from VeraGrid.Gui.DynamicModelEditor.enumerations import ValidationFilterType
+from VeraGridEngine.enumerations import ValidationFilterType
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
