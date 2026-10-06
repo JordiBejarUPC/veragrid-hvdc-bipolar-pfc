@@ -11880,8 +11880,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         target_block: Block | None
         source_variable: Var | None
         target_variable: Var | None
-        var_to_disconnect: Var
-        outgoing_variable: Var
         for connection_uid, connection in owner.diagram.con_data.items():
             if (
                     connection.from_uid in wrapper_endpoint_uids
@@ -11911,15 +11909,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     target_variable = None
 
                 if source_variable is not None and target_variable is not None:
-                    if target_variable.network_conn:
-                        var_to_disconnect = source_variable
-                        outgoing_variable = target_variable
-                    else:
-                        var_to_disconnect = target_variable
-                        outgoing_variable = source_variable
                     self.var_factory.unregister_symbolic_connection(
-                        var_to_disconnect=var_to_disconnect,
-                        outgoing_var=outgoing_variable,
+                        source_var=source_variable,
+                        target_var=target_variable,
                     )
                 else:
                     pass
@@ -12065,8 +12057,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
             # Complete RMS templates dropped from the Library are children of
-            # the editor-owned root. Synchronize their device and power-flow
-            # mappings before RMS initialization reads the root contract.
+            # the editor-owned root. Synchronize only their external device
+            # interface; static API mappings remain on their declaring blocks.
             synchronize_saved_rms_root_mappings_from_children(device=self.api_object)
             # Rebuild the connected bus helper models so the saved block stays
             # consistent with the rest of the dynamic network representation.
