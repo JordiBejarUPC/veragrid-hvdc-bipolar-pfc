@@ -23,9 +23,10 @@ def get_os_name() -> str:
         return "Windows"
 
 
-# --- Compiler Interface (Abstract Base Class) ---
 class CompilerInterface(ABC):
-    """Defines the interface for all compiler handlers."""
+    """
+    Defines the interface for all compiler handlers.
+    """
 
     def __init__(self, compiler_name: str):
         if not self._is_setup_valid():
@@ -33,17 +34,31 @@ class CompilerInterface(ABC):
 
     @abstractmethod
     def compile(self, source_files: List[str], output_dir: str, lib_name: str = "") -> str:
-        """Core compilation method."""
+        """
+        Core compilation method
+        :param source_files:
+        :param output_dir:
+        :param lib_name:
+        :return:
+        """
         pass
 
     @abstractmethod
     def _execute_command(self, command: List[str], cwd: str) -> subprocess.CompletedProcess:
-        """Execute a shell command (must be implemented)."""
+        """
+        Execute a shell command (must be implemented).
+        :param command:
+        :param cwd:
+        :return:
+        """
         pass
 
     @abstractmethod
     def _is_setup_valid(self) -> bool:
-        """Check if the compiler is properly configured."""
+        """
+        Check if the compiler is properly configured.
+        :return:
+        """
         pass
 
     def test_compiler(self) -> bool:
@@ -75,9 +90,10 @@ class CompilerInterface(ABC):
             return False
 
 
-# --- Concrete Implementations ---
 class GCCHandler(CompilerInterface):
-    """Handles compilation for GNU Compiler Collection (GCC) on Linux."""
+    """
+    Handles compilation for GNU Compiler Collection (GCC) on Linux.
+    """
 
     def __init__(self):
         super().__init__("gcc")
@@ -85,6 +101,12 @@ class GCCHandler(CompilerInterface):
             raise EnvironmentError("GCC compiler required but not found.")
 
     def _execute_command(self, command: List[str], cwd: str) -> subprocess.CompletedProcess:
+        """
+        Execute command
+        :param command:
+        :param cwd:
+        :return:
+        """
         print(f"[GCC] Executing: {' '.join(command)}")
         return subprocess.run(command, cwd=cwd, check=True, capture_output=True)
 
@@ -138,7 +160,9 @@ class GCCHandler(CompilerInterface):
 
 
 class ClangHandler(CompilerInterface):
-    """Handles compilation for LLVM/Clang on macOS."""
+    """
+    Handles compilation for LLVM/Clang on macOS.
+    """
 
     def __init__(self):
         super().__init__("clang")
@@ -146,6 +170,12 @@ class ClangHandler(CompilerInterface):
             raise EnvironmentError("Clang compiler required but not found.")
 
     def _execute_command(self, command: List[str], cwd: str) -> subprocess.CompletedProcess:
+        """
+
+        :param command:
+        :param cwd:
+        :return:
+        """
         print(f"[Clang] Executing: {' '.join(command)}")
         return subprocess.run(command, cwd=cwd, check=True, capture_output=True)
 
@@ -192,6 +222,10 @@ class ClangHandler(CompilerInterface):
         return lib_path
 
     def _is_setup_valid(self) -> bool:
+        """
+
+        :return:
+        """
         try:
             subprocess.run(["clang", "--version"], check=True)
             return True
@@ -200,7 +234,9 @@ class ClangHandler(CompilerInterface):
 
 
 class MSVCHandler(CompilerInterface):
-    """Handles compilation for Microsoft Visual C++ (MSVC) on Windows."""
+    """
+    Handles compilation for Microsoft Visual C++ (MSVC) on Windows.
+    """
 
     def __init__(self):
         super().__init__("cl.exe")
@@ -210,7 +246,12 @@ class MSVCHandler(CompilerInterface):
             )
 
     def _execute_command(self, command: List[str], cwd: str) -> subprocess.CompletedProcess:
-        """Execute MSVC commands with warnings about environment setup."""
+        """
+        Execute MSVC commands with warnings about environment setup.
+        :param command:
+        :param cwd:
+        :return:
+        """
         print(f"[MSVC] Executing (requires 'vcvarsall.bat'): {' '.join(command)}")
         # Note: On Windows, MSVC often requires running in a Developer Command Prompt.
         return subprocess.run(command, cwd=cwd, check=True)
@@ -255,6 +296,10 @@ class MSVCHandler(CompilerInterface):
         return lib_path
 
     def _is_setup_valid(self) -> bool:
+        """
+
+        :return:
+        """
         try:
             # Check if 'vcvarsall.bat' is in PATH (simplified check)
             subprocess.run(["where", "vcvarsall.bat"], capture_output=True).check_returncode()
