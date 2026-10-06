@@ -4635,10 +4635,10 @@ class ParamPowerFlowReferenceType(Enum):
     def is_runtime_parameter_reference(self) -> bool:
         """Return whether this mapping is populated during dynamic initialization.
 
-        Generator sharing targets depend on the solved operating point and
-        therefore belong to ``Block.event_dict``. Every other parameter
-        reference describes static device data and belongs to
-        ``Block.parameters``.
+        Generator sharing targets and converter operating controls depend on
+        the initialized operating point and therefore belong to
+        ``Block.event_dict``. All other references describe static device data
+        and belong to ``Block.parameters``.
 
         :return: Whether the mapped variable has a runtime parameter role.
         """
@@ -4647,6 +4647,50 @@ class ParamPowerFlowReferenceType(Enum):
         elif self == ParamPowerFlowReferenceType.generator_share_p_ref:
             result = True
         elif self == ParamPowerFlowReferenceType.generator_share_q_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.P0:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_mode_1:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_mode_2:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_target_1:
+            result = True
+        elif self == ParamPowerFlowReferenceType.converter_control_target_2:
+            result = True
+        else:
+            result = False
+        return result
+
+    def is_legacy_governor_dynamic_reference(self) -> bool:
+        """Return whether this key could identify an old governor dynamic value.
+
+        Historical governor files wrote editable model parameters to both
+        ``Block.event_dict`` and ``Block.api_obj_mapping``. These references are
+        retained in the enumeration so those files remain readable. The parser
+        must additionally verify the complete legacy governor mapping signature,
+        because ``P0`` is also a runtime operating-point reference in converter
+        models.
+
+        :return: Whether this reference can identify an old governor dynamic value.
+        """
+        if self == ParamPowerFlowReferenceType.K:
+            result: bool = True
+        elif self == ParamPowerFlowReferenceType.Uc:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Uo:
+            result = True
+        elif self == ParamPowerFlowReferenceType.T_aux:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Kp:
+            result = True
+        elif self == ParamPowerFlowReferenceType.Ki:
+            result = True
+        elif self == ParamPowerFlowReferenceType.omega_ref:
+            result = True
+        elif self == ParamPowerFlowReferenceType.p0:
+            result = True
+        elif self == ParamPowerFlowReferenceType.P0:
             result = True
         else:
             result = False

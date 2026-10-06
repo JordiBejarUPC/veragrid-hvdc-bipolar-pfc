@@ -2143,16 +2143,17 @@ def synchronize_saved_emt_root_contract_from_bus(device: Any) -> None:
 
 
 def synchronize_saved_rms_root_mappings_from_children(device: Any) -> None:
-    """Synchronize live child RMS mappings into the saved device-model root.
+    """Synchronize the live child RMS interface into the saved model root.
 
     Models assembled in the Dynamic Editor store complete device templates as
-    children of the editor-owned root. RMS initialization reads
-    ``external_mapping`` and ``api_obj_mapping`` from that root, so every
-    mapping owned by a generated child must also be exposed there after the
-    edited model is committed. Keep existing root bindings only when their
-    targets are still declared in the current tree. This removes orphaned
-    mappings left by deleted blocks while preserving live interface bindings,
-    including connected variables with different names or from/to references.
+    children of the editor-owned root. External terminal bindings form the root
+    interface and must therefore be exposed there after the edited model is
+    committed. Static API mappings remain owner-local: recursive RMS and EMT
+    initialization visits every block, so copying a child's mapping to its parent
+    would create a second, invalid owner. Existing root terminal bindings are
+    retained only while their targets are still declared in the current tree,
+    and obsolete root API copies are discarded unless the root itself declares
+    the mapped parameter.
 
     :param device: Device whose saved RMS model has just been committed.
     :return: None.
@@ -2198,28 +2199,28 @@ def synchronize_saved_rms_root_mappings_from_children(device: Any) -> None:
         for external_key, external_var in model.external_mapping.items()
         if external_var is None or external_var.uid in live_variable_uids
     )
-    model.api_obj_mapping = dict(
-        (api_key, api_var)
-        for api_key, api_var in model.api_obj_mapping.items()
-        if api_var is None or api_var.uid in live_variable_uids
-    )
+    localized_root_api_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = dict()
+    for api_key, api_var in model.api_obj_mapping.items():
+        if api_var is None:
+            localized_root_api_mapping[api_key] = api_var
+        elif api_key.is_runtime_parameter_reference() and api_var in model.event_dict:
+            localized_root_api_mapping[api_key] = api_var
+        elif not api_key.is_runtime_parameter_reference() and api_var in model.parameters:
+            localized_root_api_mapping[api_key] = api_var
+        else:
+            # Recursive discovery reads the descendant mapping directly. A root
+            # entry targeting that descendant is an obsolete ownership copy.
+            pass
+    model.api_obj_mapping = localized_root_api_mapping
 
-    # The first element is the root itself. Fill missing or orphaned mappings
-    # from surviving descendants, without overriding still-live root choices.
+    # The first element is the root itself. Fill missing or orphaned external
+    # bindings from descendants without moving owner-local API mappings.
     for descendant_block in all_blocks[1:]:
         for external_key, external_var in descendant_block.external_mapping.items():
             root_external_var: Var | None = model.external_mapping.get(external_key, None)
             if (root_external_var is None and external_var is not None
                     and external_var.uid in live_variable_uids):
                 model.external_mapping[external_key] = external_var
-            else:
-                pass
-
-        for api_key, api_var in descendant_block.api_obj_mapping.items():
-            root_api_var: Var | None = model.api_obj_mapping.get(api_key, None)
-            if (root_api_var is None and api_var is not None
-                    and api_var.uid in live_variable_uids):
-                model.api_obj_mapping[api_key] = api_var
             else:
                 pass
 
@@ -3246,9 +3247,8 @@ def set_rms_model(device: Any, model:Block, var_factory: VarFactory):
     # set the model to the device
     device.rms_model = model
 
-    # The RMS assembler reads power-flow mappings from the saved model root.
-    # Promote mappings owned by complete-template descendants so scripted
-    # assignment follows the same persistence contract as the Dynamic Editor.
+    # The saved RMS root owns the external device interface. Static API mappings
+    # stay on their declaring blocks and are discovered recursively at assembly.
     synchronize_saved_rms_root_mappings_from_children(device=device)
 
 
