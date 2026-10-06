@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import numpy as np
+from scipy.sparse import lil_matrix
 from cmath import rect
 from typing import Dict, Union, TYPE_CHECKING
 
@@ -2059,7 +2060,99 @@ def get_branch_data(
 
         ii += 1
 
+    if fill_three_phase:
+        compile_line_couplings(circuit=circuit, data=data)
+    else:
+        pass
     return branch_dict
+
+
+def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> None:
+    """Stamp complete physical tower sections, including mutual circuit admittances.
+
+    :param circuit: Device model; only explicitly associated lines are coupled.
+    :param data: Compiled branches, with lines occupying the first rows.
+    :return: None.
+    """
+    groups: dict[str, list[int]] = dict()
+    for k, line in enumerate(circuit.lines):
+        if line.coupling_group and data.active[k]:
+            groups.setdefault(line.coupling_group, list()).append(k)
+        else:
+            pass
+    mutual: lil_matrix = lil_matrix((8 * data.nelm, 8 * data.nelm), dtype=complex)
+    for name, indices in groups.items():
+        first: dev.Line = circuit.lines[indices[0]]
+        tower: dev.OverheadLineType
+        if not isinstance(first.template, dev.OverheadLineType):
+            raise ValueError(f"Line coupling {name}: an overhead tower template is required")
+        else:
+            tower = first.template
+        if not tower.is_computed():
+            tower.compute()
+        else:
+            pass
+        phases: IntVec = np.empty(3 * len(indices), dtype=int)
+        lengths: np.ndarray = np.empty(3 * len(indices))
+        for i, k in enumerate(indices):
+            line: dev.Line = circuit.lines[k]
+            if line.template is not tower:
+                raise ValueError(f"Line coupling {name}: circuits must share a template")
+            else:
+                pass
+            lengths[3 * i:3 * i + 3] = line.length
+            for p in range(3):
+                positions: IntVec = np.flatnonzero(tower.z_phases_abc == 3 * (line.circuit_idx - 1) + p + 1)
+                if len(positions) != 1:
+                    raise ValueError(f"Line coupling {name}: each circuit must contain A, B and C")
+                else:
+                    phases[3 * i + p] = positions[0]
+        if len(np.unique(phases)) != len(phases) or np.any(~np.isfinite(lengths) | (lengths <= 0)):
+            raise ValueError(f"Line coupling {name}: repeated circuit index or invalid section length")
+        else:
+            pass
+        # Use the existing earth-wire reduction. A guard wire is not a load neutral.
+        # Select active circuits before inversion: absent circuits carry no series current.
+        # Self blocks retain each circuit's length; mutual blocks span the shorter circuit.
+        section_lengths: np.ndarray = np.minimum.outer(lengths, lengths)
+        ys: np.ndarray = np.linalg.inv(tower.z_abc[np.ix_(phases, phases)] * section_lengths)
+        yh: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
+        for i, k in enumerate(indices):
+            line = circuit.lines[k]
+            rows: IntVec = 4 * k + np.arange(1, 4)
+            block: slice = slice(3 * i, 3 * i + 3)
+            zbase: float = line.get_max_bus_nominal_voltage() ** 2 / circuit.Sbase
+            data.Yff3[4 * k:4 * k + 4, :] = 0.0
+            data.Yft3[4 * k:4 * k + 4, :] = 0.0
+            data.Ytf3[4 * k:4 * k + 4, :] = 0.0
+            data.Ytt3[4 * k:4 * k + 4, :] = 0.0
+            data.Yff3[rows, 1:4] = (ys[block, block] + yh[block, block] / 2) * zbase
+            data.Ytt3[rows, 1:4] = data.Yff3[rows, 1:4]
+            data.Yft3[rows, 1:4] = -ys[block, block] * zbase
+            data.Ytf3[rows, 1:4] = data.Yft3[rows, 1:4]
+            data.phN[k] = False
+            data.phA[k] = data.phB[k] = data.phC[k] = True
+            for j, peer in enumerate(indices):
+                if i != j:
+                    other: dev.Line = circuit.lines[peer]
+                    columns: IntVec = 4 * peer + np.arange(1, 4)
+                    peer_block: slice = slice(3 * j, 3 * j + 3)
+                    base: float = (line.get_max_bus_nominal_voltage() *
+                                   other.get_max_bus_nominal_voltage() / circuit.Sbase)
+                    series: np.ndarray = ys[block, peer_block] * base
+                    shunt: np.ndarray = yh[block, peer_block] * base / 2
+                    # Reversed lines swap physical terminals, preserving their public from/to orientation.
+                    f: IntVec = rows + (4 * data.nelm if line.coupling_reversed else 0)
+                    t: IntVec = rows + (0 if line.coupling_reversed else 4 * data.nelm)
+                    pf: IntVec = columns + (4 * data.nelm if other.coupling_reversed else 0)
+                    pt: IntVec = columns + (0 if other.coupling_reversed else 4 * data.nelm)
+                    mutual[np.ix_(f, pf)] = series + shunt
+                    mutual[np.ix_(f, pt)] = -series
+                    mutual[np.ix_(t, pf)] = -series
+                    mutual[np.ix_(t, pt)] = series + shunt
+                else:
+                    pass
+    data.Ycoupling3 = mutual.tocsc()
 
 
 def set_control_dev(k: int,
