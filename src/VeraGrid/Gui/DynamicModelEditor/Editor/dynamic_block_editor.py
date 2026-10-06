@@ -11912,15 +11912,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     target_variable = None
 
                 if source_variable is not None and target_variable is not None:
-                    if target_variable.network_conn:
-                        var_to_disconnect = source_variable
-                        outgoing_variable = target_variable
-                    else:
-                        var_to_disconnect = target_variable
-                        outgoing_variable = source_variable
                     self.var_factory.unregister_symbolic_connection(
-                        var_to_disconnect=var_to_disconnect,
-                        outgoing_var=outgoing_variable,
+                        source_var=source_variable,
+                        target_var=target_variable,
                     )
                 else:
                     pass
@@ -12038,27 +12032,30 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.rebuild_scene_from_diagram()
         self.select_block_by_uid(block_uid)
 
-    def _rebuild_working_document_after_commit(self) -> None:
+    def apply_changes(self) -> None:
         """
-        Recreate the isolated document and schedule editor rebinding.
+        Apply changes through the owner responsible for the editor lifecycle.
+
+        Workspace editors delegate to their tab so the active editor remains
+        alive until persistence has returned. Standalone editors persist their
+        state directly because they have no surrounding tab to rebuild.
 
         :return: None.
         """
-        if self._document is not None:
-            self._document.rebuild_working_state()
-        else:
-            pass
-
         if self._navigation_delegate is not None:
-            self._navigation_delegate.request_refresh_after_commit()
+            self._navigation_delegate.apply_changes()
         else:
-            pass
+            self.persist_changes_only()
 
-    def apply_changes(self) -> None:
+    def persist_changes_only(self) -> None:
         """
-        Commit the edited working copy back into the original block.
+        Persist the current model without rebuilding its graphical editor.
 
-        :return:
+        The workspace tab calls this method synchronously and replaces the
+        editor only after every persistent model and factory update has
+        completed.
+
+        :return: None.
         """
         persistent_var_factory: VarFactory
         if self._document is not None:
@@ -12097,7 +12094,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                                                 circuit=self.circuit,
                                                                                 var_factory=persistent_var_factory,
                                                                                 mode=self.mode)
-            self._rebuild_working_document_after_commit()
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False
@@ -12151,7 +12147,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             attach_emt_model_to_buses(device=self.api_object,
                                       model=self.api_object.emt_model,
                                       var_factory=persistent_var_factory)
-            self._rebuild_working_document_after_commit()
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False

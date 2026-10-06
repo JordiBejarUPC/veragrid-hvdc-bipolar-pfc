@@ -1909,6 +1909,22 @@ def duplicate_var(
         if source_non_mutable_uid in source_non_mutable_uid_to_new_var:
             new_var = source_non_mutable_uid_to_new_var[source_non_mutable_uid]
         else:
+            # Shared references belong to their factory. Recreate the source
+            # identity once in the destination so cloned variables never retain
+            # the reference object owned by the source block or template.
+            shared_reference_name: str | None
+            if var.shared_ref is None:
+                shared_reference_name = None
+            else:
+                shared_reference_name = var.shared_ref.name
+                if shared_reference_name not in var_factory.get_references_dict():
+                    var_factory.create_reference(
+                        reference_name=shared_reference_name,
+                        uid=var.shared_ref.uid,
+                    )
+                else:
+                    pass
+
             if var.base_var is not None:
                 base_var_new: Var = duplicate_required_var(
                     var_factory,
@@ -1922,7 +1938,7 @@ def duplicate_var(
                     name=var.name,
                     reference=var.ref,
                     network_conn=var.network_conn,
-                    shared_reference=var.shared_ref,
+                    shared_reference=shared_reference_name,
                     diff_var=None,
                     base_var=base_var_new
                 )
@@ -1934,7 +1950,7 @@ def duplicate_var(
                     name=var.name,
                     reference=var.ref,
                     network_conn=var.network_conn,
-                    shared_reference=var.shared_ref,
+                    shared_reference=shared_reference_name,
                 )
 
             source_non_mutable_uid_to_new_var[source_non_mutable_uid] = new_var

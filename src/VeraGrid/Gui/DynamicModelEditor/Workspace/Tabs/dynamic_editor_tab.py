@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Dict
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtWidgets
 from PySide6.QtCore import Signal
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -461,13 +461,33 @@ class DynamicEditorTab(QtWidgets.QWidget):
         """
         self._refresh_breadcrumb()
 
-    def request_refresh_after_commit(self) -> None:
+    def apply_changes(self) -> None:
         """
-        Schedule editor recreation after the active save callback returns.
+        Persist the active editor and synchronously rebuild its working state.
+
+        Persistence returns before the old editor is disposed, preventing Qt
+        from destroying an object while one of its methods is still active.
+        The replacement editor then receives a new isolated block tree and
+        variable factory copied from the final persistent circuit state.
 
         :return: None.
         """
-        QtCore.QTimer.singleShot(0, self._refresh_after_document_commit)
+        editor: DynamicBlockEditorGUI | None = self._editor
+        if editor is not None and not self._prepared_to_delete:
+            # Complete the persistent block and factory transaction while the
+            # editor that owns the save action remains fully alive.
+            editor.persist_changes_only()
+
+            # Bus and device reconciliation is now complete, so the fresh
+            # working copy observes the definitive persistent connection graph.
+            self._navigation.document.rebuild_working_state()
+            self._navigation.reset()
+
+            # Persistence has returned and the previous editor can now be
+            # replaced without leaving a deferred Qt callback behind.
+            self._replace_editor()
+        else:
+            pass
 
     # ------------------------------------------------------------------
     # Editor delegation — forward commonly accessed attributes
@@ -508,15 +528,6 @@ class DynamicEditorTab(QtWidgets.QWidget):
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
-
-    def _refresh_after_document_commit(self) -> None:
-        """
-        Rebind navigation and graphics to the refreshed working document.
-
-        :return: None.
-        """
-        self._navigation.reset()
-        self._replace_editor()
 
     def _create_editor(self, block: Block) -> None:
         """Create the single block editor hosted by this tab.
