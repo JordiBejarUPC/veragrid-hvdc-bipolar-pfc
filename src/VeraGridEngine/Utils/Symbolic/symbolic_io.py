@@ -1197,14 +1197,139 @@ class BlockParser:
                 value=migrated_parameter_count,
                 expected_value=(
                     "Static API mapping targets in Block.parameters and "
-                    "power-flow sharing references in Block.event_dict, with "
-                    "one owner per hierarchical static parameter"
+                    "runtime model values in Block.event_dict, without obsolete "
+                    "dynamic API mappings and with one owner per parameter"
                 ),
                 device_class="Dynamic model compatibility",
                 device_property="api_obj_mapping",
             )
         else:
             pass
+
+    def _is_legacy_governor_dynamic_mapping(
+            self,
+            block: Block,
+            mapping_key: ParamPowerFlowReferenceType,
+    ) -> bool:
+        """Identify one obsolete dynamic mapping from the old governor layout.
+
+        The reference key alone is insufficient because, for example, ``P0``
+        is also a valid runtime mapping for converter models. Historical governor
+        blocks are identified by their joint droop and power-limit mapping
+        signature before any key is treated as model-owned dynamic data. This
+        also covers older governors which predate the PI-control fields.
+
+        :param block: Block which owns the API-object mapping.
+        :param mapping_key: Mapping reference to classify.
+        :return: Whether the mapping belongs to the old governor dynamic layout.
+        """
+        if not mapping_key.is_legacy_governor_dynamic_reference():
+            result: bool = False
+        elif ParamPowerFlowReferenceType.Pmin not in block.api_obj_mapping:
+            result = False
+        elif ParamPowerFlowReferenceType.Pmax not in block.api_obj_mapping:
+            result = False
+        elif ParamPowerFlowReferenceType.K not in block.api_obj_mapping:
+            result = False
+        else:
+            result = True
+        return result
+
+    def _is_static_api_parameter_mapping(
+            self,
+            block: Block,
+            mapping_key: ParamPowerFlowReferenceType,
+    ) -> bool:
+        """Classify whether one API mapping obtains static-device data.
+
+        :param block: Block which owns the API-object mapping.
+        :param mapping_key: Mapping reference to classify.
+        :return: Whether the mapping target belongs in ``Block.parameters``.
+        """
+        if mapping_key.is_runtime_parameter_reference():
+            result: bool = False
+        elif self._is_legacy_governor_dynamic_mapping(block=block, mapping_key=mapping_key):
+            result = False
+        else:
+            result = True
+        return result
+
+    def _migrate_legacy_ancestor_static_mapping(
+            self,
+            hierarchy_blocks: List[Block],
+            mapping_block: Block,
+            mapping_key: ParamPowerFlowReferenceType,
+            stable_uid: int,
+    ) -> tuple[bool, bool]:
+        """Move an ancestor static mapping to a constant child event owner.
+
+        Historical non-recursive initialization copied child mappings onto a
+        wrapper. A constant child event target represents an old static
+        declaration and can be moved to the child's ``parameters`` collection.
+        A symbolic event expression remains dynamic, so only its ancestor mapping
+        is removed.
+
+        :param hierarchy_blocks: Complete block hierarchy being migrated.
+        :param mapping_block: Ancestor which currently stores the mapping.
+        :param mapping_key: Static-device reference being migrated.
+        :param stable_uid: Stable identity of the mapped target.
+        :return: Whether to remove the ancestor mapping and whether a static
+                 declaration was promoted.
+        """
+        runtime_owner: Block | None = None
+        runtime_variable: Var | None = None
+        runtime_value: Expr | Const | None = None
+        candidate_block: Block
+        candidate_variable: Var
+        candidate_value: Expr | Const
+
+        # Locate the actual child declaration by stable identity because legacy
+        # connection replay may have changed the variable's mutable UID.
+        for candidate_block in hierarchy_blocks:
+            for candidate_variable, candidate_value in candidate_block.event_dict.items():
+                if runtime_owner is None and candidate_variable.non_mutable_uid == stable_uid:
+                    runtime_owner = candidate_block
+                    runtime_variable = candidate_variable
+                    runtime_value = candidate_value
+                else:
+                    pass
+
+        if runtime_owner is None or runtime_variable is None or runtime_value is None:
+            # Mode-dictionary parameters also have a runtime role but cannot be
+            # promoted to static data. Their ancestor mapping is still obsolete.
+            remove_ancestor_mapping: bool = True
+            promoted_static_parameter: bool = False
+        elif isinstance(runtime_value, Const):
+            existing_mapping_target: Var | None = runtime_owner.api_obj_mapping.get(mapping_key, None)
+            if existing_mapping_target is None:
+                runtime_owner.api_obj_mapping[mapping_key] = runtime_variable
+                mapping_localized: bool = True
+            elif existing_mapping_target.non_mutable_uid == stable_uid:
+                mapping_localized = True
+            else:
+                mapping_localized = False
+                self._add_warning(
+                    msg="Legacy ancestor static mapping conflicts with the child parameter owner",
+                    block_name=mapping_block.name,
+                    block_uid=mapping_block.uid,
+                    field_name="api_obj_mapping",
+                    missing_uid=stable_uid,
+                )
+
+            if mapping_localized:
+                del runtime_owner.event_dict[runtime_variable]
+                runtime_owner.parameters[runtime_variable] = runtime_value
+                remove_ancestor_mapping = True
+                promoted_static_parameter = True
+            else:
+                remove_ancestor_mapping = False
+                promoted_static_parameter = False
+        else:
+            # A non-constant child expression is authoritative runtime data.
+            remove_ancestor_mapping = True
+            promoted_static_parameter = False
+
+        return remove_ancestor_mapping, promoted_static_parameter
 
     def _repair_legacy_static_parameter_ownership(
             self,
@@ -1288,7 +1413,10 @@ class BlockParser:
                 candidate_key: ParamPowerFlowReferenceType
                 candidate_target: Var | None
                 for candidate_key, candidate_target in candidate_owner.api_obj_mapping.items():
-                    if (not candidate_key.is_runtime_parameter_reference()
+                    if (self._is_static_api_parameter_mapping(
+                            block=candidate_owner,
+                            mapping_key=candidate_key,
+                    )
                             and candidate_target is not None
                             and candidate_target.non_mutable_uid == declaration_uid):
                         candidate_has_mapping = True
@@ -1353,7 +1481,10 @@ class BlockParser:
                     mapping_target: Var | None
                     for mapping_key, mapping_target in mapping_block.api_obj_mapping.items():
                         if (mapping_block is not canonical_owner
-                                and not mapping_key.is_runtime_parameter_reference()
+                                and self._is_static_api_parameter_mapping(
+                                    block=mapping_block,
+                                    mapping_key=mapping_key,
+                                )
                                 and mapping_target is not None
                                 and mapping_target.non_mutable_uid == declaration_uid):
                             retained_target: Var | None = canonical_owner.api_obj_mapping.get(mapping_key, None)
@@ -1390,7 +1521,10 @@ class BlockParser:
                         owner_mapping_key: ParamPowerFlowReferenceType
                         owner_mapping_target: Var | None
                         for owner_mapping_key, owner_mapping_target in duplicate_owner.api_obj_mapping.items():
-                            if (not owner_mapping_key.is_runtime_parameter_reference()
+                            if (self._is_static_api_parameter_mapping(
+                                    block=duplicate_owner,
+                                    mapping_key=owner_mapping_key,
+                            )
                                     and owner_mapping_target is not None
                                     and owner_mapping_target.non_mutable_uid == declaration_uid):
                                 owner_still_maps_parameter = True
@@ -1421,15 +1555,16 @@ class BlockParser:
         Older RMS and EMT files could persist a variable only in
         ``api_obj_mapping`` and rely on the problem to infer its storage. The
         current RMS/EMT contract requires static targets in ``Block.parameters``.
-        Known PF-derived sharing
-        targets remain in ``event_dict`` because their values only exist after
-        operating-point seeding. Historical static targets stored as constant event
-        values are moved to ``parameters`` while preserving their numerical fallback.
-        Mappings to state variables or non-constant runtime expressions retain their
-        original symbolic storage class. A historical ancestor mapping to a
-        descendant runtime parameter is removed because the descendant expression
-        is the authoritative initialization source under the current owner-local
-        contract.
+        Known PF-derived sharing targets remain in ``event_dict`` because their
+        values only exist after operating-point seeding. Obsolete governor
+        mappings are removed while their editable model values stay in
+        ``event_dict``. Historical static targets stored as constant event values
+        are moved to ``parameters`` while preserving their numerical fallback.
+        Mappings to state variables or non-constant runtime expressions retain
+        their original symbolic storage class. A historical ancestor mapping to
+        a descendant runtime parameter is removed because the descendant
+        expression is the authoritative initialization source under the current
+        owner-local contract.
 
         :param root_block: Fully parsed root block whose complete hierarchy is available.
         :return: Number of parameter declarations repaired in the block hierarchy.
@@ -1447,6 +1582,9 @@ class BlockParser:
         mapping_key: ParamPowerFlowReferenceType
         mapping_target: Var | None
         runtime_expression: Expr | Const | None
+        mapping_is_runtime: bool
+        mapping_is_legacy_dynamic: bool
+        mapping_is_static: bool
 
         # Classify every persisted variable before repairing mappings. Inspecting
         # the complete tree avoids copying a child-owned parameter into a wrapper.
@@ -1497,24 +1635,113 @@ class BlockParser:
                 non_parameter_uids.add(parameter_var.non_mutable_uid)
 
         # Repair every legacy mapping according to its mapping-key semantics.
-        # Sharing references remain runtime values. All other mapping keys describe
-        # static-device data and therefore own a declaration in ``parameters``.
+        # Sharing and converter-control references remain runtime values.
+        # Obsolete governor and calculated converter-loss mappings remain
+        # model-owned dynamic values but lose the API mapping which used to
+        # overwrite them. Only genuine static-device references are promoted to
+        # ``parameters``.
         # Process descendants before their wrappers. A historical composite can
         # expose the same mapping at both levels without declaring the target in
         # ``parameters``. The deepest mapping is the real equation owner, so it
         # must create the declaration before an ancestor observes that identity.
         for block_item in migration_blocks:
             mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
+            mapping_entries_to_add: List[tuple[ParamPowerFlowReferenceType, Var]] = list()
             for mapping_key, mapping_target in block_item.api_obj_mapping.items():
                 if mapping_target is None:
                     pass
                 else:
                     stable_uid: int = mapping_target.non_mutable_uid
+                    mapping_is_runtime = mapping_key.is_runtime_parameter_reference()
+                    mapping_is_legacy_dynamic = self._is_legacy_governor_dynamic_mapping(
+                        block=block_item,
+                        mapping_key=mapping_key,
+                    )
+                    if (not mapping_is_legacy_dynamic
+                            and mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0
+                            and mapping_target not in block_item.parameters
+                            and stable_uid not in parameter_uids):
+                        # Early converter templates exposed their calculated
+                        # operating loss as though it were static device data.
+                        # It is model-owned runtime state and the obsolete API
+                        # mapping must be removed without moving the event value.
+                        mapping_is_legacy_dynamic = True
+                    else:
+                        pass
+                    mapping_is_static = self._is_static_api_parameter_mapping(
+                        block=block_item,
+                        mapping_key=mapping_key,
+                    )
                     if mapping_target in block_item.parameters:
-                        if (not mapping_key.is_runtime_parameter_reference()
-                                and mapping_target in block_item.event_dict):
-                            runtime_expression = block_item.event_dict[mapping_target]
+                        if mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0:
+                            replacement_target: Var | None = block_item.api_obj_mapping.get(
+                                ParamPowerFlowReferenceType.alpha1,
+                                None,
+                            )
+                            if replacement_target is None:
+                                mapping_entries_to_add.append((
+                                    ParamPowerFlowReferenceType.alpha1,
+                                    mapping_target,
+                                ))
+                                mapping_keys_to_remove.append(mapping_key)
+                                migrated_parameter_count += 1
+                            elif replacement_target.non_mutable_uid == stable_uid:
+                                mapping_keys_to_remove.append(mapping_key)
+                                migrated_parameter_count += 1
+                            else:
+                                self._add_warning(
+                                    msg="Legacy converter loss mapping conflicts with alpha1",
+                                    block_name=block_item.name,
+                                    block_uid=block_item.uid,
+                                    field_name="api_obj_mapping",
+                                    missing_uid=stable_uid,
+                                )
+                        elif mapping_is_legacy_dynamic:
                             declared_parameter_value: Const = block_item.parameters[mapping_target]
+                            runtime_expression = block_item.event_dict.get(mapping_target, None)
+
+                            # Files saved after the first static-parameter migration
+                            # can contain a dynamic governor value in ``parameters``.
+                            # Move it back so reopening such an intermediate file is
+                            # as safe as opening the original historical archive.
+                            if runtime_expression is None:
+                                block_item.event_dict[mapping_target] = declared_parameter_value
+                            elif (isinstance(runtime_expression, Const)
+                                  and runtime_expression.value is None
+                                  and declared_parameter_value.value is not None):
+                                block_item.event_dict[mapping_target] = declared_parameter_value
+                            else:
+                                pass
+
+                            del block_item.parameters[mapping_target]
+                            parameter_uids.discard(stable_uid)
+                            runtime_parameter_uids.add(stable_uid)
+                            mapping_keys_to_remove.append(mapping_key)
+                            migrated_parameter_count += 1
+                        elif mapping_is_runtime:
+                            declared_parameter_value = block_item.parameters[mapping_target]
+                            runtime_expression = block_item.event_dict.get(mapping_target, None)
+
+                            # An intermediate compatibility save may have moved a
+                            # converter operating reference into static storage.
+                            # Restore its runtime owner while retaining the API
+                            # mapping used to seed the operating point.
+                            if runtime_expression is None:
+                                block_item.event_dict[mapping_target] = declared_parameter_value
+                            elif (isinstance(runtime_expression, Const)
+                                  and runtime_expression.value is None
+                                  and declared_parameter_value.value is not None):
+                                block_item.event_dict[mapping_target] = declared_parameter_value
+                            else:
+                                pass
+
+                            del block_item.parameters[mapping_target]
+                            parameter_uids.discard(stable_uid)
+                            runtime_parameter_uids.add(stable_uid)
+                            migrated_parameter_count += 1
+                        elif mapping_is_static and mapping_target in block_item.event_dict:
+                            runtime_expression = block_item.event_dict[mapping_target]
+                            declared_parameter_value = block_item.parameters[mapping_target]
 
                             # Prefer the historical numerical event fallback when
                             # a previous compatibility pass created Const(None).
@@ -1533,11 +1760,17 @@ class BlockParser:
                         else:
                             pass
                     elif mapping_target in block_item.event_dict:
-                        if mapping_key.is_runtime_parameter_reference():
-                            # PF sharing references are intentionally initialized at
-                            # runtime and must not be converted to static constants.
+                        if mapping_is_legacy_dynamic:
+                            # The value already has the correct owner. Removing only
+                            # the stale mapping prevents RMS/EMT initialization from
+                            # replacing an editable model parameter with device data.
+                            mapping_keys_to_remove.append(mapping_key)
+                            migrated_parameter_count += 1
+                        elif mapping_is_runtime:
+                            # Operating-point references are intentionally initialized
+                            # at runtime and must not be converted to static constants.
                             pass
-                        else:
+                        elif mapping_is_static:
                             runtime_expression = block_item.event_dict.get(mapping_target, None)
                             if isinstance(runtime_expression, Const):
                                 # Old editors stored ordinary static fallbacks in
@@ -1559,43 +1792,235 @@ class BlockParser:
                                     field_name="api_obj_mapping",
                                     missing_uid=stable_uid,
                                 )
-                    elif stable_uid in parameter_uids:
-                        # Historical wrapper mappings may point to a parameter
-                        # declared by one descendant. Recursive parameter discovery
-                        # resolves that owner without creating a wrapper duplicate.
-                        pass
-                    elif stable_uid in runtime_parameter_uids:
-                        if mapping_key.is_runtime_parameter_reference():
-                            pass
                         else:
-                            # Old composite RMS loads exposed child-owned event
+                            pass
+                    elif stable_uid in parameter_uids:
+                        if mapping_is_legacy_dynamic:
+                            legacy_parameter_owner: Block | None = None
+                            legacy_parameter_var: Var | None = None
+                            legacy_parameter_value: Const | None = None
+                            candidate_block: Block
+                            candidate_parameter: Var
+                            candidate_value: Const
+
+                            # A stale wrapper mapping can reference a dynamic value
+                            # which an intermediate compatibility save placed in a
+                            # descendant ``parameters`` collection. Restore that
+                            # declaration at its actual equation owner.
+                            for candidate_block in hierarchy_blocks:
+                                for candidate_parameter, candidate_value in candidate_block.parameters.items():
+                                    if (legacy_parameter_owner is None
+                                            and candidate_parameter.non_mutable_uid == stable_uid):
+                                        legacy_parameter_owner = candidate_block
+                                        legacy_parameter_var = candidate_parameter
+                                        legacy_parameter_value = candidate_value
+                                    else:
+                                        pass
+
+                            if (legacy_parameter_owner is not None
+                                    and legacy_parameter_var is not None
+                                    and legacy_parameter_value is not None):
+                                existing_runtime_value: Expr | Const | None = legacy_parameter_owner.event_dict.get(
+                                    legacy_parameter_var,
+                                    None,
+                                )
+                                if existing_runtime_value is None:
+                                    legacy_parameter_owner.event_dict[legacy_parameter_var] = legacy_parameter_value
+                                elif (isinstance(existing_runtime_value, Const)
+                                      and existing_runtime_value.value is None
+                                      and legacy_parameter_value.value is not None):
+                                    legacy_parameter_owner.event_dict[legacy_parameter_var] = legacy_parameter_value
+                                else:
+                                    pass
+
+                                del legacy_parameter_owner.parameters[legacy_parameter_var]
+                                parameter_uids.discard(stable_uid)
+                                runtime_parameter_uids.add(stable_uid)
+                                mapping_keys_to_remove.append(mapping_key)
+                                migrated_parameter_count += 1
+                            else:
+                                self._add_warning(
+                                    msg="Legacy dynamic parameter owner could not be restored",
+                                    block_name=block_item.name,
+                                    block_uid=block_item.uid,
+                                    field_name="api_obj_mapping",
+                                    missing_uid=stable_uid,
+                                )
+                        elif mapping_is_runtime:
+                            runtime_parameter_owner: Block | None = None
+                            runtime_parameter_var: Var | None = None
+                            runtime_parameter_value: Const | None = None
+                            runtime_candidate_block: Block
+                            runtime_candidate_var: Var
+                            runtime_candidate_value: Const
+
+                            # A wrapper runtime mapping can point to a child value
+                            # which an earlier migration incorrectly made static.
+                            # Restore the child event declaration and localize the
+                            # mapping before removing the wrapper copy.
+                            for runtime_candidate_block in hierarchy_blocks:
+                                for runtime_candidate_var, runtime_candidate_value in (
+                                        runtime_candidate_block.parameters.items()
+                                ):
+                                    if (runtime_parameter_owner is None
+                                            and runtime_candidate_var.non_mutable_uid == stable_uid):
+                                        runtime_parameter_owner = runtime_candidate_block
+                                        runtime_parameter_var = runtime_candidate_var
+                                        runtime_parameter_value = runtime_candidate_value
+                                    else:
+                                        pass
+
+                            if (runtime_parameter_owner is not None
+                                    and runtime_parameter_var is not None
+                                    and runtime_parameter_value is not None):
+                                retained_runtime_target: Var | None = (
+                                    runtime_parameter_owner.api_obj_mapping.get(mapping_key, None)
+                                )
+                                if retained_runtime_target is None:
+                                    runtime_parameter_owner.api_obj_mapping[mapping_key] = runtime_parameter_var
+                                    runtime_mapping_localized: bool = True
+                                elif retained_runtime_target.non_mutable_uid == stable_uid:
+                                    runtime_mapping_localized = True
+                                else:
+                                    runtime_mapping_localized = False
+                                    self._add_warning(
+                                        msg="Legacy runtime API mapping conflicts with the child event owner",
+                                        block_name=block_item.name,
+                                        block_uid=block_item.uid,
+                                        field_name="api_obj_mapping",
+                                        missing_uid=stable_uid,
+                                    )
+
+                                if runtime_mapping_localized:
+                                    runtime_parameter_owner.event_dict[runtime_parameter_var] = (
+                                        runtime_parameter_value
+                                    )
+                                    del runtime_parameter_owner.parameters[runtime_parameter_var]
+                                    parameter_uids.discard(stable_uid)
+                                    runtime_parameter_uids.add(stable_uid)
+                                    mapping_keys_to_remove.append(mapping_key)
+                                    migrated_parameter_count += 1
+                                else:
+                                    pass
+                            else:
+                                self._add_warning(
+                                    msg="Legacy runtime parameter owner could not be restored",
+                                    block_name=block_item.name,
+                                    block_uid=block_item.uid,
+                                    field_name="api_obj_mapping",
+                                    missing_uid=stable_uid,
+                                )
+                        else:
+                            # Historical wrapper mappings may point to a static
+                            # parameter declared by one descendant. Recursive
+                            # discovery resolves that owner without duplication.
+                            pass
+                    elif stable_uid in runtime_parameter_uids:
+                        if mapping_is_legacy_dynamic:
+                            # Old composite models exposed child-owned event
                             # parameters from their wrapper. Keeping that mapping
                             # would override the editable event expression with
-                            # static device data. The recursive runtime declaration
-                            # is already complete, so only the obsolete ancestor
-                            # mapping needs to be discarded.
+                            # static-device data. The recursive runtime declaration
+                            # is complete, so only the obsolete ancestor mapping
+                            # needs to be discarded.
                             mapping_keys_to_remove.append(mapping_key)
                             migrated_parameter_count += 1
+                        elif mapping_is_runtime:
+                            runtime_owner: Block | None = None
+                            runtime_owner_var: Var | None = None
+                            owner_candidate: Block
+                            owner_runtime_var: Var
+
+                            # Old composite files may expose a child operating
+                            # reference only from their wrapper. Move that mapping
+                            # to the block which owns the event declaration so the
+                            # shared recursive mapper sees one local contract.
+                            for owner_candidate in hierarchy_blocks:
+                                for owner_runtime_var in owner_candidate.event_dict:
+                                    if (runtime_owner is None
+                                            and owner_runtime_var.non_mutable_uid == stable_uid):
+                                        runtime_owner = owner_candidate
+                                        runtime_owner_var = owner_runtime_var
+                                    else:
+                                        pass
+
+                            if runtime_owner is None or runtime_owner_var is None:
+                                pass
+                            elif runtime_owner is block_item:
+                                block_item.api_obj_mapping[mapping_key] = runtime_owner_var
+                                migrated_parameter_count += 1
+                            else:
+                                owner_mapping_target: Var | None = runtime_owner.api_obj_mapping.get(
+                                    mapping_key,
+                                    None,
+                                )
+                                if owner_mapping_target is None:
+                                    runtime_owner.api_obj_mapping[mapping_key] = runtime_owner_var
+                                else:
+                                    pass
+                                mapping_keys_to_remove.append(mapping_key)
+                                migrated_parameter_count += 1
+                        elif mapping_is_static:
+                            remove_ancestor_mapping: bool
+                            promoted_static_parameter: bool
+                            remove_ancestor_mapping, promoted_static_parameter = (
+                                self._migrate_legacy_ancestor_static_mapping(
+                                    hierarchy_blocks=hierarchy_blocks,
+                                    mapping_block=block_item,
+                                    mapping_key=mapping_key,
+                                    stable_uid=stable_uid,
+                                )
+                            )
+                            if remove_ancestor_mapping:
+                                mapping_keys_to_remove.append(mapping_key)
+                                migrated_parameter_count += 1
+                            else:
+                                pass
+
+                            if promoted_static_parameter:
+                                runtime_parameter_uids.discard(stable_uid)
+                                parameter_uids.add(stable_uid)
+                            else:
+                                pass
+                        else:
+                            pass
                     elif stable_uid in non_parameter_uids:
                         self._add_warning(
-                            msg="Legacy API-object mapping target has a non-parameter symbolic role and was not promoted",
+                            msg=(
+                                "Legacy API-object mapping target has a non-parameter "
+                                "symbolic role and was not promoted"
+                            ),
                             block_name=block_item.name,
                             block_uid=block_item.uid,
                             field_name="api_obj_mapping",
                             missing_uid=stable_uid,
                         )
                     else:
-                        if mapping_key.is_runtime_parameter_reference():
+                        if mapping_is_legacy_dynamic:
+                            # Preserve the unresolved dynamic declaration so old
+                            # equations remain editable, but discard the obsolete
+                            # API mapping which has no static-device meaning.
+                            block_item.event_dict[mapping_target] = Const(None)
+                            runtime_parameter_uids.add(stable_uid)
+                            mapping_keys_to_remove.append(mapping_key)
+                            migrated_parameter_count += 1
+                        elif mapping_is_runtime:
                             block_item.event_dict[mapping_target] = Const(None)
                             runtime_parameter_uids.add(stable_uid)
                             migrated_parameter_count += 1
-                        else:
+                        elif mapping_is_static:
                             block_item.parameters[mapping_target] = Const(None)
                             parameter_uids.add(stable_uid)
                             migrated_parameter_count += 1
+                        else:
+                            pass
 
             # Mutate the mapping after iteration so every persisted entry is
             # classified exactly once and dictionary traversal stays stable.
+            replacement_key: ParamPowerFlowReferenceType
+            replacement_var: Var
+            for replacement_key, replacement_var in mapping_entries_to_add:
+                block_item.api_obj_mapping[replacement_key] = replacement_var
             for mapping_key in mapping_keys_to_remove:
                 del block_item.api_obj_mapping[mapping_key]
 
