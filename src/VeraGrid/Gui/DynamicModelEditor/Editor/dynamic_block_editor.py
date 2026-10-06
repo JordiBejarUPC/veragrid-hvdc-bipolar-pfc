@@ -7566,13 +7566,39 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if bus.is_dc:
             Vdc, _, _ = get_bus_rms_algebraic_vars(bus.rms_model)
             if Vdc is not None:
-                bus_vars.append(Vdc)
+                # Vdc is the variable from the original block, we have to duplicate the variable to add it in the working block
+                Vdc_working_block = self.var_factory.add_var(
+                        name=Vdc.name,
+                        reference=Vdc.ref,
+                        network_conn=Vdc.network_conn,
+                        # non_mutable_uid=Vf_dc.non_mutable_uid,
+                        uid=Vdc.uid,
+                    )
+                bus_vars.append(Vdc_working_block)
             else:
                 pass
         else:
             _, Vm, Va = get_bus_rms_algebraic_vars(bus.rms_model)
-            bus_vars.append(Vm)
-            bus_vars.append(Va)
+
+            # Vm and Va are the variables from the original model, we have to make a coppy to add it to the working model
+            if Vm is not None:
+                Vm_working_block = self.var_factory.add_var(
+                    name=Vm.name,
+                    reference=Vm.ref,
+                    network_conn=Vm.network_conn,
+                    # non_mutable_uid=Vm.non_mutable_uid,
+                    uid=Vm.uid,
+                )
+            if Va is not None:
+                Va_working_block = self.var_factory.add_var(
+                    name=Va.name,
+                    reference=Va.ref,
+                    network_conn=Va.network_conn,
+                    # non_mutable_uid=Va.non_mutable_uid,
+                    uid=Va.uid,
+                )
+            bus_vars.append(Vm_working_block)
+            bus_vars.append(Va_working_block)
 
         return bus_vars
 
@@ -7589,9 +7615,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus_from.is_dc:
                 Vf_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_from.rms_model)
                 if Vf_dc is not None:
-                    self.main_block.in_vars.append(Vf_dc)
+                    # Vf_dc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vf_dc_working_block = self.var_factory.add_var(
+                        name=Vf_dc.name,
+                        reference=Vf_dc.ref,
+                        network_conn=Vf_dc.network_conn,
+                        # non_mutable_uid=Vf_dc.non_mutable_uid,
+                        uid=Vf_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vf_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vmf, Vf_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vmf, Vf_dc_working_block),)))
                     # add connection variables
                     Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
                     self.main_block.out_vars.append(Pf)
@@ -7601,13 +7635,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 _, Vmf, Vaf = get_bus_rms_algebraic_vars(self.api_object.bus_from.rms_model)
 
-                self.main_block.in_vars.append(Vmf)
-                self.main_block.in_vars.append(Vaf)
+                # Vmf and Vaf are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vmf is not None:
+                    Vmf_working_block = self.var_factory.add_var(
+                        name=Vmf.name,
+                        reference=Vmf.ref,
+                        network_conn=Vmf.network_conn,
+                        # non_mutable_uid=Vmf.non_mutable_uid,
+                        uid=Vmf.uid,
+                    )
+                if Vaf is not None:
+                    Vaf_working_block = self.var_factory.add_var(
+                        name=Vaf.name,
+                        reference=Vaf.ref,
+                        network_conn=Vaf.network_conn,
+                        # non_mutable_uid=Vaf.non_mutable_uid,
+                        uid=Vaf.uid,
+                    )
+
+                self.main_block.in_vars.append(Vmf_working_block)
+                self.main_block.in_vars.append(Vaf_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vmf, Vmf),)))
+                    dict(((VarPowerFlowReferenceType.Vmf, Vmf_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vaf, Vaf),)))
+                    dict(((VarPowerFlowReferenceType.Vaf, Vaf_working_block),)))
 
                 # add connection variables
                 Pf = self.var_factory.add_var('net_conn_Pf', VarPowerFlowReferenceType.Pf, True)
@@ -7623,9 +7675,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus_to.is_dc:
                 Vt_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_to.rms_model)
                 if Vt_dc is not None:
-                    self.main_block.in_vars.append(Vt_dc)
+                    # Vt_dc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vt_dc_working_block = self.var_factory.add_var(
+                        name=Vt_dc.name,
+                        reference=Vt_dc.ref,
+                        network_conn=Vt_dc.network_conn,
+                        # non_mutable_uid=Vt_dc.non_mutable_uid,
+                        uid=Vt_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vt_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc_working_block),)))
                     # add connection variables
                     Pt = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
                     self.main_block.out_vars.append(Pt)
@@ -7636,13 +7696,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 _, Vmt, Vat = get_bus_rms_algebraic_vars(self.api_object.bus_to.rms_model)
 
-                self.main_block.in_vars.append(Vmt)
-                self.main_block.in_vars.append(Vat)
+                # Vmt and Vat are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vmt is not None:
+                    Vmt_working_block = self.var_factory.add_var(
+                        name=Vmt.name,
+                        reference=Vmt.ref,
+                        network_conn=Vmt.network_conn,
+                        # non_mutable_uid=Vmt.non_mutable_uid,
+                        uid=Vmt.uid,
+                    )
+                if Vat is not None:
+                    Vat_working_block = self.var_factory.add_var(
+                        name=Vat.name,
+                        reference=Vat.ref,
+                        network_conn=Vat.network_conn,
+                        # non_mutable_uid=Vat.non_mutable_uid,
+                        uid=Vat.uid,
+                    )
+
+                self.main_block.in_vars.append(Vmt_working_block)
+                self.main_block.in_vars.append(Vat_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vmt, Vmt),)))
+                    dict(((VarPowerFlowReferenceType.Vmt, Vmt_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vat, Vat),)))
+                    dict(((VarPowerFlowReferenceType.Vat, Vat_working_block),)))
                 # add connection variables
                 P_t = self.var_factory.add_var('net_conn_Pt', VarPowerFlowReferenceType.Pt, True)
                 Q_t = self.var_factory.add_var('net_conn_Qt', VarPowerFlowReferenceType.Qt, True)
@@ -7660,9 +7738,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if self.api_object.bus.is_dc:
                 Vdc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus.rms_model)
                 if Vdc is not None:
-                    self.main_block.in_vars.append(Vdc)
+
+                    # Vdc is the variable from the original model, we have to make a coppy to add it to the working model
+                    Vdc_working_block = self.var_factory.add_var(
+                        name=Vdc.name,
+                        reference=Vdc.ref,
+                        network_conn=Vdc.network_conn,
+                        # non_mutable_uid=Vdc.non_mutable_uid,
+                        uid=Vdc.uid,
+                    )
+                    self.main_block.in_vars.append(Vdc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vdc, Vdc),)))
+                        dict(((VarPowerFlowReferenceType.Vdc, Vdc_working_block),)))
 
                     # add connection variables
                     P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
@@ -7673,13 +7760,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
             else:
                 _, Vm, Va = get_bus_rms_algebraic_vars(self.api_object.bus.rms_model)
-                self.main_block.in_vars.append(Vm)
-                self.main_block.in_vars.append(Va)
+
+                # Vm and Va are the variables from the original model, we have to make a coppy to add it to the working model
+                if Vm is not None:
+                    Vm_working_block = self.var_factory.add_var(
+                        name=Vm.name,
+                        reference=Vm.ref,
+                        network_conn=Vm.network_conn,
+                        # non_mutable_uid=Vm.non_mutable_uid,
+                        uid=Vm.uid,
+                    )
+                if Va is not None:
+                    Va_working_block = self.var_factory.add_var(
+                        name=Va.name,
+                        reference=Va.ref,
+                        network_conn=Va.network_conn,
+                        # non_mutable_uid=Va.non_mutable_uid,
+                        uid=Va.uid,
+                    )
+                self.main_block.in_vars.append(Vm_working_block)
+                self.main_block.in_vars.append(Va_working_block)
 
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Vm, Vm),)))
+                    dict(((VarPowerFlowReferenceType.Vm, Vm_working_block),)))
                 self.main_block.external_mapping.update(
-                    dict(((VarPowerFlowReferenceType.Va, Va),)))
+                    dict(((VarPowerFlowReferenceType.Va, Va_working_block),)))
 
                 # add connection variables
                 P = self.var_factory.add_var('net_conn_P', VarPowerFlowReferenceType.P, True)
