@@ -15,26 +15,6 @@ import tempfile
 import threading
 import warnings
 from types import ModuleType
-
-# Load highspy before pygslv when possible: pygslv exports HiGHS symbols that
-# otherwise can bind a later highspy import to the wrong native implementation.
-try:
-    import highspy
-except (ImportError, OSError):
-    # A broken installed highspy must prevent pygslv from loading first. The
-    # default provider reports that condition; explicit native tools still work.
-    pass
-
-if isinstance(sys.modules.get("highspy", None), ModuleType) or importlib.util.find_spec("highspy") is None:
-    try:
-        import pygslv
-    except (ImportError, OSError):
-        # Keep explicit Clang/local LLVM available. A default request later
-        # distinguishes a genuinely absent package from an installed failure.
-        pass
-else:
-    pass
-
 from VeraGridEngine.enumerations import NativeCompilerFramework
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
 from VeraGridEngine.IO.native_compiler.compiler_interface import _native_host_contract

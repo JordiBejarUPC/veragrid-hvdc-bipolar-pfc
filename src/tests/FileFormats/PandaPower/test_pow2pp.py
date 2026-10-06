@@ -1,11 +1,8 @@
 from collections import defaultdict
 import pytest
 import numpy as np
-# import pandapower as pdp
-# import pypowsybl as pp
-# import pypowsybl.network
 
-from VeraGridEngine.IO.others.pow2pp import convert_to_pandapower
+from tests.FileFormats.PandaPower.pow2pp import convert_to_pandapower
 
 
 # Import our converter functions (assuming they're in a module)
