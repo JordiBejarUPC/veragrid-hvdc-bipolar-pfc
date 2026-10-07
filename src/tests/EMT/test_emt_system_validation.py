@@ -22,6 +22,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
     EmtProblemDae,
     EmtTopologyError,
     _build_emt_device_type_disposition_table,
+    validate_line_phase_layout,
 )
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
@@ -46,6 +47,7 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_mod
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.admittance_matrix import AdmittanceMatrix
 import VeraGridEngine.api as gce
 
 
@@ -304,6 +306,54 @@ def _make_external_mapping_block(refs: list[VarPowerFlowReferenceType], name_suf
         out_vars.append(var)
 
     return Block(external_mapping=external_mapping, out_vars=out_vars)
+
+
+def test_line_phase_layout_uses_semantic_mapping_after_bus_connection() -> None:
+    """A restored bus connection must not erase the branch phase contract.
+
+    Historical EMT archives persist the branch-side ``vf_*`` and ``vt_*``
+    references as external-mapping keys. Once loaded, their mapped variables
+    are the connected bus ``v_*`` variables, and the block inputs therefore no
+    longer carry branch-side references. The validator must use the semantic
+    keys so a valid connected ABC line remains compatible.
+
+    :return: None.
+    """
+    line: gce.Line = gce.Line(name="LegacyConnectedLine")
+    line_admittance: AdmittanceMatrix = AdmittanceMatrix(size=3)
+    line_admittance.phN = False
+    line_admittance.phA = True
+    line_admittance.phB = True
+    line_admittance.phC = True
+    line.ys = line_admittance
+
+    connected_input_vars: list[Var] = list((
+        _make_ref_var(VarPowerFlowReferenceType.v_A, "from"),
+        _make_ref_var(VarPowerFlowReferenceType.v_B, "from"),
+        _make_ref_var(VarPowerFlowReferenceType.v_C, "from"),
+        _make_ref_var(VarPowerFlowReferenceType.v_A, "to"),
+        _make_ref_var(VarPowerFlowReferenceType.v_B, "to"),
+        _make_ref_var(VarPowerFlowReferenceType.v_C, "to"),
+    ))
+    external_mapping: dict[VarPowerFlowReferenceType, Var | None] = dict({
+        VarPowerFlowReferenceType.vf_N: None,
+        VarPowerFlowReferenceType.vf_A: connected_input_vars[0],
+        VarPowerFlowReferenceType.vf_B: connected_input_vars[1],
+        VarPowerFlowReferenceType.vf_C: connected_input_vars[2],
+        VarPowerFlowReferenceType.vt_N: None,
+        VarPowerFlowReferenceType.vt_A: connected_input_vars[3],
+        VarPowerFlowReferenceType.vt_B: connected_input_vars[4],
+        VarPowerFlowReferenceType.vt_C: connected_input_vars[5],
+    })
+    model: Block = Block(
+        in_vars=connected_input_vars,
+        external_mapping=external_mapping,
+    )
+    logger: Logger = Logger()
+
+    validate_line_phase_layout(branch=line, mdl=model, logger=logger)
+
+    assert logger.has_errors() is False
 
 
 def _restore_version_three_grounding_block(

@@ -11,8 +11,48 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory, build_persisted_identity_lookup
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.dynamic_legacy_migrations import (
+    read_dynamic_schema_version,
+)
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver, expr_to_dict, parse_expr, parse_expr_list
-from VeraGridEngine.enumerations import LogSeverity, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import (
+    DynamicSchemaVersion,
+    LogSeverity,
+    ParamPowerFlowReferenceType,
+)
+
+
+def test_dynamic_schema_version_detection_is_backward_compatible() -> None:
+    """Classify absent schemas as legacy and avoid guessing unknown schemas.
+
+    :return: None.
+    """
+    legacy_logger: Logger = Logger()
+    legacy_version: DynamicSchemaVersion = read_dynamic_schema_version(
+        symbolic_data=dict(),
+        logger=legacy_logger,
+    )
+    current_logger: Logger = Logger()
+    current_version: DynamicSchemaVersion = read_dynamic_schema_version(
+        symbolic_data=dict(
+            dynamic_schema_version=(
+                DynamicSchemaVersion.ParameterOwnership.value
+            ),
+        ),
+        logger=current_logger,
+    )
+    unknown_logger: Logger = Logger()
+    unknown_version: DynamicSchemaVersion = read_dynamic_schema_version(
+        symbolic_data=dict(dynamic_schema_version=999),
+        logger=unknown_logger,
+    )
+
+    assert legacy_version == DynamicSchemaVersion.LegacyUnversioned
+    assert len(legacy_logger.entries) == 0
+    assert current_version == DynamicSchemaVersion.ParameterOwnership
+    assert len(current_logger.entries) == 0
+    assert unknown_version == DynamicSchemaVersion.ParameterOwnership
+    assert unknown_logger.warning_count() == 1
 
 
 def test_shared_expression_roundtrip_preserves_expr_ref_identity() -> None:
@@ -150,6 +190,7 @@ def test_legacy_mapping_only_static_target_is_restored_as_parameter() -> None:
     )
     saver: BlockSaver = BlockSaver(source_factory)
     saver.save_block(source_block, main=True)
+    blocks_data: Dict[int, Dict[str, Any]] = saver.get_blocks()
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger)
     parser.parse_consts(saver.get_const_to_save())
@@ -157,7 +198,7 @@ def test_legacy_mapping_only_static_target_is_restored_as_parameter() -> None:
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
     restored_blocks: List[Block] = parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+        blocks_data=blocks_data,
         main_block_uids=list((source_block.uid,)),
     )
     restored_block: Block = restored_blocks[0]
@@ -316,6 +357,7 @@ def test_mapped_event_target_preserves_runtime_storage(
     )
     saver: BlockSaver = BlockSaver(source_factory)
     saver.save_block(source_block, main=True)
+    blocks_data: Dict[int, Dict[str, Any]] = saver.get_blocks()
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger)
     parser.parse_consts(saver.get_const_to_save())
@@ -323,7 +365,7 @@ def test_mapped_event_target_preserves_runtime_storage(
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
     restored_blocks: List[Block] = parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+        blocks_data=blocks_data,
         main_block_uids=list((source_block.uid,)),
     )
     restored_block: Block = restored_blocks[0]
@@ -336,6 +378,54 @@ def test_mapped_event_target_preserves_runtime_storage(
     assert restored_parameter in restored_block.event_dict
     assert restored_block.event_dict[restored_parameter].value == fallback_value
     assert restored_parameter not in restored_block.parameters
+    assert len(logger.entries) == 0
+
+
+def test_partial_governor_signature_does_not_trigger_legacy_rule() -> None:
+    """Do not infer governor semantics from generic limit and gain keys alone.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    references: tuple[ParamPowerFlowReferenceType, ...] = (
+        ParamPowerFlowReferenceType.K,
+        ParamPowerFlowReferenceType.Pmin,
+        ParamPowerFlowReferenceType.Pmax,
+    )
+    event_values: Dict[sym.Var, sym.Expr] = dict()
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, sym.Var] = dict()
+    reference: ParamPowerFlowReferenceType
+    for reference in references:
+        parameter: sym.Var = source_factory.add_var(reference.value)
+        event_values[parameter] = sym.Const(1.0)
+        api_obj_mapping[reference] = parameter
+
+    source_block: Block = Block(
+        name="generic limited controller",
+        event_dict=event_values,
+        api_obj_mapping=api_obj_mapping,
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(source_block, main=True)
+    blocks_data: Dict[int, Dict[str, Any]] = saver.get_blocks()
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(
+        var_factory=VarFactory(),
+        logger=logger,
+        dynamic_schema_version=DynamicSchemaVersion.LegacyUnversioned,
+    )
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_block: Block = parser.parse_block(
+        blocks_data=blocks_data,
+        main_block_uid=source_block.uid,
+    )
+
+    assert set(restored_block.api_obj_mapping) == set(references)
+    assert len(restored_block.event_dict) == len(references)
+    assert len(restored_block.parameters) == 0
     assert len(logger.entries) == 0
 
 
@@ -401,6 +491,7 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     )
     saver: BlockSaver = BlockSaver(source_factory)
     saver.save_block(source_block, main=True)
+    blocks_data: Dict[int, Dict[str, Any]] = saver.get_blocks()
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger)
     parser.parse_consts(saver.get_const_to_save())
@@ -408,7 +499,7 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     parser.parse_diff_vars(saver.get_diff_vars_to_save())
 
     restored_blocks: List[Block] = parser.parse_blocks(
-        blocks_data=saver.get_blocks(),
+        blocks_data=blocks_data,
         main_block_uids=list((source_block.uid,)),
     )
     restored_block: Block = restored_blocks[0]
@@ -431,12 +522,16 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
             == dynamic_values[dynamic_reference].eval()
         )
 
-    restored_pmin: sym.Var | None = restored_block.api_obj_mapping.get(
-        ParamPowerFlowReferenceType.Pmin,
+    restored_parameters: Dict[int, sym.Var] = dict()
+    restored_parameter: sym.Var
+    for restored_parameter in restored_block.parameters:
+        restored_parameters[restored_parameter.non_mutable_uid] = restored_parameter
+    restored_pmin: sym.Var | None = restored_parameters.get(
+        pmin_variable.non_mutable_uid,
         None,
     )
-    restored_pmax: sym.Var | None = restored_block.api_obj_mapping.get(
-        ParamPowerFlowReferenceType.Pmax,
+    restored_pmax: sym.Var | None = restored_parameters.get(
+        pmax_variable.non_mutable_uid,
         None,
     )
     assert restored_pmin is not None
@@ -445,10 +540,82 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     assert restored_block.parameters[restored_pmax].value == pmax_fallback
     assert restored_pmin not in restored_block.event_dict
     assert restored_pmax not in restored_block.event_dict
+    assert ParamPowerFlowReferenceType.Pmin not in restored_block.api_obj_mapping
+    assert ParamPowerFlowReferenceType.Pmax not in restored_block.api_obj_mapping
     assert len(logger.entries) == 1
     assert logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
     assert logger.entries[0].value == "11"
     assert logger.entries[0].severity == LogSeverity.Information
+
+
+def test_legacy_wrapper_governor_limits_are_promoted_on_child_owner() -> None:
+    """Apply storage and mapping migration where the wrapper owns mappings.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    references: tuple[ParamPowerFlowReferenceType, ...] = (
+        ParamPowerFlowReferenceType.K,
+        ParamPowerFlowReferenceType.Pmin,
+        ParamPowerFlowReferenceType.Pmax,
+        ParamPowerFlowReferenceType.Uc,
+        ParamPowerFlowReferenceType.Uo,
+        ParamPowerFlowReferenceType.T_aux,
+        ParamPowerFlowReferenceType.Kp,
+        ParamPowerFlowReferenceType.Ki,
+        ParamPowerFlowReferenceType.omega_ref,
+        ParamPowerFlowReferenceType.p0,
+        ParamPowerFlowReferenceType.P0,
+    )
+    event_values: Dict[sym.Var, sym.Expr] = dict()
+    wrapper_mapping: Dict[ParamPowerFlowReferenceType, sym.Var] = dict()
+    reference: ParamPowerFlowReferenceType
+    for reference in references:
+        parameter: sym.Var = source_factory.add_var(reference.value)
+        event_values[parameter] = sym.Const(2.0)
+        wrapper_mapping[reference] = parameter
+
+    child_block: Block = Block(
+        name="legacy governor equations",
+        event_dict=event_values,
+    )
+    wrapper_block: Block = Block(
+        name="legacy complete generator",
+        children=list((child_block,)),
+        api_obj_mapping=wrapper_mapping,
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(wrapper_block, main=True)
+    blocks_data: Dict[int, Dict[str, Any]] = saver.get_blocks()
+    parser: BlockParser = BlockParser(
+        var_factory=VarFactory(),
+        dynamic_schema_version=DynamicSchemaVersion.LegacyUnversioned,
+    )
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_wrapper: Block = parser.parse_block(
+        blocks_data=blocks_data,
+        main_block_uid=wrapper_block.uid,
+    )
+    restored_child: Block = restored_wrapper.children[0]
+    restored_parameters_by_name: Dict[str, sym.Var] = dict()
+    restored_parameter: sym.Var
+    for restored_parameter in restored_child.parameters:
+        restored_parameters_by_name[restored_parameter.name] = restored_parameter
+    restored_pmin: sym.Var | None = restored_parameters_by_name.get("Pmin", None)
+    restored_pmax: sym.Var | None = restored_parameters_by_name.get("Pmax", None)
+
+    assert restored_wrapper.api_obj_mapping == dict()
+    assert restored_pmin is not None
+    assert restored_pmax is not None
+    assert restored_pmin in restored_child.parameters
+    assert restored_pmax in restored_child.parameters
+    assert restored_pmin not in restored_child.event_dict
+    assert restored_pmax not in restored_child.event_dict
+    assert ParamPowerFlowReferenceType.Pmin not in restored_child.api_obj_mapping
+    assert ParamPowerFlowReferenceType.Pmax not in restored_child.api_obj_mapping
 
 
 @pytest.mark.parametrize(
