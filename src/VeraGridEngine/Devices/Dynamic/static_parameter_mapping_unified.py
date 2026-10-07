@@ -12,8 +12,8 @@ shared by EMT and RMS problem builders. The contract is intentionally narrow:
 * Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``
   keys to variables declared by the same block. ``Block.parameters`` declares
   immutable values and ``Block.event_dict`` declares event-capable values.
-  The mapping only selects the initial value source; it does not select the
-  runtime role.
+  The mapping selects the device-backed initial value, but does not select the
+  runtime storage role.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
 * Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this
@@ -51,6 +51,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
     DeviceType,
+    DynamicSimulationMode,
     ExternalGridMode,
     ParamPowerFlowReferenceType,
     ShuntConnectionType,
@@ -62,6 +63,80 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp
 if TYPE_CHECKING:
     import VeraGridEngine.Devices as dev
     from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+
+
+class StaticParameterMappingDiagnostics:
+    """Attach one simulation domain to driver-owned mapping diagnostics.
+
+    This lightweight context never owns log entries. It only forwards mapping
+    warnings to the logger created by the RMS or EMT driver and supplies the
+    correct simulation-domain label. A ``None`` logger keeps direct low-level
+    mapper use functional without manufacturing a problem-local logger.
+
+    :param logger: Driver-owned logger, or ``None`` for silent low-level use.
+    :param simulation_mode: Dynamic simulation domain requesting the mapping.
+    """
+
+    __slots__ = (
+        "_logger",
+        "_simulation_mode",
+    )
+
+    def __init__(
+            self,
+            logger: Logger | None,
+            simulation_mode: DynamicSimulationMode,
+    ) -> None:
+        self._logger: Logger | None = logger
+        self._simulation_mode: DynamicSimulationMode = simulation_mode
+
+    def add_warning(
+            self,
+            message: str,
+            device_name: str,
+            value: str,
+            expected_value: str,
+            device_property: str,
+    ) -> None:
+        """Forward one mapping warning with the correct RMS or EMT label.
+
+        :param message: Human-readable mapping diagnostic.
+        :param device_name: Static device associated with the dynamic model.
+        :param value: Actual mapping state that caused the warning.
+        :param expected_value: Expected mapping contract.
+        :param device_property: Dynamic-model property involved in the warning.
+        :return: None.
+        """
+        if self._logger is None:
+            # Silent utility calls still execute the complete numerical mapping;
+            # only the unavailable diagnostic sink is omitted.
+            pass
+        else:
+            self._logger.add_warning(
+                msg=message,
+                device=device_name,
+                value=value,
+                expected_value=expected_value,
+                device_class=self._simulation_mode.value,
+                device_property=device_property,
+            )
+
+    def get_logger(self) -> Logger | None:
+        """Return the driver-owned logger without transferring ownership.
+
+        Device helpers that already implement their own diagnostics can use
+        the same driver logger while the mapping context remains responsible
+        only for adding the RMS or EMT domain to mapping-specific warnings.
+
+        :return: Driver-owned logger, or ``None`` for silent utility use.
+        """
+        if self._logger is None:
+            return None
+        else:
+            return self._logger
+
+
+StaticParameterMappingDiagnosticSink = Logger | StaticParameterMappingDiagnostics
 
 # devices_static_params_mapping: Dict[DeviceType, List[ParamPowerFlowReferenceType]] = {
 #     DeviceType.LoadDevice: [
@@ -349,7 +424,7 @@ if TYPE_CHECKING:
 
 
 def add_static_mapping_warning(
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         device_name: str,
         message: str,
         value: str,
@@ -359,7 +434,7 @@ def add_static_mapping_warning(
     """
     Add one diagnostic warning for a static mapping issue.
 
-    :param logger: Optional EMT logger.
+    :param logger: Optional driver logger or simulation-aware diagnostic context.
     :param device_name: Device name used in diagnostics.
     :param message: Warning message.
     :param value: Actual problematic value.
@@ -368,16 +443,24 @@ def add_static_mapping_warning(
     :return: None.
     """
     if logger is None:
-        # The mapper can be used in small unit tests without a full EMT logger.
+        # The mapper can be used in small unit tests without a driver logger.
         # In that case, invalid optional mappings are skipped silently.
         pass
+    elif isinstance(logger, StaticParameterMappingDiagnostics):
+        logger.add_warning(
+            message=message,
+            device_name=device_name,
+            value=value,
+            expected_value=expected_value,
+            device_property=device_property,
+        )
     else:
         logger.add_warning(
             msg=message,
             device=device_name,
             value=value,
             expected_value=expected_value,
-            device_class="EMT",
+            device_class="Dynamic parameter mapping",
             device_property=device_property,
         )
 
@@ -386,7 +469,7 @@ def assign_api_mapping_value_if_present(
         mdl: Block,
         key: ParamPowerFlowReferenceType,
         value: float,
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         device_name: str,
         problem_mapping: Dict[Var, Const] | None = None,
 ) -> bool:
@@ -1437,7 +1520,7 @@ def assign_direct_dyn_ref_properties_for_device(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> Set[ParamPowerFlowReferenceType]:
     """
     Automatically assign the direct property-backed dynamic references.
@@ -1513,7 +1596,7 @@ def assign_static_api_object_mapping_for_device(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const] | None = None,
-        logger: Logger | None = None,
+        logger: StaticParameterMappingDiagnosticSink | None = None,
 ) -> None:
     """Resolve device-backed initial values for a complete block hierarchy.
 
@@ -1526,7 +1609,7 @@ def assign_static_api_object_mapping_for_device(
     :param device: Static grid device associated with the dynamic model.
     :param mdl: Root block of the RMS or EMT model hierarchy.
     :param problem_mapping: Destination for resolved initial values.
-    :param logger: Optional driver logger used for mapping diagnostics.
+    :param logger: Optional driver logger or simulation-aware diagnostics context.
     :return: None.
     """
     if problem_mapping is None:
@@ -1546,7 +1629,7 @@ def _assign_static_api_object_mapping_for_block(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const] | None = None,
-        logger: Logger | None = None,
+        logger: StaticParameterMappingDiagnosticSink | None = None,
 ) -> None:
     """
     Assign API-object parameter initial values for one dynamic-model block.
@@ -1560,7 +1643,7 @@ def _assign_static_api_object_mapping_for_block(
     :param device: Static grid device owning the EMT model.
     :param mdl: Owner block requesting device-backed initial values.
     :param problem_mapping: Dictionary that stores each parameter with its initial value.
-    :param logger: Optional logger used for diagnostics.
+    :param logger: Optional driver logger or simulation-aware diagnostics context.
     :return: None.
     """
     direct_assigned_keys: Set[ParamPowerFlowReferenceType] = set()
@@ -1956,7 +2039,7 @@ def assign_3x3_static_matrix(
         mdl: Block,
         matrix: np.ndarray,
         keys: List[List[ParamPowerFlowReferenceType]],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         device_name: str,
         problem_mapping: Dict[Var, Const],
 ) -> None:
@@ -2384,7 +2467,7 @@ def validate_line_static_matrices(
         l_full: np.ndarray,
         c_full: np.ndarray,
         n_active: int,
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> bool:
     """
     Validate reduced line matrix dimensions before assignment.
@@ -2448,7 +2531,7 @@ def assign_common_injection_static_api_mapping(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> None:
     """
     Assign static parameters inherited from ``InjectionParent``.
@@ -2480,7 +2563,7 @@ def assign_common_branch_static_api_mapping(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> None:
     """
     Assign contract-sensitive static parameters inherited from ``BranchParent``.
@@ -2536,7 +2619,7 @@ def assign_load_static_api_mapping(
         load: dev.Load,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2611,7 +2694,7 @@ def assign_static_generator_static_api_mapping(
         static_generator: dev.StaticGenerator,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2724,7 +2807,7 @@ def assign_external_grid_static_api_mapping(
         external_grid: dev.ExternalGrid,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2752,7 +2835,7 @@ def assign_shunt_static_api_mapping(
         shunt: dev.Shunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2808,7 +2891,7 @@ def assign_controllable_shunt_static_api_mapping(
         controllable_shunt: dev.ControllableShunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2837,7 +2920,7 @@ def assign_current_injection_static_api_mapping(
         current_injection: dev.CurrentInjection,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -2860,7 +2943,7 @@ def assign_generator_static_api_mapping(
         generator: dev.Generator,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3092,7 +3175,7 @@ def assign_battery_static_api_mapping(
         battery: dev.Battery,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3185,7 +3268,7 @@ def assign_vsc_static_api_mapping(
         vsc: dev.VSC,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3256,7 +3339,7 @@ def assign_dc_line_static_api_mapping(
         dc_line: DcLine,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3272,9 +3355,17 @@ def assign_dc_line_static_api_mapping(
     eps_value: float = 1.0e-12
     resistance_value: float = float(dc_line.R_corrected)
     conductance_value: float = 1.0 / max(abs(resistance_value), eps_value)
+    dynamic_values_logger: Logger | None
+    if isinstance(logger, StaticParameterMappingDiagnostics):
+        # The DC-line helper emits its own physical-model warning, therefore
+        # it receives the original driver logger rather than mapping metadata.
+        dynamic_values_logger = logger.get_logger()
+    else:
+        dynamic_values_logger = logger
+
     dynamic_values: Tuple[float, float] = dc_line.get_dynamic_values_pu_seconds(
         Sbase=float(grid.Sbase),
-        logger=logger if logger is not None else Logger(),
+        logger=dynamic_values_logger,
     )
 
     assign_common_branch_static_api_mapping(
@@ -3339,7 +3430,7 @@ def assign_transformer2w_static_api_mapping(
         transformer: Transformer2W,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3755,7 +3846,7 @@ def assign_line_static_api_mapping(
         line: dev.Line,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3964,7 +4055,7 @@ def assign_hvdc_line_static_api_mapping(
         hvdc_line: dev.HvdcLine,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> None:
     """
     Intentionally leave HVDC-line static mapping as a no-op.
@@ -3987,7 +4078,7 @@ def assign_series_reactance_static_api_mapping(
         series_reactance: dev.SeriesReactance,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> None:
     """
     Intentionally leave series-reactance static mapping as a no-op.
@@ -4011,7 +4102,7 @@ def assign_switch_static_api_mapping(
         switch: dev.Switch,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4071,7 +4162,7 @@ def assign_upfc_static_api_mapping(
         upfc: dev.UPFC,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: Logger | None,
+        logger: StaticParameterMappingDiagnosticSink | None,
 ) -> None:
     """
     Intentionally leave UPFC static mapping as a no-op.

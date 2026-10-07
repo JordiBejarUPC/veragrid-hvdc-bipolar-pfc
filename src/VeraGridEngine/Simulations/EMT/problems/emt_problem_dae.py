@@ -33,6 +33,7 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     DeviceType,
     DynamicEventTransitionType,
+    DynamicSimulationMode,
     EmtInitializationMethod,
     EmtInitializationStatus,
     EmtLineTypes,
@@ -66,6 +67,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
     assemble_emt_mapped_current_references,
 )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    StaticParameterMappingDiagnostics,
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
@@ -1610,7 +1612,7 @@ def _get_expected_pi_line_terminal_refs(ph_mask: List[bool]) -> List[VarPowerFlo
     return ordered_refs
 
 
-def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
+def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger) -> None:
     """
     Validate that a pi-line EMT block matches the physical branch phase layout.
 
@@ -1637,9 +1639,12 @@ def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
 
     expected_refs: List[VarPowerFlowReferenceType] = _get_expected_pi_line_terminal_refs(ph_mask)
 
-    # Only bus-terminal voltage references participate in the topology check.
-    # Other inputs can remain on the block without affecting phase consistency.
-    tracked_refs: Set[VarPowerFlowReferenceType] = {
+    # The external-mapping keys declare the semantic branch interface. Their
+    # target variables can already have been connected to bus variables, whose
+    # references are ``v_*`` rather than the original ``vf_*`` and ``vt_*``.
+    # Inspecting the targets or ``in_vars`` would consequently reject a valid
+    # loaded model merely because its terminal connections were restored.
+    terminal_refs: List[VarPowerFlowReferenceType] = list((
         VarPowerFlowReferenceType.vf_N,
         VarPowerFlowReferenceType.vf_A,
         VarPowerFlowReferenceType.vf_B,
@@ -1648,19 +1653,41 @@ def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
         VarPowerFlowReferenceType.vt_A,
         VarPowerFlowReferenceType.vt_B,
         VarPowerFlowReferenceType.vt_C,
-    }
+    ))
 
     current_refs: List[VarPowerFlowReferenceType] = list()
+    has_declared_terminal_mapping: bool = False
+    terminal_ref: VarPowerFlowReferenceType
 
-    for in_var in mdl.in_vars:
-        if in_var.ref in tracked_refs:
-            current_refs.append(in_var.ref)
+    # Current and migrated models retain the branch-side reference as the map
+    # key even after its value is rebound to a bus voltage variable. A non-null
+    # value means that this phase is physically exposed by the symbolic model.
+    for terminal_ref in terminal_refs:
+        if terminal_ref in mdl.external_mapping:
+            has_declared_terminal_mapping = True
+            if mdl.external_mapping[terminal_ref] is None:
+                pass
+            else:
+                current_refs.append(terminal_ref)
         else:
             pass
 
-    # A mismatch means the symbolic template and the EMT topology disagree about
-    # how many branch terminals exist. That state is invalid because later model
-    # assembly would bind non-existent phases, so it must be surfaced explicitly.
+    # Models predating the semantic external map exposed the terminal contract
+    # directly through their input-variable references. Preserve that legacy
+    # representation only when the model declares no terminal mapping at all.
+    if has_declared_terminal_mapping:
+        pass
+    else:
+        tracked_refs: Set[VarPowerFlowReferenceType] = set(terminal_refs)
+        in_var: Var
+        for in_var in mdl.in_vars:
+            if in_var.ref in tracked_refs:
+                current_refs.append(in_var.ref)
+            else:
+                pass
+
+    # Keep the exact phase order deterministic so a misplaced terminal is also
+    # diagnosed instead of being hidden by a set comparison.
     if current_refs != expected_refs:
         logger.add_error(
             msg="Pi-line template has a different number of phases than the EMT model (topology mismatch).",
@@ -1882,6 +1909,7 @@ class EmtProblemDae(EmtProblemTemplate):
         "_device_models_with_init_eqs_seen",
         "_device_models_for_ptc",
         "_local_external_mapping_by_block_uid",
+        "_static_parameter_mapping_diagnostics",
         "_temp_init_guess",
         "_temp_diff_init_guess",
         "_temp_post_init_guess",
@@ -1910,7 +1938,15 @@ class EmtProblemDae(EmtProblemTemplate):
         :param progress_text: progress_text
         :param logger: Logger
         """
-        self.logger = logger
+        # The EMT driver owns the logger. Direct problem construction remains
+        # valid and silent when no logger is supplied.
+        self.logger: Logger | None = logger
+        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
+            StaticParameterMappingDiagnostics(
+                logger=self.logger,
+                simulation_mode=DynamicSimulationMode.EMT,
+            )
+        )
         self.grid = grid
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
@@ -4285,7 +4321,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=branch,
             mdl=br_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self.logger,
+            logger=self._static_parameter_mapping_diagnostics,
         )
 
         if branch.device_type == DeviceType.VscDevice:
@@ -4876,7 +4912,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=injection,
             mdl=inj_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self.logger,
+            logger=self._static_parameter_mapping_diagnostics,
         )
         self._assign_event_mapping_value_if_present(
             mdl=inj_working_mdl,

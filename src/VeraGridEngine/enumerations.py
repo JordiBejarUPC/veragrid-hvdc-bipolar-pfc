@@ -4548,6 +4548,27 @@ class VarPowerFlowReferenceType(Enum):
             return s
 
 
+class DynamicSchemaVersion(Enum):
+    """Version of the persisted symbolic dynamic-model schema."""
+
+    LegacyUnversioned = 0
+    ParameterOwnership = 1
+
+
+class DynamicParameterStorage(Enum):
+    """Canonical storage role of one dynamic-model parameter."""
+
+    Parameter = "parameter"
+    Event = "event"
+
+
+class DynamicParameterMappingMigration(Enum):
+    """Treatment of an API-object mapping during schema migration."""
+
+    Preserve = "preserve"
+    Remove = "remove"
+
+
 class ParamPowerFlowReferenceType(Enum):
     """
     ParamPowerFlowReferenceType

@@ -34,7 +34,17 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
                                                                      dynamic_connection_intent_from_dict,
                                                                      dynamic_connection_intent_to_dict,
                                                                      is_legacy_suppressed_connection_intent_tombstone)
-from VeraGridEngine.enumerations import VarPowerFlowReferenceType, ParamPowerFlowReferenceType
+from VeraGridEngine.Utils.Symbolic.dynamic_legacy_migrations import (
+    DynamicLegacyParameterMigrationRule,
+    find_dynamic_legacy_parameter_migration_rule,
+)
+from VeraGridEngine.enumerations import (
+    DynamicParameterMappingMigration,
+    DynamicParameterStorage,
+    DynamicSchemaVersion,
+    ParamPowerFlowReferenceType,
+    VarPowerFlowReferenceType,
+)
 
 
 def symbolic_objects_to_dict(obj_dict: Dict[int | str, Var | Const | Var | SharedVarReferenceType]) -> List[Dict[str, Any]]:
@@ -1109,6 +1119,7 @@ class BlockParser:
         "_var_identity_lookup",
         "_diff_var_identity_lookup",
         "_procedural_logic_codec",
+        "_dynamic_schema_version",
     )
 
     def __init__(
@@ -1116,12 +1127,14 @@ class BlockParser:
             var_factory: VarFactory,
             logger: Logger | None = None,
             procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None = None,
+            dynamic_schema_version: DynamicSchemaVersion = DynamicSchemaVersion.LegacyUnversioned,
     ) -> None:
         """Create a block parser bound to one symbolic variable factory.
 
         :param var_factory: Factory used to resolve persisted symbolic identities.
         :param logger: Optional logger receiving recoverable parsing warnings.
         :param procedural_logic_codec: Explicit declarative logic codec.
+        :param dynamic_schema_version: Version governing ordered legacy migrations.
         :return: None.
         """
         self.var_factory = var_factory
@@ -1136,6 +1149,7 @@ class BlockParser:
         self._procedural_logic_codec: ProceduralLogicCodecContract[Expr] | None = (
             procedural_logic_codec
         )
+        self._dynamic_schema_version: DynamicSchemaVersion = dynamic_schema_version
 
     def _rebuild_persisted_identity_lookups(self) -> None:
         """
@@ -1198,7 +1212,7 @@ class BlockParser:
                 expected_value=(
                     "Static API mapping targets in Block.parameters and "
                     "runtime model values in Block.event_dict, without obsolete "
-                    "dynamic API mappings and with one owner per parameter"
+                    "dynamic API mappings, with one owner per parameter"
                 ),
                 device_class="Dynamic model compatibility",
                 device_property="api_obj_mapping",
@@ -1206,33 +1220,31 @@ class BlockParser:
         else:
             pass
 
-    def _is_legacy_governor_dynamic_mapping(
+    def _is_legacy_removed_api_mapping(
             self,
             block: Block,
             mapping_key: ParamPowerFlowReferenceType,
     ) -> bool:
-        """Identify one obsolete dynamic mapping from the old governor layout.
-
-        The reference key alone is insufficient because, for example, ``P0``
-        is also a valid runtime mapping for converter models. Historical governor
-        blocks are identified by their joint droop and power-limit mapping
-        signature before any key is treated as model-owned dynamic data. This
-        also covers older governors which predate the PI-control fields.
+        """Identify a mapping removed by an explicit versioned migration rule.
 
         :param block: Block which owns the API-object mapping.
         :param mapping_key: Mapping reference to classify.
-        :return: Whether the mapping belongs to the old governor dynamic layout.
+        :return: Whether the matched compatibility rule removes the mapping.
         """
-        if not mapping_key.is_legacy_governor_dynamic_reference():
+        migration_rule: DynamicLegacyParameterMigrationRule | None = (
+            find_dynamic_legacy_parameter_migration_rule(
+                block=block,
+                reference=mapping_key,
+                source_schema_version=self._dynamic_schema_version,
+            )
+        )
+        if migration_rule is None:
             result: bool = False
-        elif ParamPowerFlowReferenceType.Pmin not in block.api_obj_mapping:
-            result = False
-        elif ParamPowerFlowReferenceType.Pmax not in block.api_obj_mapping:
-            result = False
-        elif ParamPowerFlowReferenceType.K not in block.api_obj_mapping:
-            result = False
         else:
-            result = True
+            result = (
+                migration_rule.mapping_migration
+                == DynamicParameterMappingMigration.Remove
+            )
         return result
 
     def _is_static_api_parameter_mapping(
@@ -1248,7 +1260,7 @@ class BlockParser:
         """
         mapping_target: Var | None = block.api_obj_mapping.get(mapping_key, None)
 
-        if self._is_legacy_governor_dynamic_mapping(block=block, mapping_key=mapping_key):
+        if self._is_legacy_removed_api_mapping(block=block, mapping_key=mapping_key):
             result: bool = False
         elif mapping_key.is_runtime_parameter_reference():
             # These operating-point references were temporarily written to
@@ -1271,18 +1283,20 @@ class BlockParser:
             mapping_block: Block,
             mapping_key: ParamPowerFlowReferenceType,
             stable_uid: int,
+            migration_rule: DynamicLegacyParameterMigrationRule | None,
     ) -> tuple[bool, bool]:
         """Localize an ancestor mapping on its child runtime owner.
 
         Historical non-recursive initialization copied child mappings onto a
-        wrapper. The child's declaration is authoritative: a target in
-        ``event_dict`` stays event-capable even when its fallback expression is a
-        constant. Only the mapping ownership is repaired.
+        wrapper. The child's declaration is authoritative unless a versioned
+        rule explicitly migrates that storage role. General event targets stay
+        event-capable even when their fallback expression is a constant.
 
         :param hierarchy_blocks: Complete block hierarchy being migrated.
         :param mapping_block: Ancestor which currently stores the mapping.
         :param mapping_key: Static-device reference being migrated.
         :param stable_uid: Stable identity of the mapped target.
+        :param migration_rule: Versioned rule governing storage and mapping lifetime.
         :return: Whether to remove the ancestor mapping and whether a static
                  declaration was promoted.
         """
@@ -1311,24 +1325,72 @@ class BlockParser:
             promoted_static_parameter: bool = False
         else:
             existing_mapping_target: Var | None = runtime_owner.api_obj_mapping.get(mapping_key, None)
-            if existing_mapping_target is None:
-                runtime_owner.api_obj_mapping[mapping_key] = runtime_variable
-                mapping_localized: bool = True
-            elif existing_mapping_target.non_mutable_uid == stable_uid:
-                mapping_localized = True
+            mapping_must_be_removed: bool = (
+                migration_rule is not None
+                and migration_rule.mapping_migration
+                == DynamicParameterMappingMigration.Remove
+            )
+            if mapping_must_be_removed:
+                if existing_mapping_target is None:
+                    mapping_localized: bool = True
+                elif existing_mapping_target.non_mutable_uid == stable_uid:
+                    del runtime_owner.api_obj_mapping[mapping_key]
+                    mapping_localized = True
+                else:
+                    mapping_localized = False
+                    self._add_warning(
+                        msg="Legacy ancestor static mapping conflicts with the child parameter owner",
+                        block_name=mapping_block.name,
+                        block_uid=mapping_block.uid,
+                        field_name="api_obj_mapping",
+                        missing_uid=stable_uid,
+                    )
             else:
-                mapping_localized = False
-                self._add_warning(
-                    msg="Legacy ancestor static mapping conflicts with the child parameter owner",
-                    block_name=mapping_block.name,
-                    block_uid=mapping_block.uid,
-                    field_name="api_obj_mapping",
-                    missing_uid=stable_uid,
-                )
+                if existing_mapping_target is None:
+                    runtime_owner.api_obj_mapping[mapping_key] = runtime_variable
+                    mapping_localized = True
+                elif existing_mapping_target.non_mutable_uid == stable_uid:
+                    mapping_localized = True
+                else:
+                    mapping_localized = False
+                    self._add_warning(
+                        msg="Legacy ancestor static mapping conflicts with the child parameter owner",
+                        block_name=mapping_block.name,
+                        block_uid=mapping_block.uid,
+                        field_name="api_obj_mapping",
+                        missing_uid=stable_uid,
+                    )
 
             if mapping_localized:
                 remove_ancestor_mapping = True
-                promoted_static_parameter = False
+                storage_must_be_promoted: bool = (
+                    migration_rule is not None
+                    and migration_rule.source_storage
+                    == DynamicParameterStorage.Event
+                    and migration_rule.target_storage
+                    == DynamicParameterStorage.Parameter
+                )
+                if storage_must_be_promoted and isinstance(runtime_value, Const):
+                    # Some old composite files exposed the complete governor
+                    # signature only on the wrapper. Apply the matched rule to
+                    # the descendant which actually owns the declaration.
+                    del runtime_owner.event_dict[runtime_variable]
+                    runtime_owner.parameters[runtime_variable] = runtime_value
+                    promoted_static_parameter = True
+                elif storage_must_be_promoted:
+                    # A non-constant event expression cannot be made immutable
+                    # without changing the model. Retain the expression and
+                    # report the structural incompatibility.
+                    promoted_static_parameter = False
+                    self._add_warning(
+                        msg="Legacy static parameter has a non-constant event expression",
+                        block_name=runtime_owner.name,
+                        block_uid=runtime_owner.uid,
+                        field_name="event_dict",
+                        missing_uid=stable_uid,
+                    )
+                else:
+                    promoted_static_parameter = False
             else:
                 remove_ancestor_mapping = False
                 promoted_static_parameter = False
@@ -1650,7 +1712,9 @@ class BlockParser:
         # must create the declaration before an ancestor observes that identity.
         for block_item in migration_blocks:
             mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
-            mapping_entries_to_add: List[tuple[ParamPowerFlowReferenceType, Var]] = list()
+            mapping_entries_to_add: List[
+                tuple[ParamPowerFlowReferenceType, Var]
+            ] = list()
             for mapping_key, mapping_target in block_item.api_obj_mapping.items():
                 if mapping_target is None:
                     pass
@@ -1658,16 +1722,19 @@ class BlockParser:
                     stable_uid: int = mapping_target.non_mutable_uid
                     target_is_local_runtime: bool = mapping_target in block_item.event_dict
                     target_is_local_constant: bool = mapping_target in block_item.parameters
-                    legacy_governor_signature: bool = self._is_legacy_governor_dynamic_mapping(
-                        block=block_item,
-                        mapping_key=ParamPowerFlowReferenceType.K,
+                    parameter_migration_rule: DynamicLegacyParameterMigrationRule | None = (
+                        find_dynamic_legacy_parameter_migration_rule(
+                            block=block_item,
+                            reference=mapping_key,
+                            source_schema_version=self._dynamic_schema_version,
+                        )
                     )
                     mapping_is_known_legacy_static: bool = (
-                        legacy_governor_signature
-                        and mapping_key in (
-                            ParamPowerFlowReferenceType.Pmin,
-                            ParamPowerFlowReferenceType.Pmax,
-                        )
+                        parameter_migration_rule is not None
+                        and parameter_migration_rule.source_storage
+                        == DynamicParameterStorage.Event
+                        and parameter_migration_rule.target_storage
+                        == DynamicParameterStorage.Parameter
                     )
                     if mapping_is_known_legacy_static:
                         mapping_is_runtime: bool = False
@@ -1690,11 +1757,20 @@ class BlockParser:
                         # which its role can be recovered. Retain the historical
                         # key hint for that narrow compatibility case.
                         mapping_is_runtime = mapping_key.is_runtime_parameter_reference()
-                    mapping_is_legacy_dynamic = self._is_legacy_governor_dynamic_mapping(
-                        block=block_item,
-                        mapping_key=mapping_key,
+                    mapping_must_be_removed: bool = (
+                        parameter_migration_rule is not None
+                        and parameter_migration_rule.mapping_migration
+                        == DynamicParameterMappingMigration.Remove
+                    )
+                    mapping_is_legacy_dynamic: bool = (
+                        mapping_must_be_removed
+                        and parameter_migration_rule is not None
+                        and parameter_migration_rule.target_storage
+                        == DynamicParameterStorage.Event
                     )
                     if (not mapping_is_legacy_dynamic
+                            and self._dynamic_schema_version
+                            == DynamicSchemaVersion.LegacyUnversioned
                             and mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0
                             and mapping_target not in block_item.parameters
                             and stable_uid not in parameter_uids):
@@ -1832,6 +1908,7 @@ class BlockParser:
                                     block_item.parameters[mapping_target] = runtime_expression
                                     runtime_parameter_uids.discard(stable_uid)
                                     parameter_uids.add(stable_uid)
+                                    mapping_keys_to_remove.append(mapping_key)
                                     migrated_parameter_count += 1
                                 else:
                                     pass
@@ -1843,7 +1920,13 @@ class BlockParser:
                         else:
                             pass
                     elif stable_uid in parameter_uids:
-                        if mapping_is_legacy_dynamic:
+                        if mapping_is_known_legacy_static and mapping_must_be_removed:
+                            # The child declaration has already been promoted.
+                            # Do not recreate a device mapping from a stale
+                            # wrapper copy because the persisted value now owns
+                            # initialization.
+                            pass
+                        elif mapping_is_legacy_dynamic:
                             legacy_parameter_owner: Block | None = None
                             legacy_parameter_var: Var | None = None
                             legacy_parameter_value: Const | None = None
@@ -2055,6 +2138,7 @@ class BlockParser:
                                     mapping_block=block_item,
                                     mapping_key=mapping_key,
                                     stable_uid=stable_uid,
+                                    migration_rule=parameter_migration_rule,
                                 )
                             )
                             if remove_ancestor_mapping:
@@ -2100,6 +2184,16 @@ class BlockParser:
                             migrated_parameter_count += 1
                         else:
                             pass
+
+                    # A removed mapping means that the migrated model value is
+                    # authoritative. Schedule the removal independently from
+                    # the storage migration so Event -> Parameter rules are not
+                    # mistaken for model-owned runtime parameters.
+                    if (mapping_must_be_removed
+                            and mapping_key not in mapping_keys_to_remove):
+                        mapping_keys_to_remove.append(mapping_key)
+                    else:
+                        pass
 
             # Mutate the mapping after iteration so every persisted entry is
             # classified exactly once and dictionary traversal stays stable.
@@ -3718,7 +3812,6 @@ def _duplicate_block(block: Block,
         k: duplicate_var(var_factory, source_non_mutable_uid_to_new_var, v)
         for k, v in block.api_obj_mapping.items()
     }
-
     new_children: List[Block] = [
         _duplicate_block(
             child,
