@@ -952,18 +952,46 @@ class Compiler:
             self.logger.add_info("Compiler smoke test", value="Failed")
             return False
         else:
+            source_name: str = "test.c"
+            build_directory: str = "build"
+            compilation_succeeded: bool = False
+            library_exists: bool = False
             try:
-                source_name: str = "test.c"
+                # Create a minimal source file that exercises the complete compiler path.
                 with open(source_name, "w") as source_file:
                     source_file.write("int main() { return 0; }")
-                succeeded: bool = self.compile([source_name], "build")
-                outcome: str = "Succeeded" if succeeded else "Failed"
-                self.logger.add_info("Compiler smoke test", value=outcome)
-                return succeeded
+                compilation_succeeded = self.compile([source_name], build_directory)
+                compiled_library_path: str | None = self.get_compiled_library_path()
+                # Check the artifact before deleting the temporary build output.
+                library_exists = (
+                    compilation_succeeded
+                    and compiled_library_path is not None
+                    and os.path.isfile(compiled_library_path)
+                )
             except Exception as error:
                 self.logger.add_error(f"Compiler smoke test failed: {error}")
-                self.logger.add_info("Compiler smoke test", value="Failed")
-                return False
+
+            # The smoke test owns these temporary files and must leave no build residue.
+            build_cleanup_succeeded: bool = self._clean_build_directory(build_directory)
+            source_cleanup_succeeded: bool = True
+            if os.path.exists(source_name):
+                try:
+                    os.remove(source_name)
+                except OSError as error:
+                    self.logger.add_error(f"Could not remove smoke-test source: {error}")
+                    source_cleanup_succeeded = False
+            else:
+                pass
+
+            smoke_test_succeeded: bool = (
+                compilation_succeeded
+                and library_exists
+                and build_cleanup_succeeded
+                and source_cleanup_succeeded
+            )
+            outcome: str = "Succeeded" if smoke_test_succeeded else "Failed"
+            self.logger.add_info("Compiler smoke test", value=outcome)
+            return smoke_test_succeeded
 
 
 def get_compiler(compiler_name: str) -> CompilerInterface | None:
