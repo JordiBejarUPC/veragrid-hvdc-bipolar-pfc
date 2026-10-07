@@ -7,6 +7,8 @@ from __future__ import annotations
 import platform
 import subprocess
 import os
+import shutil
+import glob
 from abc import ABC, abstractmethod
 from typing import List
 from VeraGridEngine.Utils.Compiler.compiler_detection import detect_os, COMPILERS_MAP, check_compiler_availability
@@ -272,14 +274,16 @@ class MSVCHandler(CompilerInterface):
 
         lib_path = os.path.join(output_dir, lib_name)
 
-        obj_files = [os.path.join(output_dir, f"{src[:-3]}.obj") for src in source_files]
+        obj_files = [os.path.join(output_dir, f"{os.path.splitext(os.path.basename(src))[0]}.obj")
+                     for src in source_files]
 
         # Step 1: Compile each file to object
         for src in source_files:
-            self._execute_command(["cl", "/c", "/LD", src], cwd=os.getcwd())
+            obj_path = obj_files[source_files.index(src)]
+            self._execute_command(["cl", "/nologo", "/c", f"/Fo{obj_path}", src], cwd=os.getcwd())
 
         # Step 2: Link objects into shared library
-        link_cmd = ["cl", "/LD"] + obj_files + [f"/out:{lib_path}"]
+        link_cmd = ["cl", "/nologo", "/LD"] + obj_files + [f"/Fe{lib_path}"]
         self._execute_command(link_cmd, cwd=os.getcwd())
 
         # Verify the library was created
@@ -301,11 +305,78 @@ class MSVCHandler(CompilerInterface):
         :return:
         """
         try:
-            # Check if 'vcvarsall.bat' is in PATH (simplified check)
-            subprocess.run(["where", "vcvarsall.bat"], capture_output=True).check_returncode()
+            # A normal Python/IDE process may inherit `cl.exe` but not the
+            # INCLUDE/LIB variables required by the linker. Bootstrap the
+            # native x64 tool environment when those variables are absent.
+            if not os.environ.get("VCToolsInstallDir") or not os.environ.get("LIB"):
+                self._load_visual_studio_environment()
+
+            subprocess.run(
+                ["cl", "/?"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
             return True
         except (subprocess.CalledProcessError, FileNotFoundError):
             return False
+
+    @staticmethod
+    def _load_visual_studio_environment() -> None:
+        """Import the x64 MSVC environment from Visual Studio's batch setup."""
+        if platform.system() != "Windows":
+            return
+
+        vswhere = shutil.which("vswhere.exe")
+        if vswhere is None:
+            program_files_x86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+            candidate = os.path.join(
+                program_files_x86, "Microsoft Visual Studio", "Installer", "vswhere.exe"
+            )
+            if os.path.isfile(candidate):
+                vswhere = candidate
+
+        installation_path = ""
+        if vswhere:
+            result = subprocess.run(
+                [vswhere, "-latest", "-products", "*",
+                 "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                 "-property", "installationPath"],
+                capture_output=True, text=True, check=False,
+            )
+            installation_path = result.stdout.strip().splitlines()[0] if result.stdout.strip() else ""
+
+        if not installation_path:
+            roots = [
+                os.environ.get("ProgramFiles", r"C:\Program Files"),
+                os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+            ]
+            candidates = []
+            for root in roots:
+                candidates.extend(glob.glob(os.path.join(
+                    root, "Microsoft Visual Studio", "**", "vcvars64.bat"), recursive=True
+                ))
+            if candidates:
+                vcvars = candidates[0]
+            else:
+                return
+        else:
+            vcvars = os.path.join(installation_path, "VC", "Auxiliary", "Build", "vcvars64.bat")
+
+        if not os.path.isfile(vcvars):
+            return
+
+        result = subprocess.run(
+            f'call "{vcvars}" >nul && set',
+            capture_output=True, text=True, check=False, shell=True,
+        )
+        if result.returncode != 0:
+            return
+
+        for line in result.stdout.splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                os.environ[key] = value
 
 
 # --- Factory Function to Dynamically Select Compiler ---
