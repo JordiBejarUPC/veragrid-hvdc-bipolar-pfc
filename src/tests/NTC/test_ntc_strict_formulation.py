@@ -699,7 +699,7 @@ def test_ntc_pmode_saturation() -> None:
 
     We set Pset above the rating to actually exercise positive saturation, then
     check flow == clip(demand, -rate, rate). We disable contingencies here to
-    isolate the base case clip behavior. 
+    isolate the base case clip behavior.
     """
     np.set_printoptions(precision=4)
     fname = get_grid_path('ntc_test.gridcal')

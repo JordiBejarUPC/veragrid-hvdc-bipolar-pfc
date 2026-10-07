@@ -136,7 +136,7 @@ For physical systems, DC resistance comes from the selected core's active DC
 resistance representation. L/C come from the diagonal of the existing reduced
 Z/Y matrices at the system's reference frequency. This is a scalar equivalent;
 mutual coupling between DC branches and a new sheath/return model are outside
-this change. See [Cable System](devices/underground_line_type.md#applying-cable-system-to-a-dc-line).
+this change. See [Applying Cable System to a DC line](modelling.md#applying-cable-system-to-a-dc-line).
 
 DC DGS import still requires explicit, consistent cable classification and
 complete R/X/C-or-B/frequency evidence. It preserves the former conversions

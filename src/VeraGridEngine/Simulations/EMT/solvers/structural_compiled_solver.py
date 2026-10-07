@@ -419,7 +419,9 @@ def _canonicalize_symbolic_node(
                 visited_runtime_uids.add(runtime_uid)
                 ordered_runtime_vars.append(node)
 
-            return runtime_slots[runtime_uid]
+            # Occurrence roles select different discretized kernels, while a
+            # value and its derivative keep sharing one runtime gather column.
+            return f"{runtime_slots[runtime_uid]}:D{node.diff_order}"
         elif runtime_uid in parameter_uids:
             if runtime_uid in parameter_slots:
                 pass
@@ -2384,6 +2386,7 @@ class StructuralCompiledSolver:
         "_predictor",
         "_backend_build_stats",
         "_newton_max_iter",
+        "_newton_tolerance",
         "_newton_diag_config",
         "_sparse_factorization_manager",
         "_sparse_solver_backend_provider",
@@ -2408,6 +2411,7 @@ class StructuralCompiledSolver:
             newton_diag_config: NewtonDiagnosticsConfig | None = None,
             progress_signal: DummySignal | None = None,
             cancel_checker: Callable[[], bool] | None = None,
+            newton_tolerance: float = 1.0e-6,
     ) -> None:
         """
         Create the structural compiled EMT solver.
@@ -2430,6 +2434,8 @@ class StructuralCompiledSolver:
         :type verbose: bool
         :param newton_max_iter: Maximum Newton iterations per local EMT substep.
         :type newton_max_iter: int
+        :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
+        :type newton_tolerance: float
         :param auto_build: Whether to build the vectorized backend during construction.
         :type auto_build: bool
         :param warmup_policy: Warmup policy used during backend build.
@@ -2450,6 +2456,9 @@ class StructuralCompiledSolver:
         self._dense_threshold = dense_threshold
         self._verbose = verbose
         self._newton_max_iter: int = int(newton_max_iter)
+        self._newton_tolerance: float = float(newton_tolerance)
+        if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
+            raise ValueError("newton_tolerance must be finite and greater than zero.")
         self._warmup_policy = warmup_policy
         self._sparse_solver_backend_provider = sparse_solver_backend_provider
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -3150,7 +3159,7 @@ class StructuralCompiledSolver:
                     )
                     res_norm: float = _max_abs_value(self._residual_buffer)
 
-                    if res_norm < 1e-6:
+                    if res_norm < self._newton_tolerance:
                         substep_converged = True
                         break
                     else:
@@ -3280,7 +3289,16 @@ class StructuralCompiledSolver:
                         boundary_updater=active_boundary_updater,
                         accepted=substep_converged,
                         params=full_params,
+                        committed_time=float(t_curr),
+                        committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                if substep_converged and state_event_retry_time is None:
+                    # A post-acceptance native sample may publish new held
+                    # outputs. Retain them for the next aligned sub-step.
+                    runtime_params[:] = full_params[:self._n_event_parameters]
                 else:
                     pass
 

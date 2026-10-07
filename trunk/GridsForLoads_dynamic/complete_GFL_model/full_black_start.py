@@ -1,0 +1,770 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+
+"""Case 4: complete black-start, transformer energisation and reconnection.
+
+This self-contained file builds the complete physical benchmark, but stores
+only ``EG_04_full_black_start``. S0 is driven by the existing synchronizer
+output; there is deliberately no hard-coded S0 closing event.
+"""
+
+import csv
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+
+import VeraGridEngine.api as gce
+from VeraGridEngine.Devices.Events.emt_event import EmtEvent
+from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
+from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
+from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
+from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
+from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+    get_generator_thevenin_rl_emt_template_with_ref,
+)
+from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
+from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
+from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
+from VeraGridEngine.enumerations import (
+    BranchImpedanceMode,
+    DynamicEventTransitionType,
+    DynamicIntegrationMethod,
+    EmtInitializationMethod,
+    EmtSolverTypes,
+    GeneratorControlMode,
+    ShuntConnectionType,
+    SolverType,
+    WindingType,
+    WindingsConnection,
+)
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.res_converter import get_complete_res_converter
+
+
+def get_model_variable(model: Block, variable_name: str) -> Var:
+    """Return a symbolic model variable identified by its exact name.
+
+    :param model: Root model block.
+    :param variable_name: Exact symbolic variable name.
+    :return: Matching symbolic variable.
+    """
+    variables: dict[str, Var] = build_name_to_var_lookup(model)
+    variable: Var | None = variables.get(variable_name, None)
+    if variable is not None:
+        return variable
+    else:
+        raise KeyError("Variable '" + variable_name + "' is absent from model '" + model.name + "'.")
+
+
+def configure_res_for_black_start(res_model: Block) -> None:
+    """Set the RES to zero-voltage primitive-GFM operation.
+
+    :param res_model: Complete RES converter block.
+    :return: None.
+    """
+    res_model.set_parameter_in_model("P_initial_RES_electrical_plant", 0.0)
+    res_model.set_parameter_in_model("Q_initial_RES_electrical_plant", 0.0)
+    res_model.set_parameter_in_model("v_q_ref_RES_virtual_admittance", 0.0)
+    res_model.set_parameter_in_model("v_d_ref_RES_virtual_admittance", 0.0)
+    res_model.set_parameter_in_model("gfm_command_RES_mode_transition", 1.0)
+    res_model.set_parameter_in_model("gfl_command_RES_mode_transition", 0.0)
+    res_model.set_parameter_in_model("gfm_weight_RES_mode_transition", 1.0)
+    res_model.set_parameter_in_model("gfl_weight_RES_mode_transition", 0.0)
+
+
+def configure_gfm_for_black_start(gfm_model: Block, zero_value: Expr) -> None:
+    """Reset the disconnected GFM-load control memories.
+
+    :param gfm_model: Complete GFM-load block.
+    :param zero_value: Symbolic zero owned by the circuit variable factory.
+    :return: None.
+    """
+    pll: Block = gfm_model.children[2]
+    lagfm: Block = gfm_model.children[4]
+    virtual_admittance: Block = gfm_model.children[6]
+    current_controller: Block = gfm_model.children[8]
+    pll.init_eqs[pll.state_vars[0]] = gfm_model.children[0].event_dict[
+        get_model_variable(gfm_model.children[0], "omega_initial_GFM_load_electrical_plant")
+    ]
+    initial_angle: Expr = zero_value - np.pi / 2.0
+    pll.init_eqs[pll.state_vars[1]] = initial_angle
+    delayed_angle: Var = list(pll.mode_dict.keys())[0]
+    pll.mode_dict[delayed_angle] = initial_angle
+    lagfm.init_eqs[lagfm.state_vars[0]] = zero_value
+    state_variable: Var
+    for state_variable in virtual_admittance.state_vars:
+        virtual_admittance.init_eqs[state_variable] = zero_value
+    for state_variable in current_controller.state_vars:
+        current_controller.init_eqs[state_variable] = zero_value
+    gfm_model.set_parameter_in_model("power_command_GFM_dc_load_control", 0.0)
+    gfm_model.set_parameter_in_model("power_ramp_GFM_dc_load_control", 0.0)
+    gfm_model.set_parameter_in_model("sync_start_command_GFM_synchronizer", 0.0)
+    gfm_model.set_parameter_in_model("initially_synchronized_GFM_synchronizer", 0.0)
+    gfm_model.set_parameter_in_model("sync_start_ramp_GFM_synchronizer", 0.0)
+    gfm_model.set_parameter_in_model("qualified_delay_GFM_synchronizer", 0.0)
+    gfm_model.set_parameter_in_model("close_latch_GFM_synchronizer", 0.0)
+    gfm_model.set_parameter_in_model("limited_adjustment_GFM_synchronizer", 0.0)
+
+
+def configure_rectifier_for_black_start(rectifier_model: Block) -> None:
+    """Start the isolated diode bridge with an uncharged DC link.
+
+    :param rectifier_model: Complete diode-rectifier block.
+    :return: None.
+    """
+    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_DC_capacitor", 0.0)
+    rectifier_model.set_parameter_in_model("initial_load_current_pu_Rectifier_DC_capacitor", 0.0)
+    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_DC_resistor", 0.0)
+    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_node_balance", 0.0)
+
+
+def connect_grid_synchronizer(grid: gce.MultiCircuit, grid_source_model: Block,
+                              gfm_model: Block, grid_breaker_model: Block) -> None:
+    """Connect the existing GFM synchronizer to the external source and S0.
+
+    :param grid: Complete Case-4 circuit.
+    :param grid_source_model: External Thevenin-source EMT block.
+    :param gfm_model: Complete GFM-load EMT block.
+    :param grid_breaker_model: Signal-controlled S0 EMT block.
+    :return: None.
+    """
+    synchronizer: Block = gfm_model.children[3]
+    local_pll: Block = gfm_model.children[2]
+    lagfm: Block = gfm_model.children[4]
+    source_physical_model: Block = grid_source_model.children[0]
+    grid.var_factory.remove_connection(synchronizer.in_vars[0], local_pll.out_vars[0])
+    grid.var_factory.remove_connection(synchronizer.in_vars[2], local_pll.out_vars[1])
+    grid.var_factory.add_connection(synchronizer.in_vars[0], source_physical_model.state_vars[3])
+    grid.var_factory.add_connection(
+        synchronizer.in_vars[2], get_model_variable(synchronizer, "omega_nominal_GFM_synchronizer"),
+    )
+    grid.var_factory.add_shared_ref_to_var(lagfm.out_vars[0], "GFM_island_angle_for_S0")
+    grid.var_factory.add_shared_ref_to_var(lagfm.out_vars[1], "GFM_island_frequency_for_S0")
+    grid.var_factory.add_shared_ref_to_var(synchronizer.out_vars[0], "Grid_breaker_S0_command")
+    grid.var_factory.add_shared_ref_to_var(grid_breaker_model.in_vars[0], "Grid_breaker_S0_command")
+    grid.var_factory.add_connection(grid_breaker_model.in_vars[0], synchronizer.out_vars[0])
+
+
+def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block], Var, list[gce.Switch]]:
+    """Build the complete nine-bus physical network for Case 4.
+
+    :return: Grid, aligned devices/models, source angle and open breakers.
+    """
+    system_base_mva: float = 4.0
+    frequency_hz: float = 50.0
+    omega_base: float = 2.0 * np.pi * frequency_hz
+    hv_base_ohm: float = 110.0 * 110.0 / system_base_mva
+    lv_base_ohm: float = 33.0 * 33.0 / system_base_mva
+    grid: gce.MultiCircuit = gce.MultiCircuit(
+        name="Case 4 - complete black start", Sbase=system_base_mva, fbase=frequency_hz,
+    )
+
+    bus_source: gce.Bus = gce.Bus(name="Grid source 110 kV", Vnom=110.0, is_slack=True)
+    bus_grid_impedance: gce.Bus = gce.Bus(name="After 110 kV grid impedance", Vnom=110.0)
+    bus_transformer_hv: gce.Bus = gce.Bus(name="Transformer HV 110 kV", Vnom=110.0)
+    bus_transformer_lv: gce.Bus = gce.Bus(name="Transformer LV 33 kV", Vnom=33.0)
+    bus_after_s1: gce.Bus = gce.Bus(name="After transformer breaker 33 kV", Vnom=33.0)
+    bus_pcc: gce.Bus = gce.Bus(name="Black-start island PCC 33 kV", Vnom=33.0)
+    bus_gfm: gce.Bus = gce.Bus(name="GFM load terminal 33 kV", Vnom=33.0)
+    bus_resistive: gce.Bus = gce.Bus(name="Resistive load terminal 33 kV", Vnom=33.0)
+    bus_rectifier: gce.Bus = gce.Bus(name="Diode rectifier terminal 33 kV", Vnom=33.0)
+    buses: list[gce.Bus] = list([
+        bus_source, bus_grid_impedance, bus_transformer_hv, bus_transformer_lv,
+        bus_after_s1, bus_pcc, bus_gfm, bus_resistive, bus_rectifier,
+    ])
+    bus: gce.Bus
+    for bus in buses:
+        grid.add_bus(bus)
+        get_bus_emt_template(grid=grid, bus=bus)
+
+    grid_source: gce.Generator = gce.Generator(
+        name="External grid voltage source", P=1.0, vset=1.0,
+        Snom=system_base_mva, freq=frequency_hz, r1=1.0e-6, x1=1.0e-6,
+    )
+    hv_impedance: gce.Line = gce.Line(
+        name="External grid 110 kV series impedance", bus_from=bus_source,
+        bus_to=bus_grid_impedance, r=5.55 / hv_base_ohm,
+        x=omega_base * 0.21 / hv_base_ohm, b=0.0, rate=system_base_mva,
+    )
+    grid_breaker: gce.Switch = gce.Switch(
+        name="S0 external-grid synchronization breaker", bus_from=bus_grid_impedance,
+        bus_to=bus_transformer_hv, r=0.01 / hv_base_ohm, x=0.0, active=False,
+    )
+    transformer_r: float = 0.2
+    transformer_x: float = 0.016
+    transformer: gce.Transformer2W = gce.Transformer2W(
+        name="Saturable Yg-Yg 110-33 kV transformer", bus_from=bus_transformer_hv,
+        bus_to=bus_transformer_lv, HV=110.0, LV=33.0, nominal_power=system_base_mva,
+        copper_losses=transformer_r * system_base_mva * 1000.0,
+        iron_losses=system_base_mva * 1000.0 / 500.0,
+        no_load_current=100.0 * np.sqrt(2.0) / 500.0,
+        short_circuit_voltage=100.0 * np.sqrt(transformer_r * transformer_r + transformer_x * transformer_x),
+        r=transformer_r, x=transformer_x, rate=system_base_mva, conn=WindingsConnection.GG,
+    )
+    transformer_breaker: gce.Switch = gce.Switch(
+        name="S1 transformer energization breaker", bus_from=bus_transformer_lv,
+        bus_to=bus_after_s1, r=0.01 / lv_base_ohm, x=0.0, active=False,
+    )
+    lv_impedance: gce.Line = gce.Line(
+        name="Transformer-to-PCC 33 kV series impedance", bus_from=bus_after_s1,
+        bus_to=bus_pcc, r=5.55 / lv_base_ohm, x=omega_base * 0.21 / lv_base_ohm,
+        b=0.0, rate=system_base_mva,
+    )
+    res_generator: gce.Generator = gce.Generator(
+        name="RES black-start converter", P=2.0, Q=0.0, vset=1.0,
+        control_mode=GeneratorControlMode.Q, Snom=system_base_mva,
+        freq=frequency_hz, Pmin=0.0, Pmax=system_base_mva,
+    )
+    gfm_breaker: gce.Switch = gce.Switch(
+        name="S3 GFM-load connection breaker", bus_from=bus_pcc, bus_to=bus_gfm,
+        r=0.001 / lv_base_ohm, x=0.0, active=False,
+    )
+    resistive_breaker: gce.Switch = gce.Switch(
+        name="S4 resistive-load breaker", bus_from=bus_pcc, bus_to=bus_resistive,
+        r=0.01 / lv_base_ohm, x=0.0, active=False,
+    )
+    rectifier_breaker: gce.Switch = gce.Switch(
+        name="S5 diode-rectifier breaker", bus_from=bus_pcc, bus_to=bus_rectifier,
+        r=0.01 / lv_base_ohm, x=0.0, active=False,
+    )
+    gfm_load: gce.Load = gce.Load(
+        name="2 MW grid-forming load", P=2.0, Q=0.0,
+        P1=2.0 / 3.0, P2=2.0 / 3.0, P3=2.0 / 3.0, Q1=0.0, Q2=0.0, Q3=0.0,
+    )
+    resistive_load: gce.Load = gce.Load(
+        name="0.5 MW three-phase resistive load", P=0.5, Q=0.0,
+        P1=0.5 / 3.0, P2=0.5 / 3.0, P3=0.5 / 3.0, Q1=0.0, Q2=0.0, Q3=0.0,
+    )
+    rectifier_load: gce.Load = gce.Load(
+        name="0.5 MW six-pulse diode load", P=0.5, Q=0.0,
+        P1=0.5 / 3.0, P2=0.5 / 3.0, P3=0.5 / 3.0, Q1=0.0, Q2=0.0, Q3=0.0,
+    )
+    transformer_hv_shunt: gce.Load = gce.Load(
+        name="Transformer HV 100 W grounded shunt", P=0.0001, Q=0.0,
+        P1=0.0001 / 3.0, P2=0.0001 / 3.0, P3=0.0001 / 3.0,
+    )
+    transformer_lv_shunt: gce.Load = gce.Load(
+        name="Transformer LV 100 W grounded shunt", P=0.0001, Q=0.0,
+        P1=0.0001 / 3.0, P2=0.0001 / 3.0, P3=0.0001 / 3.0,
+    )
+    load: gce.Load
+    for load in list([gfm_load, resistive_load, rectifier_load, transformer_hv_shunt,
+                      transformer_lv_shunt]):
+        load.conn = ShuntConnectionType.GroundedStar
+
+    grid.add_generator(bus=bus_source, api_obj=grid_source)
+    grid.add_line(hv_impedance)
+    grid.add_switch(grid_breaker)
+    grid.add_transformer2w(transformer)
+    grid.add_switch(transformer_breaker)
+    grid.add_line(lv_impedance)
+    grid.add_generator(bus=bus_pcc, api_obj=res_generator)
+    grid.add_switch(gfm_breaker)
+    grid.add_load(bus=bus_gfm, api_obj=gfm_load)
+    grid.add_switch(resistive_breaker)
+    grid.add_load(bus=bus_resistive, api_obj=resistive_load)
+    grid.add_switch(rectifier_breaker)
+    grid.add_load(bus=bus_rectifier, api_obj=rectifier_load)
+    grid.add_load(bus=bus_transformer_hv, api_obj=transformer_hv_shunt)
+    grid.add_load(bus=bus_transformer_lv, api_obj=transformer_lv_shunt)
+
+    grid_source_model: Block = get_generator_thevenin_rl_emt_template_with_ref(
+        vf=grid.var_factory, name="External_grid_source_EMT",
+    ).block
+    hv_impedance_model: Block = get_pi_line_emt_template(
+        vf=grid.var_factory, name="External_grid_impedance_EMT", numerical_damping_conductance=0.0,
+    ).block
+    grid_breaker_model: Block = get_switch_emt_template(
+        vf=grid.var_factory, signal_controlled=True, seed_from_pf_active=False,
+        initial_closed=False, open_conductance=hv_base_ohm / 1.0e8,
+        closed_parallel_conductance=hv_base_ohm / 1.0e8, algebraic_branch=True,
+        name="S0_grid_breaker_EMT",
+    ).block
+    transformer_model: Block = get_xfmr_emt_template(
+        vf=grid.var_factory, conn_f=WindingType.GroundedStar,
+        conn_t=WindingType.GroundedStar, name="Saturable_transformer_EMT",
+    ).block
+    transformer_breaker_model: Block = get_switch_emt_template(
+        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
+        initial_closed=False, open_conductance=lv_base_ohm / 1.0e8,
+        closed_parallel_conductance=lv_base_ohm / 1.0e8, algebraic_branch=True,
+        name="S1_transformer_breaker_EMT",
+    ).block
+    lv_impedance_model: Block = get_pi_line_emt_template(
+        vf=grid.var_factory, name="Transformer_to_PCC_impedance_EMT", numerical_damping_conductance=0.0,
+    ).block
+    res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
+    gfm_breaker_model: Block = get_switch_emt_template(
+        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
+        initial_closed=False, open_conductance=lv_base_ohm / 1.0e9,
+        closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
+        name="S3_GFM_load_breaker_EMT",
+    ).block
+    gfm_model: Block = get_complete_gfm_load(vf=grid.var_factory).block
+    resistive_breaker_model: Block = get_switch_emt_template(
+        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
+        initial_closed=False, open_conductance=lv_base_ohm / 1.0e9,
+        closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
+        name="S4_resistive_load_breaker_EMT",
+    ).block
+    resistive_model: Block = get_shunt_r_emt_template(vf=grid.var_factory, name="Resistive_load_EMT").block
+    rectifier_breaker_model: Block = get_switch_emt_template(
+        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
+        initial_closed=False, open_conductance=lv_base_ohm / 1.0e9,
+        closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
+        name="S5_rectifier_breaker_EMT",
+    ).block
+    rectifier_model: Block = get_complete_diode_rectifier(vf=grid.var_factory).block
+    transformer_hv_shunt_model: Block = get_shunt_r_emt_template(
+        vf=grid.var_factory, name="Transformer_HV_grounded_shunt_EMT",
+    ).block
+    transformer_lv_shunt_model: Block = get_shunt_r_emt_template(
+        vf=grid.var_factory, name="Transformer_LV_grounded_shunt_EMT",
+    ).block
+
+    transformer_model.set_parameter_in_model("xfmr_use_linear_core", 0.0)
+    transformer_model.set_parameter_in_model("xfmr_use_piecewise_core", 1.0)
+    transformer_model.set_parameter_in_model("xfmr_core_topology_code", 1.0)
+    transformer_model.set_parameter_in_model("xfmr_piecewise_flux_1", 1.2 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_piecewise_current_1", 0.005 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_piecewise_flux_2", 1.9 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_piecewise_current_2", 0.1 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_use_fixed_initial_flux", 1.0)
+    transformer_model.set_parameter_in_model("xfmr_initial_flux_a", 0.8 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_initial_flux_b", -0.4 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_initial_flux_c", 0.4 * np.sqrt(2.0))
+    transformer_model.set_parameter_in_model("xfmr_c_term", 0.0)
+    grid_source_model.set_parameter_in_model("phi_v", 0.0)
+    grid_source_model.set_parameter_in_model("phi", 0.0)
+    grid_source_model.set_parameter_in_model("Vpk", np.sqrt(2.0))
+    grid_source_model.set_parameter_in_model("Ipk", 0.0)
+    grid_source_model.set_parameter_in_model("E_scale", 1.0)
+    configure_res_for_black_start(res_model)
+    gfm_model.set_parameter_in_model("r_virtual_emt_pu_GFM_virtual_admittance", 0.04)
+    gfm_model.set_parameter_in_model("x_virtual_emt_pu_GFM_virtual_admittance", 0.40)
+    gfm_model.set_parameter_in_model("i_max_emt_pu_GFM_current_limiter", 0.5 * 1.1 * np.sqrt(2.0))
+    gfm_model.set_parameter_in_model("r_filter_emt_pu_GFM_current_controller", 0.02)
+    gfm_model.set_parameter_in_model("x_filter_emt_pu_GFM_current_controller", 0.20)
+    zero_value: Expr = grid.var_factory.add_const(0.0)
+    configure_gfm_for_black_start(gfm_model, zero_value)
+    configure_rectifier_for_black_start(rectifier_model)
+    connect_grid_synchronizer(grid, grid_source_model, gfm_model, grid_breaker_model)
+
+    devices: list[EditableDevice] = list([
+        grid_source, hv_impedance, grid_breaker, transformer, transformer_breaker,
+        lv_impedance, res_generator, gfm_breaker, gfm_load, resistive_breaker,
+        resistive_load, rectifier_breaker, rectifier_load,
+        transformer_hv_shunt, transformer_lv_shunt,
+    ])
+    models: list[Block] = list([
+        grid_source_model, hv_impedance_model, grid_breaker_model, transformer_model,
+        transformer_breaker_model, lv_impedance_model, res_model, gfm_breaker_model,
+        gfm_model, resistive_breaker_model, resistive_model, rectifier_breaker_model,
+        rectifier_model, transformer_hv_shunt_model, transformer_lv_shunt_model,
+    ])
+    device_index: int
+    for device_index in range(len(devices)):
+        set_emt_model(
+            device=devices[device_index], model=models[device_index],
+            var_factory=grid.var_factory,
+        )
+    source_angle: Var = grid_source_model.children[0].state_vars[3]
+    open_switches: list[gce.Switch] = list([
+        grid_breaker, transformer_breaker, gfm_breaker, resistive_breaker, rectifier_breaker,
+    ])
+    return grid, devices, models, source_angle, open_switches
+
+
+def run_initialization_power_flow(grid: gce.MultiCircuit,
+                                  open_switches: list[gce.Switch]) -> PowerFlowResults:
+    """Solve the external-grid island and retain zero seeds elsewhere.
+
+    :param grid: Complete Case-4 circuit.
+    :param open_switches: S0, S1, S3, S4 and S5.
+    :return: Balanced black-start power-flow results.
+    """
+    switch: gce.Switch
+    for switch in open_switches:
+        if switch.active:
+            raise RuntimeError("Black-start initialization requires an open switch: " + switch.name)
+        else:
+            pass
+    options: PowerFlowOptions = PowerFlowOptions(
+        solver_type=SolverType.NR, retry_with_other_methods=False, verbose=0,
+        initialize_with_existing_solution=True, tolerance=1.0e-8, max_iter=50,
+        control_q=False, control_taps_modules=False, control_taps_phase=False,
+        control_remote_voltage=False, orthogonalize_controls=False,
+        apply_temperature_correction=False,
+        branch_impedance_tolerance_mode=BranchImpedanceMode.Specified,
+        distributed_slack=False, ignore_single_node_islands=False, trust_radius=1.0,
+        backtracking_parameter=0.05, use_stored_guess=False,
+        initialize_angles=False, generate_report=False,
+    )
+    driver: PowerFlowDriver = PowerFlowDriver(grid=grid, options=options)
+    driver.run()
+    results: PowerFlowResults = driver.results
+    dead_voltage_maximum: float = float(np.max(np.abs(results.voltage[2:])))
+    print("Power flow converged: " + str(bool(results.converged)))
+    print(results.get_bus_df())
+    print(results.get_branch_df())
+    if bool(results.converged) and dead_voltage_maximum <= 1.0e-12:
+        pass
+    else:
+        raise RuntimeError("Case 4 power flow did not preserve the dead island.")
+    return results
+
+
+def add_event(grid: gce.MultiCircuit, group: EmtEventsGroup, device: EditableDevice,
+              model: Block, parameter_name: str, event_name: str,
+              time: float, end_time: float, value: float,
+              transition: DynamicEventTransitionType) -> None:
+    """Add one fixed-time event to the sole Case-4 event group.
+
+    :param grid: Complete Case-4 circuit.
+    :param group: Sole Case-4 event group.
+    :param device: Static device owning the EMT model.
+    :param model: EMT model containing the event parameter.
+    :param parameter_name: Exact symbolic parameter name.
+    :param event_name: Human-readable event name.
+    :param time: Event start in seconds.
+    :param end_time: Ramp end or step time in seconds.
+    :param value: Final parameter value.
+    :param transition: Ramp or step transition type.
+    :return: None.
+    """
+    event: EmtEvent = EmtEvent(
+        name=event_name, device=device, parameter=get_model_variable(model, parameter_name),
+        time=time, end_time=end_time, value=value, group=group,
+        force_step_alignment=True, transition_type=transition,
+    )
+    grid.add_emt_event(event)
+
+
+def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
+                      models: list[Block]) -> EmtEventsGroup:
+    """Create only ``EG_04_full_black_start`` with the complete sequence.
+
+    :param grid: Complete Case-4 circuit.
+    :param devices: Aligned static-device list.
+    :param models: Aligned EMT-model list.
+    :return: Sole Case-4 event group.
+    """
+    group: EmtEventsGroup = EmtEventsGroup(name="EG_04_full_black_start")
+    grid.add_emt_events_group(group)
+    add_event(grid, group, devices[6], models[6], "v_q_ref_RES_virtual_admittance",
+              "Ramp RES voltage reference", 1.0e-5, 1.5, np.sqrt(2.0), DynamicEventTransitionType.Ramp)
+    add_event(grid, group, devices[7], models[7], "switch_closed_mode",
+              "Close S3", 1.75, 1.75, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[8], models[8], "power_command_GFM_dc_load_control",
+              "Start GFM-load power ramp", 2.25, 2.25, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[6], models[6], "gfm_command_RES_mode_transition",
+              "Ramp RES GFM weight down", 4.5, 4.5, 0.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[6], models[6], "gfl_command_RES_mode_transition",
+              "Ramp RES GFL weight up", 4.5, 4.5, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[9], models[9], "switch_closed_mode",
+              "Close S4", 6.0, 6.0, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[9], models[9], "switch_closed_mode",
+              "Open S4", 8.0, 8.0, 0.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[11], models[11], "switch_closed_mode",
+              "Close S5", 9.5, 9.5, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[11], models[11], "switch_closed_mode",
+              "Open S5", 11.5, 11.5, 0.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[4], models[4], "switch_closed_mode",
+              "Close S1 and energise transformer", 13.0, 13.0, 1.0, DynamicEventTransitionType.Step)
+    add_event(grid, group, devices[8], models[8], "sync_start_command_GFM_synchronizer",
+              "Enable external-grid synchronization", 17.0, 17.0, 1.0, DynamicEventTransitionType.Step)
+    # S0 is intentionally absent: the synchronizer output closes it after the
+    # frequency/phase qualification time has actually been satisfied.
+    return group
+
+
+def get_series(problem: EmtProblemDae, values: np.ndarray, variable: Var) -> np.ndarray:
+    """Extract one retained EMT result series.
+
+    :param problem: Compiled EMT problem.
+    :param values: State and algebraic result matrix.
+    :param variable: Symbolic variable to extract.
+    :return: One-dimensional series.
+    """
+    candidate: Var
+    for candidate in problem.get_state_vars():
+        if candidate.uid == variable.uid:
+            return values[:, problem.get_var_idx(candidate)]
+        else:
+            pass
+    for candidate in problem.get_algebraic_vars():
+        if candidate.uid == variable.uid:
+            return values[:, problem.get_var_idx(candidate)]
+        else:
+            pass
+    raise KeyError("EMT result variable was not retained: " + variable.name)
+
+
+def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Block],
+                    source_angle: Var) -> list[tuple[str, str, np.ndarray]]:
+    """Collect Case-4 overview, inrush and synchronization channels.
+
+    :param problem: Compiled EMT problem.
+    :param values: State and algebraic result matrix.
+    :param models: Aligned Case-4 EMT models.
+    :param source_angle: External-grid electrical-angle state.
+    :return: Signal-name, unit and numerical-series tuples.
+    """
+    signals: list[tuple[str, str, np.ndarray]] = list()
+    res_plant: Block = models[6].children[0]
+    res_transition: Block = models[6].children[6]
+    gfm_plant: Block = models[8].children[0]
+    synchronizer: Block = models[8].children[3]
+    lagfm: Block = models[8].children[4]
+    transformer_model: Block = models[3]
+    voltage_base: float = 33000.0 / np.sqrt(3.0)
+    current_base: float = 4.0e6 / (3.0 * voltage_base)
+    phase_names: list[str] = list(["a", "b", "c"])
+    phase_index: int
+    for phase_index in range(3):
+        signals.append(("pcc_voltage_" + phase_names[phase_index], "V",
+                        get_series(problem, values, res_plant.in_vars[phase_index]) * voltage_base))
+        signals.append(("res_current_" + phase_names[phase_index], "A",
+                        get_series(problem, values, res_plant.out_vars[phase_index]) * current_base))
+        transformer_current: Var = get_model_variable(
+            transformer_model, list(["it_A", "it_B", "it_C"])[phase_index],
+        )
+        signals.append(("transformer_lv_current_" + phase_names[phase_index], "A",
+                        -get_series(problem, values, transformer_current) * current_base))
+    signals.append(("res_p", "pu", get_series(problem, values, res_plant.out_vars[3])))
+    signals.append(("res_q", "pu", get_series(problem, values, res_plant.out_vars[4])))
+    signals.append(("res_frequency", "Hz", get_series(problem, values, res_transition.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("gfm_p", "pu", get_series(problem, values, gfm_plant.out_vars[3])))
+    signals.append(("gfm_dc_voltage", "pu", get_series(problem, values, gfm_plant.out_vars[4])))
+    gfm_angle: np.ndarray = get_series(problem, values, lagfm.out_vars[0])
+    gfm_frequency: np.ndarray = get_series(problem, values, lagfm.out_vars[1]) / (2.0 * np.pi)
+    grid_angle: np.ndarray = get_series(problem, values, source_angle)
+    signals.append(("gfm_frequency", "Hz", gfm_frequency))
+    signals.append(("grid_angle", "rad", grid_angle))
+    signals.append(("gfm_angle", "rad", gfm_angle))
+    signals.append(("phase_difference", "rad", np.unwrap(gfm_angle) - np.unwrap(grid_angle)))
+    signals.append(("frequency_difference", "Hz", gfm_frequency - 50.0))
+    signals.append(("s0_closed", "boolean", get_series(problem, values, synchronizer.out_vars[0])))
+    return signals
+
+
+def find_signal(signals: list[tuple[str, str, np.ndarray]], name_to_find: str) -> np.ndarray:
+    """Return a Case-4 signal by exported name.
+
+    :param signals: Collected Case-4 signals.
+    :param name_to_find: Exported signal name.
+    :return: Matching series.
+    """
+    name: str
+    unit: str
+    series: np.ndarray
+    for name, unit, series in signals:
+        if name == name_to_find:
+            return series
+        else:
+            pass
+    raise KeyError("Result signal was not collected: " + name_to_find)
+
+
+def save_results(output_folder: Path, time_values: np.ndarray, state_values: np.ndarray,
+                 derivative_values: np.ndarray,
+                 signals: list[tuple[str, str, np.ndarray]]) -> None:
+    """Save Case-4 raw arrays and comparison channels.
+
+    :param output_folder: Deterministic Case-4 output directory.
+    :param time_values: EMT sample times.
+    :param state_values: Raw solver values.
+    :param derivative_values: Raw derivative values.
+    :param signals: Named comparison signals.
+    :return: None.
+    """
+    output_folder.mkdir(parents=True, exist_ok=True)
+    np.save(output_folder / "time.npy", time_values)
+    np.save(output_folder / "state_values.npy", state_values)
+    np.save(output_folder / "derivative_values.npy", derivative_values)
+    csv_folder: Path = output_folder / "csv"
+    csv_folder.mkdir(parents=True, exist_ok=True)
+    headers: list[str] = list(["time_s"])
+    columns: list[np.ndarray] = list([time_values])
+    name: str
+    unit: str
+    series: np.ndarray
+    for name, unit, series in signals:
+        headers.append(name + " [" + unit + "]")
+        columns.append(series)
+    with (csv_folder / "signals.csv").open("w", newline="", encoding="utf-8") as csv_file:
+        writer: csv.writer = csv.writer(csv_file)
+        writer.writerow(headers)
+        writer.writerows(np.column_stack(columns))
+
+
+def plot_results(output_folder: Path, time_values: np.ndarray,
+                 signals: list[tuple[str, str, np.ndarray]]) -> None:
+    """Create Case-4 overview, transformer-inrush and synchronization plots.
+
+    :param output_folder: Deterministic Case-4 output directory.
+    :param time_values: EMT sample times.
+    :param signals: Named Case-4 signals.
+    :return: None.
+    """
+    plot_folder: Path = output_folder / "plots"
+    plot_folder.mkdir(parents=True, exist_ok=True)
+    overview: Figure
+    overview_axes: np.ndarray
+    overview, overview_axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
+    overview_axes[0].plot(time_values, find_signal(signals, "res_p"), label="RES P")
+    overview_axes[0].plot(time_values, find_signal(signals, "gfm_p"), label="GFM-L P")
+    overview_axes[1].plot(time_values, find_signal(signals, "res_frequency"), label="RES")
+    overview_axes[1].plot(time_values, find_signal(signals, "gfm_frequency"), label="GFM-L")
+    overview_axes[2].plot(time_values, find_signal(signals, "gfm_dc_voltage"), label="GFM-L DC voltage")
+    axis: Axes
+    for axis in list([overview_axes[0], overview_axes[1], overview_axes[2]]):
+        axis.grid(True)
+        axis.legend()
+        axis.set_xlabel("Time [s]")
+    overview_axes[0].set_ylabel("Power [pu]")
+    overview_axes[1].set_ylabel("Frequency [Hz]")
+    overview_axes[2].set_ylabel("DC voltage [pu]")
+    overview.suptitle("Case 4 - complete black-start overview")
+    overview.tight_layout()
+    overview.savefig(plot_folder / "case_04_overview.png", dpi=160)
+    plt.close(overview)
+
+    inrush_mask: np.ndarray = np.logical_and(time_values >= 12.8, time_values <= 14.0)
+    inrush_figure: Figure
+    inrush_axis: Axes
+    inrush_figure, inrush_axis = plt.subplots(figsize=(12.0, 5.0))
+    phase_name: str
+    for phase_name in list(["a", "b", "c"]):
+        inrush_axis.plot(
+            time_values[inrush_mask], find_signal(signals, "transformer_lv_current_" + phase_name)[inrush_mask],
+            label=phase_name.upper(),
+        )
+    inrush_axis.axvline(13.0, color="black", linestyle="--", label="S1 closes")
+    inrush_axis.set_xlabel("Time [s]")
+    inrush_axis.set_ylabel("Transformer LV current [A]")
+    inrush_axis.set_title("Case 4 - transformer energisation and inrush")
+    inrush_axis.grid(True)
+    inrush_axis.legend()
+    inrush_figure.tight_layout()
+    inrush_figure.savefig(plot_folder / "case_04_transformer_inrush.png", dpi=160)
+    plt.close(inrush_figure)
+
+    sync_mask: np.ndarray = time_values >= 16.5
+    sync_figure: Figure
+    sync_axes: np.ndarray
+    sync_figure, sync_axes = plt.subplots(3, 1, figsize=(12.0, 9.0), sharex=True)
+    sync_axes[0].plot(time_values[sync_mask], find_signal(signals, "phase_difference")[sync_mask])
+    sync_axes[1].plot(time_values[sync_mask], find_signal(signals, "frequency_difference")[sync_mask])
+    sync_axes[2].plot(time_values[sync_mask], find_signal(signals, "s0_closed")[sync_mask])
+    for axis in list([sync_axes[0], sync_axes[1], sync_axes[2]]):
+        axis.axvline(17.0, color="black", linestyle="--")
+        axis.grid(True)
+        axis.set_xlabel("Time [s]")
+    sync_axes[0].set_ylabel("Angle difference [rad]")
+    sync_axes[1].set_ylabel("Frequency difference [Hz]")
+    sync_axes[2].set_ylabel("S0 closed")
+    sync_figure.suptitle("Case 4 - condition-based external-grid synchronization")
+    sync_figure.tight_layout()
+    sync_figure.savefig(plot_folder / "case_04_grid_synchronization.png", dpi=160)
+    plt.close(sync_figure)
+
+
+def main() -> None:
+    """Build, save, simulate and plot the standalone Case-4 benchmark.
+
+    :return: None.
+    """
+    time_step: float = 1.0e-5
+    stop_time: float = 23.0
+    output_folder: Path = Path(__file__).resolve().parent / "results" / "full_black_start"
+    output_folder.mkdir(parents=True, exist_ok=True)
+    grid: gce.MultiCircuit
+    devices: list[EditableDevice]
+    models: list[Block]
+    source_angle: Var
+    switches: list[gce.Switch]
+    grid, devices, models, source_angle, switches = build_network()
+    power_flow_results: PowerFlowResults = run_initialization_power_flow(grid, switches)
+    event_group: EmtEventsGroup = build_event_group(grid, devices, models)
+    model_path: Path = output_folder / "full_black_start.veragrid"
+    gce.save_file(grid=grid, filename=str(model_path))
+    print("Saved standalone Case-4 model: " + str(model_path))
+
+    initialization_newton_tolerance: float = 1.0e-11
+    runtime_newton_tolerance: float = 1.0e-7
+    integration_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeTrapezoidal
+    emt_options: EmtOptions = EmtOptions(
+        time_step=time_step, simulation_time=stop_time, tolerance=runtime_newton_tolerance,
+        solver_type=EmtSolverTypes.Automatic,
+        initialization_method=EmtInitializationMethod.Auto,
+        init_newton_tol=initialization_newton_tolerance,
+        integration_method=integration_method,
+        newton_enable_fallback=True, verbose=1,
+    )
+    problem: EmtProblemDae = EmtProblemDae(
+        grid=grid, options=emt_options, pf_results=power_flow_results, pf_results_3ph=None,
+    )
+    problem.set_events_group(event_group)
+    diagnostics: NewtonDiagnosticsConfig = NewtonDiagnosticsConfig(
+        compute_dense_cond=False, enable_fallback=emt_options.newton_enable_fallback,
+        enable_index1_check=False, enable_backtracking=False,
+    )
+    solver: JitAdSolver = JitAdSolver(
+        problem=problem, t0=0.0, t_end=stop_time, h=time_step,
+        method=emt_options.integration_method, pred_method=DynamicIntegrationMethod.OdeEuler,
+        dense_threshold=100, verbose=True, newton_max_iter=emt_options.init_newton_max_iter,
+        newton_diag_config=diagnostics, newton_tolerance=emt_options.tolerance,
+    )
+    time_values: np.ndarray
+    state_values: np.ndarray
+    derivative_values: np.ndarray
+    well_initialized: bool
+    converged: bool
+    time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
+        boundary_updater=problem,
+    )
+    print("Case 4 EMT well initialized: " + str(well_initialized))
+    print("Case 4 EMT converged: " + str(converged))
+    solver_status_lines: list[str] = list([
+        "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
+        "runtime_newton_tolerance=" + str(runtime_newton_tolerance),
+        "integration_method=" + str(integration_method),
+        "native_initialization_status=" + str(problem.initialization_report.status),
+        "native_initialization_method=" + str(problem.initialization_report.method_used),
+        "native_initial_residual_inf=" + str(problem.initialization_report.initial_residual_inf),
+        "native_final_residual_inf=" + str(problem.initialization_report.final_residual_inf),
+        "native_newton_iterations=" + str(problem.initialization_report.newton_iterations),
+        "well_initialized=" + str(well_initialized),
+        "converged=" + str(converged),
+        "results_saved=True",
+    ])
+    solver_status_path: Path = output_folder / "solver_status.txt"
+    solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")
+    signals: list[tuple[str, str, np.ndarray]] = collect_signals(
+        problem, state_values, models, source_angle,
+    )
+    save_results(output_folder, time_values, state_values, derivative_values, signals)
+    plot_results(output_folder, time_values, signals)
+
+
+if __name__ == "__main__":
+    main()
+else:
+    pass

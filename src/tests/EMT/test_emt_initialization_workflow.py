@@ -16,7 +16,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriv
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Templates.Emt.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import build_line_static_matrices
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import build_line_static_matrices
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
@@ -25,7 +25,15 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicVector
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
-from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtSolverTypes, ShuntConnectionType, EmtInitializationMethod, EmtInitializationStatus
+from VeraGridEngine.enumerations import (
+    DynamicIntegrationMethod,
+    EmtSolverTypes,
+    ShuntConnectionType,
+    EmtInitializationMethod,
+    EmtInitializationStatus,
+    ParamPowerFlowReferenceType,
+    VarPowerFlowReferenceType,
+)
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.initialization_emt import (
@@ -379,7 +387,8 @@ def build_two_bus_real_emt_case(
     r_ph: float = 100.0
     v_ph: float = vnom / (3.0 ** 0.5)
     p_ph: float = (v_ph ** 2) / r_ph
-    load = gce.Load(name="load", P1=p_ph, P2=p_ph, P3=p_ph, Q1=0.0, Q2=0.0, Q3=0.0)
+    load = gce.Load(name="load", P=3.0 * p_ph, Q=0.0,
+                    P1=p_ph, P2=p_ph, P3=p_ph, Q1=0.0, Q2=0.0, Q3=0.0)
     load.conn = ShuntConnectionType.GroundedStar
 
     gen0 = gce.Generator(name="Gen0", vset=1.0, Snom=grid.Sbase, freq=50, r1=0.001, x1=1.7)
@@ -597,6 +606,23 @@ def test_explicit_mode_runs_only_explicit_in_problem_build() -> None:
     assert explicit_problem.initialization_report.pseudo_transient_steps == 0
 
 
+def test_three_phase_line_current_seed_uses_pf_branch_flow() -> None:
+    """The coupled three-phase line must not use a scalar impedance shortcut."""
+    problem, context = build_two_bus_real_emt_case(
+        zip_load=True,
+        initialization_method=EmtInitializationMethod.Explicit,
+        balanced_pf=False,
+    )
+    pf = problem.power_flow_results_3ph
+    line = context.get_grid().lines[0]
+    for phase in ("A", "B", "C"):
+        current_var = line.emt_model.E(getattr(VarPowerFlowReferenceType, f"if_{phase}"))
+        voltage = getattr(pf, f"voltage_{phase}")[0]
+        power = getattr(pf, f"Sf_{phase}")[0] / context.get_grid().Sbase
+        expected = np.sqrt(2.0) * np.imag(3.0 * np.conj(power / voltage))
+        assert np.isclose(problem.get_x0()[problem.get_var_idx(current_var)], expected, atol=1e-8)
+
+
 def test_pseudotransient_mode_skips_explicit_seed_on_direct_native_path() -> None:
     """
     Verify that pure PseudoTransient keeps the power-flow seed and skips explicit init.
@@ -722,6 +748,21 @@ def test_auto_initialization_is_not_worse_than_explicit_on_real_case() -> None:
     assert auto_problem.initialization_report.status in {EmtInitializationStatus.RESOLVED, EmtInitializationStatus.FAILED}
 
 
+def test_consistent_newton_solution_survives_pf_post_init_replay() -> None:
+    """A solved network operating point must survive constructor PF-seed replay."""
+    for balanced_pf in (False, True):
+        problem, _ = build_two_bus_real_emt_case(
+            zip_load=True,
+            initialization_method=EmtInitializationMethod.ConsistentNewton,
+            balanced_pf=balanced_pf,
+        )
+
+        assert problem.initialization_report is not None
+        assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+        assert problem.initialization_report.final_residual_inf < 1.0e-8
+        assert evaluate_algebraic_residual_inf(problem) < 1.0e-8
+
+
 def test_pi_line_matrix_parameters_receive_compiler_names() -> None:
     """
     Ensure pi-line static matrix parameters are visible to EMT compilation.
@@ -738,17 +779,26 @@ def test_pi_line_matrix_parameters_receive_compiler_names() -> None:
     )
     compiler_names_dict = problem.get_compiler_names_dict()
     line_block = context.get_grid().lines[0].emt_model
-    parameter_name: str = "Linv_aa"
-    found_uid: int | None = None
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Linv_aa
+    owner_block: Block | None = None
+    mapped_parameter: Var | None = None
 
-    for parameter in line_block.parameters.keys():
-        if parameter.name == parameter_name:
-            found_uid = parameter.uid
-        else:
+    # Static parameters belong to the block that publishes their API mapping.
+    # Search recursively because the line root is only an interface wrapper.
+    for candidate_block in line_block.get_all_blocks():
+        candidate_parameter: Var | None = candidate_block.api_obj_mapping.get(mapping_key, None)
+        if candidate_parameter is None:
             pass
+        else:
+            assert mapped_parameter is None, "Linv_aa must have exactly one owner in the line hierarchy"
+            owner_block = candidate_block
+            mapped_parameter = candidate_parameter
 
-    assert found_uid is not None
-    assert found_uid in compiler_names_dict
+    assert owner_block is not None
+    assert mapped_parameter is not None
+    assert mapped_parameter.name == "Linv_aa"
+    assert mapped_parameter in owner_block.parameters
+    assert mapped_parameter.uid in compiler_names_dict
 
 
 def test_real_pi_line_problem_uses_template_equivalent_static_matrix_values() -> None:
@@ -833,11 +883,6 @@ def test_balanced_zip_load_is_initialized_by_its_model_equations() -> None:
         for block in model.get_all_blocks()
         for var in block.state_vars + block.algebraic_vars + list(block.event_dict)
     }
-    constants = {
-        var.name: float(value.value)
-        for var, value in zip(problem.get_constant_parameters(), problem.get_parameters_values())
-    }
-
     def value(name: str) -> float:
         var = variables[name]
         if var.uid in problem.uid2idx_event_params:
@@ -862,9 +907,23 @@ def test_balanced_zip_load_is_initialized_by_its_model_equations() -> None:
         np.testing.assert_allclose(voltage_squared, u * u + q * q, rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(voltage_magnitude, np.sqrt(voltage_squared + eps), rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(ratio, (voltage_magnitude + eps) / value("V0"), rtol=1e-10, atol=1e-12)
-        np.testing.assert_allclose(active_power, -constants[f"P0_{phase}"] * ratio * ratio, rtol=1e-10, atol=1e-12)
-        np.testing.assert_allclose(reactive_power, -constants[f"Q0_{phase}"] * ratio * ratio, rtol=1e-10, atol=1e-12)
-        expected_current = -2.0 * (u * (-active_power) + q * (-reactive_power)) / (u * u + q * q + eps)
+        active_zip = value("a1") * ratio * ratio + value("a2") * ratio + value("a3")
+        reactive_zip = value("a4") * ratio * ratio + value("a5") * ratio + value("a6")
+        # P0 and Q0 are device-seeded runtime parameters so events can modify
+        # them after initialization without changing the ZIP model equations.
+        np.testing.assert_allclose(
+            active_power,
+            -value(f"P0_{phase}") * active_zip,
+            rtol=1e-10,
+            atol=1e-12,
+        )
+        np.testing.assert_allclose(
+            reactive_power,
+            -value(f"Q0_{phase}") * reactive_zip,
+            rtol=1e-10,
+            atol=1e-12,
+        )
+        expected_current = -3.0 * 2.0 * (u * (-active_power) + q * (-reactive_power)) / (u * u + q * q + eps)
         np.testing.assert_allclose(current, expected_current, rtol=1e-10, atol=1e-12)
 
 

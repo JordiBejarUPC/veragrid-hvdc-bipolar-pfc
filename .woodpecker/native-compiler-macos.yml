@@ -1,0 +1,39 @@
+clone:
+  git:
+    image: plugin-git
+    settings:
+      custom-ssl-path: "/Library/Application Support/eRootsCI/certs/eroots-ci-root-ca.crt"
+      partial: false
+
+when:
+  - event: [push, manual]
+    branch:
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  platform: darwin/arm64
+  eroots-lane: macos
+
+concurrency:
+  limit: 1
+  group: veragrid-native-compiler-macos
+
+steps:
+  - name: native-compiler-macos
+    image: /bin/bash
+    commands:
+      - python3.12 -m venv .woodpecker-venv
+      - '.woodpecker-venv/bin/python -c "import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == ''Darwin''; assert platform.machine().lower() == ''arm64''"'
+      - git rev-parse HEAD
+      - .woodpecker-venv/bin/python -m pip install --disable-pip-version-check --requirement requirements.txt
+      - .woodpecker-venv/bin/python -m pip install --disable-pip-version-check --no-deps --editable src/VeraGridEngine
+      - mkdir -p .woodpecker-llvm/dist .woodpecker-llvm/bin
+      - /usr/bin/curl --fail --location --retry 2 --connect-timeout 30 --max-time 900 --output .woodpecker-llvm/llvm.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-macOS-ARM64.tar.xz
+      - "echo 'f260f4f7c0d430828a81ae8a3826a1d63fc0963ec2459489308cc23b1f7eab4f  .woodpecker-llvm/llvm.tar.xz' | /usr/bin/shasum -a 256 -c -"
+      - /usr/bin/tar -xJf .woodpecker-llvm/llvm.tar.xz -C .woodpecker-llvm/dist --strip-components=1
+      - 'cp -L .woodpecker-llvm/dist/bin/clang .woodpecker-llvm/bin/clang && cp -L .woodpecker-llvm/dist/bin/llvm-nm .woodpecker-llvm/bin/llvm-nm && cp -L .woodpecker-llvm/dist/bin/llvm-objdump .woodpecker-llvm/bin/llvm-objdump && cp -L .woodpecker-llvm/dist/bin/ld64.lld .woodpecker-llvm/bin/ld64.lld && ln -s dist/lib .woodpecker-llvm/lib'
+      - ".woodpecker-venv/bin/python -c \"import importlib.util,subprocess; assert importlib.util.find_spec('pygslv') is None; from pathlib import Path; from VeraGridEngine.enumerations import NativeCompilerFramework; from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset; from VeraGridEngine.IO.native_compiler.selected_interface import load_saved_local_llvm_selection, resolve_native_compiler_toolset, save_local_llvm_selection; from VeraGridEngine.IO.fmu.compiler import _probe_local_llvm_link; root: Path = (Path.cwd() / '.woodpecker-llvm').resolve(strict=True); sdk_root: Path = Path(subprocess.check_output(('/usr/bin/xcrun', '--show-sdk-path'), text=True).strip()).resolve(strict=True); selection: NativeCompilerSelection = NativeCompilerSelection(NativeCompilerFramework.LOCAL_LLVM, root / 'bin', None, sdk_root); toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection); assert toolset.framework == NativeCompilerFramework.LOCAL_LLVM; _probe_local_llvm_link(toolset); save_local_llvm_selection(selection); selected: NativeCompilerSelection | None = load_saved_local_llvm_selection(); assert selected is not None; saved_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selected); assert saved_toolset.compiler_path == toolset.compiler_path; print('LOCAL_LLVM link PASS', saved_toolset.compiler_path)\" || exit 1"
+      - ".woodpecker-venv/bin/python -m pytest -q -rs --junitxml=ci/native-compiler-focused.xml src/tests/FMI/test_fmu_compiler.py::test_default_provider_uses_clang_only_when_pygslv_absent src/tests/FMI/test_fmu_compiler.py::test_fmu_compiler_session_uses_local_llvm src/tests/FMI/test_fmi_one_export.py::test_fmi_one_co_simulation_export_is_schema_valid_and_loopback_ready src/tests/FMI/test_fmi_one_export.py::test_fmi_one_model_exchange_export_is_schema_valid_and_loopback_ready || exit 1"
+      - ".woodpecker-venv/bin/python -c \"import xml.etree.ElementTree as ET; suite: ET.Element = next(ET.parse('ci/native-compiler-focused.xml').getroot().iter('testsuite')); assert int(suite.get('tests', '0')) == 23; assert int(suite.get('skipped', '0')) == 0; assert int(suite.get('failures', '0')) == 0; assert int(suite.get('errors', '0')) == 0; print('LOCAL_LLVM focused results', suite.get('tests'), suite.get('skipped'))\" || exit 1"
+      - .woodpecker-venv/bin/python -m pytest -q src/tests/native_compiler/test_selected_interface.py src/tests/FMI/test_fmu_compiler.py

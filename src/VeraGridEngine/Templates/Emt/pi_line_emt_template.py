@@ -25,6 +25,8 @@ class PiLineEmtTemplate(TemplateDefinition):
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
                 TemplateProp(name="name", units="", descr="Symbolic block name.", tpe=str, value="Pi"),
+                TemplateProp(name="G_damp", units="pu", descr="Terminal numerical damping conductance.",
+                             tpe=float, value=1.0e-5),
             ]
         )
 
@@ -34,9 +36,10 @@ class PiLineEmtTemplate(TemplateDefinition):
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
         name: str = self.get_value("name")
+        numerical_damping_conductance: float = self.get_value("G_damp")
 
         return get_pi_line_emt_template(
-            self.vf, phN, phA, phB, phC, name,
+            self.vf, phN, phA, phB, phC, name, numerical_damping_conductance,
         )
 
 def get_pi_line_emt_template(vf: VarFactory,
@@ -157,9 +160,9 @@ def get_pi_line_emt_template(vf: VarFactory,
     ])
 
     # -----------------------------
-    # Create the symbolic model block first.
-    # The wrapped editor contract keeps the equations in one child block, but the
-    # same symbolic variables must also be visible from the root wrapper later.
+    # Create the symbolic model block first. The child owns both its equations
+    # and static-parameter contract; problem assembly discovers it recursively,
+    # so the wrapper must not duplicate those declarations.
     # -----------------------------
     block: Block = Block()
 
@@ -314,7 +317,8 @@ def get_pi_line_emt_template(vf: VarFactory,
             rhs_q = rhs_q + C_ab * vt_vars[b]
         alg_eqs.append(q_t[a] - rhs_q)
 
-    G_damp = float(numerical_damping_conductance)
+    G_damp = vf.add_var("G_damp")
+    block.parameters[G_damp] = vf.add_const(float(numerical_damping_conductance))
     for a in range(m):
         alg_eqs.append(if_act[a] - (i_ser[a] + i_cap_f[a] + G_damp * vf_vars[a]))
         alg_eqs.append(it_act[a] - (-i_ser[a] + i_cap_t[a] + G_damp * vt_vars[a]))
@@ -408,8 +412,6 @@ def get_pi_line_emt_template(vf: VarFactory,
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars
 

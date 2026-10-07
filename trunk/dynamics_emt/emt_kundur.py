@@ -46,6 +46,7 @@ from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     EmtInitializationMethod,
     EmtSolverTypes,
+    GeneratorControlMode,
     ShuntConnectionType,
     WindingType,
 )
@@ -57,8 +58,15 @@ from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
+from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
+    get_generator_thevenin_rl_emt_template_with_ref,
+)
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
+from VeraGridEngine.Templates.Emt.pv_emt_template import (
+    PvEmtModelLevel,
+    get_pv_grid_following_emt_template,
+)
 from VeraGridEngine.Templates.Emt.transformer_emt_template import get_series_transformer_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -79,6 +87,9 @@ INITIALIZATION_METHOD_NAME = os.environ.get(
 FIX_PF_BUS_VOLTAGES_DURING_INITIALIZATION = os.environ.get(
     "VERAGRID_KUNDUR_EMT_FIX_PF_BUS_VOLTAGES", "0"
 ) == "1"
+INTEGRATION_METHOD_NAME = os.environ.get(
+    "VERAGRID_KUNDUR_EMT_INTEGRATION_METHOD", "DaeTrapezoidal"
+)
 try:
     INITIALIZATION_METHOD = EmtInitializationMethod[INITIALIZATION_METHOD_NAME]
 except KeyError as exc:
@@ -87,15 +98,33 @@ except KeyError as exc:
         f"Unknown initialization method '{INITIALIZATION_METHOD_NAME}'. "
         f"Use one of: {valid_initialization_methods}."
     ) from exc
-EMT_TOLERANCE = 1e-6
+try:
+    INTEGRATION_METHOD = DynamicIntegrationMethod[INTEGRATION_METHOD_NAME]
+except KeyError as exc:
+    valid_integration_methods = ", ".join(method.name for method in DynamicIntegrationMethod)
+    raise ValueError(
+        f"Unknown integration method '{INTEGRATION_METHOD_NAME}'. "
+        f"Use one of: {valid_integration_methods}."
+    ) from exc
+EMT_TOLERANCE = float(os.environ.get("VERAGRID_KUNDUR_EMT_TOLERANCE", "1e-6"))
 ENABLE_PLOTS = os.environ.get("VERAGRID_KUNDUR_EMT_PLOTS", "1") != "0"
 SHOW_PLOTS = os.environ.get("VERAGRID_KUNDUR_EMT_SHOW_PLOTS", "0") == "1"
+INITIAL_SNAPSHOT_PATH = os.environ.get("VERAGRID_KUNDUR_EMT_INITIAL_SNAPSHOT", "")
+RESULT_SNAPSHOT_PATH = os.environ.get("VERAGRID_KUNDUR_EMT_RESULT_SNAPSHOT", "")
 PLOT_DIRECTORY = Path(os.environ.get(
     "VERAGRID_KUNDUR_EMT_PLOT_DIR",
     str(Path(__file__).with_name("kundur_emt_plots")),
 ))
-SOLVER_VERBOSE = True
-DENSE_THRESHOLD = 0
+SOLVER_VERBOSE = os.environ.get("VERAGRID_KUNDUR_EMT_VERBOSE", "1") != "0"
+DENSE_THRESHOLD = int(os.environ.get("VERAGRID_KUNDUR_EMT_DENSE_THRESHOLD", "0"))
+PV_GENERATOR_INDICES = {
+    int(token.strip()) - 1
+    for token in os.environ.get("VERAGRID_KUNDUR_PV_GENERATORS", "").split(",")
+    if token.strip()
+}
+USE_THEVENIN_FOR_REMAINING_GENERATORS = os.environ.get(
+    "VERAGRID_KUNDUR_THEVENIN_REMAINING", "0"
+) == "1"
 
 SOLVER_TYPE_MAP = {
     "SYMBOLIC": EmtSolverTypes.Symbolic,
@@ -468,10 +497,20 @@ line11 = _make_kundur_line("line 9-10-3", bus9, bus10, 0.00300, 0.03000, 0.00583
 line12 = _make_kundur_line("line 10-11-1", bus10, bus11, 0.00500, 0.05000, 0.02187, 750.0, kundur_tower)
 line13 = _make_kundur_line("line 10-11-2", bus10, bus11, 0.00500, 0.05000, 0.02187, 750.0, kundur_tower)
 
-transmission_lines = [
-    line0, line1, line2, line3, line4, line5, line6,
-    line7, line8, line9, line10, line11, line12, line13,
-]
+if os.environ.get("VERAGRID_KUNDUR_AGGREGATE_PARALLEL_LINES", "0") == "1":
+    transmission_lines = [
+        _make_kundur_line("equiv line 5-6", bus5, bus6, 0.005 / 2, 0.05 / 2, 0.02187 * 2, 1500.0, kundur_tower),
+        _make_kundur_line("equiv line 6-7", bus6, bus7, 0.003 / 3, 0.03 / 3, 0.00583 * 3, 2100.0, kundur_tower),
+        _make_kundur_line("equiv line 7-8", bus7, bus8, 0.011 / 2, 0.11 / 2, 0.19250 * 2, 800.0, kundur_tower),
+        _make_kundur_line("equiv line 8-9", bus8, bus9, 0.011 / 2, 0.11 / 2, 0.19250 * 2, 800.0, kundur_tower),
+        _make_kundur_line("equiv line 9-10", bus9, bus10, 0.003 / 3, 0.03 / 3, 0.00583 * 3, 2100.0, kundur_tower),
+        _make_kundur_line("equiv line 10-11", bus10, bus11, 0.005 / 2, 0.05 / 2, 0.02187 * 2, 1500.0, kundur_tower),
+    ]
+else:
+    transmission_lines = [
+        line0, line1, line2, line3, line4, line5, line6,
+        line7, line8, line9, line10, line11, line12, line13,
+    ]
 
 _validate_kundur_line_positive_sequence(transmission_lines)
 
@@ -564,8 +603,26 @@ print(
 #                    EMT models
 #####################################################################################
 
-for generator in generators:
-    generator_emt_model = get_complete_generator_template_emt(vf=grid.var_factory).block
+for generator_index, generator in enumerate(generators):
+    if generator_index in PV_GENERATOR_INDICES:
+        # In this scaled Kundur EMT case each source exports 10 MW. Treat that
+        # operating output as the replacement PV plant rating so the PV source
+        # and PF-derived Pac reference both initialize at 0.1 pu.
+        generator.Snom = abs(float(generator.P))
+        generator.Q = 0.0
+        generator.control_mode = GeneratorControlMode.Q
+        generator_emt_model = get_pv_grid_following_emt_template(
+            vf=grid.var_factory,
+            level=PvEmtModelLevel.LEVEL_1,
+            name=f"Kundur_PV_G{generator_index + 1}",
+        ).block
+    elif USE_THEVENIN_FOR_REMAINING_GENERATORS:
+        generator_emt_model = get_generator_thevenin_rl_emt_template_with_ref(
+            vf=grid.var_factory,
+            name=f"Kundur_Thevenin_G{generator_index + 1}",
+        ).block
+    else:
+        generator_emt_model = get_complete_generator_template_emt(vf=grid.var_factory).block
     set_emt_model(device=generator, model=generator_emt_model, var_factory=grid.var_factory)
 
 for line_idx, line in enumerate(transmission_lines):
@@ -653,7 +710,7 @@ _validate_three_wire_emt_interfaces()
 
 
 
-
+gce.save_file(grid=grid, filename="kundur_emt_upc_28_9.veragrid")
 # ==============================================================================
 # THREE-PHASE POWER FLOW
 # ==============================================================================
@@ -663,7 +720,7 @@ pf_options = gce.PowerFlowOptions(
     retry_with_other_methods=False,
     verbose=0,
     initialize_with_existing_solution=True,
-    tolerance=1e-6,
+    tolerance=float(os.environ.get("VERAGRID_KUNDUR_PF_TOLERANCE", "1e-10")),
     max_iter=25,
     control_q=False,
     control_taps_modules=True,
@@ -698,10 +755,10 @@ emt_options = EmtOptions(
     simulation_time=SIMULATION_TIME,
     tolerance=EMT_TOLERANCE,
     solver_type=SOLVER_TYPE_MAP[CHOSEN_SOLVER],
-    integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
+    integration_method=INTEGRATION_METHOD,
     initialization_method=INITIALIZATION_METHOD,
     init_fix_pf_bus_voltages=FIX_PF_BUS_VOLTAGES_DURING_INITIALIZATION,
-    verbose=1,
+    verbose=int(SOLVER_VERBOSE),
 )
 
 
@@ -794,6 +851,16 @@ problem_build_t0 = perf_counter()
 problem = create_problem()
 problem_build_s = perf_counter() - problem_build_t0
 
+if INITIAL_SNAPSHOT_PATH:
+    snapshot_path = Path(INITIAL_SNAPSHOT_PATH)
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        snapshot_path,
+        x0=problem.get_x0(),
+        dx0=problem.get_dx0(),
+        runtime_params=problem.event_params_values,
+    )
+
 print("\nEMT problem built")
 print(f"  build time: {problem_build_s:.6f} s")
 print(f"  states: {problem.get_states_number()}")
@@ -832,6 +899,27 @@ t, y, dy, well_initialized, converged = solver.simulate(
     boundary_updater=boundary_updater
 )
 simulation_s = perf_counter() - simulation_t0
+
+if RESULT_SNAPSHOT_PATH:
+    result_snapshot_path = Path(RESULT_SNAPSHOT_PATH)
+    result_snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    variable_names = np.full(problem.get_all_vars_number(), "", dtype="U128")
+    for variable in problem.get_state_vars() + problem.get_algebraic_vars():
+        variable_names[problem.get_var_idx(variable)] = variable.name
+    differential_names = np.full(problem.get_diff_var_number(), "", dtype="U128")
+    for differential in problem.get_diff_vars():
+        differential_names[problem.get_diff_var_idx(differential)] = differential.name
+    np.savez_compressed(
+        result_snapshot_path,
+        time=t,
+        values=y,
+        derivatives=dy,
+        variable_names=variable_names,
+        differential_names=differential_names,
+        well_initialized=np.asarray(well_initialized),
+        converged=np.asarray(converged),
+        frequency_hz=np.asarray(grid.fBase),
+    )
 
 print("\nEMT simulation finished")
 print(f"  well_initialized: {well_initialized}")
@@ -889,11 +977,14 @@ for generator in generators:
         if derivative is not None:
             stationary_derivatives.append((abs(derivative), state_name, derivative))
     stationary_derivatives.sort(reverse=True)
-    magnitude, state_name, derivative = stationary_derivatives[0]
-    print(
-        f"  {generator.name} largest nominally-zero derivative: "
-        f"{state_name}={derivative:+.12e}"
-    )
+    if stationary_derivatives:
+        magnitude, state_name, derivative = stationary_derivatives[0]
+        print(
+            f"  {generator.name} largest nominally-zero derivative: "
+            f"{state_name}={derivative:+.12e}"
+        )
+    else:
+        print(f"  {generator.name}: PV replacement (machine-state audit not applicable)")
 
 omega_base = 2.0 * np.pi * grid.fBase
 rotating_residuals = []
@@ -986,6 +1077,36 @@ fig.savefig(bus_voltage_plot, dpi=180, bbox_inches="tight")
 plt.close(fig)
 
 
+# PV replacement states and power-controller outputs.
+pv_generators = [
+    generator for generator_index, generator in enumerate(generators)
+    if generator_index in PV_GENERATOR_INDICES
+]
+pv_state_plot = None
+if pv_generators:
+    fig, axes = plt.subplots(4, 1, figsize=(13, 11), sharex=True)
+    pv_signals = (
+        ("v_dc", "Converter DC-link voltage", "Voltage [p.u.]"),
+        ("p_pv_l1", "PV DC power", "Power [p.u.]"),
+        ("P", "Converter AC active power", "Power [p.u.]"),
+        ("Q", "Converter AC reactive power", "Power [p.u.]"),
+    )
+    for ax, (variable_name, title, ylabel) in zip(axes, pv_signals):
+        for generator in pv_generators:
+            values = get_series(problem, y, generator.emt_model, variable_name)
+            if values is not None:
+                ax.plot(t, values, label=generator.name)
+        ax.set_title(title)
+        ax.set_ylabel(ylabel)
+        ax.grid(True)
+        ax.legend()
+    axes[-1].set_xlabel("Time [s]")
+    fig.tight_layout()
+    pv_state_plot = PLOT_DIRECTORY / "kundur_two_pv_states.png"
+    fig.savefig(pv_state_plot, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
 # Representative synchronous-machine states and outputs.
 fig, axes = plt.subplots(2, 2, figsize=(14, 9), sharex=True)
 generator_signals = (
@@ -1018,7 +1139,7 @@ for generator in generators:
     mechanical_torque = get_series(problem, y, generator.emt_model, "Tm")
     electrical_torque = get_series(problem, y, generator.emt_model, "Te")
     if omega is None or mechanical_torque is None or electrical_torque is None:
-        raise KeyError(f"Missing speed or torque trajectory for {generator.name}")
+        continue
     speed_deviation = omega - 1.0
     accelerating_torque = mechanical_torque - electrical_torque
     axes[0].plot(t, 1.0e6 * speed_deviation, label=generator.name)
@@ -1050,8 +1171,8 @@ fig.savefig(generator_balance_plot, dpi=180, bbox_inches="tight")
 plt.close(fig)
 
 
-# Tie-line current: use one of the two 7-8 circuits.
-tie_line = line5
+# Tie-line current: the third entry is the 7-8 circuit or its exact parallel equivalent.
+tie_line = transmission_lines[2]
 fig, ax = plt.subplots(figsize=(12, 5))
 
 for phase in ("A", "B", "C"):
@@ -1077,5 +1198,7 @@ print(f"  {bus_voltage_plot.resolve()}")
 print(f"  {generator_state_plot.resolve()}")
 print(f"  {generator_balance_plot.resolve()}")
 print(f"  {tie_line_current_plot.resolve()}")
+if pv_state_plot is not None:
+    print(f"  {pv_state_plot.resolve()}")
 if SHOW_PLOTS:
     plt.show()

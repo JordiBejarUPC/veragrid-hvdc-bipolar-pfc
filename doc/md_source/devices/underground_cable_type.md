@@ -133,7 +133,7 @@ The GUI and Python API use the same construction objects. Editing a catalogue co
 ### Registered properties
 Profile-enabled properties: none.
 
-|name                         |class_type               |unit   |mandatory|max_chars|descriptions                                                                                                                                   |has_profile|comment|
+|            name             |       class_type        | unit  |mandatory|max_chars|                                                                 descriptions                                                                  |has_profile|comment|
 |-----------------------------|-------------------------|-------|---------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------|
 |idtag                        |str                      |       |False    |         |Unique ID                                                                                                                                      |False      |       |
 |name                         |str                      |       |False    |         |Name of the device.                                                                                                                            |False      |       |

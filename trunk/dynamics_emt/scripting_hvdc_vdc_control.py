@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import converter_control_code
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import converter_control_code
 from VeraGridEngine.Devices.Events.emt_event import EmtEvent
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions

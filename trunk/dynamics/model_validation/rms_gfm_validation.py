@@ -303,10 +303,6 @@ def initialize_rms_models(grid, pf_results):
             Ql0=-float(load.Q) / grid.Sbase,
         ).block
         set_rms_model(device=load, model=load.rms_model, var_factory=vf)
-        vf.add_connections(
-            [load.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]],
-            [load.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm]],
-        )
         print("    ✓ Load RMS model assigned")
 
     print("  ✓ All RMS models initialized successfully")

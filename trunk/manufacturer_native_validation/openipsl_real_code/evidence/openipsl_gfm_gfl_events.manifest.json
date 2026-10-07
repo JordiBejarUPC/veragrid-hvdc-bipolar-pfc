@@ -1,0 +1,54 @@
+{
+  "artifacts": {
+    "openipsl_gfm_gfl_event_responses.png": "8eb429ade3c03e3f8c6662a45580a0286d3eef6bcfa19669bb37bd2b44e3289f",
+    "openipsl_gfm_gfl_event_responses.svg": "2b248ab471e12449897a4db8d45851ba997c5cfa2eb82432b3d1050fbc2ee07e",
+    "openipsl_gfm_gfl_events.csv": "64f8dde9c7d39fd8f51444ba5357f38b71f09bce35b5bb817086798688009646"
+  },
+  "cross_tool_reference_status": "UNKNOWN",
+  "derivative_binary_sha256": "83c13a11c7c365c766c7b630f89c4cc798762e797d664fc28aa25fae46e37010",
+  "derivative_source_sha256": "fbb1514318fe86936001107ccfc5fc1fa22f55338bbbbb40cefebab38bd2ee4b",
+  "maximum_exact_replay_difference": 0.0,
+  "native_interface": "IEEE/CIGRE 1.1",
+  "sample_count_per_scenario": 6001,
+  "sample_time_s": 1e-05,
+  "scenarios": {
+    "active_power_ramp": {
+      "after_MW": 7.0,
+      "before_MW": 5.0,
+      "end_s": 0.04,
+      "kind": "measured_active_power_ramp",
+      "reference_MW": 5.0,
+      "start_s": 0.02
+    },
+    "frequency_step": {
+      "after_Hz": 59.0,
+      "before_Hz": 60.0,
+      "kind": "balanced_source_frequency_step",
+      "start_s": 0.02
+    },
+    "three_phase_fault": {
+      "after_pu": 1.0,
+      "before_pu": 1.0,
+      "during_pu": 0.1,
+      "end_s": 0.03,
+      "kind": "balanced_three_phase_voltage_fault",
+      "start_s": 0.02
+    },
+    "voltage_sag": {
+      "after_pu": 1.0,
+      "before_pu": 1.0,
+      "during_pu": 0.8,
+      "end_s": 0.04,
+      "kind": "balanced_three_phase_voltage_sag",
+      "start_s": 0.02
+    }
+  },
+  "schema_version": 1,
+  "scope": "pinned OpenIPSL PR 362 GFM/GFL controller on Windows x64",
+  "status": "PASS",
+  "total_sample_count": 24004,
+  "unretained_preconditioning_time_s": 0.02,
+  "upstream_commit": "3c15968f248b155a2fb4e9a47727980816967aa4",
+  "upstream_source_sha256": "39ed9abb87004d983856bf844e20cab75a5506c14b4f7ec5a0c293804080ee61",
+  "verification_status": "declared_and_qualified"
+}
