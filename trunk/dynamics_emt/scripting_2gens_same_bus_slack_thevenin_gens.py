@@ -304,14 +304,20 @@ def compute_expected_balanced_phase_current(power_value: complex, voltage_value:
     """
     Convert one balanced phase power into the EMT instantaneous current initialization.
 
-    :param power_value: Per-phase complex power.
+    The phase power is stored on the total three-phase power base. Therefore,
+    the physical phase-current per-unit value requires restoring the factor of
+    three removed when the balanced bus power was split among phases.
+
+    :param power_value: Per-phase complex power on the three-phase system base.
     :param voltage_value: Per-phase voltage phasor.
     :return: Expected instantaneous current initialization.
     """
     current_value: complex
 
     if abs(voltage_value) > 1.0e-12:
-        current_value = np.conj(power_value / voltage_value)
+        # Convert S3ph/3 on Sbase3ph into phase current on the standard
+        # Ibase=Sbase3ph/(sqrt(3) * VbaseLL) before taking the t=0 sample.
+        current_value = 3.0 * np.conj(power_value / voltage_value)
     else:
         current_value = 0.0 + 0.0j
 

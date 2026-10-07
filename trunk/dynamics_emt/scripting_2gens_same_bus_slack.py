@@ -129,6 +129,11 @@ def build_emt_options() -> EmtOptions:
     """
     Build the EMT options used by the example.
 
+    This example validates the exact PF-to-EMT current allocation between
+    parallel generators. Explicit initialization preserves that selected
+    operating point, whereas a subsequent unconstrained native solve may choose
+    another mathematically valid current split between sources on the same bus.
+
     :return: EMT options.
     """
     options: EmtOptions = EmtOptions(
@@ -136,7 +141,7 @@ def build_emt_options() -> EmtOptions:
         simulation_time=0.2,
         tolerance=1e-8,
         solver_type=EmtSolverTypes.Symbolic,
-        initialization_method=EmtInitializationMethod.Auto,
+        initialization_method=EmtInitializationMethod.Explicit,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
         verbose=1,
     )
@@ -256,13 +261,15 @@ def attach_emt_models(
 
     generator_1.emt_model.set_parameter_in_model(var_name="Kp_SlackGen1_SimpleEmt", new_value=0.02)
     generator_1.emt_model.set_parameter_in_model(var_name="Ki_SlackGen1_SimpleEmt", new_value=0.0)
-    generator_1.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen1_SimpleEmt", new_value=0.000)
+    # A non-zero reactive-sharing gain constrains each generator to its assigned
+    # Q reference during native initialization; zero leaves the split indeterminate.
+    generator_1.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen1_SimpleEmt", new_value=0.2)
     generator_1.emt_model.set_parameter_in_model(var_name="D_SlackGen1_SimpleEmt", new_value=10.0)
     # generator_1.emt_model.set_parameter_in_model(var_name="Tg_SlackGen1_SimpleEmt", new_value=0.1)
 
     generator_2.emt_model.set_parameter_in_model(var_name="Kp_SlackGen2_SimpleEmt", new_value=0.06)
     generator_2.emt_model.set_parameter_in_model(var_name="Ki_SlackGen2_SimpleEmt", new_value=0.0)
-    generator_2.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen2_SimpleEmt", new_value=0.00)
+    generator_2.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen2_SimpleEmt", new_value=0.2)
     generator_2.emt_model.set_parameter_in_model(var_name="D_SlackGen2_SimpleEmt", new_value=10.0)
     # generator_2.emt_model.set_parameter_in_model(var_name="Tg_SlackGen2_SimpleEmt", new_value=0.1)
 
@@ -304,14 +311,20 @@ def compute_expected_balanced_phase_current(power_value: complex, voltage_value:
     """
     Convert one balanced phase power into the EMT instantaneous current initialization.
 
-    :param power_value: Per-phase complex power.
+    The phase power is stored on the total three-phase power base. Therefore,
+    the physical phase-current per-unit value requires restoring the factor of
+    three removed when the balanced bus power was split among phases.
+
+    :param power_value: Per-phase complex power on the three-phase system base.
     :param voltage_value: Per-phase voltage phasor.
     :return: Expected instantaneous current initialization.
     """
     current_value: complex
 
     if abs(voltage_value) > 1.0e-12:
-        current_value = np.conj(power_value / voltage_value)
+        # Convert S3ph/3 on Sbase3ph into phase current on the standard
+        # Ibase=Sbase3ph/(sqrt(3) * VbaseLL) before taking the t=0 sample.
+        current_value = 3.0 * np.conj(power_value / voltage_value)
     else:
         current_value = 0.0 + 0.0j
 
@@ -615,19 +628,19 @@ def export_plots_two_slack_generators_same_bus(
     ))
 
     line_series_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_ser_A', y_values),
+        get_state_series(problem, line_block, 'i_ser_B', y_values),
+        get_state_series(problem, line_block, 'i_ser_C', y_values),
     ))
     line_from_shunt_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_A', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_B', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_C', y_values),
     ))
     line_to_shunt_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_A', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_B', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_C', y_values),
     ))
 
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -792,15 +805,17 @@ def main() -> None:
     expected_current_1_a = compute_expected_balanced_phase_current(slack_phase_power_1, bus_voltage_a)
     expected_current_2_a = compute_expected_balanced_phase_current(slack_phase_power_2, bus_voltage_a)
 
+    # Each generator block owns a local ``i_A`` variable. The block scope keeps
+    # both generator currents distinct after the EMT variable-name refactor.
     initialized_current_1_a = get_external_init_value(
         problem,
         generator_1_block,
-        "i_A_SlackGen1_SimpleEmt",
+        "i_A",
     )
     initialized_current_2_a = get_external_init_value(
         problem,
         generator_2_block,
-        "i_A_SlackGen2_SimpleEmt",
+        "i_A",
     )
 
     assert_close(

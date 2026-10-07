@@ -15,11 +15,12 @@ from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializat
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
-from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
 
@@ -403,6 +404,52 @@ def save_kundur_plots(results: RmsResults,
     return output_paths
 
 
+def print_largest_initial_algebraic_residuals(problem: RmsProblemDae,
+                                               results: RmsResults,
+                                               maximum_rows: int = 8) -> None:
+    """Print the largest RMS algebraic residuals at the initialized operating point.
+
+    This diagnostic is emitted only after a failed run. Pairing each residual
+    row with its positional algebraic variable and symbolic equation makes it
+    possible to distinguish a network mismatch from a device-local startup
+    inconsistency without launching a second simulation.
+
+    :param problem: Compiled RMS problem retained by the failed driver.
+    :param results: RMS results containing globally qualified variable labels.
+    :param maximum_rows: Maximum number of residual rows to print.
+    :return: None.
+    """
+    initial_values: np.ndarray = np.asarray(problem.get_x0(), dtype=float)
+    initial_derivatives: np.ndarray = np.asarray(problem.get_dx0(), dtype=float)
+    residuals: np.ndarray = np.asarray(
+        problem.rhs_algebraic(initial_values, initial_derivatives),
+        dtype=float,
+    )
+    absolute_residuals: np.ndarray = np.abs(residuals)
+    ranked_indices: np.ndarray = np.argsort(absolute_residuals, kind="stable")[::-1]
+    row_count: int = min(maximum_rows, len(ranked_indices))
+
+    print("Largest initial RMS algebraic residuals:")
+    row_position: int = 0
+    while row_position < row_count:
+        equation_index: int = int(ranked_indices[row_position])
+        residual_value: float = float(residuals[equation_index])
+        if equation_index < len(problem.algebraic_vars):
+            variable: Var = problem.algebraic_vars[equation_index]
+            variable_label: str = results.uid2vars_glob_name.get(variable.uid, variable.name)
+        else:
+            variable_label = "unmapped algebraic row"
+        if equation_index < len(problem.algebraic_eqs):
+            equation_text: str = str(problem.algebraic_eqs[equation_index])
+        else:
+            equation_text = "unavailable"
+        print(
+            f"  row={equation_index}, variable={variable_label}, "
+            f"residual={residual_value:+.12e}, equation={equation_text}"
+        )
+        row_position += 1
+
+
 def rms_kundur() -> None:
     """
     Build and run the Kundur RMS benchmark using the standard RMS scripting flow.
@@ -459,16 +506,27 @@ def rms_kundur() -> None:
     line13 = gce.Line(name="line 10-11-2", bus_from=bus10, bus_to=bus11, r=0.00500, x=0.05000, b=0.02187, rate=750.0)
 
     # Transformers
-    xt1 = 0.15 * (100.0 / 900.0)
+    xt1: float = 0.15 * (100.0 / 900.0)
 
-    trafo_G1 = Line(name="trafo 5-1", bus_from=bus5, bus_to=bus1, r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0,
-                    rate=900.0)
-    trafo_G2 = gce.Line(name="trafo 6-2", bus_from=bus6, bus_to=bus2, r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0,
-                        rate=900.0)
-    trafo_G3 = gce.Line(name="trafo 11-3", bus_from=bus11, bus_to=bus3, r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0,
-                        rate=900.0)
-    trafo_G4 = gce.Line(name="trafo 10-4", bus_from=bus10, bus_to=bus4, r=0.00000, x=0.15 * (100.0 / 900.0), b=0.0,
-                        rate=900.0)
+    # These branches connect different nominal-voltage levels, so the circuit
+    # classifies them as transformers. Constructing them with their final type
+    # keeps the Python objects below identical to the objects stored by the grid.
+    trafo_G1: Transformer2W = Transformer2W(
+        name="trafo 5-1", bus_from=bus5, bus_to=bus1, HV=230.0, LV=20.0,
+        r=0.0, x=xt1, b=0.0, rate=900.0,
+    )
+    trafo_G2: Transformer2W = Transformer2W(
+        name="trafo 6-2", bus_from=bus6, bus_to=bus2, HV=230.0, LV=20.0,
+        r=0.0, x=xt1, b=0.0, rate=900.0,
+    )
+    trafo_G3: Transformer2W = Transformer2W(
+        name="trafo 11-3", bus_from=bus11, bus_to=bus3, HV=230.0, LV=20.0,
+        r=0.0, x=xt1, b=0.0, rate=900.0,
+    )
+    trafo_G4: Transformer2W = Transformer2W(
+        name="trafo 10-4", bus_from=bus10, bus_to=bus4, HV=230.0, LV=20.0,
+        r=0.0, x=xt1, b=0.0, rate=900.0,
+    )
 
     # load
     load1 = gce.Load(name="load1", P=9.999999, Q=0.999999)
@@ -513,24 +571,24 @@ def rms_kundur() -> None:
 
     # Generators
     gen1 = Generator(
-        name="Gen1", P=10.0, vset=1.03, Snom=900.0,
+        name="Gen1", P=10.0, Pmin=-100.0, Pmax=1200.0, vset=1.03, Snom=900.0,
         x1=xd_1, r1=ra_1, freq=fn_1,
            )
 
     gen2 = Generator(
-        name="Gen2", P=10.0, vset=1.01, Snom=900.0,
+        name="Gen2", P=10.0, Pmin=-100.0, Pmax=1200.0, vset=1.01, Snom=900.0,
         x1=xd_2, r1=ra_2, freq=fn_2,
 
     )
 
     gen3 = Generator(
-        name="Gen3", P=10.0, vset=1.03, Snom=900.0,
+        name="Gen3", P=10.0, Pmin=-100.0, Pmax=1200.0, vset=1.03, Snom=900.0,
         x1=xd_3, r1=ra_3, freq=fn_3,
 
     )
 
     gen4 = Generator(
-        name="Gen4", P=10.0, vset=1.01, Snom=900.0,
+        name="Gen4", P=10.0, Pmin=-100.0, Pmax=1200.0, vset=1.01, Snom=900.0,
         x1=xd_4, r1=ra_4, freq=fn_4,
 
     )
@@ -557,10 +615,10 @@ def rms_kundur() -> None:
     grid.add_line(line11)
     grid.add_line(line12)
     grid.add_line(line13)
-    grid.add_line(trafo_G1)
-    grid.add_line(trafo_G2)
-    grid.add_line(trafo_G3)
-    grid.add_line(trafo_G4)
+    grid.add_transformer2w(trafo_G1)
+    grid.add_transformer2w(trafo_G2)
+    grid.add_transformer2w(trafo_G3)
+    grid.add_transformer2w(trafo_G4)
 
     gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_static_6_7_7.veragrid")
 
@@ -595,11 +653,14 @@ def rms_kundur() -> None:
     line12_mdl = get_line_rms_template(grid.var_factory).block
     line13_mdl = get_line_rms_template(grid.var_factory).block
 
-    #trafos
-    trafo1_mdl = get_line_rms_template(grid.var_factory).block
-    trafo2_mdl = get_line_rms_template(grid.var_factory).block
-    trafo3_mdl = get_line_rms_template(grid.var_factory).block
-    trafo4_mdl = get_line_rms_template(grid.var_factory).block
+    # The ANDES comparison represents these fixed-ratio generator transformers
+    # with the same pi-equivalent RMS equations as an AC line. The static grid
+    # objects remain Transformer2W instances so the model is attached to the
+    # exact objects compiled by the RMS problem.
+    trafo1_mdl: Block = get_line_rms_template(grid.var_factory).block
+    trafo2_mdl: Block = get_line_rms_template(grid.var_factory).block
+    trafo3_mdl: Block = get_line_rms_template(grid.var_factory).block
+    trafo4_mdl: Block = get_line_rms_template(grid.var_factory).block
 
     #loads
     load1_mdl = get_load_rms_template(grid.var_factory).block
@@ -871,6 +932,17 @@ def rms_kundur() -> None:
             pass
         else:
             print("The RMS simulation did not converge, so no Kundur plots were saved.")
+            if driver.logger.has_logs():
+                driver.logger.print(title="RMS driver diagnostics")
+            else:
+                pass
+            if driver.problem is not None:
+                print_largest_initial_algebraic_residuals(
+                    problem=driver.problem,
+                    results=driver.results,
+                )
+            else:
+                pass
     else:
         print("No RMS results were available, so no Kundur plots were saved.")
 
