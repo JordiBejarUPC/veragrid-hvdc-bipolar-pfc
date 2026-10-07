@@ -13,8 +13,8 @@ import zipfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt, inspect_fmu
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.Elements.inspection import FmuInspectionReceipt, inspect_fmu
 from VeraGridEngine.IO.fmu.native_binary import (
     _resolve_legacy_host_binary,
     _resolve_fmi_three_binary_platform,

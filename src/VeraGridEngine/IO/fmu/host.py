@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 import shutil
 
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,

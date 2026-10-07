@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmiThreeFloat64SessionValueSelector,
     FmiThreeFloat64BindingLayout,
     FmiThreeFloat64VariableCardinalityPlan,
@@ -31,7 +31,7 @@ from VeraGridEngine.IO.fmu.profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
     FmiThreeWorkerDoStepResult,

@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from VeraGridEngine.IO.fmu.config import ExportConfig
-from VeraGridEngine.IO.fmu.interface_core.diff_to_c import render_discrete_derivative
-from VeraGridEngine.IO.fmu.interface_core.export_ir import ExportModel, StorageSegment, VariableCategory
+from VeraGridEngine.IO.fmu.CosimulationInterface.diff_to_c import render_discrete_derivative
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import ExportModel, StorageSegment, VariableCategory
 
 
 class ResolvedStorage:

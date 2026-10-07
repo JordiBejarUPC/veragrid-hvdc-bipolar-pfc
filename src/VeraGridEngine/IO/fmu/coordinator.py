@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import math
 
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
 )
-from VeraGridEngine.IO.fmu.sessions import (
+from VeraGridEngine.IO.fmu.Elements.session import (
     FmiThreeNumericSession,
 )
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget

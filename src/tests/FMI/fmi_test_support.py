@@ -23,12 +23,12 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Var
 from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
-from VeraGridEngine.IO.fmu.bindings import FmuRefBinding
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuRefBinding
 from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
 from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
-from VeraGridEngine.IO.fmu.devices.user_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuDeviceAttachmentRequest,
     FmuDeviceDomain,
     FmuReferenceValue,

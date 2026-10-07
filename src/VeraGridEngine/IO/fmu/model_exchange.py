@@ -26,7 +26,7 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmiThreeConfigurationSessionValues,
     FmiThreeFloat64ConfigurationValue,
     FmiThreeFloat64SessionValueSelector,
@@ -40,7 +40,7 @@ from VeraGridEngine.IO.fmu.bindings import (
     validate_fmu_float64_parameter_values,
     resolve_fmi_three_float64_session_value_selectors,
 )
-from VeraGridEngine.IO.fmu.devices.device_config import load_fmu_me_device_config, restore_fmu_me_spec_from_record
+from VeraGridEngine.IO.fmu.fmu_device_integration import load_fmu_me_device_config, restore_fmu_me_spec_from_record
 from VeraGridEngine.IO.fmu.co_simulation import (
     _build_template_block,
     _ensure_emt_external_mapping_keys,
@@ -61,7 +61,7 @@ from VeraGridEngine.IO.fmu.profile import (
 from VeraGridEngine.IO.fmu.coordinator import (
     FmiThreeModelExchangeCoordinator,
 )
-from VeraGridEngine.IO.fmu.sessions import (
+from VeraGridEngine.IO.fmu.Elements.session import (
     FmiThreeNumericSession,
     open_fmi_three_numeric_session,
 )

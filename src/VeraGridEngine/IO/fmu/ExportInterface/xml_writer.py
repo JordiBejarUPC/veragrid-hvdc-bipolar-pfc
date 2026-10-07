@@ -9,7 +9,7 @@ from xml.dom import minidom
 from xml.etree.ElementTree import Element, SubElement, fromstring, tostring
 
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportModel, ExportVariable, VariableCategory
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import ExportModel, ExportVariable, VariableCategory
 
 
 def emit_model_description(

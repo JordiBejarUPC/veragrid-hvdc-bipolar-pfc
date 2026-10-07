@@ -15,7 +15,7 @@ import numpy as np
 from fmpy.cross_check import validate_result
 from fmpy.util import read_csv, read_ref_opt_file
 
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.host import (
     FmuRuntimeHost,
     open_fmu_runtime_host,

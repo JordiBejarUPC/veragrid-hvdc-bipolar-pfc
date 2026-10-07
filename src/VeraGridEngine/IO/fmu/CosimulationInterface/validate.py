@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from VeraGridEngine.IO.fmu.interface_core.export_ir import ExportModel, VariableCategory
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import ExportModel, VariableCategory
 
 def validate_export_model(export_model: ExportModel) -> list[str]:
     """Execute the `validate_export_model` operation.

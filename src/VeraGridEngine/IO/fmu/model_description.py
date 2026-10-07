@@ -10,21 +10,19 @@ from typing import Optional
 import warnings
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.inspection import (
+from VeraGridEngine.IO.fmu.Elements.inspection import (
     FmuArchiveInspectionPolicy,
     FmuInspectionResult,
     inspect_fmu,
 )
-from VeraGridEngine.IO.fmu.fmi3.model_description import (
-    parse_fmi3_model_description,
-)
 from VeraGridEngine.IO.fmu.config import parse_declared_fmi_version
 from VeraGridEngine.enumerations import FmiVersion, FmuInterfaceMode, FmuVariableType
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiOneCoSimulationCapabilities,
     FmuModelDescription,
     FmuVariableDescription,
 )
+from VeraGridEngine.IO.fmu.model_description_fmi3 import parse_fmi3_model_description
 from VeraGridEngine.IO.fmu.model_description_xml import (
     parse_fmi_boolean as _parse_fmi_boolean,
     parse_fmi_uint32 as _parse_fmi_uint32,

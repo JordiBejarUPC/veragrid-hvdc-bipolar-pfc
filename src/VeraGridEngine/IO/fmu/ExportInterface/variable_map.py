@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportModel, StorageSegment
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import ExportModel, StorageSegment
 
 
 class ResolvedStorage:

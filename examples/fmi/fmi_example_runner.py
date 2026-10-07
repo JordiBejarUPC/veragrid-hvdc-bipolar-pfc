@@ -27,9 +27,9 @@ from VeraGridEngine.enumerations import (
 )
 
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.IO.fmu.bindings import FmuRefBinding
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuRefBinding
 from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.devices.user_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuDeviceAttachmentRequest,
     FmuDeviceDomain,
     FmuReferenceValue,

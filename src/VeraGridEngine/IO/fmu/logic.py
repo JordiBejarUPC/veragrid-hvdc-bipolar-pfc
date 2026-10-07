@@ -10,8 +10,8 @@ from typing import Any
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import procedural_logic_to_dict
-from VeraGridEngine.IO.fmu.interface_core.export_ir import ExportLogicEntry as CoSimulationLogicEntry
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportLogicEntry as ModelExchangeLogicEntry
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import ExportLogicEntry as CoSimulationLogicEntry
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import ExportLogicEntry as ModelExchangeLogicEntry
 
 
 def build_co_simulation_logic_entries(block: Block) -> tuple[CoSimulationLogicEntry, ...]:

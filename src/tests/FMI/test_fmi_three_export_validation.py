@@ -66,7 +66,7 @@ def test_legacy_fmi_two_template_and_me_renderers_are_absent() -> None:
     assert len(list(fmu_root.rglob("*.c"))) == 0
     assert len(list(fmu_root.rglob("*.h"))) == 0
     assert not (fmu_root / "interface_core" / "c_runtime" / "fmi2_template").exists()
-    me_build_source: str = (fmu_root / "interface_model_exchange" / "build.py").read_text(encoding="utf-8")
+    me_build_source: str = (fmu_root / "ExportInterface" / "build.py").read_text(encoding="utf-8")
     deleted_renderers: tuple[str, ...] = (
         "def render_model_instance_h(",
         "def render_model_instance_c(",

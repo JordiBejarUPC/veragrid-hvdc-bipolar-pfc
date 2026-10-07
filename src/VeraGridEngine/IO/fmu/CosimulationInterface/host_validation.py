@@ -9,8 +9,8 @@ import numpy as np
 
 from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
 from VeraGridEngine.IO.fmu.config import ExportConfig, TargetPlatform, detect_target_platform
-from VeraGridEngine.IO.fmu.interface_core.real_pilots import get_pilot_model, pilot_output_path
-from VeraGridEngine.IO.fmu.interface_core.validate import simulate_fmu_with_fmpy, smoke_test_cs_fmu_with_fmpy, validate_fmu_with_fmpy
+from VeraGridEngine.IO.fmu.CosimulationInterface.real_pilots import get_pilot_model, pilot_output_path
+from VeraGridEngine.IO.fmu.CosimulationInterface.validate import simulate_fmu_with_fmpy, smoke_test_cs_fmu_with_fmpy, validate_fmu_with_fmpy
 
 
 def export_and_validate_pilot(

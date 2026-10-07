@@ -159,7 +159,7 @@ the typed `FmuRefBinding` class rather than unstructured names.
 from pathlib import Path
 
 from VeraGridEngine.IO.fmu.bindings import FmuRefBinding
-from VeraGridEngine.IO.fmu.devices.user_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuDeviceAttachmentRequest,
     FmuReferenceValue,
     attach_fmu_to_device,

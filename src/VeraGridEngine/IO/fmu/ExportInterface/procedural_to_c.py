@@ -8,8 +8,8 @@ import math
 from typing import Any
 
 from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportEventIndicator, ExportLogicEntry, ExportModel
-from VeraGridEngine.IO.fmu.interface_model_exchange.variable_map import CVariableResolver
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import ExportEventIndicator, ExportLogicEntry, ExportModel
+from VeraGridEngine.IO.fmu.ExportInterface.variable_map import CVariableResolver
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var, _dict_to_expr
 
 

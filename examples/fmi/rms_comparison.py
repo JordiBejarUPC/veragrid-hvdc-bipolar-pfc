@@ -23,11 +23,11 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 import numpy as np
 
-from VeraGridEngine.IO.fmu.interface_core.validate import (
+from VeraGridEngine.IO.fmu.CosimulationInterface.validate import (
     simulate_fmu_with_fmpy as simulate_cs_fmu_with_fmpy,
     validate_fmu_with_fmpy as validate_cs_fmu_with_fmpy,
 )
-from VeraGridEngine.IO.fmu.interface_model_exchange.validate import (
+from VeraGridEngine.IO.fmu.ExportInterface.validate import (
     simulate_fmu_with_fmpy as simulate_me_fmu_with_fmpy,
     validate_fmu_with_fmpy as validate_me_fmu_with_fmpy,
 )

@@ -13,11 +13,11 @@ import struct
 
 import pytest
 
-from VeraGridEngine.IO.fmu.inspection import (
+from VeraGridEngine.IO.fmu.Elements.inspection import (
     FmuInspectionReceipt,
     inspect_fmu,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerConfigureFloat64Request,

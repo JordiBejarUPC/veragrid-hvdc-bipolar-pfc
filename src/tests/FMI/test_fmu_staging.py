@@ -12,7 +12,7 @@ import zipfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.inspection import (
+from VeraGridEngine.IO.fmu.Elements.inspection import (
     FmuArchiveInspectionPolicy,
     FmuInspectionResult,
     inspect_fmu,

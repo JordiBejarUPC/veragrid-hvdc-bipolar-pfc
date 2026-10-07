@@ -15,7 +15,7 @@ import zipfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
@@ -23,7 +23,7 @@ from VeraGridEngine.IO.fmu.model_description import (
     FmuVariableType,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiOneCoSimulationCapabilities,
 )
 from VeraGridEngine.IO.fmu.native_binary import _resolve_legacy_host_binary

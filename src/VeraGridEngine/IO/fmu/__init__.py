@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Public FMI import and device-integration operations."""
 
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
     FmuFloat64ParameterValue,
@@ -26,7 +26,7 @@ from VeraGridEngine.IO.fmu.model_description import (
 )
 from VeraGridEngine.IO.fmu.host import FmuRuntimeHost, open_fmu_runtime_host
 from VeraGridEngine.IO.fmu.worker_host import FmiThreeWorkerHostLimits
-from VeraGridEngine.IO.fmu.devices.device_config import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuCsDeviceConfigRecord,
     FmuMeDeviceConfigRecord,
     dump_fmu_cs_device_config,
@@ -63,21 +63,21 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     register_emt_fmu_me_device,
     register_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.devices.emt_boundary import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     CompositeEmtBoundaryUpdater,
     build_emt_boundary_updater,
 )
-from VeraGridEngine.IO.fmu.devices.device_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     attach_emt_fmu_cs_device,
     attach_emt_fmu_me_device,
     attach_rms_fmu_cs_device,
     attach_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.devices.template_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     append_fmu_parameter_entries,
     configure_fmu_template,
 )
-from VeraGridEngine.IO.fmu.devices.user_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuDeviceAttachmentRequest,
     FmuDeviceDomain,
     FmuReferenceValue,

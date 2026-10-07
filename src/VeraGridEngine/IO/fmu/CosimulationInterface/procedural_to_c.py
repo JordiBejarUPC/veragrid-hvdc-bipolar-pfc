@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any
 
 from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
-from VeraGridEngine.IO.fmu.interface_core.export_ir import ExportLogicEntry, ExportModel
-from VeraGridEngine.IO.fmu.interface_core.variable_map import CVariableResolver
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import ExportLogicEntry, ExportModel
+from VeraGridEngine.IO.fmu.CosimulationInterface.variable_map import CVariableResolver
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Expr, Var, _dict_to_expr
 
 

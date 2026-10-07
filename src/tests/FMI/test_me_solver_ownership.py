@@ -13,8 +13,8 @@ import pytest
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.devices.emt_boundary import CompositeEmtBoundaryUpdater
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.fmu_device_integration import CompositeEmtBoundaryUpdater
 from VeraGridEngine.IO.fmu.model_exchange import (
     FmuMeDomain,
     FmuMeDeviceAdapter,
@@ -34,7 +34,7 @@ from VeraGridEngine.IO.fmu.host import (
 )
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.IO.fmu.worker_host import FmiThreeWorkerHostLimits
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
 )

@@ -12,8 +12,8 @@ import re
 from typing import cast
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
     FmiThreeVariableDimension,

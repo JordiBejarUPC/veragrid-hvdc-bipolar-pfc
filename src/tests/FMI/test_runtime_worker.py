@@ -16,7 +16,7 @@ from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerConfigureFloat64Request,
     FmiThreeWorkerDoStepRequest,

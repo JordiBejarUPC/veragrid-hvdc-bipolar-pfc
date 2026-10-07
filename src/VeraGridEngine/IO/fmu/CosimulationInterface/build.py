@@ -13,11 +13,11 @@ import tempfile
 from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, Compiler, compile_fmu_shared_library, fmu_compiler_available
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.config import ExportConfig
-from VeraGridEngine.IO.fmu.interface_core.diff_to_c import render_discrete_derivative
+from VeraGridEngine.IO.fmu.CosimulationInterface.diff_to_c import render_discrete_derivative
 from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
-from VeraGridEngine.IO.fmu.interface_core.export_ir import EquationGroup, ExportModel, StorageSegment, VariableCategory
-from VeraGridEngine.IO.fmu.interface_core.procedural_to_c import render_procedural_c
-from VeraGridEngine.IO.fmu.interface_core.variable_map import CVariableResolver
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import EquationGroup, ExportModel, StorageSegment, VariableCategory
+from VeraGridEngine.IO.fmu.CosimulationInterface.procedural_to_c import render_procedural_c
+from VeraGridEngine.IO.fmu.CosimulationInterface.variable_map import CVariableResolver
 
 
 

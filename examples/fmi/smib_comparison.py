@@ -23,7 +23,7 @@ from matplotlib.figure import Figure
 import numpy as np
 from fmpy import simulate_fmu
 
-from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.host import FmuRuntimeHost, open_fmu_runtime_host
 from VeraGridEngine.enumerations import FmuInterfaceMode
 from examples.fmi.omsimulator import run_bounded_omsimulator_process

@@ -12,7 +12,7 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 import struct
 
-from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.Elements.inspection import FmuInspectionReceipt
 from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
 )

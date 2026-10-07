@@ -9,7 +9,7 @@ from VeraGridEngine.IO.fmu.model import FmuModelSnapshot
 from typing import Any
 
 from VeraGridEngine.IO.fmu.config import ExportConfig
-from VeraGridEngine.IO.fmu.interface_model_exchange.profile import assert_block_supported_for_me
+from VeraGridEngine.IO.fmu.ExportInterface.profile import assert_block_supported_for_me
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, _expr_to_dict
 
 

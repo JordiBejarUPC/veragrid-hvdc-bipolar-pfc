@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 from typing import cast
 
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiOneCoSimulationCapabilities,
     FmiThreeVariableDimension,
     FmuModelDescription,
@@ -24,7 +24,7 @@ from VeraGridEngine.IO.fmu.profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     validate_fmi_three_worker_float64_value_limit,
 )
 from VeraGridEngine.enumerations import (

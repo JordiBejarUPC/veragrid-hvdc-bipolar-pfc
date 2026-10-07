@@ -14,16 +14,16 @@ import fmpy
 from fmpy.fmi3 import FMU3Model, FMU3Slave, fmi3FMUState
 from fmpy.model_description import ModelDescription
 
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmiThreeFloat64VariableCardinalityPlan,
     resolve_fmi_three_float64_variable_cardinality_plan,
 )
-from VeraGridEngine.IO.fmu.inspection import FmuInspectionResult, inspect_fmu
+from VeraGridEngine.IO.fmu.Elements.inspection import FmuInspectionResult, inspect_fmu
 from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
     FmuVariableDescription,
@@ -39,7 +39,7 @@ from VeraGridEngine.IO.fmu.profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerConfigureFloat64Request,

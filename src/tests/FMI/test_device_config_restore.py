@@ -8,12 +8,12 @@ from types import SimpleNamespace
 import pytest
 
 from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
-from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import host_build_capable
 from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmuBindingDirection,
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
@@ -21,13 +21,13 @@ from VeraGridEngine.IO.fmu.bindings import (
     FmuRefBinding,
     FmuVariableBinding,
 )
-from VeraGridEngine.IO.fmu.devices.device_api import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     attach_emt_fmu_cs_device,
     attach_emt_fmu_me_device,
     attach_rms_fmu_cs_device,
     attach_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.devices.device_config import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuCsDeviceConfigRecord,
     FmuMeDeviceConfigRecord,
     dump_fmu_cs_device_config,

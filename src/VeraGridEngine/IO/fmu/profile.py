@@ -8,7 +8,7 @@ from __future__ import annotations
 from VeraGridEngine.enumerations import FmiThreeWorkerFloat64Profile
 
 
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
     FmuModelDescription,

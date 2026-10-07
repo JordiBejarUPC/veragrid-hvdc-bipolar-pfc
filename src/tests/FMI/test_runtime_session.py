@@ -12,13 +12,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from VeraGridEngine.IO.fmu.bindings import (
+from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmiThreeFloat64SessionValueSelector,
     FmuImportConfig,
     FmuRefBinding,
     resolve_fmi_three_float64_session_value_selectors,
 )
-from VeraGridEngine.IO.fmu.protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
     FmiThreeWorkerDoStepResult,
@@ -31,7 +31,7 @@ from VeraGridEngine.IO.fmu.profile import (
 from VeraGridEngine.IO.fmu.coordinator import (
     FmiThreeModelExchangeCoordinator,
 )
-from VeraGridEngine.IO.fmu.sessions import (
+from VeraGridEngine.IO.fmu.Elements.session import (
     FmiThreeNumericSession,
     open_fmi_three_numeric_session,
 )
@@ -41,7 +41,7 @@ from VeraGridEngine.IO.fmu.worker_host import (
 from VeraGridEngine.IO.fmu.model_description import (
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.metadata import (
+from VeraGridEngine.IO.fmu.Elements.description import (
     FmuModelDescription,
     FmuVariableDescription,
 )

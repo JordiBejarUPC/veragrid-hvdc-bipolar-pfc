@@ -12,7 +12,7 @@ import shutil
 import tempfile
 from typing import Any
 
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportModel, VariableCategory
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import ExportModel, VariableCategory
 
 def _default_extraction_root() -> Path:
     """Execute the `_default_extraction_root` operation.

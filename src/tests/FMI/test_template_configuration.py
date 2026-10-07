@@ -20,7 +20,7 @@ from VeraGridEngine.IO.fmu.co_simulation import (
     FmuCsDeviceAdapter,
     FmuCsDeviceSpec,
 )
-from VeraGridEngine.IO.fmu.devices.device_config import (
+from VeraGridEngine.IO.fmu.fmu_device_integration import (
     FmuCsDeviceConfigRecord,
     load_fmu_cs_device_config,
     restore_fmu_cs_spec_from_record,
@@ -31,7 +31,7 @@ from VeraGridEngine.IO.fmu.profile import (
 from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
-from VeraGridEngine.IO.fmu.devices.template_api import configure_fmu_template
+from VeraGridEngine.IO.fmu.fmu_device_integration import configure_fmu_template
 
 
 def _artifact_path() -> Path:

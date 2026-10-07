@@ -9,16 +9,16 @@ from fmpy import simulate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion, InterfaceType
 from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
-from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import host_build_capable
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.fmu.config import ExportConfig
-from VeraGridEngine.IO.fmu.interface_core.export_ir import build_export_model
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import build_export_model
 from VeraGridEngine.IO.fmu.model import flatten_block
 from VeraGridEngine.IO.fmu.archive import package_fmu, prepare_fmu_staging_dir
 from VeraGridEngine.IO.fmu.logic import build_co_simulation_logic_entries
 from VeraGridEngine.IO.fmu.model import build_model_snapshot, reconstruct_block
-from VeraGridEngine.IO.fmu.interface_core.xml_writer import emit_model_description
+from VeraGridEngine.IO.fmu.CosimulationInterface.xml_writer import emit_model_description
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
 
 

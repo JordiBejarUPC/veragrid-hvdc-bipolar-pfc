@@ -14,9 +14,9 @@ from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, Compiler, compile
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.config import ExportConfig
 from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import EquationGroup, ExportModel, StorageSegment, VariableCategory
-from VeraGridEngine.IO.fmu.interface_model_exchange.procedural_to_c import render_procedural_c
-from VeraGridEngine.IO.fmu.interface_model_exchange.variable_map import CVariableResolver
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import EquationGroup, ExportModel, StorageSegment, VariableCategory
+from VeraGridEngine.IO.fmu.ExportInterface.procedural_to_c import render_procedural_c
+from VeraGridEngine.IO.fmu.ExportInterface.variable_map import CVariableResolver
 
 
 

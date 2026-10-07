@@ -10,7 +10,7 @@ import platform
 from pathlib import PurePosixPath
 import sys
 
-from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.Elements.inspection import FmuInspectionReceipt
 from VeraGridEngine.enumerations import FmiVersion
 
 

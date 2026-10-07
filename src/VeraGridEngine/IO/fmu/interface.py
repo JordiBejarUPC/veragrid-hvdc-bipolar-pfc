@@ -13,25 +13,25 @@ from VeraGridEngine.IO.fmu.archive import package_fmu, prepare_fmu_staging_dir
 from VeraGridEngine.IO.fmu.config import ExportConfig, InterfaceType
 from VeraGridEngine.IO.fmu.compiler import Compiler
 from VeraGridEngine.IO.fmu.config import binary_directory
-from VeraGridEngine.IO.fmu.interface_core.build import build_shared_library as build_co_simulation_library
-from VeraGridEngine.IO.fmu.interface_core.build import emit_c_sources as emit_co_simulation_sources
-from VeraGridEngine.IO.fmu.interface_core.build import ensure_build_layout as ensure_co_simulation_layout
-from VeraGridEngine.IO.fmu.interface_core.build import write_debug_resources as write_co_simulation_resources
-from VeraGridEngine.IO.fmu.interface_core.export_ir import build_export_model as build_co_simulation_model
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import build_shared_library as build_co_simulation_library
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import emit_c_sources as emit_co_simulation_sources
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import ensure_build_layout as ensure_co_simulation_layout
+from VeraGridEngine.IO.fmu.CosimulationInterface.build import write_debug_resources as write_co_simulation_resources
+from VeraGridEngine.IO.fmu.CosimulationInterface.export_ir import build_export_model as build_co_simulation_model
 from VeraGridEngine.IO.fmu.model import flatten_model
 from VeraGridEngine.IO.fmu.logic import build_co_simulation_logic_entries
 from VeraGridEngine.IO.fmu.model import build_model_snapshot
-from VeraGridEngine.IO.fmu.interface_core.validate import validate_export_model as validate_co_simulation_model
-from VeraGridEngine.IO.fmu.interface_core.xml_writer import write_model_description as write_co_simulation_description
-from VeraGridEngine.IO.fmu.interface_model_exchange.build import build_shared_library as build_model_exchange_library
-from VeraGridEngine.IO.fmu.interface_model_exchange.build import emit_c_sources as emit_model_exchange_sources
-from VeraGridEngine.IO.fmu.interface_model_exchange.build import ensure_build_layout as ensure_model_exchange_layout
-from VeraGridEngine.IO.fmu.interface_model_exchange.build import write_debug_resources as write_model_exchange_resources
-from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import build_export_model as build_model_exchange_model
-from VeraGridEngine.IO.fmu.interface_model_exchange.normalize import prepare_flat_block_for_me
+from VeraGridEngine.IO.fmu.CosimulationInterface.validate import validate_export_model as validate_co_simulation_model
+from VeraGridEngine.IO.fmu.CosimulationInterface.xml_writer import write_model_description as write_co_simulation_description
+from VeraGridEngine.IO.fmu.ExportInterface.build import build_shared_library as build_model_exchange_library
+from VeraGridEngine.IO.fmu.ExportInterface.build import emit_c_sources as emit_model_exchange_sources
+from VeraGridEngine.IO.fmu.ExportInterface.build import ensure_build_layout as ensure_model_exchange_layout
+from VeraGridEngine.IO.fmu.ExportInterface.build import write_debug_resources as write_model_exchange_resources
+from VeraGridEngine.IO.fmu.ExportInterface.export_ir import build_export_model as build_model_exchange_model
+from VeraGridEngine.IO.fmu.ExportInterface.normalize import prepare_flat_block_for_me
 from VeraGridEngine.IO.fmu.logic import build_model_exchange_logic_entries
-from VeraGridEngine.IO.fmu.interface_model_exchange.validate import validate_export_model as validate_model_exchange_model
-from VeraGridEngine.IO.fmu.interface_model_exchange.xml_writer import write_model_description as write_model_exchange_description
+from VeraGridEngine.IO.fmu.ExportInterface.validate import validate_export_model as validate_model_exchange_model
+from VeraGridEngine.IO.fmu.ExportInterface.xml_writer import write_model_description as write_model_exchange_description
 
 
 def export_model_as_fmu(
