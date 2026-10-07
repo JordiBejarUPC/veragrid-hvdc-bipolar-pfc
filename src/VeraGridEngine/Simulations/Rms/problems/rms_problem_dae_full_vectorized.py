@@ -32,6 +32,10 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     rectangular_current_from_power,
 )
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
+    _resolve_rms_constant_parameter_value,
+    _resolve_rms_runtime_parameter_expression,
+)
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     RmsMappedPowerEntry,
     assemble_rms_mapped_power_references,
@@ -68,12 +72,9 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
 )
 from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
 
-# Previous mapper:
-# from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (
-#     assign_static_api_object_mapping_for_device,
-# )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_static_api_object_mapping_for_device,
+    get_api_parameter_initial_value_by_uid,
 )
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
@@ -1291,13 +1292,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 # find init values for the variables of this model
                 if self.options.initialization_method == RmsInitializationMethod.Explicit:
                     # common initialization to integrate
-
-                    # create constant parameters array
-                    params_array: np.ndarray = np.zeros(
-                        len(self._constant_parameters))  # array with the lenght of constant params
-                    for param, const in elm.rms_model.parameters.items():
-                        params_array[self._uid2idx_params[param.uid]] = const.value
-
                     diff_sys_vars: Dict[int, Var] = {diff_var.uid: diff_var for diff_var in
                                                      self._diff_vars}  # dictionary uid, var for diff_vars
                     rms_compiler_init = RMSCompiler(
@@ -2636,6 +2630,112 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self._procedural_logic_updater.update(t=t, x=x, params=params)
         self._variable_parameters_values[:] = params[: len(self._variable_parameters)]
 
+    def _register_event_parameter_for_block(
+            self,
+            elm: ALL_DEV_TYPES,
+            mdl: Block,
+            parameter: Var,
+            declared_expression: Expr | Const,
+            equivalence_class_uid: int | None,
+            runtime_expression: Expr | Const | None = None,
+    ) -> None:
+        """Register one runtime parameter using the canonical RMS mapping contract.
+
+        Device-backed initialization is resolved by symbolic UID, while the
+        declaring block remains authoritative for whether the variable belongs
+        to ``event_dict`` or ``mode_dict``. The full-vectorized bookkeeping is
+        populated only after the same validation used by ``RmsProblemDae``.
+
+        :param elm: Physical device owning the complete RMS model.
+        :param mdl: Block which locally declares the runtime parameter.
+        :param parameter: Runtime parameter being registered.
+        :param declared_expression: Local fallback or initialization expression.
+        :param equivalence_class_uid: Vectorized model-class UID, if available.
+        :param runtime_expression: Optional retained runtime expression override.
+        :return: None.
+        """
+        existing_event_parameter_index: int | None = self._uid2idx_event_params.get(
+            parameter.uid,
+            None,
+        )
+        if existing_event_parameter_index is None:
+            pass
+        elif self._variable_parameters[existing_event_parameter_index] is parameter:
+            # Wrapper blocks may re-expose the exact same child-owned runtime
+            # variable. Registering it twice would duplicate one physical slot.
+            return
+        else:
+            raise ValueError(
+                f"Event parameter '{parameter.name}' (uid={parameter.uid}) is already registered in the system. "
+                + "Previous device may have created a duplicate event parameter."
+            )
+
+        mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+            parameter=parameter,
+            problem_mapping=self._static_parameters_values_mapping,
+        )
+        if mapped_initial_value is None:
+            initial_expression: Expr | Const = declared_expression
+        else:
+            initial_expression = mapped_initial_value
+            if mapped_initial_value.value is not None:
+                self.event_params_init_dict[parameter.uid] = mapped_initial_value.value
+            else:
+                pass
+
+        effective_expression: Expr | Const = _resolve_rms_runtime_parameter_expression(
+            device=elm,
+            owner_block=mdl,
+            parameter=parameter,
+            declared_expression=initial_expression,
+            is_discrete_parameter=parameter.uid in self._discrete_event_parameter_uids,
+        )
+
+        # Register the class-local slot before the global slot so both layouts
+        # retain the same parameter order used by the vectorized compiler.
+        if equivalence_class_uid is not None:
+            class_index: int = self._class_n_event_params.get(equivalence_class_uid, 0)
+            self._compiler_names_dict_vect[equivalence_class_uid][parameter.uid] = (
+                f"{self.VARIABLE_PARAMS_NAME}[{class_index}]"
+            )
+            self._alias_names_dict_vect[equivalence_class_uid][parameter.uid] = (
+                f"{self.VARIABLE_PARAMS_NAME}_{class_index}"
+            )
+            self._uid2idx_event_params_vec[equivalence_class_uid][parameter.uid] = class_index
+            self._variable_parameters_equiv_class_dict[equivalence_class_uid].append(parameter)
+            self._class_n_event_params[equivalence_class_uid] = class_index + 1
+        else:
+            pass
+
+        self._compiler_names_dict[parameter.uid] = (
+            f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
+        )
+        self._alias_names_dict[parameter.uid] = (
+            f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
+        )
+        self._uid2idx_event_params[parameter.uid] = self._n_event_params
+        self._variable_parameters.append(parameter)
+        self._event_parameters_eqs0.append(effective_expression)
+        self._runtime_all_parameters_source.append(parameter)
+
+        if runtime_expression is None:
+            resolved_runtime_expression: Expr | Const = effective_expression
+        else:
+            resolved_runtime_expression = runtime_expression
+
+        if runtime_expression is None and parameter.uid in self._discrete_event_parameter_uids:
+            if isinstance(effective_expression, Const) and effective_expression.value is not None:
+                resolved_runtime_expression = Const(float(effective_expression.value))
+            else:
+                resolved_runtime_expression = Const(0.0)
+                self._mode_runtime_expression_by_uid[parameter.uid] = effective_expression
+        else:
+            pass
+
+        self._runtime_all_eqs_source.append(resolved_runtime_expression)
+        self._runtime_all_eqs_source0.append(resolved_runtime_expression)
+        self._n_event_params += 1
+
     def add_variables_to_compilation_dicts(
             self,
             elm: ALL_DEV_TYPES,
@@ -2992,12 +3092,22 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self._n_vars += 1
 
         for ep, const in mdl.parameters.items():
-            if ep.name == "g":
-                print("")
             if ep.uid in self._uid2idx_params:
                 raise ValueError(f"Parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
                                  f"Previous device may have created a duplicate parameter.")
-            if equiv_class_uid:
+            else:
+                pass
+
+            resolved_parameter_value: Const = _resolve_rms_constant_parameter_value(
+                device=elm,
+                root_block=elm.rms_model,
+                owner_block=mdl,
+                parameter=ep,
+                declared_value=const,
+                static_parameter_values=self._static_parameters_values_mapping,
+            )
+
+            if equiv_class_uid is not None:
 
                 class_idx = self._class_n_params.get(equiv_class_uid, 0)
                 self._compiler_names_dict_vect[equiv_class_uid][ep.uid] = f"{self.CONSTANT_PARAMS_NAME}[{class_idx}]"
@@ -3005,80 +3115,41 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 self._uid2idx_params_vec[equiv_class_uid][ep.uid] = class_idx
                 self._constant_parameters_equiv_class_dict[equiv_class_uid].append(ep)
                 self._class_n_params[equiv_class_uid] = class_idx + 1
-
+            else:
+                pass
 
             self._compiler_names_dict[ep.uid] = f"{self.CONSTANT_PARAMS_NAME}[{self._n_params}]"
             self._alias_names_dict[ep.uid] = f"{self.CONSTANT_PARAMS_NAME}_{self._n_params}"
 
             self._uid2idx_params[ep.uid] = self._n_params
             self._constant_parameters.append(ep)
-            # search value in self._static_parameters_values_mapping
-            if ep in self._static_parameters_values_mapping:
-                self._parameters_values.append(self._static_parameters_values_mapping[ep])
-            else:
-                self._parameters_values.append(const)
+            # Store only the concrete value already resolved with the canonical
+            # UID-aware RMS helper. This prevents cloned legacy variables from
+            # missing their mapping and rejects unresolved ``Const(None)``
+            # placeholders before they reach the numerical compiler.
+            self._parameters_values.append(resolved_parameter_value)
             self._n_params += 1
 
         # m is for variable parameters
         self._register_runtime_event_parameters(dev=elm, mdl=mdl)
 
-        # Todo: function inside a function, refactor this!
-        def _register_event_parameter(ep: Var, eq: Expr | Const, runtime_eq: Expr | Const | None = None) -> None:
-            if ep.uid in self._uid2idx_event_params:
-                raise ValueError(f"Event parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
-                                 f"Previous device may have created a duplicate event parameter.")
-            if equiv_class_uid:
-
-                class_idx = self._class_n_event_params.get(equiv_class_uid, 0)
-                self._compiler_names_dict_vect[equiv_class_uid][ep.uid] = f"{self.VARIABLE_PARAMS_NAME}[{class_idx}]"
-                self._alias_names_dict_vect[equiv_class_uid][ep.uid] = f"{self.VARIABLE_PARAMS_NAME}_{class_idx}"
-                self._uid2idx_event_params_vec[equiv_class_uid][ep.uid] = class_idx
-                self._variable_parameters_equiv_class_dict[equiv_class_uid].append(ep)
-                self._class_n_event_params[equiv_class_uid] = class_idx + 1
-
-            self._compiler_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-            self._alias_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-            self._uid2idx_event_params[ep.uid] = self._n_event_params
-
-            effective_eq: Expr | Const = self._static_parameters_values_mapping.get(ep, eq)
-            if ep in self._static_parameters_values_mapping:
-                mapped_value = self._static_parameters_values_mapping[ep].value
-                if mapped_value is not None:
-                    self.event_params_init_dict[ep.uid] = float(mapped_value)
-
-            if isinstance(effective_eq, Const) and effective_eq.value is None:
-                init_eq_for_ep: Expr | Const | None = None
-                for init_var, init_eq in mdl.init_eqs.items():
-                    if init_var.uid == ep.uid:
-                        init_eq_for_ep = init_eq
-                        break
-                if init_eq_for_ep is not None:
-                    effective_eq = init_eq_for_ep
-
-            self._variable_parameters.append(ep)
-            self._event_parameters_eqs0.append(effective_eq)
-            self._runtime_all_parameters_source.append(ep)
-
-
-            runtime_expression: Expr | Const = effective_eq if runtime_eq is None else runtime_eq
-
-            if runtime_eq is None and ep.uid in self._discrete_event_parameter_uids:
-                if isinstance(effective_eq, Const) and effective_eq.value is not None:
-                    runtime_expression = Const(float(effective_eq.value))
-                else:
-                    runtime_expression = Const(0.0)
-                    self._mode_runtime_expression_by_uid[ep.uid] = effective_eq
-
-            self._runtime_all_eqs_source.append(runtime_expression)
-            self._runtime_all_eqs_source0.append(runtime_expression)
-
-            self._n_event_params += 1
-
         for ep, eq in mdl.event_dict.items():
-            _register_event_parameter(ep, eq)
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
+                parameter=ep,
+                declared_expression=eq,
+                equivalence_class_uid=equiv_class_uid,
+            )
 
         for ep, eq in mdl.mode_dict.items():
-            _register_event_parameter(ep, eq)
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
+                parameter=ep,
+                declared_expression=eq,
+                equivalence_class_uid=equiv_class_uid,
+            )
 
         # l is for differential vars
         for v in mdl.diff_vars:
