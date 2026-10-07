@@ -84,7 +84,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsvs_runtime_adapter import (
 )
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 from VeraGridEngine.IO.dynamic_model_import_utils import sanitize_dynamic_model_file_stem
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.block import Block, find_connections
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.basic_structures import Logger
@@ -1631,16 +1631,29 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
     else:
         pass
 
+    # first we discard variables that are interconected between child blocks
+    intern_connected_vars_list: List[Var] = list()
+    for child_block1 in block.children:
+        for child_block2 in block.children:
+            pairs, power_flow_pairs = find_connections(child_block1, child_block2)
+            for pair in pairs:
+                for var in pair:
+                    intern_connected_vars_list.append(var)
+            for power_flow_pair in power_flow_pairs:
+                for var in power_flow_pair:
+                    intern_connected_vars_list.append(var)
+
+
     for child_block in block.children:
         # Preserve the child order so imported reusable-template ports stay stable.
         for input_var in child_block.in_vars:
-            if input_var.uid in input_vars_by_uid:
+            if input_var.uid in input_vars_by_uid or input_var in intern_connected_vars_list:
                 pass
             else:
                 input_vars_by_uid[input_var.uid] = input_var
 
         for output_var in child_block.out_vars:
-            if output_var.uid in output_vars_by_uid:
+            if output_var.uid in output_vars_by_uid or input_var in intern_connected_vars_list:
                 pass
             else:
                 output_vars_by_uid[output_var.uid] = output_var

@@ -3870,7 +3870,7 @@ def find_connections(mdl1: Block, mdl2: Block) -> tuple[List[tuple[Var, Var]], L
         for inpt in mdl2.in_vars
         if
         # outp.shared_ref == inpt.shared_ref and outp.shared_ref is not None and inpt.shared_ref is not None and outp.uid == inpt.uid
-        outp.shared_ref == inpt.shared_ref and outp.shared_ref is not None and inpt.shared_ref is not None
+        outp.shared_ref == inpt.shared_ref and outp.shared_ref is not None and inpt.shared_ref is not None or outp.uid == inpt.uid
     ]
 
     power_flow_pairs = [
@@ -3879,7 +3879,7 @@ def find_connections(mdl1: Block, mdl2: Block) -> tuple[List[tuple[Var, Var]], L
         for inpt in mdl2.in_vars
         if
         # outp.ref == inpt.ref and outp.ref is not None and inpt.ref is not None and outp.uid == inpt.uid
-        outp.ref == inpt.ref and outp.ref is not None and inpt.ref is not None
+        outp.ref == inpt.ref and outp.ref is not None and inpt.ref is not None or outp.uid == inpt.uid
     ]
 
     return pairs, power_flow_pairs
