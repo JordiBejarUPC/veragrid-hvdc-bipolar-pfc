@@ -135,12 +135,19 @@ class CompilerInterface(ABC):
         return result.returncode == 0
 
     @abstractmethod
-    def compile(self, source_files: list[str], output_dir: str, lib_name: str = "") -> str:
+    def compile(
+            self,
+            source_files: list[str],
+            output_dir: str,
+            lib_name: str = "",
+            include_directories: list[str] | None = None,
+    ) -> str:
         """Compile source files into a shared library.
 
         :param source_files: Source files to compile.
         :param output_dir: Directory for output files.
         :param lib_name: Shared-library filename.
+        :param include_directories: Header search directories.
         :return: Path to the generated library.
         """
         pass
@@ -199,12 +206,19 @@ class GCCHandler(CompilerInterface):
         """
         return self._run_command(command, cwd)
 
-    def compile(self, source_files: list[str], output_dir: str, lib_name: str = "liboutput.so") -> str:
+    def compile(
+            self,
+            source_files: list[str],
+            output_dir: str,
+            lib_name: str = "liboutput.so",
+            include_directories: list[str] | None = None,
+    ) -> str:
         """Compile C files into a GCC shared library.
 
         :param source_files: C source files.
         :param output_dir: Output directory.
         :param lib_name: Library filename.
+        :param include_directories: Header search directories.
         :return: Generated library path.
         """
         if not ensure_output_directory(output_dir, self.logger):
@@ -214,6 +228,12 @@ class GCCHandler(CompilerInterface):
         # Compile each source independently so one failed translation stops before linking.
         library_path: str = os.path.join(output_dir, lib_name)
         object_files: list[str] = list()
+        include_flags: list[str] = list()
+        if include_directories is not None:
+            for include_directory in include_directories:
+                include_flags.extend(["-I", include_directory])
+        else:
+            pass
         for source_file in source_files:
             object_file: str = os.path.join(
                 output_dir, f"{os.path.splitext(os.path.basename(source_file))[0]}.o"
@@ -221,7 +241,7 @@ class GCCHandler(CompilerInterface):
             # Keep object files in the build directory; they are temporary inputs to the linker.
             object_files.append(object_file)
             compile_result: subprocess.CompletedProcess[Any] = self._execute_command(
-                [self.executable_path, "-c", "-fPIC", source_file, "-o", object_file], os.getcwd()
+                [self.executable_path, "-c", "-fPIC"] + include_flags + [source_file, "-o", object_file], os.getcwd()
             )
             if not self._command_succeeded(compile_result):
                 return ""
@@ -379,12 +399,19 @@ class MSVCHandler(CompilerInterface):
         """
         return self._run_command(command, cwd)
 
-    def compile(self, source_files: list[str], output_dir: str, lib_name: str = "output.dll") -> str:
+    def compile(
+            self,
+            source_files: list[str],
+            output_dir: str,
+            lib_name: str = "output.dll",
+            include_directories: list[str] | None = None,
+    ) -> str:
         """Compile C files into an MSVC shared library.
 
         :param source_files: C source files.
         :param output_dir: Output directory.
         :param lib_name: Library filename.
+        :param include_directories: Header search directories.
         :return: Generated library path.
         """
         if not ensure_output_directory(output_dir, self.logger):
@@ -393,11 +420,17 @@ class MSVCHandler(CompilerInterface):
             pass
         library_path: str = os.path.join(output_dir, lib_name)
         object_files: list[str] = list()
+        include_flags: list[str] = list()
+        if include_directories is not None:
+            for include_directory in include_directories:
+                include_flags.extend([f"/I{include_directory}"])
+        else:
+            pass
         for source_file in source_files:
             object_file: str = os.path.join(output_dir, f"{os.path.splitext(os.path.basename(source_file))[0]}.obj")
             object_files.append(object_file)
             compile_result: subprocess.CompletedProcess[Any] = self._execute_command(
-                [self.executable_path, "/nologo", "/c", f"/Fo{object_file}", source_file], os.getcwd()
+                [self.executable_path, "/nologo", "/c"] + include_flags + [f"/Fo{object_file}", source_file], os.getcwd()
             )
             if not self._command_succeeded(compile_result):
                 return ""
@@ -874,6 +907,7 @@ class Compiler:
             lib_name: str = "",
             final_destination: str = "",
             clean_after_build: bool = False,
+            include_directories: list[str] | None = None,
     ) -> bool:
         """Compile through the selected handler.
 
@@ -882,6 +916,7 @@ class Compiler:
         :param lib_name: Optional shared-library filename.
         :param final_destination: Optional final library path or existing directory.
         :param clean_after_build: Remove ``output_dir`` after preserving the library.
+        :param include_directories: Header search directories.
         :return: ``True`` when compilation and requested file operations succeed.
         """
         self._compiled_library_path = None
@@ -899,9 +934,13 @@ class Compiler:
                 try:
                     # Build into the temporary directory first; finalization is handled below.
                     if lib_name:
-                        library_path: str = self._handler.compile(source_files, output_dir, lib_name)
+                        library_path: str = self._handler.compile(
+                            source_files, output_dir, lib_name, include_directories
+                        )
                     else:
-                        library_path = self._handler.compile(source_files, output_dir)
+                        library_path = self._handler.compile(
+                            source_files, output_dir, include_directories=include_directories
+                        )
 
                     if final_destination:
                         # Preserve the library before optional cleanup removes the build directory.

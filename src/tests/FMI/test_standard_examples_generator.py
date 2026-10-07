@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.export_platform import TargetPlatform
+from VeraGridEngine.IO.fmu.config import TargetPlatform
 from examples.fmi.veragrid_standard_examples.generate_standard_examples import (
     resolve_publication_layout,
     write_manifest,

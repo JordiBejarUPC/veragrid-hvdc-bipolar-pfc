@@ -17,11 +17,11 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import ExportConfig, InterfaceType
+from VeraGridEngine.IO.fmu.config import detect_target_platform
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms
@@ -199,12 +199,13 @@ def export_example_rms_cs_fmu(output_dir: Path) -> Path:
     """
 
     unique_name: str = f"ExampleRmsCsDevice_{uuid.uuid4().hex[:8]}"
-    return export_fmu(
+    return export_model_as_fmu(
         _build_rms_cs_source_block(),
-        CsExportConfig(
+        ExportConfig(
             model_name=unique_name,
             output_path=output_dir / f"{unique_name}.fmu",
-            target_platform=detect_cs_target_platform(),
+            target_platform=detect_target_platform(),
+            interface_type=InterfaceType.CO_SIMULATION,
             compile_binary=True,
             keep_build_dir=False,
         ),
@@ -219,12 +220,13 @@ def export_example_rms_me_fmu(output_dir: Path) -> Path:
     """
 
     unique_name: str = f"ExampleRmsMeDevice_{uuid.uuid4().hex[:8]}"
-    return export_fmu_me(
+    return export_model_as_fmu(
         _build_rms_me_source_block(),
-        MeExportConfig(
+        ExportConfig(
             model_name=unique_name,
             output_path=output_dir / f"{unique_name}.fmu",
-            target_platform=detect_me_target_platform(),
+            target_platform=detect_target_platform(),
+            interface_type=InterfaceType.MODEL_EXCHANGE,
             compile_binary=True,
             keep_build_dir=False,
         ),
@@ -239,12 +241,13 @@ def export_example_emt_cs_fmu(output_dir: Path) -> Path:
     """
 
     unique_name: str = f"ExampleEmtCsDevice_{uuid.uuid4().hex[:8]}"
-    return export_fmu(
+    return export_model_as_fmu(
         _build_emt_cs_source_block(),
-        CsExportConfig(
+        ExportConfig(
             model_name=unique_name,
             output_path=output_dir / f"{unique_name}.fmu",
-            target_platform=detect_cs_target_platform(),
+            target_platform=detect_target_platform(),
+            interface_type=InterfaceType.CO_SIMULATION,
             compile_binary=True,
             keep_build_dir=False,
         ),
@@ -259,12 +262,13 @@ def export_example_emt_me_fmu(output_dir: Path) -> Path:
     """
 
     unique_name: str = f"ExampleEmtMeDevice_{uuid.uuid4().hex[:8]}"
-    return export_fmu_me(
+    return export_model_as_fmu(
         _build_emt_me_source_block(),
-        MeExportConfig(
+        ExportConfig(
             model_name=unique_name,
             output_path=output_dir / f"{unique_name}.fmu",
-            target_platform=detect_me_target_platform(),
+            target_platform=detect_target_platform(),
+            interface_type=InterfaceType.MODEL_EXCHANGE,
             compile_binary=True,
             keep_build_dir=False,
         ),
