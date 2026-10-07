@@ -358,10 +358,15 @@ def get_exponential_load_emt(
         diff_init_eqs=diff_init_eqs,
     )
     block_model.name = resolved_name
-    block_model.event_dict = templ.block.event_dict
-    # Transfer runtime-parameter ownership to the physical child so the root
-    # does not serialize or compile the same declarations a second time.
-    templ.block.event_dict = dict()
+    block_model.event_dict = dict()
+    # Move only device-backed runtime parameters to the physical child that
+    # owns their API mappings. Model-wide controls and derivative inputs remain
+    # exposed by the root without being duplicated in the child.
+    for phase_label in active_phases:
+        p0_var = p0_vars[phase_label]
+        q0_var = q0_vars[phase_label]
+        block_model.event_dict[p0_var] = templ.block.event_dict.pop(p0_var)
+        block_model.event_dict[q0_var] = templ.block.event_dict.pop(q0_var)
     block_model.parameters = templ.block.parameters
     templ.block.parameters = dict()
     block_model.parameters[omega] = vf.add_const(2.0 * np.pi * 50.0)
