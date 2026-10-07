@@ -362,6 +362,13 @@ Q limits and colocated generators/shunts. Supply finite, nonzero Z2 and, for Yg,
 for both battery modes. The storage identity, energy parameters and profiles remain
 available; this snapshot electrical model does not simulate state-of-charge evolution.
 
+Storage records with `av_mode=vdroop` instead become `StaticGenerator` devices with
+the existing Q-V droop control by default. They retain P/Q, `sgn`, `usetp`, `ddroop`,
+the `usp_min`/`usp_max` voltage clamps, connection and sequence impedances.
+ABC evaluates the droop using U1. With the explicit VSC import option enabled,
+these records keep the VSC representation and its auxiliary DC bus. Fixed-Q storage
+continues to use `Battery` under either option.
+
 For DGS `ElmGenstat` PV and PQ import, export `phtech`, `nneutral`, `r0`, `x0`, `r2` and `x2`.
 Include these permanent variables in the **Static Generator (ElmGenstat)** variable set
 of the PowerFactory DGS export definition (for example, **DGS Export Definitions 8 - VeraGrid**).

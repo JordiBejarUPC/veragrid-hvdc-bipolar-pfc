@@ -16,7 +16,8 @@ from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling
-from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode, ShuntConnectionType
+from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType,
+                                        StaticGeneratorControlMode, ConverterControlType)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
@@ -34,13 +35,19 @@ from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
      ("Other", "constv", False, False, DeviceType.GeneratorDevice),
      ("Wind", "constq", False, False, DeviceType.StaticGeneratorDevice),
      ("Wind", "constq", True, False, DeviceType.VscDevice),
-     ("Wind", "constv", True, False, DeviceType.VscDevice)),
+     ("Wind", "constv", True, False, DeviceType.VscDevice),
+     ("Storage", "vdroop", False, False, DeviceType.StaticGeneratorDevice),
+     ("Storage", "vdroop", False, True, DeviceType.StaticGeneratorDevice),
+     ("Storage", "vdroop", True, False, DeviceType.VscDevice),
+     ("Storage", "vdroop", True, True, DeviceType.VscDevice),
+     ("Storage", "constq", False, False, DeviceType.BatteryDevice),
+     ("Storage", "constq", True, False, DeviceType.BatteryDevice)),
 )
 def test_dgs_static_generator_voltage_control_mapping(
         category: str, control_mode: str, use_vsc: bool, out_of_service: bool,
         expected_device: DeviceType, parallel_count: int,
 ) -> None:
-    """Preserve PV control without changing PQ or explicit VSC import selection.
+    """Preserve PV and storage droop while respecting explicit VSC selection.
 
     :param category: Technology label in the DGS element.
     :param control_mode: Native PowerFactory voltage/reactive-power mode.
@@ -63,6 +70,9 @@ def test_dgs_static_generator_voltage_control_mapping(
     source.qgini = 2.5
     source.sgn = 50.0
     source.usetp = 1.01
+    source.ddroop, source.usp_min, source.usp_max = 2.5, 0.92, 1.08
+    source.phtech, source.nneutral = 1, 0
+    source.r0, source.x0, source.r2, source.x2 = 0.01, 0.08, 0.02, 0.10
     dgs_grid.elmgenstats.append(source)
     grid: dev.MultiCircuit = dev.MultiCircuit()
     bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
@@ -78,12 +88,18 @@ def test_dgs_static_generator_voltage_control_mapping(
         grid.get_elements_by_type(device_type=expected_device)
     )
     assert len(devices) == parallel_count
-    assert len(grid.generators) + len(grid.static_generators) + len(grid.vsc_devices) == parallel_count
+    assert (len(grid.generators) + len(grid.static_generators) + len(grid.vsc_devices)
+            + len(grid.batteries)) == parallel_count
+    assert len(grid.buses) == 1 + (parallel_count if expected_device == DeviceType.VscDevice else 0)
     assert len(set(device.idtag for device in devices)) == parallel_count
     device: dev.Generator | dev.StaticGenerator | dev.VSC
     for device in devices:
         assert device.active == (not out_of_service)
-        if isinstance(device, dev.Generator):
+        if isinstance(device, dev.Battery):
+            assert device.bus is bus
+            assert device.P == source.pgini and device.Q == source.qgini
+            assert device.control_mode == GeneratorControlMode.Q
+        elif isinstance(device, dev.Generator):
             assert device.bus is bus
             assert device.P == source.pgini and device.Snom == source.sgn
             assert device.control_mode == GeneratorControlMode.V
@@ -91,9 +107,29 @@ def test_dgs_static_generator_voltage_control_mapping(
         elif isinstance(device, dev.StaticGenerator):
             assert device.bus is bus
             assert device.P == source.pgini and device.Q == source.qgini
+            if category == 'Storage' and control_mode == 'vdroop':
+                assert device.control_mode == StaticGeneratorControlMode.QVDroop
+                assert device.Snom == source.sgn and device.Vset == source.usetp
+                assert device.droop == source.ddroop
+                assert device.Vset_min == source.usp_min and device.Vset_max == source.usp_max
+                assert device.conn == ShuntConnectionType.GroundedStar
+                np.testing.assert_allclose((device.R0, device.X0, device.R2, device.X2),
+                    np.array((source.r0, source.x0, source.r2, source.x2)) * grid.Sbase / source.sgn)
+            else:
+                assert device.control_mode == StaticGeneratorControlMode.PQ
         else:
             assert device.bus_to is bus
             assert device.bus_from.is_dc
+            if control_mode == 'vdroop':
+                assert device.control1 == ConverterControlType.Pac
+                assert device.control2 == ConverterControlType.Q_droop
+                assert device.control1_val == -source.pgini and device.control2_val == -source.qgini
+                assert device.control2_val_droop == source.ddroop
+                assert device.control2_droop_val == source.usetp
+                assert device.control2_droop_val_min == source.usp_min
+                assert device.control2_droop_val_max == source.usp_max
+            else:
+                pass
 
 
 @pytest.mark.parametrize("Sbase,parallel_count", ((100.0, 1), (25.0, 2)))

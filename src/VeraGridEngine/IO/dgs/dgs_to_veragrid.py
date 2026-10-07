@@ -4326,6 +4326,16 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
         active=not bool(elmgenstat.outserv)
     )
 
+    # Storage droop uses the existing AC control unless VSC import was explicitly requested.
+    if elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
+        stagen.control_mode = StaticGeneratorControlMode.QVDroop
+        stagen.Vset = float(elmgenstat.usetp)
+        stagen.droop = float(elmgenstat.ddroop)
+        stagen.Vset_min = float(elmgenstat.usp_min)
+        stagen.Vset_max = float(elmgenstat.usp_max)
+    else:
+        pass
+
     _set_generator_load_flow_sequences(gen=stagen, source=elmgenstat, Sbase=Sbase, logger=logger)
 
     return bus, stagen
@@ -6332,7 +6342,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                 )
                 grid.add_battery(bus=bus, api_obj=battery)
 
-            elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
+            elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
+                  and use_vsc_for_injections):
                 dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,
