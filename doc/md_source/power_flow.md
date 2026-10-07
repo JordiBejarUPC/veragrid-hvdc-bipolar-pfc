@@ -625,8 +625,11 @@ check, including the replaced equation. The existing numerical solvers and their
 numerical differentiation routine are reused.
 
 The detection uses local summation-roundoff bounds, independently of the power-flow
-tolerance. Declared zero-sequence earth paths, including very weak shunts and
-generator paths, are retained. Slack buses and earth-referenced injections prevent
+tolerance. Static-generator zero-sequence earth paths are detected from the response
+of their stored ABC admittance to a common voltage displacement, without a separate
+indicator. A contribution lost to roundoff when assembling this matrix cannot be
+distinguished from zero. Explicit branch shunts and the existing connection checks
+are retained. Slack buses and earth-referenced injections prevent
 a group from receiving a free reference; unsupported or ambiguous groups retain
 their original equations. Detection is rebuilt with each formulation, so a newly
 compiled phase-to-earth fault can remove a previously free reference. This does

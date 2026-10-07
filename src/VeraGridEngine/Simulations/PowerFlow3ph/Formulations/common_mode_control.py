@@ -57,7 +57,6 @@ class CommonModeControl:
         full_lookup: IntVec = admittances[5]
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
         blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
-        blocked[nc.load_data.bus_idx[nc.load_data.active & nc.load_data.has_zero_sequence_path]] = True
         # All retained conductors at a bus translate together, including an explicit neutral.
         slots: IntVec = np.flatnonzero(mask)
         shifts: csc_matrix = csc_matrix((np.ones(len(slots)), (np.arange(len(slots)), slots // 4)),
@@ -65,6 +64,7 @@ class CommonModeControl:
         constraints: list[csc_matrix] = list((common_mode_constraints(yf, shifts),
                                               common_mode_constraints(yt, shifts)))
         # Check each shunt separately: opposite admittances must not cancel a real earth path.
+        # This also detects static-generator I0 paths directly from their stored ABC admittance.
         devices: LoadData | ShuntData
         k: int
         for devices in (nc.load_data, nc.shunt_data):
