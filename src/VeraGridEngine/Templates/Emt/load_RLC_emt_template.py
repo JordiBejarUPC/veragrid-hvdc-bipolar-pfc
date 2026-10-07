@@ -1179,7 +1179,14 @@ def get_shunt_r_emt_template(
         # this shunt-R template, which can leave ``Pl0`` at zero until one later
         # explicit override or scheduled event writes the intended resistance.
         # Clamp the denominator so the runtime parameter vector stays finite.
-        block.event_dict[resistance_var] = vnom_var ** 2 / max(pl0_var, 1.0e-9)
+        # AC phase voltage and current use RMS phase-voltage and Sbase/3
+        # current bases. Therefore one physical per-phase power expressed on
+        # the system Sbase becomes three times larger on the phase V-I base.
+        # Without this factor a balanced shunt consumes exactly one third of
+        # the P1+P2+P3 power declared by the static Load device.
+        block.event_dict[resistance_var] = (
+            vnom_var ** 2 / max(3.0 * pl0_var, 1.0e-9)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",

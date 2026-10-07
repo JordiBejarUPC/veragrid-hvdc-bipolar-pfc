@@ -271,19 +271,75 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray,
     res_transition: Block = models[0].children[6]
     gfm_plant: Block = models[2].children[0]
     gfm_lagfm: Block = models[2].children[4]
+    resistive_model: Block = models[4]
     rectifier_model: Block = models[6]
     node_balance: Block = rectifier_model.children[-1]
     voltage_base: float = 33000.0 / np.sqrt(3.0)
     current_base: float = 4.0e6 / (3.0 * voltage_base)
     phase_names: list[str] = list(["a", "b", "c"])
+    resistive_voltage_phases: list[np.ndarray] = list()
+    resistive_current_phases: list[np.ndarray] = list()
+    rectifier_voltage_phases: list[np.ndarray] = list()
+    rectifier_injection_current_phases: list[np.ndarray] = list()
     phase_index: int
     for phase_index in range(3):
+        resistive_voltage: np.ndarray = get_series(
+            problem,
+            values,
+            resistive_model.in_vars[phase_index],
+        )
+        # The shunt template current is injection-positive. Reverse it here so
+        # the exported current follows Simulink's positive-into-load sensor.
+        resistive_current: np.ndarray = -get_series(
+            problem,
+            values,
+            resistive_model.out_vars[phase_index],
+        )
+        resistive_voltage_phases.append(resistive_voltage)
+        resistive_current_phases.append(resistive_current)
+        rectifier_voltage: np.ndarray = get_series(
+            problem,
+            values,
+            rectifier_model.in_vars[phase_index],
+        )
+        rectifier_injection_current: np.ndarray = get_series(
+            problem,
+            values,
+            rectifier_model.out_vars[phase_index],
+        )
+        rectifier_voltage_phases.append(rectifier_voltage)
+        rectifier_injection_current_phases.append(rectifier_injection_current)
         signals.append(("pcc_voltage_" + phase_names[phase_index], "V",
                         get_series(problem, values, res_plant.in_vars[phase_index]) * voltage_base))
         signals.append(("res_current_" + phase_names[phase_index], "A",
                         get_series(problem, values, res_plant.out_vars[phase_index]) * current_base))
+        signals.append(("resistive_voltage_" + phase_names[phase_index], "V",
+                        resistive_voltage * voltage_base))
+        signals.append(("resistive_current_" + phase_names[phase_index], "A",
+                        resistive_current * current_base))
+        signals.append(("rectifier_voltage_" + phase_names[phase_index], "V",
+                        rectifier_voltage * voltage_base))
         signals.append(("rectifier_current_" + phase_names[phase_index], "A",
-                        get_series(problem, values, rectifier_model.out_vars[phase_index]) * current_base))
+                        rectifier_injection_current * current_base))
+    # Per-unit three-phase power is the average of phase V-I products because
+    # the current base is Sbase/(3*Vphase). This is the direct counterpart of
+    # the Simulink P_rload measurement.
+    resistive_power: np.ndarray = np.zeros(values.shape[0], dtype=float)
+    for phase_index in range(3):
+        resistive_power = resistive_power + (
+            resistive_voltage_phases[phase_index] * resistive_current_phases[phase_index] / 3.0
+        )
+    signals.append(("resistive_p", "pu", resistive_power))
+    rectifier_power: np.ndarray = np.zeros(values.shape[0], dtype=float)
+    for phase_index in range(3):
+        # Reverse the injection-positive model current to obtain the positive
+        # power absorbed by the diode load, matching Simulink's P_diload.
+        rectifier_power = rectifier_power - (
+            rectifier_voltage_phases[phase_index]
+            * rectifier_injection_current_phases[phase_index]
+            / 3.0
+        )
+    signals.append(("rectifier_p", "pu", rectifier_power))
     signals.append(("res_p", "pu", get_series(problem, values, res_plant.out_vars[3])))
     signals.append(("res_q", "pu", get_series(problem, values, res_plant.out_vars[4])))
     signals.append(("res_frequency", "Hz", get_series(problem, values, res_transition.out_vars[1]) / (2.0 * np.pi)))

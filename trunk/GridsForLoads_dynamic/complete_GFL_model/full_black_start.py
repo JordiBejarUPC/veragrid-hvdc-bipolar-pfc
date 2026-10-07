@@ -321,6 +321,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
         initial_closed=False, open_conductance=lv_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
+        zero_current_opening=True, zero_current_threshold=1.0e-3,
         name="S4_resistive_load_breaker_EMT",
     ).block
     resistive_model: Block = get_shunt_r_emt_template(vf=grid.var_factory, name="Resistive_load_EMT").block
@@ -328,6 +329,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
         initial_closed=False, open_conductance=lv_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
+        zero_current_opening=True, zero_current_threshold=1.0e-3,
         name="S5_rectifier_breaker_EMT",
     ).block
     rectifier_model: Block = get_complete_diode_rectifier(vf=grid.var_factory).block
