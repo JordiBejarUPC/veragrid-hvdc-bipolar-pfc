@@ -20,7 +20,18 @@ from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
 )
 from VeraGridEngine.IO.manufacturer_native.model_info import ManufacturerNativeModelInfo
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import decode_manufacturer_native_model_info
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform, IeeeCigreDllVerificationStatus
+from VeraGridEngine.Utils.Symbolic.dynamic_legacy_migrations import read_dynamic_schema_version
+from VeraGridEngine.enumerations import (
+    ContingencyOperationTypes,
+    DeviceType,
+    DiagramType,
+    DynamicSchemaVersion,
+    IeeeCigreDllPlatform,
+    IeeeCigreDllVerificationStatus,
+    SubObjectType,
+    TapModuleControl,
+    TapPhaseControl,
+)
 import VeraGridEngine.Devices as devices
 from VeraGridEngine.Devices.Parents.editable_device import GCProp, EditableDevice
 from VeraGridEngine.Devices.Profiles import AnyProfile
@@ -30,8 +41,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (BlockSaver, BlockParser, 
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
-from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType, TapPhaseControl, TapModuleControl,
-                                         ContingencyOperationTypes)
 
 ProfileDictionary = Dict[str, bool | int | str | dict[str, dict[int, Any | None] | dict[Any, Any]] | Any]
 
@@ -868,6 +877,9 @@ def gather_model_as_jsons(circuit: MultiCircuit,
     return {
         "model_data": data,
         "symbolic_data": {
+            # This version belongs to the symbolic persistence contract, not
+            # to the application release or circuit model counter.
+            "dynamic_schema_version": DynamicSchemaVersion.ParameterOwnership.value,
             "vars": block_saver.get_vars_to_save(),
             "consts": block_saver.get_const_to_save(),
             "diff_vars": block_saver.get_diff_vars_to_save(),
@@ -1431,29 +1443,35 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                 time_profile: pd.DatetimeIndex,
                                 block_parser: BlockParser,
                                 logger: Logger,
-                                text_func: Union[Callable, None] = None ):
-    """
+                                text_func: Union[Callable, None] = None
+                                ) -> Tuple[List[ALL_DEV_TYPES], Dict[str, ALL_DEV_TYPES]]:
+    """Parse one persisted device collection into canonical circuit objects.
 
-    :param template_elm:
-    :param data_list:
-    :param elements_dict_by_type:
-    :param time_profile:
-    :param block_parser:
-    :param logger:
-    :param text_func:
-    :return:
+    Historical archives can contain repeated records with the same ``idtag``.
+    Pointer resolution has always used the last record through
+    ``devices_dict``. The returned device list must use those same canonical
+    objects; otherwise the circuit contains an obsolete duplicate while later
+    references point to its replacement.
+
+    :param template_elm: Empty device instance defining the persisted schema.
+    :param data_list: Persisted records for one device type.
+    :param elements_dict_by_type: Previously parsed devices used to resolve pointers.
+    :param time_profile: Circuit time profile used to allocate property profiles.
+    :param block_parser: Symbolic parser containing reconstructed dynamic blocks.
+    :param logger: File-open logger receiving recoverable legacy diagnostics.
+    :param text_func: Optional progress-message callback.
+    :return: Canonical device list and the matching lookup keyed by ``idtag``.
     """
     # dictionary to be filled with this type of objects
     devices_dict: Dict[str, ALL_DEV_TYPES] = dict()
-    parsed_devices: List[ALL_DEV_TYPES] = list()
-    tpe_key = template_elm.device_type.value
-    obj_num = len(data_list)
+    tpe_key: str = template_elm.device_type.value
+    obj_num: int = len(data_list)
     for obj_i, json_entry in enumerate(data_list):
 
         if text_func is not None:
             text_func(f"Parsing {tpe_key} model data ({obj_i}/{obj_num})")
 
-        idtag = json_entry['idtag']
+        idtag: str = str(json_entry['idtag'])
         elm: ALL_DEV_TYPES = type(template_elm)(idtag=idtag)
         elm.disable_auto_updates()
 
@@ -1831,9 +1849,27 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                 )
             else:
                 pass
-        # save the element in the dictionary for later
+        # A small set of historical files contains a second complete export of
+        # some device collections. Keep the last record because it is also the
+        # object used by all later pointer resolution. This matters when the
+        # first record has an empty dynamic block and the replacement contains
+        # the actual RMS/EMT model, as in the 6.4.2 Kundur archive.
+        if elm.idtag in devices_dict:
+            logger.add_warning(
+                msg="Duplicate persisted device idtag was canonicalized",
+                device=elm.name,
+                value=elm.idtag,
+                expected_value="One record per device idtag; the last record was retained",
+                device_class=template_elm.device_type.value,
+                device_property="idtag",
+            )
+        else:
+            pass
+
+        # Store only the canonical object. Reassigning an existing dictionary
+        # key preserves its original order while replacing the obsolete value.
         devices_dict[elm.idtag] = elm
-        parsed_devices.append(elm)
+    parsed_devices: List[ALL_DEV_TYPES] = list(devices_dict.values())
     return parsed_devices, devices_dict
 
 
@@ -2308,7 +2344,13 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
 
     model_data: Dict[str, Any] | None = data.get('model_data', None)
 
-    # Allow compatibility with old VeraGrid versions
+    # Capture the source schema before any raw-container normalization. The
+    # parser uses this immutable fact to select ordered migrations; migrated
+    # in-memory blocks themselves carry only the current semantic contract.
+    source_dynamic_schema_version: DynamicSchemaVersion = read_dynamic_schema_version(
+        symbolic_data=data.get("symbolic_data", None),
+        logger=logger,
+    )
     symbolic_data = normalize_dynamic_legacy(data=data, logger=logger)
 
     if symbolic_data is not None:
@@ -2320,6 +2362,7 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         var_factory=circuit.var_factory,
         logger=logger,
         procedural_logic_codec=ProceduralLogicCodec(),
+        dynamic_schema_version=source_dynamic_schema_version,
     )
     if symbolic_data is not None:
         if len(symbolic_data) > 0:

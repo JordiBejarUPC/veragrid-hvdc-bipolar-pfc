@@ -7,7 +7,11 @@ from __future__ import annotations
 #
 from typing import Any, List, Dict, Iterable, NamedTuple
 #
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (
+    DeviceType,
+    ParamPowerFlowReferenceType,
+    VarPowerFlowReferenceType,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
 from VeraGridEngine.Utils.Symbolic.block import (Block,
@@ -19,7 +23,6 @@ from VeraGridEngine.Utils.Symbolic.block import (Block,
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      DynamicConnectionIntentOrigin)
-from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import (BusEmtTemplate,
                                                            get_bus_emt_template,

@@ -1612,7 +1612,7 @@ def _get_expected_pi_line_terminal_refs(ph_mask: List[bool]) -> List[VarPowerFlo
     return ordered_refs
 
 
-def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
+def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger) -> None:
     """
     Validate that a pi-line EMT block matches the physical branch phase layout.
 
@@ -1639,9 +1639,12 @@ def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
 
     expected_refs: List[VarPowerFlowReferenceType] = _get_expected_pi_line_terminal_refs(ph_mask)
 
-    # Only bus-terminal voltage references participate in the topology check.
-    # Other inputs can remain on the block without affecting phase consistency.
-    tracked_refs: Set[VarPowerFlowReferenceType] = {
+    # The external-mapping keys declare the semantic branch interface. Their
+    # target variables can already have been connected to bus variables, whose
+    # references are ``v_*`` rather than the original ``vf_*`` and ``vt_*``.
+    # Inspecting the targets or ``in_vars`` would consequently reject a valid
+    # loaded model merely because its terminal connections were restored.
+    terminal_refs: List[VarPowerFlowReferenceType] = list((
         VarPowerFlowReferenceType.vf_N,
         VarPowerFlowReferenceType.vf_A,
         VarPowerFlowReferenceType.vf_B,
@@ -1650,19 +1653,41 @@ def validate_line_phase_layout(branch: Any, mdl: Block, logger: Logger):
         VarPowerFlowReferenceType.vt_A,
         VarPowerFlowReferenceType.vt_B,
         VarPowerFlowReferenceType.vt_C,
-    }
+    ))
 
     current_refs: List[VarPowerFlowReferenceType] = list()
+    has_declared_terminal_mapping: bool = False
+    terminal_ref: VarPowerFlowReferenceType
 
-    for in_var in mdl.in_vars:
-        if in_var.ref in tracked_refs:
-            current_refs.append(in_var.ref)
+    # Current and migrated models retain the branch-side reference as the map
+    # key even after its value is rebound to a bus voltage variable. A non-null
+    # value means that this phase is physically exposed by the symbolic model.
+    for terminal_ref in terminal_refs:
+        if terminal_ref in mdl.external_mapping:
+            has_declared_terminal_mapping = True
+            if mdl.external_mapping[terminal_ref] is None:
+                pass
+            else:
+                current_refs.append(terminal_ref)
         else:
             pass
 
-    # A mismatch means the symbolic template and the EMT topology disagree about
-    # how many branch terminals exist. That state is invalid because later model
-    # assembly would bind non-existent phases, so it must be surfaced explicitly.
+    # Models predating the semantic external map exposed the terminal contract
+    # directly through their input-variable references. Preserve that legacy
+    # representation only when the model declares no terminal mapping at all.
+    if has_declared_terminal_mapping:
+        pass
+    else:
+        tracked_refs: Set[VarPowerFlowReferenceType] = set(terminal_refs)
+        in_var: Var
+        for in_var in mdl.in_vars:
+            if in_var.ref in tracked_refs:
+                current_refs.append(in_var.ref)
+            else:
+                pass
+
+    # Keep the exact phase order deterministic so a misplaced terminal is also
+    # diagnosed instead of being hidden by a set comparison.
     if current_refs != expected_refs:
         logger.add_error(
             msg="Pi-line template has a different number of phases than the EMT model (topology mismatch).",
