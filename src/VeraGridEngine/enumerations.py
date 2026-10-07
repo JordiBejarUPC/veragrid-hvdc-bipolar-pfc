@@ -6,9 +6,6 @@
 from enum import Enum
 
 
-
-
-
 class BusMode(Enum):
     """
     Bus modes
@@ -5748,6 +5745,7 @@ class InductionMachineRole(Enum):
 
     GENERATOR = "generator"
     MOTOR = "motor"
+
 
 class MeasurementVarType(Enum):
     """
