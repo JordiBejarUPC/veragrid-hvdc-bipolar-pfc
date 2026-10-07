@@ -729,7 +729,6 @@ class NativeModelInterface(Enum):
 class NativeCompilerFramework(Enum):
     """Native compiler providers supported by VeraGrid build consumers."""
 
-    CLANG_TOOL_CHAIN = "clang_tool_chain"
     LOCAL_LLVM = "local_llvm"
 
     def __str__(self) -> str:
@@ -5748,6 +5747,7 @@ class InductionMachineRole(Enum):
     GENERATOR = "generator"
     MOTOR = "motor"
 
+
 class MeasurementVarType(Enum):
     """
     this class contains the existing measurement variables
@@ -5815,3 +5815,19 @@ class DynamicEditorContentType(Enum):
 
     MODEL = "Model"
     EVENTS = "Events"
+
+
+class OperatingSystem(Enum):
+    """Operating systems supported by native compiler selection."""
+
+    LINUX = "linux"
+    MACOS = "darwin"
+    WINDOWS = "windows"
+
+
+class CompilerName(Enum):
+    """Native compiler toolchains supported by the engine."""
+
+    GCC = "gcc"
+    CLANG = "clang"
+    MSVC = "msvc"

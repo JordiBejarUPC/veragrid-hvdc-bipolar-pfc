@@ -12,7 +12,7 @@ from typing import Tuple
 
 import pytest
 
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeCompilerFramework, NativeModelInterface
+from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeModelInterface
 from VeraGridEngine.IO.manufacturer_native.binary_validation import inspect_windows_pe_machine
 from VeraGridEngine.IO.manufacturer_native.inspection import (
     ManufacturerNativeInspectionResult,
@@ -23,7 +23,10 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     resolve_packaged_windows_x86_worker,
 )
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 
 
 def _require_windows_x64_parent() -> None:
@@ -40,20 +43,26 @@ def _require_windows_x64_parent() -> None:
 def _compile_windows_x86_fixture(source: Path,
                                  binary: Path,
                                  definitions: Tuple[str, ...] = tuple()) -> None:
-    """Compile one reviewed C fixture as a PE32 DLL with clang-tool-chain.
+    """Compile one reviewed C fixture as a PE32 DLL with selected local LLVM.
 
     :param source: Reviewed fixture source.
     :param binary: Private PE32 output path.
     :param definitions: Optional ordered preprocessor definitions.
     :return: None after successful compilation.
     """
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured for PE32 fixture generation")
+    else:
+        pass
+    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
+    # The fixture uses the authenticated host tools with an explicit PE32 target.
+    toolset.assert_unchanged()
     arguments: list[str] = list()
     arguments.extend((
         str(toolset.compiler_path),
-        "--target=i686-pc-windows-msvc",
+        *toolset.compiler_prefix_arguments,
+        "--target=i686-w64-windows-gnu",
         "-std=c11",
         "-O2",
         "-shared",
@@ -61,7 +70,8 @@ def _compile_windows_x86_fixture(source: Path,
         "-Wextra",
         "-Werror",
         "-Wno-unused-command-line-argument",
-        "-fuse-ld=lld-link",
+        "-fno-ident",
+        "-Wl,--no-insert-timestamp",
     ))
     definition: str
     for definition in definitions:
@@ -74,6 +84,7 @@ def _compile_windows_x86_fixture(source: Path,
         text=True,
         shell=False,
     )
+    toolset.assert_unchanged()
     assert completed.returncode == 0, completed.stderr
     assert inspect_windows_pe_machine(binary.read_bytes()) == 0x014c
 

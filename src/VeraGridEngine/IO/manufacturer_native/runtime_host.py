@@ -412,7 +412,7 @@ def prepare_manufacturer_native_worker_host(source: ManufacturerNativeBinarySour
         if variant.platform == IeeeCigreDllPlatform.WINDOWS_X86:
             artifact = resolve_packaged_windows_x86_worker()
         else:
-            artifact = resolve_manufacturer_native_worker()
+            artifact = resolve_manufacturer_native_worker(prepare_if_missing=True)
     if artifact.platform != variant.platform:
         raise ValueError("Prepared manufacturer worker platform differs from the selected binary")
     else:

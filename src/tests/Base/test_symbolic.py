@@ -18,11 +18,18 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsTerminalSide,
     collect_rms_physical_measurement_points,
 )
-from VeraGridEngine.Utils.Symbolic.symbolic_io import (duplicate_block, expr_to_dict, parse_expr,
-                                                       BlockSaver, BlockParser)
+from VeraGridEngine.Utils.Symbolic.symbolic_io import (
+    duplicate_block,
+    duplicate_block_across_factories,
+    duplicate_block_vars_uid,
+    expr_to_dict,
+    parse_expr,
+    BlockSaver,
+    BlockParser,
+)
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, ProceduralLogicCodec, aflipflop
 
@@ -533,6 +540,130 @@ def test_block_deepcopy_preserves_editor_structure_metadata() -> None:
 
     assert copied_block.is_decomposable is False
     assert copied_block.tpe_uid == 73
+
+
+def test_duplicate_block_vars_uid_creates_isolated_factory_graph() -> None:
+    """Verify editor cloning preserves identities without sharing symbolic state.
+
+    :return: None.
+    """
+    source_vf: VarFactory = VarFactory()
+    source_var: sym.Var = source_vf.add_var(name="source")
+    target_var: sym.Var = source_vf.add_var(name="target", shared_reference="shared_signal")
+    parameter_var: sym.Var = source_vf.add_var(name="gain")
+    parameter_const: sym.Const = source_vf.add_const(value=2.0, name="gain_value")
+    source_vf.add_connection(var_to_subs=target_var, incoming_var=source_var)
+    owner: object = object()
+    source_vf.register_var(dev=owner, var=target_var)
+    source_block: Block = Block(
+        algebraic_vars=list((source_var, target_var)),
+        algebraic_eqs=list((source_var, target_var)),
+        parameters=dict(((parameter_var, parameter_const),)),
+        in_vars=list((target_var,)),
+        out_vars=list((source_var,)),
+        name="source_block",
+    )
+    target_vf: VarFactory = VarFactory()
+
+    duplicated_block: Block = duplicate_block_vars_uid(
+        block=source_block,
+        source_var_factory=source_vf,
+        target_var_factory=target_vf,
+    )
+    duplicated_source: sym.Var = duplicated_block.out_vars[0]
+    duplicated_target: sym.Var = duplicated_block.in_vars[0]
+
+    assert duplicated_block is not source_block
+    assert duplicated_block.uid == source_block.uid
+    assert duplicated_source is not source_var
+    assert duplicated_target is not target_var
+    assert duplicated_source.uid == source_var.uid
+    assert duplicated_source.non_mutable_uid == source_var.non_mutable_uid
+    assert duplicated_target.uid == target_var.uid
+    assert duplicated_target.non_mutable_uid == target_var.non_mutable_uid
+    assert duplicated_block.algebraic_eqs[0] is duplicated_source
+    assert duplicated_block.algebraic_eqs[1] is duplicated_target
+    duplicated_parameter_var: sym.Var = next(iter(duplicated_block.parameters.keys()))
+    duplicated_parameter_const: sym.Const = duplicated_block.parameters[duplicated_parameter_var]
+    assert duplicated_parameter_var.uid == parameter_var.uid
+    assert duplicated_parameter_const.uid == parameter_const.uid
+    assert duplicated_parameter_const is not parameter_const
+    assert target_vf.get_var(duplicated_source.non_mutable_uid) is duplicated_source
+    assert target_vf.get_var(duplicated_target.non_mutable_uid) is duplicated_target
+    assert target_vf.get_connections_dict() is not source_vf.get_connections_dict()
+    assert len(target_vf.get_connections_dict()[duplicated_source.non_mutable_uid]) == 1
+
+    target_vf.remove_connection(
+        var_to_disconnect=duplicated_target,
+        outgoing_var=duplicated_source,
+    )
+
+    assert duplicated_source.non_mutable_uid not in target_vf.get_connections_dict()
+    assert source_var.non_mutable_uid in source_vf.get_connections_dict()
+
+    source_vf.merge_editor_var_factory(working_var_factory=target_vf)
+
+    assert source_vf.get_var(duplicated_source.non_mutable_uid) is duplicated_source
+    assert source_vf.get_var(duplicated_target.non_mutable_uid) is duplicated_target
+    assert source_vf.get_const(parameter_const.uid) is duplicated_parameter_const
+    assert source_vf.vars_info[owner][0] is duplicated_target
+    assert duplicated_target.shared_ref is source_vf.get_references_dict()["shared_signal"]
+    assert duplicated_source.non_mutable_uid not in source_vf.get_connections_dict()
+
+
+def test_duplicate_block_across_factories_copies_only_internal_graph() -> None:
+    """Clone internal aliases without sharing source variables or references.
+
+    :return: None.
+    """
+    source_vf: VarFactory = VarFactory()
+    source_var: sym.Var = source_vf.add_var(name="source")
+    target_var: sym.Var = source_vf.add_var(
+        name="target",
+        shared_reference="shared_signal",
+    )
+    external_var: sym.Var = source_vf.add_var(name="external")
+    source_vf.add_connection(
+        var_to_subs=target_var,
+        incoming_var=source_var,
+    )
+    source_vf.add_connection(
+        var_to_subs=external_var,
+        incoming_var=source_var,
+    )
+    source_block: Block = Block(
+        algebraic_vars=list((source_var, target_var)),
+        in_vars=list((target_var,)),
+        out_vars=list((source_var,)),
+    )
+    target_vf: VarFactory = VarFactory()
+
+    duplicated_block: Block = duplicate_block_across_factories(
+        block=source_block,
+        source_var_factory=source_vf,
+        target_var_factory=target_vf,
+    )
+    duplicated_source: sym.Var = duplicated_block.out_vars[0]
+    duplicated_target: sym.Var = duplicated_block.in_vars[0]
+    duplicated_connections: list[Connection] = target_vf.get_connections_dict()[
+        duplicated_source.non_mutable_uid
+    ]
+
+    assert duplicated_source is not source_var
+    assert duplicated_target is not target_var
+    assert duplicated_source.non_mutable_uid != source_var.non_mutable_uid
+    assert duplicated_target.non_mutable_uid != target_var.non_mutable_uid
+    assert duplicated_target.uid == duplicated_source.uid
+    assert duplicated_target.name == duplicated_source.name
+    assert target_var.shared_ref is not None
+    assert duplicated_target.shared_ref is not None
+    assert duplicated_target.shared_ref is not target_var.shared_ref
+    assert duplicated_target.shared_ref is target_vf.get_references_dict()["shared_signal"]
+    assert duplicated_target.shared_ref.uid == target_var.shared_ref.uid
+    assert len(duplicated_connections) == 1
+    assert duplicated_connections[0].non_mutable_uid == duplicated_target.non_mutable_uid
+    assert external_var.non_mutable_uid not in target_vf.get_vars_dict()
+    assert len(source_vf.get_connections_dict()[source_var.non_mutable_uid]) == 2
 
 
 def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -> None:

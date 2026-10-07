@@ -1,124 +1,113 @@
+from __future__ import annotations
+
 import os
 import platform
-import shutil
 import subprocess
 import ctypes
 import tempfile
 from pathlib import Path
 
-try:
-    from llvmlite import binding as llvm
-except ImportError:
-    llvm = None
-
-# You need clang++ or clang-tool-chain (pip install clang-tool-chain)
-
-
-def initialize_llvm():
-    if llvm is None:
-        print("llvmlite is not installed; continuing with the native C++ compiler.")
-        return None
-
-    # Initialize native target architectures for llvmlite's machine configuration.
-    llvm.initialize_native_target()
-    llvm.initialize_native_asmprinter()
-    target_triple = llvm.get_process_triple()
-    print(f"LLVM target triple: {target_triple}")
-    return target_triple
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 
 
-def find_cpp_compiler():
-    configured_compiler = os.environ.get("CXX")
-    if configured_compiler:
-        return configured_compiler
+def find_cpp_compiler() -> NativeCompilerToolset:
+    """Resolve the local LLVM installation already selected for VeraGrid.
 
-    compiler_names = (
-        ["clang++", "clang-tool-chain-clang-cpp", "clang-tool-chain-cpp"]
-        if platform.system() == "Darwin"
-        else ["clang-tool-chain-clang-cpp", "clang-tool-chain-cpp", "clang++"]
-    )
-
-    for compiler_name in compiler_names:
-        compiler_path = shutil.which(compiler_name)
-        if compiler_path is not None:
-            return compiler_path
-
-    raise RuntimeError(
-        "Could not locate a C++ compiler. Install Xcode Command Line Tools "
-        "or run: pip install clang-tool-chain"
-    )
+    :return: Authenticated compiler, linker and platform support contract.
+    """
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        raise RuntimeError("Select and remember an external LLVM installation in VeraGrid first")
+    else:
+        return resolve_native_compiler_toolset(selection)
 
 
-def run_compiler(args):
+def run_compiler(args: list[str]) -> None:
+    """Execute one explicit compiler command and retain its failure details.
+
+    :param args: Ordered command beginning with an authenticated executable.
+    :return: None after successful compilation or linking.
+    """
     try:
         subprocess.run(args, check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError as ex:
-        details = "\n".join(
-            part for part in [ex.stdout.strip(), ex.stderr.strip()] if part
+        details: str = "\n".join(
+            part for part in (ex.stdout.strip(), ex.stderr.strip()) if part
         )
         raise RuntimeError(
             f"Compiler command failed with exit code {ex.returncode}:\n"
             f"{' '.join(args)}\n{details}"
         ) from ex
+    else:
+        pass
 
 
-def compile_cpp_string_to_dll(cpp_code_string, output_dll_path):
-    compiler_cmd = find_cpp_compiler()
-    output_path = Path(output_dll_path)
-    target_triple = initialize_llvm()
+def compile_cpp_string_to_dll(cpp_code_string: str, output_dll_path: str | Path) -> None:
+    """Compile the example C++ source using the selected local LLVM toolset.
 
+    :param cpp_code_string: Explicit example source to compile.
+    :param output_dll_path: Destination shared-library path for the native host.
+    :return: None after building the shared library.
+    """
+    toolset: NativeCompilerToolset = find_cpp_compiler()
+    output_path: Path = Path(output_dll_path).resolve()
     with tempfile.TemporaryDirectory(prefix="llvm_example_") as temp_dir:
-        temp_path = Path(temp_dir)
-        cpp_filename = temp_path / "temp_code.cpp"
-        obj_filename = temp_path / ("temp_code.obj" if os.name == 'nt' else "temp_code.o")
-        cpp_filename.write_text(cpp_code_string)
+        temp_path: Path = Path(temp_dir)
+        cpp_filename: Path = temp_path / "temp_code.cpp"
+        obj_filename: Path = temp_path / ("temp_code.obj" if toolset.package_platform == "win" else "temp_code.o")
+        cpp_filename.write_text(cpp_code_string, encoding="utf-8")
 
-        compile_args = [compiler_cmd, "-c", "-O3", str(cpp_filename), "-o", str(obj_filename)]
-        if os.name != 'nt':
-            compile_args.insert(3, "-fPIC")
-
-        print(f"Compiling via C++ compiler ({compiler_cmd})...")
-        # 2. Compile C++ to a machine object file.
+        # Compile with the same authenticated target and support roots as VeraGrid.
+        compile_args: list[str] = list((
+            str(toolset.compiler_path), *toolset.compiler_prefix_arguments,
+            "-c", "-O3", str(cpp_filename), "-o", str(obj_filename),
+        ))
+        if toolset.package_platform != "win":
+            compile_args.append("-fPIC")
+        else:
+            pass
+        toolset.assert_unchanged()
         run_compiler(compile_args)
 
-        # 3. Link the object binary into a shared library.
-        print("Linking object file into shared library binary...")
-        if platform.system() == "Darwin":
-            link_args = [compiler_cmd, "-dynamiclib", str(obj_filename), "-o", str(output_path)]
-            if target_triple is not None:
-                link_args[1:1] = ["-target", target_triple]
-        else:
-            link_args = [compiler_cmd, "-shared", str(obj_filename), "-o", str(output_path)]
-
+        # Link with the selected linker instead of discovering another installation.
+        link_args: list[str] = list((
+            str(toolset.compiler_path), *toolset.compiler_prefix_arguments,
+            "-dynamiclib" if toolset.package_platform == "darwin" else "-shared",
+            str(obj_filename), "-o", str(output_path),
+        ))
         run_compiler(link_args)
+        toolset.assert_unchanged()
         print(f"Success! Shared library generated at: {output_path}\n")
 
 
-def load_and_verify_dll(dll_path):
-    print(f"--- Loading {dll_path} via ctypes ---")
-    if not os.path.exists(dll_path):
-        raise FileNotFoundError(f"Could not locate the generated binary at {dll_path}")
+def load_and_verify_dll(dll_path: str | Path) -> None:
+    """Load the example library and exercise its explicitly declared C ABI.
 
-    # Explicitly pull absolute path to bypass relative directory loading issues
-    abs_path = os.path.abspath(dll_path)
-    my_lib = ctypes.CDLL(abs_path)
+    :param dll_path: Existing shared library created by this example.
+    :return: None after verifying that the exported addition returns 100.
+    """
+    abs_path: Path = Path(dll_path).resolve(strict=True)
+    my_lib: ctypes.CDLL = ctypes.CDLL(str(abs_path))
 
-    # Strictly define ABI contract boundaries
-    my_lib.add_numbers.argtypes = [ctypes.c_int, ctypes.c_int]
+    # Declare the ABI before crossing the example's native boundary.
+    my_lib.add_numbers.argtypes = list((ctypes.c_int, ctypes.c_int))
     my_lib.add_numbers.restype = ctypes.c_int
+    param_a: int = 85
+    param_b: int = 15
+    result: int = my_lib.add_numbers(param_a, param_b)
+    if result == 100:
+        print(f"Execution successful! Result of add_numbers({param_a}, {param_b}) = {result}")
+    else:
+        raise RuntimeError("The example library returned an unexpected sum")
 
-    # Execute the underlying compiled machine code
-    param_a, param_b = 85, 15
-    result = my_lib.add_numbers(param_a, param_b)
-    print(f"Execution successful! Result of add_numbers({param_a}, {param_b}) = {result}")
 
-
-# =====================================================================
-# PIPELINE EXECUTION ENTRYPOINT
-# =====================================================================
 if __name__ == "__main__":
     # Multi-platform compatible C++ expression structure
-    cpp_source = """
+    cpp_source: str = """
     extern "C" {
         #if defined(_WIN32) || defined(_WIN64)
             __declspec(dllexport) int add_numbers(int a, int b) { return a + b; }
@@ -130,13 +119,13 @@ if __name__ == "__main__":
 
     # Automatically switch extension type relative to runtime platform context
     if os.name == 'nt':
-        shared_lib_filename = "my_functions.dll"
+        shared_lib_filename: str = "my_functions.dll"
     elif platform.system() == "Darwin":
         shared_lib_filename = "my_functions.dylib"
     else:
         shared_lib_filename = "my_functions.so"
 
-    # Step A: Compile using purely Python-installed components
+    # Compile through the local installation selected and authenticated by VeraGrid.
     compile_cpp_string_to_dll(cpp_source, shared_lib_filename)
 
     # Step B: Load the file back into memory and verify operations

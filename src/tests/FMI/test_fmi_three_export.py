@@ -10,10 +10,12 @@ import xml.etree.ElementTree as element_tree
 import zipfile
 
 import numpy as np
+import pytest
 from fmpy import simulate_fmu
 from fmpy.validation import validate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion
+from VeraGridEngine.IO.fmu.compiler import fmu_compiler_available
 from VeraGridEngine.IO.fmu.exporter.api import export_fmu
 from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
 from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
@@ -26,6 +28,7 @@ from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
 from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
 
 
+@pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")
 def test_fmi_three_smooth_cs_and_me_exports_follow_same_oracle(tmp_path: Path) -> None:
     """Compile and execute smooth FMI 3 CS and ME models against ``x=t``.
 

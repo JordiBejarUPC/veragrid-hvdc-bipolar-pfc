@@ -19,8 +19,8 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     resolve_manufacturer_native_worker,
     verify_manufacturer_native_worker,
 )
-from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
+from VeraGridEngine.IO.native_compiler.selected_interface import load_saved_local_llvm_selection
 
 
 @pytest.fixture
@@ -76,9 +76,14 @@ def test_prepare_then_resolve_reuses_verified_content_cache() -> None:
 
     :return: None.
     """
-    first = prepare_manufacturer_native_runtime(timeout_seconds=60.0)
-    second = prepare_manufacturer_native_runtime(timeout_seconds=60.0)
-    resolved = resolve_manufacturer_native_worker()
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        pass
+    first = prepare_manufacturer_native_runtime(timeout_seconds=60.0, selection=selection)
+    second = prepare_manufacturer_native_runtime(timeout_seconds=60.0, selection=selection)
+    resolved = resolve_manufacturer_native_worker(selection=selection)
 
     assert first.artifact.cache_key == second.artifact.cache_key
     assert second.compiled is False
@@ -89,12 +94,42 @@ def test_prepare_then_resolve_reuses_verified_content_cache() -> None:
 
 @pytest.mark.usefixtures("_supported_worker_host")
 def test_worker_verification_rejects_changed_executable(tmp_path: Path) -> None:
-    """Reject cached worker bytes that differ from the immutable manifest.
+    """Reject changed worker bytes and redirected cache directories.
 
     :param tmp_path: Private pytest directory used for the tampered copy.
     :return: None.
     """
-    prepared = prepare_manufacturer_native_runtime(timeout_seconds=60.0)
+    broken: bool
+    for broken in (False, True):
+        target_directory: Path = tmp_path / ("target-broken" if broken else "target-live")
+        target_directory.mkdir()
+        cache_directory: Path = tmp_path / ("cache-broken" if broken else "cache-live")
+        try:
+            cache_directory.symlink_to(target_directory, target_is_directory=True)
+        except OSError:
+            linked: bool = False
+        else:
+            linked = True
+        if linked:
+            if broken:
+                target_directory.rmdir()
+            else:
+                pass
+            with pytest.raises(RuntimeError, match="cache directory is a link"):
+                verify_manufacturer_native_worker(
+                    executable_path=cache_directory / "worker.exe",
+                    manifest_path=cache_directory / "manifest.json",
+                    expected_platform=IeeeCigreDllPlatform.WINDOWS_X64,
+                    expected_cache_key="0" * 64,
+                )
+        else:
+            pass
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        pass
+    prepared = prepare_manufacturer_native_runtime(timeout_seconds=60.0, selection=selection)
     source_manifest: Path = prepared.artifact.executable_path.parent / "manifest.json"
     copied_executable: Path = tmp_path / prepared.artifact.executable_path.name
     copied_manifest: Path = tmp_path / "manifest.json"
@@ -118,15 +153,11 @@ def test_worker_verification_rejects_changed_executable(tmp_path: Path) -> None:
 def test_worker_artifact_uses_local_llvm() -> None:
     """Build and resolve the worker with an explicit LOCAL_LLVM provider."""
 
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
-    local_selection: NativeCompilerSelection = NativeCompilerSelection(
-        framework=NativeCompilerFramework.LOCAL_LLVM,
-        binary_root=package_toolset.binary_root,
-        support_root=package_toolset.support_root,
-        sdk_root=package_toolset.sdk_root,
-    )
+    local_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if local_selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        pass
     prepared: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
         selection=local_selection
     )
@@ -139,40 +170,28 @@ def test_worker_artifact_uses_local_llvm() -> None:
     assert resolved.cache_key == prepared.artifact.cache_key
 
 
-@pytest.mark.usefixtures("_supported_worker_host")
-def test_worker_cache_identity_separates_compiler_providers() -> None:
-    """Give package and local providers distinct content-addressed cache keys."""
 
-    package_selection: NativeCompilerSelection = NativeCompilerSelection(
-        NativeCompilerFramework.CLANG_TOOL_CHAIN
-    )
-    package_toolset: NativeCompilerToolset = resolve_native_compiler_toolset(package_selection)
-    local_selection: NativeCompilerSelection = NativeCompilerSelection(
-        framework=NativeCompilerFramework.LOCAL_LLVM,
-        binary_root=package_toolset.binary_root,
-        support_root=package_toolset.support_root,
-        sdk_root=package_toolset.sdk_root,
-    )
-    package_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
-        selection=package_selection
-    )
-    local_preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+
+@pytest.mark.usefixtures("_supported_worker_host")
+def test_worker_artifact_rebuilds_legacy_manifest_schema(tmp_path: Path) -> None:
+    """Reject a stale manifest without altering a user's real worker cache.
+
+    :param tmp_path: Private directory for the invalid cache copy.
+    :return: None.
+    """
+
+    local_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if local_selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        pass
+    initial: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
         selection=local_selection
     )
-    assert package_preparation.artifact.cache_key != local_preparation.artifact.cache_key
-
-
-@pytest.mark.usefixtures("_supported_worker_host")
-def test_worker_artifact_rebuilds_legacy_manifest_schema() -> None:
-    """Replace a legacy host-cache manifest instead of trusting or migrating it."""
-
-    package_selection: NativeCompilerSelection = NativeCompilerSelection(
-        NativeCompilerFramework.CLANG_TOOL_CHAIN
-    )
-    initial: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
-        selection=package_selection
-    )
-    manifest_path: Path = initial.artifact.executable_path.parent / "manifest.json"
+    copied_executable: Path = tmp_path / initial.artifact.executable_path.name
+    manifest_path: Path = tmp_path / "manifest.json"
+    shutil.copyfile(initial.artifact.executable_path, copied_executable)
+    shutil.copyfile(initial.artifact.executable_path.parent / "manifest.json", manifest_path)
     manifest_raw: object = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert isinstance(manifest_raw, dict)
     manifest_raw["schema"] = 1
@@ -180,10 +199,10 @@ def test_worker_artifact_rebuilds_legacy_manifest_schema() -> None:
         json.dumps(manifest_raw, indent=2, sort_keys=True, ensure_ascii=True) + "\n",
         encoding="utf-8",
     )
-    rebuilt: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
-        selection=package_selection
-    )
-    rebuilt_manifest_raw: object = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert rebuilt.compiled is True
-    assert isinstance(rebuilt_manifest_raw, dict)
-    assert rebuilt_manifest_raw.get("schema", None) == 2
+    with pytest.raises(RuntimeError, match="manifest identity differs"):
+        verify_manufacturer_native_worker(
+            executable_path=copied_executable,
+            manifest_path=manifest_path,
+            expected_platform=initial.artifact.platform,
+            expected_cache_key=initial.artifact.cache_key,
+        )
