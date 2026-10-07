@@ -275,7 +275,6 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         ParamPowerFlowReferenceType.omega_base: omega_base,
         ParamPowerFlowReferenceType.R1: R_s,
         ParamPowerFlowReferenceType.X1: X_s,
-        ParamPowerFlowReferenceType.X0: None,
         ParamPowerFlowReferenceType.generator_share_enable: share_enable,
         ParamPowerFlowReferenceType.generator_share_p_ref: P_share_ref,
         ParamPowerFlowReferenceType.generator_share_q_ref: Q_share_ref,

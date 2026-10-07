@@ -246,12 +246,12 @@ def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
     assert restored_parameter in restored_child.parameters
 
 
-def test_legacy_parent_static_mapping_promotes_constant_child_event() -> None:
-    """Move a copied wrapper mapping onto its constant child declaration.
+def test_legacy_parent_event_mapping_is_localized_without_changing_role() -> None:
+    """Move a copied wrapper mapping onto its runtime child declaration.
 
     Old non-recursive initialization stored a child's API mapping on its parent.
-    The recursive contract must retain the child as owner while changing the
-    static target from ``event_dict`` to ``parameters``.
+    The recursive contract must retain the child as owner without changing the
+    storage role declared by ``event_dict``.
 
     :return: None.
     """
@@ -282,9 +282,9 @@ def test_legacy_parent_static_mapping_promotes_constant_child_event() -> None:
 
     assert restored_parameter is not None
     assert restored_root.api_obj_mapping == dict()
-    assert restored_parameter in restored_child.parameters
-    assert restored_parameter not in restored_child.event_dict
-    assert restored_child.parameters[restored_parameter].value == fallback_value
+    assert restored_parameter in restored_child.event_dict
+    assert restored_parameter not in restored_child.parameters
+    assert restored_child.event_dict[restored_parameter].value == fallback_value
     assert logger.entries[-1].msg == "Migrated legacy dynamic parameter declarations"
     assert logger.entries[-1].value == "1"
     assert logger.entries[-1].severity == LogSeverity.Information
@@ -294,16 +294,14 @@ def test_legacy_parent_static_mapping_promotes_constant_child_event() -> None:
     "mapping_key",
     tuple((ParamPowerFlowReferenceType.Pmin, ParamPowerFlowReferenceType.R1)),
 )
-def test_legacy_static_mapping_target_moves_from_event_dict_to_parameters(
+def test_mapped_event_target_preserves_runtime_storage(
         mapping_key: ParamPowerFlowReferenceType,
 ) -> None:
-    """Move a constant legacy event target to static parameter storage.
+    """Keep a mapped event target runtime regardless of its enum key.
 
-    Historical RMS governor models stored ``Pmin`` and ``Pmax`` in
-    ``event_dict`` even though their API mappings resolve static generator data.
-    Loading must preserve the numerical fallback, remove the runtime declaration,
-    and report the successful compatibility repair as information. ``R1`` also
-    verifies the general repair outside the historical governor signature.
+    The target collection declares mutability. A constant fallback inside
+    ``event_dict`` remains event-capable even when its initial value can be
+    supplied by a static-device property.
 
     :param mapping_key: Static reference to exercise outside the governor signature.
     :return: None.
@@ -335,13 +333,10 @@ def test_legacy_static_mapping_target_moves_from_event_dict_to_parameters(
     )
 
     assert restored_parameter is not None
-    assert restored_parameter in restored_block.parameters
-    assert restored_block.parameters[restored_parameter].value == fallback_value
-    assert restored_parameter not in restored_block.event_dict
-    assert len(logger.entries) == 1
-    assert logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
-    assert logger.entries[0].value == "1"
-    assert logger.entries[0].severity == LogSeverity.Information
+    assert restored_parameter in restored_block.event_dict
+    assert restored_block.event_dict[restored_parameter].value == fallback_value
+    assert restored_parameter not in restored_block.parameters
+    assert len(logger.entries) == 0
 
 
 def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> None:
@@ -393,6 +388,9 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     pmax_fallback: float = 12.0
     event_values[pmin_variable] = sym.Const(pmin_fallback)
     event_values[pmax_variable] = sym.Const(pmax_fallback)
+    # Also represent an intermediate compatibility save which duplicated a
+    # mapped limit into parameters as Const(None) without removing event_dict.
+    misclassified_parameters[pmin_variable] = sym.Const(None)
     api_obj_mapping[ParamPowerFlowReferenceType.Pmin] = pmin_variable
     api_obj_mapping[ParamPowerFlowReferenceType.Pmax] = pmax_variable
     source_block: Block = Block(

@@ -76,11 +76,14 @@ def get_line_rms_template(vfactory: VarFactory, name="Line_rms_template") -> Rms
         VarPowerFlowReferenceType.Qt: Qt,
     }
 
-    templ.block.api_obj_mapping = {
+    # Static mappings belong to the same child that declares their parameter
+    # targets. The root only exposes the external terminal interface, while the
+    # recursive RMS/EMT mapper visits this physical line block directly.
+    block.api_obj_mapping = {
         ParamPowerFlowReferenceType.g: g,
         ParamPowerFlowReferenceType.b: b,
         ParamPowerFlowReferenceType.bsh: bsh,
-           }
+    }
 
     templ.block.in_vars = inputs
     templ.block.out_vars = [Pf, Pt, Qf, Qt]
@@ -197,7 +200,9 @@ def get_dc_line_rms_template(
         VarPowerFlowReferenceType.Pt: Pt,
     }
 
-    templ.block.api_obj_mapping = {
+    # Keep the resistance mapping beside its declaration. A wrapper mapping to
+    # this child parameter would be rejected by the owner-local static contract.
+    block.api_obj_mapping = {
         # A native DC-line device exposes its physical resistance through the
         # dedicated dynamic reference.
         ParamPowerFlowReferenceType.dc_line_r_pu: r,

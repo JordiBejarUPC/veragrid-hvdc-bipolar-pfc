@@ -274,8 +274,8 @@ class Ui_AddSymbolDialog(object):
         self.new_external_reference_label.setToolTip(QCoreApplication.translate("AddSymbolDialog", u"Power-flow variable used to initialize this dynamic variable.", None))
 #endif // QT_CONFIG(tooltip)
         self.new_external_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Power-flow initialization source", None))
-        self.new_parameter_value_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Initial value", None))
-        self.new_static_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Static parameter", None))
+        self.new_parameter_value_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Local initial value", None))
+        self.new_static_reference_label.setText(QCoreApplication.translate("AddSymbolDialog", u"Device initial value", None))
         self.retained_mode_description.setText(QCoreApplication.translate("AddSymbolDialog", u"Retained modes preserve discrete state between simulation steps.", None))
         self.add_symbol_status_label.setText("")
     # retranslateUi

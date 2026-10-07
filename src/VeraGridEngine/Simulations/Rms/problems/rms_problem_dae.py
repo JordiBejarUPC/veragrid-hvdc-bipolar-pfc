@@ -69,6 +69,7 @@ from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_static_api_object_mapping_for_device,
+    get_api_parameter_initial_value_by_uid,
 )
 
 
@@ -105,38 +106,6 @@ def _get_static_mapping_keys_for_parameter(
     return mapping_keys
 
 
-def _get_static_parameter_value_by_uid(
-        parameter: Var,
-        static_parameter_values: Dict[Var, Const],
-) -> Const | None:
-    """Return a mapped RMS static value using symbolic UID identity.
-
-    Dynamic Editor persistence can clone a ``Var`` while preserving its UID.
-    Comparing UIDs therefore prevents a valid static mapping from being lost
-    merely because the dictionary contains a different Python object instance.
-
-    :param parameter: Symbolic parameter whose numerical value is required.
-    :param static_parameter_values: Values resolved from static API mappings.
-    :return: Mapped constant, or ``None`` when no mapping was resolved.
-    """
-    direct_value: Const | None = static_parameter_values.get(parameter, None)
-
-    if direct_value is not None:
-        return direct_value
-    else:
-        pass
-
-    mapped_parameter: Var
-    mapped_value: Const
-    for mapped_parameter, mapped_value in static_parameter_values.items():
-        if mapped_parameter.uid == parameter.uid:
-            return mapped_value
-        else:
-            pass
-
-    return None
-
-
 def _resolve_rms_constant_parameter_value(
         device: ALL_DEV_TYPES,
         root_block: Block,
@@ -163,9 +132,9 @@ def _resolve_rms_constant_parameter_value(
     :raises ValueError: If neither the model nor the static mapping supplies a
         numerical value.
     """
-    mapped_value: Const | None = _get_static_parameter_value_by_uid(
+    mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
         parameter=parameter,
-        static_parameter_values=static_parameter_values,
+        problem_mapping=static_parameter_values,
     )
     resolved_value: Const
 
@@ -2730,11 +2699,18 @@ class RmsProblemDae(RmsProblemTemplate):
                 raise ValueError(f"Event parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
                                  f"Previous device may have created a duplicate event parameter.")
 
-            declared_eq: Expr | Const = self._static_parameters_values_mapping.get(ep, eq)
-            if ep in self._static_parameters_values_mapping:
-                mapped_value = self._static_parameters_values_mapping[ep].value
-                if mapped_value is not None:
-                    self.event_params_init_dict[ep.uid] = float(mapped_value)
+            mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+                parameter=ep,
+                problem_mapping=self._static_parameters_values_mapping,
+            )
+            if mapped_initial_value is None:
+                declared_eq: Expr | Const = eq
+            else:
+                declared_eq = mapped_initial_value
+                if mapped_initial_value.value is not None:
+                    self.event_params_init_dict[ep.uid] = mapped_initial_value.value
+                else:
+                    pass
 
             effective_eq: Expr | Const = _resolve_rms_runtime_parameter_expression(
                 device=elm,

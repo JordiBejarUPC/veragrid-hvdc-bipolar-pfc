@@ -255,8 +255,10 @@ def get_load_ZIP_emt_template(
         q0_var: Var = vf.add_var(name=f"Q0_{phase_label}")
 
         templ.block.event_dict[voltage_derivative_var] = vf.add_const(None)
-        templ.block.parameters[p0_var] = vf.add_const(None)
-        templ.block.parameters[q0_var] = vf.add_const(None)
+        # Device P/Q values establish the baseline, but load-power references
+        # remain event targets throughout the EMT simulation.
+        templ.block.event_dict[p0_var] = vf.add_const(None)
+        templ.block.event_dict[q0_var] = vf.add_const(None)
 
         voltage_vars[phase_label] = voltage_var
         voltage_derivative_vars[phase_label] = voltage_derivative_var
@@ -374,6 +376,9 @@ def get_load_ZIP_emt_template(
     )
     block_model.name = resolved_name
     block_model.event_dict = templ.block.event_dict
+    # Transfer runtime-parameter ownership to the physical child so the root
+    # does not serialize or compile the same declarations a second time.
+    templ.block.event_dict = dict()
     block_model.parameters = templ.block.parameters
     templ.block.parameters = dict()
     block_model.parameters[omega] = vf.add_const(None)
@@ -401,7 +406,7 @@ def get_load_ZIP_emt_template(
 
     # Only active per-phase load powers are published to the EMT initializer, and
     # the shared omega parameter remains mapped exactly as in the 3-phase model.
-    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = dict({
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict({
         ParamPowerFlowReferenceType.omega_base: omega,
     })
 

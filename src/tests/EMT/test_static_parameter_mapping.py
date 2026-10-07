@@ -58,22 +58,31 @@ def _make_var(name: str) -> Var:
     return Var(name=name)
 
 
-def _make_block(mapping: dict[ParamPowerFlowReferenceType, Var | None]) -> Block:
+def _make_block(
+        mapping: dict[ParamPowerFlowReferenceType, Var | None],
+        event_keys: set[ParamPowerFlowReferenceType] | None = None,
+) -> Block:
     """Create a block whose mapped variables have their declared local owner.
 
     :param mapping: API references and their optional symbolic targets.
+    :param event_keys: Mapping keys whose targets are explicitly event-capable.
     :return: Block with static targets in ``parameters`` and runtime targets in
         ``event_dict``.
     """
     parameters: dict[Var, Const] = dict()
     event_dict: dict[Var, Const] = dict()
+    explicit_event_keys: set[ParamPowerFlowReferenceType]
+    if event_keys is None:
+        explicit_event_keys = set()
+    else:
+        explicit_event_keys = set(event_keys)
     key: ParamPowerFlowReferenceType
     target: Var | None
 
     for key, target in mapping.items():
         if target is None:
             pass
-        elif key.is_runtime_parameter_reference():
+        elif key in explicit_event_keys:
             event_dict[target] = Const(None)
         else:
             parameters[target] = Const(None)
@@ -95,25 +104,28 @@ def _const_value(mapping: dict[Var, Const], block: Block, key: ParamPowerFlowRef
     return float(value.value)
 
 
-def test_assign_api_mapping_never_writes_event_dict() -> None:
-    """Static api-object mapping must skip ``event_dict`` targets."""
-    target: Var = _make_var("static_param")
+def test_assign_api_mapping_initializes_event_target_without_mutating_block() -> None:
+    """API mapping must seed an event target only in problem-side storage."""
+    target: Var = _make_var("event_param")
     block: Block = Block(
-        api_obj_mapping=dict({ParamPowerFlowReferenceType.device_active: target}),
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: target}),
         event_dict=dict({target: Const(9.0)}),
     )
+    problem_mapping: dict[Var, Const] = dict()
 
     assigned: bool = assign_api_mapping_value_if_present(
         mdl=block,
-        key=ParamPowerFlowReferenceType.device_active,
+        key=ParamPowerFlowReferenceType.Pl0,
         value=1.0,
         logger=None,
         device_name="device",
+        problem_mapping=problem_mapping,
     )
 
-    assert assigned is False
+    assert assigned is True
     assert target not in block.parameters
     assert float(block.event_dict[target].value) == 9.0
+    assert float(problem_mapping[target].value) == 1.0
 
 
 def test_missing_keys_are_skipped_silently() -> None:
@@ -132,8 +144,8 @@ def test_missing_keys_are_skipped_silently() -> None:
     assert len(block.parameters) == 0
 
 
-def test_static_mapping_requires_same_block_parameter_owner() -> None:
-    """Reject a static target which is not declared by the mapping block.
+def test_api_mapping_requires_same_block_parameter_owner() -> None:
+    """Reject a target which is not declared by the mapping block.
 
     :return: None.
     """
@@ -157,7 +169,7 @@ def test_static_mapping_requires_same_block_parameter_owner() -> None:
 
 
 def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> None:
-    """Enforce the static/runtime ownership contract in every EMT converter.
+    """Enforce owner-local storage for every EMT converter mapping.
 
     :return: None.
     """
@@ -177,12 +189,9 @@ def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> No
         for current_block in root_block.get_all_blocks():
             for mapping_key, mapping_target in current_block.api_obj_mapping.items():
                 assert mapping_target is not None
-                if mapping_key.is_runtime_parameter_reference():
-                    assert mapping_target in current_block.event_dict
-                    assert mapping_target not in current_block.parameters
-                else:
-                    assert mapping_target in current_block.parameters
-                    assert mapping_target not in current_block.event_dict
+                target_is_constant: bool = mapping_target in current_block.parameters
+                target_is_runtime: bool = mapping_target in current_block.event_dict
+                assert target_is_constant != target_is_runtime
 
 
 def test_load_subset_mapping_assigns_only_requested_keys() -> None:
@@ -291,8 +300,8 @@ def test_balanced_load_values_are_distributed_to_phase_keys() -> None:
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Ql0_A), 1.0 / 30.0)
 
 
-def test_load_static_api_mapping_does_not_seed_runtime_event_dict_targets() -> None:
-    """Load static api-object mapping must not write runtime event targets."""
+def test_load_api_mapping_seeds_runtime_targets_without_mutating_block() -> None:
+    """Load API mapping must initialize event targets only in problem storage."""
     grid: SimpleNamespace = _make_grid(sbase=100.0, fbase=60.0)
     bus: Bus = Bus(name="bus", Vnom=20.0)
     load: Load = Load(name="load", P=90.0, Q=30.0)
@@ -314,14 +323,26 @@ def test_load_static_api_mapping_does_not_seed_runtime_event_dict_targets() -> N
         }),
     )
 
-    assign_static_api_object_mapping_for_device(grid=grid, device=load, mdl=block, problem_mapping=dict(), logger=None)
+    problem_mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=block,
+        problem_mapping=problem_mapping,
+        logger=None,
+    )
 
+    # Storage ownership remains unchanged: api_obj_mapping supplies the runtime
+    # baseline without moving event-capable variables into parameters.
     assert p_target not in block.parameters
     assert q_target not in block.parameters
     assert omega_target not in block.parameters
     assert np.isclose(float(block.event_dict[p_target].value), 0.0)
     assert np.isclose(float(block.event_dict[q_target].value), 0.0)
     assert np.isclose(float(block.event_dict[omega_target].value), 0.0)
+    assert np.isclose(float(problem_mapping[p_target].value), 0.3)
+    assert np.isclose(float(problem_mapping[q_target].value), 0.1)
+    assert np.isclose(float(problem_mapping[omega_target].value), 2.0 * np.pi * 60.0)
 
 
 def test_existing_generator_mapping_values_remain_unchanged() -> None:
@@ -406,15 +427,22 @@ def test_vsc_static_mapping_skips_runtime_control_values() -> None:
         control2_val=20.0,
     )
 
+    runtime_keys: set[ParamPowerFlowReferenceType] = set((
+        ParamPowerFlowReferenceType.converter_control_mode_1,
+        ParamPowerFlowReferenceType.converter_control_mode_2,
+        ParamPowerFlowReferenceType.converter_control_target_1,
+        ParamPowerFlowReferenceType.converter_control_target_2,
+    ))
     block: Block = _make_block(
-        dict({
+        mapping=dict({
             ParamPowerFlowReferenceType.Sbase: _make_var("sbase"),
             ParamPowerFlowReferenceType.omega_base: _make_var("omega"),
             ParamPowerFlowReferenceType.converter_control_mode_1: _make_var("c1"),
             ParamPowerFlowReferenceType.converter_control_mode_2: _make_var("c2"),
             ParamPowerFlowReferenceType.converter_control_target_1: _make_var("t1"),
             ParamPowerFlowReferenceType.converter_control_target_2: _make_var("t2"),
-        })
+        }),
+        event_keys=runtime_keys,
     )
 
     problem_mapping = dict()
