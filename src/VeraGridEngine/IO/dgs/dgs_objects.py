@@ -1405,6 +1405,7 @@ class ElmZpu(DGSElement):
         "ratfac",
         "r_pu",
         "x_pu",
+        "r0_pu", "x0_pu", "r2_pu", "x2_pu", "iz2eqz1", "iequalz",
         "outserv",
     )
     element_type = 'ElmZpu'
@@ -1421,6 +1422,14 @@ class ElmZpu(DGSElement):
                     py_name='r_pu'),
         DgsProperty('x_pu', 'r', 'Positive-Sequence Impedance i-j: Imaginary Part in p.u.',
                     py_name='x_pu'),
+        DgsProperty('r0_pu', 'r', 'Zero-sequence resistance in p.u.', py_name='r0_pu', optional=True),
+        DgsProperty('x0_pu', 'r', 'Zero-sequence reactance in p.u.', py_name='x0_pu', optional=True),
+        DgsProperty('r2_pu', 'r', 'Negative-sequence resistance in p.u.', py_name='r2_pu', optional=True),
+        DgsProperty('x2_pu', 'r', 'Negative-sequence reactance in p.u.', py_name='x2_pu', optional=True),
+        DgsProperty('iz2eqz1', 'i', 'Negative-sequence impedance equals positive sequence',
+                    py_name='iz2eqz1', optional=True),
+        DgsProperty('iequalz', 'i', 'Equal forward and reverse series impedances',
+                    py_name='iequalz', optional=True),
 
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
     ]
@@ -1436,6 +1445,12 @@ class ElmZpu(DGSElement):
         self.ratfac: float = 0.0
         self.r_pu: float = 0.0
         self.x_pu: float = 0.0
+        self.r0_pu: float | None = None
+        self.x0_pu: float | None = None
+        self.r2_pu: float | None = None
+        self.x2_pu: float | None = None
+        self.iz2eqz1: int | None = None
+        self.iequalz: int | None = None
 
         self.outserv: int = 0
 

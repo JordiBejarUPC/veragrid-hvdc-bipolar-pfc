@@ -9,6 +9,7 @@ from scipy.sparse.csgraph import connected_components
 
 from VeraGridEngine.basic_structures import IntVec, CxVec, Vec, BoolVec
 from VeraGridEngine.DataStructures.load_data import LoadData
+from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.enumerations import GeneratorType, ShuntConnectionType, ShuntControlMode, WindingType
@@ -104,17 +105,19 @@ class CommonModeControl:
                     pass
         # Legacy per-phase generator powers are earth-referenced. U1 sources and induction
         # machines are invariant only when their actual connection blocks I0.
-        for k in range(nc.generator_data.nelm):
-            if nc.generator_data.active[k]:
-                regular: bool = k in positive.regular_idx
-                asynchronous: bool = nc.generator_data.tpe_int[k] == GeneratorType.Asynchronous.idx()
-                if ((regular and not asynchronous) or nc.generator_data.conn[k] not in
-                        (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
-                    blocked[nc.generator_data.bus_idx[k]] = True
+        generators: GeneratorData
+        for generators in (nc.generator_data, nc.battery_data):
+            for k in range(generators.nelm):
+                if generators.active[k]:
+                    regular: bool = generators is nc.generator_data and k in positive.regular_idx
+                    asynchronous: bool = generators.tpe_int[k] == GeneratorType.Asynchronous.idx()
+                    if ((regular and not asynchronous) or generators.conn[k] not in
+                            (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
+                        blocked[generators.bus_idx[k]] = True
+                    else:
+                        pass
                 else:
                     pass
-            else:
-                pass
         # A variable grounded shunt remains a reference even when its present B is zero.
         # The connection also protects tiny fixed earth paths in sequence-based stamps.
         for k in range(nc.shunt_data.nelm):

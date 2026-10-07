@@ -5,11 +5,71 @@
 import numpy as np
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, BoolVec
 from VeraGridEngine.enumerations import (BusMode, GeneratorControlMode, ShuntConnectionType, GeneratorType,
                                          ShuntControlMode)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import fortescue_012_to_abc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
+
+
+def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.ndarray:
+    """Build the passive sequence response shared by generators and batteries.
+
+    :param data: Compiled generator or battery data, on the system base.
+    :param members: Active device indices to combine.
+    :return: ABC admittance with no passive positive-sequence branch.
+    """
+    y0: complex = 0j
+    y2: complex = 0j
+    member: int
+    for member in members:
+        connection: int = data.conn[member]
+        if connection == ShuntConnectionType.GroundedStar.idx():
+            z0: complex = complex(data.r0[member], data.x0[member])
+            if not np.isfinite(z0) or abs(z0) < 1e-12:
+                raise ValueError('U1 power-flow Z0 must be finite and nonzero for a grounded generator: '
+                                 + str(data.names[member])
+                                 + '. Check R0/X0; for DGS imports, export r0 and x0 from PowerFactory.')
+            else:
+                y0 += 1.0 / z0
+        elif connection in (ShuntConnectionType.FloatingStar.idx(), ShuntConnectionType.Delta.idx()):
+            pass
+        else:
+            raise ValueError('U1 power-flow control does not support an explicit neutral connection: '
+                             + str(data.names[member]))
+        z2: complex = complex(data.r2[member], data.x2[member])
+        if not np.isfinite(z2) or abs(z2) < 1e-12:
+            raise ValueError('U1 power-flow Z2 must be finite and nonzero: '
+                             + str(data.names[member])
+                             + '. Check R2/X2; for DGS imports, export r2 and x2 from PowerFactory.')
+        else:
+            y2 += 1.0 / z2
+    # A blocked zero sequence is Y0=0, never Z0=0.
+    return fortescue_012_to_abc(y0, 0j, y2)
+
+
+def sequence_source_currents(voltage: np.ndarray, power: CxVec,
+                             admittance: np.ndarray, rotation: CxVec,
+                             total_power: bool) -> np.ndarray:
+    """Evaluate an I1 source with the passive I0/I2 response.
+
+    :param voltage: ABC terminal voltages, one row per source.
+    :param power: Source power injections in system pu.
+    :param admittance: Passive ABC response, one matrix per source.
+    :param rotation: Positive-sequence ABC rotation.
+    :param total_power: Compensate passive absorption for the existing PV terminal-power model.
+    :return: ABC current injections in system pu.
+    """
+    v1: CxVec = voltage @ rotation.conj() / 3.0
+    passive_current: np.ndarray = -np.einsum('nij,nj->ni', admittance, voltage)
+    if total_power:
+        power = power - np.sum(voltage * passive_current.conj(), axis=1) / 3.0
+    else:
+        # Fixed PQ follows the existing StaticGenerator/PF constq sequence convention.
+        pass
+    i1: CxVec = np.conj(power / v1)
+    return i1[:, None] * rotation + passive_current
 
 
 class PositiveSequenceControl:
@@ -18,7 +78,7 @@ class PositiveSequenceControl:
     __slots__ = ('bus_idx', 'phases', 'regular_idx', 'p', 'q', 'vset', 'qmin', 'qmax',
                  'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases',
                  'static_phases', 'static_power', 'generator_share', 'generator_offset',
-                 'shunt_slope', 'shunt_offset')
+                 'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -37,10 +97,14 @@ class PositiveSequenceControl:
             nc.generator_data.control_mode_int == GeneratorControlMode.V.idx())
         selected: BoolVec = pv & (
             nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
+        battery_selected: BoolVec = nc.battery_data.active.astype(bool) & (
+            nc.battery_data.control_mode_int == GeneratorControlMode.V.idx()) & (
+            nc.bus_data.bus_types[nc.battery_data.bus_idx] != BusMode.Slack_tpe.value)
         shunts: BoolVec = nc.shunt_data.active & (
             nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx()) & (
             nc.bus_data.bus_types[nc.shunt_data.bus_idx] != BusMode.Slack_tpe.value)
-        self.bus_idx: IntVec = np.union1d(nc.generator_data.bus_idx[selected], nc.shunt_data.bus_idx[shunts])
+        self.bus_idx: IntVec = np.union1d(np.union1d(nc.generator_data.bus_idx[selected],
+            nc.battery_data.bus_idx[battery_selected]), nc.shunt_data.bus_idx[shunts])
         self.phases: np.ndarray = bus_lookup[4 * self.bus_idx[:, None] + np.array((1, 2, 3))]
         self.regular_idx: IntVec = np.flatnonzero(nc.generator_data.active.astype(bool) & ~selected)
         count: int = len(self.bus_idx)
@@ -53,6 +117,25 @@ class PositiveSequenceControl:
         self.qbound: Vec = np.zeros(count)
         self.rotation: CxVec = np.exp(-2j * np.pi / 3 * np.arange(3))
         self.sbase: float = nc.Sbase
+        # Fixed-Q storage uses the same sequence source without adding control unknowns.
+        battery_idx: IntVec = np.flatnonzero(nc.battery_data.active.astype(bool) & (
+            nc.battery_data.control_mode_int == GeneratorControlMode.Q.idx()))
+        self.battery_phases: np.ndarray = bus_lookup[
+            4 * nc.battery_data.bus_idx[battery_idx, None] + np.array((1, 2, 3))]
+        self.battery_power: CxVec = (nc.battery_data.p[battery_idx]
+                                     + 1j * nc.battery_data.q[battery_idx]) / nc.Sbase
+        self.battery_yabc: np.ndarray = np.zeros((len(battery_idx), 3, 3), dtype=complex)
+        if np.any(self.battery_phases < 0):
+            raise ValueError('Battery sequence model requires all three terminal phases.')
+        elif np.any(nc.battery_data.active.astype(bool) & ~np.isin(nc.battery_data.control_mode_int,
+                (GeneratorControlMode.Q.idx(), GeneratorControlMode.V.idx()))):
+            raise ValueError('Battery ABC power flow supports fixed Q or positive-sequence voltage control.')
+        else:
+            pass
+        index: int
+        member: int
+        for index, member in enumerate(battery_idx):
+            self.battery_yabc[index] = generator_sequence_admittance(nc.battery_data, np.array((member,)))
         self.yabc: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.generator_share: Vec = np.ones(count)
         self.generator_offset: Vec = np.zeros(count)
@@ -80,20 +163,29 @@ class PositiveSequenceControl:
         bus: int
         for index, bus in enumerate(self.bus_idx):
             members: IntVec = np.flatnonzero(selected & (nc.generator_data.bus_idx == bus))
+            battery_members: IntVec = np.flatnonzero(battery_selected & (nc.battery_data.bus_idx == bus))
             shunt_members: IntVec = np.flatnonzero(shunts & (nc.shunt_data.bus_idx == bus))
-            remote: IntVec = nc.generator_data.controllable_bus_idx[members]
-            if np.any(self.phases[index] < 0) or np.any((remote >= 0) & (remote != bus)):
+            if np.any(self.phases[index] < 0):
                 raise ValueError('Positive-sequence voltage control requires a local ABC bus.')
             elif len(members):
                 self.vset[index] = nc.generator_data.v[members[0]]
+            elif len(battery_members):
+                self.vset[index] = nc.battery_data.v[battery_members[0]]
             else:
                 self.vset[index] = nc.shunt_data.vset[shunt_members[0]]
-            if not np.allclose(nc.generator_data.v[members], self.vset[index], rtol=0.0, atol=1e-8):
-                raise ValueError('Positive-sequence regulators on the same bus need the same voltage setpoint.')
-            else:
-                self.p[index] = np.sum(nc.generator_data.p[members]) / nc.Sbase
-                self.qmin[index] = np.sum(nc.generator_data.qmin[members]) / nc.Sbase
-                self.qmax[index] = np.sum(nc.generator_data.qmax[members]) / nc.Sbase
+            data: GeneratorData
+            indices: IntVec
+            for data, indices in ((nc.generator_data, members), (nc.battery_data, battery_members)):
+                remote: IntVec = data.controllable_bus_idx[indices]
+                if np.any((remote >= 0) & (remote != bus)):
+                    raise ValueError('Positive-sequence voltage control requires a local ABC bus.')
+                elif not np.allclose(data.v[indices], self.vset[index], rtol=0.0, atol=1e-8):
+                    raise ValueError('Positive-sequence regulators on the same bus need the same voltage setpoint.')
+                else:
+                    self.p[index] += np.sum(data.p[indices]) / nc.Sbase
+                    self.qmin[index] += np.sum(data.qmin[indices]) / nc.Sbase
+                    self.qmax[index] += np.sum(data.qmax[indices]) / nc.Sbase
+                    self.yabc[index] += generator_sequence_admittance(data, indices)
 
             # One shared U1 constraint avoids duplicate equations for colocated units.
             # Share the group variable over their available Q / nominal-B ranges.
@@ -140,36 +232,6 @@ class PositiveSequenceControl:
             else:
                 pass
 
-            y0: complex = 0j
-            y2: complex = 0j
-            member: int
-            for member in members:
-                connection: int = nc.generator_data.conn[member]
-                if connection == ShuntConnectionType.GroundedStar.idx():
-                    z0: complex = complex(nc.generator_data.r0[member], nc.generator_data.x0[member])
-                    if not np.isfinite(z0) or abs(z0) < 1e-12:
-                        raise ValueError('U1 power-flow Z0 must be finite and nonzero for a grounded generator: '
-                                         + str(nc.generator_data.names[member])
-                                         + '. Check R0/X0; for DGS imports, export r0 and x0 from PowerFactory.')
-                    else:
-                        y0 += 1.0 / z0
-                elif connection in (ShuntConnectionType.FloatingStar.idx(), ShuntConnectionType.Delta.idx()):
-                    # Ungrounded connections block the terminal homopolar current.
-                    pass
-                else:
-                    raise ValueError('U1 power-flow control does not support an explicit neutral connection: '
-                                     + str(nc.generator_data.names[member]))
-                z2: complex = complex(nc.generator_data.r2[member], nc.generator_data.x2[member])
-                if not np.isfinite(z2) or abs(z2) < 1e-12:
-                    raise ValueError('U1 power-flow Z2 must be finite and nonzero: '
-                                     + str(nc.generator_data.names[member])
-                                     + '. Check R2/X2; for DGS imports, export r2 and x2 from PowerFactory.')
-                else:
-                    y2 += 1.0 / z2
-            # Reuse Fortescue on admittances: positive sequence is the controlled source,
-            # not a passive shunt. A blocked zero sequence is Y0=0, never Z0=0.
-            self.yabc[index] = fortescue_012_to_abc(y0, 0j, y2)
-
     def add_currents(self, currents: CxVec, voltage: CxVec, q: Vec) -> None:
         """Add voltage-controlled and fixed-power positive-sequence sources.
 
@@ -177,13 +239,12 @@ class PositiveSequenceControl:
         :param voltage: Retained phase voltages in pu.
         :param q: Group Q / nominal shunt susceptance, in system pu.
         """
-        v1: CxVec = voltage[self.phases] @ self.rotation.conj() / 3.0
-        passive_current: np.ndarray = -np.einsum('nij,nj->ni', self.yabc, voltage[self.phases])
-        passive_power: CxVec = np.sum(voltage[self.phases] * passive_current.conj(), axis=1) / 3.0
-        # P/Q are total terminal injections, including the powers absorbed by Z0/Z2.
         generator_q: Vec = self.generator_offset + self.generator_share * q
-        i1: CxVec = np.conj((self.p + 1j * generator_q - passive_power) / v1)
-        currents[self.phases] += (i1[:, None] * self.rotation + passive_current) * self.sbase / 3.0
+        currents[self.phases] += sequence_source_currents(voltage[self.phases], self.p + 1j * generator_q,
+            self.yabc, self.rotation, total_power=True) * self.sbase / 3.0
+        np.add.at(currents, self.battery_phases,
+            sequence_source_currents(voltage[self.battery_phases], self.battery_power,
+                self.battery_yabc, self.rotation, total_power=False) * self.sbase / 3.0)
         # A shunt changes one common B, rather than injecting only positive-sequence current.
         # Its connection therefore retains the physical negative/zero-sequence response.
         shunt_admittance: np.ndarray = self.shunt_offset + q[:, None, None] * self.shunt_slope
