@@ -21,6 +21,7 @@ from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    StaticParameterMappingDiagnostics,
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
 )
@@ -40,8 +41,10 @@ from VeraGridEngine.Templates.Emt.converter_switched_emt_template import (
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
+    DynamicSimulationMode,
     ExternalGridMode,
     ParamPowerFlowReferenceType,
     WindingType,
@@ -128,6 +131,35 @@ def test_assign_api_mapping_initializes_event_target_without_mutating_block() ->
     assert float(problem_mapping[target].value) == 1.0
 
 
+def test_mapping_context_without_logger_keeps_numeric_assignment() -> None:
+    """Keep static mapping active when a problem is constructed silently.
+
+    :return: None.
+    """
+    target: Var = _make_var("silent_static_parameter")
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.device_active: target}),
+        parameters=dict({target: Const(0.0)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+        logger=None,
+        simulation_mode=DynamicSimulationMode.RMS,
+    )
+
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.device_active,
+        value=1.0,
+        logger=diagnostics,
+        device_name="device",
+        problem_mapping=problem_mapping,
+    )
+
+    assert assigned is True
+    assert float(problem_mapping[target].value) == 1.0
+
+
 def test_missing_keys_are_skipped_silently() -> None:
     """Missing ``api_obj_mapping`` keys must not create parameters."""
     block: Block = _make_block(dict())
@@ -166,6 +198,44 @@ def test_api_mapping_requires_same_block_parameter_owner() -> None:
 
     assert assigned is False
     assert problem_mapping == dict()
+
+
+def test_mapping_diagnostics_report_the_requesting_simulation_domain() -> None:
+    """Label identical mapping-contract warnings as RMS or EMT by caller.
+
+    :return: None.
+    """
+    simulation_modes: tuple[DynamicSimulationMode, DynamicSimulationMode] = (
+        DynamicSimulationMode.RMS,
+        DynamicSimulationMode.EMT,
+    )
+    simulation_mode: DynamicSimulationMode
+
+    for simulation_mode in simulation_modes:
+        target: Var = _make_var(f"undeclared_{simulation_mode.value}")
+        block: Block = Block(
+            api_obj_mapping=dict({
+                ParamPowerFlowReferenceType.device_active: target,
+            }),
+        )
+        logger: Logger = Logger()
+        diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+            logger=logger,
+            simulation_mode=simulation_mode,
+        )
+
+        assigned: bool = assign_api_mapping_value_if_present(
+            mdl=block,
+            key=ParamPowerFlowReferenceType.device_active,
+            value=1.0,
+            logger=diagnostics,
+            device_name="device",
+            problem_mapping=dict(),
+        )
+
+        assert assigned is False
+        assert len(logger.entries) == 1
+        assert logger.entries[0].device_class == simulation_mode.value
 
 
 def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> None:

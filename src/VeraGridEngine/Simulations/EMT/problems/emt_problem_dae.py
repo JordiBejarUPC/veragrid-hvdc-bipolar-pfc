@@ -33,6 +33,7 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     DeviceType,
     DynamicEventTransitionType,
+    DynamicSimulationMode,
     EmtInitializationMethod,
     EmtInitializationStatus,
     EmtLineTypes,
@@ -66,6 +67,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
     assemble_emt_mapped_current_references,
 )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    StaticParameterMappingDiagnostics,
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
@@ -1882,6 +1884,7 @@ class EmtProblemDae(EmtProblemTemplate):
         "_device_models_with_init_eqs_seen",
         "_device_models_for_ptc",
         "_local_external_mapping_by_block_uid",
+        "_static_parameter_mapping_diagnostics",
         "_temp_init_guess",
         "_temp_diff_init_guess",
         "_temp_post_init_guess",
@@ -1910,7 +1913,15 @@ class EmtProblemDae(EmtProblemTemplate):
         :param progress_text: progress_text
         :param logger: Logger
         """
-        self.logger = logger
+        # The EMT driver owns the logger. Direct problem construction remains
+        # valid and silent when no logger is supplied.
+        self.logger: Logger | None = logger
+        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
+            StaticParameterMappingDiagnostics(
+                logger=self.logger,
+                simulation_mode=DynamicSimulationMode.EMT,
+            )
+        )
         self.grid = grid
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
@@ -4285,7 +4296,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=branch,
             mdl=br_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self.logger,
+            logger=self._static_parameter_mapping_diagnostics,
         )
 
         if branch.device_type == DeviceType.VscDevice:
@@ -4876,7 +4887,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=injection,
             mdl=inj_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self.logger,
+            logger=self._static_parameter_mapping_diagnostics,
         )
         self._assign_event_mapping_value_if_present(
             mdl=inj_working_mdl,
