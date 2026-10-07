@@ -13,6 +13,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import BlockType, VarPowerFlowReferenceType
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 
 measurement_vars_dict = {"dc_bus": {BlockType.MEASUREMENTS_VOLTAGE_FROM_DC: [VarPowerFlowReferenceType.UR, VarPowerFlowReferenceType.U],
                                     BlockType.MEASUREMENTS_CURRENT_FROM_DC: [VarPowerFlowReferenceType.I_DC],
@@ -32,10 +33,54 @@ measurement_vars_dict = {"dc_bus": {BlockType.MEASUREMENTS_VOLTAGE_FROM_DC: [Var
                                                                                VarPowerFlowReferenceType.II_B,
                                                                                VarPowerFlowReferenceType.II_C],
                                      BlockType.MEASUREMENTS_VOLTAGE_ANGLE: [VarPowerFlowReferenceType.Vm,
-                                                                            VarPowerFlowReferenceType.Va],
+                                                                            VarPowerFlowReferenceType.Va,
+                                                                            VarPowerFlowReferenceType.Vmf,
+                                                                            VarPowerFlowReferenceType.Vmt],
+
                                      BlockType.MEASUREMENTS_P_Q: [VarPowerFlowReferenceType.P,
                                                                   VarPowerFlowReferenceType.Q]
                                      }}
+
+def find_measurements_for_inputs_group(bus: ALL_DEV_TYPES, inputs: List[Var]) -> List[BlockType]:
+    """
+    returns the types of measurements blocks needed and input variables sorted by type
+    :param self:
+    :type self:
+    :PARAM bus:
+    :param inputs:
+    :type inputs:
+    :return:
+    :rtype:
+    """
+    if bus.is_dc:
+        needed_measurements_type: List[BlockType] = allocate_vars_in_corresponding_measurements_type(inputs, measurement_vars_dict['dc_bus'])
+
+    else:
+        needed_measurements_type: List[BlockType] = allocate_vars_in_corresponding_measurements_type(inputs, measurement_vars_dict['a_c_bus'])
+
+    return needed_measurements_type
+
+def allocate_vars_in_corresponding_measurements_type(inputs: List[Var], measurements_dict:Dict[BlockType, List[VarPowerFlowReferenceType]]) -> List[BlockType]:
+    """
+    relates vars with the corresponding measurements block type
+    :param inputs:
+    :type inputs:
+    :param measurements_dict:
+    :type measurements_dict:
+    :return:
+    :rtype:
+    """
+    needed_measurements_type: List[BlockType] = list()
+    vars_list = inputs
+    for var in vars_list:
+        for measurements_type, var_power_flow_type_list in measurements_dict.items():
+            if var.ref in var_power_flow_type_list:
+                if measurements_type in needed_measurements_type:
+                    pass
+                else:
+                    needed_measurements_type.append(measurements_type)
+
+    return needed_measurements_type
 
 def _rotate_complex_components(real_part: Expr, imag_part: Expr, angle_rad: float) -> tuple[Expr, Expr]:
     """

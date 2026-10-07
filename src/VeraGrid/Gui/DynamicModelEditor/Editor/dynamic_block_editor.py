@@ -17,6 +17,7 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict,
+                                                                      find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
                                                                       build_rms_voltage_meter_outputs_from_dc,
                                                                       build_rms_current_meter_outputs_from_pq,
@@ -4795,9 +4796,47 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         var: Var
         if block_type == BlockType.INPUT_CONN:
             if self.main_block.in_vars:
-                for var in self.main_block.in_vars:
-                    block_model.out_vars.append(var)
-                input_output_blocks.append(block_model)
+                # here we have to distinguish between injections and branches
+                if self.api_object.device_type in [DeviceType.BranchDevice,
+                                            DeviceType.LineDevice,
+                                            DeviceType.Transformer2WDevice,
+                                            DeviceType.Transformer3WDevice,
+                                            DeviceType.HVDCLineDevice,
+                                            DeviceType.SwitchDevice,
+                                            DeviceType.SeriesReactanceDevice,
+                                            DeviceType.UpfcDevice]:
+
+                    # find inputs for from bus
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from,
+                                                                                             self.main_block.in_vars)
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type)
+                        # for var in self.main_block.in_vars:
+                        #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
+
+                    # find inputs for to bus
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(
+                        self.api_object.bus_to,
+                        self.main_block.in_vars)
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type)
+                        # for var in self.main_block.in_vars:
+                        #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
+
+
+                else:
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus, self.main_block.in_vars)
+
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type)
+                    # for var in self.main_block.in_vars:
+                    #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
             else:
                 pass
 
@@ -5034,6 +5073,60 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block.out_vars.append(var)
             else:
                 pass
+
+        block.name = block_type.name
+        return block
+
+    def create_one_measurements_block(self, block_type: BlockType):
+        """
+        create measurements block from type
+        :param block_type:
+        :type block_type:
+        :return:
+        :rtype:
+        """
+        block: Block = Block()
+        vars_list: List[Var] = list()
+        bus = self.api_object.bus
+        nominal_frequency = Const(self.circuit.fBase)
+        if block_type == BlockType.INPUT_CONN:
+            vars_list = self.main_block.in_vars
+            block.algebraic_vars = vars_list
+            block.out_vars = vars_list
+
+        if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
+            block, vars_list = build_rms_voltage_meter_outputs_from_polar(self.var_factory, self.main_block.in_vars[0], self.main_block.in_vars[1],
+                                                                          nominal_frequency, nominal_frequency)
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
+            block, vars_list = build_rms_voltage_meter_outputs_from_dc(self.var_factory, self.main_block.in_vars[0],
+                                                                       nominal_frequency)
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_PQ:
+            pq_vars = self.get_p_q_vars(bus)
+            block, vars_list = build_rms_current_meter_outputs_from_pq(self.var_factory, self.main_block.in_vars[0], self.main_block.in_vars[1],
+                                                                       pq_vars[0], pq_vars[1])
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_DC:
+            pq_vars = self.get_p_q_vars(bus)
+            block, vars_list = build_rms_current_meter_outputs_from_dc(self.var_factory, self.main_block.in_vars[0],
+                                                                       pq_vars[0])
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
+
+            vars_list = self.main_block.in_vars
+            block.algebraic_vars = vars_list
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_P_Q:
+            pq_vars = self.get_p_q_vars(bus)
+            vars_list = pq_vars
+            block.algebraic_vars = vars_list
+            block.out_vars = vars_list
 
         block.name = block_type.name
         return block
