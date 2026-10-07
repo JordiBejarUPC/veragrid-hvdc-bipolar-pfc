@@ -15,6 +15,26 @@ from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import (
     build_hvdc_vsc_gfl_rms,
     build_vsc_dc_link_rms,
 )
+from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.line_rms_template import (
+    get_dc_line_rms_template,
+    get_line_rms_template,
+)
+from VeraGridEngine.Templates.Rms.load_phasor_current_rms_template import (
+    get_load_phasor_current_rms_template,
+)
+from VeraGridEngine.Templates.Rms.load_phasor_rms_template import (
+    get_load_phasor_rms_template,
+)
+from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.vsc_gfl import (
+    TrafoGflBuild as build_vsc_gfl_transformer_rms,
+    VscGflBuild as build_vsc_gfl_rms,
+)
+from VeraGridEngine.Templates.Rms.vsc_gfl_new import (
+    TrafoGflBuild as build_vsc_gfl_transformer_rms_new,
+    VscGflBuild as build_vsc_gfl_rms_new,
+)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
@@ -26,6 +46,40 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+
+def test_rms_templates_keep_api_mappings_on_local_storage_owners() -> None:
+    """Require representative RMS wrappers to keep mappings on their owners.
+
+    :return: None.
+    """
+    templates: list[Block] = list([
+        get_line_rms_template(vfactory=VarFactory()).block,
+        get_dc_line_rms_template(vfactory=VarFactory()).block,
+        get_genrow_rms_template(vfactory=VarFactory()).block,
+        build_hvdc_vsc_gfl_rms(vfactory=VarFactory()).block,
+        get_load_rms_template(vfactory=VarFactory()).block,
+        get_load_phasor_rms_template(vfactory=VarFactory()).block,
+        get_load_phasor_current_rms_template(vfactory=VarFactory()).block,
+        build_vsc_gfl_rms(vfactory=VarFactory()).block,
+        build_vsc_gfl_transformer_rms(vfactory=VarFactory()).block,
+        build_vsc_gfl_rms_new(vfactory=VarFactory()).block,
+        build_vsc_gfl_transformer_rms_new(vfactory=VarFactory()).block,
+    ])
+    root_block: Block
+    current_block: Block
+    mapping_key: ParamPowerFlowReferenceType
+    mapping_target: Var | None
+
+    # Recursive mapping can only initialize a target when the mapping and its
+    # storage declaration are both owned by the currently visited block.
+    for root_block in templates:
+        for current_block in root_block.get_all_blocks():
+            for mapping_key, mapping_target in current_block.api_obj_mapping.items():
+                assert mapping_target is not None
+                target_is_constant: bool = mapping_target in current_block.parameters
+                target_is_runtime: bool = mapping_target in current_block.event_dict
+                assert target_is_constant != target_is_runtime
 
 
 @pytest.mark.parametrize("control1", (
@@ -226,8 +280,8 @@ def test_rms_save_preserves_live_root_choices_and_terminal_sides() -> None:
     assert tuple(root.in_vars) == (from_voltage, to_voltage)
 
 
-def test_vsc_static_loss_mapping_does_not_write_event_parameters() -> None:
-    """Keep dynamic event values unchanged if a model incorrectly maps them.
+def test_vsc_device_mapping_initializes_event_parameter_without_mutating_block() -> None:
+    """Seed a mapped event parameter without changing its declared storage.
 
     :return: None.
     """
@@ -238,13 +292,14 @@ def test_vsc_static_loss_mapping_does_not_write_event_parameters() -> None:
     )
     problem_mapping: dict[Var, Const] = dict()
     logger: Logger = Logger()
-    # Restoring VSC coefficient support must retain the static/event contract
-    # already enforced by the unified assignment helper.
+    # The device supplies only the initial value. The block remains authoritative
+    # about whether the parameter is immutable or event-capable.
     assign_static_api_object_mapping_for_device(
         grid=MultiCircuit(), device=VSC(alpha1=0.001), mdl=root,
         problem_mapping=problem_mapping, logger=logger,
     )
-    assert len(problem_mapping) == 0
+    assert len(problem_mapping) == 1
+    assert problem_mapping[parameter].value == 0.001
     assert root.event_dict[parameter].value == 0.25
     assert len(root.parameters) == 0
-    assert len(logger.entries) == 1
+    assert len(logger.entries) == 0

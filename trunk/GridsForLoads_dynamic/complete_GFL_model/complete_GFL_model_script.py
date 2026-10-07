@@ -493,14 +493,22 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
     res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
     gfm_breaker_model: Block = get_switch_emt_template(
         vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
+        initial_closed=False,
+        # S3 is the only switch closed in Case 2. Preserve the 0.001 ohm
+        # resistance configured in the Simulink Three-Phase Breaker instead of
+        # accepting the switch template's generic closed-state conductance.
+        manual_closed_conductance=lv_impedance_base_ohm / 0.001,
+        open_conductance=lv_impedance_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
         algebraic_branch=True, name="S3_GFM_load_breaker_EMT",
     ).block
     gfm_load_model: Block = get_complete_gfm_load(vf=grid.var_factory).block
     resistive_breaker_model: Block = get_switch_emt_template(
         vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
+        initial_closed=False,
+        # Match the 0.01 ohm Three-Phase Breaker resistance used by Simulink.
+        manual_closed_conductance=lv_impedance_base_ohm / 0.01,
+        open_conductance=lv_impedance_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
         algebraic_branch=True, name="S4_resistive_load_breaker_EMT",
     ).block
@@ -509,7 +517,10 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
     ).block
     rectifier_breaker_model: Block = get_switch_emt_template(
         vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
+        initial_closed=False,
+        # Match the 0.01 ohm Three-Phase Breaker resistance used by Simulink.
+        manual_closed_conductance=lv_impedance_base_ohm / 0.01,
+        open_conductance=lv_impedance_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
         algebraic_branch=True, name="S5_rectifier_breaker_EMT",
     ).block

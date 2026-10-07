@@ -119,7 +119,10 @@ def get_genrow_rms_template(vfactory: VarFactory, name="Genrow rms template") ->
         VarPowerFlowReferenceType.Q: Q_g
     }
 
-    templ.block.api_obj_mapping = {
+    # Static generator mappings stay on the physical model block which declares
+    # their parameter targets. Recursive initialization reaches this child
+    # directly, so the editor-owned root only needs the external interface.
+    block.api_obj_mapping = {
         # Electrical parameters
         ParamPowerFlowReferenceType.R1: R1,
         ParamPowerFlowReferenceType.X1: X1,

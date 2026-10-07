@@ -980,10 +980,10 @@ def build_hvdc_vsc_gfl_rms(
     )
     dc_link_block.set_parameter_in_model(var_name="Cdc", new_value=cdc)
 
-    # Complete and manually assembled models use the same parameter owners.
-    # Keep the root mappings needed by the runtime compiler, while each
-    # reusable child also carries the mappings needed by editor save.
-    root_api_mapping: dict[ParamPowerFlowReferenceType, Var] = dict(dc_link_block.api_obj_mapping)
+    # Recursive static-parameter discovery visits the DC-link child directly.
+    # The root therefore publishes only the physical terminal interface; copying
+    # the child's API mapping here would create a second, non-owning declaration
+    # whose targets are absent from the root ``parameters`` collection.
     root_external_mapping: dict[VarPowerFlowReferenceType, Var | None] = dict((
         (VarPowerFlowReferenceType.Vdc, vdc_terminal),
         (VarPowerFlowReferenceType.Vmt, voltage_magnitude),
@@ -998,7 +998,6 @@ def build_hvdc_vsc_gfl_rms(
         in_vars=list((vdc_terminal, voltage_magnitude, voltage_angle)),
         out_vars=list((pf_vsc, pt_vsc, qt_vsc)),
         external_mapping=root_external_mapping,
-        api_obj_mapping=root_api_mapping,
     )
     template: RmsModelTemplate = RmsModelTemplate(name=name)
     template.tpe = DeviceType.VscDevice

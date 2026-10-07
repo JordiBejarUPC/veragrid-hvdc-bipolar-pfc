@@ -245,8 +245,10 @@ def get_exponential_load_emt(
         q0_var: Var = vf.add_var(name=f"Q0_{phase_label}")
 
         templ.block.event_dict[voltage_derivative_var] = vf.add_const(None)
-        templ.block.parameters[p0_var] = vf.add_const(0.1 / 3.0)
-        templ.block.parameters[q0_var] = vf.add_const(0.01 / 3.0)
+        # Keep device-backed load powers event-capable. Const(None) records that
+        # api_obj_mapping is their exclusive initial source.
+        templ.block.event_dict[p0_var] = vf.add_const(None)
+        templ.block.event_dict[q0_var] = vf.add_const(None)
 
         voltage_vars[phase_label] = voltage_var
         voltage_derivative_vars[phase_label] = voltage_derivative_var
@@ -356,7 +358,15 @@ def get_exponential_load_emt(
         diff_init_eqs=diff_init_eqs,
     )
     block_model.name = resolved_name
-    block_model.event_dict = templ.block.event_dict
+    block_model.event_dict = dict()
+    # Move only device-backed runtime parameters to the physical child that
+    # owns their API mappings. Model-wide controls and derivative inputs remain
+    # exposed by the root without being duplicated in the child.
+    for phase_label in active_phases:
+        p0_var = p0_vars[phase_label]
+        q0_var = q0_vars[phase_label]
+        block_model.event_dict[p0_var] = templ.block.event_dict.pop(p0_var)
+        block_model.event_dict[q0_var] = templ.block.event_dict.pop(q0_var)
     block_model.parameters = templ.block.parameters
     templ.block.parameters = dict()
     block_model.parameters[omega] = vf.add_const(2.0 * np.pi * 50.0)
@@ -385,7 +395,7 @@ def get_exponential_load_emt(
 
     # The load initializer writes only the active per-phase parameters into the
     # block, which keeps template metadata aligned with the generated equations.
-    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = dict({
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict({
         ParamPowerFlowReferenceType.omega_base: omega,
     })
 

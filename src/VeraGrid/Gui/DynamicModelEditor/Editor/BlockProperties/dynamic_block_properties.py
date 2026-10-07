@@ -1138,9 +1138,12 @@ class BlockSymbolDraftRow:
 
     def supports_static_reference(self) -> bool:
         """
-        :return: Whether this row represents a fixed static parameter.
+        :return: Whether this parameter can receive a device-backed initial value.
         """
-        return self._kind == BlockSymbolKind.PARAMETER
+        return self._kind in (
+            BlockSymbolKind.PARAMETER,
+            BlockSymbolKind.EVENT_PARAMETER,
+        )
 
     def supports_external_reference(self) -> bool:
         """
@@ -1184,6 +1187,13 @@ class BlockSymbolDraftRow:
             or self._static_reference != self._original_static_reference
         )
 
+    def has_value_changes(self) -> bool:
+        """Return whether the staged parameter value differs from its source.
+
+        :return: Whether the textual parameter value changed.
+        """
+        return self._value_text.strip() != self._original_value_text.strip()
+
     def has_changes(self) -> bool:
         """Return whether this row differs from its authoritative block state.
 
@@ -1194,7 +1204,7 @@ class BlockSymbolDraftRow:
             result: bool = True
         elif self._kind != self._original_kind:
             result = True
-        elif self._value_text.strip() != self._original_value_text.strip():
+        elif self.has_value_changes():
             result = True
         elif self.has_mapping_changes():
             result = True
@@ -1593,8 +1603,10 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         accepted: bool = False
         if normalized == "None" or len(normalized) == 0:
             if row.supports_static_reference():
-                # A static parameter may replace its mapping but may not clear it.
-                accepted = False
+                # Removing the mapping keeps the storage role unchanged. A
+                # constant parameter must then retain a concrete local value.
+                row.set_static_reference(None)
+                accepted = True
             else:
                 row.set_external_reference(None)
                 row.set_static_reference(None)
@@ -1679,7 +1691,7 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                    name: str,
                    kind: BlockSymbolKind,
                    exported: bool,
-                   value: float,
+                   value: float | None,
                    create_derivative: bool = False,
                    external_reference: VarPowerFlowReferenceType | None = None,
                    static_reference: ParamPowerFlowReferenceType | None = None) -> None:
@@ -1689,7 +1701,7 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         :param name: Valid symbolic name.
         :param kind: Primary DAE role.
         :param exported: Independent output-port role.
-        :param value: Initial value for parameter-like roles.
+        :param value: Local initial value, or ``None`` for device initialization.
         :param create_derivative: Whether a state also stages ``d_<name>``.
         :param external_reference: Optional variable power-flow mapping.
         :param static_reference: Optional static-device parameter mapping.
@@ -1822,7 +1834,10 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                 names_seen.add(name)
             else:
                 pass
-            if row.is_new() and row.kind_supports_value() and row.get_kind() != BlockSymbolKind.EVENT_PARAMETER:
+            if (row.is_new()
+                    and row.kind_supports_value()
+                    and row.get_kind() != BlockSymbolKind.EVENT_PARAMETER
+                    and row.get_static_reference() is None):
                 row.parse_value()
             else:
                 pass
@@ -1878,7 +1893,10 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
             if row.is_new() and row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
                 variable: Expr | None = namespace.get(row.get_name(), None)
                 if isinstance(variable, Var):
-                    expressions.append((row.get_owner(), variable, row.parse_dynamic_expression(namespace)))
+                    if row.get_static_reference() is None:
+                        expressions.append((row.get_owner(), variable, row.parse_dynamic_expression(namespace)))
+                    else:
+                        expressions.append((row.get_owner(), variable, Const(None)))
                 else:
                     pass
             else:
@@ -1898,33 +1916,20 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
             static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
             if row.get_kind() == BlockSymbolKind.PARAMETER:
                 if static_reference is None:
-                    raise ValueError(
-                        f"Static parameter '{row.get_name()}' in block '{row.get_owner().name}' "
-                        + "requires a device static mapping"
-                    )
-                elif static_reference.is_runtime_parameter_reference():
-                    raise ValueError(
-                        f"Runtime mapping '{static_reference.name}' in block "
-                        + f"'{row.get_owner().name}' must target event_dict"
-                    )
+                    # An immutable parameter may use a local literal or a
+                    # device mapping, but it must always have one real source.
+                    row.parse_value()
                 else:
                     pass
             elif row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
-                if static_reference is None:
-                    pass
-                elif static_reference.is_runtime_parameter_reference():
-                    pass
-                else:
-                    raise ValueError(
-                        f"Device static mapping '{static_reference.name}' in block "
-                        + f"'{row.get_owner().name}' targets '{row.get_name()}', which is not "
-                        + "declared in that block's parameters"
-                    )
+                # Event parameters may optionally obtain their baseline from a
+                # static-device attribute while remaining runtime mutable.
+                pass
             elif static_reference is not None:
                 raise ValueError(
-                    f"Device static mapping '{static_reference.name}' in block "
+                    f"Device initialization mapping '{static_reference.name}' in block "
                     + f"'{row.get_owner().name}' targets '{row.get_name()}', which is not "
-                    + "declared in that block's parameters"
+                    + "declared in the same block's parameters or event_dict"
                 )
             else:
                 pass
@@ -1979,7 +1984,9 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
             if variable is None:
                 if row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
                     new_event_rows.append(row)
-                    initial_value: float = 0.0
+                    initial_value: float | None = None
+                elif row.get_static_reference() is not None:
+                    initial_value = None
                 else:
                     initial_value = row.parse_value()
                 if row.get_kind() == BlockSymbolKind.DIFFERENTIAL:
@@ -2002,9 +2009,34 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
                 )
             else:
                 if row.get_kind() != row.get_original_kind():
+                    if row.get_static_reference() is None:
+                        reclassified_value: float | None = row.parse_value()
+                    else:
+                        reclassified_value = None
                     reclassify_block_symbol(
-                        row.get_owner(), variable, row.get_kind(), row.parse_value(), var_factory
+                        row.get_owner(), variable, row.get_kind(), reclassified_value, var_factory
                     )
+                elif (row.get_kind() == BlockSymbolKind.PARAMETER
+                      and row.get_static_reference() is not None
+                      and row.has_mapping_changes()):
+                    # Selecting the device as source removes the competing local
+                    # literal while keeping immutable storage ownership.
+                    row.get_owner().parameters[variable] = Const(None)
+                elif (row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                      and row.get_static_reference() is not None
+                      and row.has_mapping_changes()):
+                    # The event remains mutable; only its initial source changes.
+                    row.get_owner().event_dict[variable] = Const(None)
+                elif (row.get_kind() == BlockSymbolKind.PARAMETER
+                      and row.get_static_reference() is None
+                      and row.has_value_changes()):
+                    declared_value: Expr | None = row.get_owner().parameters.get(variable, None)
+                    if isinstance(declared_value, Const):
+                        declared_value.value = row.parse_value()
+                    else:
+                        raise ValueError(
+                            f"Static parameter '{row.get_name()}' does not have a numeric declaration"
+                        )
                 else:
                     pass
             if row.is_exported() and variable not in row.get_owner().out_vars:
@@ -2027,7 +2059,10 @@ class BlockSymbolDraftModel(QtCore.QAbstractTableModel):
         for row in new_event_rows:
             variable = row.get_variable()
             if variable is not None:
-                row.get_owner().event_dict[variable] = row.parse_dynamic_expression(applied_namespace)
+                if row.get_static_reference() is None:
+                    row.get_owner().event_dict[variable] = row.parse_dynamic_expression(applied_namespace)
+                else:
+                    row.get_owner().event_dict[variable] = Const(None)
             else:
                 pass
 
@@ -2279,11 +2314,11 @@ def apply_symbol_mapping(block: Block,
     else:
         pass
 
-    # Reclassification away from a static parameter must remove its former
-    # mapping. Other symbol kinds never own static mappings.
+    # Reclassification away from a mapped parameter must remove its former
+    # mapping. Both immutable and event-capable parameters may own one.
     manages_static_mapping: bool = (
-        row.get_kind() == BlockSymbolKind.PARAMETER
-        or row.get_original_kind() == BlockSymbolKind.PARAMETER
+        row.get_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
+        or row.get_original_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
     )
     if manages_static_mapping:
         static_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
@@ -2298,7 +2333,8 @@ def apply_symbol_mapping(block: Block,
             del block.api_obj_mapping[static_key]
 
         static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
-        if static_reference is not None and row.get_kind() == BlockSymbolKind.PARAMETER:
+        if (static_reference is not None
+                and row.get_kind() in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)):
             block.api_obj_mapping[static_reference] = variable
         else:
             pass
@@ -2370,7 +2406,7 @@ def remove_block_symbol(block: Block, variable: Var) -> None:
 def reclassify_block_symbol(block: Block,
                             variable: Var,
                             kind: BlockSymbolKind,
-                            numeric_value: float,
+                            numeric_value: float | None,
                             var_factory: VarFactory) -> None:
     """
     Move one existing identity to exactly one primary block role.
@@ -2378,7 +2414,7 @@ def reclassify_block_symbol(block: Block,
     :param block: Symbolic block used by the operation.
     :param variable: Symbolic variable used by the operation.
     :param kind: Value supplied for ``kind``.
-    :param numeric_value: Value supplied for ``numeric_value``.
+    :param numeric_value: Local value, or ``None`` for device initialization.
     :param var_factory: Factory that owns symbolic variables.
     :return: None.
     """
@@ -2429,14 +2465,14 @@ def reclassify_block_symbol(block: Block,
 
 
 def build_reclassified_constant(previous_constant: Const | None,
-                                numeric_value: float,
+                                numeric_value: float | None,
                                 name: str,
                                 var_factory: VarFactory) -> Const:
     """
     Reuse an existing Const identity or register a new one in VarFactory.
 
     :param previous_constant: Value supplied for ``previous_constant``.
-    :param numeric_value: Value supplied for ``numeric_value``.
+    :param numeric_value: Local value, or ``None`` for device initialization.
     :param name: Value supplied for ``name``.
     :param var_factory: Factory that owns symbolic variables.
     :return: Existing constant identity, or the newly registered replacement constant.
@@ -5609,23 +5645,22 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
             else:
                 return None
         elif row.get_kind() == BlockSymbolKind.PARAMETER and row.get_static_reference() is None:
-            if role == Qt.ItemDataRole.DisplayRole:
-                return self.tr("Missing PF mapping")
+            if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
+                return row.get_value_text()
             elif role == Qt.ItemDataRole.ToolTipRole:
                 return self.tr(
-                    "Template issue: static parameters require api_obj_mapping. "
-                    "An independently editable parameter should be in event_dict. "
-                    "This refactor does not migrate templates automatically."
+                    "Fixed local value. Select a device initialization mapping only "
+                    "when this value must come from the associated grid device."
                 )
             else:
-                return self._symbols.data(source.siblingAtColumn(4), role)
+                return None
         elif role == Qt.ItemDataRole.ToolTipRole:
             external_reference: VarPowerFlowReferenceType | None = row.get_external_reference()
             static_reference: ParamPowerFlowReferenceType | None = row.get_static_reference()
             if static_reference is not None and not row.supports_static_reference():
                 return self.tr(
-                    "Invalid static mapping: the mapped parameter is not declared "
-                    "in this block's parameters."
+                    "Invalid device initialization mapping: the target is not declared "
+                    "in this block's parameters or event_dict."
                 )
             elif external_reference is not None:
                 return self.tr(
@@ -5671,7 +5706,11 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
             # editor. Existing identities are still renamed by the owning
             # Dynamic Editor through a synchronous request from setData().
             return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
-        elif index.column() == 2 and row is not None and row.get_kind() == BlockSymbolKind.EVENT_PARAMETER:
+        elif (index.column() == 2
+              and row is not None
+              and (row.get_kind() == BlockSymbolKind.EVENT_PARAMETER
+                   or (row.get_kind() == BlockSymbolKind.PARAMETER
+                       and row.get_static_reference() is None))):
             return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
         elif index.column() == 1:
             # Role changes remain in the add-symbol form; existing rows expose
@@ -5717,6 +5756,16 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
                     return True
                 else:
                     return False
+            else:
+                return False
+        elif (index.column() == 2
+              and row is not None
+              and row.get_kind() == BlockSymbolKind.PARAMETER
+              and row.get_static_reference() is None):
+            if role == Qt.ItemDataRole.EditRole and is_finite_real_number_text(value):
+                row.set_value_text(str(value))
+                self.dataChanged.emit(index, index)
+                return True
             else:
                 return False
         else:
@@ -5829,9 +5878,14 @@ class BlockPropertyValueDelegate(StructuralSettingDelegate):
         else:
             combo: QtWidgets.QComboBox = QtWidgets.QComboBox(parent)
             if row.supports_static_reference():
+                # The same compact editor exposes the optional device source and
+                # the local literal. Keeping it editable lets an unmapped fixed
+                # parameter retain normal numeric editing.
+                combo.setEditable(True)
+                combo.addItem(row.get_value_text(), None)
                 static_reference: ParamPowerFlowReferenceType
                 for static_reference in ParamPowerFlowReferenceType:
-                    if static_reference.is_runtime_parameter_reference():
+                    if static_reference == ParamPowerFlowReferenceType.NOTHING:
                         pass
                     else:
                         combo.addItem(f"ParamPowerFlowReferenceType.{static_reference.name}", static_reference)
@@ -5854,7 +5908,25 @@ class BlockPropertyValueDelegate(StructuralSettingDelegate):
         if isinstance(model, BlockPropertyTreeModel) and isinstance(editor, QtWidgets.QComboBox):
             row: BlockSymbolDraftRow | None = model.symbol_row(index)
             if row is not None:
-                model.setData(index, editor.currentData(), Qt.ItemDataRole.EditRole)
+                selected_data: object = editor.currentData()
+                if row.get_kind() == BlockSymbolKind.PARAMETER and selected_data is None:
+                    # First detach a former device mapping, then stage the local
+                    # literal through the now-unmapped parameter branch.
+                    mapping_cleared: bool = model.setData(
+                        index,
+                        None,
+                        Qt.ItemDataRole.EditRole,
+                    )
+                    if mapping_cleared and is_finite_real_number_text(editor.currentText()):
+                        model.setData(
+                            index,
+                            editor.currentText(),
+                            Qt.ItemDataRole.EditRole,
+                        )
+                    else:
+                        pass
+                else:
+                    model.setData(index, selected_data, Qt.ItemDataRole.EditRole)
             else:
                 super().setModelData(editor, model, index)
         else:
@@ -8454,6 +8526,19 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         event_expression: Expr
         for event_owner, event_variable, event_expression in pending_event_expressions:
             if event_variable in event_owner.event_dict:
+                # An explicit value edit selects the local expression as the
+                # initialization source. Remove any former device source so the
+                # GUI cannot leave two competing initializers active.
+                mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
+                mapping_key: ParamPowerFlowReferenceType
+                mapped_variable: Var | None
+                for mapping_key, mapped_variable in event_owner.api_obj_mapping.items():
+                    if mapped_variable is event_variable:
+                        mapping_keys_to_remove.append(mapping_key)
+                    else:
+                        pass
+                for mapping_key in mapping_keys_to_remove:
+                    del event_owner.api_obj_mapping[mapping_key]
                 event_owner.event_dict[event_variable] = event_expression
             else:
                 pass

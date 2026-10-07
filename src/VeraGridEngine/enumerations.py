@@ -4658,14 +4658,15 @@ class ParamPowerFlowReferenceType(Enum):
     vsc_min_ac_voltage_pu = "vsc_min_ac_voltage_pu"
 
     def is_runtime_parameter_reference(self) -> bool:
-        """Return whether this mapping is populated during dynamic initialization.
+        """Return whether this key identifies a special runtime operating value.
 
         Generator sharing targets and converter operating controls depend on
-        the initialized operating point and therefore belong to
-        ``Block.event_dict``. All other references describe static device data
-        and belong to ``Block.parameters``.
+        the initialized operating point and use dedicated runtime initialization
+        paths. This classification does not decide whether a general API mapping
+        target belongs to ``Block.parameters`` or ``Block.event_dict``; that role
+        is declared by the target block itself.
 
-        :return: Whether the mapped variable has a runtime parameter role.
+        :return: Whether the key uses a special operating-point runtime path.
         """
         if self == ParamPowerFlowReferenceType.generator_share_enable:
             result: bool = True

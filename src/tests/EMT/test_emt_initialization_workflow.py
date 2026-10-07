@@ -883,11 +883,6 @@ def test_balanced_zip_load_is_initialized_by_its_model_equations() -> None:
         for block in model.get_all_blocks()
         for var in block.state_vars + block.algebraic_vars + list(block.event_dict)
     }
-    constants = {
-        var.name: float(value.value)
-        for var, value in zip(problem.get_constant_parameters(), problem.get_parameters_values())
-    }
-
     def value(name: str) -> float:
         var = variables[name]
         if var.uid in problem.uid2idx_event_params:
@@ -914,8 +909,20 @@ def test_balanced_zip_load_is_initialized_by_its_model_equations() -> None:
         np.testing.assert_allclose(ratio, (voltage_magnitude + eps) / value("V0"), rtol=1e-10, atol=1e-12)
         active_zip = value("a1") * ratio * ratio + value("a2") * ratio + value("a3")
         reactive_zip = value("a4") * ratio * ratio + value("a5") * ratio + value("a6")
-        np.testing.assert_allclose(active_power, -constants[f"P0_{phase}"] * active_zip, rtol=1e-10, atol=1e-12)
-        np.testing.assert_allclose(reactive_power, -constants[f"Q0_{phase}"] * reactive_zip, rtol=1e-10, atol=1e-12)
+        # P0 and Q0 are device-seeded runtime parameters so events can modify
+        # them after initialization without changing the ZIP model equations.
+        np.testing.assert_allclose(
+            active_power,
+            -value(f"P0_{phase}") * active_zip,
+            rtol=1e-10,
+            atol=1e-12,
+        )
+        np.testing.assert_allclose(
+            reactive_power,
+            -value(f"Q0_{phase}") * reactive_zip,
+            rtol=1e-10,
+            atol=1e-12,
+        )
         expected_current = -3.0 * 2.0 * (u * (-active_power) + q * (-reactive_power)) / (u * u + q * q + eps)
         np.testing.assert_allclose(current, expected_current, rtol=1e-10, atol=1e-12)
 

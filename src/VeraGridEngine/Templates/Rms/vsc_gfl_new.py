@@ -695,11 +695,16 @@ def VscGflBuild(vfactory: VarFactory, name: str = "",
         VarPowerFlowReferenceType.Qf: Qf,
     }
     vsc_block.api_obj_mapping.update({
-        ParamPowerFlowReferenceType.R1: internals["R"],
-        ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
+    })
+    # The flattened converter child owns the filter impedance parameters.
+    # Recursive static mapping reaches it directly, so the outer loss wrapper
+    # must expose only the loss parameters declared in its own storage.
+    gfl_block.api_obj_mapping.update({
+        ParamPowerFlowReferenceType.R1: internals["R"],
+        ParamPowerFlowReferenceType.X1: internals["L"],
     })
 
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)
@@ -789,11 +794,15 @@ def TrafoGflBuild(vfactory: VarFactory, name: str = "",
         VarPowerFlowReferenceType.Qf: Qf_vsc,
     }
     vsc_block.api_obj_mapping.update({
-        ParamPowerFlowReferenceType.R1: internals["R"],
-        ParamPowerFlowReferenceType.X1: internals["L"],
         ParamPowerFlowReferenceType.alpha1: a0,
         ParamPowerFlowReferenceType.alpha2: a1,
         ParamPowerFlowReferenceType.alpha3: a2,
+    })
+    # Keep the line impedance mapping on the flattened converter child that
+    # owns both symbolic parameter targets.
+    gfl_block.api_obj_mapping.update({
+        ParamPowerFlowReferenceType.R1: internals["R"],
+        ParamPowerFlowReferenceType.X1: internals["L"],
     })
 
     gfl_block.external_mapping.pop(VarPowerFlowReferenceType.P, None)

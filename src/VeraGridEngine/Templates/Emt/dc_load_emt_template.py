@@ -25,8 +25,8 @@ def get_dc_load_emt_template(
     """
     Build an EMT DC load model.
 
-    Static parameters are provided through ``api_obj_mapping`` using the
-    associated load device.
+    Device-backed initial values are provided through ``api_obj_mapping``.
+    Active power remains event-capable, while conductance is immutable.
 
     Args:
         vf: Variable factory
@@ -42,8 +42,10 @@ def get_dc_load_emt_template(
     p_dc_static = vf.add_var(name=f"Pl0")
     g_dc_static = vf.add_var(name=f"g")
     block = Block()
-    block.parameters[p_dc_static] = vf.add_const(0.0)
-    block.parameters[g_dc_static] = vf.add_const(0.0)
+    # DC power can receive scheduled events after its device-backed baseline is
+    # resolved. Conductance remains a fixed physical parameter.
+    block.event_dict[p_dc_static] = vf.add_const(None)
+    block.parameters[g_dc_static] = vf.add_const(None)
 
     v_dc = vf.add_var(name=f"v_dc", reference=VarPowerFlowReferenceType.Vdc)
 

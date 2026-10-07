@@ -2605,7 +2605,7 @@ class Block:
         :param procedural_logic: Runtime procedural-logic objects attached to the block.
         :param connection_intents: Semantic dynamic connections retained across interface reconstruction.
         :param external_mapping: Variables initialized from power-flow result references.
-        :param api_obj_mapping: Static parameters mapped to properties of the associated grid device.
+        :param api_obj_mapping: Parameter initial values mapped to properties of the associated grid device.
         :param is_decomposable: Whether the editor and compiler may expose the block's internal structure.
         :param name: Human-readable block name.
         :param uid: Stable block identifier, or ``None`` to allocate a new identifier.

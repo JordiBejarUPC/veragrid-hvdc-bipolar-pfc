@@ -76,6 +76,13 @@ def configure_case1_inactive_devices(models: list[Block]) -> None:
     # its minimum DC-side power before its own benchmark event.
     gfm_load_model.set_parameter_in_model("v_q_ref_GFM_virtual_admittance", 0.0)
     gfm_load_model.set_parameter_in_model("v_d_ref_GFM_virtual_admittance", 0.0)
+    # Step2 and Step3 in the Simulink GFM current controller remain low for
+    # the complete Case-1 interval.  The controller template defaults these
+    # gates to one for an already-operational device, so leaving them enabled
+    # energizes the isolated GFM terminal through its constant Vac feed-forward
+    # and leaks that voltage back to the PCC through the finite S3 snubber.
+    gfm_load_model.set_parameter_in_model("pi_enable_GFM_current_controller", 0.0)
+    gfm_load_model.set_parameter_in_model("output_enable_GFM_current_controller", 0.0)
     gfm_load_model.set_parameter_in_model("power_command_GFM_dc_load_control", 0.0)
     gfm_load_model.set_parameter_in_model("power_minimum_GFM_dc_load_control", 0.0)
     gfm_load_model.set_parameter_in_model("power_ramp_GFM_dc_load_control", 0.0)

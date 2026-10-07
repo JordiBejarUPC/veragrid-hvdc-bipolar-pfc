@@ -476,10 +476,11 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
 
     The Simulink current selector does not use the separately calculated P/Q
     current order during this transition.  It blends the direct virtual-
-    admittance current with that same current rotated into the PLL frame.  In
-    particular, the direct current must be selected while the converter is in
-    GFM mode; rotating it prematurely introduces a one-sample phase error and
-    a spurious d-axis current.
+    admittance current with that same current rotated into the PLL frame. The
+    enabled Unit Delay blocks inside the Simulink virtual-admittance subsystem
+    retain its two outputs when ``control`` falls. The selector must therefore
+    blend the retained current, rather than allowing the admittance states to
+    feed back through the changing PLL frame.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -501,13 +502,37 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
     gfm_weight: Var = vf.add_var(name=f"gfm_weight_{name}")
     gfl_weight: Var = vf.add_var(name=f"gfl_weight_{name}")
     transition_slew_rate: Var = vf.add_var(name=f"transition_slew_rate_{name}")
+    i_q_gfm_held: Var = vf.add_var(name=f"i_q_gfm_held_{name}")
+    i_d_gfm_held: Var = vf.add_var(name=f"i_d_gfm_held_{name}")
     theta: Var = vf.add_var(name=f"theta_{name}")
     omega: Var = vf.add_var(name=f"omega_{name}")
     i_q_ref: Var = vf.add_var(name=f"i_q_ref_{name}")
     i_d_ref: Var = vf.add_var(name=f"i_d_ref_{name}")
-    delta_theta: sym.Expr = theta_gfm - theta_pll
-    i_d_gfm_shifted: sym.Expr = i_d_gfm * cos(delta_theta) - i_q_gfm * sin(delta_theta)
-    i_q_gfm_shifted: sym.Expr = i_d_gfm * sin(delta_theta) + i_q_gfm * cos(delta_theta)
+    delta_theta_held: Var = vf.add_var(name=f"delta_theta_held_{name}")
+    delta_theta_current: sym.Expr = theta_gfm - theta_pll
+    delta_theta_sample: sym.Expr = (
+        gfm_command * delta_theta_current
+        + (vf.add_const(1.0) - gfm_command) * delta_theta_held
+    )
+    # The virtual-admittance output switches select the live values while the
+    # primitive-GFM command is high and their enabled Unit Delay values after
+    # it falls. Keep that retained signal explicit before applying the shift.
+    i_q_gfm_selected: sym.Expr = (
+        gfm_command * i_q_gfm
+        + (vf.add_const(1.0) - gfm_command) * i_q_gfm_held
+    )
+    i_d_gfm_selected: sym.Expr = (
+        gfm_command * i_d_gfm
+        + (vf.add_const(1.0) - gfm_command) * i_d_gfm_held
+    )
+    i_d_gfm_shifted: sym.Expr = (
+        i_d_gfm_selected * cos(delta_theta_held)
+        - i_q_gfm_selected * sin(delta_theta_held)
+    )
+    i_q_gfm_shifted: sym.Expr = (
+        i_d_gfm_selected * sin(delta_theta_held)
+        + i_q_gfm_selected * cos(delta_theta_held)
+    )
 
     template.block = Block(
         name=name,
@@ -515,8 +540,8 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
         algebraic_eqs=list([
             theta - (gfm_weight * theta_gfm + gfl_weight * theta_pll),
             omega - (gfm_weight * omega_gfm + gfl_weight * omega_pll),
-            i_q_ref - (gfm_weight * i_q_gfm + gfl_weight * i_q_gfm_shifted),
-            i_d_ref - (gfm_weight * i_d_gfm + gfl_weight * i_d_gfm_shifted),
+            i_q_ref - (gfm_weight * i_q_gfm_selected + gfl_weight * i_q_gfm_shifted),
+            i_d_ref - (gfm_weight * i_d_gfm_selected + gfl_weight * i_d_gfm_shifted),
         ]),
         in_vars=list([
             theta_pll, omega_pll, theta_gfm, omega_gfm,
@@ -526,15 +551,26 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
         init_eqs=dict({
             theta: gfm_weight * theta_gfm + gfl_weight * theta_pll,
             omega: gfm_weight * omega_gfm + gfl_weight * omega_pll,
-            i_q_ref: gfm_weight * i_q_gfm + gfl_weight * i_q_gfm_shifted,
-            i_d_ref: gfm_weight * i_d_gfm + gfl_weight * i_d_gfm_shifted,
+            i_q_ref: gfm_weight * i_q_gfm_selected + gfl_weight * i_q_gfm_shifted,
+            i_d_ref: gfm_weight * i_d_gfm_selected + gfl_weight * i_d_gfm_shifted,
         }),
         event_dict=dict({
             gfm_command: vf.add_const(0.0),
             gfl_command: vf.add_const(1.0),
             transition_slew_rate: vf.add_const(2.0),
         }),
-        mode_dict=dict({gfm_weight: vf.add_const(0.0), gfl_weight: vf.add_const(1.0)}),
+        mode_dict=dict({
+            gfm_weight: vf.add_const(0.0),
+            gfl_weight: vf.add_const(1.0),
+            # The enabled phase Unit Delay blocks start from zero, update while
+            # the primitive-GFM command is one and retain their difference
+            # after that command falls.
+            delta_theta_held: vf.add_const(0.0),
+            # These values reproduce the enabled Unit Delay blocks located at
+            # the outputs of the Simulink virtual-admittance subsystem.
+            i_q_gfm_held: vf.add_const(0.0),
+            i_d_gfm_held: vf.add_const(0.0),
+        }),
         procedural_logic=list([
             gradlim_const(
                 input_expr=gfm_command,
@@ -549,6 +585,21 @@ def get_res_mode_transition(vf: VarFactory, name: str = "RES_mode_transition") -
                 gradmax=transition_slew_rate,
                 output=gfl_weight,
                 name=f"gfl_slew_limit_{name}",
+            ),
+            sampled_value(
+                output=delta_theta_held,
+                source=delta_theta_sample,
+                name=f"frozen_delta_theta_{name}",
+            ),
+            sampled_value(
+                output=i_q_gfm_held,
+                source=i_q_gfm_selected,
+                name=f"frozen_i_q_gfm_{name}",
+            ),
+            sampled_value(
+                output=i_d_gfm_held,
+                source=i_d_gfm_selected,
+                name=f"frozen_i_d_gfm_{name}",
             ),
         ]),
     )
