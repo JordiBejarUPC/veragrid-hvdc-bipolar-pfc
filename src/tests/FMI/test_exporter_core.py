@@ -8,18 +8,19 @@ import pytest
 from fmpy import simulate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.build import host_build_capable
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig
-from VeraGridEngine.IO.fmu.exporter.export_ir import build_export_model
-from VeraGridEngine.IO.fmu.exporter.flatten import flatten_block
-from VeraGridEngine.IO.fmu.exporter.packager import package_fmu, prepare_fmu_staging_dir
-from VeraGridEngine.IO.fmu.exporter.procedural_ir import build_logic_entries
-from VeraGridEngine.IO.fmu.exporter.snapshot import build_model_snapshot, reconstruct_block
-from VeraGridEngine.IO.fmu.exporter.xml_writer import emit_model_description
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import ExportConfig
+from VeraGridEngine.IO.fmu.interface_core.export_ir import build_export_model
+from VeraGridEngine.IO.fmu.interface_core.flatten import flatten_block
+from VeraGridEngine.IO.fmu.archive import package_fmu, prepare_fmu_staging_dir
+from VeraGridEngine.IO.fmu.interface_core.procedural_ir import build_logic_entries
+from VeraGridEngine.IO.fmu.interface_core.snapshot import build_model_snapshot, reconstruct_block
+from VeraGridEngine.IO.fmu.interface_core.xml_writer import emit_model_description
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
 
 
 def build_simple_block() -> Block:

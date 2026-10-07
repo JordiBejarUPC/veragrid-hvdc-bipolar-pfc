@@ -13,11 +13,11 @@ import struct
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.inspection import (
+from VeraGridEngine.IO.fmu.runtime.inspection import (
     FmuInspectionReceipt,
     inspect_fmu,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
+from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerConfigureFloat64Request,
@@ -59,7 +59,7 @@ from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
     validate_fmi_three_worker_minimum_start_frame_capacity,
     validate_fmi_three_worker_staging_identity,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import (
+from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
     FmiThreeWorkerFloat64Profile,
 )
 from VeraGridEngine.enumerations import FmuInterfaceMode

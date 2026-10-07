@@ -23,8 +23,8 @@ from matplotlib.figure import Figure
 import numpy as np
 from fmpy import simulate_fmu
 
-from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.runtime_host import FmuRuntimeHost, open_fmu_runtime_host
+from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.runtime.runtime_host import FmuRuntimeHost, open_fmu_runtime_host
 from VeraGridEngine.enumerations import FmuInterfaceMode
 from examples.fmi.omsimulator import run_bounded_omsimulator_process
 from examples.fmi.openmodelica import OpenModelicaBuildEvidence
@@ -608,7 +608,7 @@ def _execute_veragrid_smib_trace(
     else:
         raise RuntimeError("VeraGrid runtime extraction was not released")
     (staging_directory / (trace_path.stem + ".log")).write_text(
-        "execution=VeraGridEngine.IO.fmu.importer.runtime_host.open_fmu_runtime_host\n"
+        "execution=VeraGridEngine.IO.fmu.runtime.runtime_host.open_fmu_runtime_host\n"
         "backend=FMPy FMI 2 native binding\n"
         f"communication_step_seconds={communication_step:.17e}\n"
         f"output_interval_seconds={output_interval:.17e}\n"

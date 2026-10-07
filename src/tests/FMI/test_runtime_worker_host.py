@@ -12,19 +12,19 @@ import signal
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.model_description import (
+from VeraGridEngine.IO.fmu.runtime.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
+from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
     FmiThreeWorkerDoStepResult,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import (
+from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
     FmiThreeWorkerFloat64Profile,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
     FmiThreeWorkerHost,
     FmiThreeWorkerHostLimits,
     FmiThreeWorkerHostState,

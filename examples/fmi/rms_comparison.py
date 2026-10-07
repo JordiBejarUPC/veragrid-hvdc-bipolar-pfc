@@ -23,11 +23,11 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 import numpy as np
 
-from VeraGridEngine.IO.fmu.exporter.validate import (
+from VeraGridEngine.IO.fmu.interface_core.validate import (
     simulate_fmu_with_fmpy as simulate_cs_fmu_with_fmpy,
     validate_fmu_with_fmpy as validate_cs_fmu_with_fmpy,
 )
-from VeraGridEngine.IO.fmu.exporter_me.validate import (
+from VeraGridEngine.IO.fmu.interface_model_exchange.validate import (
     simulate_fmu_with_fmpy as simulate_me_fmu_with_fmpy,
     validate_fmu_with_fmpy as validate_me_fmu_with_fmpy,
 )
@@ -44,7 +44,7 @@ from examples.fmi.omsimulator import (
     _verify_regular_file_path,
     execute_omsimulator_trace,
 )
-from VeraGridEngine.IO.fmu.importer.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
 
 
 class RmsFmiComparisonConfig:

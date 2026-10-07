@@ -11,10 +11,11 @@ import numpy as np
 import scipy.sparse as sp
 import pytest
 
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.emt_boundary import CompositeEmtBoundaryUpdater
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.devices.emt_boundary import CompositeEmtBoundaryUpdater
+from VeraGridEngine.IO.fmu.runtime.model_exchange import (
     FmuMeDomain,
     FmuMeDeviceAdapter,
     FmuMeSolverPolicy,
@@ -23,17 +24,17 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
     build_fmu_me_device_spec,
     _prepare_rms_fmu_me_state_event_retry,
 )
-from VeraGridEngine.IO.fmu.importer.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.importer.runtime_coordinator import (
+from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.runtime.runtime_coordinator import (
     FmiThreeModelExchangeCoordinator,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_host import (
+from VeraGridEngine.IO.fmu.runtime.runtime_host import (
     FmiOneEventUpdate,
     FmiTwoEventUpdate,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import FmiThreeWorkerHostLimits
-from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
+from VeraGridEngine.IO.fmu.runtime.runtime_profile import FmuMeEvaluationBudget
+from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import FmiThreeWorkerHostLimits
+from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
 )

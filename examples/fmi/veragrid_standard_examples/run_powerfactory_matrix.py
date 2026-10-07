@@ -28,12 +28,12 @@ import numpy as np
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
-from VeraGridEngine.IO.fmu.exporter.config import detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
-from VeraGridEngine.IO.fmu.exporter_me.config import detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_cs_target_platform
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_me_target_platform
 
 from examples.fmi.powerfactory_first_order.run_powerfactory_first_order import (
     PowerFactoryApplication,

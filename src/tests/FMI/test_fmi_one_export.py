@@ -22,11 +22,12 @@ from VeraGridEngine.IO.fmu.export_platform import (
     detect_target_platform,
     library_suffix,
 )
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
 
 
 @pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")

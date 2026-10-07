@@ -16,16 +16,17 @@ from fmpy.validation import validate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.compiler import fmu_compiler_available
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
 from VeraGridEngine.IO.fmu.export_platform import (
     binary_directory,
     detect_target_platform,
     library_suffix,
 )
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
 
 
 @pytest.mark.skipif(not fmu_compiler_available(), reason="No usable FMU compiler is configured")
@@ -95,4 +96,3 @@ def test_fmi_three_smooth_cs_and_me_exports_follow_same_oracle(tmp_path: Path) -
     )
     np.testing.assert_allclose(cs_result["x"], cs_result["time"], rtol=1.0e-7, atol=1.0e-8)
     np.testing.assert_allclose(me_result["x"], me_result["time"], rtol=1.0e-7, atol=1.0e-8)
-

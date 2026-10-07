@@ -15,8 +15,8 @@ import numpy as np
 from fmpy.cross_check import validate_result
 from fmpy.util import read_csv, read_ref_opt_file
 
-from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.runtime_host import (
+from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.runtime.runtime_host import (
     FmuRuntimeHost,
     open_fmu_runtime_host,
 )
@@ -795,7 +795,7 @@ def _write_receipt(
         "source_commit": "55c6704bbcaed3e0f4f788a02af0aba08b7faa4a",
         "manifest_sha256": manifest_sha256,
         "execution_owner": (
-            "VeraGridEngine.IO.fmu.importer.runtime_host.open_fmu_runtime_host"
+            "VeraGridEngine.IO.fmu.runtime.runtime_host.open_fmu_runtime_host"
         ),
         "comparison_owner": "fmpy.cross_check.validate_result",
         "fmpy_version": fmpy.__version__,

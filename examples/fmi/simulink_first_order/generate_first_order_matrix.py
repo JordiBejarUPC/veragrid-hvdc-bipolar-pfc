@@ -18,18 +18,19 @@ from fmpy import read_model_description, simulate_fmu
 import numpy as np
 
 import VeraGridEngine
-import VeraGridEngine.IO.fmu.exporter.api as cs_exporter_api
-import VeraGridEngine.IO.fmu.exporter_me.api as me_exporter_api
+import VeraGridEngine.IO.fmu.interface_core.api as cs_exporter_api
+import VeraGridEngine.IO.fmu.interface_model_exchange.api as me_exporter_api
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import (
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import (
     ExportConfig as CsExportConfig,
     detect_target_platform as detect_cs_target_platform,
 )
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import (
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import (
     ExportConfig as MeExportConfig,
     detect_target_platform as detect_me_target_platform,
 )

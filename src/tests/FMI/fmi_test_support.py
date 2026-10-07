@@ -17,17 +17,18 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, CmpOp, Comparison, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
-from VeraGridEngine.IO.fmu.importer.bindings import FmuRefBinding
-from VeraGridEngine.IO.fmu.importer.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Var
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.runtime.bindings import FmuRefBinding
+from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
     FmiThreeWorkerHostLimits,
 )
-from VeraGridEngine.IO.fmu.importer.user_api import (
+from VeraGridEngine.IO.fmu.devices.user_api import (
     FmuDeviceAttachmentRequest,
     FmuDeviceDomain,
     FmuReferenceValue,
@@ -498,7 +499,7 @@ def build_test_rms_grid() -> tuple[MultiCircuit, Load]:
     )
     event_group: RmsEventsGroup = RmsEventsGroup(name="default_rms_example_group")
     grid.add_rms_events_group(event_group)
-    active_power_parameter: Var | None = disturbance_model.api_obj_mapping.get(
+    active_power_parameter: Var | None = disturbance_model.children[0].api_obj_mapping.get(
         ParamPowerFlowReferenceType.Pl0,
         None,
     )

@@ -6,13 +6,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.build import host_build_capable
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
-from VeraGridEngine.IO.fmu.importer.bindings import (
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.runtime.bindings import (
     FmuBindingDirection,
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
@@ -20,13 +21,13 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     FmuRefBinding,
     FmuVariableBinding,
 )
-from VeraGridEngine.IO.fmu.importer.device_api import (
+from VeraGridEngine.IO.fmu.devices.device_api import (
     attach_emt_fmu_cs_device,
     attach_emt_fmu_me_device,
     attach_rms_fmu_cs_device,
     attach_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.importer.device_config import (
+from VeraGridEngine.IO.fmu.devices.device_config import (
     FmuCsDeviceConfigRecord,
     FmuMeDeviceConfigRecord,
     dump_fmu_cs_device_config,
@@ -35,18 +36,18 @@ from VeraGridEngine.IO.fmu.importer.device_config import (
     load_fmu_me_device_config,
     restore_fmu_cs_spec_from_record,
 )
-from VeraGridEngine.IO.fmu.importer.co_simulation import (
+from VeraGridEngine.IO.fmu.runtime.co_simulation import (
     FmuCsDeviceSpec,
     FmuCsDomain,
     register_emt_fmu_cs_device,
     register_rms_fmu_cs_device,
 )
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.IO.fmu.runtime.model_exchange import (
     FmuMeDomain,
     register_emt_fmu_me_device,
     register_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
     FmiThreeWorkerHostLimits,
 )
 

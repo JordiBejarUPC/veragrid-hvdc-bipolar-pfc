@@ -26,12 +26,12 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
 from VeraGridEngine.IO.fmu.export_platform import TargetPlatform
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
-from VeraGridEngine.IO.fmu.exporter.config import detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
-from VeraGridEngine.IO.fmu.exporter_me.config import detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_cs_target_platform
+from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_me_target_platform
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esdc2a import build_esdc2a_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1 import build_tgov1_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensal import build_gensal_template
