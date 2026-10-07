@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Sequence, Tuple, cast
 
 import numba as nb
 import numpy as np
+import pytest
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -19,10 +20,14 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.jit_compiler import EagerEquationCompiler
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
-from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
+from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import (
+    StructuralVectorizedSolver,
+    canonicalize_expression as canonicalize_vectorized_expression,
+)
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     StructuralCompiledBoundaryUpdateWrapper,
     StructuralCompiledSolver,
+    canonicalize_expression as canonicalize_compiled_expression,
 )
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 
@@ -366,6 +371,239 @@ class ForcedEventTracker(StructuralCompiledBoundaryUpdateWrapper):
 # =============================================================================
 # TESTS
 # =============================================================================
+
+@pytest.mark.parametrize("compiled", (False, True))
+def test_canonical_signatures_preserve_runtime_derivative_roles(compiled: bool) -> None:
+    """
+    Check occurrence roles without changing UID-based runtime gather columns.
+
+    :param compiled: Whether to check the compiled backend canonicalizer.
+    :return: None.
+    """
+    x: Var = Var("role_x")
+    y: Var = Var("role_y")
+    dx: Var = Var("role_dx", base_var=x)
+    dy: Var = Var("role_dy", base_var=y)
+    x_alias: Var = Var("role_x", uid=x.uid)
+    dx_alias: Var = Var("role_dx", uid=dx.uid, base_var=x_alias)
+    expressions: List[Expr] = list((x, dx, y, dy, dx + x, dy + y,
+                                    dx_alias + x_alias, x + x, dx + dx,
+                                    dx + y, x + dy, dx_alias + y))
+    runtime_uids: set[int] = set((x.uid, y.uid))
+    signatures: List[str] = list("" for _ in expressions)
+    collected: List[List[Var]] = list(list() for _ in expressions)
+    expression_index: int
+    expression: Expr
+
+    # Renaming and aliasing may change objects, but must preserve structural roles.
+    for expression_index, expression in enumerate(expressions):
+        if compiled:
+            signatures[expression_index], collected[expression_index] = canonicalize_compiled_expression(
+                expression, runtime_uids, set(),
+            )
+        else:
+            signatures[expression_index], collected[expression_index] = canonicalize_vectorized_expression(
+                expression, runtime_uids, set(),
+            )
+
+    assert signatures[0] != signatures[1]
+    assert signatures[0] == signatures[2]
+    assert signatures[1] == signatures[3]
+    assert signatures[4] == signatures[5] == signatures[6]
+    assert signatures[7] != signatures[8]
+    assert signatures[9] == signatures[11]
+    assert signatures[9] != signatures[10]
+    assert signatures[4] != signatures[9]
+
+    # A value and its derivative still consume one base-variable column, even
+    # when the first occurrence is a derivative or a fresh same-UID alias.
+    for expression_index in (4, 6, 7, 8):
+        assert len(collected[expression_index]) == 1
+        variable: Var = collected[expression_index][0]
+        runtime_uid: int = variable.uid if variable.base_var is None else variable.base_var.uid
+        assert runtime_uid == x.uid
+    assert collected[9][0] is dx
+    assert collected[9][1] is y
+    assert collected[10][0] is x
+    assert collected[10][1] is dy
+
+
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeBackEuler,
+                                   DynamicIntegrationMethod.DaeTrapezoidal,
+                                   DynamicIntegrationMethod.DaeBDF2))
+@pytest.mark.parametrize("compiled", (False, True))
+@pytest.mark.parametrize("permuted", (False, True))
+def test_structural_backends_separate_derivative_and_value_residuals(
+        method: DynamicIntegrationMethod, compiled: bool, permuted: bool,
+) -> None:
+    """
+    Compare grouped residuals and Jacobians with independent linear DAE oracles.
+
+    The system has two states satisfying ``x'=1`` and two algebraic rows
+    satisfying ``z-1=0``. Equivalent rows must share two kernels, while the
+    differential and algebraic roles must remain distinct. Fresh renamed models
+    and repeated evaluations cover sequential construction and warm execution.
+
+    :param method: Existing implicit discretization to verify.
+    :param compiled: Whether to construct the compiled structural backend.
+    :param permuted: Whether to reverse variable ordering independently of algebraic rows.
+    :return: None.
+    """
+    h: float = 0.1
+    epsilon: float = 1e-6
+    generation: int
+
+    for generation in range(2):
+        x0: Var = Var(f"mixed_{generation}_x0")
+        x1: Var = Var(f"mixed_{generation}_x1")
+        z0: Var = Var(f"mixed_{generation}_z0")
+        z1: Var = Var(f"mixed_{generation}_z1")
+        dx0: Var = Var(f"mixed_{generation}_dx0", base_var=x0)
+        dx1: Var = Var(f"mixed_{generation}_dx1", base_var=x1)
+        state_vars: List[Var]
+        algebraic_vars: List[Var]
+        diff_vars: List[Var]
+        if permuted:
+            state_vars = list((x1, x0))
+            algebraic_vars = list((z1, z0))
+            diff_vars = list((dx1, dx0))
+        else:
+            state_vars = list((x0, x1))
+            algebraic_vars = list((z0, z1))
+            diff_vars = list((dx0, dx1))
+        algebraic_z0: Var
+        algebraic_z1: Var
+        # Persisted expressions may refer to fresh objects sharing the runtime
+        # UID. Exercise that identity boundary through the actual grouped kernel.
+        if generation == 1:
+            algebraic_z0 = Var(z0.name, uid=z0.uid)
+            algebraic_z1 = Var(z1.name, uid=z1.uid)
+        else:
+            algebraic_z0 = z0
+            algebraic_z1 = z1
+        block: Block = Block(
+            name="MixedRuntimeRoles", state_vars=state_vars, algebraic_vars=algebraic_vars,
+            diff_vars=diff_vars, state_eqs=list((Const(1.0), Const(1.0))),
+            algebraic_eqs=list((algebraic_z0 - Const(1.0), algebraic_z1 - Const(1.0))),
+            parameters=dict(),
+        )
+        block.unify_blocks()
+        problem: GenericEmtProblem = GenericEmtProblem(
+            sys_block=block, glob_time=Var(f"mixed_{generation}_time"),
+            static_parameter_values_mapping=dict(),
+        )
+        assert problem.get_state_vars() == state_vars
+        assert problem.get_algebraic_vars() == algebraic_vars
+        history: np.ndarray = np.zeros(4, dtype=np.float64)
+        history2: np.ndarray = np.zeros(4, dtype=np.float64)
+        d_history: np.ndarray = np.zeros(4, dtype=np.float64)
+        history[problem.get_var_idx(x1)] = 0.2
+        history2[problem.get_var_idx(x0)] = -0.08
+        history2[problem.get_var_idx(x1)] = 0.11
+        d_history[problem.get_var_idx(x0)] = 1.0
+        d_history[problem.get_var_idx(x1)] = 0.7
+        params: np.ndarray = build_full_params(problem)
+        samples: np.ndarray = np.ones((11, 4), dtype=np.float64)
+        expected: np.ndarray = np.zeros_like(samples)
+        expected_jacobian: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+        coefficient: float
+        row: int
+        variable: Var
+        column: int
+
+        # Solve each scalar history formula independently for the zero-residual
+        # point. Algebraic rows keep their own order when variables reverse.
+        for variable in state_vars:
+            column = problem.get_var_idx(variable)
+            if method == DynamicIntegrationMethod.DaeBackEuler:
+                samples[0, column] = history[column] + h
+            elif method == DynamicIntegrationMethod.DaeTrapezoidal:
+                samples[0, column] = history[column] + 0.5 * h * (1.0 + d_history[column])
+            else:
+                samples[0, column] = (h + 2.0 * history[column] - 0.5 * history2[column]) / 1.5
+        samples[1, problem.get_var_idx(x0)] = 0.15
+        samples[1, problem.get_var_idx(x1)] = 0.4
+        samples[1, problem.get_var_idx(z0)] = 1.25
+        samples[1, problem.get_var_idx(z1)] = 0.75
+        samples[2] = samples[1]
+        for column in range(4):
+            samples[3 + 2 * column] = samples[1]
+            samples[4 + 2 * column] = samples[1]
+            samples[3 + 2 * column, column] += epsilon
+            samples[4 + 2 * column, column] -= epsilon
+
+        # These analytic residuals do not call either compiler or canonicalizer.
+        for row, variable in enumerate(state_vars):
+            column = problem.get_var_idx(variable)
+            if method == DynamicIntegrationMethod.DaeBackEuler:
+                coefficient = 1.0 / h
+                expected[:, row] = (samples[:, column] - history[column]) / h - 1.0
+            elif method == DynamicIntegrationMethod.DaeTrapezoidal:
+                coefficient = 2.0 / h
+                expected[:, row] = 2.0 * (samples[:, column] - history[column]) / h - d_history[column] - 1.0
+            else:
+                coefficient = 1.5 / h
+                expected[:, row] = (
+                    1.5 * samples[:, column] - 2.0 * history[column] + 0.5 * history2[column]
+                ) / h - 1.0
+            expected_jacobian[row, column] = coefficient
+        for row, variable in enumerate((z0, z1), start=2):
+            column = problem.get_var_idx(variable)
+            expected[:, row] = samples[:, column] - 1.0
+            expected_jacobian[row, column] = 1.0
+
+        solver: StructuralCompiledSolver | StructuralVectorizedSolver
+        if compiled:
+            solver = StructuralCompiledSolver(
+                problem=problem, t0=0.0, t_end=0.2, h=h, method=method,
+                verbose=False, auto_build=True,
+            )
+            assert solver._residual_assembler is not None
+            assert len(solver._residual_assembler._kernel_specs) == 2
+        else:
+            solver = StructuralVectorizedSolver(
+                problem=problem, t0=0.0, t_end=0.2, h=h, method=method,
+                verbose=False, auto_vectorization=True,
+            )
+            assert len(solver.vec_kernels) == 2
+            assert solver._backend_build_stats["direct_residual_mode"] == 0.0
+
+        # Evaluate true grouped residuals including central-difference probes.
+        # An AD-only comparison would miss the original shared residual defect.
+        actual: np.ndarray = np.zeros_like(samples)
+        sample_index: int
+        sample: np.ndarray
+        for sample_index, sample in enumerate(samples):
+            if isinstance(solver, StructuralCompiledSolver):
+                assert solver._residual_assembler is not None
+                solver._residual_assembler.evaluate(
+                    sample, params, history, d_history, h, history2, actual[sample_index],
+                )
+            else:
+                solver.fused_residual.evaluate(
+                    sample, params, history, d_history, h, history2, actual[sample_index],
+                )
+        np.testing.assert_allclose(actual, expected, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(actual[0], np.zeros(4), rtol=0.0, atol=1e-12)
+
+        jacobian: np.ndarray
+        if isinstance(solver, StructuralCompiledSolver):
+            assert solver._jacobian_evaluator is not None
+            jacobian = solver._jacobian_evaluator.evaluate(
+                samples[1], params, history, d_history, h, history2,
+            ).toarray()
+        else:
+            jacobian = solver.vec_jacobian(
+                samples[1], params, history, d_history, h, history2,
+            ).toarray()
+        finite_difference: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+        for column in range(4):
+            finite_difference[:, column] = (
+                actual[3 + 2 * column] - actual[4 + 2 * column]
+            ) / (2.0 * epsilon)
+        np.testing.assert_allclose(jacobian, expected_jacobian, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(finite_difference, expected_jacobian, rtol=1e-7, atol=1e-7)
+
 
 def test_eager_compiler_smoke_for_residual_ad_and_matrix_kernels() -> None:
     """
@@ -1076,5 +1314,4 @@ def test_index1_guard_triggers_runtime_error_during_simulation() -> None:
 
 
 if __name__ == "__main__":
-    import pytest
     pytest.main([__file__, "-v"])

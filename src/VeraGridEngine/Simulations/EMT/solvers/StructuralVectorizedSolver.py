@@ -329,7 +329,9 @@ def _canonicalize_node(
                 seen_runtime_uids.add(target_uid)
                 found_runtime_vars_ordered.append(node)
 
-            return runtime_slots[target_uid]
+            # Occurrence roles select different discretized kernels, while a
+            # value and its derivative keep sharing one runtime gather column.
+            return f"{runtime_slots[target_uid]}:D{node.diff_order}"
 
         elif target_uid in param_uids:
             if target_uid not in param_slots:

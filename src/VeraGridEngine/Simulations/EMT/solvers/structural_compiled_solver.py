@@ -419,7 +419,9 @@ def _canonicalize_symbolic_node(
                 visited_runtime_uids.add(runtime_uid)
                 ordered_runtime_vars.append(node)
 
-            return runtime_slots[runtime_uid]
+            # Occurrence roles select different discretized kernels, while a
+            # value and its derivative keep sharing one runtime gather column.
+            return f"{runtime_slots[runtime_uid]}:D{node.diff_order}"
         elif runtime_uid in parameter_uids:
             if runtime_uid in parameter_slots:
                 pass
