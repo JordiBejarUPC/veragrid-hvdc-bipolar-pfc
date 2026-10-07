@@ -5,8 +5,9 @@
 """Physical corrective states with a shared passive network factorization.
 
 A removed branch is replaced by an unknown compensation transaction. Its
-would be flow equals that transaction. Unlike division by 1-PTDF[k,k], this
-equation remains valid for bridges as it enforces the separated island's balance.
+flow equals that transaction. For a radial branch (bridge) the
+transaction equals its hypothetical flow without that transaction, matching the
+LODF path. The island is absorbed at the cut and only that branch changes.
 Only converter powers, compensation transactions and component reference shifts
 are optimization variables. Bus potentials and branch flows are expressions.
 This file allows us to compute contingency NTC cases with Pmode3 VSCs much faster.
@@ -557,7 +558,13 @@ class CompactState:
         for j in range(self.on):
             branch: int = int(self.out[j])
             rows[row_index] = self.flow_row(branch)
-            rows[row_index, self.qn + j] -= 1.
+            if branch in net.bridges:
+                # A radial branch carries all of its own compensation, so the equation would
+                # cancel to 0 = flow. As in the LODF path, the transaction is the flow the branch
+                # would carry without it
+                rows[row_index, self.qn + j] = -1.
+            else:
+                rows[row_index, self.qn + j] -= 1.
             rhs[row_index] = -self.flow_constant(base, branch)
             row_index += 1
         for bus in net.slacks:
@@ -877,7 +884,6 @@ class CompactContingencies:
         :param droop_tolerance_mw: Solved droop-law tolerance in MW, defaults to 10 kW.
         :return: None.
         """
-        event: LinearMultiContingency
         hvdc_control: HvdcControlType
         vsc_control: Control
         self.nc: NumericalCircuit = nc
@@ -909,27 +915,6 @@ class CompactContingencies:
         self.objective: LpExp = prob.sum(np.empty(0, dtype=object))
         self.final_base: OperatingPoint | None = None
         self.complete: bool = False
-        # A bridge with no converter response separates unchanged injections.
-        balanced_bridges: BoolVec = np.zeros(nc.nbr, dtype=bool)
-        for event in multi_contingencies.multi_contingencies:
-            live: IntVec = event.branch_indices[nc.passive_branch_data.active[event.branch_indices].astype(bool)]
-            if len(live) == 1 and len(event.bus_indices) == 0:
-                k: int = int(live[0])
-                if not balanced_bridges[k] and k in self.net.bridges:
-                    converter_response: Vec = (self.net.cut_injections(k, self.net.converter_f) - self.net.cut_injections(k, self.net.converter_t))
-                    if not np.any(converter_response):
-                        prob.add_cst(base_vars.branch_vars.flows[0, k] == 0., name=f'compact_island_balance_{k}')
-                        balanced_bridges[k] = True
-                    else:
-                        pass  # A converter can rebalance this cut, so retain its corrective equations.
-                else:
-                    pass  # This cut is already constrained or is not a bridge.
-            else:
-                pass  # Multiple outages and injection changes require the full compact balance.
-        if np.any(balanced_bridges):
-            logger.add_info('Islanding contingencies requiring zero pre-outage cut flow', value=int(np.count_nonzero(balanced_bridges)))
-        else:
-            pass  # No uncontrollable island cut requires a preliminary balance row.
 
     def converter_data(self: CompactContingencies, out: IntVec, vsc_out: IntVec, hvdc_out: IntVec) -> ObjVec:
         """Build surviving converter controls using hourly contingency ratings.
