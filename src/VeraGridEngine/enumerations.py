@@ -6,6 +6,9 @@
 from enum import Enum
 
 
+
+
+
 class BusMode(Enum):
     """
     Bus modes
@@ -5813,3 +5816,19 @@ class DynamicEditorContentType(Enum):
 
     MODEL = "Model"
     EVENTS = "Events"
+
+
+class OperatingSystem(Enum):
+    """Operating systems supported by native compiler selection."""
+
+    LINUX = "linux"
+    MACOS = "darwin"
+    WINDOWS = "windows"
+
+
+class CompilerName(Enum):
+    """Native compiler toolchains supported by the engine."""
+
+    GCC = "gcc"
+    CLANG = "clang"
+    MSVC = "msvc"
