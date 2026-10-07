@@ -18,7 +18,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDa
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
-from VeraGridEngine.IO.fmu.importer.emt_boundary import CompositeEmtBoundaryUpdater, build_emt_boundary_updater
+from VeraGridEngine.IO.fmu.devices.emt_boundary import CompositeEmtBoundaryUpdater, build_emt_boundary_updater
 from VeraGridEngine.basic_structures import Vec, StrVec
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits

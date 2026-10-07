@@ -15,20 +15,20 @@ import zipfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.importer.model_description import (
+from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     FmuVariableDescription,
     FmuVariableType,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
+from VeraGridEngine.IO.fmu.metadata import (
     FmiOneCoSimulationCapabilities,
 )
-from VeraGridEngine.IO.fmu.importer.native_binary import _resolve_legacy_host_binary
-from VeraGridEngine.IO.fmu.importer.runtime_host import FmuRuntimeHost, open_fmu_runtime_host
-from VeraGridEngine.IO.fmu.importer.staging import FmuStagingArea, stage_fmu_source
+from VeraGridEngine.IO.fmu.native_binary import _resolve_legacy_host_binary
+from VeraGridEngine.IO.fmu.host import FmuRuntimeHost, open_fmu_runtime_host
+from VeraGridEngine.IO.fmu.staging import FmuStagingArea, stage_fmu_source
 
 
 class _RecordingRuntime:
@@ -744,7 +744,7 @@ def test_unconnected_version_and_mode_fail_before_staging(tmp_path: Path) -> Non
     guard_position: int = host_factory_source.index(
         "FmuRuntimeHost supports FMI 1/2 execution only"
     )
-    dependency_position: int = host_factory_source.index("_require_fmpy_module()")
+    dependency_position: int = host_factory_source.index("fmpy_module: Any = fmpy")
     native_validation_position: int = host_factory_source.index(
         "validate_native_binary("
     )

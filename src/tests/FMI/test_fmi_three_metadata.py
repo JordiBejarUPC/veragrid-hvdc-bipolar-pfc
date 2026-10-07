@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64BindingLayout,
     FmiThreeFloat64VariableCardinalityPlan,
     FmuImportConfig,
@@ -16,7 +16,7 @@ from VeraGridEngine.IO.fmu.importer.bindings import (
     resolve_fmi_three_scalar_int32_binding_references,
     resolve_fmi_three_variable_serialized_value_count,
 )
-from VeraGridEngine.IO.fmu.importer.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     FmuVariableDescription,
@@ -24,12 +24,12 @@ from VeraGridEngine.IO.fmu.importer.model_description import (
     choose_fmu_mode,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.importer.model_description_metadata import (
+from VeraGridEngine.IO.fmu.metadata import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
     FmiThreeVariableDimension,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
     resolve_fmi_three_configuration_float64_writable_references,
     resolve_fmi_three_configuration_uint64_writable_references,
@@ -38,7 +38,7 @@ from VeraGridEngine.IO.fmu.importer.runtime_profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_worker import (
+from VeraGridEngine.IO.fmu.workers import (
     _resolve_fmi_three_worker_access_controls,
 )
 from VeraGridEngine.enumerations import FmiVersion

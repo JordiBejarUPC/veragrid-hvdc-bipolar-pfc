@@ -50,7 +50,7 @@ from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
-from VeraGridEngine.IO.fmu.importer import (
+from VeraGridEngine.IO.fmu import (
     finalize_emt_fmu_cs_devices,
     finalize_emt_fmu_me_devices,
     queue_emt_fmu_cs_device,

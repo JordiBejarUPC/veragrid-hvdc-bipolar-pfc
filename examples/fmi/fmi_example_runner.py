@@ -26,10 +26,10 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
 )
 
-from VeraGridEngine.IO.fmu.exporter.compat import Var
-from VeraGridEngine.IO.fmu.importer.bindings import FmuRefBinding
-from VeraGridEngine.IO.fmu.importer.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.importer.user_api import (
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.IO.fmu.bindings import FmuRefBinding
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.devices.user_api import (
     FmuDeviceAttachmentRequest,
     FmuDeviceDomain,
     FmuReferenceValue,

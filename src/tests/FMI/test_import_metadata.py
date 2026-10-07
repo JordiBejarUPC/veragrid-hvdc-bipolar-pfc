@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.bindings import FmuBindingDirection, FmuVariableBinding, validate_bindings
-from VeraGridEngine.IO.fmu.importer.inspection import FmuArchiveInspectionPolicy
-from VeraGridEngine.IO.fmu.importer.model_description import (
+from VeraGridEngine.IO.fmu.bindings import FmuBindingDirection, FmuVariableBinding, validate_bindings
+from VeraGridEngine.IO.fmu.inspection import FmuArchiveInspectionPolicy
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     FmuVariableDescription,

@@ -5,6 +5,7 @@ disposable current-user project. Raw evidence stays outside the checkout.
 """
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import InterfaceType
 
 import argparse
 import csv
@@ -27,13 +28,12 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.config import ExportConfig as CsExportConfig
-from VeraGridEngine.IO.fmu.exporter.config import detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import ExportConfig as MeExportConfig
-from VeraGridEngine.IO.fmu.exporter_me.config import detect_target_platform as detect_me_target_platform
+from VeraGridEngine.IO.fmu.compiler import Compiler
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
+from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_cs_target_platform
+from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
+from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_me_target_platform
 
 from examples.fmi.powerfactory_first_order.run_powerfactory_first_order import (
     PowerFactoryApplication,
@@ -555,7 +555,7 @@ def prepare_powerfactory_compatibility_cells(
     runnable: list[PowerFactoryCell] = list()
     build_receipts: list[dict[str, object]] = list()
     initialization_receipts: list[dict[str, object]] = list()
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler: Compiler = Compiler()
     try:
         cell: PowerFactoryCell
         for cell in cells:
@@ -614,7 +614,7 @@ def prepare_powerfactory_compatibility_cells(
                     pass_root.mkdir(parents=True, exist_ok=False)
                     model: RmsModelTemplate = build_example_model(ExampleFamily[cell.family])
                     if cell.interface == "cs":
-                        generated_path: Path = export_fmu(
+                        generated_path: Path = export_model_as_fmu(
                             model.block,
                             CsExportConfig(
                                 model_name=cell.model_name,
@@ -628,12 +628,12 @@ def prepare_powerfactory_compatibility_cells(
                                 keep_build_dir=True,
                                 fmi_version=FmiVersion.FMI_3_0,
                             ),
-                            compiler_session,
+                            compiler,
                         )
                     else:
-                        generated_path = export_fmu_me(
+                        generated_path = export_model_as_fmu(
                             model.block,
-                            MeExportConfig(
+                            MeExportConfig(interface_type=InterfaceType.MODEL_EXCHANGE, 
                                 model_name=cell.model_name,
                                 output_path=candidate_path,
                                 guid=token,
@@ -645,7 +645,7 @@ def prepare_powerfactory_compatibility_cells(
                                 keep_build_dir=True,
                                 fmi_version=FmiVersion.FMI_3_0,
                             ),
-                            compiler_session,
+                            compiler,
                         )
                     embed_redistribution_notices(generated_path, license_path, source_text)
                     with zipfile.ZipFile(generated_path, "r") as candidate_archive:
@@ -735,7 +735,7 @@ def prepare_powerfactory_compatibility_cells(
                     first_source_root,
                     output_dir,
                     PowerFactoryCompatibilityProfile.FMI_THREE_CONFIGURATION_MODE,
-                    compiler_session,
+                    compiler,
                 )
                 derivative_receipt["canonical_instantiation_token"] = token
                 derivative_receipt["normalized_source_sha256"] = regeneration_hashes[0]
@@ -761,7 +761,7 @@ def prepare_powerfactory_compatibility_cells(
                 pass
             runnable.append(PowerFactoryCell(cell.family, cell.version, cell.interface, cell.model_name, runnable_path, hashlib.sha256(runnable_path.read_bytes()).hexdigest(), cell.input_names, cell.output_names, cell.schedule_path, cell.reference_path, cell.stop_time))
     finally:
-        compiler_session.close()
+        pass
     receipt: dict[str, object] = {
         "schema_version": "1.0",
         "sealed_dossier_sha256": "4b3aa0ccd496daa7cfbcc3b2d80639724ee0d0255b4b2e2a6763dc5894e57edc",
