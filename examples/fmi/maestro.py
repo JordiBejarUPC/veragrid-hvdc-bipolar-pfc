@@ -24,9 +24,9 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 import numpy as np
 
-from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.runtime.runtime_host import (
+from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.host import (
     FmuRuntimeHost,
     open_fmu_runtime_host,
 )

@@ -18,7 +18,7 @@ from typing import BinaryIO
 
 import numpy as np
 
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
 
 
 class OmsimulatorTrace:

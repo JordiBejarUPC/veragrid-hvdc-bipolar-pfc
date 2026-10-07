@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64SessionValueSelector,
     FmiThreeFloat64BindingLayout,
     FmiThreeFloat64VariableCardinalityPlan,
@@ -22,16 +22,16 @@ from VeraGridEngine.IO.fmu.runtime.bindings import (
     resolve_fmi_three_scalar_binding_references,
     resolve_fmi_three_scalar_int32_binding_references,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
     FmiThreeWorkerDoStepResult,
@@ -45,7 +45,7 @@ from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
     validate_fmi_three_worker_minimum_start_frame_capacity,
     validate_fmi_three_worker_uint64_configuration_frame_capacity,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHost,
     FmiThreeWorkerHostLimits,
     prepare_fmi_three_worker_host,

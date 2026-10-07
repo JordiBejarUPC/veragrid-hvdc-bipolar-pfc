@@ -15,7 +15,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
     FmuBindingDirection,
@@ -25,8 +25,8 @@ from VeraGridEngine.IO.fmu.runtime.bindings import (
     FmuVariableBinding,
     _validate_fmi_three_configuration_values,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
 
@@ -684,7 +684,7 @@ def load_fmu_cs_device_config(data: str | None) -> FmuCsDeviceConfigRecord | Non
                 _load_fmi_three_worker_limits(worker_limits_payload)
             )
             if config_version in (1, 2, 3, 4):
-                from VeraGridEngine.IO.fmu.runtime.co_simulation import FmuCsDomain
+                from VeraGridEngine.IO.fmu.co_simulation import FmuCsDomain
 
                 input_bindings: list[Any] = list()
                 output_bindings: list[Any] = list()
@@ -978,7 +978,7 @@ def restore_fmu_cs_spec_from_record(record: FmuCsDeviceConfigRecord, block: Bloc
     :return: Runtime FMU device specification.
     """
 
-    from VeraGridEngine.IO.fmu.runtime.co_simulation import build_fmu_cs_device_spec
+    from VeraGridEngine.IO.fmu.co_simulation import build_fmu_cs_device_spec
     parameter_values: tuple[FmuFloat64ParameterValue, ...] = (
         _resolve_parameter_values_from_block(
             parameter_bindings=record.parameter_bindings,
@@ -1129,7 +1129,7 @@ def load_fmu_me_device_config(data: str | None) -> FmuMeDeviceConfigRecord | Non
             )
 
             if config_version in (1, 2, 3, 4, 5):
-                from VeraGridEngine.IO.fmu.runtime.model_exchange import FmuMeDomain
+                from VeraGridEngine.IO.fmu.model_exchange import FmuMeDomain
 
                 if "integration_method" in payload:
                     integration_method_payload: object = payload[
@@ -1379,7 +1379,7 @@ def restore_fmu_me_spec_from_record(record: FmuMeDeviceConfigRecord, block: Bloc
     :return: Runtime FMU ME device specification.
     """
 
-    from VeraGridEngine.IO.fmu.runtime.model_exchange import FmuMeDomain, build_fmu_me_device_spec
+    from VeraGridEngine.IO.fmu.model_exchange import FmuMeDomain, build_fmu_me_device_spec
     parameter_values: tuple[FmuFloat64ParameterValue, ...] = (
         _resolve_parameter_values_from_block(
             parameter_bindings=record.parameter_bindings,

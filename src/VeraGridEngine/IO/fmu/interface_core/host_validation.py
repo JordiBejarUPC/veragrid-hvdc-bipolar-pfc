@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 import numpy as np
 
-from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
 from VeraGridEngine.IO.fmu.config import ExportConfig, TargetPlatform, detect_target_platform
 from VeraGridEngine.IO.fmu.interface_core.real_pilots import get_pilot_model, pilot_output_path
 from VeraGridEngine.IO.fmu.interface_core.validate import simulate_fmu_with_fmpy, smoke_test_cs_fmu_with_fmpy, validate_fmu_with_fmpy
@@ -28,7 +28,7 @@ def export_and_validate_pilot(
     """
     pilot = get_pilot_model(pilot_name)
     output_path = pilot_output_path(output_dir, pilot)
-    fmu_path = export_fmu(
+    fmu_path = export_model_as_fmu(
         pilot.model,
         ExportConfig(
             model_name=pilot.name,

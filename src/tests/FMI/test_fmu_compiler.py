@@ -10,7 +10,8 @@ import pytest
 
 from VeraGridEngine.IO.fmu.compiler import (
     FmuBinaryInterface,
-    FmuCompilerSession,
+    Compiler,
+    compile_fmu_shared_library,
     _missing_exported_symbols,
     _required_fmi_symbols,
     fmu_compiler_available,
@@ -70,15 +71,13 @@ def test_shared_compiler_builds_fmu_library(tmp_path: Path) -> None:
     source_path.write_text("\n".join(source_lines) + "\n", encoding="utf-8")
 
     output_path: Path = tmp_path / "stub.so"
-    session: FmuCompilerSession = FmuCompilerSession()
-    try:
-        compiled_path: Path = session.compile_shared_library(
-            (source_path,),
-            (tmp_path,),
-            output_path,
-            FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
-        )
-        assert compiled_path == output_path
-        assert compiled_path.is_file()
-    finally:
-        session.close()
+    compiler: Compiler = Compiler()
+    compiled_path: Path = compile_fmu_shared_library(
+        source_files=(source_path,),
+        include_directories=(tmp_path,),
+        output_path=output_path,
+        interface=FmuBinaryInterface.FMI_TWO_CO_SIMULATION,
+        compiler=compiler,
+    )
+    assert compiled_path == output_path
+    assert compiled_path.is_file()

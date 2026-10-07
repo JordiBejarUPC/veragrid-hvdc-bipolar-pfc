@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmuDeviceDomain as FmuCsDomain
 
-from enum import Enum
 from typing import Any, Optional
 
 import numpy as np
@@ -19,7 +19,7 @@ from VeraGridEngine.enumerations import DeviceType, FmiVersion, ParamPowerFlowRe
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeConfigurationSessionValues,
     FmiThreeFloat64ConfigurationValue,
     FmiThreeFloat64SessionValueSelector,
@@ -30,42 +30,34 @@ from VeraGridEngine.IO.fmu.runtime.bindings import (
     _build_fmi_three_configuration_session_values,
     _reject_indexed_fmu_ref_bindings,
     _validate_fmi_three_configuration_values,
-    _validate_fmu_float64_parameter_values,
+    validate_fmu_float64_parameter_values,
     resolve_fmi_three_float64_session_value_selectors,
 )
 from VeraGridEngine.IO.fmu.devices.device_config import load_fmu_cs_device_config, restore_fmu_cs_spec_from_record
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     FmuVariableDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_host import FmuRuntimeHost, open_fmu_runtime_host
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.host import FmuRuntimeHost, open_fmu_runtime_host
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
     resolve_fmi_three_worker_float64_profile,
     validate_fmi_three_co_simulation_worker_profile,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     FmiThreeWorkerDoStepResult,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_session import (
+from VeraGridEngine.IO.fmu.sessions import (
     FmiThreeNumericSession,
     open_fmi_three_numeric_session,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
 
 
-class FmuCsDomain(str, Enum):
-    """Enumerate the VeraGrid domains that can consume an imported FMU CS device.
-
-    :return: None.
-    """
-
-    RMS = "rms"
-    EMT = "emt"
 
 
 class FmuCsDeviceSpec:
@@ -154,7 +146,7 @@ class FmuCsDeviceSpec:
         self.configuration_uint64_values: tuple[
             FmiThreeUInt64ConfigurationValue, ...
         ] = tuple(configuration_uint64_values)
-        _validate_fmu_float64_parameter_values(parameter_values=parameter_values)
+        validate_fmu_float64_parameter_values(parameter_values=parameter_values)
         self.parameter_values: tuple[FmuFloat64ParameterValue, ...] = tuple(
             parameter_values
         )
@@ -733,7 +725,7 @@ def build_fmu_cs_device_spec(
                 uint64_configuration.variable_name
             )
             reserved_name_index += 1
-        _validate_fmu_float64_parameter_values(
+        validate_fmu_float64_parameter_values(
             parameter_values=parameter_values,
             metadata=metadata,
             reserved_variable_names=tuple(reserved_parameter_names),

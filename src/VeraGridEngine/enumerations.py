@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from enum import Enum
+from enum import Enum, IntEnum
 
 
 class BusMode(Enum):
@@ -871,6 +871,225 @@ class FmuSourceKind(str, Enum):
 
     ZIP = "zip"
     DIRECTORY = "directory"
+
+
+class FmuBinaryInterface(Enum):
+    """Native FMI binary entry-point family required by one FMU."""
+
+    FMI_ONE_CO_SIMULATION = "fmi_one_co_simulation"
+    FMI_ONE_MODEL_EXCHANGE = "fmi_one_model_exchange"
+    FMI_TWO_CO_SIMULATION = "fmi_two_co_simulation"
+    FMI_TWO_MODEL_EXCHANGE = "fmi_two_model_exchange"
+    FMI_THREE_CO_SIMULATION = "fmi_three_co_simulation"
+    FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
+
+
+class InterfaceType(str, Enum):
+    """FMI interface selected when exporting a VeraGrid model."""
+
+    CO_SIMULATION = "co-simulation"
+    MODEL_EXCHANGE = "model-exchange"
+
+
+class IntegrationMethod(str, Enum):
+    """Numerical integration schemes supported by generated FMU code."""
+
+    BACKWARD_EULER = "backward_euler"
+    TRAPEZOIDAL = "trapezoidal"
+    BDF2 = "bdf2"
+
+
+class TargetPlatform(str, Enum):
+    """Native platform directory supported by an FMU binary."""
+
+    WIN64 = "win64"
+    LINUX64 = "linux64"
+    DARWIN64 = "darwin64"
+    DARWIN_ARM64 = "darwin64-arm64"
+
+
+class VariableCategory(str, Enum):
+    """Internal variable categories used by both FMU export modes."""
+
+    STATE = "state"
+    DERIVATIVE = "derivative"
+    DIFF = "diff"
+    ALGEBRAIC = "algebraic"
+    INPUT = "input"
+    CONST_PARAM = "const_param"
+    RUNTIME_PARAM = "runtime_param"
+
+
+class RuntimeGroup(str, Enum):
+    """Runtime event or mode group assigned to an FMU parameter."""
+
+    EVENT = "event"
+    MODE = "mode"
+
+
+class EquationGroup(str, Enum):
+    """Equation sections emitted by the FMU export pipeline."""
+
+    STATE = "state"
+    DERIVATIVE = "derivative"
+    ALGEBRAIC = "algebraic"
+    RUNTIME_INIT = "runtime_init"
+    INIT = "init"
+    DIFF_INIT = "diff_init"
+
+
+class StorageSegment(str, Enum):
+    """Generated runtime storage segments addressed by exported variables."""
+
+    STATES = "states"
+    DERIVATIVES = "derivatives"
+    ALGEBRAICS = "algebraics"
+    INPUTS = "inputs"
+    CONST_PARAMS = "const_params"
+    RUNTIME_PARAMS = "runtime_params"
+
+
+class Precedence(IntEnum):
+    """C expression precedence levels used by FMU code generation."""
+
+    COMPARISON = 1
+    ADDITIVE = 2
+    MULTIPLICATIVE = 3
+    UNARY = 4
+    CALL = 5
+    ATOM = 6
+
+
+class FmuBindingDirection(str, Enum):
+    """Direction of a VeraGrid-to-FMU signal binding."""
+
+    INPUT = "input"
+    OUTPUT = "output"
+    PARAMETER = "parameter"
+
+
+class FmuDeviceDomain(str, Enum):
+    """VeraGrid simulation domain hosting an FMU device."""
+
+    RMS = "rms"
+    EMT = "emt"
+
+
+class FmiThreeWorkerFloat64Profile(Enum):
+    """Supported FMI 3 Float64 variable shapes for a worker."""
+
+    SCALAR = 1
+    CONSTANT_ARRAY = 2
+    CONFIGURABLE_ARRAY = 3
+
+
+class FmiThreeWorkerProtocolVersion(IntEnum):
+    """FMI 3 worker wire-protocol versions recognized by VeraGrid."""
+
+    VERSION_THREE = 3
+    VERSION_FOUR = 4
+    VERSION_FIVE = 5
+    VERSION_SIX = 6
+    VERSION_SEVEN = 7
+    VERSION_EIGHT = 8
+    VERSION_NINE = 9
+    VERSION_TEN = 10
+    VERSION_ELEVEN = 11
+
+
+class FmiThreeWorkerFrameDirection(IntEnum):
+    """Direction of one FMI 3 worker protocol frame."""
+
+    REQUEST = 1
+    RESPONSE = 2
+
+
+class FmiThreeWorkerRequestKind(IntEnum):
+    """Operations accepted by the FMI 3 worker."""
+
+    START = 1
+    INITIALIZE = 2
+    CLOSE = 3
+    SET_FLOAT64 = 4
+    GET_FLOAT64 = 5
+    DO_STEP = 6
+    CONFIGURE_FLOAT64 = 7
+    CONFIGURE_UINT64 = 8
+    SET_TIME = 9
+    SET_CONTINUOUS_STATES = 10
+    GET_CONTINUOUS_STATES = 11
+    GET_DERIVATIVES = 12
+    COMPLETED_INTEGRATOR_STEP = 13
+    ENTER_EVENT_MODE = 14
+    UPDATE_DISCRETE_STATES = 15
+    ENTER_CONTINUOUS_TIME_MODE = 16
+    GET_EVENT_INDICATORS = 17
+    GET_NOMINALS_OF_CONTINUOUS_STATES = 18
+    SAVE_CHECKPOINT = 19
+    RESTORE_CHECKPOINT = 20
+    DISCARD_CHECKPOINT = 21
+    EVALUATE_MODEL_EXCHANGE = 22
+    SET_INT32 = 23
+    GET_INT32 = 24
+
+
+class FmiThreeWorkerResponseKind(IntEnum):
+    """Successful and failed outcomes returned by the FMI 3 worker."""
+
+    READY = 1
+    INITIALIZED = 2
+    CLOSED = 3
+    FLOAT64_SET = 4
+    FLOAT64_VALUES = 5
+    STEP_COMPLETED = 6
+    CONFIGURED = 7
+    TIME_SET = 8
+    CONTINUOUS_STATES_SET = 9
+    CONTINUOUS_STATES_VALUES = 10
+    DERIVATIVE_VALUES = 11
+    INTEGRATOR_STEP_COMPLETED = 12
+    EVENT_MODE_ENTERED = 13
+    DISCRETE_STATES_UPDATED = 14
+    CONTINUOUS_TIME_MODE_ENTERED = 15
+    EVENT_INDICATOR_VALUES = 16
+    CONTINUOUS_STATE_NOMINAL_VALUES = 17
+    CHECKPOINT_SAVED = 18
+    CHECKPOINT_RESTORED = 19
+    CHECKPOINT_DISCARDED = 20
+    MODEL_EXCHANGE_EVALUATED = 21
+    INT32_SET = 22
+    INT32_VALUES = 23
+    ERROR = 255
+
+
+class FmiThreeWorkerFailureKind(IntEnum):
+    """Stable failure categories returned by the FMI 3 worker."""
+
+    PROTOCOL = 1
+    DEPENDENCY = 2
+    ARCHIVE = 3
+    LIFECYCLE = 4
+    NATIVE = 5
+    VARIABLE_ACCESS = 6
+
+
+class FmiThreeWorkerHostState(Enum):
+    """Lifecycle state of the parent-side FMI 3 worker host."""
+
+    CREATED = 1
+    STARTING = 2
+    READY = 3
+    CONFIGURING = 4
+    INITIALIZING = 5
+    INITIALIZED = 6
+    INPUT_VALUES_PENDING_STEP = 7
+    TERMINATION_REQUESTED = 8
+    EVENT_MODE_REQUESTED = 9
+    CONTINUOUS_TIME = 10
+    EVENT_MODE = 11
+    STOPPING = 12
+    CLOSED = 13
+    FAILED = 14
 
 
 class MIPSolvers(Enum):

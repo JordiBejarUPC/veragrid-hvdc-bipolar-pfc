@@ -13,9 +13,9 @@ import zipfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.runtime.inspection import FmuInspectionReceipt, inspect_fmu
-from VeraGridEngine.IO.fmu.runtime.native_binary import (
+from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt, inspect_fmu
+from VeraGridEngine.IO.fmu.native_binary import (
     _resolve_legacy_host_binary,
     _resolve_fmi_three_binary_platform,
     resolve_fmi_three_host_binary,
@@ -23,8 +23,8 @@ from VeraGridEngine.IO.fmu.runtime.native_binary import (
     validate_fmi_two_native_binary,
     validate_native_binary,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_host import open_fmu_runtime_host
-from VeraGridEngine.IO.fmu.runtime.staging import FmuStagingArea, stage_fmu_source
+from VeraGridEngine.IO.fmu.host import open_fmu_runtime_host
+from VeraGridEngine.IO.fmu.staging import FmuStagingArea, stage_fmu_source
 from VeraGridEngine.enumerations import FmiVersion
 
 

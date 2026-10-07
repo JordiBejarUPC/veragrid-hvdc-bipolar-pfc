@@ -21,7 +21,7 @@ from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.fmu.config import ExportConfig, InterfaceType
-from VeraGridEngine.IO.fmu.export_platform import detect_target_platform
+from VeraGridEngine.IO.fmu.config import detect_target_platform
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complete_generator_template_rms

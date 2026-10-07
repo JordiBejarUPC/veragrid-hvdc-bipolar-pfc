@@ -1,4 +1,5 @@
 from __future__ import annotations
+from VeraGridEngine.enumerations import InterfaceType
 
 import ast
 import math
@@ -9,12 +10,12 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
 from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
 from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig, detect_target_platform as detect_cs_target_platform
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmuBindingDirection,
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
@@ -32,13 +33,13 @@ from VeraGridEngine.IO.fmu.devices.device_config import (
     restore_fmu_me_spec_from_record,
 )
 from VeraGridEngine.IO.fmu.devices.device_api import attach_rms_fmu_cs_device
-from VeraGridEngine.IO.fmu.runtime.co_simulation import (
+from VeraGridEngine.IO.fmu.co_simulation import (
     FmuCsDeviceAdapter,
     FmuCsDeviceSpec,
     FmuCsDomain,
     build_fmu_cs_device_spec,
 )
-from VeraGridEngine.IO.fmu.runtime.model_exchange import (
+from VeraGridEngine.IO.fmu.model_exchange import (
     FmuMeDeviceAdapter,
     FmuMeDeviceSpec,
     FmuMeDomain,
@@ -49,7 +50,7 @@ from VeraGridEngine.IO.fmu.runtime.model_exchange import (
     _prepare_rms_fmu_me_state_event_retry,
     resolve_rms_fmu_me_devices,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     read_fmu_model_description,
 )
@@ -65,14 +66,13 @@ from VeraGridEngine.IO.fmu.devices.user_api import (
     FmuReferenceValue,
 )
 from VeraGridEngine.IO.fmu.devices.user_api import attach_fmu_to_device
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmuMeEvaluationBudget,
     FmiThreeWorkerFloat64Profile,
 )
-from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig, detect_target_platform as detect_me_target_platform
 from VeraGridEngine.enumerations import (
     DeviceType,
@@ -297,7 +297,7 @@ def test_fmi_two_cs_and_me_parameters_are_initialize_only(tmp_path: Path) -> Non
     cs_fmu_path: Path = output_root / "fmi_two_parameter_initialize_only_cs.fmu"
     me_fmu_path: Path = output_root / "fmi_two_parameter_initialize_only_me.fmu"
     try:
-        exported_cs_fmu: Path = export_fmu(
+        exported_cs_fmu: Path = export_model_as_fmu(
             build_parameterized_output_block(),
             CsExportConfig(
                 model_name="FmiTwoParameterInitializeOnlyCs",
@@ -351,9 +351,9 @@ def test_fmi_two_cs_and_me_parameters_are_initialize_only(tmp_path: Path) -> Non
         finally:
             cs_adapter.close()
 
-        exported_me_fmu: Path = export_fmu_me(
+        exported_me_fmu: Path = export_model_as_fmu(
             build_parameterized_output_block(),
-            MeExportConfig(
+            MeExportConfig(interface_type=InterfaceType.MODEL_EXCHANGE, 
                 model_name="FmiTwoParameterInitializeOnlyMe",
                 output_path=me_fmu_path,
                 target_platform=detect_me_target_platform(),
@@ -415,7 +415,7 @@ def test_user_api_attaches_rms_cs_device(tmp_path: Path) -> None:
     output_root: Path = tmp_path
     fmu_path = output_root / "user_api_rms_cs.fmu"
     try:
-        exported_fmu = export_fmu(
+        exported_fmu = export_model_as_fmu(
             build_cs_output_block(),
             CsExportConfig(
                 model_name="UserApiRmsCs",
@@ -1288,9 +1288,9 @@ def test_user_api_attaches_emt_me_device(tmp_path: Path) -> None:
     output_root: Path = tmp_path
     fmu_path = output_root / "user_api_emt_me.fmu"
     try:
-        exported_fmu = export_fmu_me(
+        exported_fmu = export_model_as_fmu(
             build_me_output_block(),
-            MeExportConfig(
+            MeExportConfig(interface_type=InterfaceType.MODEL_EXCHANGE, 
                 model_name="UserApiEmtMe",
                 output_path=fmu_path,
                 target_platform=detect_me_target_platform(),

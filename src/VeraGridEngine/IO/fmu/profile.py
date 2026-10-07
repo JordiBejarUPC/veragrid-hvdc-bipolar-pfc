@@ -5,8 +5,8 @@
 """Fail-closed capability gates for bounded FMU runtime profiles."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmiThreeWorkerFloat64Profile
 
-from enum import Enum
 
 from VeraGridEngine.IO.fmu.metadata import (
     FmiThreeCoSimulationCapabilities,
@@ -21,12 +21,6 @@ from VeraGridEngine.enumerations import (
 )
 
 
-class FmiThreeWorkerFloat64Profile(Enum):
-    """Select the bounded Float64 variable shape accepted by one worker."""
-
-    SCALAR = 1
-    CONSTANT_ARRAY = 2
-    CONFIGURABLE_ARRAY = 3
 
 
 class FmuMeEvaluationBudget:

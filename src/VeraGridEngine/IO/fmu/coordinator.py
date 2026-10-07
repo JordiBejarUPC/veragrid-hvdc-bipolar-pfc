@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import math
 
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_session import (
+from VeraGridEngine.IO.fmu.sessions import (
     FmiThreeNumericSession,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import FmuMeEvaluationBudget
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 
 class FmiThreeModelExchangeCoordinator:

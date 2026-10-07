@@ -3,34 +3,114 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+from VeraGridEngine.enumerations import InterfaceType, IntegrationMethod, TargetPlatform
 
-from enum import Enum
 from pathlib import Path
+import platform
 import re
 import uuid
 
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.export_platform import TargetPlatform, detect_target_platform, library_suffix
-from VeraGridEngine.IO.fmu.versions import normalize_fmi_export_version
 
 
-class InterfaceType(str, Enum):
+def parse_declared_fmi_version(value: str) -> FmiVersion:
+    """Resolve one model-description version declaration.
+
+    :param value: FMI version text.
+    :return: Supported FMI family.
     """
-    FMI interface types supported by the co-simulation exporter.
+    if not isinstance(value, str):
+        raise TypeError("The FMI version declaration must be text")
+    if value == FmiVersion.FMI_1_0.value:
+        return FmiVersion.FMI_1_0
+    if value == FmiVersion.FMI_2_0.value:
+        return FmiVersion.FMI_2_0
+    if re.fullmatch(r"3\.0(?:\.(?:0|[1-9][0-9]*))?", value, flags=re.ASCII) is not None:
+        return FmiVersion.FMI_3_0
+    raise ValueError(f"Invalid or unsupported FMI version declaration: {value!r}")
+
+
+def normalize_fmi_export_version(value: FmiVersion | str) -> FmiVersion:
+    """Normalize one public export-version selection.
+
+    :param value: FMI version enum or canonical text.
+    :return: Canonical FMI version.
     """
+    if isinstance(value, FmiVersion):
+        return value
+    if isinstance(value, str):
+        normalized_value: str = value.strip()
+        for version in FmiVersion:
+            if normalized_value == version.value:
+                return version
+        else:
+            pass
+        raise ValueError(f"Unsupported FMI version selection: {normalized_value!r}")
+    else:
+        raise TypeError("FMI export-version selection must be text or FmiVersion")
 
-    CO_SIMULATION = "co-simulation"
-    MODEL_EXCHANGE = "model-exchange"
 
+def select_target_platform(system_name: str, machine_name: str) -> TargetPlatform:
+    """Select the supported native FMU platform.
 
-class IntegrationMethod(str, Enum):
+    :param system_name: Operating-system name.
+    :param machine_name: Architecture name.
+    :return: Target platform.
     """
-    Numerical integration schemes supported by the generated FMU runtime.
-    """
+    system: str = system_name.strip().lower()
+    machine: str = machine_name.strip().lower()
+    if system == "windows" and machine in {"amd64", "x86_64"}:
+        return TargetPlatform.WIN64
+    if system == "linux" and machine in {"amd64", "x86_64"}:
+        return TargetPlatform.LINUX64
+    if system == "darwin" and machine in {"amd64", "x86_64"}:
+        return TargetPlatform.DARWIN64
+    if system == "darwin" and machine in {"arm64", "aarch64"}:
+        return TargetPlatform.DARWIN_ARM64
+    raise RuntimeError(f"Unsupported FMU host platform: {system_name}/{machine_name}")
 
-    BACKWARD_EULER = "backward_euler"
-    TRAPEZOIDAL = "trapezoidal"
-    BDF2 = "bdf2"
+
+def detect_target_platform() -> TargetPlatform:
+    """Detect the current native FMU platform.
+
+    :return: Current target platform.
+    """
+    return select_target_platform(platform.system(), platform.machine())
+
+
+def library_suffix(target_platform: TargetPlatform) -> str:
+    """Return the native shared-library suffix.
+
+    :param target_platform: FMU target platform.
+    :return: Shared-library suffix.
+    """
+    if target_platform == TargetPlatform.WIN64:
+        return ".dll"
+    if target_platform == TargetPlatform.LINUX64:
+        return ".so"
+    return ".dylib"
+
+
+def binary_directory(target_platform: TargetPlatform, fmi_version: FmiVersion) -> str:
+    """Return the standard FMU binary directory.
+
+    :param target_platform: FMU target platform.
+    :param fmi_version: FMI family.
+    :return: Relative binary directory.
+    """
+    if fmi_version in {FmiVersion.FMI_1_0, FmiVersion.FMI_2_0}:
+        if target_platform == TargetPlatform.WIN64:
+            return "win64"
+        if target_platform == TargetPlatform.LINUX64:
+            return "linux64"
+        return "darwin64"
+    if target_platform == TargetPlatform.WIN64:
+        return "x86_64-windows"
+    if target_platform == TargetPlatform.LINUX64:
+        return "x86_64-linux"
+    if target_platform == TargetPlatform.DARWIN64:
+        return "x86_64-darwin"
+    return "aarch64-darwin"
 
 
 def sanitize_identifier(name: str) -> str:

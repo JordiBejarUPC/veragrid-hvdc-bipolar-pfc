@@ -15,15 +15,15 @@ from pathlib import Path
 from typing import Any, Optional
 import shutil
 
-from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     FmuVariableDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.runtime.native_binary import validate_native_binary
-from VeraGridEngine.IO.fmu.runtime.staging import (
+from VeraGridEngine.IO.fmu.native_binary import validate_native_binary
+from VeraGridEngine.IO.fmu.staging import (
     FmuStagingArea,
     revalidate_fmu_staging_area,
     stage_fmu_source,

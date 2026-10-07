@@ -10,14 +10,14 @@ from typing import Any
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
     FmuFloat64ParameterValue,
     FmuImportConfig,
     FmuRefBinding,
     FmuVariableBinding,
-    _validate_fmu_float64_parameter_values,
+    validate_fmu_float64_parameter_values,
 )
 from VeraGridEngine.IO.fmu.devices.device_config import (
     build_me_record_from_device_arguments,
@@ -25,12 +25,12 @@ from VeraGridEngine.IO.fmu.devices.device_config import (
     dump_fmu_cs_device_config,
     dump_fmu_me_device_config,
 )
-from VeraGridEngine.IO.fmu.runtime.co_simulation import FmuCsDomain, build_emt_fmu_cs_injection_template, build_rms_fmu_cs_injection_template
-from VeraGridEngine.IO.fmu.runtime.model_exchange import FmuMeDomain, build_emt_fmu_me_injection_template, build_rms_fmu_me_injection_template
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.co_simulation import FmuCsDomain, build_emt_fmu_cs_injection_template, build_rms_fmu_cs_injection_template
+from VeraGridEngine.IO.fmu.model_exchange import FmuMeDomain, build_emt_fmu_me_injection_template, build_rms_fmu_me_injection_template
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
@@ -76,7 +76,7 @@ def _validate_attachment_parameter_values(
     for uint64_configuration in configuration_uint64_values:
         reserved_names[reserved_index] = uint64_configuration.variable_name
         reserved_index += 1
-    _validate_fmu_float64_parameter_values(
+    validate_fmu_float64_parameter_values(
         parameter_values=parameter_values,
         metadata=metadata,
         reserved_variable_names=tuple(reserved_names),

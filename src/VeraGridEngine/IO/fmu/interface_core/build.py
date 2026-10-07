@@ -10,11 +10,11 @@ import os
 import shutil
 import tempfile
 
-from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, FmuCompilerSession, compile_fmu_shared_library, fmu_compiler_available
+from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, Compiler, compile_fmu_shared_library, fmu_compiler_available
 from VeraGridEngine.enumerations import FmiVersion
 from VeraGridEngine.IO.fmu.config import ExportConfig
 from VeraGridEngine.IO.fmu.interface_core.diff_to_c import render_discrete_derivative
-from VeraGridEngine.IO.fmu.interface_core.expr_to_c import ExprToCVisitor
+from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
 from VeraGridEngine.IO.fmu.interface_core.export_ir import EquationGroup, ExportModel, StorageSegment, VariableCategory
 from VeraGridEngine.IO.fmu.interface_core.procedural_to_c import render_procedural_c
 from VeraGridEngine.IO.fmu.interface_core.variable_map import CVariableResolver
@@ -473,14 +473,14 @@ def build_shared_library(
     cfg: ExportConfig,
     source_dir: Path,
     build_dir: Path,
-    compiler_session: FmuCompilerSession | None = None,
+    compiler: Compiler | None = None,
 ) -> Path:
     """Build the shared library for the selected FMI generation.
 
     :param cfg: Export configuration.
     :param source_dir: Generated C source directory.
     :param build_dir: Binary output directory.
-    :param compiler_session: Optional caller-owned sequential compiler session.
+    :param compiler: Optional caller-owned sequential compiler session.
     :return: Built shared-library path.
     """
 
@@ -519,5 +519,5 @@ def build_shared_library(
             if cfg.fmi_version == FmiVersion.FMI_1_0
             else None
         ),
-        compiler_session=compiler_session,
+        compiler=compiler,
     )

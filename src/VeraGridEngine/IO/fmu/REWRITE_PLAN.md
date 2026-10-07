@@ -261,7 +261,17 @@ The rewrite should proceed incrementally to keep each boundary verifiable, but t
 - Complete: Migrated transformation code uses direct symbolic model imports and access; the compatibility façade and obsolete probing paths were deleted.
 - Complete: FMU implementation classes use explicit light classes with `__slots__`; no dataclasses are present in the FMU tree.
 
-## Further refactor: owner-facing package names
+## Further refactor: owner-facing package names — current status
+
+The meaningless `runtime/` namespace has now been removed. Its responsibilities
+are root-level modules named `bindings.py`, `model_description.py`,
+`co_simulation.py`, `model_exchange.py`, `sessions.py`, `workers.py`,
+`worker_host.py`, `protocol.py`, `inspection.py`, `staging.py`, `host.py`,
+`profile.py`, `coordinator.py`, and `native_binary.py`. All source, examples,
+GUI code, and FMI tests now import those explicit names.
+
+The remaining table below is the original target for the next consolidation
+step. It is not a claim that those future merges have already been completed.
 
 The current rewrite is functionally coherent but still exposes implementation
 names that are poor application architecture: `interface_core`,

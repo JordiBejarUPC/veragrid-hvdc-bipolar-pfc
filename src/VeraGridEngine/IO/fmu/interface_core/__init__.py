@@ -3,7 +3,6 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
 from VeraGridEngine.IO.fmu.config import ExportConfig, IntegrationMethod, InterfaceType, TargetPlatform
 
 __all__ = [
@@ -11,5 +10,4 @@ __all__ = [
     "IntegrationMethod",
     "InterfaceType",
     "TargetPlatform",
-    "export_fmu",
 ]

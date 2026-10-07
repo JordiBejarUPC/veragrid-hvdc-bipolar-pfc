@@ -5,6 +5,7 @@
 """Build and validate the public GENSAL, TGOV1, and ESDC2A FMU catalog."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import InterfaceType
 
 import argparse
 import csv
@@ -24,12 +25,11 @@ import numpy as np
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
-from VeraGridEngine.IO.fmu.export_platform import TargetPlatform
-from VeraGridEngine.IO.fmu.interface_core.api import export_fmu
+from VeraGridEngine.IO.fmu.compiler import Compiler
+from VeraGridEngine.IO.fmu.config import TargetPlatform
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
 from VeraGridEngine.IO.fmu.config import ExportConfig as CsExportConfig
 from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_cs_target_platform
-from VeraGridEngine.IO.fmu.interface_model_exchange.api import export_fmu_me
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
 from VeraGridEngine.IO.fmu.config import detect_target_platform as detect_me_target_platform
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esdc2a import build_esdc2a_template
@@ -337,7 +337,7 @@ def build_and_validate_cell(
     build_root: Path,
     license_path: Path,
     source_text: str,
-    compiler_session: FmuCompilerSession,
+    compiler: Compiler,
 ) -> ExampleCellResult:
     """Export, license, execute, and verify one FMI cell.
 
@@ -349,7 +349,7 @@ def build_and_validate_cell(
     :param build_root: External compiler workspace.
     :param license_path: Repository MPL license.
     :param source_text: Corresponding-source notice.
-    :param compiler_session: Shared sequential compiler session.
+    :param compiler: Shared sequential compiler session.
     :return: Completed cell result; failures raise and prevent publication.
     """
     version_token: str = version.value.replace(".", "")
@@ -362,7 +362,7 @@ def build_and_validate_cell(
 
     # The existing exporter remains the only owner of FMI C generation.
     if interface == "cs":
-        generated_path: Path = export_fmu(
+        generated_path: Path = export_model_as_fmu(
             model.block,
             CsExportConfig(
                 model_name=model_name, output_path=fmu_path,
@@ -372,13 +372,13 @@ def build_and_validate_cell(
                 staging_dir=build_root / cell_id / "staging",
                 fmi_version=version,
             ),
-            compiler_session,
+            compiler,
         )
         fmi_type: str = "CoSimulation"
     elif interface == "me":
-        generated_path = export_fmu_me(
+        generated_path = export_model_as_fmu(
             model.block,
-            MeExportConfig(
+            MeExportConfig(interface_type=InterfaceType.MODEL_EXCHANGE, 
                 model_name=model_name, output_path=fmu_path,
                 target_platform=target_platform, compile_binary=True,
                 fixed_step=0.001, keep_build_dir=True,
@@ -386,7 +386,7 @@ def build_and_validate_cell(
                 staging_dir=build_root / cell_id / "staging",
                 fmi_version=version,
             ),
-            compiler_session,
+            compiler,
         )
         fmi_type = "ModelExchange"
     else:
@@ -795,7 +795,7 @@ def main() -> None:
     interfaces: tuple[str, ...] = ("cs", "me")
     results_list: list[ExampleCellResult] = list()
     family_metrics: dict[str, dict[str, float]] = dict()
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler: Compiler = Compiler()
     try:
         family: ExampleFamily
         for family in ExampleFamily:
@@ -807,14 +807,14 @@ def main() -> None:
                 for interface in interfaces:
                     cell_result: ExampleCellResult = build_and_validate_cell(
                         definition, version, interface, target_platform, candidate_root, build_root,
-                        license_path, source_text, compiler_session,
+                        license_path, source_text, compiler,
                     )
                     family_results.append(cell_result)
                     results_list.append(cell_result)
                     print(f"{family.value} FMI {version.value} {interface}: PASS", flush=True)
             family_metrics[family.value] = compare_family_traces(tuple(family_results))
     finally:
-        compiler_session.close()
+        pass
 
     results: tuple[ExampleCellResult, ...] = tuple(results_list)
     if len(results) == 18 and all(result.status == "PASS" for result in results):

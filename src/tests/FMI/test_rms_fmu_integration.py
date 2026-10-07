@@ -8,8 +8,8 @@ import pytest
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.IO.fmu.interface_core.build import host_build_capable
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver

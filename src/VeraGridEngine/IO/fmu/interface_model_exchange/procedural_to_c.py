@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from VeraGridEngine.IO.fmu.interface_model_exchange.expr_to_c import ExprToCVisitor
+from VeraGridEngine.IO.fmu.expression import ExprToCVisitor
 from VeraGridEngine.IO.fmu.interface_model_exchange.export_ir import ExportEventIndicator, ExportLogicEntry, ExportModel
 from VeraGridEngine.IO.fmu.interface_model_exchange.variable_map import CVariableResolver
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var, _dict_to_expr

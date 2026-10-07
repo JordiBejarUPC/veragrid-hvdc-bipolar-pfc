@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmuBindingDirection
 
 from enum import Enum
 import math
@@ -15,7 +16,7 @@ from VeraGridEngine.IO.fmu.metadata import (
     FmuModelDescription,
     FmuVariableDescription,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
     is_fmi_three_configuration_mode_writable,
     is_fmi_three_initialization_mode_writable,
@@ -23,7 +24,7 @@ from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     validate_fmi_three_worker_float64_value_limit,
 )
 from VeraGridEngine.enumerations import (
@@ -34,12 +35,6 @@ from VeraGridEngine.enumerations import (
 )
 
 
-class FmuBindingDirection(str, Enum):
-    """Declare how a VeraGrid signal is connected to an FMU scalar variable."""
-
-    INPUT = "input"
-    OUTPUT = "output"
-    PARAMETER = "parameter"
 
 
 class FmuVariableBinding:
@@ -101,7 +96,7 @@ class FmuFloat64ParameterValue:
             raise ValueError("FMU parameter value must be a real scalar")
 
 
-def _validate_fmu_float64_parameter_values(
+def validate_fmu_float64_parameter_values(
     parameter_values: tuple[FmuFloat64ParameterValue, ...],
     metadata: FmuModelDescription | None = None,
     reserved_variable_names: tuple[str, ...] = tuple(),

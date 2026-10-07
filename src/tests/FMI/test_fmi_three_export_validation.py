@@ -13,7 +13,7 @@ import pytest
 
 from veragrid_packaging import check_all_folders_contain_init_py
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.export_platform import (
+from VeraGridEngine.IO.fmu.config import (
     TargetPlatform,
     binary_directory,
     select_target_platform,

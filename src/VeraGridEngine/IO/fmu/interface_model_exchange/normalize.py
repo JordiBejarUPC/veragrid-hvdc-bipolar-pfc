@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, cast
 
-from VeraGridEngine.IO.fmu.interface_core.flatten import flatten_block
-from VeraGridEngine.IO.fmu.interface_core.snapshot import reconstruct_block
+from VeraGridEngine.IO.fmu.model import FmuModelSnapshot, flatten_block, reconstruct_block
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, UnOp, Var
 
 def _simplify_expr(expr: Any) -> Any:
@@ -822,7 +822,7 @@ def _promote_explicit_diff_states_inplace(block: Any) -> bool:
     return changed_any
 
 
-def prepare_flat_block_for_me(snapshot: dict[str, object]):
+def prepare_flat_block_for_me(snapshot: FmuModelSnapshot) -> Block:
     """Execute the `prepare_flat_block_for_me` operation.
 
     :param snapshot: Function input.

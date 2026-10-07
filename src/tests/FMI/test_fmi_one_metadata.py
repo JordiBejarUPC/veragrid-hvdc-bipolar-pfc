@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.fmu.runtime.bindings import FmuImportConfig
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.bindings import FmuImportConfig
+from VeraGridEngine.IO.fmu.model_description import (
     FmuInterfaceMode,
     FmuModelDescription,
     read_fmu_model_description,

@@ -8,8 +8,8 @@ from __future__ import annotations
 from pathlib import Path
 import warnings
 
-from VeraGridEngine.IO.fmu.runtime.inspection import FmuInspectionReceipt
-from VeraGridEngine.IO.fmu.versions import parse_declared_fmi_version
+from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.config import parse_declared_fmi_version
 from VeraGridEngine.enumerations import FmiVersion, FmuInterfaceMode, FmuVariableType
 
 

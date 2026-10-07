@@ -3,41 +3,20 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+from VeraGridEngine.enumerations import EquationGroup, RuntimeGroup, StorageSegment, VariableCategory
+from VeraGridEngine.IO.fmu.model import FmuModelSnapshot
 
-from enum import Enum
 from typing import Any
 
 from VeraGridEngine.IO.fmu.config import ExportConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, _expr_to_dict
 
-class VariableCategory(str, Enum):
-    STATE = "state"
-    ALGEBRAIC = "algebraic"
-    DIFF = "diff"
-    INPUT = "input"
-    CONST_PARAM = "const_param"
-    RUNTIME_PARAM = "runtime_param"
 
 
-class RuntimeGroup(str, Enum):
-    EVENT = "event"
-    MODE = "mode"
 
 
-class EquationGroup(str, Enum):
-    STATE = "state"
-    ALGEBRAIC = "algebraic"
-    RUNTIME_INIT = "runtime_init"
-    INIT = "init"
-    DIFF_INIT = "diff_init"
 
 
-class StorageSegment(str, Enum):
-    STATES = "states"
-    ALGEBRAICS = "algebraics"
-    INPUTS = "inputs"
-    CONST_PARAMS = "const_params"
-    RUNTIME_PARAMS = "runtime_params"
 
 
 class ExportVariable:
@@ -143,7 +122,7 @@ class ExportModel:
 
     __slots__ = ("schema_version", "model_name", "model_identifier", "guid", "fixed_step", "integration_method", "variables", "outputs", "equations", "logic_entries", "source_snapshot", "counts")
 
-    def __init__(self, schema_version: int, model_name: str, model_identifier: str, guid: str, fixed_step: float, integration_method: str, variables: tuple[ExportVariable, ...], outputs: tuple[ExportOutput, ...], equations: tuple[ExportEquation, ...], logic_entries: tuple[ExportLogicEntry, ...], source_snapshot: dict[str, Any], counts: dict[str, int] | None = None) -> None:
+    def __init__(self, schema_version: int, model_name: str, model_identifier: str, guid: str, fixed_step: float, integration_method: str, variables: tuple[ExportVariable, ...], outputs: tuple[ExportOutput, ...], equations: tuple[ExportEquation, ...], logic_entries: tuple[ExportLogicEntry, ...], source_snapshot: FmuModelSnapshot, counts: dict[str, int] | None = None) -> None:
         """:param schema_version: IR schema version.
         :param model_name: Model name.
         :param model_identifier: FMI model identifier.
@@ -390,7 +369,7 @@ def _collect_output_vars(flat_block: Any) -> list[Any]:
     return sorted(outputs, key=lambda item: (item.name, item.uid))
 
 
-def build_export_model(flat_block: Any, cfg: ExportConfig, snapshot: dict[str, Any], logic_entries: tuple[ExportLogicEntry, ...]) -> ExportModel:
+def build_export_model(flat_block: Any, cfg: ExportConfig, snapshot: FmuModelSnapshot, logic_entries: tuple[ExportLogicEntry, ...]) -> ExportModel:
     """Execute the `build_export_model` operation.
 
     :param flat_block: Function input.

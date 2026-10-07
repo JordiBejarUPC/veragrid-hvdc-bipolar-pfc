@@ -5,8 +5,8 @@
 """Parent-side ownership for the isolated FMI 3 numeric worker."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmiThreeWorkerHostState
 
-from enum import Enum
 import math
 from multiprocessing import get_context
 from multiprocessing.connection import Connection
@@ -22,10 +22,10 @@ from VeraGridEngine.IO.fmu.metadata import (
     FmuModelDescription,
     FmuVariableDescription,
 )
-from VeraGridEngine.IO.fmu.runtime.native_binary import (
+from VeraGridEngine.IO.fmu.native_binary import (
     validate_fmi_three_native_binary,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
     resolve_fmi_three_configuration_float64_writable_references,
     resolve_fmi_three_configuration_uint64_writable_references,
@@ -35,7 +35,7 @@ from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
@@ -73,30 +73,13 @@ from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
     validate_fmi_three_worker_uint64_configuration_frame_capacity,
     validate_fmi_three_worker_response_correlation,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_worker import (
+from VeraGridEngine.IO.fmu.workers import (
     run_fmi_three_worker,
 )
-from VeraGridEngine.IO.fmu.runtime.staging import FmuStagingArea, stage_fmu_source
+from VeraGridEngine.IO.fmu.staging import FmuStagingArea, stage_fmu_source
 from VeraGridEngine.enumerations import FmuInterfaceMode, FmuVariableType
 
 
-class FmiThreeWorkerHostState(Enum):
-    """Represent the parent-visible numeric worker lifecycle."""
-
-    CREATED = 1
-    STARTING = 2
-    READY = 3
-    CONFIGURING = 4
-    INITIALIZING = 5
-    INITIALIZED = 6
-    INPUT_VALUES_PENDING_STEP = 7
-    TERMINATION_REQUESTED = 8
-    EVENT_MODE_REQUESTED = 9
-    CONTINUOUS_TIME = 10
-    EVENT_MODE = 11
-    STOPPING = 12
-    CLOSED = 13
-    FAILED = 14
 
 
 class FmiThreeWorkerHostLimits:
@@ -144,7 +127,7 @@ class FmiThreeWorkerHostLimits:
         :return: None.
         """
 
-        if maximum_frame_size > 0 and maximum_frame_size <= 262144:
+        if 0 < maximum_frame_size <= 262144:
             pass
         else:
             raise ValueError(
@@ -534,7 +517,7 @@ class FmiThreeWorkerHost:
         """
 
         request_id: int = self._next_request_id
-        if request_id > 0 and request_id <= 18446744073709551615:
+        if 0 < request_id <= 18446744073709551615:
             pass
         else:
             raise RuntimeError("FMI 3 worker request identifiers are exhausted")

@@ -5,108 +5,28 @@
 """Bounded binary messages for the isolated FMI 3 runtime worker."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmiThreeWorkerFailureKind, FmiThreeWorkerFrameDirection, FmiThreeWorkerProtocolVersion, FmiThreeWorkerRequestKind, FmiThreeWorkerResponseKind
 
-from enum import IntEnum
 import math
 from multiprocessing.connection import Connection
 from pathlib import Path
 import struct
 
-from VeraGridEngine.IO.fmu.runtime.inspection import FmuInspectionReceipt
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
 )
 from VeraGridEngine.enumerations import FmuInterfaceMode, FmuSourceKind
 
 
-class FmiThreeWorkerProtocolVersion(IntEnum):
-    """Identify historical and active FMI 3 worker wire formats."""
-
-    VERSION_THREE = 3
-    VERSION_FOUR = 4
-    VERSION_FIVE = 5
-    VERSION_SIX = 6
-    VERSION_SEVEN = 7
-    VERSION_EIGHT = 8
-    VERSION_NINE = 9
-    VERSION_TEN = 10
-    VERSION_ELEVEN = 11
 
 
-class FmiThreeWorkerFrameDirection(IntEnum):
-    """Distinguish requests from responses before decoding an opcode."""
-
-    REQUEST = 1
-    RESPONSE = 2
 
 
-class FmiThreeWorkerRequestKind(IntEnum):
-    """Operations accepted by the bounded numeric FMI 3 worker."""
-
-    START = 1
-    INITIALIZE = 2
-    CLOSE = 3
-    SET_FLOAT64 = 4
-    GET_FLOAT64 = 5
-    DO_STEP = 6
-    CONFIGURE_FLOAT64 = 7
-    CONFIGURE_UINT64 = 8
-    SET_TIME = 9
-    SET_CONTINUOUS_STATES = 10
-    GET_CONTINUOUS_STATES = 11
-    GET_DERIVATIVES = 12
-    COMPLETED_INTEGRATOR_STEP = 13
-    ENTER_EVENT_MODE = 14
-    UPDATE_DISCRETE_STATES = 15
-    ENTER_CONTINUOUS_TIME_MODE = 16
-    GET_EVENT_INDICATORS = 17
-    GET_NOMINALS_OF_CONTINUOUS_STATES = 18
-    SAVE_CHECKPOINT = 19
-    RESTORE_CHECKPOINT = 20
-    DISCARD_CHECKPOINT = 21
-    EVALUATE_MODEL_EXCHANGE = 22
-    SET_INT32 = 23
-    GET_INT32 = 24
 
 
-class FmiThreeWorkerResponseKind(IntEnum):
-    """Successful and failed FMI 3 worker outcomes."""
-
-    READY = 1
-    INITIALIZED = 2
-    CLOSED = 3
-    FLOAT64_SET = 4
-    FLOAT64_VALUES = 5
-    STEP_COMPLETED = 6
-    CONFIGURED = 7
-    TIME_SET = 8
-    CONTINUOUS_STATES_SET = 9
-    CONTINUOUS_STATES_VALUES = 10
-    DERIVATIVE_VALUES = 11
-    INTEGRATOR_STEP_COMPLETED = 12
-    EVENT_MODE_ENTERED = 13
-    DISCRETE_STATES_UPDATED = 14
-    CONTINUOUS_TIME_MODE_ENTERED = 15
-    EVENT_INDICATOR_VALUES = 16
-    CONTINUOUS_STATE_NOMINAL_VALUES = 17
-    CHECKPOINT_SAVED = 18
-    CHECKPOINT_RESTORED = 19
-    CHECKPOINT_DISCARDED = 20
-    MODEL_EXCHANGE_EVALUATED = 21
-    INT32_SET = 22
-    INT32_VALUES = 23
-    ERROR = 255
 
 
-class FmiThreeWorkerFailureKind(IntEnum):
-    """Stable failure categories returned without serializing exceptions."""
-
-    PROTOCOL = 1
-    DEPENDENCY = 2
-    ARCHIVE = 3
-    LIFECYCLE = 4
-    NATIVE = 5
-    VARIABLE_ACCESS = 6
 
 
 class FmiThreeWorkerStagingIdentity:

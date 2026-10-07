@@ -14,12 +14,12 @@ import fmpy
 from fmpy.fmi3 import FMU3Model, FMU3Slave, fmi3FMUState
 from fmpy.model_description import ModelDescription
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64VariableCardinalityPlan,
     resolve_fmi_three_float64_variable_cardinality_plan,
 )
-from VeraGridEngine.IO.fmu.runtime.inspection import FmuInspectionResult, inspect_fmu
-from VeraGridEngine.IO.fmu.runtime.model_description import (
+from VeraGridEngine.IO.fmu.inspection import FmuInspectionResult, inspect_fmu
+from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
@@ -28,18 +28,18 @@ from VeraGridEngine.IO.fmu.metadata import (
     FmiThreeModelExchangeCapabilities,
     FmuVariableDescription,
 )
-from VeraGridEngine.IO.fmu.runtime.native_binary import (
+from VeraGridEngine.IO.fmu.native_binary import (
     resolve_fmi_three_host_binary,
     validate_fmi_three_native_binary,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     is_fmi_three_configuration_mode_writable,
     is_fmi_three_input_or_tunable_parameter,
     is_fmi_three_initialization_mode_writable,
     validate_fmi_three_co_simulation_worker_profile,
     validate_fmi_three_model_exchange_worker_profile,
 )
-from VeraGridEngine.IO.fmu.runtime.runtime_protocol import (
+from VeraGridEngine.IO.fmu.protocol import (
     FmiThreeWorkerCompletedIntegratorStepRequest,
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerConfigureFloat64Request,

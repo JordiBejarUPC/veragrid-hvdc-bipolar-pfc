@@ -15,7 +15,7 @@ from typing import BinaryIO
 import zipfile
 
 from VeraGridEngine.enumerations import FmuSourceKind
-from VeraGridEngine.IO.fmu.runtime.inspection import (
+from VeraGridEngine.IO.fmu.inspection import (
     FmuArchiveInspectionPolicy,
     FmuInspectionReceipt,
     FmuInspectionResult,

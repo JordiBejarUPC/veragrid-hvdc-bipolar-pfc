@@ -44,7 +44,7 @@ from examples.fmi.omsimulator import (
     _verify_regular_file_path,
     execute_omsimulator_trace,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
 
 
 class RmsFmiComparisonConfig:

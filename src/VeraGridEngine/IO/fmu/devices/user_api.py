@@ -4,21 +4,21 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmuDeviceDomain
 
-from enum import Enum
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
-from VeraGridEngine.IO.fmu.runtime.bindings import (
+from VeraGridEngine.IO.fmu.bindings import (
     FmiThreeFloat64ConfigurationValue,
     FmiThreeUInt64ConfigurationValue,
     FmuFloat64ParameterValue,
     FmuImportConfig,
     FmuRefBinding,
-    _validate_fmu_float64_parameter_values,
+    validate_fmu_float64_parameter_values,
     _validate_fmi_three_configuration_values,
 )
 from VeraGridEngine.IO.fmu.devices.device_api import (
@@ -27,8 +27,8 @@ from VeraGridEngine.IO.fmu.devices.device_api import (
     attach_rms_fmu_cs_device,
     attach_rms_fmu_me_device,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description import FmuInterfaceMode
-from VeraGridEngine.IO.fmu.runtime.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHostLimits,
 )
 
@@ -36,14 +36,6 @@ if TYPE_CHECKING:
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 
-class FmuDeviceDomain(str, Enum):
-    """Enumerate the VeraGrid domains where an imported FMU device can be attached.
-
-    :return: None.
-    """
-
-    RMS = "rms"
-    EMT = "emt"
 
 
 class FmuReferenceValue:
@@ -183,7 +175,7 @@ class FmuDeviceAttachmentRequest:
                 uint64_configuration.variable_name
             )
             reserved_name_index += 1
-        _validate_fmu_float64_parameter_values(
+        validate_fmu_float64_parameter_values(
             parameter_values=parameter_values,
             reserved_variable_names=tuple(reserved_variable_names),
         )

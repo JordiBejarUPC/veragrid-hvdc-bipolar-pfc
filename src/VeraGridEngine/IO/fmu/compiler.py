@@ -5,26 +5,15 @@
 """FMU compilation through the shared VeraGrid compiler interface."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import FmuBinaryInterface
 
 import ctypes
-from enum import Enum
 from pathlib import Path
 import platform
-import shutil
-import tempfile
 
 from VeraGridEngine.Utils.Compiler.interface import Compiler
 
 
-class FmuBinaryInterface(Enum):
-    """Identify the FMI binary interface whose entry points are required."""
-
-    FMI_ONE_CO_SIMULATION = "fmi_one_co_simulation"
-    FMI_ONE_MODEL_EXCHANGE = "fmi_one_model_exchange"
-    FMI_TWO_CO_SIMULATION = "fmi_two_co_simulation"
-    FMI_TWO_MODEL_EXCHANGE = "fmi_two_model_exchange"
-    FMI_THREE_CO_SIMULATION = "fmi_three_co_simulation"
-    FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
 
 
 def fmu_compiler_available(compiler: Compiler | None = None) -> bool:
@@ -192,92 +181,6 @@ def _native_library_suffix() -> str:
     return ".so"
 
 
-class FmuCompilerSession:
-    """Own one shared `Compiler` coordinator and its temporary workspace."""
-
-    __slots__ = ("_compiler", "_workspace_root", "_closed")
-
-    def __init__(self, compiler: Compiler | None = None) -> None:
-        """Initialize a compiler session.
-
-        :param compiler: Optional shared compiler coordinator.
-        :return: None.
-        """
-
-        self._compiler: Compiler = compiler if compiler is not None else Compiler()
-        self._workspace_root: Path = Path(tempfile.mkdtemp(prefix="veragrid_fmu_compiler_"))
-        self._closed: bool = False
-
-    def close(self) -> None:
-        """Remove the session-owned workspace.
-
-        :return: None.
-        """
-
-        if self._closed:
-            return
-        shutil.rmtree(self._workspace_root)
-        self._closed = True
-
-    def compile_shared_library(
-        self,
-        source_files: tuple[Path, ...],
-        include_directories: tuple[Path, ...],
-        output_path: Path,
-        interface: FmuBinaryInterface,
-        model_identifier: str | None = None,
-    ) -> Path:
-        """Compile one FMI shared library through `Compiler`.
-
-        :param source_files: Generated C translation units.
-        :param include_directories: Header search directories.
-        :param output_path: Destination shared-library path.
-        :param interface: FMI interface being compiled.
-        :param model_identifier: Explicit FMI 1 symbol prefix.
-        :return: Compiled shared-library path.
-        """
-
-        if self._closed:
-            raise RuntimeError("Cannot compile with a closed FMU compiler session")
-        if len(source_files) == 0:
-            raise ValueError("FMU compilation requires source files")
-        if len(include_directories) == 0:
-            raise ValueError("FMU compilation requires include directories")
-        for source_file in source_files:
-            if source_file.is_file():
-                pass
-            else:
-                raise FileNotFoundError(str(source_file))
-        for include_directory in include_directories:
-            if include_directory.is_dir():
-                pass
-            else:
-                raise FileNotFoundError(str(include_directory))
-        if output_path.suffix.lower() != _native_library_suffix():
-            raise ValueError("The requested FMU binary suffix does not match the host")
-
-        build_directory: Path = self._workspace_root / "build"
-        build_directory.mkdir(parents=True, exist_ok=True)
-        compile_succeeded: bool = self._compiler.compile(
-            [str(source_file) for source_file in source_files],
-            str(build_directory),
-            output_path.name,
-            str(output_path),
-            True,
-            [str(directory) for directory in include_directories],
-        )
-        if compile_succeeded:
-            pass
-        else:
-            raise RuntimeError("The shared compiler failed to build the FMU library")
-        if output_path.is_file():
-            pass
-        else:
-            raise FileNotFoundError(str(output_path))
-        _validate_loaded_symbols(output_path, interface, model_identifier)
-        return output_path
-
-
 def _validate_loaded_symbols(
     library_path: Path,
     interface: FmuBinaryInterface,
@@ -310,7 +213,7 @@ def compile_fmu_shared_library(
     output_path: Path,
     interface: FmuBinaryInterface,
     model_identifier: str | None = None,
-    compiler_session: FmuCompilerSession | None = None,
+    compiler: Compiler | None = None,
 ) -> Path:
     """Compile one host-native FMI shared library.
 
@@ -319,18 +222,43 @@ def compile_fmu_shared_library(
     :param output_path: Destination shared-library path.
     :param interface: FMI interface being compiled.
     :param model_identifier: Explicit FMI 1 symbol prefix.
-    :param compiler_session: Optional reusable compiler session.
+    :param compiler: Optional caller-owned compiler coordinator.
     :return: Compiled shared-library path.
     """
 
-    if compiler_session is not None:
-        return compiler_session.compile_shared_library(
-            source_files, include_directories, output_path, interface, model_identifier
-        )
-    owned_session: FmuCompilerSession = FmuCompilerSession()
-    try:
-        return owned_session.compile_shared_library(
-            source_files, include_directories, output_path, interface, model_identifier
-        )
-    finally:
-        owned_session.close()
+    if len(source_files) == 0:
+        raise ValueError("FMU compilation requires source files")
+    if len(include_directories) == 0:
+        raise ValueError("FMU compilation requires include directories")
+    for source_file in source_files:
+        if source_file.is_file():
+            pass
+        else:
+            raise FileNotFoundError(str(source_file))
+    for include_directory in include_directories:
+        if include_directory.is_dir():
+            pass
+        else:
+            raise FileNotFoundError(str(include_directory))
+    if output_path.suffix.lower() != _native_library_suffix():
+        raise ValueError("The requested FMU binary suffix does not match the host")
+    selected_compiler: Compiler = compiler if compiler is not None else Compiler()
+    build_directory: Path = output_path.parent / "compiler_build"
+    compile_succeeded: bool = selected_compiler.compile(
+        [str(source_file) for source_file in source_files],
+        str(build_directory),
+        output_path.name,
+        str(output_path),
+        True,
+        [str(directory) for directory in include_directories],
+    )
+    if compile_succeeded:
+        pass
+    else:
+        raise RuntimeError("The shared compiler failed to build the FMU library")
+    if output_path.is_file():
+        pass
+    else:
+        raise FileNotFoundError(str(output_path))
+    _validate_loaded_symbols(output_path, interface, model_identifier)
+    return output_path

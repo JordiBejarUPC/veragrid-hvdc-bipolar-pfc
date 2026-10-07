@@ -12,7 +12,7 @@ import re
 from typing import cast
 import xml.etree.ElementTree as ET
 
-from VeraGridEngine.IO.fmu.runtime.inspection import FmuInspectionReceipt
+from VeraGridEngine.IO.fmu.inspection import FmuInspectionReceipt
 from VeraGridEngine.IO.fmu.metadata import (
     FmiThreeCoSimulationCapabilities,
     FmiThreeModelExchangeCapabilities,
@@ -20,7 +20,7 @@ from VeraGridEngine.IO.fmu.metadata import (
     FmuModelDescription,
     FmuVariableDescription,
 )
-from VeraGridEngine.IO.fmu.runtime.model_description_xml import (
+from VeraGridEngine.IO.fmu.model_description_xml import (
     parse_fmi_boolean,
     parse_fmi_float,
     parse_fmi_int32,

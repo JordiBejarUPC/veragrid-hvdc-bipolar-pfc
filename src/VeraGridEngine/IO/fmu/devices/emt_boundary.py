@@ -10,9 +10,9 @@ from typing import Any
 import numpy as np
 
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
-from VeraGridEngine.IO.fmu.runtime.co_simulation import FmuCsDeviceAdapter
-from VeraGridEngine.IO.fmu.runtime.model_exchange import EmtFmuMeDeviceAdapter
-from VeraGridEngine.IO.fmu.runtime.runtime_profile import FmuMeEvaluationBudget
+from VeraGridEngine.IO.fmu.co_simulation import FmuCsDeviceAdapter
+from VeraGridEngine.IO.fmu.model_exchange import EmtFmuMeDeviceAdapter
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 
 class CompositeEmtBoundaryUpdater:
