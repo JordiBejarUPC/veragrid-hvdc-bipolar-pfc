@@ -182,8 +182,9 @@ def build_two_bus_grid_with_two_slack_generators() -> Tuple[MultiCircuit, Bus, B
     line.apply_template(tower, grid.Sbase, grid.fBase)
     grid.add_line(line)
 
-    # The two generators have different nominal powers. The EMT seed logic should
-    # therefore distribute the slack-bus residual according to the 1:3 ratio.
+    # Keep different nominal powers to demonstrate that Snom does not define the
+    # slack dispatch. Power Flow owns that allocation through its per-device
+    # results, which EMT must preserve exactly.
     generator_1: Generator = Generator(name="SlackGen1", vset=1.0, Snom=1.5, freq=50.0, r1=0.001, x1=1.7)
     generator_2: Generator = Generator(name="SlackGen2", vset=1.0, Snom=4.5, freq=50.0, r1=0.001, x1=1.7)
     grid.add_generator(bus=bus0, api_obj=generator_1)

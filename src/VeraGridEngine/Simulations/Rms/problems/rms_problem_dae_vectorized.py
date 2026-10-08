@@ -989,6 +989,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
                 if self.logger is not None:
@@ -1015,14 +1016,15 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
                 register_rms_fmu_me_device(self, elm, elm.rms_model)
 
-                if elm.bus.is_dc:
-                    self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
-                                        np.real(self.power_flow_results.Sbus[bus_index] / grid.Sbase))
-                else:
-                    Sdev = injection_init_data[elm.idtag]
+                # Keep the per-device PF dispatch for AC and DC injections. The
+                # bus aggregate cannot identify the share owned by this model.
+                self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
+                                    Sdev.real)
 
-                    self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P,
-                                        Sdev.real)
+                if elm.bus.is_dc:
+                    # Reactive power is not part of the DC model contract.
+                    pass
+                else:
                     self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Q,
                                         Sdev.imag)
 
