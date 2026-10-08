@@ -14,6 +14,7 @@ It writes ``results/vsc_startup/vsc_startup.veragrid``, simulates only
 
 import csv
 from pathlib import Path
+from time import perf_counter
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -499,9 +500,13 @@ def main() -> None:
     derivative_values: np.ndarray
     well_initialized: bool
     converged: bool
+    # Time only the numerical simulation. Model construction, power flow,
+    # result export and plot generation are intentionally excluded.
+    simulation_start_time_s: float = perf_counter()
     time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
         boundary_updater=problem,
     )
+    simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s
     initialization_report: EmtInitializationReport = problem.initialization_report
     runtime_stats: dict[str, float] = solver.get_last_runtime_stats()
     print("Case 1 native initialization status: " + str(initialization_report.status))
@@ -509,6 +514,7 @@ def main() -> None:
     print("Case 1 EMT well initialized: " + str(well_initialized))
     print("Case 1 EMT converged: " + str(converged))
     print("Case 1 total Newton iterations: " + str(int(runtime_stats["total_newton_iterations"])))
+    print("Case 1 EMT simulation elapsed time: " + f"{simulation_elapsed_time_s:.3f}" + " s")
     solver_status_path: Path = output_folder / "solver_status.txt"
     solver_status_lines: list[str] = list([
         "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
@@ -522,6 +528,7 @@ def main() -> None:
         "well_initialized=" + str(well_initialized),
         "converged=" + str(converged),
         "total_newton_iterations=" + str(int(runtime_stats["total_newton_iterations"])),
+        "simulation_elapsed_seconds=" + str(simulation_elapsed_time_s),
         "results_saved=True",
     ])
     solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")

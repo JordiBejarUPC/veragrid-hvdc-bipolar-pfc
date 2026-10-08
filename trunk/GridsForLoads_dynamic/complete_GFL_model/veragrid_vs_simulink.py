@@ -33,8 +33,8 @@ def main() -> int:
     # CASE TO COMPARE: uncomment exactly one of the following assignments.
     # ---------------------------------------------------------------------
     # case_name: str = "vsc_startup"
-    # case_name: str = "vsc_gfml_startup"
-    case_name: str = "island_load_tests"
+    case_name: str = "vsc_gfml_startup"
+    # case_name: str = "island_load_tests"
     # case_name: str = "full_black_start"
 
     # Keep every input and output below the benchmark folder, with a separate
@@ -163,55 +163,68 @@ def get_gfm_specs(include_qd: bool) -> list[tuple[str, str, str, str, str, float
     return specifications
 
 
-def get_island_optional_load_specs() -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
-    """Return Case-3 load-terminal mappings available after a fresh run.
+def get_gfm_terminal_specs() -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
+    """Return the GFM-load terminal abc mappings used after S3 closes.
 
-    Older Case-3 CSV files predate these diagnostics. The caller therefore
-    adds the mappings only when both CSV headers contain the required channel.
-
-    :return: Optional resistive-load voltage, current and power mappings.
+    :return: GFM-load voltage and injected-current comparison mappings.
     """
-    power_base_va: float = 4.0e6
     return list([
-        ("resistive_voltage_a [V]", "vabc_rload_1", "Resistive-load voltage A", "V", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_voltage_b [V]", "vabc_rload_2", "Resistive-load voltage B", "V", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_voltage_c [V]", "vabc_rload_3", "Resistive-load voltage C", "V", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_current_a [A]", "iabc_rload_1", "Resistive-load current A", "A", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_current_b [A]", "iabc_rload_2", "Resistive-load current B", "A", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_current_c [A]", "iabc_rload_3", "Resistive-load current C", "A", "resistive_load_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("resistive_p [pu]", "P_rload", "Resistive-load active power", "W", "passive_load_power", power_base_va, 1.0, 1.0, False),
-        ("rectifier_p [pu]", "P_diload", "Rectifier active power", "W", "passive_load_power", power_base_va, 1.0, 1.0, False),
-        ("rectifier_voltage_a [V]", "vabc_diload_1", "Rectifier terminal voltage A", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("rectifier_voltage_b [V]", "vabc_diload_2", "Rectifier terminal voltage B", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
-        ("rectifier_voltage_c [V]", "vabc_diload_3", "Rectifier terminal voltage C", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("gfm_voltage_a [V]", "vabc_lag_1", "GFM-load terminal voltage A", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("gfm_voltage_b [V]", "vabc_lag_2", "GFM-load terminal voltage B", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("gfm_voltage_c [V]", "vabc_lag_3", "GFM-load terminal voltage C", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("gfm_current_a [A]", "iabc_lag_1", "GFM-load terminal current A", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("gfm_current_b [A]", "iabc_lag_2", "GFM-load terminal current B", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("gfm_current_c [A]", "iabc_lag_3", "GFM-load terminal current C", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
     ])
 
 
-def append_available_optional_specs(
-        case_name: str,
-        simulink_path: Path,
-        veragrid_path: Path,
-        specifications: list[tuple[str, str, str, str, str, float, float, float, bool]],
-) -> None:
-    """Append optional mappings supported by both saved CSV schemas.
+def get_disturbance_load_specs() -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
+    """Return the resistive and rectifier load mappings from paper Figs. 7-8.
 
-    :param case_name: Selected benchmark case.
-    :param simulink_path: Simulink CSV path.
-    :param veragrid_path: VeraGrid CSV path.
-    :param specifications: Mutable mapping collection.
-    :return: None.
+    VeraGrid terminal currents and powers use network-injection polarity while
+    the Simulink load meters use positive consumption, so the latter are
+    explicitly reversed for the numerical comparison.
+
+    :return: Terminal abc and P/Q mappings for both disturbance loads.
     """
-    if case_name == "island_load_tests":
-        simulink_header: pd.Index = pd.read_csv(simulink_path, nrows=0).columns
-        veragrid_header: pd.Index = pd.read_csv(veragrid_path, nrows=0).columns
-        optional_specification: tuple[str, str, str, str, str, float, float, float, bool]
-        for optional_specification in get_island_optional_load_specs():
-            if optional_specification[0] in veragrid_header and optional_specification[1] in simulink_header:
-                specifications.append(optional_specification)
-            else:
-                pass
-    else:
-        pass
+    power_base_va: float = 4.0e6
+    return list([
+        ("resistive_voltage_a [V]", "vabc_rload_1", "Resistive-load voltage A", "V", "resistive_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("resistive_voltage_b [V]", "vabc_rload_2", "Resistive-load voltage B", "V", "resistive_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("resistive_voltage_c [V]", "vabc_rload_3", "Resistive-load voltage C", "V", "resistive_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("resistive_current_a [A]", "iabc_rload_1", "Resistive-load current A", "A", "resistive_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("resistive_current_b [A]", "iabc_rload_2", "Resistive-load current B", "A", "resistive_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("resistive_current_c [A]", "iabc_rload_3", "Resistive-load current C", "A", "resistive_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("resistive_p [pu]", "P_rload", "Resistive-load active power", "W", "disturbance_load_power", power_base_va, 1.0, -1.0, False),
+        ("resistive_q [pu]", "Q_rload", "Resistive-load reactive power", "var", "disturbance_load_power", power_base_va, 1.0, -1.0, False),
+        ("rectifier_voltage_a [V]", "vabc_diload_1", "Rectifier voltage A", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("rectifier_voltage_b [V]", "vabc_diload_2", "Rectifier voltage B", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("rectifier_voltage_c [V]", "vabc_diload_3", "Rectifier voltage C", "V", "rectifier_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("rectifier_current_a [A]", "iabc_diload_1", "Rectifier current A", "A", "rectifier_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("rectifier_current_b [A]", "iabc_diload_2", "Rectifier current B", "A", "rectifier_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("rectifier_current_c [A]", "iabc_diload_3", "Rectifier current C", "A", "rectifier_terminal_abc", 1.0, 1.0, -1.0, False),
+        ("rectifier_p [pu]", "P_diload", "Rectifier active power", "W", "disturbance_load_power", power_base_va, 1.0, -1.0, False),
+        ("rectifier_q [pu]", "Q_diload", "Rectifier reactive power", "var", "disturbance_load_power", power_base_va, 1.0, -1.0, False),
+    ])
+
+
+def get_grid_specs() -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
+    """Return external-grid mappings available only in the complete sequence.
+
+    :return: Grid terminal abc, P/Q and PLL-angle comparison mappings.
+    """
+    power_base_va: float = 4.0e6
+    return list([
+        ("grid_voltage_a [V]", "vabc_grid_1", "Grid terminal voltage A", "V", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_voltage_b [V]", "vabc_grid_2", "Grid terminal voltage B", "V", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_voltage_c [V]", "vabc_grid_3", "Grid terminal voltage C", "V", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_current_a [A]", "iabc_grid_1", "Grid terminal current A", "A", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_current_b [A]", "iabc_grid_2", "Grid terminal current B", "A", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_current_c [A]", "iabc_grid_3", "Grid terminal current C", "A", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
+        ("grid_p [pu]", "P_grid", "External-grid active power", "W", "grid_power", power_base_va, 1.0, 1.0, False),
+        ("grid_q [pu]", "Q_grid", "External-grid reactive power", "var", "grid_power", power_base_va, 1.0, 1.0, False),
+        ("grid_angle [rad]", "grid_angle", "External-grid PLL angle", "rad", "grid_angle", 1.0, 1.0, 1.0, True),
+    ])
 
 
 def get_case_specs(case_name: str) -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
@@ -227,24 +240,18 @@ def get_case_specs(case_name: str) -> list[tuple[str, str, str, str, str, float,
     elif case_name == "vsc_gfml_startup":
         specifications.extend(get_res_qd_specs())
         specifications.extend(get_gfm_specs(include_qd=True))
-        specifications.extend(list([
-            ("gfm_voltage_a [V]", "vabc_lag_1", "GFM-load terminal voltage A", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
-            ("gfm_voltage_b [V]", "vabc_lag_2", "GFM-load terminal voltage B", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
-            ("gfm_voltage_c [V]", "vabc_lag_3", "GFM-load terminal voltage C", "V", "gfm_terminal_abc", 1.0, 1.0, 1.0, False),
-            ("gfm_current_a [A]", "iabc_lag_1", "GFM-load terminal current A", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
-            ("gfm_current_b [A]", "iabc_lag_2", "GFM-load terminal current B", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
-            ("gfm_current_c [A]", "iabc_lag_3", "GFM-load terminal current C", "A", "gfm_terminal_abc", 1.0, 1.0, -1.0, False),
-        ]))
+        specifications.extend(get_gfm_terminal_specs())
     elif case_name == "island_load_tests":
-        specifications.extend(get_gfm_specs(include_qd=False))
-        specifications.extend(list([
-            ("rectifier_current_a [A]", "iabc_diload_1", "Rectifier current A", "A", "rectifier_current", 1.0, 1.0, -1.0, False),
-            ("rectifier_current_b [A]", "iabc_diload_2", "Rectifier current B", "A", "rectifier_current", 1.0, 1.0, -1.0, False),
-            ("rectifier_current_c [A]", "iabc_diload_3", "Rectifier current C", "A", "rectifier_current", 1.0, 1.0, -1.0, False),
-        ]))
+        specifications.extend(get_res_qd_specs())
+        specifications.extend(get_gfm_specs(include_qd=True))
+        specifications.extend(get_gfm_terminal_specs())
+        specifications.extend(get_disturbance_load_specs())
     elif case_name == "full_black_start":
-        specifications.extend(get_gfm_specs(include_qd=False))
-        specifications.append(("grid_angle [rad]", "grid_angle", "External-grid angle", "rad", "grid_angle", 1.0, 1.0, 1.0, True))
+        specifications.extend(get_res_qd_specs())
+        specifications.extend(get_gfm_specs(include_qd=True))
+        specifications.extend(get_gfm_terminal_specs())
+        specifications.extend(get_disturbance_load_specs())
+        specifications.extend(get_grid_specs())
     else:
         raise ValueError("Unknown benchmark case: " + case_name)
     return specifications
@@ -284,6 +291,27 @@ def get_required_columns(
     for specification in specifications:
         append_unique(columns, specification[tuple_index])
     return columns
+
+
+def add_case_auxiliary_columns(case_name: str, veragrid_columns: list[str]) -> None:
+    """Add non-mapped VeraGrid channels required by paper-only diagnostics.
+
+    Figure 10 has no matching Simulink CSV channel, while Figure 11 needs the
+    GFM-to-grid phase difference and actual S0 latch. These columns are loaded
+    only for the complete case and do not affect numerical comparison metrics.
+
+    :param case_name: Benchmark case name.
+    :param veragrid_columns: Mutable VeraGrid CSV-column list.
+    :return: None.
+    """
+    if case_name == "full_black_start":
+        append_unique(veragrid_columns, "transformer_lv_current_a [A]")
+        append_unique(veragrid_columns, "transformer_lv_current_b [A]")
+        append_unique(veragrid_columns, "transformer_lv_current_c [A]")
+        append_unique(veragrid_columns, "phase_difference [rad]")
+        append_unique(veragrid_columns, "s0_closed [boolean]")
+    else:
+        pass
 
 
 def validate_schema(csv_path: Path, required_columns: list[str]) -> bool:
@@ -468,18 +496,37 @@ def get_full_resolution_windows(case_name: str) -> list[tuple[str, float, float,
             ("mode_transition_end", 4.9800, 5.0200, True),
             ("final_cycle", 5.9600, 6.0000, True),
         ]))
-    elif case_name == "island_load_tests":
+    elif case_name == "island_load_tests" or case_name == "full_black_start":
+        # Preserve the validated startup diagnostics, then add exact breaker
+        # edges and representative steady cycles for both disturbance loads.
         windows.extend(list([
-            ("resistive_load_close", 5.9998, 6.0150, False),
-            ("during_resistive_load", 7.9600, 8.0000, True),
-            ("resistive_load_open", 7.9998, 8.0200, False),
-            ("rectifier_close", 9.4998, 9.5150, False),
-            ("during_rectifier_load", 11.4600, 11.5000, True),
-            ("rectifier_open", 11.4998, 11.5200, False),
-            ("final_cycle", 12.4600, 12.5000, True),
+            ("gfm_connection", 1.7498, 1.7510, False),
+            ("power_ramp_start", 2.2498, 2.2510, False),
+            ("power_ramp_end", 3.7498, 3.7510, False),
+            ("mode_transition_start", 4.4998, 4.5010, False),
+            ("after_gfm_connection", 1.7600, 1.8000, True),
+            ("before_mode_transition", 4.4600, 4.5000, True),
+            ("mode_transition_end", 4.9800, 5.0200, True),
+            ("resistive_connection", 5.9998, 6.0010, False),
+            ("resistive_steady_cycle", 6.9600, 7.0000, True),
+            ("resistive_disconnection", 7.9998, 8.0110, False),
+            ("rectifier_connection", 9.4998, 9.5010, False),
+            ("rectifier_steady_cycle", 10.4600, 10.5000, True),
+            ("rectifier_disconnection", 11.4998, 11.5110, False),
         ]))
-    else:
+        if case_name == "full_black_start":
+            windows.extend(list([
+                ("transformer_connection", 12.9998, 13.0010, False),
+                ("transformer_first_cycles", 13.0000, 13.0600, True),
+                ("synchronization_start", 16.9998, 17.0010, False),
+                ("before_expected_grid_connection", 21.3400, 21.3800, True),
+            ]))
+        else:
+            pass
         stop_time: float = get_case_stop_time(case_name)
+        windows.append(("final_cycle", stop_time - 0.04, stop_time, True))
+    else:
+        stop_time = get_case_stop_time(case_name)
         windows.append(("final_cycle", stop_time - 0.04, stop_time, True))
     return windows
 
@@ -677,123 +724,381 @@ def plot_comparison(case_name: str, common_time: np.ndarray,
         plt.close(figure)
 
 
-def find_comparison_by_signal(
+def get_comparison_result(
         results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
-        signal_name: str,
-) -> tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] | None:
-    """Return one aligned comparison tuple by its display signal name.
+        simulink_column: str,
+) -> tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]:
+    """Return one aligned comparison result by its Simulink source column.
 
-    :param results: Aligned comparison tuples.
-    :param signal_name: Exact display signal name to locate.
-    :return: Matching tuple or ``None`` when the case does not contain it.
+    :param results: Aligned comparison tuples for one benchmark case.
+    :param simulink_column: Exact Simulink CSV column to find.
+    :return: Matching aligned comparison tuple.
     """
     result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
     for result in results:
-        if result[1] == signal_name:
+        if result[0] == simulink_column:
             return result
         else:
             pass
-    return None
+    raise KeyError("Comparison result is unavailable for Simulink column: " + simulink_column)
 
 
-def integrate_frequency_error_degrees(
-        time_values: np.ndarray,
-        simulink_frequency: np.ndarray,
-        veragrid_frequency: np.ndarray,
-) -> np.ndarray:
-    """Integrate the frequency mismatch into electrical phase error.
+def plot_paper_signal(
+        axis: Axes,
+        common_time: np.ndarray,
+        time_mask: np.ndarray,
+        results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
+        simulink_column: str,
+        scale: float,
+        paper_sign: float,
+        color: str,
+        label: str,
+) -> None:
+    """Plot one VeraGrid/Simulink pair using the paper's display convention.
 
-    :param time_values: Strictly increasing common time vector.
-    :param simulink_frequency: Simulink electrical frequency in hertz.
-    :param veragrid_frequency: VeraGrid electrical frequency in hertz.
-    :return: Accumulated VeraGrid-minus-Simulink electrical angle in degrees.
+    The general comparison keeps network-injection signs. Some paper curves use
+    positive load consumption or the raw qd sensor direction, so ``paper_sign``
+    restores that presentation without changing comparison metrics.
+
+    :param axis: Matplotlib axis receiving the two aligned curves.
+    :param common_time: Shared absolute benchmark time.
+    :param time_mask: Samples belonging to the requested paper window.
+    :param results: Aligned comparison tuples.
+    :param simulink_column: Simulink source column identifying the signal.
+    :param scale: Display scaling applied after physical-unit conversion.
+    :param paper_sign: Sign used only for the paper-style presentation.
+    :param color: Shared color for both sources.
+    :param label: Physical signal label.
+    :return: None.
     """
-    phase_error_degrees: np.ndarray = np.zeros(time_values.size, dtype=float)
-    if time_values.size >= 2:
-        time_steps: np.ndarray = np.diff(time_values)
-        frequency_error: np.ndarray = veragrid_frequency - simulink_frequency
-        trapezoids: np.ndarray = (
-            0.5 * (frequency_error[1:] + frequency_error[:-1]) * time_steps * 360.0
-        )
-        phase_error_degrees[1:] = np.cumsum(trapezoids)
-    else:
-        pass
-    return phase_error_degrees
+    result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+    result = get_comparison_result(results, simulink_column)
+    axis.plot(
+        common_time[time_mask],
+        paper_sign * result[5][time_mask] * scale,
+        color=color,
+        linewidth=1.15,
+        label="VeraGrid " + label,
+    )
+    axis.plot(
+        common_time[time_mask],
+        paper_sign * result[4][time_mask] * scale,
+        color=color,
+        linewidth=0.95,
+        linestyle="--",
+        label="Simulink " + label,
+    )
 
 
-def plot_island_power_phase_diagnostics(
+def plot_paper_operating_window(
+        case_name: str,
+        figure_number: int,
+        title: str,
+        start_time: float,
+        end_time: float,
+        load_active_power_column: str | None,
+        load_reactive_power_column: str | None,
+        load_label: str,
         common_time: np.ndarray,
         results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
         output_folder: Path,
 ) -> None:
-    """Plot Case-3 power sharing, frequency and accumulated phase drift.
+    """Reproduce the six-panel operating plots used in paper Figs. 6-9.
 
-    The inferred passive-load power is the converter terminal-power balance
-    ``P_RES + P_GFM`` under the comparison sign convention. This exposes a
-    load-sizing error without requiring a load-current channel in older CSVs.
-
-    :param common_time: Absolute aligned comparison time.
-    :param results: Aligned Case-3 comparison tuples.
-    :param output_folder: Case-specific output folder.
+    :param case_name: Benchmark case name.
+    :param figure_number: Original paper figure number.
+    :param title: Physical test title.
+    :param start_time: Window start in seconds.
+    :param end_time: Window end in seconds.
+    :param load_active_power_column: Optional added-load active-power column.
+    :param load_reactive_power_column: Optional added-load reactive-power column.
+    :param load_label: Added-load legend label.
+    :param common_time: Shared absolute benchmark time.
+    :param results: Aligned comparison tuples.
+    :param output_folder: Case-specific comparison folder.
     :return: None.
     """
-    res_power: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] | None
-    gfm_power: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] | None
-    res_frequency: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] | None
-    gfm_frequency: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] | None
-    res_power = find_comparison_by_signal(results, "RES active power")
-    gfm_power = find_comparison_by_signal(results, "GFM-load active power")
-    res_frequency = find_comparison_by_signal(results, "RES control frequency")
-    gfm_frequency = find_comparison_by_signal(results, "GFM internal frequency")
-    if res_power is not None and gfm_power is not None and res_frequency is not None and gfm_frequency is not None:
-        diagnostic_mask: np.ndarray = np.logical_and(common_time >= 5.8, common_time <= 12.5)
-        time_values: np.ndarray = common_time[diagnostic_mask]
-        simulink_net_load: np.ndarray = (
-            res_power[4][diagnostic_mask] + gfm_power[4][diagnostic_mask]
-        )
-        veragrid_net_load: np.ndarray = (
-            res_power[5][diagnostic_mask] + gfm_power[5][diagnostic_mask]
-        )
-        phase_error_degrees: np.ndarray = integrate_frequency_error_degrees(
-            time_values,
-            res_frequency[4][diagnostic_mask],
-            res_frequency[5][diagnostic_mask],
-        )
-
-        figure: Figure
-        axes: np.ndarray
-        figure, axes = plt.subplots(5, 1, figsize=(15.0, 16.0), sharex=True)
-        axes[0].plot(time_values, res_power[5][diagnostic_mask] / 1.0e6, label="VeraGrid")
-        axes[0].plot(time_values, res_power[4][diagnostic_mask] / 1.0e6, linestyle="--", label="Simulink")
-        axes[0].set_ylabel("RES P [MW]")
-        axes[1].plot(time_values, gfm_power[5][diagnostic_mask] / 1.0e6, label="VeraGrid")
-        axes[1].plot(time_values, gfm_power[4][diagnostic_mask] / 1.0e6, linestyle="--", label="Simulink")
-        axes[1].set_ylabel("GFM P [MW]")
-        axes[2].plot(time_values, veragrid_net_load / 1.0e6, label="VeraGrid inferred load")
-        axes[2].plot(time_values, simulink_net_load / 1.0e6, linestyle="--", label="Simulink inferred load")
-        axes[2].set_ylabel("P_RES + P_GFM [MW]")
-        axes[3].plot(time_values, res_frequency[5][diagnostic_mask], label="VeraGrid RES")
-        axes[3].plot(time_values, res_frequency[4][diagnostic_mask], linestyle="--", label="Simulink RES")
-        axes[3].plot(time_values, gfm_frequency[5][diagnostic_mask], alpha=0.8, label="VeraGrid GFM")
-        axes[3].plot(time_values, gfm_frequency[4][diagnostic_mask], linestyle="--", alpha=0.8, label="Simulink GFM")
-        axes[3].set_ylabel("Frequency [Hz]")
-        axes[4].plot(time_values, phase_error_degrees, color="tab:purple", label="Integral of RES frequency error")
-        axes[4].set_ylabel("VG - Simulink phase [deg]")
-        axes[4].set_xlabel("Benchmark time [s]")
-        axis: Axes
-        for axis in axes:
-            axis.grid(True, alpha=0.3)
-            axis.legend(loc="best")
-            axis.axvline(6.0, color="black", linewidth=0.6, alpha=0.4)
-            axis.axvline(8.0, color="black", linewidth=0.6, alpha=0.4)
-            axis.axvline(9.5, color="black", linewidth=0.6, alpha=0.4)
-            axis.axvline(11.5, color="black", linewidth=0.6, alpha=0.4)
-        figure.suptitle("Case 3 power balance, frequency response and accumulated phase drift")
-        figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.98))
-        figure.savefig(output_folder / "island_power_balance_phase_drift.png", dpi=180, bbox_inches="tight")
-        plt.close(figure)
+    time_mask: np.ndarray = np.logical_and(common_time >= start_time, common_time <= end_time)
+    if np.any(time_mask):
+        pass
     else:
-        print("Case-3 power/phase diagnostic channels are incomplete")
+        raise ValueError("No samples are available for paper figure " + str(figure_number))
+
+    figure: Figure
+    axes: np.ndarray
+    figure, axes = plt.subplots(3, 2, figsize=(15.0, 11.0), sharex=True)
+
+    # Active power and frequency form the first row of every paper result plot.
+    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_inv", 1.0e-6, 1.0, "tab:blue", "RES")
+    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_lag", 1.0e-6, -1.0, "tab:orange", "GFM-L")
+    if load_active_power_column is not None:
+        plot_paper_signal(
+            axes[0, 0], common_time, time_mask, results,
+            load_active_power_column, 1.0e-6, -1.0, "tab:green", load_label,
+        )
+    else:
+        pass
+    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "wgen", 1.0, 1.0, "tab:blue", "RES")
+    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "f_lag", 1.0, 1.0, "tab:orange", "GFM-L")
+
+    # Reactive power and rotating-frame voltages reproduce the second row.
+    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_inv", 1.0e-6, 1.0, "tab:blue", "RES")
+    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_lag", 1.0e-6, -1.0, "tab:orange", "GFM-L")
+    if load_reactive_power_column is not None:
+        plot_paper_signal(
+            axes[1, 0], common_time, time_mask, results,
+            load_reactive_power_column, 1.0e-6, -1.0, "tab:green", load_label,
+        )
+    else:
+        pass
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_1", 1.0e-3, 1.0, "tab:green", "q RES")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_1", 1.0e-3, 1.0, "tab:cyan", "q GFM-L")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_2", 1.0e-3, 1.0, "orange", "d RES")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_2", 1.0e-3, 1.0, "purple", "d GFM-L")
+
+    # q- and d-axis current panels complete the layout used by the paper.
+    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "iqdgen_1", 1.0, -1.0, "tab:green", "q RES")
+    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "idq_lag_1", 1.0, -1.0, "tab:cyan", "q GFM-L")
+    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "iqdgen_2", 1.0, -1.0, "orange", "d RES")
+    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "idq_lag_2", 1.0, -1.0, "purple", "d GFM-L")
+
+    axes[0, 0].set_ylabel("P [MW]")
+    axes[0, 1].set_ylabel("f [Hz]")
+    axes[1, 0].set_ylabel("Q [MVAr]")
+    axes[1, 1].set_ylabel("vqd [kV]")
+    axes[2, 0].set_ylabel("iq [A]")
+    axes[2, 1].set_ylabel("id [A]")
+    axis: Axes
+    event_time: float
+    row_index: int
+    column_index: int
+    for row_index in range(3):
+        for column_index in range(2):
+            axis = axes[row_index, column_index]
+            for event_time in get_case_event_times(case_name):
+                if start_time <= event_time <= end_time:
+                    axis.axvline(event_time, color="black", linewidth=0.5, alpha=0.3)
+                else:
+                    pass
+            axis.grid(True, alpha=0.3)
+            axis.legend(loc="best", fontsize=7, ncol=2)
+            axis.set_xlim(start_time, end_time)
+            if row_index == 2:
+                axis.set_xlabel("Benchmark time [s]")
+            else:
+                pass
+    figure.suptitle(
+        "Paper Fig. " + str(figure_number) + " - " + title
+        + " - Simulink vs VeraGrid - " + case_name,
+    )
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
+    figure.savefig(
+        output_folder / ("paper_figure_" + str(figure_number).zfill(2) + "_" + title.lower().replace(" ", "_") + ".png"),
+        dpi=180,
+        bbox_inches="tight",
+    )
+    plt.close(figure)
+
+
+def plot_paper_transformer_inrush(veragrid: pd.DataFrame, output_folder: Path) -> None:
+    """Create paper Fig. 10 from the available transformer LV currents.
+
+    The supplied Simulink CSV does not contain the transformer low-voltage-side
+    current used by Fig. 10; ``iabc_grid`` is measured on the 110 kV grid side
+    beyond open breaker S0. The figure therefore shows the three exact VeraGrid
+    transformer LV currents without presenting a false cross-terminal overlay.
+
+    :param veragrid: Sampled complete-case VeraGrid results.
+    :param output_folder: Case-specific comparison folder.
+    :return: None.
+    """
+    time_values: np.ndarray = veragrid["time_s"].to_numpy(dtype=float)
+    time_mask: np.ndarray = np.logical_and(time_values >= 12.8, time_values <= 16.0)
+    figure: Figure
+    axis: Axes
+    figure, axis = plt.subplots(figsize=(13.0, 5.5))
+    phase_name: str
+    phase_color: str
+    for phase_name, phase_color in list([("a", "red"), ("b", "blue"), ("c", "gold")]):
+        current_column: str = "transformer_lv_current_" + phase_name + " [A]"
+        axis.plot(
+            time_values[time_mask],
+            veragrid[current_column].to_numpy(dtype=float)[time_mask],
+            color=phase_color,
+            linewidth=1.0,
+            label="VeraGrid phase " + phase_name.upper(),
+        )
+    axis.axvline(13.0, color="black", linewidth=0.8, linestyle="--", label="S1 closes")
+    axis.set_xlabel("Benchmark time [s]")
+    axis.set_ylabel("Transformer LV current [A]")
+    axis.set_title("Paper Fig. 10 - transformer inrush currents - VeraGrid")
+    axis.grid(True, alpha=0.3)
+    axis.legend(loc="best")
+    figure.tight_layout()
+    figure.savefig(output_folder / "paper_figure_10_transformer_inrush.png", dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+
+def integrate_angle_from_frequency(time_values: np.ndarray, frequency_hz: np.ndarray) -> np.ndarray:
+    """Integrate sampled frequency into a continuous electrical angle.
+
+    :param time_values: Monotonic sample times in seconds.
+    :param frequency_hz: Electrical frequency samples in hertz.
+    :return: Relative electrical angle in radians, starting at zero.
+    """
+    angle_rad: np.ndarray = np.zeros_like(time_values)
+    if time_values.size >= 2:
+        time_steps: np.ndarray = np.diff(time_values)
+        mean_frequency_hz: np.ndarray = 0.5 * (frequency_hz[:-1] + frequency_hz[1:])
+        angle_rad[1:] = np.cumsum(2.0 * np.pi * mean_frequency_hz * time_steps)
+    else:
+        pass
+    return angle_rad
+
+
+def plot_paper_grid_synchronization(
+        common_time: np.ndarray,
+        results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
+        simulink: pd.DataFrame,
+        veragrid: pd.DataFrame,
+        output_folder: Path,
+) -> None:
+    """Create paper Fig. 11 with phase difference and GFM-L frequency.
+
+    Simulink exports the grid PLL angle and GFM-L frequency but not the GFM-L
+    angle. Its relative angle is therefore reconstructed by trapezoidal
+    integration on the same fixed-step samples used for the plotted frequency.
+
+    :param common_time: Shared comparison time.
+    :param results: Aligned comparison tuples.
+    :param simulink: Sampled Simulink results.
+    :param veragrid: Sampled VeraGrid results.
+    :param output_folder: Case-specific comparison folder.
+    :return: None.
+    """
+    simulink_time: np.ndarray = simulink["time"].to_numpy(dtype=float)
+    simulink_grid_angle: np.ndarray = np.unwrap(simulink["grid_angle"].to_numpy(dtype=float))
+    simulink_gfm_frequency: np.ndarray = simulink["f_lag"].to_numpy(dtype=float)
+    simulink_gfm_angle: np.ndarray = integrate_angle_from_frequency(simulink_time, simulink_gfm_frequency)
+    simulink_angle_difference: np.ndarray = np.angle(np.exp(
+        1j * (simulink_grid_angle - simulink_gfm_angle)
+    ))
+    simulink_angle_common: np.ndarray = np.interp(common_time, simulink_time, simulink_angle_difference)
+
+    veragrid_time: np.ndarray = veragrid["time_s"].to_numpy(dtype=float)
+    veragrid_angle_difference: np.ndarray = np.interp(
+        common_time,
+        veragrid_time,
+        veragrid["phase_difference [rad]"].to_numpy(dtype=float),
+    )
+    frequency_result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+    frequency_result = get_comparison_result(results, "f_lag")
+    time_mask: np.ndarray = common_time >= 16.5
+
+    figure: Figure
+    angle_axis: Axes
+    frequency_axis: Axes
+    figure, angle_axis = plt.subplots(figsize=(13.0, 6.0))
+    frequency_axis = angle_axis.twinx()
+    angle_axis.plot(
+        common_time[time_mask],
+        np.rad2deg(veragrid_angle_difference[time_mask]),
+        color="tab:blue",
+        linewidth=1.3,
+        label="VeraGrid phase difference",
+    )
+    angle_axis.plot(
+        common_time[time_mask],
+        np.rad2deg(simulink_angle_common[time_mask]),
+        color="tab:blue",
+        linewidth=1.0,
+        linestyle="--",
+        label="Simulink phase difference (reconstructed)",
+    )
+    frequency_axis.plot(
+        common_time[time_mask],
+        frequency_result[5][time_mask],
+        color="tab:orange",
+        linewidth=1.3,
+        label="VeraGrid GFM-L frequency",
+    )
+    frequency_axis.plot(
+        common_time[time_mask],
+        frequency_result[4][time_mask],
+        color="tab:orange",
+        linewidth=1.0,
+        linestyle="--",
+        label="Simulink GFM-L frequency",
+    )
+
+    breaker_status: np.ndarray = veragrid["s0_closed [boolean]"].to_numpy(dtype=float)
+    closed_indices: np.ndarray = np.flatnonzero(breaker_status >= 0.5)
+    if closed_indices.size > 0:
+        close_time: float = float(veragrid_time[int(closed_indices[0])])
+        angle_axis.axvline(close_time, color="black", linewidth=0.8, linestyle="--", label="VeraGrid S0 closes")
+        angle_axis.axvspan(17.0, close_time, color="tab:blue", alpha=0.06)
+        angle_axis.axvspan(close_time, float(common_time[-1]), color="tab:purple", alpha=0.06)
+    else:
+        close_time = float(common_time[-1])
+        angle_axis.axvspan(17.0, close_time, color="tab:blue", alpha=0.06)
+    angle_axis.axvspan(16.5, 17.0, color="tab:green", alpha=0.06)
+    angle_axis.axvline(17.0, color="black", linewidth=0.7, alpha=0.5)
+    angle_axis.set_xlim(16.5, float(common_time[-1]))
+    angle_axis.set_xlabel("Benchmark time [s]")
+    angle_axis.set_ylabel("Grid - GFM-L phase difference [deg]", color="tab:blue")
+    frequency_axis.set_ylabel("GFM-L frequency [Hz]", color="tab:orange")
+    angle_axis.grid(True, alpha=0.3)
+    angle_axis.legend(loc="upper left", fontsize=8)
+    frequency_axis.legend(loc="upper right", fontsize=8)
+    figure.suptitle("Paper Fig. 11 - grid synchronization - Simulink vs VeraGrid")
+    figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.96))
+    figure.savefig(output_folder / "paper_figure_11_grid_synchronization.png", dpi=180, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_paper_figures(
+        case_name: str,
+        common_time: np.ndarray,
+        results: list[tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]],
+        simulink: pd.DataFrame,
+        veragrid: pd.DataFrame,
+        output_folder: Path,
+) -> None:
+    """Generate every simulation-result figure from the paper for Cases 3-4.
+
+    :param case_name: Benchmark case name.
+    :param common_time: Shared absolute benchmark time.
+    :param results: Aligned comparison tuples.
+    :param simulink: Sampled Simulink results.
+    :param veragrid: Sampled VeraGrid results.
+    :param output_folder: Case-specific comparison folder.
+    :return: None.
+    """
+    if case_name == "island_load_tests" or case_name == "full_black_start":
+        plot_paper_operating_window(
+            case_name, 6, "startup coordination", 0.0, 6.0,
+            None, None, "", common_time, results, output_folder,
+        )
+        plot_paper_operating_window(
+            case_name, 7, "resistive load", 5.5, 9.0,
+            "P_rload", "Q_rload", "R load", common_time, results, output_folder,
+        )
+        plot_paper_operating_window(
+            case_name, 8, "diode rectifier load", 9.0, 12.5,
+            "P_diload", "Q_diload", "rectifier", common_time, results, output_folder,
+        )
+    else:
+        pass
+
+    if case_name == "full_black_start":
+        plot_paper_operating_window(
+            case_name, 9, "transformer connection", 12.5, 16.0,
+            None, None, "", common_time, results, output_folder,
+        )
+        plot_paper_transformer_inrush(veragrid, output_folder)
+        plot_paper_grid_synchronization(common_time, results, simulink, veragrid, output_folder)
+    else:
+        pass
 
 
 def plot_diagnostic_group(
@@ -905,15 +1210,18 @@ def write_full_resolution_diagnostics(
             if window[3]:
                 diagnostic_kind: str = "sinusoidal_phase"
                 target_groups: list[str] = list(["res_terminal_abc", "gfm_terminal_abc"])
-                if case_name == "island_load_tests":
-                    target_groups.extend(list([
-                        "rectifier_current",
-                        "rectifier_terminal_abc",
-                        "resistive_load_terminal_abc",
-                    ]))
-                    maximum_lag_samples: int = 1000
+                maximum_lag_samples: int = 1000
+                if window[0] == "resistive_steady_cycle":
+                    target_groups.append("resistive_terminal_abc")
+                elif window[0] == "rectifier_steady_cycle":
+                    target_groups.append("rectifier_terminal_abc")
+                elif window[0] == "before_expected_grid_connection" or window[0] == "final_cycle":
+                    if case_name == "full_black_start":
+                        target_groups.append("grid_terminal_abc")
+                    else:
+                        pass
                 else:
-                    maximum_lag_samples = 200
+                    pass
             else:
                 diagnostic_kind = "event_slope"
                 target_groups = list(["res_power_frequency", "gfm_power_frequency"])
@@ -922,20 +1230,12 @@ def write_full_resolution_diagnostics(
                     # Show the exact voltage available on both sides of S3
                     # together with the abc currents that reveal any inrush.
                     target_groups.extend(list(["res_terminal_abc", "gfm_terminal_abc"]))
-                elif case_name == "island_load_tests":
-                    # Switching windows retain every sample of the waveforms
-                    # that reveal phase-selective zero-current commutation.
-                    if window[0] == "resistive_load_open" or window[0] == "rectifier_open":
-                        maximum_lag_samples = 1200
-                    else:
-                        maximum_lag_samples = 100
-                    target_groups.extend(list([
-                        "res_terminal_abc",
-                        "rectifier_current",
-                        "rectifier_terminal_abc",
-                        "resistive_load_terminal_abc",
-                        "passive_load_power",
-                    ]))
+                elif window[0] == "resistive_connection" or window[0] == "resistive_disconnection":
+                    target_groups.extend(list(["disturbance_load_power", "resistive_terminal_abc"]))
+                elif window[0] == "rectifier_connection" or window[0] == "rectifier_disconnection":
+                    target_groups.extend(list(["disturbance_load_power", "rectifier_terminal_abc"]))
+                elif window[0] == "synchronization_start":
+                    target_groups.extend(list(["grid_power", "grid_angle"]))
                 else:
                     pass
             group_name: str
@@ -1113,14 +1413,9 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
     else:
         return False
     specifications: list[tuple[str, str, str, str, str, float, float, float, bool]] = get_case_specs(case_name)
-    append_available_optional_specs(
-        case_name,
-        simulink_path,
-        veragrid_path,
-        specifications,
-    )
     simulink_columns: list[str] = get_required_columns(specifications, False)
     veragrid_columns: list[str] = get_required_columns(specifications, True)
+    add_case_auxiliary_columns(case_name, veragrid_columns)
     if validate_schema(simulink_path, simulink_columns) and validate_schema(veragrid_path, veragrid_columns):
         pass
     else:
@@ -1144,10 +1439,14 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
     common_time, results = compare_signals(simulink, veragrid, specifications)
     output_folder: Path = comparison_root / case_name
     plot_comparison(case_name, common_time, results, output_folder)
-    if case_name == "island_load_tests":
-        plot_island_power_phase_diagnostics(common_time, results, output_folder)
-    else:
-        pass
+    plot_paper_figures(
+        case_name,
+        common_time,
+        results,
+        simulink,
+        veragrid,
+        output_folder,
+    )
     write_reports(
         case_name,
         specifications,
