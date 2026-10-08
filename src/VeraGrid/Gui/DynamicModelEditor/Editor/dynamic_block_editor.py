@@ -4804,25 +4804,27 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                             DeviceType.HVDCLineDevice,
                                             DeviceType.SwitchDevice,
                                             DeviceType.SeriesReactanceDevice,
-                                            DeviceType.UpfcDevice]:
+                                            DeviceType.UpfcDevice,
+                                            DeviceType.VscDevice]:
 
                     # find inputs for from bus
                     # here we have to select the kind of measurements block do add
                     measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from,
                                                                                              self.main_block.in_vars)
                     for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type)
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
+
                         # for var in self.main_block.in_vars:
                         #     block_model.out_vars.append(var)
                         input_output_blocks.append(block_model)
 
                     # find inputs for to bus
                     # here we have to select the kind of measurements block do add
-                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(
-                        self.api_object.bus_to,
-                        self.main_block.in_vars)
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_to,
+                                                                                            self.main_block.in_vars)
+
                     for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type)
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_to)
                         # for var in self.main_block.in_vars:
                         #     block_model.out_vars.append(var)
                         input_output_blocks.append(block_model)
@@ -4833,7 +4835,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus, self.main_block.in_vars)
 
                     for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type)
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus)
                     # for var in self.main_block.in_vars:
                     #     block_model.out_vars.append(var)
                         input_output_blocks.append(block_model)
@@ -5077,7 +5079,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         block.name = block_type.name
         return block
 
-    def create_one_measurements_block(self, block_type: BlockType):
+    def create_one_measurements_block(self, block_type: BlockType, bus: ALL_DEV_TYPES):
         """
         create measurements block from type
         :param block_type:
@@ -5087,7 +5089,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         block: Block = Block()
         vars_list: List[Var] = list()
-        bus = self.api_object.bus
         nominal_frequency = Const(self.circuit.fBase)
         if block_type == BlockType.INPUT_CONN:
             vars_list = self.main_block.in_vars
