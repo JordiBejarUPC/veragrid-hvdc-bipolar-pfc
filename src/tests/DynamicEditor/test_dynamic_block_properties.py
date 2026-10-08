@@ -2675,6 +2675,7 @@ def test_library_template_api_mappings_are_owned_locally(
             var_factory=VarFactory(),
         )
         assert built_template is not None
+        assert built_template.name == template_spec.label
 
         owner_block: Block
         for owner_block in built_template.block.get_all_blocks():

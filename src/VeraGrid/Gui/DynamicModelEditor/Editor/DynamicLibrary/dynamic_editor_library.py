@@ -1526,6 +1526,9 @@ def build_dynamic_library_device_template(
     if template is not None:
         # A device registration is authoritative for host compatibility even
         # when the underlying block builder is also usable as a control block.
+        # The same registration also owns the user-facing catalogue label. A
+        # builder's internal symbolic name must not leak into device selectors.
+        template.name = spec.label
         template.tpe = spec.device_type
         template.code = spec.unique_key
     else:

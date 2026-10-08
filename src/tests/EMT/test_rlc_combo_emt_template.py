@@ -1,11 +1,43 @@
 from __future__ import annotations
 
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_grounding_link_emt_template
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
+    ShuntCComboEmtTemplate,
+    ShuntLComboEmtTemplate,
+    ShuntRComboEmtTemplate,
+    get_grounding_link_emt_template,
+    get_shunt_rlc_combo_emt_template,
+)
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.enumerations import BlockType, ShuntConnectionType, VarPowerFlowReferenceType
+
+
+def test_individual_shunt_builders_keep_matching_names_and_topologies() -> None:
+    """Require the R, L and C builders to materialize their declared component.
+
+    :return: None.
+    """
+    # Build each public modal definition independently so variable names from
+    # one template cannot affect the identity checks for another template.
+    r_template: EmtModelTemplate = ShuntRComboEmtTemplate(VarFactory()).eval()
+    l_template: EmtModelTemplate = ShuntLComboEmtTemplate(VarFactory()).eval()
+    c_template: EmtModelTemplate = ShuntCComboEmtTemplate(VarFactory()).eval()
+
+    r_event_names: set[str] = set(variable.name for variable in r_template.block.event_dict)
+    l_event_names: set[str] = set(variable.name for variable in l_template.block.event_dict)
+    c_event_names: set[str] = set(variable.name for variable in c_template.block.event_dict)
+
+    assert r_template.name == "R_combo_emt"
+    assert l_template.name == "L_combo_emt"
+    assert c_template.name == "C_combo_emt"
+    assert "R_A" in r_event_names
+    assert "L_A" in l_event_names
+    assert "C_A" in c_event_names
+    assert "L_A" not in r_event_names and "C_A" not in r_event_names
+    assert "R_A" not in l_event_names and "C_A" not in l_event_names
+    assert "R_A" not in c_event_names and "L_A" not in c_event_names
 
 
 def test_rlc_combo_emt_template_builds_r_plus_l_star_case() -> None:

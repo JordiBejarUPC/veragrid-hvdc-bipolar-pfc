@@ -15,7 +15,8 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic import max
-from VeraGridEngine.enumerations import BlockType, DeviceType, ParamPowerFlowReferenceType, ShuntConnectionType, VarPowerFlowReferenceType, WindingType
+from VeraGridEngine.enumerations import (BlockType, DeviceType, ParamPowerFlowReferenceType,
+                                         ShuntConnectionType, VarPowerFlowReferenceType)
 
 
 def _get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
@@ -1412,49 +1413,74 @@ def get_shunt_c_emt_template(
 class ShuntRComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective resistive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
-                TemplateProp(name="direct_l_value", units="H", descr="Direct inductance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
+                TemplateProp(name="direct_r_value", units="ohm", descr="Direct resistance value.",
+                             tpe=float, value=None),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="R_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured resistive EMT shunt.
+
+        :return: Resistive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
         connection_type: ShuntConnectionType | None = self.get_value("connection_type")
-        direct_r_value: float | None = self.get_value("direct_l_value")
+        direct_r_value: float | None = self.get_value("direct_r_value")
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=True, include_l=False, include_c=False, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=direct_r_value, direct_l_value=None, direct_c_value=None, name=name,
         )
+
 
 class ShuntLComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective inductive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
                 TemplateProp(name="direct_l_value", units="H", descr="Direct inductance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="L_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured inductive EMT shunt.
+
+        :return: Inductive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
@@ -1463,27 +1489,40 @@ class ShuntLComboEmtTemplate(TemplateDefinition):
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=None, direct_l_value=direct_l_value, direct_c_value=None, name=name,
         )
+
 
 class ShuntCComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective capacitive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
                 TemplateProp(name="direct_c_value", units="F", descr="Direct capacitance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="C_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured capacitive EMT shunt.
+
+        :return: Capacitive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
@@ -1492,7 +1531,8 @@ class ShuntCComboEmtTemplate(TemplateDefinition):
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=True, include_l=False, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=False, include_l=False, include_c=True, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=None, direct_l_value=None, direct_c_value=direct_c_value, name=name,
         )
 
