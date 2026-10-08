@@ -870,6 +870,161 @@ def test_full_vectorized_rejects_isolated_bus_before_runtime_layout() -> None:
         )
 
 
+def _build_two_generator_dc_initialization_case() -> tuple[MultiCircuit, PowerFlowResults, Var, Var]:
+    """Build a DC bus whose aggregate power differs from each device dispatch.
+
+    The two generator results add up to the bus result, but neither generator
+    owns the complete bus injection. This distinguishes correct per-device RMS
+    initialization from the former duplicated ``Sbus`` initialization.
+
+    :return: Grid, power-flow results and the two mapped generator power variables.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    dc_bus: Bus = Bus(name="Shared generator DC bus", is_dc=True, is_slack=True)
+    grid.add_bus(obj=dc_bus)
+    initialize_bus_rms(bus=dc_bus, vf=grid.var_factory)
+
+    # Give each generator a distinct mapped P variable so the test can inspect
+    # both initial guesses independently after RMS problem construction.
+    first_active_power: Var = grid.var_factory.add_var(
+        name="P_dc_generator_1",
+        reference=VarPowerFlowReferenceType.P,
+    )
+    first_model: Block = Block(
+        algebraic_vars=list((first_active_power,)),
+        algebraic_eqs=list((first_active_power,)),
+        external_mapping=dict(((VarPowerFlowReferenceType.P, first_active_power),)),
+    )
+    first_generator: Generator = Generator(name="DC generator 1")
+    first_generator.rms_model = first_model
+    grid.add_generator(bus=dc_bus, api_obj=first_generator)
+
+    second_active_power: Var = grid.var_factory.add_var(
+        name="P_dc_generator_2",
+        reference=VarPowerFlowReferenceType.P,
+    )
+    second_model: Block = Block(
+        algebraic_vars=list((second_active_power,)),
+        algebraic_eqs=list((second_active_power,)),
+        external_mapping=dict(((VarPowerFlowReferenceType.P, second_active_power),)),
+    )
+    second_generator: Generator = Generator(name="DC generator 2")
+    second_generator.rms_model = second_model
+    grid.add_generator(bus=dc_bus, api_obj=second_generator)
+
+    power_flow_results: PowerFlowResults = PowerFlowResults(
+        n=1,
+        m=0,
+        n_hvdc=0,
+        n_vsc=0,
+        n_gen=2,
+        n_batt=0,
+        n_sh=0,
+        bus_names=np.array((dc_bus.name,)),
+        branch_names=np.array(tuple()),
+        hvdc_names=np.array(tuple()),
+        vsc_names=np.array(tuple()),
+        gen_names=np.array((first_generator.name, second_generator.name)),
+        batt_names=np.array(tuple()),
+        sh_names=np.array(tuple()),
+        bus_types=np.zeros(1, dtype=int),
+    )
+    power_flow_results.voltage[0] = 1.0 + 0.0j
+    power_flow_results.Sbus[0] = 90.0 + 0.0j
+    power_flow_results.gen_p[:] = np.array((30.0, 60.0), dtype=float)
+    power_flow_results.gen_q[:] = np.zeros(2, dtype=float)
+
+    return grid, power_flow_results, first_active_power, second_active_power
+
+
+def test_scalar_rms_dc_injections_use_individual_pf_dispatch() -> None:
+    """Verify scalar RMS initializes parallel DC generators from ``gen_p``.
+
+    :return: None.
+    """
+    grid: MultiCircuit
+    power_flow_results: PowerFlowResults
+    first_active_power: Var
+    second_active_power: Var
+    grid, power_flow_results, first_active_power, second_active_power = (
+        _build_two_generator_dc_initialization_case()
+    )
+    problem: RmsProblemDae = RmsProblemDae(
+        grid=grid,
+        options=RmsOptions(),
+        pf_results=power_flow_results,
+    )
+
+    assert np.isclose(problem.init_guess[first_active_power.uid], 0.3)
+    assert np.isclose(problem.init_guess[second_active_power.uid], 0.6)
+
+
+def test_vectorized_rms_dc_injections_use_individual_pf_dispatch() -> None:
+    """Verify vectorized RMS initializes parallel DC generators from ``gen_p``.
+
+    :return: None.
+    """
+    grid: MultiCircuit
+    power_flow_results: PowerFlowResults
+    first_active_power: Var
+    second_active_power: Var
+    grid, power_flow_results, first_active_power, second_active_power = (
+        _build_two_generator_dc_initialization_case()
+    )
+    problem: RmsProblemDaeVec = RmsProblemDaeVec(
+        grid=grid,
+        options=RmsOptions(),
+        pf_results=power_flow_results,
+    )
+
+    assert np.isclose(problem.init_guess[first_active_power.uid], 0.3)
+    assert np.isclose(problem.init_guess[second_active_power.uid], 0.6)
+
+
+def test_full_vectorized_rms_dc_injections_use_individual_pf_dispatch() -> None:
+    """Verify full-vectorized RMS initializes parallel DC generators from ``gen_p``.
+
+    :return: None.
+    """
+    grid: MultiCircuit
+    power_flow_results: PowerFlowResults
+    first_active_power: Var
+    second_active_power: Var
+    grid, power_flow_results, first_active_power, second_active_power = (
+        _build_two_generator_dc_initialization_case()
+    )
+    problem: RmsProblemDaeFullVec = RmsProblemDaeFullVec(
+        grid=grid,
+        options=RmsOptions(),
+        pf_results=power_flow_results,
+    )
+
+    assert np.isclose(problem.init_guess[first_active_power.uid], 0.3)
+    assert np.isclose(problem.init_guess[second_active_power.uid], 0.6)
+
+
+def test_phasor_rms_dc_injections_use_individual_pf_dispatch() -> None:
+    """Verify phasor RMS initializes parallel DC generators from ``gen_p``.
+
+    :return: None.
+    """
+    grid: MultiCircuit
+    power_flow_results: PowerFlowResults
+    first_active_power: Var
+    second_active_power: Var
+    grid, power_flow_results, first_active_power, second_active_power = (
+        _build_two_generator_dc_initialization_case()
+    )
+    problem: RmsProblemPhasor = RmsProblemPhasor(
+        grid=grid,
+        options=RmsOptions(),
+        pf_results=power_flow_results,
+    )
+
+    assert np.isclose(problem.init_guess[first_active_power.uid], 0.3)
+    assert np.isclose(problem.init_guess[second_active_power.uid], 0.6)
+
+
 def test_phasor_constructor_preserves_legacy_vsc_power_coupling() -> None:
     """Keep a v1/custom VSC coupled through its historical power references.
 

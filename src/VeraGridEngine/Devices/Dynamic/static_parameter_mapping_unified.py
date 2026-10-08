@@ -14,6 +14,13 @@ shared by EMT and RMS problem builders. The contract is intentionally narrow:
   immutable values and ``Block.event_dict`` declares event-capable values.
   The mapping only selects the initial value source; it does not select the
   runtime role.
+* A successfully resolved API-object mapping is authoritative for
+  initialization. A concrete declaration in ``parameters`` or ``event_dict``
+  is only a fallback when no mapping is resolved. ``Const(None)`` declares
+  that the device-backed source is required.
+* Scheduled events may replace the initialized value of an ``event_dict``
+  target after initialization. They never change the precedence used to build
+  the initial problem.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
 * Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this
@@ -46,7 +53,7 @@ from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Templates.Emt.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
@@ -121,6 +128,40 @@ class StaticParameterMappingDiagnostics:
                 device_property=device_property,
             )
 
+    def add_info(
+            self,
+            message: str,
+            device_name: str,
+            value: str,
+            expected_value: str,
+            device_property: str,
+    ) -> None:
+        """Forward one mapping information entry with its simulation label.
+
+        Information entries expose intentional source precedence without
+        turning a valid mapping contract into a warning.
+
+        :param message: Human-readable mapping diagnostic.
+        :param device_name: Static device associated with the dynamic model.
+        :param value: Resolved mapping and overridden declaration.
+        :param expected_value: Documented source-precedence contract.
+        :param device_property: Dynamic-model property involved in the entry.
+        :return: None.
+        """
+        if self._logger is None:
+            # Silent utility calls keep the same numerical result while
+            # omitting diagnostics that have no driver-owned destination.
+            pass
+        else:
+            self._logger.add_info(
+                msg=message,
+                device=device_name,
+                value=value,
+                expected_value=expected_value,
+                device_class=self._simulation_mode.value,
+                device_property=device_property,
+            )
+
     def get_logger(self) -> Logger | None:
         """Return the driver-owned logger without transferring ownership.
 
@@ -137,6 +178,142 @@ class StaticParameterMappingDiagnostics:
 
 
 StaticParameterMappingDiagnosticSink = Logger | StaticParameterMappingDiagnostics
+
+
+class StaticParameterMappingCandidate:
+    """Store the final value proposed by one API reference for one UID.
+
+    :param parameter: Symbolic target associated with the candidate.
+    :param source_key: API-object reference that produced the value.
+    :param value: Latest value resolved for the source reference.
+    :param block_name: Owner block used in diagnostics.
+    """
+
+    __slots__ = (
+        "parameter",
+        "source_key",
+        "value",
+        "block_name",
+    )
+
+    def __init__(
+            self,
+            parameter: Var,
+            source_key: ParamPowerFlowReferenceType,
+            value: Const,
+            block_name: str,
+    ) -> None:
+        self.parameter: Var = parameter
+        self.source_key: ParamPowerFlowReferenceType = source_key
+        self.value: Const = value
+        self.block_name: str = block_name
+
+
+class StaticParameterMappingValues(dict[Var, Const]):
+    """Track resolved values and their API reference during one assembly.
+
+    The numerical mapping remains a normal ``dict`` for all existing device
+    helpers. The additional source index is problem-local and is never written
+    to a dynamic model or serialized file.
+
+    :param initial_values: Existing problem-side values without source metadata.
+    """
+
+    __slots__ = ("_candidates",)
+
+    def __init__(self, initial_values: Dict[Var, Const]) -> None:
+        super().__init__(initial_values)
+        self._candidates: Dict[
+            Tuple[int, ParamPowerFlowReferenceType],
+            StaticParameterMappingCandidate,
+        ] = dict()
+
+    def record_candidate(
+            self,
+            parameter: Var,
+            source_key: ParamPowerFlowReferenceType,
+            value: Const,
+            block_name: str,
+    ) -> None:
+        """Record the latest layered value for one UID and API reference.
+
+        Repeated assignments from one reference replace only that reference's
+        intermediate candidate. Values from different references remain
+        separate until all generic and device-specific layers are complete.
+
+        :param parameter: Symbolic parameter receiving the candidate.
+        :param source_key: API-object reference producing the value.
+        :param value: Latest value resolved by that reference.
+        :param block_name: Owner block used in conflict diagnostics.
+        :return: None.
+        """
+        candidate_id: Tuple[int, ParamPowerFlowReferenceType] = (parameter.uid, source_key)
+        self._candidates[candidate_id] = StaticParameterMappingCandidate(
+            parameter=parameter,
+            source_key=source_key,
+            value=value,
+            block_name=block_name,
+        )
+
+    def finalize_candidates(
+            self,
+            logger: StaticParameterMappingDiagnosticSink | None,
+            device_name: str,
+    ) -> None:
+        """Select final UID values and report incompatible API references.
+
+        The first semantic source for a UID remains authoritative when final
+        candidates disagree. A single warning is emitted after all layered
+        assignments have completed, so intermediate generic values never
+        create false conflicts.
+
+        :param logger: Optional driver logger or simulation-aware context.
+        :param device_name: Static device name used in diagnostics.
+        :return: None.
+        """
+        selected_candidates_by_uid: Dict[int, StaticParameterMappingCandidate] = dict()
+        reported_conflicts: Set[int] = set()
+        candidate_id: Tuple[int, ParamPowerFlowReferenceType]
+        candidate: StaticParameterMappingCandidate
+
+        for candidate_id, candidate in self._candidates.items():
+            parameter_uid: int = candidate_id[0]
+            selected_candidate: StaticParameterMappingCandidate | None = selected_candidates_by_uid.get(
+                parameter_uid,
+                None,
+            )
+
+            if selected_candidate is None:
+                selected_candidates_by_uid[parameter_uid] = candidate
+            elif selected_candidate.value.value == candidate.value.value:
+                # Different references with the same final value are
+                # idempotent and preserve the first target identity.
+                pass
+            elif parameter_uid in reported_conflicts:
+                # One contextual warning per UID is sufficient even if more
+                # than two semantic sources disagree.
+                pass
+            else:
+                add_static_mapping_warning(
+                    logger=logger,
+                    device_name=device_name,
+                    message="Conflicting API-object initial values target the same symbolic parameter; later value skipped.",
+                    value=(
+                        f"uid={parameter_uid}; "
+                        + f"kept={selected_candidate.block_name}:{selected_candidate.source_key}:"
+                        + f"{selected_candidate.value.value}; "
+                        + f"skipped={candidate.block_name}:{candidate.source_key}:{candidate.value.value}"
+                    ),
+                    expected_value="Every mapping source for one symbolic UID must resolve to the same initial value.",
+                    device_property="model template api_obj_mapping",
+                )
+                reported_conflicts.add(parameter_uid)
+
+        # Replace intermediate last-write values with the selected final value
+        # for each symbolic identity before RMS or EMT consumes the mapping.
+        final_candidate: StaticParameterMappingCandidate
+        for final_candidate in selected_candidates_by_uid.values():
+            self[final_candidate.parameter] = final_candidate.value
 
 # devices_static_params_mapping: Dict[DeviceType, List[ParamPowerFlowReferenceType]] = {
 #     DeviceType.LoadDevice: [
@@ -465,6 +642,46 @@ def add_static_mapping_warning(
         )
 
 
+def add_static_mapping_info(
+        logger: StaticParameterMappingDiagnosticSink | None,
+        device_name: str,
+        message: str,
+        value: str,
+        expected_value: str,
+        device_property: str,
+) -> None:
+    """Add one information entry describing static-mapping precedence.
+
+    :param logger: Optional driver logger or simulation-aware diagnostic context.
+    :param device_name: Device name used in diagnostics.
+    :param message: Information message.
+    :param value: Resolved mapping and overridden declaration.
+    :param expected_value: Documented source-precedence contract.
+    :param device_property: Device property involved in the information entry.
+    :return: None.
+    """
+    if logger is None:
+        # Low-level mapping remains usable without manufacturing a logger.
+        pass
+    elif isinstance(logger, StaticParameterMappingDiagnostics):
+        logger.add_info(
+            message=message,
+            device_name=device_name,
+            value=value,
+            expected_value=expected_value,
+            device_property=device_property,
+        )
+    else:
+        logger.add_info(
+            msg=message,
+            device=device_name,
+            value=value,
+            expected_value=expected_value,
+            device_class="Dynamic parameter mapping",
+            device_property=device_property,
+        )
+
+
 def assign_api_mapping_value_if_present(
         mdl: Block,
         key: ParamPowerFlowReferenceType,
@@ -479,7 +696,11 @@ def assign_api_mapping_value_if_present(
     This function is the only low-level writer used by this module. It never
     writes into ``mdl.event_dict`` or ``mdl.parameters``. Those collections
     define whether the target is event-capable or immutable; the problem-side
-    mapping supplies only its initial value.
+    mapping supplies only its initial value. When the target also has a
+    concrete declaration, the final resolved API-object value is authoritative.
+    Repeated assignments from the same API reference may refine a generic
+    value with a device-specific value. Different references targeting one
+    symbolic UID are accepted only when they resolve to the same value.
 
     :param mdl: Symbolic block receiving the parameter initial value.
     :param key: API-object reference key.
@@ -531,10 +752,24 @@ def assign_api_mapping_value_if_present(
             # constant parameter or an event-capable runtime parameter.
             resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
             if problem_mapping is not None:
+                # Keep the established mapping current for helpers that inspect
+                # it during assembly. The tracked form also retains one final
+                # candidate per semantic source for deferred conflict checks.
                 problem_mapping[target] = resolved_value
+                if isinstance(problem_mapping, StaticParameterMappingValues):
+                    problem_mapping.record_candidate(
+                        parameter=target,
+                        source_key=key,
+                        value=resolved_value,
+                        block_name=str(mdl.name),
+                    )
+                else:
+                    pass
+                assigned = True
             else:
-                pass
-            assigned = True
+                # Calls without problem storage still validate that the target
+                # is owner-local, but have no destination to compare or write.
+                assigned = True
 
     return assigned
 
@@ -599,6 +834,86 @@ def build_api_parameter_initial_values_by_uid(
             )
 
     return values_by_uid
+
+
+def report_api_mapping_overrides_for_block(
+        mdl: Block,
+        problem_mapping: Dict[Var, Const],
+        logger: StaticParameterMappingDiagnosticSink | None,
+        device_name: str,
+        reported_uids: Set[int],
+) -> None:
+    """Report concrete declarations replaced by final mapped values.
+
+    Reporting happens only after all generic and device-specific assignments
+    for the block have completed. The diagnostic therefore shows the value
+    that will actually be consumed by RMS or EMT assembly.
+
+    :param mdl: Owner block whose mapped declarations are inspected.
+    :param problem_mapping: Final problem-side values for the current device.
+    :param logger: Optional driver logger or simulation-aware context.
+    :param device_name: Static device name used in diagnostics.
+    :param reported_uids: Symbolic identities already reported for the device.
+    :return: None.
+    """
+    key: ParamPowerFlowReferenceType
+    target: Var | None
+
+    for key, target in mdl.api_obj_mapping.items():
+        if target is None:
+            pass
+        elif target.uid in reported_uids:
+            pass
+        else:
+            reported_uids.add(target.uid)
+            target_is_constant: bool = target in mdl.parameters
+            target_is_runtime: bool = target in mdl.event_dict
+
+            if target_is_constant == target_is_runtime:
+                # Invalid or mapping-only targets are diagnosed by the writer;
+                # there is no authoritative local fallback to compare here.
+                pass
+            else:
+                mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
+                    parameter=target,
+                    problem_mapping=problem_mapping,
+                )
+                declared_value: Expr | Const
+                if target_is_constant:
+                    declared_value = mdl.parameters[target]
+                else:
+                    declared_value = mdl.event_dict[target]
+
+                declaration_is_overridden: bool = False
+                if mapped_value is None:
+                    pass
+                elif isinstance(declared_value, Const):
+                    if declared_value.value is None:
+                        pass
+                    elif declared_value.value == mapped_value.value:
+                        pass
+                    else:
+                        declaration_is_overridden = True
+                else:
+                    declaration_is_overridden = True
+
+                if declaration_is_overridden and mapped_value is not None:
+                    add_static_mapping_info(
+                        logger=logger,
+                        device_name=device_name,
+                        message="API-object initial value overrides the model-template fallback.",
+                        value=(
+                            f"{mdl.name}: {key} -> {target.name}; "
+                            + f"API={mapped_value.value}; template={declared_value}"
+                        ),
+                        expected_value=(
+                            "api_obj_mapping is authoritative during initialization; "
+                            + "remove the mapping to use the model-template declaration."
+                        ),
+                        device_property="model template api_obj_mapping",
+                    )
+                else:
+                    pass
 
 
 def api_mapping_has_any_key(
@@ -1612,16 +1927,52 @@ def assign_static_api_object_mapping_for_device(
     :param logger: Optional driver logger or simulation-aware diagnostics context.
     :return: None.
     """
+    destination_mapping: Dict[Var, Const]
     if problem_mapping is None:
-        problem_mapping = dict()
-    for block in mdl.get_all_blocks():
+        destination_mapping = dict()
+    else:
+        destination_mapping = problem_mapping
+
+    # Source metadata exists only while this device hierarchy is assembled.
+    # The caller still receives the established plain Var-to-Const contract.
+    tracked_mapping: StaticParameterMappingValues = StaticParameterMappingValues(
+        initial_values=destination_mapping,
+    )
+    model_blocks: List[Block] = mdl.get_all_blocks()
+    block: Block
+    for block in model_blocks:
         _assign_static_api_object_mapping_for_block(
             grid=grid,
             device=device,
             mdl=block,
-            problem_mapping=problem_mapping,
+            problem_mapping=tracked_mapping,
             logger=logger,
         )
+
+    # Compare only the final candidate produced by each API reference. This
+    # separates legitimate same-reference refinement from true source clashes.
+    tracked_mapping.finalize_candidates(
+        logger=logger,
+        device_name=str(device.name),
+    )
+
+    # Diagnostics are emitted after every assignment layer has completed so
+    # they always display the final effective value consumed by the problem.
+    reported_uids: Set[int] = set()
+    for block in model_blocks:
+        report_api_mapping_overrides_for_block(
+            mdl=block,
+            problem_mapping=tracked_mapping,
+            logger=logger,
+            device_name=str(device.name),
+            reported_uids=reported_uids,
+        )
+
+    if problem_mapping is None:
+        pass
+    else:
+        problem_mapping.clear()
+        problem_mapping.update(tracked_mapping)
 
 
 def _assign_static_api_object_mapping_for_block(

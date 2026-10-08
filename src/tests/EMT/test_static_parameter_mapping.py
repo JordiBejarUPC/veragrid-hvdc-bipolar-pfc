@@ -131,6 +131,160 @@ def test_assign_api_mapping_initializes_event_target_without_mutating_block() ->
     assert float(problem_mapping[target].value) == 1.0
 
 
+def test_api_mapping_reports_when_device_value_overrides_template_fallback() -> None:
+    """Report a resolved API value that replaces a concrete local fallback.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0)
+    load.bus = bus
+    target: Var = _make_var("mapped_with_fallback")
+    block: Block = Block(
+        name="fallback_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: target}),
+        event_dict=dict({target: Const(9.0)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+        logger=logger,
+        simulation_mode=DynamicSimulationMode.RMS,
+    )
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=block,
+        logger=diagnostics,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[target].value) == -0.3
+    assert float(block.event_dict[target].value) == 9.0
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == "API-object initial value overrides the model-template fallback."
+    assert logger.entries[0].device_class == DynamicSimulationMode.RMS.value
+
+
+def test_api_mapping_required_device_source_does_not_report_override() -> None:
+    """Treat ``Const(None)`` as a required source rather than a fallback.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0)
+    load.bus = bus
+    target: Var = _make_var("required_device_value")
+    block: Block = Block(
+        name="required_source_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: target}),
+        parameters=dict({target: Const(None)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[target].value) == -0.3
+    assert len(logger.entries) == 0
+
+
+def test_api_mapping_rejects_conflicting_values_for_one_symbolic_uid() -> None:
+    """Keep the first value when two API sources disagree for one target.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0, Q=12.0)
+    load.bus = bus
+    first_target: Var = _make_var("first_conflicting_target")
+    cloned_target: Var = Var(
+        name="cloned_conflicting_target",
+        uid=first_target.uid,
+        non_mutable_uid=first_target.non_mutable_uid,
+    )
+    first_block: Block = Block(
+        name="first_conflicting_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: first_target}),
+        parameters=dict({first_target: Const(None)}),
+    )
+    cloned_block: Block = Block(
+        name="cloned_conflicting_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Ql0: cloned_target}),
+        parameters=dict({cloned_target: Const(None)}),
+    )
+    root_block: Block = Block(children=list([first_block, cloned_block]))
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=root_block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[first_target].value) == -0.3
+    assert float(problem_mapping[cloned_target].value) == -0.3
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == (
+        "Conflicting API-object initial values target the same symbolic parameter; later value skipped."
+    )
+
+
+def test_api_mapping_accepts_repeated_identical_value_for_one_symbolic_uid() -> None:
+    """Allow several API references when their resolved value is identical.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0, Q=30.0)
+    load.bus = bus
+    first_target: Var = _make_var("first_idempotent_target")
+    cloned_target: Var = Var(
+        name="cloned_idempotent_target",
+        uid=first_target.uid,
+        non_mutable_uid=first_target.non_mutable_uid,
+    )
+    first_block: Block = Block(
+        name="first_idempotent_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: first_target}),
+        parameters=dict({first_target: Const(None)}),
+    )
+    cloned_block: Block = Block(
+        name="cloned_idempotent_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Ql0: cloned_target}),
+        parameters=dict({cloned_target: Const(None)}),
+    )
+    root_block: Block = Block(children=list([first_block, cloned_block]))
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=root_block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[first_target].value) == -0.3
+    assert float(problem_mapping[cloned_target].value) == -0.3
+    assert len(logger.entries) == 0
+
+
 def test_mapping_context_without_logger_keeps_numeric_assignment() -> None:
     """Keep static mapping active when a problem is constructed silently.
 

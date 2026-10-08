@@ -60,7 +60,9 @@ def _collect_emt_group_parameter_values(problem: EmtProblemDae,
     parameter_values: Dict[str, float] = collect_declared_dynamic_parameter_values(
         grid=grid,
         simulation_type=PlotSimulationType.EMT,
-        logger=problem.logger,
+        # The problem builder already reported mapping diagnostics. Rebuilding
+        # result metadata must not emit them again for every saved snapshot.
+        logger=None,
     )
     event_parameter_count: int = len(problem.get_variable_parameters())
     parameter_index: int
