@@ -12,8 +12,8 @@ shared by EMT and RMS problem builders. The contract is intentionally narrow:
 * Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``
   keys to variables declared by the same block. ``Block.parameters`` declares
   immutable values and ``Block.event_dict`` declares event-capable values.
-  The mapping selects the device-backed initial value, but does not select the
-  runtime storage role.
+  The mapping only selects the initial value source; it does not select the
+  runtime role.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
 * Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this

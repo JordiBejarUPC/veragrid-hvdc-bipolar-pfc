@@ -2979,9 +2979,6 @@ class Block:
             field_name="procedural_logic",
             default_value=list(),
         )
-        api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = (
-            _parse_api_object_mapping(reader)
-        )
         block: Block = Block(
             state_vars=_parse_var_sequence(reader, "state_vars"),
             state_eqs=_parse_expr_sequence(reader, "state_eqs", required=True),
@@ -3028,7 +3025,7 @@ class Block:
                 procedural_logic_codec=procedural_logic_codec,
             ),
             external_mapping=_parse_external_mapping(reader),
-            api_obj_mapping=api_obj_mapping,
+            api_obj_mapping=_parse_api_object_mapping(reader),
             name=reader.read_block_name(),
             model_family_name=reader.read_model_family_name(),
             uid=reader.read_block_uid(),
