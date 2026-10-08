@@ -1,0 +1,184 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+
+"""Tests for the EMT power-flow injection operating-point contract."""
+
+import numpy as np
+
+from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.types import INJECTION_DEVICE_TYPES
+from VeraGridEngine.Simulations.EMT.injection_operating_point import (
+    EmtInjectionOperatingPoint,
+    build_balanced_emt_injection_operating_point,
+)
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
+from VeraGridEngine.enumerations import BusMode
+
+
+def _build_balanced_results(n_gen: int) -> PowerFlowResults:
+    """Build a minimal balanced PF result for operating-point unit tests.
+
+    :param n_gen: Number of generator result rows.
+    :return: Preallocated balanced power-flow result object.
+    """
+    results: PowerFlowResults = PowerFlowResults(
+        n=1,
+        m=0,
+        n_hvdc=0,
+        n_vsc=0,
+        n_gen=n_gen,
+        n_batt=0,
+        n_sh=0,
+        bus_names=np.array(["Slack"], dtype=object),
+        branch_names=np.empty(0, dtype=object),
+        hvdc_names=np.empty(0, dtype=object),
+        vsc_names=np.empty(0, dtype=object),
+        gen_names=np.array(["G1", "G2"], dtype=object),
+        batt_names=np.empty(0, dtype=object),
+        sh_names=np.empty(0, dtype=object),
+        bus_types=np.array([BusMode.Slack_tpe.value], dtype=int),
+    )
+    results.voltage[0] = 1.0 + 0.0j
+    return results
+
+
+def test_balanced_operating_point_uses_pf_device_dispatch_instead_of_snom() -> None:
+    """Verify that parallel slack generators preserve their PF-owned dispatch.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    slack_bus: Bus = Bus(name="Slack", is_slack=True)
+    generator_1: Generator = Generator(name="G1", Snom=1.5)
+    generator_2: Generator = Generator(name="G2", Snom=4.5)
+    grid.add_bus(slack_bus)
+    grid.add_generator(bus=slack_bus, api_obj=generator_1)
+    grid.add_generator(bus=slack_bus, api_obj=generator_2)
+
+    results: PowerFlowResults = _build_balanced_results(n_gen=2)
+    results.gen_p[:] = np.array([40.0, 40.0], dtype=float)
+    results.gen_q[:] = np.array([10.0, 10.0], dtype=float)
+    injection_devices: list[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid,
+        power_flow_results=results,
+        bus_dict=dict(((slack_bus, 0),)),
+        injection_devices=injection_devices,
+    )
+
+    generator_1_power: complex = complex(np.sum(operating_point.get_ac_seed(0)))
+    generator_2_power: complex = complex(np.sum(operating_point.get_ac_seed(1)))
+    assert np.isclose(generator_1_power, complex(0.4, 0.1))
+    assert np.isclose(generator_2_power, complex(0.4, 0.1))
+    assert np.isclose(generator_2_power / generator_1_power, 1.0 + 0.0j)
+
+
+def test_balanced_operating_point_excludes_inactive_generator() -> None:
+    """Verify that an inactive parallel generator receives a zero seed.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    slack_bus: Bus = Bus(name="Slack", is_slack=True)
+    active_generator: Generator = Generator(name="G1", active=True)
+    inactive_generator: Generator = Generator(name="G2", active=False)
+    grid.add_bus(slack_bus)
+    grid.add_generator(bus=slack_bus, api_obj=active_generator)
+    grid.add_generator(bus=slack_bus, api_obj=inactive_generator)
+
+    results: PowerFlowResults = _build_balanced_results(n_gen=2)
+    results.gen_p[:] = np.array([80.0, 0.0], dtype=float)
+    results.gen_q[:] = np.array([20.0, 0.0], dtype=float)
+    injection_devices: list[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid,
+        power_flow_results=results,
+        bus_dict=dict(((slack_bus, 0),)),
+        injection_devices=injection_devices,
+    )
+
+    active_power: complex = complex(np.sum(operating_point.get_ac_seed(0)))
+    inactive_power: complex = complex(np.sum(operating_point.get_ac_seed(1)))
+    assert np.isclose(active_power, complex(0.8, 0.2))
+    assert np.isclose(inactive_power, 0.0 + 0.0j)
+
+
+def test_three_phase_operating_point_splits_slack_residual_by_limits() -> None:
+    """Verify PF3 bus power is allocated without requiring PF result changes.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    slack_bus: Bus = Bus(name="Slack", is_slack=True)
+    generator_1: Generator = Generator(
+        name="G1",
+        Pmin=0.0,
+        Pmax=100.0,
+        Qmin=-100.0,
+        Qmax=100.0,
+    )
+    generator_2: Generator = Generator(
+        name="G2",
+        Pmin=0.0,
+        Pmax=300.0,
+        Qmin=-300.0,
+        Qmax=300.0,
+    )
+    grid.add_bus(slack_bus)
+    grid.add_generator(bus=slack_bus, api_obj=generator_1)
+    grid.add_generator(bus=slack_bus, api_obj=generator_2)
+
+    results_3ph: PowerFlowResults3Ph = PowerFlowResults3Ph(
+        n=3,
+        m=0,
+        n_hvdc=0,
+        n_vsc=0,
+        n_gen=2,
+        n_batt=0,
+        n_sh=0,
+        n_load=0,
+        bus_names=np.array(["Slack"], dtype=object),
+        branch_names=np.empty(0, dtype=object),
+        hvdc_names=np.empty(0, dtype=object),
+        vsc_names=np.empty(0, dtype=object),
+        gen_names=np.array(["G1", "G2"], dtype=object),
+        batt_names=np.empty(0, dtype=object),
+        sh_names=np.empty(0, dtype=object),
+        load_names=np.empty(0, dtype=object),
+        bus_types=np.array([BusMode.Slack_tpe.value], dtype=int),
+    )
+    results_3ph.voltage_N[0] = 0.0 + 0.0j
+    results_3ph.voltage_A[0] = 1.0 + 0.0j
+    results_3ph.voltage_B[0] = complex(np.exp(-2.0j * np.pi / 3.0))
+    results_3ph.voltage_C[0] = complex(np.exp(2.0j * np.pi / 3.0))
+    results_3ph.Sbus_A[0] = 40.0 + 0.0j
+    results_3ph.Sbus_B[0] = 40.0 + 0.0j
+    results_3ph.Sbus_C[0] = 40.0 + 0.0j
+
+    problem: EmtProblemDae = object.__new__(EmtProblemDae)
+    problem.grid = grid
+    problem.power_flow_results = None
+    problem.power_flow_results_3ph = results_3ph
+    problem.logger = None
+    injection_devices: list[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
+    operating_point: EmtInjectionOperatingPoint = problem._build_injection_seed_store_3ph(
+        grid=grid,
+        bus_dict=dict(((slack_bus, 0),)),
+        injection_devices=injection_devices,
+        sbase=grid.Sbase,
+    )
+
+    generator_1_power: np.ndarray = operating_point.get_ac_seed(0)
+    generator_2_power: np.ndarray = operating_point.get_ac_seed(1)
+    assert np.allclose(generator_1_power[1:4], np.full(3, 0.1 + 0.0j))
+    assert np.allclose(generator_2_power[1:4], np.full(3, 0.3 + 0.0j))
+    assert np.allclose(
+        generator_1_power[1:4] + generator_2_power[1:4],
+        np.full(3, 0.4 + 0.0j),
+    )

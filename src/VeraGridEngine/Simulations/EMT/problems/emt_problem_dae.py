@@ -25,7 +25,7 @@ from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
-from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, piecewise, Const, hard_sat, heaviside
 from VeraGridEngine.Utils.Symbolic.block import Block, has_emt_internal_grounding_link
 from VeraGridEngine.enumerations import (
@@ -44,6 +44,13 @@ from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronHist
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from VeraGridEngine.Simulations.EMT.injection_operating_point import (
+    EmtInjectionOperatingPoint,
+    build_balanced_emt_injection_operating_point,
+)
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
+    split_slack_bus_quantity_between_generators_and_batteries,
+)
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import init_explicit_common, build_symbolic_vector_single_equation_compiler
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
@@ -72,6 +79,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_static_api_object_mapping_for_device,
     converter_control_code,
     get_api_parameter_initial_value_by_uid,
+    get_current_injection_phase_values_pu_abc,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
 )
@@ -750,26 +758,6 @@ def _sanitize_external_mapping_for_explicit_dc_terminals(mapping: Dict[Any, Var]
     return sanitized_mapping
 
 
-def _build_device_idtag_lookup(devices: List[Any]) -> Dict[str, int]:
-    """
-    Build one idtag-to-index lookup table.
-
-    This lookup is acceptable because it is used only for indexing and not as
-    the primary numerical storage container.
-
-    :param devices: Device list.
-    :return: Lookup dictionary.
-    """
-    lookup: Dict[str, int] = dict()
-    device_index: int = 0
-
-    while device_index < len(devices):
-        lookup[devices[device_index].idtag] = device_index
-        device_index += 1
-
-    return lookup
-
-
 def _get_connected_bus_balanced_power(pf_results: PowerFlowResults, bus_index: int, sbase: float) -> complex:
     """
     Return one balanced complex bus power in per unit.
@@ -808,32 +796,6 @@ def _get_bus_balanced_injection_power(pf_results: PowerFlowResults, bus_index: i
         return complex(pf_results.Sbus[bus_index] / sbase)
     except (AttributeError, IndexError, TypeError, ValueError):
         return 0.0 + 0.0j
-
-
-def _get_source_seed_weight(injection: Any) -> float:
-    """
-    Return the weight used to distribute bus residual among source-like injections.
-
-    ``Snom`` is used for source devices that expose an apparent-power base.
-    Otherwise, a unit weight is used. This keeps EMT host devices such as shunts
-    from being forced to expose generator-style ratings.
-
-    :param injection: Injection device.
-    :return: Residual-allocation weight.
-    """
-    if injection.device_type in {
-        DeviceType.GeneratorDevice,
-        DeviceType.BatteryDevice,
-        DeviceType.StaticGeneratorDevice,
-    }:
-        snom_value: float = float(injection.Snom)
-    else:
-        snom_value = 0.0
-
-    if snom_value > 0.0:
-        return snom_value
-    else:
-        return 1.0
 
 
 def _get_internal_runtime_default(mdl: Block, var_name: str, default_value: float) -> float:
@@ -1699,90 +1661,6 @@ def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger)
     else:
         pass
 
-
-
-class EmtInjectionSeedStore:
-    """
-    Fixed-size container storing PF-derived initialization seeds for EMT injections.
-
-    The store is indexed by the position of each injection in the pre-built
-    ``injection_devices`` list of ``EmtProblemDae._build_structure_and_collect``.
-    This avoids dynamic dictionaries for numerical data and keeps memory layout
-    explicit and preallocated.
-
-    :param n_injections: Number of injection devices in the EMT problem.
-    """
-
-    __slots__ = (
-        "_ac_power",
-        "_dc_power",
-        "_has_seed",
-    )
-
-    def __init__(self, n_injections: int) -> None:
-        """
-        Build the fixed-size seed store.
-
-        :param n_injections: Number of injection devices.
-        :return: None.
-        """
-        # The AC seed stores one complex power per NABC phase for each injection.
-        self._ac_power: np.ndarray = np.zeros((n_injections, 4), dtype=np.complex128)
-
-        # The DC seed stores one real active power per injection.
-        self._dc_power: np.ndarray = np.zeros(n_injections, dtype=np.float64)
-
-        # This mask tells whether an injection received an explicit seed.
-        self._has_seed: np.ndarray = np.zeros(n_injections, dtype=bool)
-
-    def set_ac_seed(self, injection_index: int, phase_power: np.ndarray) -> None:
-        """
-        Store one AC four-phase power seed.
-
-        :param injection_index: Injection position in the fixed injection list.
-        :param phase_power: Complex power vector in NABC order.
-        :return: None.
-        """
-        self._ac_power[injection_index, :] = phase_power
-        self._has_seed[injection_index] = True
-
-    def set_dc_seed(self, injection_index: int, power_value: float) -> None:
-        """
-        Store one DC active-power seed.
-
-        :param injection_index: Injection position in the fixed injection list.
-        :param power_value: DC active power in per unit.
-        :return: None.
-        """
-        self._dc_power[injection_index] = power_value
-        self._has_seed[injection_index] = True
-
-    def has_seed(self, injection_index: int) -> bool:
-        """
-        Return whether the given injection has a stored seed.
-
-        :param injection_index: Injection position in the fixed injection list.
-        :return: ``True`` if a seed exists, ``False`` otherwise.
-        """
-        return bool(self._has_seed[injection_index])
-
-    def get_ac_seed(self, injection_index: int) -> np.ndarray:
-        """
-        Return the AC phase-power seed in NABC order.
-
-        :param injection_index: Injection position in the fixed injection list.
-        :return: Complex power vector in NABC order.
-        """
-        return self._ac_power[injection_index, :]
-
-    def get_dc_seed(self, injection_index: int) -> float:
-        """
-        Return the DC active-power seed.
-
-        :param injection_index: Injection position in the fixed injection list.
-        :return: DC active power in per unit.
-        """
-        return float(self._dc_power[injection_index])
 
 
 def _accumulate_kcl_current(
@@ -4879,7 +4757,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                     static_parameter_values_mapping: Dict[Var, Const],
                                     ph_v_keys: List[VarPowerFlowReferenceType],
                                     inj_i_keys: List[VarPowerFlowReferenceType],
-                                    seed_store: Optional[EmtInjectionSeedStore],
+                                    seed_store: Optional[EmtInjectionOperatingPoint],
                                     generator_count_same_bus: Dict[int, int]) -> None:
         """
         Build one EMT injection device and merge it into the nodal structure.
@@ -4956,7 +4834,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                        injection: Any,
                                        mdl: Block,
                                        bus_index: int,
-                                       seed_store: Optional[EmtInjectionSeedStore],
+                                       seed_store: Optional[EmtInjectionOperatingPoint],
                                        injection_index: int,
                                        generator_count_same_bus: Dict[int, int]) -> None:
         """
@@ -5002,14 +4880,25 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
         else:
             if injection.device_type == DeviceType.BatteryDevice:
+                participant_count_local: int = int(generator_count_same_bus[bus_index])
                 self._apply_injection_seed(
                     injection=injection,
                     mdl=mdl,
                     bus_index=bus_index,
                     seed_store=seed_store,
                     injection_index=injection_index,
-                    generator_count_same_bus=int(generator_count_same_bus[bus_index]),
+                    generator_count_same_bus=participant_count_local,
                 )
+                if not injection.bus.is_dc:
+                    phase_power_seed = seed_store.get_ac_seed(injection_index)
+                    self._assign_generator_sharing_targets_from_seed(
+                        inj=injection,
+                        mdl=mdl,
+                        phase_power=phase_power_seed,
+                        generator_count_same_bus=participant_count_local,
+                    )
+                else:
+                    pass
             else:
                 if injection.device_type == DeviceType.LoadDevice:
                     self._apply_injection_seed(
@@ -5275,15 +5164,20 @@ class EmtProblemDae(EmtProblemTemplate):
         # Collect injections only after the bus dictionary has been built.
         # The generator-sharing bookkeeping needs the bus indices, so it must run
         # after bus_dict is available.
-        injection_devices: List[Any] = list(grid.get_injection_devices_iter())
+        injection_devices: List[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
 
         generator_count_same_bus: Dict[int, int] = dict()
         for bus_idx, _ in enumerate(grid.buses):
             generator_count_same_bus[bus_idx] = 0
         for inj in injection_devices:
             bus_idx_local: int = bus_dict[inj.bus]
-            if inj.device_type == DeviceType.GeneratorDevice:
-                generator_count_same_bus[bus_idx_local] += 1
+            if inj.active:
+                if inj.device_type == DeviceType.GeneratorDevice:
+                    generator_count_same_bus[bus_idx_local] += 1
+                elif inj.device_type == DeviceType.BatteryDevice:
+                    generator_count_same_bus[bus_idx_local] += 1
+                else:
+                    pass
             else:
                 pass
 
@@ -5322,7 +5216,7 @@ class EmtProblemDae(EmtProblemTemplate):
             )
 
         # seed store to save the different injections in a bus
-        seed_store: Optional[EmtInjectionSeedStore]
+        seed_store: Optional[EmtInjectionOperatingPoint]
 
         if self.power_flow_results_3ph is not None:
             seed_store = self._build_injection_seed_store_3ph(
@@ -5337,7 +5231,6 @@ class EmtProblemDae(EmtProblemTemplate):
                     grid=grid,
                     bus_dict=bus_dict,
                     injection_devices=injection_devices,
-                    sbase=grid.Sbase,
                 )
             else:
                 seed_store = None
@@ -5958,26 +5851,6 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return power_vector
 
-    @staticmethod
-    def _get_load_fixed_power_vector_balanced(load: Any, sbase: float) -> np.ndarray:
-        """
-        Return the balanced per-phase complex power seed of a load.
-
-        :param load: Load device.
-        :param sbase: System base power.
-        :return: Complex power vector in NABC order.
-        """
-        power_vector: np.ndarray = _zero_ac_power_vector()
-        p_phase: float = float(load.P) / (3.0 * sbase)
-        q_phase: float = float(load.Q) / (3.0 * sbase)
-
-        power_vector[0] = 0.0 + 0.0j
-        power_vector[1] = complex(-p_phase, -q_phase)
-        power_vector[2] = complex(-p_phase, -q_phase)
-        power_vector[3] = complex(-p_phase, -q_phase)
-
-        return power_vector
-
     def _get_shunt_fixed_power_vector_3ph(
             self,
             shunt: Any,
@@ -6023,441 +5896,376 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return power_vector
 
-    def _get_shunt_fixed_power_vector_balanced(
-            self,
-            shunt: Any,
-            bus_index: int,
-            sbase: float,
-    ) -> np.ndarray:
-        """
-        Return the balanced per-phase complex power seed of a shunt.
-
-        :param shunt: Shunt device.
-        :param bus_index: Bus index.
-        :param sbase: System base power.
-        :return: Complex power vector in NABC order.
-        """
-        voltage_vector: np.ndarray = self._get_bus_voltage_vector_balanced(bus_index)
-        power_vector: np.ndarray = _zero_ac_power_vector()
-        g_phase: float = float(shunt.G) / (3.0 * sbase)
-        b_phase: float = float(shunt.B) / (3.0 * sbase)
-        phase_index: int = 1
-
-        power_vector[0] = 0.0 + 0.0j
-
-        while phase_index < 4:
-            phase_voltage: complex = complex(voltage_vector[phase_index])
-            voltage_square: float = float(np.abs(phase_voltage) ** 2)
-
-            power_vector[phase_index] = complex(
-                g_phase * voltage_square,
-                -b_phase * voltage_square,
-            )
-            phase_index += 1
-
-        return power_vector
-
     def _build_injection_seed_store_3ph(
             self,
             grid: MultiCircuit,
-            bus_dict: Dict[Any, int],
-            injection_devices: List[Any],
+            bus_dict: Dict[Bus, int],
+            injection_devices: List[INJECTION_DEVICE_TYPES],
             sbase: float,
-    ) -> EmtInjectionSeedStore:
-        """
-        Build the PF seed store for EMT injections using the three-phase PF snapshot.
+    ) -> EmtInjectionOperatingPoint:
+        """Build per-device EMT seeds without extending the PF3 result contract.
 
-        The algorithm mirrors the RMS logic:
-        1. loads and shunts contribute fixed known power injections,
-        2. the remaining bus power is treated as residual,
-        3. the residual is distributed among source-like injections on the same bus.
+        PF3 provides solved phase powers at bus level but does not expose active
+        power per generator. EMT therefore evaluates every fixed injection at
+        the solved phase voltages and applies the same limit-based slack split
+        already used by balanced PF to the remaining per-phase residual.
 
-        The result is one per-device seed, which is exactly what the current EMT
-        code is missing when multiple injections share the same bus.
-
-        :param grid: Network model.
-        :param bus_dict: Bus-to-index lookup.
-        :param injection_devices: Fixed injection list used by the EMT builder.
-        :param sbase: System base power.
-        :return: Preallocated seed store.
+        :param grid: Static network model.
+        :param bus_dict: Mapping from static buses to result positions.
+        :param injection_devices: Fixed-order injection-device collection.
+        :param sbase: System three-phase power base.
+        :return: Fixed-size EMT per-device operating point.
         """
         n_buses: int = len(grid.buses)
         n_injections: int = len(injection_devices)
+        generators: List[INJECTION_DEVICE_TYPES] = list(grid.get_generators())
+        batteries: List[INJECTION_DEVICE_TYPES] = list(grid.get_batteries())
+        n_generators: int = len(generators)
+        n_batteries: int = len(batteries)
+        operating_point: EmtInjectionOperatingPoint = EmtInjectionOperatingPoint(n_injections)
+        balanced_operating_point: Optional[EmtInjectionOperatingPoint]
 
-        seed_store: EmtInjectionSeedStore = EmtInjectionSeedStore(n_injections)
+        if self.power_flow_results is None:
+            balanced_operating_point = None
+        else:
+            balanced_operating_point = build_balanced_emt_injection_operating_point(
+                grid=grid,
+                power_flow_results=self.power_flow_results,
+                bus_dict=bus_dict,
+                injection_devices=injection_devices,
+            )
 
-        # The target bus powers come from the PF solution and are stored phase by phase.
-        target_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
-        fixed_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
+        # PF3 exposes only bus phase powers. Preserve them as the authoritative
+        # phase targets and accumulate all non-participating device powers.
+        target_bus_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
+        target_bus_power[:, 1] = self.power_flow_results_3ph.Sbus_A / sbase
+        target_bus_power[:, 2] = self.power_flow_results_3ph.Sbus_B / sbase
+        target_bus_power[:, 3] = self.power_flow_results_3ph.Sbus_C / sbase
+        fixed_bus_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
+        device_phase_power: np.ndarray = np.zeros((n_injections, 4), dtype=np.complex128)
+        generator_injection_indices: np.ndarray = np.full(n_generators, -1, dtype=np.int64)
+        battery_injection_indices: np.ndarray = np.full(n_batteries, -1, dtype=np.int64)
 
-        # DC buses use one real power residual only.
-        target_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-        fixed_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-
-        # These matrices store which injections must absorb the residual.
-        source_indices_ac: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_ac: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        source_indices_dc: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_dc: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        load_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.loads)
-        shunt_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.shunts)
-
-        bus_index: int = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                if self.power_flow_results is None:
-                    target_dc_power[bus_index] = 0.0
-                else:
-                    target_dc_power[bus_index] = float(np.real(self.power_flow_results.Sbus[bus_index] / sbase))
-            else:
-                target_ac_power[bus_index, 0] = complex(self.power_flow_results_3ph.Sbus_N[bus_index] / sbase)
-                target_ac_power[bus_index, 1] = complex(self.power_flow_results_3ph.Sbus_A[bus_index] / sbase)
-                target_ac_power[bus_index, 2] = complex(self.power_flow_results_3ph.Sbus_B[bus_index] / sbase)
-                target_ac_power[bus_index, 3] = complex(self.power_flow_results_3ph.Sbus_C[bus_index] / sbase)
-            bus_index += 1
-
+        generator_index: int = 0
+        battery_index: int = 0
         injection_index: int = 0
+
         while injection_index < n_injections:
-            injection: Any = injection_devices[injection_index]
-            bus_index = int(bus_dict[injection.bus])
+            injection: INJECTION_DEVICE_TYPES = injection_devices[injection_index]
+            bus_index: int = int(bus_dict[injection.bus])
+
+            # Preserve the family-to-injection mapping for active, inactive,
+            # AC, and DC devices alike. PF result arrays use this family order.
+            if injection.device_type == DeviceType.GeneratorDevice:
+                generator_injection_indices[generator_index] = injection_index
+            else:
+                pass
+            if injection.device_type == DeviceType.BatteryDevice:
+                battery_injection_indices[battery_index] = injection_index
+            else:
+                pass
 
             if injection.bus.is_dc:
-                # Loads are fixed DC consumers. All other DC injections are treated as source-like.
-                if injection.idtag in load_lookup:
-                    fixed_power_dc: float = -float(injection.P) / sbase
-                    fixed_dc_power[bus_index] += fixed_power_dc
-                    seed_store.set_dc_seed(injection_index, fixed_power_dc)
-                else:
-                    row_index_dc: int = int(source_counts_dc[bus_index])
-                    source_indices_dc[bus_index, row_index_dc] = injection_index
-                    source_counts_dc[bus_index] += 1
-            else:
-                if injection.idtag in load_lookup:
-                    fixed_power_ac: np.ndarray = self._get_load_fixed_power_vector_3ph(injection)
-                    fixed_ac_power[bus_index, :] += fixed_power_ac
-                    seed_store.set_ac_seed(injection_index, fixed_power_ac)
-                else:
-                    if injection.idtag in shunt_lookup:
-                        fixed_power_ac = self._get_shunt_fixed_power_vector_3ph(injection, bus_index)
-                        fixed_ac_power[bus_index, :] += fixed_power_ac
-                        seed_store.set_ac_seed(injection_index, fixed_power_ac)
+                # PF3 does not solve DC terminals. A simultaneous balanced PF is
+                # the only source that can provide a per-device DC dispatch.
+                if balanced_operating_point is None:
+                    if self.logger is not None:
+                        self.logger.add_error(
+                            msg="Three-phase EMT initialization requires balanced PF results for DC injections.",
+                            device=injection.name,
+                            device_class=str(injection.device_type),
+                            device_property="power_flow_results",
+                        )
                     else:
-                        row_index_ac: int = int(source_counts_ac[bus_index])
-                        source_indices_ac[bus_index, row_index_ac] = injection_index
-                        source_counts_ac[bus_index] += 1
+                        pass
+                else:
+                    operating_point.set_dc_seed(
+                        injection_index=injection_index,
+                        power_value=balanced_operating_point.get_dc_seed(injection_index),
+                    )
+            else:
+                phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
+
+                if injection.active:
+                    if injection.device_type == DeviceType.GeneratorDevice:
+                        # Source powers are assigned after all fixed injections
+                        # have been removed from the solved bus target.
+                        pass
+                    elif injection.device_type == DeviceType.BatteryDevice:
+                        pass
+                    elif injection.device_type == DeviceType.LoadDevice:
+                        phase_power = self._get_load_fixed_power_vector_3ph(load=injection)
+                    elif injection.device_type == DeviceType.StaticGeneratorDevice:
+                        phase_p_abc: np.ndarray
+                        phase_q_abc: np.ndarray
+                        phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
+                            load=injection,
+                            grid=grid,
+                        )
+                        phase_power[1:4] = phase_p_abc + 1.0j * phase_q_abc
+                    elif injection.device_type == DeviceType.ExternalGridDevice:
+                        phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
+                            load=injection,
+                            grid=grid,
+                        )
+                        phase_power[1:4] = -(phase_p_abc + 1.0j * phase_q_abc)
+                    elif injection.device_type == DeviceType.ShuntDevice:
+                        phase_power = self._get_shunt_fixed_power_vector_3ph(
+                            shunt=injection,
+                            bus_index=bus_index,
+                        )
+                    elif injection.device_type == DeviceType.ControllableShuntDevice:
+                        phase_power = self._get_shunt_fixed_power_vector_3ph(
+                            shunt=injection,
+                            bus_index=bus_index,
+                        )
+                    elif injection.device_type == DeviceType.CurrentInjectionDevice:
+                        current_real_abc: np.ndarray
+                        current_imaginary_abc: np.ndarray
+                        current_real_abc, current_imaginary_abc = get_current_injection_phase_values_pu_abc(
+                            current_injection=injection,
+                            grid=grid,
+                        )
+                        voltage_vector: np.ndarray = self._get_bus_voltage_vector_3ph(bus_index)
+                        phase_index: int = 1
+                        while phase_index < 4:
+                            specified_current: complex = complex(
+                                current_real_abc[phase_index - 1],
+                                current_imaginary_abc[phase_index - 1],
+                            )
+                            phase_power[phase_index] = -voltage_vector[phase_index] * np.conj(
+                                specified_current
+                            )
+                            phase_index += 1
+                    else:
+                        phase_power[:] = 0.0 + 0.0j
+                else:
+                    phase_power[:] = 0.0 + 0.0j
+
+                device_phase_power[injection_index, :] = phase_power
+                if (injection.device_type == DeviceType.GeneratorDevice
+                        or injection.device_type == DeviceType.BatteryDevice):
+                    pass
+                else:
+                    fixed_bus_power[bus_index, :] += phase_power
+
+            if injection.device_type == DeviceType.GeneratorDevice:
+                generator_index += 1
+            else:
+                pass
+            if injection.device_type == DeviceType.BatteryDevice:
+                battery_index += 1
+            else:
+                pass
             injection_index += 1
 
-        bus_index = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                residual_dc: float = float(target_dc_power[bus_index] - fixed_dc_power[bus_index])
-                source_count_dc: int = int(source_counts_dc[bus_index])
-
-                if source_count_dc == 0:
-                    if abs(residual_dc) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="DC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_dc}",
-                                expected_value="At least one source-like DC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_3ph",
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    total_weight_dc: float = 0.0
-                    source_row_index_dc: int = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-                        total_weight_dc += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_dc += 1
-
-                    remaining_weight_dc: float = total_weight_dc
-                    remaining_residual_dc: float = residual_dc
-                    source_row_index_dc = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-
-                        if source_row_index_dc == source_count_dc - 1:
-                            allocated_dc: float = remaining_residual_dc
-                        else:
-                            weight_dc: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_dc > 0.0:
-                                share_dc: float = weight_dc / remaining_weight_dc
-                            else:
-                                share_dc = 1.0 / float(source_count_dc - source_row_index_dc)
-
-                            allocated_dc = remaining_residual_dc * share_dc
-                            remaining_residual_dc -= allocated_dc
-                            remaining_weight_dc -= weight_dc
-
-                        seed_store.set_dc_seed(injection_index, allocated_dc)
-                        source_row_index_dc += 1
+        # Compile the source arrays required by the existing balanced slack
+        # allocator. Baselines come from balanced PF when present, so non-slack
+        # source devices retain the same operating point as RMS.
+        generator_bus_indices: np.ndarray = np.zeros(n_generators, dtype=np.int64)
+        generator_p_min: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_p_max: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_q_min: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_q_max: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_status: np.ndarray = np.zeros(n_generators, dtype=bool)
+        generator_p_base: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_q_base: np.ndarray = np.zeros(n_generators, dtype=np.float64)
+        generator_index = 0
+        while generator_index < n_generators:
+            generator: INJECTION_DEVICE_TYPES = generators[generator_index]
+            generator_unit_scale: float = 1000.0 if generator.use_kw else 1.0
+            generator_bus_indices[generator_index] = int(bus_dict[generator.bus])
+            generator_p_min[generator_index] = float(generator.Pmin) / generator_unit_scale / (3.0 * sbase)
+            generator_p_max[generator_index] = float(generator.Pmax) / generator_unit_scale / (3.0 * sbase)
+            generator_q_min[generator_index] = float(generator.Qmin) / generator_unit_scale / (3.0 * sbase)
+            generator_q_max[generator_index] = float(generator.Qmax) / generator_unit_scale / (3.0 * sbase)
+            generator_status[generator_index] = bool(generator.active and not generator.bus.is_dc)
+            if self.power_flow_results is None:
+                generator_p_base[generator_index] = float(generator.P) / generator_unit_scale / (3.0 * sbase)
+                generator_q_base[generator_index] = float(generator.Q) / generator_unit_scale / (3.0 * sbase)
             else:
-                residual_ac: np.ndarray = target_ac_power[bus_index, :] - fixed_ac_power[bus_index, :]
-                source_count_ac: int = int(source_counts_ac[bus_index])
+                generator_p_base[generator_index] = (
+                    float(self.power_flow_results.gen_p[generator_index]) / (3.0 * sbase)
+                )
+                generator_q_base[generator_index] = (
+                    float(self.power_flow_results.gen_q[generator_index]) / (3.0 * sbase)
+                )
+            generator_index += 1
 
-                if source_count_ac == 0:
-                    if np.max(np.abs(residual_ac)) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="AC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_ac}",
-                                expected_value="At least one source-like AC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_3ph",
-                            )
-                        else:
-                            pass
+        battery_bus_indices: np.ndarray = np.zeros(n_batteries, dtype=np.int64)
+        battery_p_min: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_p_max: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_q_min: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_q_max: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_status: np.ndarray = np.zeros(n_batteries, dtype=bool)
+        battery_p_base: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_q_base: np.ndarray = np.zeros(n_batteries, dtype=np.float64)
+        battery_index = 0
+        while battery_index < n_batteries:
+            battery: INJECTION_DEVICE_TYPES = batteries[battery_index]
+            battery_unit_scale: float = 1000.0 if battery.use_kw else 1.0
+            battery_bus_indices[battery_index] = int(bus_dict[battery.bus])
+            battery_p_min[battery_index] = float(battery.Pmin) / battery_unit_scale / (3.0 * sbase)
+            battery_p_max[battery_index] = float(battery.Pmax) / battery_unit_scale / (3.0 * sbase)
+            battery_q_min[battery_index] = float(battery.Qmin) / battery_unit_scale / (3.0 * sbase)
+            battery_q_max[battery_index] = float(battery.Qmax) / battery_unit_scale / (3.0 * sbase)
+            battery_status[battery_index] = bool(battery.active and not battery.bus.is_dc)
+            if self.power_flow_results is None:
+                battery_p_base[battery_index] = float(battery.P) / battery_unit_scale / (3.0 * sbase)
+                battery_q_base[battery_index] = float(battery.Q) / battery_unit_scale / (3.0 * sbase)
+            else:
+                battery_p_base[battery_index] = (
+                    float(self.power_flow_results.battery_p[battery_index]) / (3.0 * sbase)
+                )
+                battery_q_base[battery_index] = (
+                    float(self.power_flow_results.battery_q[battery_index]) / (3.0 * sbase)
+                )
+            battery_index += 1
+
+        slack_bus_mask: np.ndarray = np.zeros(n_buses, dtype=bool)
+        grid_bus_index: int = 0
+        while grid_bus_index < len(grid.buses):
+            grid_bus: Bus = grid.buses[grid_bus_index]
+            bus_index = int(bus_dict[grid_bus])
+            slack_bus_mask[bus_index] = bool(grid_bus.is_slack and not grid_bus.is_dc)
+            grid_bus_index += 1
+
+        # Allocate each solved phase independently. The helper gives all active
+        # generators and batteries at a slack bus one common capability-based
+        # sharing factor, exactly as balanced PF does for its final residual.
+        phase_index: int = 1
+        while phase_index < 4:
+            generator_p_phase: np.ndarray
+            battery_p_phase: np.ndarray
+            generator_q_phase: np.ndarray
+            battery_q_phase: np.ndarray
+            generator_p_phase, battery_p_phase = split_slack_bus_quantity_between_generators_and_batteries(
+                Qbus=target_bus_power[:, phase_index].real,
+                Qfixed_bus=fixed_bus_power[:, phase_index].real,
+                slack_bus_mask=slack_bus_mask,
+                gen_bus_idx=generator_bus_indices,
+                Qmin_gen=generator_p_min,
+                Qmax_gen=generator_p_max,
+                gen_status=generator_status,
+                Q0_gen=generator_p_base,
+                batt_bus_idx=battery_bus_indices,
+                Qmin_batt=battery_p_min,
+                Qmax_batt=battery_p_max,
+                batt_status=battery_status,
+                Q0_batt=battery_p_base,
+                atol=1.0e-12,
+            )
+            generator_q_phase, battery_q_phase = split_slack_bus_quantity_between_generators_and_batteries(
+                Qbus=target_bus_power[:, phase_index].imag,
+                Qfixed_bus=fixed_bus_power[:, phase_index].imag,
+                slack_bus_mask=slack_bus_mask,
+                gen_bus_idx=generator_bus_indices,
+                Qmin_gen=generator_q_min,
+                Qmax_gen=generator_q_max,
+                gen_status=generator_status,
+                Q0_gen=generator_q_base,
+                batt_bus_idx=battery_bus_indices,
+                Qmin_batt=battery_q_min,
+                Qmax_batt=battery_q_max,
+                batt_status=battery_status,
+                Q0_batt=battery_q_base,
+                atol=1.0e-12,
+            )
+
+            generator_index = 0
+            while generator_index < n_generators:
+                injection_index = int(generator_injection_indices[generator_index])
+                device_phase_power[injection_index, phase_index] = complex(
+                    generator_p_phase[generator_index],
+                    generator_q_phase[generator_index],
+                )
+                generator_index += 1
+
+            battery_index = 0
+            while battery_index < n_batteries:
+                injection_index = int(battery_injection_indices[battery_index])
+                device_phase_power[injection_index, phase_index] = complex(
+                    battery_p_phase[battery_index],
+                    battery_q_phase[battery_index],
+                )
+                battery_index += 1
+            phase_index += 1
+
+        # Convert every AC power seed to the NABC current coordinates expected
+        # by EMT. The neutral current closes the conductor-current sum.
+        injection_index = 0
+        while injection_index < n_injections:
+            injection = injection_devices[injection_index]
+            if injection.bus.is_dc:
+                pass
+            else:
+                phase_power = device_phase_power[injection_index, :]
+                operating_point.set_ac_seed(
+                    injection_index=injection_index,
+                    phase_power=phase_power,
+                )
+                bus_index = int(bus_dict[injection.bus])
+                voltage_vector: np.ndarray = self._get_bus_voltage_vector_3ph(bus_index)
+                phase_current: np.ndarray = np.zeros(4, dtype=np.complex128)
+                phase_index = 1
+                while phase_index < 4:
+                    if abs(voltage_vector[phase_index]) > 1.0e-12:
+                        phase_current[phase_index] = 3.0 * np.conj(
+                            phase_power[phase_index] / voltage_vector[phase_index]
+                        )
                     else:
-                        pass
-                else:
-                    total_weight_ac: float = 0.0
-                    source_row_index_ac: int = 0
+                        phase_current[phase_index] = 0.0 + 0.0j
+                    phase_index += 1
+                phase_current[0] = -(phase_current[1] + phase_current[2] + phase_current[3])
+                operating_point.set_ac_current_seed(
+                    injection_index=injection_index,
+                    phase_current=phase_current,
+                    authoritative=False,
+                )
+            injection_index += 1
 
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-                        total_weight_ac += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_ac += 1
-
-                    remaining_weight_ac: float = total_weight_ac
-                    remaining_residual_ac: np.ndarray = residual_ac.copy()
-                    source_row_index_ac = 0
-
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-
-                        if source_row_index_ac == source_count_ac - 1:
-                            allocated_ac: np.ndarray = remaining_residual_ac.copy()
-                        else:
-                            weight_ac: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_ac > 0.0:
-                                share_ac: float = weight_ac / remaining_weight_ac
-                            else:
-                                share_ac = 1.0 / float(source_count_ac - source_row_index_ac)
-
-                            allocated_ac = remaining_residual_ac * share_ac
-                            remaining_residual_ac = remaining_residual_ac - allocated_ac
-                            remaining_weight_ac -= weight_ac
-
-                        seed_store.set_ac_seed(injection_index, allocated_ac)
-                        source_row_index_ac += 1
-            bus_index += 1
-
-        return seed_store
+        return operating_point
 
     def _build_injection_seed_store_balanced(
             self,
             grid: MultiCircuit,
-            bus_dict: Dict[Any, int],
-            injection_devices: List[Any],
-            sbase: float,
-    ) -> EmtInjectionSeedStore:
+            bus_dict: Dict[Bus, int],
+            injection_devices: List[INJECTION_DEVICE_TYPES],
+    ) -> EmtInjectionOperatingPoint:
+        """Build the EMT per-device operating point from balanced PF results.
+
+        The balanced power-flow worker already owns the slack-bus dispatch in
+        its per-device generator and battery result arrays. EMT must consume
+        that dispatch directly instead of constructing a second Snom-weighted
+        allocation from aggregate bus power.
+
+        :param grid: Static network model.
+        :param bus_dict: Mapping from static buses to power-flow result positions.
+        :param injection_devices: Fixed-order injection-device collection.
+        :return: EMT per-device operating point.
         """
-        Build the PF seed store for EMT injections using the balanced PF snapshot.
+        operating_point: EmtInjectionOperatingPoint
 
-        The balanced PF gives one three-phase complex bus injection. This function
-        converts it into balanced ABC phase powers and then applies the same
-        residual-allocation logic as the three-phase version.
+        if self.power_flow_results is None:
+            # The caller normally omits the store when no PF result exists. Keep
+            # this state explicit so the helper remains safe in isolation.
+            operating_point = EmtInjectionOperatingPoint(len(injection_devices))
+        else:
+            operating_point = build_balanced_emt_injection_operating_point(
+                grid=grid,
+                power_flow_results=self.power_flow_results,
+                bus_dict=bus_dict,
+                injection_devices=injection_devices,
+            )
 
-        :param grid: Network model.
-        :param bus_dict: Bus-to-index lookup.
-        :param injection_devices: Fixed injection list used by the EMT builder.
-        :param sbase: System base power.
-        :return: Preallocated seed store.
-        """
-        n_buses: int = len(grid.buses)
-        n_injections: int = len(injection_devices)
-
-        seed_store: EmtInjectionSeedStore = EmtInjectionSeedStore(n_injections)
-
-        target_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
-        fixed_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
-
-        target_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-        fixed_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-
-        source_indices_ac: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_ac: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        source_indices_dc: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_dc: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        load_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.loads)
-        shunt_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.shunts)
-
-        bus_index: int = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                if self.power_flow_results is None:
-                    target_dc_power[bus_index] = 0.0
-                else:
-                    target_dc_power[bus_index] = float(np.real(self.power_flow_results.Sbus[bus_index] / sbase))
-            else:
-                bus_power: complex = complex(self.power_flow_results.Sbus[bus_index] / sbase)
-                phase_power: complex = bus_power / 3.0
-
-                target_ac_power[bus_index, 0] = 0.0 + 0.0j
-                target_ac_power[bus_index, 1] = phase_power
-                target_ac_power[bus_index, 2] = phase_power
-                target_ac_power[bus_index, 3] = phase_power
-            bus_index += 1
-
-        injection_index: int = 0
-        while injection_index < n_injections:
-            injection: Any = injection_devices[injection_index]
-            bus_index = int(bus_dict[injection.bus])
-
-            if injection.bus.is_dc:
-                if injection.idtag in load_lookup:
-                    fixed_power_dc: float = -float(injection.P) / sbase
-                    fixed_dc_power[bus_index] += fixed_power_dc
-                    seed_store.set_dc_seed(injection_index, fixed_power_dc)
-                else:
-                    row_index_dc: int = int(source_counts_dc[bus_index])
-                    source_indices_dc[bus_index, row_index_dc] = injection_index
-                    source_counts_dc[bus_index] += 1
-            else:
-                if injection.idtag in load_lookup:
-                    fixed_power_ac: np.ndarray = self._get_load_fixed_power_vector_balanced(injection, sbase)
-                    fixed_ac_power[bus_index, :] += fixed_power_ac
-                    seed_store.set_ac_seed(injection_index, fixed_power_ac)
-                else:
-                    if injection.idtag in shunt_lookup:
-                        fixed_power_ac = self._get_shunt_fixed_power_vector_balanced(injection, bus_index, sbase)
-                        fixed_ac_power[bus_index, :] += fixed_power_ac
-                        seed_store.set_ac_seed(injection_index, fixed_power_ac)
-                    else:
-                        row_index_ac: int = int(source_counts_ac[bus_index])
-                        source_indices_ac[bus_index, row_index_ac] = injection_index
-                        source_counts_ac[bus_index] += 1
-            injection_index += 1
-
-        bus_index = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                residual_dc: float = float(target_dc_power[bus_index] - fixed_dc_power[bus_index])
-                source_count_dc: int = int(source_counts_dc[bus_index])
-
-                if source_count_dc == 0:
-                    if abs(residual_dc) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="Balanced DC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_dc}",
-                                expected_value="At least one source-like DC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_balanced",
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    total_weight_dc: float = 0.0
-                    source_row_index_dc: int = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-                        total_weight_dc += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_dc += 1
-
-                    remaining_weight_dc: float = total_weight_dc
-                    remaining_residual_dc: float = residual_dc
-                    source_row_index_dc = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-
-                        if source_row_index_dc == source_count_dc - 1:
-                            allocated_dc: float = remaining_residual_dc
-                        else:
-                            weight_dc: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_dc > 0.0:
-                                share_dc: float = weight_dc / remaining_weight_dc
-                            else:
-                                share_dc = 1.0 / float(source_count_dc - source_row_index_dc)
-
-                            allocated_dc = remaining_residual_dc * share_dc
-                            remaining_residual_dc -= allocated_dc
-                            remaining_weight_dc -= weight_dc
-
-                        seed_store.set_dc_seed(injection_index, allocated_dc)
-                        source_row_index_dc += 1
-            else:
-                residual_ac: np.ndarray = target_ac_power[bus_index, :] - fixed_ac_power[bus_index, :]
-                source_count_ac: int = int(source_counts_ac[bus_index])
-
-                if source_count_ac == 0:
-                    if np.max(np.abs(residual_ac)) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="Balanced AC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_ac}",
-                                expected_value="At least one source-like AC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_balanced",
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    total_weight_ac: float = 0.0
-                    source_row_index_ac: int = 0
-
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-                        total_weight_ac += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_ac += 1
-
-                    remaining_weight_ac: float = total_weight_ac
-                    remaining_residual_ac: np.ndarray = residual_ac.copy()
-                    source_row_index_ac = 0
-
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-
-                        if source_row_index_ac == source_count_ac - 1:
-                            allocated_ac: np.ndarray = remaining_residual_ac.copy()
-                        else:
-                            weight_ac: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_ac > 0.0:
-                                share_ac: float = weight_ac / remaining_weight_ac
-                            else:
-                                share_ac = 1.0 / float(source_count_ac - source_row_index_ac)
-
-                            allocated_ac = remaining_residual_ac * share_ac
-                            remaining_residual_ac = remaining_residual_ac - allocated_ac
-                            remaining_weight_ac -= weight_ac
-
-                        seed_store.set_ac_seed(injection_index, allocated_ac)
-                        source_row_index_ac += 1
-            bus_index += 1
-
-        return seed_store
+        return operating_point
 
     def _apply_injection_seed(
             self,
-            injection: Any,
+            injection: INJECTION_DEVICE_TYPES,
             mdl: Block,
             bus_index: int,
-            seed_store: EmtInjectionSeedStore,
+            seed_store: EmtInjectionOperatingPoint,
             injection_index: int,
             generator_count_same_bus: int,
     ) -> None:
@@ -6507,7 +6315,10 @@ class EmtProblemDae(EmtProblemTemplate):
                     )
         else:
             phase_power: np.ndarray = seed_store.get_ac_seed(injection_index)
-            phase_current_vector: np.ndarray = np.zeros(4, dtype=np.complex128)
+            if seed_store.has_current_seed(injection_index):
+                phase_current_vector: np.ndarray = seed_store.get_ac_current_seed(injection_index)
+            else:
+                phase_current_vector = np.zeros(4, dtype=np.complex128)
             preserve_generator_current_seed: bool
 
             if self.power_flow_results_3ph is None:
@@ -6557,14 +6368,16 @@ class EmtProblemDae(EmtProblemTemplate):
                 phase_voltage: complex = complex(voltage_vector[phase_index])
                 phase_complex_power: complex = complex(phase_power[phase_index])
 
-                if abs(phase_voltage) > 1.0e-12:
-                    # PF3 stores S_A/B/C on the total three-phase Sbase while
-                    # phase currents use the conventional Ibase=Sbase/(sqrt(3)VLL).
-                    # Since each phase power is S3ph/3, restore the factor three.
-                    phase_current: complex = 3.0 * np.conj(
-                        phase_complex_power / phase_voltage)
+                if seed_store.has_current_seed(injection_index):
+                    phase_current: complex = complex(phase_current_vector[phase_index])
                 else:
-                    phase_current = 0.0 + 0.0j
+                    if abs(phase_voltage) > 1.0e-12:
+                        # Phase powers use the total three-phase Sbase while
+                        # conductor currents use the standard three-phase Ibase.
+                        phase_current = 3.0 * np.conj(
+                            phase_complex_power / phase_voltage)
+                    else:
+                        phase_current = 0.0 + 0.0j
 
                 phase_current_vector[phase_index] = phase_current
                 current_instantaneous: float = float(np.sqrt(2.0) * np.imag(phase_current))
