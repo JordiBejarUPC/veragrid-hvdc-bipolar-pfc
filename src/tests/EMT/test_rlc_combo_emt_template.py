@@ -39,6 +39,16 @@ def test_individual_shunt_builders_keep_matching_names_and_topologies() -> None:
     assert "R_A" not in l_event_names and "C_A" not in l_event_names
     assert "R_A" not in c_event_names and "L_A" not in c_event_names
 
+    # The three catalogue builders default to GroundedStar. Their grounded
+    # neutral must remain inside the model instead of requiring a fourth bus
+    # conductor that an ordinary ABC network does not provide.
+    grounded_template: EmtModelTemplate
+    for grounded_template in (r_template, l_template, c_template):
+        assert [var.name for var in grounded_template.block.in_vars] == ["v_A", "v_B", "v_C"]
+        assert [var.name for var in grounded_template.block.out_vars] == ["i_A", "i_B", "i_C"]
+        assert grounded_template.block.external_mapping[VarPowerFlowReferenceType.v_N] is None
+        assert grounded_template.block.external_mapping[VarPowerFlowReferenceType.i_N] is None
+
 
 def test_rlc_combo_emt_template_builds_r_plus_l_star_case() -> None:
     vf = VarFactory()
@@ -55,9 +65,14 @@ def test_rlc_combo_emt_template_builds_r_plus_l_star_case() -> None:
     )
 
     assert templ.tpe.name == "LoadDevice"
-    assert len(templ.block.in_vars) == 2
-    assert len(templ.block.out_vars) == 2
+    # GroundedStar owns an internal grounded neutral. Only the selected phase
+    # voltage and current are public network terminals.
+    assert [var.name for var in templ.block.in_vars] == ["v_A"]
+    assert [var.name for var in templ.block.out_vars] == ["i_A"]
     assert len(templ.block.algebraic_vars) == 2
+    assert templ.block.external_mapping[VarPowerFlowReferenceType.v_N] is None
+    assert templ.block.external_mapping[VarPowerFlowReferenceType.i_N] is None
+    assert any(var.name == "v_N_internal" for var in templ.block.algebraic_vars)
     assert any(child.name.endswith("_grounding_link") for child in templ.block.children)
     assert any(node.tpe == BlockType.GROUNDING_LINK_EMT.name for node in templ.block.diagram.node_data.values())
 
@@ -233,6 +248,31 @@ def test_exponential_load_emt_template_builds_neutralstar_topology() -> None:
     assert templ.block.external_mapping[VarPowerFlowReferenceType.v_N] is templ.block.in_vars[0]
     assert templ.block.external_mapping[VarPowerFlowReferenceType.i_N] is templ.block.out_vars[0]
     assert not any(node.tpe == BlockType.GROUNDING_LINK_EMT.name for node in templ.block.diagram.node_data.values())
+
+
+def test_exponential_load_emt_template_keeps_grounded_neutral_internal() -> None:
+    """Require a grounded-star wrapper to expose only its phase terminals.
+
+    :return: None.
+    """
+    vf: VarFactory = VarFactory()
+    templ: EmtModelTemplate = get_exponential_load_emt(
+        vf=vf,
+        phA=True,
+        phB=False,
+        phC=False,
+        connection_type=ShuntConnectionType.GroundedStar,
+        name="exp_load_grounded",
+    )
+
+    # The grounding-link child owns the neutral connection, so an ABC bus does
+    # not need to provide a compiler variable for an external ``v_N`` terminal.
+    assert [var.name for var in templ.block.in_vars] == ["v_A"]
+    assert [var.name for var in templ.block.out_vars] == ["i_A"]
+    assert templ.block.external_mapping[VarPowerFlowReferenceType.v_N] is None
+    assert templ.block.external_mapping[VarPowerFlowReferenceType.i_N] is None
+    assert any(var.name == "v_N_internal" for var in templ.block.algebraic_vars)
+    assert any(child.name.endswith("_grounding_link") for child in templ.block.children)
 
 
 def test_exponential_load_emt_template_builds_delta_topology() -> None:

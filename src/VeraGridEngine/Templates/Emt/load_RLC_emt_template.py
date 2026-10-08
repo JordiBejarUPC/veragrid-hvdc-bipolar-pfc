@@ -611,14 +611,21 @@ def wrap_ground_referenced_load_emt_template(
     ground_current_var: Var | None = None
     grounding_link_block: Block | None = None
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # Only NeutralStar owns a public neutral conductor. GroundedStar closes its
+    # star point through the internal grounding link below, while FloatingStar
+    # keeps the same point internal without grounding it. Keeping the grounded
+    # neutral out of ``in_vars`` is essential on three-wire ABC buses: there is
+    # no bus-side ``v_N`` variable to which such a terminal could be connected.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_voltage_var = vf.add_var(name=f"v_N", reference=VarPowerFlowReferenceType.v_N)
         in_vars.append(neutral_voltage_var)
         neutral_voltage_derivative_var = vf.add_var(name=f"d_v_N")
         wrapped_template.block.event_dict[neutral_voltage_derivative_var] = vf.add_const(None)
-    else:
+    elif connection_type in {ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar}:
         neutral_voltage_var = vf.add_var(name=f"v_N_internal")
         algebraic_vars.append(neutral_voltage_var)
+    else:
+        raise ValueError("This EMT load topology wrapper supports only star-connected variants")
 
     if connection_type == ShuntConnectionType.GroundedStar:
         grounding_link_template: EmtModelTemplate = get_grounding_link_emt_template(
@@ -682,7 +689,12 @@ def wrap_ground_referenced_load_emt_template(
     for phase_index, phase_label in enumerate(active_phases):
         algebraic_eqs.append(total_current_vars[phase_label] - child_block.out_vars[phase_index])
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # NeutralStar exchanges neutral current with the external conductor. A
+    # grounded star instead closes KCL exclusively through its internal ground
+    # branch, and a floating star closes KCL without either external or ground
+    # current. These are different electrical topologies and must not share the
+    # same public ``v_N``/``i_N`` interface.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
@@ -691,17 +703,25 @@ def wrap_ground_referenced_load_emt_template(
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
 
-        if ground_current_var is not None:
-            neutral_kcl = neutral_kcl + ground_current_var
+        algebraic_eqs.append(neutral_kcl)
+    elif connection_type == ShuntConnectionType.GroundedStar:
+        if ground_current_var is None:
+            raise ValueError("Grounded-star EMT load requires one internal ground subblock")
         else:
             pass
 
+        neutral_kcl = ground_current_var
+        for phase_label in active_phases:
+            neutral_kcl = neutral_kcl + total_current_vars[phase_label]
+
         algebraic_eqs.append(neutral_kcl)
-    else:
+    elif connection_type == ShuntConnectionType.FloatingStar:
         neutral_kcl = vf.add_const(0.0)
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
         algebraic_eqs.append(neutral_kcl)
+    else:
+        raise ValueError("This EMT load topology wrapper supports only star-connected variants")
 
     wrapped_template.block.in_vars = in_vars
     wrapped_template.block.out_vars = out_vars
@@ -710,7 +730,7 @@ def wrap_ground_referenced_load_emt_template(
     wrapped_template.block.external_mapping = _build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
-        neutral_voltage_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         neutral_current_var=neutral_current_var,
         voltage_derivative_vars=phase_voltage_derivative_vars,
         neutral_voltage_derivative_var=neutral_voltage_derivative_var,
@@ -737,7 +757,7 @@ def wrap_ground_referenced_load_emt_template(
         root_block=wrapped_template.block,
         input_vars=in_vars,
         output_vars=out_vars,
-        neutral_input_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_input_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         grounding_link_block=grounding_link_block,
     )
     return wrapped_template
@@ -1632,12 +1652,17 @@ def get_shunt_rlc_combo_emt_template(
     ground_block: Block | None = None
     grounding_link_block: Block | None = None
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # A grounded star point belongs to the device and is clamped by the
+    # grounding-link child. It is not a fourth public terminal. NeutralStar is
+    # the only topology that exposes the neutral conductor to the network.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_voltage_var = vf.add_var(name=f"v_N", reference=VarPowerFlowReferenceType.v_N)
         in_vars.append(neutral_voltage_var)
-    else:
+    elif connection_type in {ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar}:
         neutral_voltage_var = vf.add_var(name=f"v_N_internal")
         algebraic_vars.append(neutral_voltage_var)
+    else:
+        raise ValueError("The EMT combined RLC implementation supports only star-connected or delta variants")
 
     if connection_type == ShuntConnectionType.GroundedStar:
         grounding_link_template: EmtModelTemplate = get_grounding_link_emt_template(
@@ -1796,12 +1821,15 @@ def get_shunt_rlc_combo_emt_template(
         for phase_label in active_phases:
             templ.block.init_eqs[inductive_current_vars[phase_label]] = vf.add_const(0.0)
 
+    # Close the star-point KCL according to the selected physical connection.
+    # Only NeutralStar exchanges a neutral current with the bus; GroundedStar
+    # uses the current supplied by its internal grounding link.
     if connection_type == ShuntConnectionType.FloatingStar:
         neutral_kcl: Expr = vf.add_const(0.0)
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
         algebraic_eqs.append(neutral_kcl)
-    elif connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    elif connection_type == ShuntConnectionType.NeutralStar:
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
@@ -1810,13 +1838,8 @@ def get_shunt_rlc_combo_emt_template(
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
 
-        if ground_current_var is not None:
-            neutral_kcl = neutral_kcl + ground_current_var
-        else:
-            pass
-
         algebraic_eqs.append(neutral_kcl)
-    else:
+    elif connection_type == ShuntConnectionType.GroundedStar:
         if ground_current_var is None:
             raise ValueError("Grounded-star EMT RLC block requires one internal ground subblock")
         else:
@@ -1825,7 +1848,10 @@ def get_shunt_rlc_combo_emt_template(
         neutral_kcl = ground_current_var
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
+
         algebraic_eqs.append(neutral_kcl)
+    else:
+        raise ValueError("The EMT combined RLC implementation supports only star-connected or delta variants")
 
     templ.block.in_vars = in_vars
     templ.block.out_vars = out_vars
@@ -1837,7 +1863,7 @@ def get_shunt_rlc_combo_emt_template(
     templ.block.external_mapping = _build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
-        neutral_voltage_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         neutral_current_var=neutral_current_var,
     )
     if vnom_var is not None:
@@ -1847,7 +1873,7 @@ def get_shunt_rlc_combo_emt_template(
         input_vars=in_vars,
         output_vars=out_vars,
         ground_block=ground_block,
-        neutral_input_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_input_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         grounding_link_block=grounding_link_block,
     )
     return templ
