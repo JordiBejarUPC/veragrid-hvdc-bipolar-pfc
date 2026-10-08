@@ -1198,7 +1198,7 @@ class BlockParser:
                 expected_value=(
                     "Static API mapping targets in Block.parameters and "
                     "runtime model values in Block.event_dict, without obsolete "
-                    "dynamic API mappings and with one owner per parameter"
+                    "governor API mappings and with one owner per parameter"
                 ),
                 device_class="Dynamic model compatibility",
                 device_property="api_obj_mapping",
@@ -1640,10 +1640,10 @@ class BlockParser:
 
         # Repair every legacy mapping primarily from its serialized owner role.
         # Sharing and converter-control references remain runtime values.
-        # Obsolete governor and calculated converter-loss mappings remain
-        # model-owned dynamic values but lose their obsolete API mapping. Only
-        # explicitly recognized legacy governor limits are promoted because the
-        # historical template contract identifies them unambiguously as fixed.
+        # Obsolete governor mappings are removed after their dynamic values are
+        # restored to event_dict and their recognized limits are promoted to
+        # parameters. Calculated converter-loss mappings likewise remain
+        # model-owned dynamic values without an obsolete API mapping.
         # Process descendants before their wrappers. A historical composite can
         # expose the same mapping at both levels without declaring the target in
         # ``parameters``. The deepest mapping is the real equation owner, so it
@@ -1690,9 +1690,12 @@ class BlockParser:
                         # which its role can be recovered. Retain the historical
                         # key hint for that narrow compatibility case.
                         mapping_is_runtime = mapping_key.is_runtime_parameter_reference()
-                    mapping_is_legacy_dynamic = self._is_legacy_governor_dynamic_mapping(
-                        block=block_item,
-                        mapping_key=mapping_key,
+                    mapping_is_legacy_dynamic = (
+                        self._is_legacy_governor_dynamic_mapping(
+                            block=block_item,
+                            mapping_key=mapping_key,
+                        )
+                        and not mapping_is_known_legacy_static
                     )
                     if (not mapping_is_legacy_dynamic
                             and mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0
@@ -2100,6 +2103,16 @@ class BlockParser:
                             migrated_parameter_count += 1
                         else:
                             pass
+
+                    # Old governor files persisted model-owned Pmin/Pmax values
+                    # together with mappings to generator defaults. Preserve the
+                    # promoted immutable values and remove only those obsolete
+                    # mappings so the defaults cannot overwrite -1/12 on load.
+                    if (mapping_is_known_legacy_static
+                            and mapping_key not in mapping_keys_to_remove):
+                        mapping_keys_to_remove.append(mapping_key)
+                    else:
+                        pass
 
             # Mutate the mapping after iteration so every persisted entry is
             # classified exactly once and dictionary traversal stays stable.

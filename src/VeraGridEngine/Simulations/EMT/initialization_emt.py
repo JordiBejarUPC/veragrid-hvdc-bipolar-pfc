@@ -1437,7 +1437,12 @@ def init_explicit_emt(
     # Track pending equations that require dependency resolution
     init_pending: Dict[int, Tuple[Var, Union[Expr, Const]]] = dict()
     for v, e in mdl.init_eqs.items():
-        init_pending[v.uid] = (v, e)
+        if v.uid in uid2idx_event_params or v.uid in uid2idx_params:
+            # Parameter initialization belongs exclusively to event_dict or
+            # parameters. A duplicated legacy init_eq is intentionally ignored.
+            pass
+        else:
+            init_pending[v.uid] = (v, e)
 
     diff_pending: Dict[int, Tuple[Var, Union[Expr, Const]]] = dict()
     for v, e in mdl.diff_init_eqs.items():
@@ -1451,72 +1456,47 @@ def init_explicit_emt(
         for uid in list(init_pending.keys()):
             var, eq = init_pending[uid]
             if can_compute_init(var, eq, mdl, event_parameters_eqs, init_guess, diff_init_guess, uid2idx_event_params, uid2idx_diff, uid2idx_vars):
-
-                # Logic for variables that are registered as event parameters
-                if var in mdl.event_dict:
-                    var_runtime_idx: int | None = uid2idx_event_params.get(var.uid, None)
-                    if isinstance(eq, Const) and eq.value is not None:
-                        if var_runtime_idx is None:
-                            pass
-                        else:
-                            event_params_array[var_runtime_idx] = float(eq.value)
-                    else:
-                        bindings: Dict[int, float] = build_uid_bindings(
-                            eq, event_params_array, x, params_array, dx,
-                            uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
-                        )
-                        res: float = eq.eval_uid(bindings)
-                        if var_runtime_idx is None:
-                            pass
-                        else:
-                            event_parameters_eqs[var_runtime_idx] = Const(res)
-                            event_params_array[var_runtime_idx] = res
-                        if verbose:
-                            print(f"event_param:{var.name} initialized from init_eqs with: {res}")
-                        else:
-                            pass
-
-                # Logic for standard algebraic variables
+                # Initialization equations solve only algebraic and state
+                # variables. Parameter values were resolved before this pass.
+                vars_in_eqs: List[Var] = get_expression_vars(eq)
+                if var not in vars_in_eqs:
+                    # Direct assignment
+                    bindings: Dict[int, float] = build_uid_bindings(
+                        eq, event_params_array, x, params_array, dx,
+                        uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
+                    )
+                    res: float = eq.eval_uid(bindings)
+                    init_guess[var.uid] = res
+                    x[uid2idx_vars[var.uid]] = res
                 else:
-                    vars_in_eqs: List[Var] = get_expression_vars(eq)
-                    if var not in vars_in_eqs:
-                        # Direct assignment
-                        bindings = build_uid_bindings(
-                            eq, event_params_array, x, params_array, dx,
-                            uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
-                        )
-                        res = eq.eval_uid(bindings)
-                        init_guess[var.uid] = res
-                        x[uid2idx_vars[var.uid]] = res
-                    else:
-                        # Implicit resolution using a damped fixed-point iteration
-                        eq_fn: SymbolicVector = SymbolicVector(
-                            [eq], compiler_names_dict, alias_names_dict,
-                            VARS_NAME, DIFF_NAME, VARIABLE_PARAMS_NAME, CONSTANT_PARAMS_NAME
-                        )
+                    # Implicit resolution using a damped fixed-point iteration
+                    eq_fn: SymbolicVector = SymbolicVector(
+                        [eq], compiler_names_dict, alias_names_dict,
+                        VARS_NAME, DIFF_NAME, VARIABLE_PARAMS_NAME, CONSTANT_PARAMS_NAME
+                    )
 
-                        # Fixed-point parameters
-                        tol: float = 1e-8
-                        error: float = 1.0
-                        alpha: float = 1.3
-                        curr_x: float = 1.2
+                    # Fixed-point parameters
+                    tol: float = 1e-8
+                    error: float = 1.0
+                    alpha: float = 1.3
+                    curr_x: float = 1.2
 
-                        x[uid2idx_vars[var.uid]] = curr_x
-                        while error > tol:
-                            try:
-                                # Evaluate expression with current state
-                                eval_res: float = float(eq_fn(x, dx, event_params_array, params_array)[0])
-                            except Exception:
-                                # Fallback/Reset on numerical instability
-                                x[uid2idx_vars[var.uid]] = -0.1
-                                eval_res = float(eq_fn(x, dx, event_params_array, params_array)[0])
+                    x[uid2idx_vars[var.uid]] = curr_x
+                    while error > tol:
+                        try:
+                            # Evaluate expression with current state
+                            eval_res: float = float(eq_fn(x, dx, event_params_array, params_array)[0])
+                        except Exception:
+                            # Fallback/Reset on numerical instability
+                            x[uid2idx_vars[var.uid]] = -0.1
+                            eval_res = float(eq_fn(x, dx, event_params_array, params_array)[0])
 
-                            # Update with damping (Successive Over-Relaxation style)
-                            x[uid2idx_vars[var.uid]] = (1 - alpha) * curr_x + alpha * eval_res
-                            error = float(abs(eval_res - curr_x))
-                            curr_x = float(x[uid2idx_vars[var.uid]])
+                        # Update with damping (Successive Over-Relaxation style)
+                        x[uid2idx_vars[var.uid]] = (1 - alpha) * curr_x + alpha * eval_res
+                        error = float(abs(eval_res - curr_x))
+                        curr_x = float(x[uid2idx_vars[var.uid]])
 
-                        init_guess[var.uid] = curr_x
+                    init_guess[var.uid] = curr_x
 
                 del init_pending[uid]
                 progress_made = True

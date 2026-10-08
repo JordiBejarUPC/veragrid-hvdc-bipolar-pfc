@@ -2243,19 +2243,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         if not mdl.event_dict and not mdl.mode_dict:
             return
 
-        for parameter, expression in mdl.event_dict.items():
-            init_eq_for_parameter: Expr | Const | None = None
-            for init_var, init_eq in mdl.init_eqs.items():
-                if init_var.uid == parameter.uid:
-                    init_eq_for_parameter = init_eq
-                    break
-
-            expression_for_classification: Expr | Const = expression
-            if isinstance(expression, Const) and expression.value is None and init_eq_for_parameter is not None:
-                expression_for_classification = init_eq_for_parameter
-            else:
-                pass
-
+        for parameter in mdl.event_dict.keys():
             self._event_parameter_device_idtags[parameter.uid] = dev.idtag
 
             # ``Block.event_dict`` declares parameters that the user expects to be

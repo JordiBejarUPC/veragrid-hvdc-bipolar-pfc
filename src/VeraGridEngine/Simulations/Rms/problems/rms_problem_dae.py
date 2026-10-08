@@ -189,9 +189,8 @@ def _resolve_rms_runtime_parameter_expression(
 ) -> Expr | Const:
     """Resolve one RMS runtime parameter before DAE compilation.
 
-    Runtime parameters normally carry a numerical or symbolic expression in
-    ``event_dict``. A null source is valid only when block normalization has
-    retained an explicit initialization equation or discrete mode logic owns a
+    Runtime parameters carry their numerical or symbolic initialization in
+    ``event_dict``. A null source is valid only when discrete mode logic owns a
     separate runtime initialization path.
 
     :param device: Static device that owns the RMS model.
@@ -205,30 +204,18 @@ def _resolve_rms_runtime_parameter_expression(
     """
     effective_expression: Expr | Const = declared_expression
 
-    if isinstance(declared_expression, Const) and declared_expression.value is None:
-        initialization_expression: Expr | Const | None = None
-        initialization_variable: Var
-        candidate_expression: Expr | Const
-
-        for initialization_variable, candidate_expression in owner_block.init_eqs.items():
-            if initialization_variable.uid == parameter.uid:
-                initialization_expression = candidate_expression
-            else:
-                pass
-
-        if initialization_expression is not None:
-            effective_expression = initialization_expression
-        elif is_discrete_parameter:
+    if isinstance(effective_expression, Const) and effective_expression.value is None:
+        if is_discrete_parameter:
             # Discrete registration supplies its own zero baseline and retains
             # the symbolic mode expression for later transitions.
-            effective_expression = declared_expression
+            pass
         else:
             raise ValueError(
                 "Unresolved RMS dynamic parameter "
                 + f"'{parameter.name}' in block '{owner_block.name}' of "
                 + f"{device.device_type.value} '{device.name}'. "
-                + "Provide a numerical/symbolic value in event_dict or an "
-                + "initialization equation for the same parameter."
+                + "Provide a numerical/symbolic value in event_dict or declare "
+                + "Const(None) with a supported api_obj_mapping entry."
             )
     else:
         pass
@@ -2082,19 +2069,7 @@ class RmsProblemDae(RmsProblemTemplate):
         if not mdl.event_dict and not mdl.mode_dict:
             return
 
-        for parameter, expression in mdl.event_dict.items():
-            init_eq_for_parameter: Expr | Const | None = None
-            for init_var, init_eq in mdl.init_eqs.items():
-                if init_var.uid == parameter.uid:
-                    init_eq_for_parameter = init_eq
-                    break
-
-            expression_for_classification: Expr | Const = expression
-            if isinstance(expression, Const) and expression.value is None and init_eq_for_parameter is not None:
-                expression_for_classification = init_eq_for_parameter
-            else:
-                pass
-
+        for parameter in mdl.event_dict.keys():
             self._event_parameter_device_idtags[parameter.uid] = dev.idtag
 
             # ``Block.event_dict`` declares parameters that the user expects to be

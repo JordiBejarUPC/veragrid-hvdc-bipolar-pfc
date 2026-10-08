@@ -3763,24 +3763,10 @@ class EmtProblemDae(EmtProblemTemplate):
 
         :return: None.
         :raises ValueError: If a runtime parameter has no numerical, symbolic,
-            power-flow, initialization-equation, or retained-mode source.
+            device-mapped, power-flow, or retained-mode source.
         """
         parameter_index: int = 0
         parameter_count: int = len(self._variable_parameters)
-        hierarchical_initialization_source_uids: set[int] = set()
-        initialization_variable: Var
-        initialization_expression: Expr | Const | None
-
-        # Wrapper models can keep the initialization equation on an ancestor
-        # block rather than beside the event declaration. Preserve that valid
-        # ownership pattern by checking the already-flattened initialization map.
-        for initialization_variable, initialization_expression in self._init_eqs_flat.items():
-            if isinstance(initialization_expression, Const) and initialization_expression.value is None:
-                pass
-            elif initialization_expression is None:
-                pass
-            else:
-                hierarchical_initialization_source_uids.add(initialization_variable.uid)
 
         while parameter_index < parameter_count:
             parameter: Var = self._variable_parameters[parameter_index]
@@ -3803,36 +3789,10 @@ class EmtProblemDae(EmtProblemTemplate):
                         or parameter.uid in self.event_params_init_dict
                     )
                     is_discrete_parameter: bool = parameter.uid in self._runtime_mode_uids
-                    owner_initialization_expression: Expr | Const | None = None
-                    owner_initialization_variable: Var
-                    owner_candidate_expression: Expr | Const
-
-                    # A legacy model can retain the initialization source beside
-                    # its event declaration. Check that source in addition to the
-                    # already-flattened hierarchical initialization equations.
-                    for owner_initialization_variable, owner_candidate_expression in owner_block.init_eqs.items():
-                        if owner_initialization_variable.uid == parameter.uid:
-                            owner_initialization_expression = owner_candidate_expression
-                        else:
-                            pass
-
-                    has_owner_initialization_source: bool
-                    if owner_initialization_expression is None:
-                        has_owner_initialization_source = False
-                    elif (isinstance(owner_initialization_expression, Const)
-                          and owner_initialization_expression.value is None):
-                        has_owner_initialization_source = False
-                    else:
-                        has_owner_initialization_source = True
-
-                    has_hierarchical_initialization_source: bool = (
-                        parameter.uid in hierarchical_initialization_source_uids
-                    )
                     if has_power_flow_seed:
                         pass
                     elif (
-                        getattr(getattr(self, "options", None), "initialization_method", None)
-                        == EmtInitializationMethod.PseudoTransient
+                        self.options.initialization_method == EmtInitializationMethod.PseudoTransient
                         and any(
                             dependency.uid == parameter.uid
                             for block in device.emt_model.get_all_blocks()
@@ -3843,10 +3803,6 @@ class EmtProblemDae(EmtProblemTemplate):
                         # Null references are unknowns in the device-local
                         # periodic solve, as in RMS pseudo-transient init.
                         pass
-                    elif has_owner_initialization_source:
-                        pass
-                    elif has_hierarchical_initialization_source:
-                        pass
                     elif is_discrete_parameter:
                         pass
                     else:
@@ -3854,9 +3810,9 @@ class EmtProblemDae(EmtProblemTemplate):
                             "Unresolved EMT dynamic parameter "
                             + f"'{parameter.name}' in block '{owner_block.name}' of "
                             + f"{device.device_type.value} '{device.name}'. "
-                            + "Provide a numerical/symbolic value in event_dict, an "
-                            + "initialization equation for the same parameter, or a "
-                            + "supported power-flow initialization mapping."
+                            + "Provide a numerical/symbolic value in event_dict or "
+                            + "declare Const(None) with a supported api_obj_mapping "
+                            + "or power-flow initialization source."
                         )
             else:
                 pass

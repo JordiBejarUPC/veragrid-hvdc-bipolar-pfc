@@ -83,7 +83,7 @@ def test_resolved_static_parameter_accepts_uid_equivalent_mapping() -> None:
 
 
 def test_unresolved_dynamic_parameter_reports_required_initialization_source() -> None:
-    """Require a default or initialization source for an event parameter.
+    """Reject a null event parameter even if init_eqs has a late duplicate.
 
     :return: None.
     """
@@ -93,6 +93,9 @@ def test_unresolved_dynamic_parameter_reports_required_initialization_source() -
         name="R-L equations",
         event_dict=dict(((parameter, Const(None)),)),
     )
+    # Simulate invalid post-construction mutation. The runtime resolver must not
+    # revive init_eqs as a second parameter-value channel.
+    owner_block.init_eqs[parameter] = Const(0.05)
 
     with pytest.raises(ValueError, match="Unresolved RMS dynamic parameter 'l_dc'"):
         _resolve_rms_runtime_parameter_expression(
@@ -104,8 +107,8 @@ def test_unresolved_dynamic_parameter_reports_required_initialization_source() -
         )
 
 
-def test_dynamic_parameter_uses_its_explicit_initialization_equation() -> None:
-    """Expose a normalized legacy runtime initialization through event_dict.
+def test_legacy_runtime_init_equation_is_normalized_into_event_dict() -> None:
+    """Move an old parameter initializer to its authoritative event storage.
 
     :return: None.
     """

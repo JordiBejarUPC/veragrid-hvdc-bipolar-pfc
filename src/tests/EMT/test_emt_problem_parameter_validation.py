@@ -12,6 +12,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
     EmtProblemDae,
     _resolve_emt_constant_parameter_value,
 )
+from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
 from VeraGridEngine.Templates.Emt.simple_generator_emt_template import get_simple_generator_emt_template
@@ -20,7 +21,7 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import EmtInitializationMethod, ParamPowerFlowReferenceType
 
 
 def _assert_mapping_target_is_required_runtime_parameter(
@@ -257,7 +258,7 @@ def test_emt_problem_rejects_duplicate_static_parameter_ownership() -> None:
 
 
 def test_unresolved_emt_runtime_parameter_reports_required_source() -> None:
-    """A runtime placeholder without PF or explicit initialization must fail.
+    """Reject a null runtime parameter even if init_eqs contains a duplicate.
 
     :return: None.
     """
@@ -269,9 +270,12 @@ def test_unresolved_emt_runtime_parameter_reports_required_source() -> None:
     )
 
     problem: EmtProblemDae = EmtProblemDae.__new__(EmtProblemDae)
+    problem.options = EmtOptions(initialization_method=EmtInitializationMethod.Explicit)
     problem._variable_parameters = list((parameter,))
     problem._event_parameters_eqs = list((Const(None),))
-    problem._init_eqs_flat = dict()
+    # Initialization equations belong to algebraic/state variables and must not
+    # become a second parameter-value channel.
+    problem._init_eqs_flat = dict(((parameter, Const(0.1)),))
     problem._runtime_parameter_owner_blocks = dict(((parameter.uid, owner_block),))
     problem._runtime_parameter_devices = dict(((parameter.uid, device),))
     problem._temp_init_guess = dict()
@@ -296,6 +300,7 @@ def test_emt_runtime_parameter_accepts_power_flow_seed() -> None:
     )
 
     problem: EmtProblemDae = EmtProblemDae.__new__(EmtProblemDae)
+    problem.options = EmtOptions(initialization_method=EmtInitializationMethod.Explicit)
     problem._variable_parameters = list((parameter,))
     problem._event_parameters_eqs = list((Const(None),))
     problem._init_eqs_flat = dict()

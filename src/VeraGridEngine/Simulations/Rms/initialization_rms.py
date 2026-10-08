@@ -957,33 +957,59 @@ def build_uid_bindings(
     return uid_bindings
 
 
-def event_param_is_resolved(v: Var, mdl: Block) -> bool:
+def event_param_is_resolved(
+        v: Var,
+        mdl: Block,
+        event_parameters_eqs: List[Union[Expr, Const]] | None = None,
+        uid2idx_event_params: Dict[int, int] | None = None,
+) -> bool:
     """
     Checks if an event parameter has been assigned a concrete value.
 
     :param v: The variable representing the event parameter.
     :param mdl: The symbolic model block.
+    :param event_parameters_eqs: Problem-side runtime initialization equations.
+    :param uid2idx_event_params: Runtime parameter index map.
     :return: True if resolved, False otherwise.
     """
-    if v in mdl.event_dict:
-        eqv: Union[Expr, Const] = mdl.event_dict[v]
+    runtime_idx: int | None
+    if uid2idx_event_params is None:
+        runtime_idx = None
+    else:
+        runtime_idx = uid2idx_event_params.get(v.uid, None)
+
+    eqv: Union[Expr, Const] | None
+    if event_parameters_eqs is not None and runtime_idx is not None:
+        eqv = event_parameters_eqs[runtime_idx]
+    elif v in mdl.event_dict:
+        eqv = mdl.event_dict[v]
+    else:
+        eqv = None
+
+    if eqv is None:
+        resolved: bool = True
+    elif v in mdl.event_dict or runtime_idx is not None:
         if isinstance(eqv, Const):
             if eqv.value is None:
-                return False
+                resolved = False
             else:
-                return True
+                resolved = True
         else:
-            return True
+            resolved = True
     else:
-        return True
+        resolved = True
+
+    return resolved
 
 
 def can_compute_init(
         var: Var,
         eq: Union[Expr, Const],
         mdl: Block,
+        event_parameters_eqs: List[Union[Expr, Const]],
         init_guess: Dict[int, float],
         diff_init_guess: Dict[int, float],
+        uid2idx_event_params: Dict[int, int],
         uid2idx_diff: Dict[int, int],
         uid2idx_vars: Dict[int, int]
 ) -> bool:
@@ -993,8 +1019,10 @@ def can_compute_init(
     :param var: Target variable.
     :param eq: The expression to evaluate.
     :param mdl: The model block.
+    :param event_parameters_eqs: Problem-side runtime initialization equations.
     :param init_guess: Current variable guesses.
     :param diff_init_guess: Current derivative guesses.
+    :param uid2idx_event_params: Runtime parameter index map.
     :param uid2idx_diff: UID map for derivatives.
     :param uid2idx_vars: UID map for variables.
     :return: Boolean indicating if all dependencies are met.
@@ -1003,8 +1031,13 @@ def can_compute_init(
     for v_dep in vars_needed:
         if v_dep.uid == var.uid:
             dependency_ready: bool = True
-        elif v_dep in mdl.event_dict:
-            dependency_ready = event_param_is_resolved(v_dep, mdl)
+        elif v_dep.uid in uid2idx_event_params:
+            dependency_ready = event_param_is_resolved(
+                v=v_dep,
+                mdl=mdl,
+                event_parameters_eqs=event_parameters_eqs,
+                uid2idx_event_params=uid2idx_event_params,
+            )
         elif v_dep.uid in uid2idx_diff:
             dependency_ready = v_dep.uid in diff_init_guess
         elif v_dep.uid in uid2idx_vars:
@@ -1026,6 +1059,7 @@ def init_explicit_emt(
         variable_parameters: List[Var],
         event_parameters_eqs: List[Union[Expr, Const]],
         constant_parameters: List[Var],
+        constant_parameter_values: List[Const],
         init_guess: Dict[int, float],
         diff_init_guess: Dict[int, float],
         uid2idx_vars: Dict[int, int],
@@ -1052,6 +1086,8 @@ def init_explicit_emt(
     :param variable_parameters: List of parameters that change on events.
     :param event_parameters_eqs: Initial equations for event parameters.
     :param constant_parameters: List of constant parameters.
+    :param constant_parameter_values: Resolved values associated with
+        ``constant_parameters``.
     :param init_guess: Initial guesses for variables.
     :param diff_init_guess: Initial guesses for derivatives.
     :param uid2idx_vars: Index map for variables.
@@ -1084,15 +1120,23 @@ def init_explicit_emt(
             print(f"Diff var {sys_diff_vars[uid].name} with uid= {uid} initialized with val: {val} ")
         dx[uid2idx_diff[uid]] = val
 
-    # Setup constant parameter array
+    # Use the problem-side values because they already apply device mappings
+    # and retain block declarations as fallback without mutating the model.
     params_array: np.ndarray = np.zeros(len(constant_parameters))
-    for param, const in mdl.parameters.items():
+    parameter_count: int = len(constant_parameters)
+    parameter_index: int = 0
+    while parameter_index < parameter_count:
+        param: Var = constant_parameters[parameter_index]
+        const: Const = constant_parameter_values[parameter_index]
         params_array[uid2idx_params[param.uid]] = const.value
+        parameter_index += 1
 
-    # Primary pass: resolve basic event parameters that are constant or immediate
+    # Resolve event parameters from the problem-side equations. They already
+    # apply device mappings when available and retain event_dict as fallback.
     event_params_array: np.ndarray = np.ones(len(variable_parameters))
-    for event_param in mdl.event_dict.keys():
-        eq: Union[Expr, Const] = mdl.event_dict[event_param]
+    for event_param in variable_parameters:
+        event_parameter_index: int = uid2idx_event_params[event_param.uid]
+        eq: Union[Expr, Const] = event_parameters_eqs[event_parameter_index]
 
         # Determine if the expression is concrete enough to evaluate
         is_concrete_const: bool = isinstance(eq, Const) and eq.value is not None
@@ -1106,7 +1150,7 @@ def init_explicit_emt(
                 uid_bindings[var.uid] = float(event_params_array[uid2idx_event_params[var.uid]])
 
             result: float = eq.eval_uid(uid_bindings)
-            event_params_array[uid2idx_event_params[event_param.uid]] = result
+            event_params_array[event_parameter_index] = result
             if verbose:
                 print(f"event_param:{event_param.name} initialized from events_dict with: {result}")
         else:
@@ -1115,7 +1159,12 @@ def init_explicit_emt(
     # Track pending equations that require dependency resolution
     init_pending: Dict[int, Tuple[Var, Union[Expr, Const]]] = dict()
     for v, e in mdl.init_eqs.items():
-        init_pending[v.uid] = (v, e)
+        if v.uid in uid2idx_event_params or v.uid in uid2idx_params:
+            # Parameter initialization belongs exclusively to event_dict or
+            # parameters. A duplicated legacy init_eq is intentionally ignored.
+            pass
+        else:
+            init_pending[v.uid] = (v, e)
 
     diff_pending: Dict[int, Tuple[Var, Union[Expr, Const]]] = dict()
     for v, e in mdl.diff_init_eqs.items():
@@ -1128,72 +1177,58 @@ def init_explicit_emt(
         # Solve for Algebraic/State variables
         for uid in list(init_pending.keys()):
             var, eq = init_pending[uid]
-            if can_compute_init(var, eq, mdl, init_guess, diff_init_guess, uid2idx_diff, uid2idx_vars):
-
-                # Logic for variables that are registered as event parameters
-                if var in mdl.event_dict:
-                    if isinstance(eq, Const) and eq.value is not None:
-                        event_params_array[uid2idx_event_params[var.uid]] = float(eq.value)
-                    else:
-                        bindings: Dict[int, float] = build_uid_bindings(
-                            eq, event_params_array, x, params_array, dx,
-                            uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
-                        )
-                        res: float = eq.eval_uid(bindings)
-                        mdl.event_dict[var] = Const(res)
-                        event_params_array[uid2idx_event_params[var.uid]] = res
-                        if verbose:
-                            print(f"event_param:{var.name} initialized from init_eqs with: {res}")
-                        else:
-                            pass
-
-
-
-                        param_idx: int = variable_parameters.index(var)
-                        event_parameters_eqs[param_idx].value = float(res)
-                        event_params_array[param_idx] = float(res)
-
-                # Logic for standard algebraic variables
+            if can_compute_init(
+                    var=var,
+                    eq=eq,
+                    mdl=mdl,
+                    event_parameters_eqs=event_parameters_eqs,
+                    init_guess=init_guess,
+                    diff_init_guess=diff_init_guess,
+                    uid2idx_event_params=uid2idx_event_params,
+                    uid2idx_diff=uid2idx_diff,
+                    uid2idx_vars=uid2idx_vars,
+            ):
+                # Initialization equations solve only algebraic and state
+                # variables. Parameter values were resolved before this pass.
+                vars_in_eqs: List[Var] = get_expression_vars(eq)
+                if var not in vars_in_eqs:
+                    # Direct assignment
+                    bindings: Dict[int, float] = build_uid_bindings(
+                        eq, event_params_array, x, params_array, dx,
+                        uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
+                    )
+                    res: float = eq.eval_uid(bindings)
+                    init_guess[var.uid] = res
+                    x[uid2idx_vars[var.uid]] = res
                 else:
-                    vars_in_eqs: List[Var] = get_expression_vars(eq)
-                    if var not in vars_in_eqs:
-                        # Direct assignment
-                        bindings = build_uid_bindings(
-                            eq, event_params_array, x, params_array, dx,
-                            uid2idx_event_params, uid2idx_vars, uid2idx_params, uid2idx_diff
-                        )
-                        res = eq.eval_uid(bindings)
-                        init_guess[var.uid] = res
-                        x[uid2idx_vars[var.uid]] = res
-                    else:
-                        # Implicit resolution using a damped fixed-point iteration
-                        eq_fn: SymbolicVector = SymbolicVector(
-                            [eq], compiler_names_dict, alias_names_dict,
-                            VARS_NAME, DIFF_NAME, VARIABLE_PARAMS_NAME, CONSTANT_PARAMS_NAME
-                        )
+                    # Implicit resolution using a damped fixed-point iteration
+                    eq_fn: SymbolicVector = SymbolicVector(
+                        [eq], compiler_names_dict, alias_names_dict,
+                        VARS_NAME, DIFF_NAME, VARIABLE_PARAMS_NAME, CONSTANT_PARAMS_NAME
+                    )
 
-                        # Fixed-point parameters
-                        tol: float = 1e-8
-                        error: float = 1.0
-                        alpha: float = 1.3
-                        curr_x: float = 1.2
+                    # Fixed-point parameters
+                    tol: float = 1e-8
+                    error: float = 1.0
+                    alpha: float = 1.3
+                    curr_x: float = 1.2
 
-                        x[uid2idx_vars[var.uid]] = curr_x
-                        while error > tol:
-                            try:
-                                # Evaluate expression with current state
-                                eval_res: float = float(eq_fn(x, dx, event_params_array, params_array)[0])
-                            except Exception:
-                                # Fallback/Reset on numerical instability
-                                x[uid2idx_vars[var.uid]] = -0.1
-                                eval_res = float(eq_fn(x, dx, event_params_array, params_array)[0])
+                    x[uid2idx_vars[var.uid]] = curr_x
+                    while error > tol:
+                        try:
+                            # Evaluate expression with current state
+                            eval_res: float = float(eq_fn(x, dx, event_params_array, params_array)[0])
+                        except Exception:
+                            # Fallback/Reset on numerical instability
+                            x[uid2idx_vars[var.uid]] = -0.1
+                            eval_res = float(eq_fn(x, dx, event_params_array, params_array)[0])
 
-                            # Update with damping (Successive Over-Relaxation style)
-                            x[uid2idx_vars[var.uid]] = (1 - alpha) * curr_x + alpha * eval_res
-                            error = float(abs(eval_res - curr_x))
-                            curr_x = float(x[uid2idx_vars[var.uid]])
+                        # Update with damping (Successive Over-Relaxation style)
+                        x[uid2idx_vars[var.uid]] = (1 - alpha) * curr_x + alpha * eval_res
+                        error = float(abs(eval_res - curr_x))
+                        curr_x = float(x[uid2idx_vars[var.uid]])
 
-                        init_guess[var.uid] = curr_x
+                    init_guess[var.uid] = curr_x
 
                 del init_pending[uid]
                 progress_made = True
@@ -1204,7 +1239,17 @@ def init_explicit_emt(
         for uid in list(diff_pending.keys()):
             d_var, eq = diff_pending[uid]
             # Use separate check for diff equations to ensure variables are ready
-            if can_compute_init(d_var, eq, mdl, init_guess, diff_init_guess, uid2idx_diff, uid2idx_vars):
+            if can_compute_init(
+                    var=d_var,
+                    eq=eq,
+                    mdl=mdl,
+                    event_parameters_eqs=event_parameters_eqs,
+                    init_guess=init_guess,
+                    diff_init_guess=diff_init_guess,
+                    uid2idx_event_params=uid2idx_event_params,
+                    uid2idx_diff=uid2idx_diff,
+                    uid2idx_vars=uid2idx_vars,
+            ):
                 vars_in_eqs = get_expression_vars(eq)
 
                 if d_var not in vars_in_eqs:
@@ -1285,6 +1330,7 @@ def run_emt_explicit_initialization(problem: EmtProblemTemplate, verbose: bool =
         variable_parameters=problem.get_variable_parameters(),
         event_parameters_eqs=problem.get_event_parameter_equations(),
         constant_parameters=problem.get_constant_parameters(),
+        constant_parameter_values=problem.get_parameters_values(),
         init_guess=problem.init_guess,
         diff_init_guess=problem.diff_init_guess,
         uid2idx_vars=problem.uid2idx_vars,

@@ -343,9 +343,10 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     """Restore the complete parameter ownership used by old Kundur governors.
 
     The historical files mapped all eleven governor settings through
-    ``api_obj_mapping``. Only ``Pmin`` and ``Pmax`` belong to the static
-    generator; the remaining values are editable dynamic-model parameters and
-    must stay in ``event_dict`` without a static API mapping.
+    ``api_obj_mapping``. ``Pmin`` and ``Pmax`` are immutable governor
+    parameters; the remaining values are editable dynamic-model parameters.
+    Every obsolete governor mapping must be removed so current device defaults
+    cannot overwrite the values stored by the old model.
 
     :return: None.
     """
@@ -416,6 +417,10 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     restored_event_variable: sym.Var
     for restored_event_variable in restored_block.event_dict:
         restored_event_variables[restored_event_variable.non_mutable_uid] = restored_event_variable
+    restored_parameter_variables: Dict[int, sym.Var] = dict()
+    restored_parameter_variable: sym.Var
+    for restored_parameter_variable in restored_block.parameters:
+        restored_parameter_variables[restored_parameter_variable.non_mutable_uid] = restored_parameter_variable
 
     for dynamic_reference in dynamic_references:
         source_dynamic_variable: sym.Var = dynamic_variables[dynamic_reference]
@@ -431,16 +436,18 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
             == dynamic_values[dynamic_reference].eval()
         )
 
-    restored_pmin: sym.Var | None = restored_block.api_obj_mapping.get(
-        ParamPowerFlowReferenceType.Pmin,
+    restored_pmin: sym.Var | None = restored_parameter_variables.get(
+        pmin_variable.non_mutable_uid,
         None,
     )
-    restored_pmax: sym.Var | None = restored_block.api_obj_mapping.get(
-        ParamPowerFlowReferenceType.Pmax,
+    restored_pmax: sym.Var | None = restored_parameter_variables.get(
+        pmax_variable.non_mutable_uid,
         None,
     )
     assert restored_pmin is not None
     assert restored_pmax is not None
+    assert ParamPowerFlowReferenceType.Pmin not in restored_block.api_obj_mapping
+    assert ParamPowerFlowReferenceType.Pmax not in restored_block.api_obj_mapping
     assert restored_block.parameters[restored_pmin].value == pmin_fallback
     assert restored_block.parameters[restored_pmax].value == pmax_fallback
     assert restored_pmin not in restored_block.event_dict
