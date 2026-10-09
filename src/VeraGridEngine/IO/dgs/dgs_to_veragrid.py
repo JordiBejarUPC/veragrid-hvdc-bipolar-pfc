@@ -3383,20 +3383,22 @@ def convert_dgs_to_line(
 
             if seq_section_template is not None:
                 section_template_found = True
-                values = seq_section_template.get_values(
+                # Sequence conversion includes G/G0; preserve the existing section
+                # aggregation of series, charging and rating at their new positions.
+                sequence_values: Tuple[float, float, float, float, float, float, float, float, float] = seq_section_template.get_values(
                     Sbase=baseMVA,
                     freq=freq,
                     length=float(section.dline),
                     line_Vnom=bus_vnom,
                     decimals_rounding=16  # basically not rounding
                 )
-                section_r += float(values[0])
-                section_x += float(values[1])
-                section_b += float(values[2])
-                section_r0 += float(values[3])
-                section_x0 += float(values[4])
-                section_b0 += float(values[5])
-                current_rate = float(values[6])
+                section_r += sequence_values[0]
+                section_x += sequence_values[1]
+                section_b += sequence_values[2]
+                section_r0 += sequence_values[4]
+                section_x0 += sequence_values[5]
+                section_b0 += sequence_values[6]
+                current_rate = sequence_values[8]
             elif ohl_section_template is not None:
                 if not ohl_section_template.is_computed():
                     ohl_section_template.compute()

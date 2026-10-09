@@ -832,21 +832,14 @@ class Line(BranchParent):
                 device_type=self.device_type, logger=logger)
 
         elif isinstance(obj, SequenceLineType):
-            (self.R, self.X, self.B,
-             self.R0, self.X0, self.B0,
+            (self.R, self.X, self.B, self.G,
+             self.R0, self.X0, self.B0, self.G0,
              self.rate) = obj.get_values(Sbase=Sbase,
                                          freq=freq,
                                          length=self.length,
                                          line_Vnom=self.get_max_bus_nominal_voltage(),
                                          decimals_rounding=decimals_rounding)
 
-            # Conductance uses the same total per-unit base as the charging susceptance.
-            self.G, self.G0 = obj.get_conductance_values(
-                Sbase=Sbase,
-                length=self.length,
-                line_Vnom=self.get_max_bus_nominal_voltage(),
-                decimals_rounding=decimals_rounding,
-            )
             self.template = obj
             # Reuse total per-unit sequence values, including length, base and frequency conversion.
             self.fill_3_phase_from_sequence()

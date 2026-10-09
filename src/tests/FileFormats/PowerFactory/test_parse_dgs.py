@@ -14,8 +14,8 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling
+from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSind, ElmLne, ElmLnesec
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices, _apply_elmtow_tower_coupling, convert_dgs_to_line
 from VeraGridEngine.enumerations import DeviceType, GeneratorControlMode, ShuntConnectionType
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
@@ -530,3 +530,107 @@ def test_dgs_shared_tower_type_creates_phase_layout_variants() -> None:
         matrix_phases = np.any(np.abs(line.ys.values) > 1e-12, axis=0)
         assert declared_phases == expected_phases
         assert np.array_equal(matrix_phases, expected_phases)
+
+
+@pytest.mark.parametrize("use_capacitance", (False, True))
+@pytest.mark.parametrize("frequency", (50.0, 60.0))
+@pytest.mark.parametrize("base_power", (100.0, 25.0))
+def test_dgs_sequence_sections_preserve_parameter_contract(
+        use_capacitance: bool, frequency: float, base_power: float,
+) -> None:
+    """Preserve each imported section parameter when the sequence tuple grows.
+
+    :param use_capacitance: Select Cnf/Cnf0 instead of B/B0 source inputs.
+    :param frequency: Frequency used to convert capacitance, in Hz.
+    :param base_power: Three-phase system power base in MVA.
+    :return: None.
+    """
+    # Different section types expose shifted zero-sequence and rating positions;
+    # positive and zero conductances deliberately differ from every other field.
+    first_template: dev.SequenceLineType = dev.SequenceLineType(
+        name="First section", Imax=0.7,
+        R=0.08, X=0.16, B=2.4, G=1.3,
+        R0=0.24, X0=0.48, B0=0.9, G0=0.4,
+        CnF=7.0, CnF0=3.0, use_conductance=use_capacitance,
+    )
+    second_template: dev.SequenceLineType = dev.SequenceLineType(
+        name="Second section", Imax=0.4,
+        R=0.12, X=0.27, B=3.6, G=2.1,
+        R0=0.36, X0=0.81, B0=1.5, G0=0.8,
+        CnF=11.0, CnF0=5.0, use_conductance=use_capacitance,
+    )
+    first_section: ElmLnesec = ElmLnesec()
+    first_section.ID = "first-section"
+    first_section.typ_id = "first-type"
+    first_section.index = 1.0
+    first_section.dline = 0.5
+    first_section.fline = 0.8
+    second_section: ElmLnesec = ElmLnesec()
+    second_section.ID = "second-section"
+    second_section.typ_id = "second-type"
+    second_section.index = 2.0
+    second_section.dline = 2.0
+    second_section.fline = 0.6
+    source: ElmLne = ElmLne()
+    source.ID = "sectioned-line"
+    source.loc_name = "Sectioned line"
+    source.dline = 2.5
+    source.fline = 0.9
+    voltage: float = 33.0
+    buses: list[dev.Bus] = list((
+        dev.Bus(name="From", Vnom=voltage),
+        dev.Bus(name="To", Vnom=voltage),
+    ))
+    terminal_indices: dict[str, list[int]] = dict((
+        (source.ID, list((0, 1))),
+    ))
+    sequence_templates: dict[str, dev.SequenceLineType] = dict((
+        (first_section.typ_id, first_template),
+        (second_section.typ_id, second_template),
+    ))
+    sections_by_line: dict[str, list[ElmLnesec]] = dict((
+        (source.ID, list((second_section, first_section))),
+    ))
+
+    # Exercise the real converter with reverse source ordering. No parallel
+    # import representation is needed to obtain the canonical Line instance.
+    converted: dev.Line | dev.DcLine = convert_dgs_to_line(
+        lne=source, buses=buses, stacubic_dict=terminal_indices,
+        sequence_templates_dict=sequence_templates,
+        dc_cable_type_dict=dict(), source_line_type_dict=dict(),
+        overhead_line_type_dict=dict(), underground_line_type_dict=dict(),
+        line_type_by_line_id=dict(), line_sections_by_line_id=sections_by_line,
+        tower_template_by_line_id=dict(), freq=frequency, baseMVA=base_power,
+        logger=Logger(), cubics_by_objid=dict(), bus_by_term_id=dict(), phase_map=dict(),
+    )
+    assert isinstance(converted, dev.Line)
+    assert not converted.reducible
+
+    # Compute the physical oracle directly, without get_values/apply_template.
+    # Series Ohms sum, while total charging Siemens use the selected input mode.
+    impedance_base: float = voltage * voltage / base_power
+    susceptance: float
+    zero_susceptance: float
+    if use_capacitance:
+        susceptance = 2.0 * np.pi * frequency * (7.0 * 0.5 + 11.0 * 2.0) * 1.0e-9
+        zero_susceptance = 2.0 * np.pi * frequency * (3.0 * 0.5 + 5.0 * 2.0) * 1.0e-9
+    else:
+        susceptance = (2.4 * 0.5 + 3.6 * 2.0) * 1.0e-6
+        zero_susceptance = (0.9 * 0.5 + 1.5 * 2.0) * 1.0e-6
+    expected: np.ndarray = np.array((
+        (0.08 * 0.5 + 0.12 * 2.0) / impedance_base,
+        (0.16 * 0.5 + 0.27 * 2.0) / impedance_base,
+        susceptance * impedance_base,
+        (0.24 * 0.5 + 0.36 * 2.0) / impedance_base,
+        (0.48 * 0.5 + 0.81 * 2.0) / impedance_base,
+        zero_susceptance * impedance_base,
+        min(0.7 * 0.8, 0.4 * 0.6) * voltage * np.sqrt(3.0) * 0.9,
+    ))
+    np.testing.assert_allclose(
+        (converted.R, converted.X, converted.B,
+         converted.R0, converted.X0, converted.B0, converted.rate),
+        expected, rtol=1.0e-10, atol=1.0e-12,
+    )
+    # Section G/G0 aggregation is pre-existing import debt outside this API fix.
+    # Changing tuple positions must neither invent that policy nor retain a shift.
+    assert converted.G == 0.0 and converted.G0 == 0.0

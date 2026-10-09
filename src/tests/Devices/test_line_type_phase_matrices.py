@@ -49,6 +49,20 @@ def test_sequence_template_compiles_total_per_unit_admittances(
         G=conductance, G0=zero_conductance,
         use_conductance=use_capacitance,
     )
+    # The conversion owner must deliver one complete sequence data set.
+    r_pu: float
+    x_pu: float
+    b_pu: float
+    g_pu: float
+    r0_pu: float
+    x0_pu: float
+    b0_pu: float
+    g0_pu: float
+    rate_mva: float
+    r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva = template.get_values(
+        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage,
+        logger=Logger(), decimals_rounding=16,
+    )
     line: Line = Line(bus_from=source, bus_to=target, length=length)
     grid.add_line(line)
     line.apply_template(obj=template, Sbase=base_power, freq=frequency,
@@ -73,6 +87,28 @@ def test_sequence_template_compiles_total_per_unit_admittances(
         complex(conductance * 1e-6, susceptance) * other_projector
         + complex(zero_conductance * 1e-6, zero_susceptance) * zero_projector
     )
+    # The physical oracle checks the public tuple independently of apply_template.
+    expected_values: np.ndarray = np.array((
+        0.06 * length / impedance_base,
+        0.11 * length / impedance_base,
+        susceptance * length * impedance_base,
+        conductance * 1.0e-6 * length * impedance_base,
+        0.18 * length / impedance_base,
+        0.33 * length / impedance_base,
+        zero_susceptance * length * impedance_base,
+        zero_conductance * 1.0e-6 * length * impedance_base,
+        template.Imax * voltage * np.sqrt(3.0),
+    ))
+    actual_values: tuple[float, float, float, float, float, float, float, float, float] = (
+        r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva,
+    )
+    assert all(isinstance(value, float) for value in actual_values)
+    np.testing.assert_allclose(actual_values, expected_values, rtol=1.0e-10, atol=1.0e-12)
+    rounded_values: tuple[float, float, float, float, float, float, float, float, float] = template.get_values(
+        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage, logger=Logger(),
+    )
+    np.testing.assert_allclose(rounded_values, np.round(expected_values, 6), rtol=1.0e-10, atol=1.0e-12)
+
     numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
     np.testing.assert_allclose(numerical.passive_branch_data.G, conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(numerical.passive_branch_data.G0, zero_conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
