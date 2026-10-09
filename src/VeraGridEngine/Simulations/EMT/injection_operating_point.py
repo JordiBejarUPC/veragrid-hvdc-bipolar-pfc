@@ -193,13 +193,17 @@ def _get_balanced_device_power_pu(
             bus_voltage: complex = complex(power_flow_results.voltage[bus_index])
             unit_scale = 1000.0 if injection.use_kw else 1.0
             shunt_admittance: complex = injection.get_Y_at(None) / unit_scale / float(grid.Sbase)
-            device_power = bus_voltage * np.conj(shunt_admittance * bus_voltage)
+            # V*conj(YV) is the power absorbed by the shunt branch. EMT stores
+            # power as injection into the bus, so the adapter must negate it.
+            device_power = -bus_voltage * np.conj(shunt_admittance * bus_voltage)
         elif injection.device_type == DeviceType.ControllableShuntDevice:
             bus_index = int(bus_dict[injection.bus])
             bus_voltage = complex(power_flow_results.voltage[bus_index])
             unit_scale = 1000.0 if injection.use_kw else 1.0
             shunt_admittance = injection.get_Y_at(None) / unit_scale / float(grid.Sbase)
-            device_power = bus_voltage * np.conj(shunt_admittance * bus_voltage)
+            # Controllable and fixed shunts share the same admittance and EMT
+            # injection conventions, independently of how B is controlled.
+            device_power = -bus_voltage * np.conj(shunt_admittance * bus_voltage)
         elif injection.device_type == DeviceType.CurrentInjectionDevice:
             bus_index = int(bus_dict[injection.bus])
             bus_voltage = complex(power_flow_results.voltage[bus_index])

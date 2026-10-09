@@ -5758,9 +5758,12 @@ class EmtProblemDae(EmtProblemTemplate):
             phase_voltage: complex = complex(voltage_vector[phase_index])
             voltage_square: float = float(np.abs(phase_voltage) ** 2)
 
+            # Static G+jB describes the admittance that absorbs branch power.
+            # The EMT operating-point store is injection-oriented, therefore a
+            # positive G consumes P while a positive capacitive B injects Q.
             power_vector[phase_index] = complex(
-                float(g_phase_nabc_pu[phase_index]) * voltage_square,
-                -float(b_phase_nabc_pu[phase_index]) * voltage_square,
+                -float(g_phase_nabc_pu[phase_index]) * voltage_square,
+                float(b_phase_nabc_pu[phase_index]) * voltage_square,
             )
             phase_index += 1
 

@@ -1393,11 +1393,13 @@ def get_shunt_c_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        # Ql0_* is a physical per-phase power expressed on the system
-        # three-phase Sbase. Convert it to the phase V-I base before deriving
-        # the capacitance, consistently with the combined RLC template.
+        # Ql0_* follows the static Load convention: positive reactive power is
+        # inductive consumption and negative reactive power is capacitive. The
+        # EMT capacitor needs a positive physical capacitance for the latter,
+        # so negate Ql0_* while converting from the system three-phase Sbase to
+        # the phase V-I base.
         block.event_dict[capacitance_var] = (
-            vf.add_const(3.0) * ql0_var
+            vf.add_const(-3.0) * ql0_var
             / (vnom_var ** 2 * omega_base_var)
         )
 
@@ -1789,8 +1791,11 @@ def get_shunt_rlc_combo_emt_template(
                     raise ValueError("Missing base variables for EMT RLC capacitive initialization")
                 else:
                     pass
+                # A negative Load Q denotes capacitive behavior. Negating the
+                # mapped Q keeps the physical capacitance positive and lets the
+                # branch equation provide positive reactive injection.
                 templ.block.event_dict[capacitance_var] = (
-                    vf.add_const(3.0) * ql0_var
+                    vf.add_const(-3.0) * ql0_var
                     / (vnom_var ** 2 * omega_base_var))
             else:
                 templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)

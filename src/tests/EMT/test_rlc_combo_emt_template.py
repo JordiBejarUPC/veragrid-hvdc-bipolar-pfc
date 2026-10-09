@@ -183,12 +183,12 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
     l_bindings[l_omega_var.uid] = 2.0
     c_bindings: dict[int, float] = dict()
     c_bindings[c_vnom_var.uid] = 1.0
-    c_bindings[c_power_var.uid] = 0.25
+    c_bindings[c_power_var.uid] = -0.25
     c_bindings[c_omega_var.uid] = 2.0
 
     # A phase power is stored on the total three-phase Sbase, while EMT phase
-    # voltage and current use Sbase/3. At V=1 pu, P=Q=0.25 pu and omega=2,
-    # the expected values directly expose the required factor three.
+    # voltage and current use Sbase/3. Inductive Q is positive for the inductor,
+    # whereas capacitive Load Q is negative and must still produce C > 0.
     r_value: float = float(r_expression.eval_uid(r_bindings))
     l_value: float = float(l_expression.eval_uid(l_bindings))
     c_value: float = float(c_expression.eval_uid(c_bindings))
@@ -196,6 +196,77 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
     assert np.isclose(r_value, 1.0 / (3.0 * 0.25))
     assert np.isclose(l_value, 1.0 / (3.0 * 0.25 * 2.0))
     assert np.isclose(c_value, 3.0 * 0.25 / 2.0)
+
+
+def test_rlc_combo_capacitance_uses_capacitive_load_sign() -> None:
+    """Require negative static Load Q to produce positive capacitance.
+
+    :return: None.
+    """
+    # Build a single derived capacitor so the test checks the combined-template
+    # conversion independently from the standalone capacitor constructor.
+    template: EmtModelTemplate = get_shunt_rlc_combo_emt_template(
+        vf=VarFactory(),
+        include_r=False,
+        include_l=False,
+        include_c=True,
+        phA=True,
+        phB=False,
+        phC=False,
+        connection_type=ShuntConnectionType.FloatingStar,
+    )
+    capacitance_expression: Expr = next(
+        expression
+        for variable, expression in template.block.event_dict.items()
+        if variable.name == "C_A"
+    )
+    nominal_voltage_var: Var = next(
+        variable
+        for variable in template.block.event_dict
+        if variable.name.startswith("Vnom_")
+    )
+    reactive_power_var: Var = next(
+        variable
+        for variable in template.block.parameters
+        if variable.name == "Ql0_A"
+    )
+    omega_var: Var = next(
+        variable
+        for variable in template.block.parameters
+        if variable.name.startswith("w_base_")
+    )
+    bindings: dict[int, float] = dict()
+    bindings[nominal_voltage_var.uid] = 1.0
+    bindings[reactive_power_var.uid] = -0.25
+    bindings[omega_var.uid] = 2.0
+
+    capacitance_value: float = float(capacitance_expression.eval_uid(bindings))
+
+    assert np.isclose(capacitance_value, 3.0 * 0.25 / 2.0)
+
+
+def test_rlc_combo_rejects_l_and_c_derived_from_one_reactive_power() -> None:
+    """Require direct data when both reactive branches are requested.
+
+    :return: None.
+    """
+    # One net Q cannot determine two independent positive component values, so
+    # the constructor must diagnose the underdetermined configuration.
+    try:
+        get_shunt_rlc_combo_emt_template(
+            vf=VarFactory(),
+            include_r=False,
+            include_l=True,
+            include_c=True,
+            phA=True,
+            phB=False,
+            phC=False,
+            connection_type=ShuntConnectionType.GroundedStar,
+        )
+    except ValueError as exception:
+        assert "cannot split one reactive-power reference" in str(exception)
+    else:
+        raise AssertionError("Derived L+C must require independent direct component data")
 
 
 def test_rlc_combo_emt_template_builds_neutralstar_with_explicit_neutral_port() -> None:
