@@ -1721,10 +1721,13 @@ def get_branch_data(
 
         data.X[ii] = elm.X
         data.B[ii] = elm.B
+        # Keep the physical line shunt in the existing sequence data owners.
+        data.G[ii] = elm.G
 
         data.R0[ii] = elm.R0
         data.X0[ii] = elm.X0
         data.B0[ii] = elm.B0
+        data.G0[ii] = elm.G0
 
         data.R2[ii] = elm.R2
         data.X2[ii] = elm.X2

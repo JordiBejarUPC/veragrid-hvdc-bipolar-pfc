@@ -435,23 +435,29 @@ class SequenceLineType(DynamicDevice):
 
     def get_ysh_nabc(self) -> AdmittanceMatrix:
         """
-        get the 3x3 shunt admittance matrix from the sequence values
-        :return AdmittanceMatrix
+        Embed the sequence shunt admittances in the stored NABC matrix.
+
+        The susceptance-input path retains conductance in the same stored units.
+
+        :return: Four-terminal admittance matrix with the ABC shunt block.
         """
+        y1: complex
+        y0: complex
         if self.use_conductance:
             y1 = 1 / (1j * 2 * np.pi * 50 * self.Cnf / 10 ** 9 + 1e-20)
             y0 = 1 / (1j * 2 * np.pi * 50 * self.Cnf0 / 10 ** 9 + 1e-20)
         else:
-            y1 = 1j * self.B
-            y0 = 1j * self.B0
+            # Retain physical losses when translating sequence shunts to phases.
+            y1 = complex(self.G, self.B)
+            y0 = complex(self.G0, self.B0)
 
-        diag = (2.0 * y1 + y0) / 3.0
-        off_diag = (y0 - y1) / 3.0
+        diag: complex = (2.0 * y1 + y0) / 3.0
+        off_diag: complex = (y0 - y1) / 3.0
 
-        y_abc = np.full((3, 3), off_diag)
+        y_abc: np.ndarray = np.full((3, 3), off_diag)
         np.fill_diagonal(y_abc, diag)
 
-        adm = AdmittanceMatrix(size=4)
+        adm: AdmittanceMatrix = AdmittanceMatrix(size=4)
         adm.values[1:4, 1:4] = y_abc
 
         adm.phN = False

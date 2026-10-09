@@ -820,6 +820,13 @@ class Line(BranchParent):
                                          line_Vnom=self.get_max_bus_nominal_voltage(),
                                          decimals_rounding=decimals_rounding)
 
+            # Conductance uses the same total per-unit base as the charging susceptance.
+            self.G, self.G0 = obj.get_conductance_values(
+                Sbase=Sbase,
+                length=self.length,
+                line_Vnom=self.get_max_bus_nominal_voltage(),
+                decimals_rounding=decimals_rounding,
+            )
             self.template = obj
             # Reuse total per-unit sequence values, including length, base and frequency conversion.
             self.fill_3_phase_from_sequence()
@@ -1023,7 +1030,8 @@ class Line(BranchParent):
 
         # Line impedances are already in p.u.; the compiler converts stored shunts by 1e-6.
         obj: SequenceLineType = SequenceLineType(R=self.R, R0=r0, X=self.X, X0=x0,
-                                                 B=self.B * 1e6, B0=b0 * 1e6)
+                                                 B=self.B * 1e6, B0=b0 * 1e6,
+                                                 G=self.G * 1e6, G0=self.G0 * 1e6)
         stored: AdmittanceMatrix
         rebuilt: AdmittanceMatrix
         for stored, rebuilt in ((self._ys, obj.get_ys_nabc()), (self._ysh, obj.get_ysh_nabc())):
