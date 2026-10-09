@@ -326,14 +326,25 @@ class EmtSimulationDriver(DriverTemplate):
 
                 print(f"converged ={converged}")
                 print(f"well_initialized ={well_initialized}")
-                steady_initialization = bool(
+                first_step_states_unchanged: bool = bool(
                     well_initialized and _model_states_are_steady(
                         values=y,
                         state_vars=problem.get_state_vars(),
                     )
                 )
-                print(f"steady_state_initialized ={steady_initialization}")
-                self.report_text(f"Steady-state initialized: {steady_initialization}")
+                # print(
+                #     "first_step_non_angle_states_unchanged "
+                #     f"={first_step_states_unchanged}"
+                # )
+                if first_step_states_unchanged:
+                    self.report_text(
+                        "Initial non-angle EMT states remained unchanged during the first time step."
+                    )
+                else:
+                    self.report_text(
+                        "Initial non-angle EMT states changed during the first time step; "
+                        "this is expected for periodic AC steady state."
+                    )
 
                 # Persist the solver status in the shared results object so the
                 # GUI post-processing stage reports the actual simulation

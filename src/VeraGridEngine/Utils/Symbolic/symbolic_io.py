@@ -1214,22 +1214,46 @@ class BlockParser:
         """Identify one obsolete dynamic mapping from the old governor layout.
 
         The reference key alone is insufficient because, for example, ``P0``
-        is also a valid runtime mapping for converter models. Historical governor
-        blocks are identified by their joint droop and power-limit mapping
-        signature before any key is treated as model-owned dynamic data. This
-        also covers older governors which predate the PI-control fields.
+        is also a valid runtime mapping for converter models. Every archived
+        Kundur governor which used the obsolete layout persisted the same eleven
+        mapping keys. Requiring that complete key set prevents an unrelated or
+        partially declared controller from being rewritten as a governor.
 
         :param block: Block which owns the API-object mapping.
         :param mapping_key: Mapping reference to classify.
         :return: Whether the mapping belongs to the old governor dynamic layout.
         """
+        legacy_mapping_keys: set[ParamPowerFlowReferenceType] = set((
+            ParamPowerFlowReferenceType.K,
+            ParamPowerFlowReferenceType.Uc,
+            ParamPowerFlowReferenceType.Uo,
+            ParamPowerFlowReferenceType.T_aux,
+            ParamPowerFlowReferenceType.Kp,
+            ParamPowerFlowReferenceType.Ki,
+            ParamPowerFlowReferenceType.omega_ref,
+            ParamPowerFlowReferenceType.p0,
+            ParamPowerFlowReferenceType.P0,
+            ParamPowerFlowReferenceType.Pmin,
+            ParamPowerFlowReferenceType.Pmax,
+        ))
+        persisted_mapping_keys: set[ParamPowerFlowReferenceType] = set(block.api_obj_mapping)
+        unique_target_uids: set[int] = set()
+        complete_unique_targets: bool = True
+        legacy_reference: ParamPowerFlowReferenceType
+        for legacy_reference in legacy_mapping_keys:
+            legacy_target: Var | None = block.api_obj_mapping.get(legacy_reference, None)
+            if legacy_target is None:
+                complete_unique_targets = False
+            elif legacy_target.non_mutable_uid in unique_target_uids:
+                complete_unique_targets = False
+            else:
+                unique_target_uids.add(legacy_target.non_mutable_uid)
+
         if not mapping_key.is_legacy_governor_dynamic_reference():
             result: bool = False
-        elif ParamPowerFlowReferenceType.Pmin not in block.api_obj_mapping:
+        elif persisted_mapping_keys != legacy_mapping_keys:
             result = False
-        elif ParamPowerFlowReferenceType.Pmax not in block.api_obj_mapping:
-            result = False
-        elif ParamPowerFlowReferenceType.K not in block.api_obj_mapping:
+        elif not complete_unique_targets:
             result = False
         else:
             result = True
@@ -1271,7 +1295,7 @@ class BlockParser:
             mapping_block: Block,
             mapping_key: ParamPowerFlowReferenceType,
             stable_uid: int,
-    ) -> tuple[bool, bool]:
+    ) -> bool:
         """Localize an ancestor mapping on its child runtime owner.
 
         Historical non-recursive initialization copied child mappings onto a
@@ -1283,8 +1307,7 @@ class BlockParser:
         :param mapping_block: Ancestor which currently stores the mapping.
         :param mapping_key: Static-device reference being migrated.
         :param stable_uid: Stable identity of the mapped target.
-        :return: Whether to remove the ancestor mapping and whether a static
-                 declaration was promoted.
+        :return: Whether to remove the ancestor mapping.
         """
         runtime_owner: Block | None = None
         runtime_variable: Var | None = None
@@ -1295,7 +1318,7 @@ class BlockParser:
 
         # Locate the actual child declaration by stable identity because legacy
         # connection replay may have changed the variable's mutable UID.
-        for candidate_block in hierarchy_blocks:
+        for candidate_block in reversed(hierarchy_blocks):
             for candidate_variable, candidate_value in candidate_block.event_dict.items():
                 if runtime_owner is None and candidate_variable.non_mutable_uid == stable_uid:
                     runtime_owner = candidate_block
@@ -1308,7 +1331,6 @@ class BlockParser:
             # Mode-dictionary parameters also have a runtime role but cannot be
             # promoted to static data. Their ancestor mapping is still obsolete.
             remove_ancestor_mapping: bool = True
-            promoted_static_parameter: bool = False
         else:
             existing_mapping_target: Var | None = runtime_owner.api_obj_mapping.get(mapping_key, None)
             if existing_mapping_target is None:
@@ -1328,12 +1350,10 @@ class BlockParser:
 
             if mapping_localized:
                 remove_ancestor_mapping = True
-                promoted_static_parameter = False
             else:
                 remove_ancestor_mapping = False
-                promoted_static_parameter = False
 
-        return remove_ancestor_mapping, promoted_static_parameter
+        return remove_ancestor_mapping
 
     def _repair_legacy_static_parameter_ownership(
             self,
@@ -1552,6 +1572,106 @@ class BlockParser:
 
         return ownership_repairs
 
+    def _has_ambiguous_legacy_parameter_ownership(self, root_block: Block) -> bool:
+        """Detect legacy declarations for which no unique owner can be inferred.
+
+        Parent/child copies are unambiguous because the deepest declaration is
+        the equation owner. Two declarations with the same stable identity and
+        depth, however, normally belong to sibling blocks. A mapping cannot break
+        that tie because historical wrapper/editor paths also copied mappings.
+        Choosing either owner would therefore discard serialized structure based
+        only on traversal order, so the complete compatibility migration is left
+        untouched.
+
+        :param root_block: Parsed dynamic-model root to inspect.
+        :return: Whether at least one stable variable identity has equivalent owners.
+        """
+        hierarchy_blocks: List[Block] = root_block.get_all_blocks()
+        block_depth_by_uid: Dict[int, int] = dict()
+        parameter_owners_by_uid: Dict[int | None, List[Block]] = dict()
+        runtime_owners_by_uid: Dict[int | None, List[Block]] = dict()
+        pending_blocks: List[tuple[Block, int]] = list(((root_block, 0),))
+
+        # Depth distinguishes an obsolete wrapper copy from the child which owns
+        # the equations. Repeated visits retain the deepest known location.
+        while len(pending_blocks) > 0:
+            pending_block: Block
+            pending_depth: int
+            pending_block, pending_depth = pending_blocks.pop()
+            previous_depth: int | None = block_depth_by_uid.get(pending_block.uid, None)
+            if previous_depth is None or pending_depth > previous_depth:
+                block_depth_by_uid[pending_block.uid] = pending_depth
+                child_block: Block
+                for child_block in pending_block.children:
+                    pending_blocks.append((child_block, pending_depth + 1))
+            else:
+                pass
+
+        # Preserve static and runtime roles separately. The role conflict itself
+        # is handled by the narrow historical signatures in the migration pass.
+        owner_block: Block
+        owner_variable: Var
+        for owner_block in hierarchy_blocks:
+            for owner_variable in owner_block.parameters:
+                parameter_uid: int | None = owner_variable.non_mutable_uid
+                parameter_owners: List[Block] | None = parameter_owners_by_uid.get(parameter_uid, None)
+                if parameter_owners is None:
+                    parameter_owners = list()
+                    parameter_owners_by_uid[parameter_uid] = parameter_owners
+                else:
+                    pass
+                parameter_owners.append(owner_block)
+
+            for owner_variable in owner_block.event_dict:
+                runtime_uid: int | None = owner_variable.non_mutable_uid
+                runtime_owners: List[Block] | None = runtime_owners_by_uid.get(runtime_uid, None)
+                if runtime_owners is None:
+                    runtime_owners = list()
+                    runtime_owners_by_uid[runtime_uid] = runtime_owners
+                else:
+                    pass
+                runtime_owners.append(owner_block)
+
+        declaration_uid: int | None
+        declaration_owners: List[Block]
+        for declaration_uid, declaration_owners in parameter_owners_by_uid.items():
+            parameter_depths: set[int] = set()
+            parameter_owner: Block
+            for parameter_owner in declaration_owners:
+                parameter_depth: int = block_depth_by_uid.get(parameter_owner.uid, 0)
+                if parameter_depth in parameter_depths:
+                    self._add_warning(
+                        msg="Legacy static parameter has multiple equivalent owners; migration was skipped",
+                        block_name=root_block.name,
+                        block_uid=root_block.uid,
+                        field_name="parameters",
+                        missing_uid=declaration_uid,
+                    )
+                    return True
+                else:
+                    parameter_depths.add(parameter_depth)
+
+        runtime_uid: int | None
+        runtime_owners: List[Block]
+        for runtime_uid, runtime_owners in runtime_owners_by_uid.items():
+            runtime_depths: set[int] = set()
+            runtime_owner: Block
+            for runtime_owner in runtime_owners:
+                runtime_depth: int = block_depth_by_uid.get(runtime_owner.uid, 0)
+                if runtime_depth in runtime_depths:
+                    self._add_warning(
+                        msg="Legacy runtime parameter has multiple equivalent owners; migration was skipped",
+                        block_name=root_block.name,
+                        block_uid=root_block.uid,
+                        field_name="event_dict",
+                        missing_uid=runtime_uid,
+                    )
+                    return True
+                else:
+                    runtime_depths.add(runtime_depth)
+
+        return False
+
     def _migrate_legacy_static_api_parameters(self, root_block: Block) -> int:
         """
         Restore parameter ownership omitted by historical model files.
@@ -1573,6 +1693,14 @@ class BlockParser:
         :param root_block: Fully parsed root block whose complete hierarchy is available.
         :return: Number of parameter declarations repaired in the block hierarchy.
         """
+        ambiguous_ownership: bool = self._has_ambiguous_legacy_parameter_ownership(
+            root_block=root_block,
+        )
+        if ambiguous_ownership:
+            return 0
+        else:
+            pass
+
         hierarchy_blocks: List[Block] = root_block.get_all_blocks()
         migration_blocks: List[Block] = list(reversed(hierarchy_blocks))
         parameter_uids: set[int] = set()
@@ -1858,7 +1986,7 @@ class BlockParser:
                             # which an intermediate compatibility save placed in a
                             # descendant ``parameters`` collection. Restore that
                             # declaration at its actual equation owner.
-                            for candidate_block in hierarchy_blocks:
+                            for candidate_block in reversed(hierarchy_blocks):
                                 for candidate_parameter, candidate_value in candidate_block.parameters.items():
                                     if (legacy_parameter_owner is None
                                             and candidate_parameter.non_mutable_uid == stable_uid):
@@ -1909,7 +2037,7 @@ class BlockParser:
                             # which an earlier migration incorrectly made static.
                             # Restore the child event declaration and localize the
                             # mapping before removing the wrapper copy.
-                            for runtime_candidate_block in hierarchy_blocks:
+                            for runtime_candidate_block in reversed(hierarchy_blocks):
                                 for runtime_candidate_var, runtime_candidate_value in (
                                         runtime_candidate_block.parameters.items()
                                 ):
@@ -1971,7 +2099,7 @@ class BlockParser:
                             # declared by one descendant. Localize the mapping on
                             # that declaration owner so recursive RMS and EMT
                             # initialization follow the same owner-local contract.
-                            for static_candidate_block in hierarchy_blocks:
+                            for static_candidate_block in reversed(hierarchy_blocks):
                                 for static_candidate_var in static_candidate_block.parameters:
                                     if (static_parameter_owner is None
                                             and static_candidate_var.non_mutable_uid == stable_uid):
@@ -2024,7 +2152,7 @@ class BlockParser:
                             # reference only from their wrapper. Move that mapping
                             # to the block which owns the event declaration so the
                             # shared recursive mapper sees one local contract.
-                            for owner_candidate in hierarchy_blocks:
+                            for owner_candidate in reversed(hierarchy_blocks):
                                 for owner_runtime_var in owner_candidate.event_dict:
                                     if (runtime_owner is None
                                             and owner_runtime_var.non_mutable_uid == stable_uid):
@@ -2050,25 +2178,15 @@ class BlockParser:
                                 mapping_keys_to_remove.append(mapping_key)
                                 migrated_parameter_count += 1
                         elif mapping_is_static:
-                            remove_ancestor_mapping: bool
-                            promoted_static_parameter: bool
-                            remove_ancestor_mapping, promoted_static_parameter = (
-                                self._migrate_legacy_ancestor_static_mapping(
-                                    hierarchy_blocks=hierarchy_blocks,
-                                    mapping_block=block_item,
-                                    mapping_key=mapping_key,
-                                    stable_uid=stable_uid,
-                                )
+                            remove_ancestor_mapping: bool = self._migrate_legacy_ancestor_static_mapping(
+                                hierarchy_blocks=hierarchy_blocks,
+                                mapping_block=block_item,
+                                mapping_key=mapping_key,
+                                stable_uid=stable_uid,
                             )
                             if remove_ancestor_mapping:
                                 mapping_keys_to_remove.append(mapping_key)
                                 migrated_parameter_count += 1
-                            else:
-                                pass
-
-                            if promoted_static_parameter:
-                                runtime_parameter_uids.discard(stable_uid)
-                                parameter_uids.add(stable_uid)
                             else:
                                 pass
                         else:

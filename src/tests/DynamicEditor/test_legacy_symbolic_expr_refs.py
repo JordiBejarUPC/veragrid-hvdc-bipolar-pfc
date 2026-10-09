@@ -213,6 +213,55 @@ def test_legacy_parent_child_static_parameter_copy_keeps_only_child_owner() -> N
     assert logger.entries[-1].severity == LogSeverity.Information
 
 
+def test_legacy_equivalent_sibling_parameter_owners_are_not_rewritten() -> None:
+    """Leave an ambiguous sibling ownership conflict unchanged and report it.
+
+    Equal-depth siblings provide no structural evidence for selecting one owner.
+    The loader must not depend on child traversal order and silently delete the
+    other declaration.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    parameter: sym.Var = source_factory.add_var("Rnn")
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Rnn
+    first_child: Block = Block(
+        name="first line equations",
+        parameters=dict(((parameter, sym.Const(1.0)),)),
+        api_obj_mapping=dict(((mapping_key, parameter),)),
+    )
+    second_child: Block = Block(
+        name="second line equations",
+        parameters=dict(((parameter, sym.Const(2.0)),)),
+        api_obj_mapping=dict(((mapping_key, parameter),)),
+    )
+    root_block: Block = Block(
+        name="ambiguous line wrapper",
+        children=list((first_child, second_child)),
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(root_block, main=True)
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(VarFactory(), logger=logger)
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_first_child: Block = restored_root.children[0]
+    restored_second_child: Block = restored_root.children[1]
+
+    assert len(restored_first_child.parameters) == 1
+    assert len(restored_second_child.parameters) == 1
+    assert mapping_key in restored_first_child.api_obj_mapping
+    assert mapping_key in restored_second_child.api_obj_mapping
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == (
+        "Legacy static parameter has multiple equivalent owners; migration was skipped"
+    )
+    assert logger.entries[0].severity == LogSeverity.Warning
+
+
 def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
     """Move a wrapper-only mapping onto its descendant parameter declaration.
 
@@ -339,7 +388,61 @@ def test_mapped_event_target_preserves_runtime_storage(
     assert len(logger.entries) == 0
 
 
-def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> None:
+def test_partial_governor_like_mapping_is_not_migrated() -> None:
+    """Keep an unrelated ``K/Pmin/Pmax`` controller exactly as serialized.
+
+    The former three-key heuristic classified this partial mapping as a Kundur
+    governor and removed valid runtime mappings. Only the complete historical
+    eleven-key signature is sufficient evidence for that compatibility repair.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    mapping_references: tuple[ParamPowerFlowReferenceType, ...] = (
+        ParamPowerFlowReferenceType.K,
+        ParamPowerFlowReferenceType.Pmin,
+        ParamPowerFlowReferenceType.Pmax,
+    )
+    event_values: Dict[sym.Var, sym.Expr] = dict()
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, sym.Var] = dict()
+    mapping_reference: ParamPowerFlowReferenceType
+    for mapping_reference in mapping_references:
+        mapped_variable: sym.Var = source_factory.add_var(mapping_reference.value)
+        event_values[mapped_variable] = sym.Const(2.0)
+        api_obj_mapping[mapping_reference] = mapped_variable
+
+    source_block: Block = Block(
+        name="unrelated limited controller",
+        event_dict=event_values,
+        api_obj_mapping=api_obj_mapping,
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(source_block, main=True)
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(VarFactory(), logger=logger)
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_blocks: List[Block] = parser.parse_blocks(
+        blocks_data=saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )
+    restored_block: Block = restored_blocks[0]
+
+    assert set(restored_block.api_obj_mapping) == set(mapping_references)
+    assert len(restored_block.event_dict) == len(mapping_references)
+    assert len(restored_block.parameters) == 0
+    assert len(logger.entries) == 0
+
+
+@pytest.mark.parametrize(
+    "block_name",
+    tuple(("governor", "governor_v2", "complete_generator_rms_template")),
+)
+def test_legacy_governor_mapping_separates_dynamic_and_static_parameters(
+        block_name: str,
+) -> None:
     """Restore the complete parameter ownership used by old Kundur governors.
 
     The historical files mapped all eleven governor settings through
@@ -348,6 +451,7 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     Every obsolete governor mapping must be removed so current device defaults
     cannot overwrite the values stored by the old model.
 
+    :param block_name: Historical owner name used by one archived Kundur variant.
     :return: None.
     """
     source_factory: VarFactory = VarFactory()
@@ -395,7 +499,7 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     api_obj_mapping[ParamPowerFlowReferenceType.Pmin] = pmin_variable
     api_obj_mapping[ParamPowerFlowReferenceType.Pmax] = pmax_variable
     source_block: Block = Block(
-        name="legacy governor",
+        name=block_name,
         event_dict=event_values,
         parameters=misclassified_parameters,
         api_obj_mapping=api_obj_mapping,
@@ -456,6 +560,80 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters() -> No
     assert logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
     assert logger.entries[0].value == "11"
     assert logger.entries[0].severity == LogSeverity.Information
+
+
+def test_legacy_governor_migration_is_idempotent_after_save() -> None:
+    """Verify that a migrated governor needs no second compatibility rewrite.
+
+    The first load converts the obsolete eleven-key layout. Saving that current
+    representation and opening it again must preserve the same serialized block
+    structure and must not report another migration.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    legacy_references: tuple[ParamPowerFlowReferenceType, ...] = (
+        ParamPowerFlowReferenceType.K,
+        ParamPowerFlowReferenceType.Uc,
+        ParamPowerFlowReferenceType.Uo,
+        ParamPowerFlowReferenceType.T_aux,
+        ParamPowerFlowReferenceType.Kp,
+        ParamPowerFlowReferenceType.Ki,
+        ParamPowerFlowReferenceType.omega_ref,
+        ParamPowerFlowReferenceType.p0,
+        ParamPowerFlowReferenceType.P0,
+        ParamPowerFlowReferenceType.Pmin,
+        ParamPowerFlowReferenceType.Pmax,
+    )
+    event_values: Dict[sym.Var, sym.Expr] = dict()
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, sym.Var] = dict()
+    reference_index: int
+    legacy_reference: ParamPowerFlowReferenceType
+    for reference_index, legacy_reference in enumerate(legacy_references):
+        legacy_variable: sym.Var = source_factory.add_var(legacy_reference.value)
+        event_values[legacy_variable] = sym.Const(float(reference_index + 1))
+        api_obj_mapping[legacy_reference] = legacy_variable
+
+    source_block: Block = Block(
+        name="governor",
+        event_dict=event_values,
+        api_obj_mapping=api_obj_mapping,
+    )
+    source_saver: BlockSaver = BlockSaver(source_factory)
+    source_saver.save_block(source_block, main=True)
+
+    first_factory: VarFactory = VarFactory()
+    first_logger: Logger = Logger()
+    first_parser: BlockParser = BlockParser(first_factory, logger=first_logger)
+    first_parser.parse_consts(source_saver.get_const_to_save())
+    first_parser.parse_vars(source_saver.get_vars_to_save())
+    first_parser.parse_diff_vars(source_saver.get_diff_vars_to_save())
+    first_roots: List[Block] = first_parser.parse_blocks(
+        blocks_data=source_saver.get_blocks(),
+        main_block_uids=list((source_block.uid,)),
+    )
+    first_root: Block = first_roots[0]
+    first_saver: BlockSaver = BlockSaver(first_factory)
+    first_saver.save_block(first_root, main=True)
+
+    second_factory: VarFactory = VarFactory()
+    second_logger: Logger = Logger()
+    second_parser: BlockParser = BlockParser(second_factory, logger=second_logger)
+    second_parser.parse_consts(first_saver.get_const_to_save())
+    second_parser.parse_vars(first_saver.get_vars_to_save())
+    second_parser.parse_diff_vars(first_saver.get_diff_vars_to_save())
+    second_roots: List[Block] = second_parser.parse_blocks(
+        blocks_data=first_saver.get_blocks(),
+        main_block_uids=list((first_root.uid,)),
+    )
+    second_root: Block = second_roots[0]
+    second_saver: BlockSaver = BlockSaver(second_factory)
+    second_saver.save_block(second_root, main=True)
+
+    assert first_saver.get_blocks() == second_saver.get_blocks()
+    assert len(first_logger.entries) == 1
+    assert first_logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
+    assert len(second_logger.entries) == 0
 
 
 @pytest.mark.parametrize(
