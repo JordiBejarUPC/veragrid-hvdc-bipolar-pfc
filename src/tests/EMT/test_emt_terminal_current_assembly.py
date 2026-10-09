@@ -402,3 +402,30 @@ def test_multiple_dc_injection_currents_accumulate_on_one_bus() -> None:
         first_dc_injection_current=0.40,
         second_dc_injection_current=-0.15,
     ) == pytest.approx(0.25)
+
+
+def test_current_assembly_uses_problem_local_external_mapping() -> None:
+    """Use the effective local mapping without rewriting the persistent block.
+
+    :return: None.
+    """
+    local_current: Var = Var(name="local_injection_current")
+    model: Block = Block(external_mapping=dict())
+    effective_mapping: Dict[VarPowerFlowReferenceType, Var] = dict((
+        (VarPowerFlowReferenceType.i_A, local_current),
+    ))
+    current_balance: Dict[int, List[Expr | Var | Const]] = dict({
+        0: list((Const(0.0), Const(0.0), Const(0.0), Const(0.0))),
+    })
+
+    was_assembled: bool = assemble_emt_mapped_current_references(
+        model=model,
+        current_balance=current_balance,
+        effective_external_mapping=effective_mapping,
+        bus_index=0,
+        bus_is_dc=False,
+    )
+
+    assert was_assembled
+    assert len(model.external_mapping) == 0
+    assert current_balance[0][1].eval(local_injection_current=0.35) == pytest.approx(0.35)

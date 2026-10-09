@@ -1476,21 +1476,28 @@ def _get_expected_pi_line_terminal_refs(ph_mask: List[bool]) -> List[VarPowerFlo
     return ordered_refs
 
 
-def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger) -> None:
+def validate_line_phase_layout(
+        branch: BranchParent,
+        mdl: Block,
+        effective_external_mapping: Dict[Any, Var],
+        logger: Logger | None,
+) -> bool:
     """
     Validate that a pi-line EMT block matches the physical branch phase layout.
 
     The EMT parameter mapper writes reduced branch matrices into the fixed NABC
     API map using ``branch.ys``. This helper therefore checks that the symbolic
     pi-line terminal layout still matches the physical branch phase mask before
-    the device is flattened into the system model. A mismatch is a topology
-    error, so the function reports it through the shared logger and preserves the
-    original model instead of silently rebuilding it.
+    the device is flattened into the system model. The validation result is
+    independent of diagnostic availability: a missing logger suppresses the log
+    entry but never turns an invalid topology into a valid one.
 
     :param branch: Grid branch device.
     :param mdl: EMT block associated with the branch.
-    :param logger: Shared system logger used to report invalid topology states.
-    :return: None.
+    :param effective_external_mapping: Problem-local mapping already completed
+        from modern declarations and compatible legacy input references.
+    :param logger: Optional driver-owned logger used for diagnostics.
+    :return: ``True`` when symbolic and physical terminal layouts match.
     """
 
     # The branch admittance mask is the physical topology source of truth, so it
@@ -1520,50 +1527,83 @@ def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger)
         VarPowerFlowReferenceType.vt_C,
     ))
 
-    current_refs: List[VarPowerFlowReferenceType] = list()
-    has_declared_terminal_mapping: bool = False
+    external_refs: List[VarPowerFlowReferenceType] = list()
+    legacy_refs: List[VarPowerFlowReferenceType] = list()
+    resolved_refs: List[VarPowerFlowReferenceType] = list()
+    hierarchy: List[Block] = _collect_block_hierarchy(mdl)
     terminal_ref: VarPowerFlowReferenceType
 
-    # Current and migrated models retain the branch-side reference as the map
-    # key even after its value is rebound to a bus voltage variable. A non-null
-    # value means that this phase is physically exposed by the symbolic model.
+    # Report each source independently. This diagnostic inspection does not
+    # resolve the interface again; the authoritative result is the mapping
+    # supplied by the problem-local registry.
     for terminal_ref in terminal_refs:
-        if terminal_ref in mdl.external_mapping:
-            has_declared_terminal_mapping = True
-            if mdl.external_mapping[terminal_ref] is None:
-                pass
+        has_external_ref: bool = False
+        has_legacy_ref: bool = False
+        hierarchy_block: Block
+
+        for hierarchy_block in hierarchy:
+            hierarchy_mapping: Dict[Any, Var] | None = hierarchy_block.external_mapping
+            mapped_var: Var | None
+            if hierarchy_mapping is None:
+                mapped_var = None
             else:
-                current_refs.append(terminal_ref)
+                mapped_var = hierarchy_mapping.get(terminal_ref, None)
+            if mapped_var is not None:
+                has_external_ref = True
+            else:
+                pass
+
+            in_var: Var
+            for in_var in hierarchy_block.in_vars:
+                if in_var.ref == terminal_ref:
+                    has_legacy_ref = True
+                else:
+                    pass
+
+        if has_external_ref:
+            external_refs.append(terminal_ref)
         else:
             pass
 
-    # Models predating the semantic external map exposed the terminal contract
-    # directly through their input-variable references. Preserve that legacy
-    # representation only when the model declares no terminal mapping at all.
-    if has_declared_terminal_mapping:
-        pass
-    else:
-        tracked_refs: Set[VarPowerFlowReferenceType] = set(terminal_refs)
-        in_var: Var
-        for in_var in mdl.in_vars:
-            if in_var.ref in tracked_refs:
-                current_refs.append(in_var.ref)
-            else:
-                pass
+        if has_legacy_ref:
+            legacy_refs.append(terminal_ref)
+        else:
+            pass
+
+        resolved_var: Var | None = effective_external_mapping.get(terminal_ref, None)
+        if resolved_var is not None:
+            resolved_refs.append(terminal_ref)
+        else:
+            pass
 
     # Keep the exact phase order deterministic so a misplaced terminal is also
     # diagnosed instead of being hidden by a set comparison.
-    if current_refs != expected_refs:
-        logger.add_error(
-            msg="Pi-line template terminal phase layout does not match the physical line phase layout.",
-            device=branch.name,
-            device_class=str(branch.device_type),
-            value=str(current_refs),
-            expected_value=str(expected_refs),
-            device_property="emt_terminal_phase_layout",
-        )
-    else:
+    layout_is_valid: bool = resolved_refs == expected_refs
+    if layout_is_valid:
         pass
+    else:
+        missing_refs: List[VarPowerFlowReferenceType] = list(
+            terminal_ref for terminal_ref in expected_refs if terminal_ref not in resolved_refs
+        )
+        unexpected_refs: List[VarPowerFlowReferenceType] = list(
+            terminal_ref for terminal_ref in resolved_refs if terminal_ref not in expected_refs
+        )
+        if logger is not None:
+            logger.add_error(
+                msg="Pi-line template terminal phase layout does not match the physical line phase layout.",
+                device=branch.name,
+                device_class=str(branch.device_type),
+                value=(
+                    f"external_mapping={external_refs}; legacy_in_vars={legacy_refs}; "
+                    f"resolved={resolved_refs}; missing={missing_refs}; unexpected={unexpected_refs}"
+                ),
+                expected_value=str(expected_refs),
+                device_property="emt_terminal_phase_layout",
+            )
+        else:
+            pass
+
+    return layout_is_valid
 
 
 
@@ -1708,7 +1748,7 @@ class EmtProblemDae(EmtProblemTemplate):
                  pf_results: PowerFlowResults | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger|None = None) -> None:
+                 logger: Logger | None = None) -> None:
         """
         Initializes the EMT Problem by parsing the grid and passing the
         resulting mathematical block to the BaseProblem constructor.
@@ -1718,7 +1758,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param pf_results: PowerFlowResults
         :param progress_signal: progress_signal
         :param progress_text: progress_text
-        :param logger: Logger
+        :param logger: Optional logger owned by the simulation driver.
         """
         # The EMT driver owns the logger. Direct problem construction remains
         # valid and silent when no logger is supplied.
@@ -3361,7 +3401,10 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: Set of exposed external reference keys.
         """
         refs: Set[VarPowerFlowReferenceType] = set()
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+            problem=self,
+            mdl=mdl,
+        )
         active_root_uids: Set[int] = set(root_var.uid for root_var in mdl.in_vars + mdl.out_vars)
         reference: Any
         mapped_var: Var | None
@@ -3527,6 +3570,7 @@ class EmtProblemDae(EmtProblemTemplate):
             VarPowerFlowReferenceType.v_C,
         ]
         bus_phase_connections: Dict[Tuple[Any, VarPowerFlowReferenceType], Set[str]] = dict()
+        invalid_line_layouts: List[str] = list()
         for bus in self.grid.buses:
             for phase in ac_phases:
                 bus_phase_connections[(bus, phase)] = set()
@@ -3545,7 +3589,26 @@ class EmtProblemDae(EmtProblemTemplate):
                 br_emt_model: Block = br.emt_model
 
                 if br.device_type == DeviceType.LineDevice:
-                    validate_line_phase_layout(branch=br, mdl=br_emt_model, logger=self.logger)
+                    line_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+                        problem=self,
+                        mdl=br_emt_model,
+                    )
+                    if line_external_mapping is None:
+                        line_external_mapping = dict()
+                    else:
+                        pass
+                    line_layout_is_valid: bool = validate_line_phase_layout(
+                        branch=br,
+                        mdl=br_emt_model,
+                        effective_external_mapping=line_external_mapping,
+                        logger=self.logger,
+                    )
+                    if line_layout_is_valid:
+                        pass
+                    else:
+                        invalid_line_layouts.append(
+                            f"  - Line '{br.name}' has an EMT terminal layout that does not match its physical phases."
+                        )
                 else:
                     pass
 
@@ -3583,7 +3646,10 @@ class EmtProblemDae(EmtProblemTemplate):
                         else:
                             pass
                     else:
-                        branch_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(br_emt_model)
+                        branch_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+                            problem=self,
+                            mdl=br_emt_model,
+                        )
                         present_branch_refs: Set[VarPowerFlowReferenceType] = set()
 
                         if branch_external_mapping is not None:
@@ -3597,15 +3663,24 @@ class EmtProblemDae(EmtProblemTemplate):
                         else:
                             pass
 
-                        if len(present_branch_refs) == 0:
-                            in_var: Var
-                            for in_var in br_emt_model.in_vars:
-                                if in_var.ref is not None:
-                                    present_branch_refs.add(in_var.ref)
-                                else:
-                                    pass
-                        else:
+                        # Direct validation helpers can invoke this method
+                        # without the normal device-registration stage. Only in
+                        # that case recover legacy input references locally;
+                        # production builds already have one authoritative map.
+                        has_registered_branch_mapping: bool = (
+                            br_emt_model.uid in self._local_external_mapping_by_block_uid
+                        )
+                        if has_registered_branch_mapping:
                             pass
+                        else:
+                            branch_block: Block
+                            for branch_block in _collect_block_hierarchy(br_emt_model):
+                                branch_in_var: Var
+                                for branch_in_var in branch_block.in_vars:
+                                    if isinstance(branch_in_var.ref, VarPowerFlowReferenceType):
+                                        present_branch_refs.add(branch_in_var.ref)
+                                    else:
+                                        pass
 
                         branch_ref: VarPowerFlowReferenceType
                         for branch_ref in present_branch_refs:
@@ -3650,12 +3725,42 @@ class EmtProblemDae(EmtProblemTemplate):
 
                 if inj_emt_model is not None:
                     inj_bus: Any = inj.bus
-                    in_var: Var
-                    for in_var in inj_emt_model.in_vars:
-                        if in_var.ref in ac_phases:
-                            bus_phase_connections[(inj_bus, in_var.ref)].add(f"injection:{inj.idtag}")
-                        else:
-                            pass
+                    injection_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+                        problem=self,
+                        mdl=inj_emt_model,
+                    )
+                    if injection_external_mapping is not None:
+                        injection_phase: VarPowerFlowReferenceType
+                        for injection_phase in ac_phases:
+                            injection_voltage_var: Var | None = injection_external_mapping.get(
+                                injection_phase,
+                                None,
+                            )
+                            if injection_voltage_var is not None:
+                                bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
+                            else:
+                                pass
+                    else:
+                        pass
+
+                    # Preserve direct validation of legacy fixtures which do
+                    # not execute the normal registration stage beforehand.
+                    has_registered_injection_mapping: bool = (
+                        inj_emt_model.uid in self._local_external_mapping_by_block_uid
+                    )
+                    if has_registered_injection_mapping:
+                        pass
+                    else:
+                        injection_block: Block
+                        for injection_block in _collect_block_hierarchy(inj_emt_model):
+                            injection_in_var: Var
+                            for injection_in_var in injection_block.in_vars:
+                                if injection_in_var.ref in ac_phases:
+                                    bus_phase_connections[(inj_bus, injection_in_var.ref)].add(
+                                        f"injection:{inj.idtag}"
+                                    )
+                                else:
+                                    pass
 
                     if has_emt_internal_grounding_link(block=inj_emt_model):
                         bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
@@ -3685,13 +3790,26 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 pass
 
-        if floating_phases:
-            error_msg = (
+        topology_error_sections: List[str] = list()
+        if len(invalid_line_layouts) > 0:
+            topology_error_sections.append(
+                "TopologyError: Invalid EMT line terminal layouts detected:\n"
+                + "\n".join(invalid_line_layouts)
+            )
+        else:
+            pass
+
+        if len(floating_phases) > 0:
+            topology_error_sections.append(
                 "TopologyError: Floating bus phases detected "
                 "(each phase must be connected to at least 2 elements):\n"
+                + "\n".join(floating_phases)
             )
-            error_msg += "\n".join(floating_phases)
-            raise EmtTopologyError(error_msg)
+        else:
+            pass
+
+        if len(topology_error_sections) > 0:
+            raise EmtTopologyError("\n".join(topology_error_sections))
         else:
             pass
 
@@ -3782,6 +3900,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: Unified device block.
         """
         resolved_external_mapping: Dict[Any, Var]
+        parameter_owner_blocks: List[Block] = _collect_block_hierarchy(mdl)
 
         # Validate every static declaration before flattening. Repeated symbolic
         # UIDs are an invalid ownership contract and must not be deduplicated.
@@ -3811,13 +3930,178 @@ class EmtProblemDae(EmtProblemTemplate):
         # The external electrical interface is distinct from static parameter
         # ownership and is flattened for the later network-connection stage.
         resolved_external_mapping = _collect_external_mapping_from_block(mdl)
-        if len(resolved_external_mapping) > 0:
-            self._local_external_mapping_by_block_uid[mdl.uid] = resolved_external_mapping
+        device_disposition: str = self._get_device_emt_disposition(dev.device_type)
+        terminal_refs: List[VarPowerFlowReferenceType] = list()
+        if device_disposition == EmtDeviceDisposition.BRANCH_STRUCTURAL:
+            terminal_refs = list((
+                VarPowerFlowReferenceType.vf_N,
+                VarPowerFlowReferenceType.vf_A,
+                VarPowerFlowReferenceType.vf_B,
+                VarPowerFlowReferenceType.vf_C,
+                VarPowerFlowReferenceType.vt_N,
+                VarPowerFlowReferenceType.vt_A,
+                VarPowerFlowReferenceType.vt_B,
+                VarPowerFlowReferenceType.vt_C,
+                VarPowerFlowReferenceType.Vf_dc,
+                VarPowerFlowReferenceType.Vt_dc,
+                VarPowerFlowReferenceType.Vdc,
+                VarPowerFlowReferenceType.v_N,
+                VarPowerFlowReferenceType.v_A,
+                VarPowerFlowReferenceType.v_B,
+                VarPowerFlowReferenceType.v_C,
+            ))
+        else:
+            if device_disposition == EmtDeviceDisposition.INJECTION_STRUCTURAL:
+                terminal_refs = list((
+                    VarPowerFlowReferenceType.v_N,
+                    VarPowerFlowReferenceType.v_A,
+                    VarPowerFlowReferenceType.v_B,
+                    VarPowerFlowReferenceType.v_C,
+                    VarPowerFlowReferenceType.Vdc,
+                ))
+            else:
+                pass
+
+        # Resolve only the terminal portion of the already collected mapping.
+        # Modern non-null mappings are authoritative. Legacy ``in_vars`` fill
+        # individual missing terminals without modifying the persistent block.
+        external_terminal_targets: Dict[VarPowerFlowReferenceType, Var] = dict()
+        legacy_terminal_targets: Dict[VarPowerFlowReferenceType, Var] = dict()
+        terminal_conflicts: List[str] = list()
+        terminal_ref: VarPowerFlowReferenceType
+        parameter_owner_block: Block
+
+        for terminal_ref in terminal_refs:
+            for parameter_owner_block in parameter_owner_blocks:
+                owner_external_mapping: Dict[Any, Var] | None = parameter_owner_block.external_mapping
+                external_target: Var | None
+                if owner_external_mapping is None:
+                    external_target = None
+                else:
+                    external_target = owner_external_mapping.get(terminal_ref, None)
+                if external_target is not None:
+                    previous_external_target: Var | None = external_terminal_targets.get(terminal_ref, None)
+                    if previous_external_target is None:
+                        external_terminal_targets[terminal_ref] = external_target
+                    else:
+                        if previous_external_target.uid == external_target.uid:
+                            pass
+                        else:
+                            terminal_conflicts.append(
+                                f"external_mapping reference '{terminal_ref.value}' targets both "
+                                f"'{previous_external_target.name}' and '{external_target.name}'"
+                            )
+                else:
+                    pass
+
+        external_target_uids: Set[int] = set()
+        external_target_var: Var
+        for external_target_var in external_terminal_targets.values():
+            external_target_uids.add(external_target_var.uid)
+
+        for terminal_ref in terminal_refs:
+            for parameter_owner_block in parameter_owner_blocks:
+                block_external_mapping: Dict[Any, Var] | None = parameter_owner_block.external_mapping
+                block_declares_modern_terminal: bool = bool(
+                    block_external_mapping is not None
+                    and block_external_mapping.get(terminal_ref, None) is not None
+                )
+                has_authoritative_modern_target: bool = terminal_ref in external_terminal_targets
+                inspect_block_legacy_inputs: bool = bool(
+                    not has_authoritative_modern_target
+                    or block_declares_modern_terminal
+                )
+                if inspect_block_legacy_inputs:
+                    legacy_in_var: Var
+                    for legacy_in_var in parameter_owner_block.in_vars:
+                        if legacy_in_var.ref == terminal_ref:
+                            # A modern target may already have been rebound to a bus
+                            # variable whose reference resembles another terminal.
+                            # Do not re-export that same variable under a second key.
+                            already_mapped_under_other_key: bool = (
+                                legacy_in_var.uid in external_target_uids
+                                and terminal_ref not in external_terminal_targets
+                            )
+                            if already_mapped_under_other_key:
+                                pass
+                            else:
+                                previous_legacy_target: Var | None = legacy_terminal_targets.get(terminal_ref, None)
+                                if previous_legacy_target is None:
+                                    legacy_terminal_targets[terminal_ref] = legacy_in_var
+                                else:
+                                    if previous_legacy_target.uid == legacy_in_var.uid:
+                                        pass
+                                    else:
+                                        terminal_conflicts.append(
+                                            f"legacy input reference '{terminal_ref.value}' targets both "
+                                            f"'{previous_legacy_target.name}' and '{legacy_in_var.name}'"
+                                        )
+                        else:
+                            pass
+                else:
+                    pass
+
+        for terminal_ref in terminal_refs:
+            external_target = external_terminal_targets.get(terminal_ref, None)
+            legacy_target: Var | None = legacy_terminal_targets.get(terminal_ref, None)
+            if external_target is not None and legacy_target is not None:
+                if external_target.uid == legacy_target.uid:
+                    pass
+                else:
+                    terminal_conflicts.append(
+                        f"reference '{terminal_ref.value}' maps to modern target "
+                        f"'{external_target.name}' and incompatible legacy target '{legacy_target.name}'"
+                    )
+            else:
+                pass
+
+        if len(terminal_conflicts) > 0:
+            conflict_message: str = (
+                f"Conflicting EMT terminal mappings for device '{self._get_device_name(dev)}': "
+                + "; ".join(terminal_conflicts)
+            )
+            if self.logger is not None:
+                self.logger.add_error(
+                    msg="Conflicting EMT terminal mappings.",
+                    device=self._get_device_name(dev),
+                    device_class=self._get_device_type_label(dev),
+                    value="; ".join(terminal_conflicts),
+                    expected_value="One compatible target per terminal reference",
+                    device_property="emt_terminal_mapping",
+                )
+            else:
+                pass
+            raise EmtTopologyError(conflict_message)
         else:
             pass
 
-        parameter_owner_blocks: List[Block] = _collect_block_hierarchy(mdl)
-        parameter_owner_block: Block
+        # Rebuild the local mapping with canonical terminal ordering, followed
+        # by the untouched non-terminal PF initialization references.
+        ordered_external_mapping: Dict[Any, Var] = dict()
+        terminal_ref_set: Set[VarPowerFlowReferenceType] = set(terminal_refs)
+        for terminal_ref in terminal_refs:
+            external_target = external_terminal_targets.get(terminal_ref, None)
+            legacy_target = legacy_terminal_targets.get(terminal_ref, None)
+            if external_target is not None:
+                ordered_external_mapping[terminal_ref] = external_target
+            else:
+                if legacy_target is not None:
+                    ordered_external_mapping[terminal_ref] = legacy_target
+                else:
+                    pass
+
+        mapping_key: Any
+        mapping_value: Var
+        for mapping_key, mapping_value in resolved_external_mapping.items():
+            if mapping_key in terminal_ref_set:
+                pass
+            else:
+                ordered_external_mapping[mapping_key] = mapping_value
+
+        resolved_external_mapping = _sanitize_external_mapping_for_explicit_dc_terminals(
+            ordered_external_mapping
+        )
+        self._local_external_mapping_by_block_uid[mdl.uid] = resolved_external_mapping
 
         # Preserve device and block ownership until PF-derived runtime values have
         # been applied. The later validation can then explain exactly which model
@@ -4499,9 +4783,14 @@ class EmtProblemDae(EmtProblemTemplate):
         :param sbase: System base power.
         :return: None.
         """
+        effective_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+            problem=self,
+            mdl=mdl,
+        )
         assemble_emt_mapped_current_references(
             model=mdl,
             current_balance=i_kcl,
+            effective_external_mapping=effective_external_mapping,
             bus_from_index=f,
             bus_to_index=t,
             bus_from_is_dc=branch.bus_from.is_dc,
@@ -4564,7 +4853,10 @@ class EmtProblemDae(EmtProblemTemplate):
         while term_idx < 2:
             terminal_bus: Any = terminal_buses[term_idx]
             terminal_keys: List[VarPowerFlowReferenceType] = terminal_voltage_keys[term_idx]
-            external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
+            external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+                problem=self,
+                mdl=mdl,
+            )
 
             if terminal_bus.is_dc:
                 v_dc: Any
@@ -4676,10 +4968,15 @@ class EmtProblemDae(EmtProblemTemplate):
             static_parameter_values_mapping=static_parameter_values_mapping,
         )
         b: int = bus_dict[injection.bus]
+        effective_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+            problem=self,
+            mdl=mdl,
+        )
 
         assemble_emt_mapped_current_references(
             model=mdl,
             current_balance=i_kcl,
+            effective_external_mapping=effective_external_mapping,
             bus_index=b,
             bus_is_dc=injection.bus.is_dc,
         )
@@ -4857,7 +5154,10 @@ class EmtProblemDae(EmtProblemTemplate):
         :param ph_v_keys: AC bus voltage keys.
         :return: None.
         """
-        inj_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
+        inj_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+            problem=self,
+            mdl=mdl,
+        )
         inj_bus_mdl: Block = bus_working_models[injection.bus]
 
         if injection.bus.is_dc:
@@ -6538,7 +6838,10 @@ class EmtProblemDae(EmtProblemTemplate):
         ang = phi_I - phi_V
         phi = float(np.arctan2(np.sin(ang), np.cos(ang)))
 
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
+            problem=self,
+            mdl=mdl,
+        )
         if external_mapping is None:
             return
 

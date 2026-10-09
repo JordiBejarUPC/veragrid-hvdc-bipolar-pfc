@@ -657,7 +657,7 @@ class RmsProblemDae(RmsProblemTemplate):
                  pf_results: PowerFlowResults,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger|None = None):
+                 logger: Logger | None = None):
         """
 
         :param grid: MultiCircuit
@@ -665,7 +665,7 @@ class RmsProblemDae(RmsProblemTemplate):
         :param pf_results: PowerFlowResults
         :progress_signal: DummySignal
         :progress_text: DummySignal
-        :logger: Logger
+        :param logger: Optional logger owned by the simulation driver.
         """
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text)
