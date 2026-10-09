@@ -1555,11 +1555,12 @@ def validate_line_phase_layout(branch: BranchParent, mdl: Block, logger: Logger)
     # diagnosed instead of being hidden by a set comparison.
     if current_refs != expected_refs:
         logger.add_error(
-            msg="Pi-line template has a different number of phases than the EMT model (topology mismatch).",
+            msg="Pi-line template terminal phase layout does not match the physical line phase layout.",
             device=branch.name,
             device_class=str(branch.device_type),
             value=str(current_refs),
             expected_value=str(expected_refs),
+            device_property="emt_terminal_phase_layout",
         )
     else:
         pass
@@ -5729,9 +5730,11 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         Return the fixed per-phase complex power seed of a shunt.
 
-        The current EMT implementation only has direct access to total ``G`` and ``B``
-        in this parser stage. Therefore, the total shunt admittance is split equally
-        among phases for initialization purposes.
+        Explicit per-phase ``G`` and ``B`` values are preserved when available.
+        When the static device only defines balanced totals, the shared phase-value
+        resolver distributes those totals consistently with the static mapper.
+        Returned values follow the EMT injection convention: conductance consumes
+        active power and positive capacitive susceptance injects reactive power.
 
         :param shunt: Shunt device.
         :param bus_index: Bus index.

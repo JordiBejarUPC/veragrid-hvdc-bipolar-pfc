@@ -2931,8 +2931,10 @@ def build_uncoupled_line_static_matrices(
     """
     Build uncoupled fallback line matrices.
 
-    This fallback uses the physical branch quantities directly when no
-    tower/template matrix is available.
+    This fallback consumes the line's total positive-sequence ``R``, ``X`` and
+    ``B`` values, which are already expressed in per unit. It converts the
+    frequency-domain reactance and susceptance into the time-domain EMT
+    inductance and half-line capacitance coefficients.
 
     :param line: Line-like branch device.
     :param omega_base: Base angular frequency.
