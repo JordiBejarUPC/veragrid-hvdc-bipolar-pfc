@@ -1358,6 +1358,7 @@ class BlockParser:
     def _repair_legacy_static_parameter_ownership(
             self,
             root_block: Block,
+            ambiguous_parameter_uids: set[int],
     ) -> int:
         """Normalize historical parent/child copies of one static parameter.
 
@@ -1370,6 +1371,8 @@ class BlockParser:
         identities.
 
         :param root_block: Parsed dynamic-model root to normalize.
+        :param ambiguous_parameter_uids: Stable identities whose equivalent
+                                         owners must remain unchanged.
         :return: Number of ownership records repaired.
         """
         hierarchy_blocks: List[Block] = root_block.get_all_blocks()
@@ -1408,6 +1411,11 @@ class BlockParser:
                         field_name="parameters",
                         missing_uid=None,
                     )
+                elif optional_declaration_uid in ambiguous_parameter_uids:
+                    # Equivalent sibling owners carry no structural evidence for
+                    # selecting a canonical declaration. Exclude only this UID
+                    # while allowing independent ownership repairs to continue.
+                    pass
                 else:
                     declaration_uid: int = optional_declaration_uid
                     existing_owners: List[Block] | None = parameter_owners_by_uid.get(
@@ -1572,24 +1580,28 @@ class BlockParser:
 
         return ownership_repairs
 
-    def _has_ambiguous_legacy_parameter_ownership(self, root_block: Block) -> bool:
-        """Detect legacy declarations for which no unique owner can be inferred.
+    def _get_ambiguous_legacy_parameter_uids(
+            self,
+            root_block: Block,
+    ) -> tuple[set[int], set[int]]:
+        """Find legacy declarations for which no unique owner can be inferred.
 
         Parent/child copies are unambiguous because the deepest declaration is
         the equation owner. Two declarations with the same stable identity and
         depth, however, normally belong to sibling blocks. A mapping cannot break
         that tie because historical wrapper/editor paths also copied mappings.
         Choosing either owner would therefore discard serialized structure based
-        only on traversal order, so the complete compatibility migration is left
-        untouched.
+        only on traversal order. Only the affected stable identity is excluded
+        from compatibility migration so unrelated repairs in the same root can
+        still be applied safely.
 
         :param root_block: Parsed dynamic-model root to inspect.
-        :return: Whether at least one stable variable identity has equivalent owners.
+        :return: Ambiguous static and runtime stable identities, respectively.
         """
         hierarchy_blocks: List[Block] = root_block.get_all_blocks()
         block_depth_by_uid: Dict[int, int] = dict()
-        parameter_owners_by_uid: Dict[int | None, List[Block]] = dict()
-        runtime_owners_by_uid: Dict[int | None, List[Block]] = dict()
+        parameter_owner_uids_by_uid: Dict[int, set[int]] = dict()
+        runtime_owner_uids_by_uid: Dict[int, set[int]] = dict()
         pending_blocks: List[tuple[Block, int]] = list(((root_block, 0),))
 
         # Depth distinguishes an obsolete wrapper copy from the child which owns
@@ -1613,64 +1625,74 @@ class BlockParser:
         owner_variable: Var
         for owner_block in hierarchy_blocks:
             for owner_variable in owner_block.parameters:
-                parameter_uid: int | None = owner_variable.non_mutable_uid
-                parameter_owners: List[Block] | None = parameter_owners_by_uid.get(parameter_uid, None)
-                if parameter_owners is None:
-                    parameter_owners = list()
-                    parameter_owners_by_uid[parameter_uid] = parameter_owners
+                parameter_uid: int = owner_variable.non_mutable_uid
+                parameter_owner_uids: set[int] | None = parameter_owner_uids_by_uid.get(parameter_uid, None)
+                if parameter_owner_uids is None:
+                    parameter_owner_uids = set()
+                    parameter_owner_uids_by_uid[parameter_uid] = parameter_owner_uids
                 else:
                     pass
-                parameter_owners.append(owner_block)
+                parameter_owner_uids.add(owner_block.uid)
 
             for owner_variable in owner_block.event_dict:
-                runtime_uid: int | None = owner_variable.non_mutable_uid
-                runtime_owners: List[Block] | None = runtime_owners_by_uid.get(runtime_uid, None)
-                if runtime_owners is None:
-                    runtime_owners = list()
-                    runtime_owners_by_uid[runtime_uid] = runtime_owners
+                runtime_uid: int = owner_variable.non_mutable_uid
+                runtime_owner_uids: set[int] | None = runtime_owner_uids_by_uid.get(runtime_uid, None)
+                if runtime_owner_uids is None:
+                    runtime_owner_uids = set()
+                    runtime_owner_uids_by_uid[runtime_uid] = runtime_owner_uids
                 else:
                     pass
-                runtime_owners.append(owner_block)
+                runtime_owner_uids.add(owner_block.uid)
 
-        declaration_uid: int | None
-        declaration_owners: List[Block]
-        for declaration_uid, declaration_owners in parameter_owners_by_uid.items():
+        ambiguous_parameter_uids: set[int] = set()
+        declaration_uid: int
+        declaration_owner_uids: set[int]
+        for declaration_uid, declaration_owner_uids in parameter_owner_uids_by_uid.items():
             parameter_depths: set[int] = set()
-            parameter_owner: Block
-            for parameter_owner in declaration_owners:
-                parameter_depth: int = block_depth_by_uid.get(parameter_owner.uid, 0)
+            parameter_owner_uid: int
+            for parameter_owner_uid in declaration_owner_uids:
+                parameter_depth: int = block_depth_by_uid.get(parameter_owner_uid, 0)
                 if parameter_depth in parameter_depths:
-                    self._add_warning(
-                        msg="Legacy static parameter has multiple equivalent owners; migration was skipped",
-                        block_name=root_block.name,
-                        block_uid=root_block.uid,
-                        field_name="parameters",
-                        missing_uid=declaration_uid,
-                    )
-                    return True
+                    ambiguous_parameter_uids.add(declaration_uid)
                 else:
                     parameter_depths.add(parameter_depth)
 
-        runtime_uid: int | None
-        runtime_owners: List[Block]
-        for runtime_uid, runtime_owners in runtime_owners_by_uid.items():
+            if declaration_uid in ambiguous_parameter_uids:
+                self._add_warning(
+                    msg="Legacy static parameter has multiple equivalent owners; migration was skipped",
+                    block_name=root_block.name,
+                    block_uid=root_block.uid,
+                    field_name="parameters",
+                    missing_uid=declaration_uid,
+                )
+            else:
+                pass
+
+        ambiguous_runtime_uids: set[int] = set()
+        runtime_uid: int
+        runtime_owner_uids: set[int]
+        for runtime_uid, runtime_owner_uids in runtime_owner_uids_by_uid.items():
             runtime_depths: set[int] = set()
-            runtime_owner: Block
-            for runtime_owner in runtime_owners:
-                runtime_depth: int = block_depth_by_uid.get(runtime_owner.uid, 0)
+            runtime_owner_uid: int
+            for runtime_owner_uid in runtime_owner_uids:
+                runtime_depth: int = block_depth_by_uid.get(runtime_owner_uid, 0)
                 if runtime_depth in runtime_depths:
-                    self._add_warning(
-                        msg="Legacy runtime parameter has multiple equivalent owners; migration was skipped",
-                        block_name=root_block.name,
-                        block_uid=root_block.uid,
-                        field_name="event_dict",
-                        missing_uid=runtime_uid,
-                    )
-                    return True
+                    ambiguous_runtime_uids.add(runtime_uid)
                 else:
                     runtime_depths.add(runtime_depth)
 
-        return False
+            if runtime_uid in ambiguous_runtime_uids:
+                self._add_warning(
+                    msg="Legacy runtime parameter has multiple equivalent owners; migration was skipped",
+                    block_name=root_block.name,
+                    block_uid=root_block.uid,
+                    field_name="event_dict",
+                    missing_uid=runtime_uid,
+                )
+            else:
+                pass
+
+        return ambiguous_parameter_uids, ambiguous_runtime_uids
 
     def _migrate_legacy_static_api_parameters(self, root_block: Block) -> int:
         """
@@ -1693,13 +1715,11 @@ class BlockParser:
         :param root_block: Fully parsed root block whose complete hierarchy is available.
         :return: Number of parameter declarations repaired in the block hierarchy.
         """
-        ambiguous_ownership: bool = self._has_ambiguous_legacy_parameter_ownership(
+        ambiguous_parameter_uids: set[int]
+        ambiguous_runtime_uids: set[int]
+        ambiguous_parameter_uids, ambiguous_runtime_uids = self._get_ambiguous_legacy_parameter_uids(
             root_block=root_block,
         )
-        if ambiguous_ownership:
-            return 0
-        else:
-            pass
 
         hierarchy_blocks: List[Block] = root_block.get_all_blocks()
         migration_blocks: List[Block] = list(reversed(hierarchy_blocks))
@@ -1708,6 +1728,7 @@ class BlockParser:
         non_parameter_uids: set[int] = set()
         migrated_parameter_count: int = self._repair_legacy_static_parameter_ownership(
             root_block=root_block,
+            ambiguous_parameter_uids=ambiguous_parameter_uids,
         )
         block_item: Block
         parameter_var: Var
@@ -1779,7 +1800,21 @@ class BlockParser:
         for block_item in migration_blocks:
             mapping_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
             mapping_entries_to_add: List[tuple[ParamPowerFlowReferenceType, Var]] = list()
-            for mapping_key, mapping_target in block_item.api_obj_mapping.items():
+            migration_mapping_entries: List[tuple[ParamPowerFlowReferenceType, Var | None]] = list()
+            candidate_mapping_key: ParamPowerFlowReferenceType
+            candidate_mapping_target: Var | None
+            for candidate_mapping_key, candidate_mapping_target in block_item.api_obj_mapping.items():
+                if candidate_mapping_target is None:
+                    migration_mapping_entries.append((candidate_mapping_key, candidate_mapping_target))
+                elif (candidate_mapping_target.non_mutable_uid in ambiguous_parameter_uids
+                      or candidate_mapping_target.non_mutable_uid in ambiguous_runtime_uids):
+                    # Preserve every mapping associated with an ambiguous owner,
+                    # while continuing to migrate independent identities.
+                    pass
+                else:
+                    migration_mapping_entries.append((candidate_mapping_key, candidate_mapping_target))
+
+            for mapping_key, mapping_target in migration_mapping_entries:
                 if mapping_target is None:
                     pass
                 else:
@@ -2247,6 +2282,7 @@ class BlockParser:
         # cause a second structural migration.
         migrated_parameter_count += self._repair_legacy_static_parameter_ownership(
             root_block=root_block,
+            ambiguous_parameter_uids=ambiguous_parameter_uids,
         )
 
         return migrated_parameter_count

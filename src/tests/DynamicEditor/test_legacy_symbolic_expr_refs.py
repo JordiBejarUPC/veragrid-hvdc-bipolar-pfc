@@ -262,6 +262,73 @@ def test_legacy_equivalent_sibling_parameter_owners_are_not_rewritten() -> None:
     assert logger.entries[0].severity == LogSeverity.Warning
 
 
+def test_legacy_ambiguous_owner_does_not_block_independent_migration() -> None:
+    """Migrate an unambiguous UID while preserving an ambiguous sibling UID.
+
+    A conflict belonging to one stable identity must not disable safe repairs
+    elsewhere in the same root. The ambiguous declarations remain byte-for-byte
+    equivalent at the block-contract level, while the independent wrapper
+    mapping is localized on its unique child owner.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    ambiguous_parameter: sym.Var = source_factory.add_var("Rnn")
+    independent_parameter: sym.Var = source_factory.add_var("Linv_aa")
+    ambiguous_mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Rnn
+    independent_mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Linv_aa
+    first_ambiguous_child: Block = Block(
+        name="first ambiguous line equations",
+        parameters=dict(((ambiguous_parameter, sym.Const(1.0)),)),
+        api_obj_mapping=dict(((ambiguous_mapping_key, ambiguous_parameter),)),
+    )
+    second_ambiguous_child: Block = Block(
+        name="second ambiguous line equations",
+        parameters=dict(((ambiguous_parameter, sym.Const(2.0)),)),
+        api_obj_mapping=dict(((ambiguous_mapping_key, ambiguous_parameter),)),
+    )
+    independent_child: Block = Block(
+        name="independent line equations",
+        parameters=dict(((independent_parameter, sym.Const(None)),)),
+    )
+    root_block: Block = Block(
+        name="partially ambiguous line wrapper",
+        children=list((first_ambiguous_child, second_ambiguous_child, independent_child)),
+        api_obj_mapping=dict(((independent_mapping_key, independent_parameter),)),
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(root_block, main=True)
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(VarFactory(), logger=logger)
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_first_ambiguous_child: Block = restored_root.children[0]
+    restored_second_ambiguous_child: Block = restored_root.children[1]
+    restored_independent_child: Block = restored_root.children[2]
+    restored_independent_parameter: sym.Var | None = restored_independent_child.api_obj_mapping.get(
+        independent_mapping_key,
+        None,
+    )
+
+    assert ambiguous_mapping_key in restored_first_ambiguous_child.api_obj_mapping
+    assert ambiguous_mapping_key in restored_second_ambiguous_child.api_obj_mapping
+    assert len(restored_first_ambiguous_child.parameters) == 1
+    assert len(restored_second_ambiguous_child.parameters) == 1
+    assert independent_mapping_key not in restored_root.api_obj_mapping
+    assert restored_independent_parameter is not None
+    assert restored_independent_parameter in restored_independent_child.parameters
+    assert len(logger.entries) == 2
+    assert logger.entries[0].msg == (
+        "Legacy static parameter has multiple equivalent owners; migration was skipped"
+    )
+    assert logger.entries[0].severity == LogSeverity.Warning
+    assert logger.entries[1].msg == "Migrated legacy dynamic parameter declarations"
+    assert logger.entries[1].severity == LogSeverity.Information
+
+
 def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
     """Move a wrapper-only mapping onto its descendant parameter declaration.
 
