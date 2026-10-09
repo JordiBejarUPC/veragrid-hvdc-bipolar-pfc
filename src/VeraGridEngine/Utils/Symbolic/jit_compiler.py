@@ -750,12 +750,78 @@ def _fingerprint_codegen_var(node: Var,
         return f"N:{node.name}"
 
 
+class _StructuralExpressionContext:
+    """
+    Bind structural variable occurrences during one expression fingerprint walk.
+
+    Runtime slots follow first occurrence, whereas parameter tokens retain
+    concrete identity because grouped kernels read a shared parameter vector.
+    This context is discarded after its ordered runtime variables are returned.
+    """
+
+    __slots__: Tuple[str, ...] = (
+        "runtime_uids", "parameter_uids", "runtime_slots", "parameter_slots", "runtime_variables",
+    )
+
+    def __init__(self, runtime_uids: Set[int], parameter_uids: Set[int]) -> None:
+        """
+        Initialize expression-local binding lookups without copying the model.
+
+        :param runtime_uids: UIDs belonging to the runtime state/algebraic vector.
+        :param parameter_uids: UIDs belonging to the shared parameter vector.
+        :return: None.
+        """
+        # Borrow the classification sets only for this traversal. The number of
+        # encountered variables is unknown until the expression has been walked.
+        self.runtime_uids: Set[int] = runtime_uids
+        self.parameter_uids: Set[int] = parameter_uids
+        self.runtime_slots: Dict[int, str] = dict()
+        self.parameter_slots: Dict[int, str] = dict()
+        self.runtime_variables: List[Var] = list()
+
+    def fingerprint_variable(self, node: Var) -> str:
+        """
+        Classify an occurrence and retain its role and first runtime gather slot.
+
+        :param node: Variable occurrence, including a derivative or same-UID alias.
+        :return: Structural token preserving the occurrence's binding semantics.
+        :raises RuntimeError: If the immediate-base UID has no classification.
+        """
+        # Group gather tables use the immediate base UID. Derivative order is
+        # separate metadata: a value and its derivative share a column, not code.
+        target_uid: int = node.uid if node.base_var is None else node.base_var.uid
+        if target_uid in self.runtime_uids:
+            runtime_slot: str | None = self.runtime_slots.get(target_uid, None)
+            if runtime_slot is None:
+                runtime_slot = f"__RVAR_{len(self.runtime_slots)}__"
+                self.runtime_slots[target_uid] = runtime_slot
+                self.runtime_variables.append(node)
+            else:
+                pass
+            return f"{runtime_slot}:D{node.diff_order}"
+        elif target_uid in self.parameter_uids:
+            parameter_slot: str | None = self.parameter_slots.get(target_uid, None)
+            if parameter_slot is None:
+                # Keep the original first-name-per-UID policy. Different global
+                # parameter entries must not normalize into a runtime placeholder.
+                parameter_slot = f"__PARAM_{node.name}_{target_uid}__"
+                self.parameter_slots[target_uid] = parameter_slot
+            else:
+                pass
+            return parameter_slot
+        else:
+            raise RuntimeError(
+                f"Unclassified symbolic variable name={node.name}, target_uid={target_uid}"
+            )
+
+
 def _fingerprint_codegen_expr(node: Expr,
                               var_map: Dict[int, int],
                               param_map: Dict[int, int],
                               method_name: str,
                               col_map: Dict[str, int] | None = None,
-                              diff_var_map: Dict[int, int] | None = None) -> str:
+                              diff_var_map: Dict[int, int] | None = None,
+                              structural_context: _StructuralExpressionContext | None = None) -> str:
     """
     Return a stable code-generation fingerprint for one symbolic expression.
 
@@ -771,16 +837,28 @@ def _fingerprint_codegen_expr(node: Expr,
     :type col_map: Dict[str, int] | None
     :param diff_var_map: Base UID to scalar derivative-history slot; propagated through all nodes.
     :type diff_var_map: Dict[int, int] | None
+    :param structural_context: Optional expression-local structural variable bindings.
+        When present, code-generation maps and method are not consumed by variable nodes.
+    :type structural_context: _StructuralExpressionContext | None
     :return: Stable fingerprint string.
     :rtype: str
     """
     if isinstance(node, Const):
+        # Exact literal tokens are shared by grouping and cache identity; decimal
+        # rounding here would substitute a different constant in grouped kernels.
         return f"C[{repr(node.value)}]"
     elif isinstance(node, Var):
-        return _fingerprint_codegen_var(node, var_map, param_map, method_name, col_map, diff_var_map)
+        if structural_context is None:
+            return _fingerprint_codegen_var(node, var_map, param_map, method_name, col_map, diff_var_map)
+        else:
+            return structural_context.fingerprint_variable(node)
     elif isinstance(node, BinOp):
-        left_fp: str = _fingerprint_codegen_expr(node.left, var_map, param_map, method_name, col_map, diff_var_map)
-        right_fp: str = _fingerprint_codegen_expr(node.right, var_map, param_map, method_name, col_map, diff_var_map)
+        # Visit operands before sorting their tokens: runtime gather columns must
+        # stay in source occurrence order for the corresponding compiled template.
+        left_fp: str = _fingerprint_codegen_expr(
+            node.left, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
+        right_fp: str = _fingerprint_codegen_expr(
+            node.right, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
 
         if node.op in ['+', '*'] and left_fp > right_fp:
             left_fp, right_fp = right_fp, left_fp
@@ -789,10 +867,12 @@ def _fingerprint_codegen_expr(node: Expr,
 
         return f"B[{node.op}|{left_fp}|{right_fp}]"
     elif isinstance(node, UnOp):
-        operand_fp: str = _fingerprint_codegen_expr(node.operand, var_map, param_map, method_name, col_map, diff_var_map)
+        operand_fp: str = _fingerprint_codegen_expr(
+            node.operand, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         return f"U[{node.op}|{operand_fp}]"
     elif isinstance(node, Func):
-        arg_fp: str = _fingerprint_codegen_expr(node.arg, var_map, param_map, method_name, col_map, diff_var_map)
+        arg_fp: str = _fingerprint_codegen_expr(
+            node.arg, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         return f"F[{node.op}|{arg_fp}]"
     else:
         return f"RAW[{type(node).__name__}|{str(node)}]"
