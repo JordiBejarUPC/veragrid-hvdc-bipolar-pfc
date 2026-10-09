@@ -387,7 +387,11 @@ def get_xfmr_emt_template(
     # Core-loss conductance from open-circuit losses.
     # ------------------------------------------------------------------
     g_core_total: Expr = (xfmr_oc_loss_kw / vf.add_const(1000.0)) / (xfmr_s_rated_mva + c_eps)
-    g_core_leg: Expr = g_core_total / c3
+    # Three-phase pu power uses the average of the three instantaneous
+    # phase products. Therefore each balanced phase needs the complete pu
+    # conductance; dividing it by three would reproduce only one third of the
+    # transformer's specified open-circuit loss.
+    g_core_leg: Expr = g_core_total
 
     # ------------------------------------------------------------------
     # Terminal electrical interface variables in abc frame.

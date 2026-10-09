@@ -52,7 +52,6 @@ from VeraGridEngine.enumerations import (
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.external_grid import (
     attach_external_grid_pll,
-    attach_simulink_gfm_synchronization_angle,
     get_simulink_ideal_grid_source_emt_template,
     get_three_phase_series_rl_emt_template,
 )
@@ -104,21 +103,15 @@ def connect_grid_synchronizer(grid: gce.MultiCircuit, grid_pll: Block,
     synchronizer: Block = gfm_model.children[3]
     local_pll: Block = gfm_model.children[2]
     lagfm: Block = gfm_model.children[4]
-    synchronization_angle: Var = attach_simulink_gfm_synchronization_angle(
-        vf=grid.var_factory,
-        gfm_model=gfm_model,
-        sample_time_seconds=1.0e-5,
-    )
+    synchronization_angle: Var = lagfm.out_vars[0]
 
-    # Replace the operational-case local PLL and shifted electrical angle by
-    # the same four synchronization signals used by the Simulink subsystem.
+    # Simulink feeds the LAGFM trapezoidal-integrator output directly to the
+    # synchronizer. The -pi/2 electrical offset belongs only to the converter
+    # waveform transform and must not be added to this control angle.
     grid.var_factory.remove_connection(synchronizer.in_vars[0], local_pll.out_vars[0])
     grid.var_factory.remove_connection(synchronizer.in_vars[2], local_pll.out_vars[1])
-    grid.var_factory.remove_connection(synchronizer.in_vars[1], lagfm.out_vars[0])
     grid.var_factory.add_connection(synchronizer.in_vars[0], grid_pll.out_vars[0])
-    grid.var_factory.add_connection(synchronizer.in_vars[1], synchronization_angle)
     grid.var_factory.add_connection(synchronizer.in_vars[2], grid_pll.out_vars[1])
-    grid.var_factory.add_shared_ref_to_var(synchronization_angle, "GFM_island_angle_for_S0")
     grid.var_factory.add_shared_ref_to_var(lagfm.out_vars[1], "GFM_island_frequency_for_S0")
     grid.var_factory.add_shared_ref_to_var(synchronizer.out_vars[0], "Grid_breaker_S0_command")
     grid.var_factory.add_shared_ref_to_var(grid_breaker_model.in_vars[0], "Grid_breaker_S0_command")
@@ -703,11 +696,7 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Blo
     signals.append(("gfm_v_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[1])))
     signals.append(("gfm_i_q", "pu peak", get_series(problem, values, gfm_measurement.out_vars[2])))
     signals.append(("gfm_i_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[3])))
-    gfm_synchronization_angle: Var = get_model_variable(
-        models[8],
-        "theta_synchronization_GFM",
-    )
-    gfm_angle: np.ndarray = get_series(problem, values, gfm_synchronization_angle)
+    gfm_angle: np.ndarray = get_series(problem, values, lagfm.out_vars[0])
     gfm_frequency: np.ndarray = get_series(problem, values, lagfm.out_vars[1]) / (2.0 * np.pi)
     grid_angle: np.ndarray = get_series(problem, values, source_angle)
     grid_frequency: np.ndarray = get_series(problem, values, grid_pll.out_vars[1]) / (2.0 * np.pi)
