@@ -223,7 +223,10 @@ def get_grid_specs() -> list[tuple[str, str, str, str, str, float, float, float,
         ("grid_current_c [A]", "iabc_grid_3", "Grid terminal current C", "A", "grid_terminal_abc", 1.0, 1.0, 1.0, False),
         ("grid_p [pu]", "P_grid", "External-grid active power", "W", "grid_power", power_base_va, 1.0, 1.0, False),
         ("grid_q [pu]", "Q_grid", "External-grid reactive power", "var", "grid_power", power_base_va, 1.0, 1.0, False),
-        ("grid_angle [rad]", "grid_angle", "External-grid PLL angle", "rad", "grid_angle", 1.0, 1.0, 1.0, True),
+        # Keep the absolute sampled angle. Subtracting each tool's first value
+        # would conceal precisely the initialization offset this comparison is
+        # intended to detect.
+        ("grid_angle [rad]", "grid_angle", "External-grid PLL angle", "rad", "grid_angle", 1.0, 1.0, 1.0, False),
         ("grid_frequency [Hz]", "grid_w", "External-grid PLL frequency", "Hz", "grid_frequency", 1.0, 1.0 / (2.0 * np.pi), 1.0, False),
     ])
 
@@ -986,17 +989,23 @@ def plot_paper_transformer_inrush(veragrid: pd.DataFrame, output_folder: Path) -
 
 
 def integrate_angle_from_frequency(time_values: np.ndarray, frequency_hz: np.ndarray) -> np.ndarray:
-    """Integrate sampled frequency into a continuous electrical angle.
+    """Reconstruct Simulink's sampled trapezoidal angle from frequency.
 
     :param time_values: Monotonic sample times in seconds.
     :param frequency_hz: Electrical frequency samples in hertz.
-    :return: Relative electrical angle in radians, starting at zero.
+    :return: Relative electrical angle in radians, starting half a sample ahead.
     """
     angle_rad: np.ndarray = np.zeros_like(time_values)
     if time_values.size >= 2:
         time_steps: np.ndarray = np.diff(time_values)
         mean_frequency_hz: np.ndarray = 0.5 * (frequency_hz[:-1] + frequency_hz[1:])
-        angle_rad[1:] = np.cumsum(2.0 * np.pi * mean_frequency_hz * time_steps)
+        # Simulink's automatic initialization of a trapezoidal Discrete-Time
+        # Integrator reports its first output after half of the first fixed
+        # step. Subsequent samples use the ordinary trapezoidal accumulation.
+        angle_rad[0] = np.pi * frequency_hz[0] * time_steps[0]
+        angle_rad[1:] = angle_rad[0] + np.cumsum(
+            2.0 * np.pi * mean_frequency_hz * time_steps
+        )
     else:
         pass
     return angle_rad
@@ -1288,7 +1297,7 @@ def write_full_resolution_diagnostics(
                 elif window[0] == "rectifier_connection" or window[0] == "rectifier_disconnection":
                     target_groups.extend(list(["disturbance_load_power", "rectifier_terminal_abc"]))
                 elif window[0] == "synchronization_start":
-                    target_groups.extend(list(["grid_power", "grid_angle"]))
+                    target_groups.extend(list(["grid_power", "grid_angle", "grid_frequency"]))
                 else:
                     pass
             group_name: str

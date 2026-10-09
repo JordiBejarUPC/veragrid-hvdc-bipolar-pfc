@@ -123,6 +123,12 @@ def get_simulink_ideal_grid_source_emt_template(
         VarPowerFlowReferenceType.d_v_A: None,
         VarPowerFlowReferenceType.d_v_B: None,
         VarPowerFlowReferenceType.d_v_C: None,
+        VarPowerFlowReferenceType.P_A: None,
+        VarPowerFlowReferenceType.Q_A: None,
+        VarPowerFlowReferenceType.P_B: None,
+        VarPowerFlowReferenceType.Q_B: None,
+        VarPowerFlowReferenceType.P_C: None,
+        VarPowerFlowReferenceType.Q_C: None,
     })
     template.block = block
     return template
@@ -368,12 +374,15 @@ def attach_simulink_gfm_synchronization_angle(
         gfm_model: Block,
         sample_time_seconds: float,
 ) -> Var:
-    """Expose the LAGFM angle in the zero-based Simulink coordinate.
+    """Expose the LAGFM angle in the sampled Simulink coordinate.
 
     The converter equations use a sine-based angle shifted by ``-pi/2`` and
     advanced by 1.5 samples to reproduce Simulink's electrical waveform. The
-    source model's synchronizer receives the original zero-based LAGFM phase,
-    so the electrical-only offset must be removed on this control path.
+    source model's synchronizer receives the output of an automatically
+    initialized trapezoidal integrator, whose first output is half a sample
+    ahead of its mathematical initial condition. The adapter therefore removes
+    only the electrical ``-pi/2`` shift and one full sample of the 1.5-sample
+    waveform advance, retaining Simulink's half-sample control-path advance.
 
     :param vf: Variable factory shared by the benchmark circuit.
     :param gfm_model: Complete GFM-load model.
@@ -385,7 +394,7 @@ def attach_simulink_gfm_synchronization_angle(
     synchronization_angle: Var = vf.add_var(name="theta_synchronization_GFM")
     angle_offset: float = (
         np.pi / 2.0
-        - 1.5 * 2.0 * np.pi * 50.0 * sample_time_seconds
+        - 2.0 * np.pi * 50.0 * sample_time_seconds
     )
     adapter: Block = Block(
         name="GFM_synchronization_angle_adapter",
