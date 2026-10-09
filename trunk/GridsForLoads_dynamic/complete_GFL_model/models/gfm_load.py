@@ -440,6 +440,10 @@ def get_gfm_synchronizer(vf: VarFactory, name: str = "GFM_synchronizer") -> EmtM
         sym.abs(phase_error) <= phase_tolerance,
         sync_start_command >= vf.add_const(0.5),
     )
+    # Simulink's Switch2 gates the phase term with Step2 plus the S0 close
+    # latch; it does not select by the sign of the phase error. The equivalent
+    # pre-sync and post-close gating is applied by sync_start_command and
+    # breaker_closed in adjustment_expr below.
     desired_adjustment: sym.Expr = (
         frequency_gain * frequency_error
         + phase_gain * phase_error * sync_start_ramp

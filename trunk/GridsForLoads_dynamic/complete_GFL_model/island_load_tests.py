@@ -324,7 +324,14 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray,
         gfm_current_pu: np.ndarray = get_series(problem, values, gfm_plant.out_vars[phase_index])
         resistive_voltage_pu: np.ndarray = get_series(problem, values, resistive_model.in_vars[phase_index])
         resistive_current_pu: np.ndarray = get_series(problem, values, resistive_model.out_vars[phase_index])
-        rectifier_voltage_pu: np.ndarray = get_series(problem, values, rectifier_model.in_vars[phase_index])
+        # Simulink's v_abc_diload sensor is between S5 and the Universal
+        # Bridge, after the three AC reactors.  Export the matching bridge-side
+        # node rather than the rectifier model's grid-side external terminal.
+        rectifier_voltage_pu: np.ndarray = get_series(
+            problem,
+            values,
+            node_balance.out_vars[phase_index],
+        )
         rectifier_current_pu: np.ndarray = get_series(problem, values, rectifier_model.out_vars[phase_index])
         gfm_voltage_phases_pu.append(gfm_voltage_pu)
         gfm_current_phases_pu.append(gfm_current_pu)

@@ -33,9 +33,9 @@ def main() -> int:
     # CASE TO COMPARE: uncomment exactly one of the following assignments.
     # ---------------------------------------------------------------------
     # case_name: str = "vsc_startup"
-    case_name: str = "vsc_gfml_startup"
+    # case_name: str = "vsc_gfml_startup"
     # case_name: str = "island_load_tests"
-    # case_name: str = "full_black_start"
+    case_name: str = "full_black_start"
 
     # Keep every input and output below the benchmark folder, with a separate
     # destination for the selected case so previous comparisons are preserved.
@@ -211,7 +211,7 @@ def get_disturbance_load_specs() -> list[tuple[str, str, str, str, str, float, f
 def get_grid_specs() -> list[tuple[str, str, str, str, str, float, float, float, bool]]:
     """Return external-grid mappings available only in the complete sequence.
 
-    :return: Grid terminal abc, P/Q and PLL-angle comparison mappings.
+    :return: Grid terminal abc, P/Q, PLL-angle and PLL-frequency mappings.
     """
     power_base_va: float = 4.0e6
     return list([
@@ -224,6 +224,7 @@ def get_grid_specs() -> list[tuple[str, str, str, str, str, float, float, float,
         ("grid_p [pu]", "P_grid", "External-grid active power", "W", "grid_power", power_base_va, 1.0, 1.0, False),
         ("grid_q [pu]", "Q_grid", "External-grid reactive power", "var", "grid_power", power_base_va, 1.0, 1.0, False),
         ("grid_angle [rad]", "grid_angle", "External-grid PLL angle", "rad", "grid_angle", 1.0, 1.0, 1.0, True),
+        ("grid_frequency [Hz]", "grid_w", "External-grid PLL frequency", "Hz", "grid_frequency", 1.0, 1.0 / (2.0 * np.pi), 1.0, False),
     ])
 
 
@@ -705,12 +706,25 @@ def plot_comparison(case_name: str, common_time: np.ndarray,
         for signal_index in range(signal_count):
             comparison: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float] = group_results[signal_index]
             axis: Axes = axes[signal_index, 0]
-            axis.plot(common_time, comparison[5], linewidth=1.2, label="VeraGrid")
+            axis.plot(
+                common_time,
+                comparison[5],
+                color="#0072B2",
+                linewidth=1.2,
+                label="VeraGrid",
+            )
             if comparison[6] < 0.0:
                 simulink_label: str = "Simulink (sensor polarity reversed)"
             else:
                 simulink_label = "Simulink"
-            axis.plot(common_time, comparison[4], linewidth=1.0, linestyle="--", label=simulink_label)
+            axis.plot(
+                common_time,
+                comparison[4],
+                color="#D55E00",
+                linewidth=1.0,
+                linestyle="--",
+                label=simulink_label,
+            )
             event_time: float
             for event_time in event_times:
                 axis.axvline(event_time, color="black", linewidth=0.5, alpha=0.35)
@@ -751,7 +765,7 @@ def plot_paper_signal(
         simulink_column: str,
         scale: float,
         paper_sign: float,
-        color: str,
+        line_style: str,
         label: str,
 ) -> None:
     """Plot one VeraGrid/Simulink pair using the paper's display convention.
@@ -767,7 +781,7 @@ def plot_paper_signal(
     :param simulink_column: Simulink source column identifying the signal.
     :param scale: Display scaling applied after physical-unit conversion.
     :param paper_sign: Sign used only for the paper-style presentation.
-    :param color: Shared color for both sources.
+    :param line_style: Shared line style identifying the physical signal.
     :param label: Physical signal label.
     :return: None.
     """
@@ -776,16 +790,17 @@ def plot_paper_signal(
     axis.plot(
         common_time[time_mask],
         paper_sign * result[5][time_mask] * scale,
-        color=color,
+        color="#0072B2",
         linewidth=1.15,
+        linestyle=line_style,
         label="VeraGrid " + label,
     )
     axis.plot(
         common_time[time_mask],
         paper_sign * result[4][time_mask] * scale,
-        color=color,
+        color="#D55E00",
         linewidth=0.95,
-        linestyle="--",
+        linestyle=line_style,
         label="Simulink " + label,
     )
 
@@ -829,38 +844,38 @@ def plot_paper_operating_window(
     figure, axes = plt.subplots(3, 2, figsize=(15.0, 11.0), sharex=True)
 
     # Active power and frequency form the first row of every paper result plot.
-    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_inv", 1.0e-6, 1.0, "tab:blue", "RES")
-    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_lag", 1.0e-6, -1.0, "tab:orange", "GFM-L")
+    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_inv", 1.0e-6, 1.0, "-", "RES")
+    plot_paper_signal(axes[0, 0], common_time, time_mask, results, "P_lag", 1.0e-6, -1.0, ":", "GFM-L")
     if load_active_power_column is not None:
         plot_paper_signal(
             axes[0, 0], common_time, time_mask, results,
-            load_active_power_column, 1.0e-6, -1.0, "tab:green", load_label,
+            load_active_power_column, 1.0e-6, -1.0, "-.", load_label,
         )
     else:
         pass
-    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "wgen", 1.0, 1.0, "tab:blue", "RES")
-    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "f_lag", 1.0, 1.0, "tab:orange", "GFM-L")
+    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "wgen", 1.0, 1.0, "-", "RES")
+    plot_paper_signal(axes[0, 1], common_time, time_mask, results, "f_lag", 1.0, 1.0, ":", "GFM-L")
 
     # Reactive power and rotating-frame voltages reproduce the second row.
-    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_inv", 1.0e-6, 1.0, "tab:blue", "RES")
-    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_lag", 1.0e-6, -1.0, "tab:orange", "GFM-L")
+    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_inv", 1.0e-6, 1.0, "-", "RES")
+    plot_paper_signal(axes[1, 0], common_time, time_mask, results, "Q_lag", 1.0e-6, -1.0, ":", "GFM-L")
     if load_reactive_power_column is not None:
         plot_paper_signal(
             axes[1, 0], common_time, time_mask, results,
-            load_reactive_power_column, 1.0e-6, -1.0, "tab:green", load_label,
+            load_reactive_power_column, 1.0e-6, -1.0, "-.", load_label,
         )
     else:
         pass
-    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_1", 1.0e-3, 1.0, "tab:green", "q RES")
-    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_1", 1.0e-3, 1.0, "tab:cyan", "q GFM-L")
-    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_2", 1.0e-3, 1.0, "orange", "d RES")
-    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_2", 1.0e-3, 1.0, "purple", "d GFM-L")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_1", 1.0e-3, 1.0, "-", "q RES")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_1", 1.0e-3, 1.0, "--", "q GFM-L")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_gen_2", 1.0e-3, 1.0, "-.", "d RES")
+    plot_paper_signal(axes[1, 1], common_time, time_mask, results, "vqd_lag_2", 1.0e-3, 1.0, ":", "d GFM-L")
 
     # q- and d-axis current panels complete the layout used by the paper.
-    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "iqdgen_1", 1.0, -1.0, "tab:green", "q RES")
-    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "idq_lag_1", 1.0, -1.0, "tab:cyan", "q GFM-L")
-    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "iqdgen_2", 1.0, -1.0, "orange", "d RES")
-    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "idq_lag_2", 1.0, -1.0, "purple", "d GFM-L")
+    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "iqdgen_1", 1.0, -1.0, "-", "q RES")
+    plot_paper_signal(axes[2, 0], common_time, time_mask, results, "idq_lag_1", 1.0, -1.0, "--", "q GFM-L")
+    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "iqdgen_2", 1.0, -1.0, "-.", "d RES")
+    plot_paper_signal(axes[2, 1], common_time, time_mask, results, "idq_lag_2", 1.0, -1.0, ":", "d GFM-L")
 
     axes[0, 0].set_ylabel("P [MW]")
     axes[0, 1].set_ylabel("f [Hz]")
@@ -868,6 +883,37 @@ def plot_paper_operating_window(
     axes[1, 1].set_ylabel("vqd [kV]")
     axes[2, 0].set_ylabel("iq [A]")
     axes[2, 1].set_ylabel("id [A]")
+    if figure_number == 6:
+        # The large PLL initialization excursion only lasts at the beginning
+        # of the test and otherwise hides the frequency changes caused by the
+        # startup sequence. Scale Fig. 6 from the post-initialization samples.
+        frequency_zoom_mask: np.ndarray = np.logical_and(time_mask, common_time >= 0.25)
+        res_frequency_result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+        gfm_frequency_result: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
+        res_frequency_result = get_comparison_result(results, "wgen")
+        gfm_frequency_result = get_comparison_result(results, "f_lag")
+        frequency_zoom_values: np.ndarray = np.concatenate((
+            res_frequency_result[4][frequency_zoom_mask],
+            res_frequency_result[5][frequency_zoom_mask],
+            gfm_frequency_result[4][frequency_zoom_mask],
+            gfm_frequency_result[5][frequency_zoom_mask],
+        ))
+        finite_frequency_values: np.ndarray = frequency_zoom_values[
+            np.isfinite(frequency_zoom_values)
+        ]
+        if finite_frequency_values.size > 0:
+            frequency_minimum: float = float(np.min(finite_frequency_values))
+            frequency_maximum: float = float(np.max(finite_frequency_values))
+            frequency_margin: float = max(0.02, 0.05 * (frequency_maximum - frequency_minimum))
+            axes[0, 1].set_ylim(
+                frequency_minimum - frequency_margin,
+                frequency_maximum + frequency_margin,
+            )
+        else:
+            pass
+        axes[0, 1].set_title("Frequency detail (post-initialization zoom)")
+    else:
+        pass
     axis: Axes
     event_time: float
     row_index: int
@@ -1003,14 +1049,14 @@ def plot_paper_grid_synchronization(
     angle_axis.plot(
         common_time[time_mask],
         np.rad2deg(veragrid_angle_difference[time_mask]),
-        color="tab:blue",
+        color="#0072B2",
         linewidth=1.3,
         label="VeraGrid phase difference",
     )
     angle_axis.plot(
         common_time[time_mask],
         np.rad2deg(simulink_angle_common[time_mask]),
-        color="tab:blue",
+        color="#D55E00",
         linewidth=1.0,
         linestyle="--",
         label="Simulink phase difference (reconstructed)",
@@ -1018,14 +1064,14 @@ def plot_paper_grid_synchronization(
     frequency_axis.plot(
         common_time[time_mask],
         frequency_result[5][time_mask],
-        color="tab:orange",
+        color="#009E73",
         linewidth=1.3,
         label="VeraGrid GFM-L frequency",
     )
     frequency_axis.plot(
         common_time[time_mask],
         frequency_result[4][time_mask],
-        color="tab:orange",
+        color="#CC79A7",
         linewidth=1.0,
         linestyle="--",
         label="Simulink GFM-L frequency",
@@ -1132,7 +1178,13 @@ def plot_diagnostic_group(
         comparison: tuple[str, str, str, str, np.ndarray, np.ndarray, float, float, float, float]
         comparison = group_results[signal_index]
         axis: Axes = axes[signal_index, 0]
-        axis.plot(common_time, comparison[5], linewidth=1.3, label="VeraGrid")
+        axis.plot(
+            common_time,
+            comparison[5],
+            color="#0072B2",
+            linewidth=1.3,
+            label="VeraGrid",
+        )
         if comparison[6] < 0.0:
             simulink_label: str = "Simulink (sensor polarity reversed)"
         else:
@@ -1140,6 +1192,7 @@ def plot_diagnostic_group(
         axis.plot(
             common_time,
             comparison[4],
+            color="#D55E00",
             linewidth=1.1,
             linestyle="--",
             label=simulink_label,

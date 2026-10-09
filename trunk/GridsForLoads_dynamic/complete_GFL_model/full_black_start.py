@@ -30,11 +30,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriv
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
-from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
-    get_generator_thevenin_rl_emt_template_with_ref,
-)
 from VeraGridEngine.Templates.Emt.xfmr_emt_template import get_xfmr_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
@@ -54,10 +50,13 @@ from VeraGridEngine.enumerations import (
     WindingsConnection,
 )
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.pi_line_nyquist_damped import (
-    get_nyquist_damped_pi_line_emt_template,
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.external_grid import (
+    attach_external_grid_pll,
+    attach_simulink_gfm_synchronization_angle,
+    get_simulink_ideal_grid_source_emt_template,
+    get_three_phase_series_rl_emt_template,
 )
+from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.res_converter import get_complete_res_converter
 from trunk.GridsForLoads_dynamic.complete_GFL_model.vsc_gfml_startup import (
     configure_gfm_load_for_black_start,
@@ -92,31 +91,39 @@ def configure_rectifier_for_black_start(rectifier_model: Block) -> None:
     rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_node_balance", 0.0)
 
 
-def connect_grid_synchronizer(grid: gce.MultiCircuit, grid_source_model: Block,
-                              gfm_model: Block, grid_breaker_model: Block) -> None:
-    """Connect the existing GFM synchronizer to the external source and S0.
+def connect_grid_synchronizer(grid: gce.MultiCircuit, grid_pll: Block,
+                              gfm_model: Block, grid_breaker_model: Block) -> Var:
+    """Connect the existing GFM synchronizer to the measured grid and S0.
 
     :param grid: Complete Case-4 circuit.
-    :param grid_source_model: External Thevenin-source EMT block.
+    :param grid_pll: PLL measuring the receiving end of the 110 kV RL branch.
     :param gfm_model: Complete GFM-load EMT block.
     :param grid_breaker_model: Signal-controlled S0 EMT block.
-    :return: None.
+    :return: GFM angle expressed in the zero-based Simulink coordinate.
     """
     synchronizer: Block = gfm_model.children[3]
     local_pll: Block = gfm_model.children[2]
     lagfm: Block = gfm_model.children[4]
-    source_physical_model: Block = grid_source_model.children[0]
+    synchronization_angle: Var = attach_simulink_gfm_synchronization_angle(
+        vf=grid.var_factory,
+        gfm_model=gfm_model,
+        sample_time_seconds=1.0e-5,
+    )
+
+    # Replace the operational-case local PLL and shifted electrical angle by
+    # the same four synchronization signals used by the Simulink subsystem.
     grid.var_factory.remove_connection(synchronizer.in_vars[0], local_pll.out_vars[0])
     grid.var_factory.remove_connection(synchronizer.in_vars[2], local_pll.out_vars[1])
-    grid.var_factory.add_connection(synchronizer.in_vars[0], source_physical_model.state_vars[3])
-    grid.var_factory.add_connection(
-        synchronizer.in_vars[2], get_model_variable(synchronizer, "omega_nominal_GFM_synchronizer"),
-    )
-    grid.var_factory.add_shared_ref_to_var(lagfm.out_vars[0], "GFM_island_angle_for_S0")
+    grid.var_factory.remove_connection(synchronizer.in_vars[1], lagfm.out_vars[0])
+    grid.var_factory.add_connection(synchronizer.in_vars[0], grid_pll.out_vars[0])
+    grid.var_factory.add_connection(synchronizer.in_vars[1], synchronization_angle)
+    grid.var_factory.add_connection(synchronizer.in_vars[2], grid_pll.out_vars[1])
+    grid.var_factory.add_shared_ref_to_var(synchronization_angle, "GFM_island_angle_for_S0")
     grid.var_factory.add_shared_ref_to_var(lagfm.out_vars[1], "GFM_island_frequency_for_S0")
     grid.var_factory.add_shared_ref_to_var(synchronizer.out_vars[0], "Grid_breaker_S0_command")
     grid.var_factory.add_shared_ref_to_var(grid_breaker_model.in_vars[0], "Grid_breaker_S0_command")
     grid.var_factory.add_connection(grid_breaker_model.in_vars[0], synchronizer.out_vars[0])
+    return synchronization_angle
 
 
 def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block], Var, list[gce.Switch]]:
@@ -242,12 +249,17 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     grid.add_load(bus=bus_transformer_hv, api_obj=transformer_hv_shunt)
     grid.add_load(bus=bus_transformer_lv, api_obj=transformer_lv_shunt)
 
-    grid_source_model: Block = get_generator_thevenin_rl_emt_template_with_ref(
+    grid_source_model: Block = get_simulink_ideal_grid_source_emt_template(
         vf=grid.var_factory, name="External_grid_source_EMT",
     ).block
-    hv_impedance_model: Block = get_pi_line_emt_template(
-        vf=grid.var_factory, name="External_grid_impedance_EMT", numerical_damping_conductance=0.0,
+    hv_impedance_model: Block = get_three_phase_series_rl_emt_template(
+        vf=grid.var_factory,
+        name="External_grid_impedance_EMT",
     ).block
+    grid_pll: Block = attach_external_grid_pll(
+        vf=grid.var_factory,
+        line_model=hv_impedance_model,
+    )
     grid_breaker_model: Block = get_switch_emt_template(
         vf=grid.var_factory, signal_controlled=True, seed_from_pf_active=False,
         initial_closed=False, open_conductance=hv_base_ohm / 1.0e8,
@@ -264,12 +276,10 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         closed_parallel_conductance=lv_base_ohm / 1.0e8, algebraic_branch=True,
         name="S1_transformer_breaker_EMT",
     ).block
-    # Use the same sample-domain damping as the validated cumulative cases.
-    # It acts only on the alternating trapezoidal mode that otherwise grows
-    # during the RES voltage ramp and makes the Newton linear solve non-finite.
-    lv_impedance_model: Block = get_nyquist_damped_pi_line_emt_template(
+    # Simulink uses a second exact three-phase series-RL branch here. Avoiding
+    # a zero-C pi equivalent removes its non-physical trapezoidal Nyquist mode.
+    lv_impedance_model: Block = get_three_phase_series_rl_emt_template(
         vf=grid.var_factory,
-        damping_conductance=2.5e-5,
         name="Transformer_to_PCC_impedance_EMT",
     ).block
     res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
@@ -319,9 +329,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     transformer_model.set_parameter_in_model("xfmr_initial_flux_c", 0.4 * np.sqrt(2.0))
     transformer_model.set_parameter_in_model("xfmr_c_term", 0.0)
     grid_source_model.set_parameter_in_model("phi_v", 0.0)
-    grid_source_model.set_parameter_in_model("phi", 0.0)
     grid_source_model.set_parameter_in_model("Vpk", np.sqrt(2.0))
-    grid_source_model.set_parameter_in_model("Ipk", 0.0)
     grid_source_model.set_parameter_in_model("E_scale", 1.0)
     zero_value: Expr = grid.var_factory.add_const(0.0)
     configure_res_for_black_start(res_model, zero_value)
@@ -332,7 +340,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     gfm_model.set_parameter_in_model("x_filter_emt_pu_GFM_current_controller", 0.20)
     configure_gfm_load_for_black_start(gfm_model, zero_value)
     configure_rectifier_for_black_start(rectifier_model)
-    connect_grid_synchronizer(grid, grid_source_model, gfm_model, grid_breaker_model)
+    connect_grid_synchronizer(grid, grid_pll, gfm_model, grid_breaker_model)
 
     devices: list[EditableDevice] = list([
         grid_source, hv_impedance, grid_breaker, transformer, transformer_breaker,
@@ -352,7 +360,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
             device=devices[device_index], model=models[device_index],
             var_factory=grid.var_factory,
         )
-    source_angle: Var = grid_source_model.children[0].state_vars[3]
+    source_angle: Var = grid_pll.out_vars[0]
     open_switches: list[gce.Switch] = list([
         grid_breaker, transformer_breaker, gfm_breaker, resistive_breaker, rectifier_breaker,
     ])
@@ -577,11 +585,12 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Blo
     :param problem: Compiled EMT problem.
     :param values: State and algebraic result matrix.
     :param models: Aligned Case-4 EMT models.
-    :param source_angle: External-grid electrical-angle state.
+    :param source_angle: Measured external-grid PLL angle.
     :return: Signal-name, unit and numerical-series tuples.
     """
     signals: list[tuple[str, str, np.ndarray]] = list()
     grid_impedance_model: Block = models[1]
+    grid_pll: Block = grid_impedance_model.children[1]
     res_plant: Block = models[6].children[0]
     res_measurement: Block = models[6].children[3]
     res_transition: Block = models[6].children[6]
@@ -612,7 +621,14 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Blo
         gfm_current_pu: np.ndarray = get_series(problem, values, gfm_plant.out_vars[phase_index])
         resistive_voltage_pu: np.ndarray = get_series(problem, values, resistive_model.in_vars[phase_index])
         resistive_current_pu: np.ndarray = get_series(problem, values, resistive_model.out_vars[phase_index])
-        rectifier_voltage_pu: np.ndarray = get_series(problem, values, rectifier_model.in_vars[phase_index])
+        # Simulink's v_abc_diload sensor is between S5 and the Universal
+        # Bridge, after the three AC reactors.  Export the matching bridge-side
+        # node rather than the rectifier model's grid-side external terminal.
+        rectifier_voltage_pu: np.ndarray = get_series(
+            problem,
+            values,
+            rectifier_node_balance.out_vars[phase_index],
+        )
         rectifier_current_pu: np.ndarray = get_series(problem, values, rectifier_model.out_vars[phase_index])
         grid_voltage_pu: np.ndarray = get_series(problem, values, grid_impedance_model.in_vars[3 + phase_index])
         grid_current_pu: np.ndarray = get_series(problem, values, grid_impedance_model.out_vars[3 + phase_index])
@@ -687,9 +703,14 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Blo
     signals.append(("gfm_v_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[1])))
     signals.append(("gfm_i_q", "pu peak", get_series(problem, values, gfm_measurement.out_vars[2])))
     signals.append(("gfm_i_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[3])))
-    gfm_angle: np.ndarray = get_series(problem, values, lagfm.out_vars[0])
+    gfm_synchronization_angle: Var = get_model_variable(
+        models[8],
+        "theta_synchronization_GFM",
+    )
+    gfm_angle: np.ndarray = get_series(problem, values, gfm_synchronization_angle)
     gfm_frequency: np.ndarray = get_series(problem, values, lagfm.out_vars[1]) / (2.0 * np.pi)
     grid_angle: np.ndarray = get_series(problem, values, source_angle)
+    grid_frequency: np.ndarray = get_series(problem, values, grid_pll.out_vars[1]) / (2.0 * np.pi)
     signals.append(("gfm_frequency", "Hz", gfm_frequency))
     signals.append(("resistive_p", "pu", resistive_p))
     signals.append(("resistive_q", "pu", resistive_q))
@@ -701,9 +722,10 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray, models: list[Blo
     dc_negative: np.ndarray = get_series(problem, values, rectifier_node_balance.out_vars[4]) * voltage_base
     signals.append(("rectifier_dc_voltage", "V", dc_positive - dc_negative))
     signals.append(("grid_angle", "rad", grid_angle))
+    signals.append(("grid_frequency", "Hz", grid_frequency))
     signals.append(("gfm_angle", "rad", gfm_angle))
     signals.append(("phase_difference", "rad", np.angle(np.exp(1j * (grid_angle - gfm_angle)))))
-    signals.append(("frequency_difference", "Hz", gfm_frequency - 50.0))
+    signals.append(("frequency_difference", "Hz", gfm_frequency - grid_frequency))
     signals.append(("s0_closed", "boolean", get_series(problem, values, synchronizer.out_vars[0])))
     return signals
 
