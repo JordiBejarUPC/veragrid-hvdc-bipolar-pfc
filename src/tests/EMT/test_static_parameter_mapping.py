@@ -24,6 +24,10 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     StaticParameterMappingDiagnostics,
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
+    get_all_line_matrix_keys,
+    get_line_c_keys,
+    get_line_linv_keys,
+    get_line_r_keys,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import (
@@ -1061,6 +1065,135 @@ def test_overhead_line_mapping_matches_original_template_based_values() -> None:
 
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Linv_aa), float(linv_expected[0, 0]))
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Caa), float(c_expected[0, 0]))
+
+
+def _assert_line_matrix_mapping_for_phase_mask(
+        phase_mask: tuple[bool, bool, bool, bool],
+) -> None:
+    """Check the complete fixed NABC mapping for one physical phase mask.
+
+    Distinct diagonal and mutual entries make row, column and phase permutation
+    errors observable. The stored shunt matrix includes the historical ``1e6``
+    factor expected by the line persistence contract.
+
+    :param phase_mask: Active NABC conductors of the physical line.
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0, fbase=50.0)
+    bus_from: Bus = Bus(name="from", Vnom=10.0)
+    bus_to: Bus = Bus(name="to", Vnom=10.0)
+    line: Line = Line(name="matrix_line", bus_from=bus_from, bus_to=bus_to)
+    line.disable_auto_updates()
+
+    resistance_pu: np.ndarray = np.array(
+        [
+            [0.40, 0.01, 0.02, 0.03],
+            [0.01, 0.50, 0.04, 0.05],
+            [0.02, 0.04, 0.60, 0.06],
+            [0.03, 0.05, 0.06, 0.70],
+        ],
+        dtype=np.float64,
+    )
+    reactance_pu: np.ndarray = np.array(
+        [
+            [0.80, 0.07, 0.08, 0.09],
+            [0.07, 0.90, 0.10, 0.11],
+            [0.08, 0.10, 1.00, 0.12],
+            [0.09, 0.11, 0.12, 1.10],
+        ],
+        dtype=np.float64,
+    )
+    susceptance_pu: np.ndarray = np.array(
+        [
+            [0.40, -0.01, -0.02, -0.03],
+            [-0.01, 0.50, -0.04, -0.05],
+            [-0.02, -0.04, 0.60, -0.06],
+            [-0.03, -0.05, -0.06, 0.70],
+        ],
+        dtype=np.float64,
+    )
+    impedance_pu: np.ndarray = resistance_pu + 1.0j * reactance_pu
+    stored_series_admittance_pu: np.ndarray = np.linalg.inv(impedance_pu).astype(np.complex128)
+    stored_shunt_admittance_pu: np.ndarray = (
+        1.0j * susceptance_pu * 1.0e6
+    ).astype(np.complex128)
+    line.ys.values = stored_series_admittance_pu
+    line.ysh.values = stored_shunt_admittance_pu
+    line.ys.phN = phase_mask[0]
+    line.ys.phA = phase_mask[1]
+    line.ys.phB = phase_mask[2]
+    line.ys.phC = phase_mask[3]
+    line.ysh.phN = phase_mask[0]
+    line.ysh.phA = phase_mask[1]
+    line.ysh.phB = phase_mask[2]
+    line.ysh.phC = phase_mask[3]
+
+    api_mapping: dict[ParamPowerFlowReferenceType, Var | None] = dict()
+    mapping_key: ParamPowerFlowReferenceType
+    for mapping_key in get_all_line_matrix_keys():
+        api_mapping[mapping_key] = _make_var(f"mapped_{mapping_key.name}")
+
+    block: Block = _make_block(api_mapping)
+    problem_mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=line,
+        mdl=block,
+        problem_mapping=problem_mapping,
+        logger=None,
+    )
+
+    active_indices: np.ndarray = np.flatnonzero(np.asarray(phase_mask, dtype=bool))
+    active_selector: tuple[np.ndarray, np.ndarray] = np.ix_(active_indices, active_indices)
+    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    resistance_active: np.ndarray = resistance_pu[active_selector]
+    inductance_active: np.ndarray = reactance_pu[active_selector] / omega_base
+    inverse_inductance_active: np.ndarray = np.linalg.inv(inductance_active)
+    capacitance_active: np.ndarray = susceptance_pu[active_selector] / (2.0 * omega_base)
+    expected_resistance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_inverse_inductance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_capacitance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_resistance[active_selector] = resistance_active
+    expected_inverse_inductance[active_selector] = inverse_inductance_active
+    expected_capacitance[active_selector] = capacitance_active
+
+    resistance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_r_keys()
+    inverse_inductance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_linv_keys()
+    capacitance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_c_keys()
+    row_index: int = 0
+    while row_index < 4:
+        column_index: int = 0
+        while column_index < 4:
+            assert np.isclose(
+                _const_value(problem_mapping, block, resistance_keys[row_index][column_index]),
+                expected_resistance[row_index, column_index],
+            )
+            assert np.isclose(
+                _const_value(problem_mapping, block, inverse_inductance_keys[row_index][column_index]),
+                expected_inverse_inductance[row_index, column_index],
+            )
+            assert np.isclose(
+                _const_value(problem_mapping, block, capacitance_keys[row_index][column_index]),
+                expected_capacitance[row_index, column_index],
+            )
+            column_index += 1
+        row_index += 1
+
+
+def test_line_matrix_mapping_covers_every_nabc_term() -> None:
+    """Map all R, inverse-L and C diagonal and mutual NABC entries.
+
+    :return: None.
+    """
+    _assert_line_matrix_mapping_for_phase_mask((True, True, True, True))
+
+
+def test_line_matrix_mapping_projects_noncontiguous_active_phases() -> None:
+    """Project N, A and C terms while keeping every inactive-B slot zero.
+
+    :return: None.
+    """
+    _assert_line_matrix_mapping_for_phase_mask((True, True, False, True))
 
 
 def test_shunt_phase_keys_fall_back_to_balanced_totals() -> None:

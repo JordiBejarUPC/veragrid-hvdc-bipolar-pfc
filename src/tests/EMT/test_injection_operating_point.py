@@ -7,6 +7,7 @@
 
 import numpy as np
 
+from VeraGridEngine.Devices.Injections.battery import Battery
 from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
@@ -24,27 +25,51 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import Power
 from VeraGridEngine.enumerations import BusMode
 
 
-def _build_balanced_results(n_gen: int) -> PowerFlowResults:
+def _build_balanced_results(
+        n_gen: int,
+        n_batt: int = 0,
+        n_shunt: int = 0,
+) -> PowerFlowResults:
     """Build a minimal balanced PF result for operating-point unit tests.
 
     :param n_gen: Number of generator result rows.
+    :param n_batt: Number of battery result rows.
+    :param n_shunt: Number of shunt result rows.
     :return: Preallocated balanced power-flow result object.
     """
+    generator_names: np.ndarray = np.empty(n_gen, dtype=object)
+    battery_names: np.ndarray = np.empty(n_batt, dtype=object)
+    shunt_names: np.ndarray = np.empty(n_shunt, dtype=object)
+    generator_index: int = 0
+    battery_index: int = 0
+    shunt_index: int = 0
+
+    while generator_index < n_gen:
+        generator_names[generator_index] = f"G{generator_index + 1}"
+        generator_index += 1
+
+    while battery_index < n_batt:
+        battery_names[battery_index] = f"B{battery_index + 1}"
+        battery_index += 1
+
+    while shunt_index < n_shunt:
+        shunt_names[shunt_index] = f"SH{shunt_index + 1}"
+        shunt_index += 1
     results: PowerFlowResults = PowerFlowResults(
         n=1,
         m=0,
         n_hvdc=0,
         n_vsc=0,
         n_gen=n_gen,
-        n_batt=0,
-        n_sh=0,
+        n_batt=n_batt,
+        n_sh=n_shunt,
         bus_names=np.array(["Slack"], dtype=object),
         branch_names=np.empty(0, dtype=object),
         hvdc_names=np.empty(0, dtype=object),
         vsc_names=np.empty(0, dtype=object),
-        gen_names=np.array(["G1", "G2"][:n_gen], dtype=object),
-        batt_names=np.empty(0, dtype=object),
-        sh_names=np.empty(0, dtype=object),
+        gen_names=generator_names,
+        batt_names=battery_names,
+        sh_names=shunt_names,
         bus_types=np.array([BusMode.Slack_tpe.value], dtype=int),
     )
     results.voltage[0] = 1.0 + 0.0j
@@ -110,6 +135,107 @@ def test_balanced_operating_point_excludes_inactive_generator() -> None:
     inactive_power: complex = complex(np.sum(operating_point.get_ac_seed(1)))
     assert np.isclose(active_power, complex(0.8, 0.2))
     assert np.isclose(inactive_power, 0.0 + 0.0j)
+
+
+def test_balanced_operating_point_keeps_multiple_ac_injections_independent() -> None:
+    """Preserve every AC device contribution when several share one bus.
+
+    The operating-point store must keep one row per device. In particular, the
+    PF-owned generator and battery dispatch must not overwrite either the two
+    scheduled loads or the voltage-dependent shunt contribution.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = Bus(name="Shared AC bus", is_slack=True)
+    generator: Generator = Generator(name="G1")
+    battery: Battery = Battery(name="B1")
+    load_1: Load = Load(name="Load 1", P=10.0, Q=3.0)
+    load_2: Load = Load(name="Load 2", P=5.0, Q=1.0)
+    shunt: Shunt = Shunt(name="SH1", G=2.0, B=4.0)
+    grid.add_bus(bus)
+    grid.add_generator(bus=bus, api_obj=generator)
+    grid.add_battery(bus=bus, api_obj=battery)
+    grid.add_load(bus=bus, api_obj=load_1)
+    grid.add_load(bus=bus, api_obj=load_2)
+    grid.add_shunt(bus=bus, api_obj=shunt)
+
+    results: PowerFlowResults = _build_balanced_results(
+        n_gen=1,
+        n_batt=1,
+        n_shunt=1,
+    )
+    results.gen_p[0] = 30.0
+    results.gen_q[0] = 5.0
+    results.battery_p[0] = 10.0
+    results.battery_q[0] = -2.0
+    injection_devices: list[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid,
+        power_flow_results=results,
+        bus_dict=dict(((bus, 0),)),
+        injection_devices=injection_devices,
+    )
+
+    generator_power: complex = complex(np.sum(
+        operating_point.get_ac_seed(injection_devices.index(generator))
+    ))
+    battery_power: complex = complex(np.sum(
+        operating_point.get_ac_seed(injection_devices.index(battery))
+    ))
+    load_1_power: complex = complex(np.sum(
+        operating_point.get_ac_seed(injection_devices.index(load_1))
+    ))
+    load_2_power: complex = complex(np.sum(
+        operating_point.get_ac_seed(injection_devices.index(load_2))
+    ))
+    shunt_power: complex = complex(np.sum(
+        operating_point.get_ac_seed(injection_devices.index(shunt))
+    ))
+
+    assert np.isclose(generator_power, complex(0.30, 0.05))
+    assert np.isclose(battery_power, complex(0.10, -0.02))
+    assert np.isclose(load_1_power, complex(-0.10, -0.03))
+    assert np.isclose(load_2_power, complex(-0.05, -0.01))
+    assert np.isclose(shunt_power, complex(-0.02, 0.04))
+    assert np.isclose(
+        generator_power + battery_power + load_1_power + load_2_power + shunt_power,
+        complex(0.23, 0.03),
+    )
+
+
+def test_balanced_operating_point_keeps_multiple_dc_injections_independent() -> None:
+    """Preserve distinct active-power seeds for loads on one DC bus.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = Bus(name="Shared DC bus", is_dc=True)
+    load_1: Load = Load(name="DC load 1", P=20.0, Q=0.0)
+    load_2: Load = Load(name="DC load 2", P=7.5, Q=0.0)
+    grid.add_bus(bus)
+    grid.add_load(bus=bus, api_obj=load_1)
+    grid.add_load(bus=bus, api_obj=load_2)
+
+    results: PowerFlowResults = _build_balanced_results(n_gen=0)
+    injection_devices: list[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid,
+        power_flow_results=results,
+        bus_dict=dict(((bus, 0),)),
+        injection_devices=injection_devices,
+    )
+
+    load_1_index: int = injection_devices.index(load_1)
+    load_2_index: int = injection_devices.index(load_2)
+    assert operating_point.has_seed(load_1_index)
+    assert operating_point.has_seed(load_2_index)
+    assert np.isclose(operating_point.get_dc_seed(load_1_index), -0.20)
+    assert np.isclose(operating_point.get_dc_seed(load_2_index), -0.075)
+    assert np.isclose(
+        operating_point.get_dc_seed(load_1_index) + operating_point.get_dc_seed(load_2_index),
+        -0.275,
+    )
 
 
 def test_balanced_inductive_load_consumes_reactive_power() -> None:
