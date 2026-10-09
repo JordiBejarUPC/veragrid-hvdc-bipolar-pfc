@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -5,6 +6,7 @@ import pytest
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
@@ -12,14 +14,18 @@ from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLin
 from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.IO.file_open import FileOpen
+from VeraGridEngine.IO.file_save import FileSave
 
 
 @pytest.mark.parametrize("voltage,base_power,length", ((132.0, 100.0, 3.7), (33.0, 50.0, 0.15)))
 @pytest.mark.parametrize("frequency", (50.0, 60.0))
 @pytest.mark.parametrize("use_capacitance", (False, True))
+@pytest.mark.parametrize("conductance,zero_conductance", ((0.0, 0.0), (2.0, 0.0), (2.0, 1.0)))
 def test_sequence_template_compiles_total_per_unit_admittances(
         voltage: float, base_power: float, length: float,
         frequency: float, use_capacitance: bool,
+        conductance: float, zero_conductance: float,
 ) -> None:
     """Check the compiled pi model against physical sequence impedances and charging.
 
@@ -28,6 +34,8 @@ def test_sequence_template_compiles_total_per_unit_admittances(
     :param length: Line length in km.
     :param frequency: Network frequency in Hz.
     :param use_capacitance: Use capacitance instead of susceptance as template input.
+    :param conductance: Positive-sequence shunt conductance in uS/km.
+    :param zero_conductance: Zero-sequence shunt conductance in uS/km.
     :return: None.
     """
     # Non-unit lengths and bases expose missing conversions in the ABC compiler path.
@@ -37,6 +45,7 @@ def test_sequence_template_compiles_total_per_unit_admittances(
     template: SequenceLineType = SequenceLineType(
         Vnom=voltage, R=0.06, X=0.11, R0=0.18, X0=0.33,
         B=120.0, B0=60.0, CnF=200.0, CnF0=100.0,
+        G=conductance, G0=zero_conductance,
         use_conductance=use_capacitance,
     )
     line: Line = Line(bus_from=source, bus_to=target, length=length)
@@ -59,10 +68,13 @@ def test_sequence_template_compiles_total_per_unit_admittances(
     else:
         susceptance = 120.0e-6
         zero_susceptance = 60.0e-6
-    expected_shunt[1:, 1:] = 1j * length * impedance_base * (
-        susceptance * other_projector + zero_susceptance * zero_projector
+    expected_shunt[1:, 1:] = length * impedance_base * (
+        complex(conductance * 1e-6, susceptance) * other_projector
+        + complex(zero_conductance * 1e-6, zero_susceptance) * zero_projector
     )
-    numerical: Any = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
+    np.testing.assert_allclose(numerical.passive_branch_data.G, conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(numerical.passive_branch_data.G0, zero_conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(numerical.passive_branch_data.Yff3, expected_series + expected_shunt / 2.0)
     np.testing.assert_allclose(numerical.passive_branch_data.Ytt3, expected_series + expected_shunt / 2.0)
     np.testing.assert_allclose(numerical.passive_branch_data.Yft3, -expected_series)
@@ -76,6 +88,111 @@ def test_sequence_template_compiles_total_per_unit_admittances(
     np.testing.assert_allclose(line.ysh.values * 1e-6, expected_shunt)
     assert line.template is template
     assert template.R == 0.06 and template.B == 120.0 and template.Cnf == 200.0
+    assert template.G == conductance and template.G0 == zero_conductance
+
+
+@pytest.mark.parametrize("voltage,base_power,length", ((132.0, 100.0, 3.7), (33.0, 50.0, 0.15)))
+@pytest.mark.parametrize("frequency", (50.0, 60.0))
+@pytest.mark.parametrize("conductance,zero_conductance", ((0.0, 0.0), (0.003, 0.0), (0.003, 0.004)))
+def test_direct_line_conductance_survives_compilation_and_persistence(
+        tmp_path: Path, voltage: float, base_power: float, length: float,
+        frequency: float, conductance: float, zero_conductance: float,
+) -> None:
+    """Preserve declared and templated shunts through the native file lifecycle.
+
+    :param tmp_path: Isolated native-file output directory.
+    :param voltage: Line-to-line base voltage in kV.
+    :param base_power: Three-phase system power base in MVA.
+    :param length: Physical line length in km.
+    :param frequency: Network frequency in Hz.
+    :param conductance: Direct positive-sequence total conductance in p.u.
+    :param zero_conductance: Direct zero-sequence total conductance in p.u.
+    :return: None.
+    """
+    # Register the provider before the line so native references have an owner.
+    grid: MultiCircuit = MultiCircuit(Sbase=base_power, fbase=frequency)
+    source: Bus = grid.add_bus(Bus(name="Source", Vnom=voltage))
+    target: Bus = grid.add_bus(Bus(name="Target", Vnom=voltage))
+    template: SequenceLineType = SequenceLineType(
+        name="Conductive sequence", Vnom=voltage,
+        R=0.06, X=0.11, R0=0.18, X0=0.33, B=120.0, B0=60.0,
+        G=conductance * 1e3, G0=zero_conductance * 1e3,
+    )
+    grid.add_sequence_line(template)
+    direct: Line = Line(
+        name="Direct", bus_from=source, bus_to=target, length=length,
+        r=0.01, x=0.1, r0=0.02, x0=0.2, b=0.002, b0=0.001,
+        g=conductance, g0=zero_conductance,
+    )
+    templated: Line = Line(name="Templated", bus_from=source, bus_to=target, length=length)
+    grid.add_line(direct)
+    grid.add_line(templated)
+    templated.apply_template(obj=template, Sbase=base_power, freq=frequency,
+                            logger=Logger(), decimals_rounding=16)
+    impedance_base: float = voltage * voltage / base_power
+    scale: float = length * impedance_base
+    expected_g: np.ndarray = np.array((conductance, template.G * 1e-6 * scale))
+    expected_g0: np.ndarray = np.array((zero_conductance, template.G0 * 1e-6 * scale))
+    expected_b: np.ndarray = np.array((0.002, 120e-6 * scale))
+    expected_b0: np.ndarray = np.array((0.001, 60e-6 * scale))
+    expected_r: np.ndarray = np.array((0.01, 0.06 * length / impedance_base))
+    expected_x: np.ndarray = np.array((0.1, 0.11 * length / impedance_base))
+    expected_r0: np.ndarray = np.array((0.02, 0.18 * length / impedance_base))
+    expected_x0: np.ndarray = np.array((0.2, 0.33 * length / impedance_base))
+
+    # Persist real VeraGrid objects rather than a stand-in serialization format.
+    output_path: Path = tmp_path / "line_conductance.veragrid"
+    FileSave(circuit=grid, file_name=str(output_path)).save()
+    restored: MultiCircuit = FileOpen(file_name=str(output_path)).open()
+    assert restored.Sbase == base_power and restored.fBase == frequency
+    assert len(restored.lines) == 2 and len(restored.sequence_line_types) == 1
+    assert restored.lines[0].idtag == direct.idtag
+    assert restored.lines[1].idtag == templated.idtag
+    assert restored.lines[1].template is restored.sequence_line_types[0]
+    assert restored.sequence_line_types[0].idtag == template.idtag
+
+    # Check original, loaded and reconstructed matrices against sequence algebra.
+    circuit: MultiCircuit
+    line: Line
+    index: int
+    refresh: bool
+    for circuit in (grid, restored):
+        for refresh in (False, True):
+            if refresh:
+                circuit.lines[1].apply_template(
+                    obj=circuit.sequence_line_types[0], Sbase=base_power, freq=frequency,
+                    logger=Logger(), decimals_rounding=16,
+                )
+                for line in circuit.lines:
+                    line.fill_3_phase_from_sequence()
+            else:
+                pass
+            numerical: NumericalCircuit = compile_numerical_circuit_at(
+                circuit=circuit, fill_three_phase=True,
+            )
+            np.testing.assert_allclose(numerical.passive_branch_data.G, expected_g, rtol=1e-10, atol=1e-12)
+            np.testing.assert_allclose(numerical.passive_branch_data.G0, expected_g0, rtol=1e-10, atol=1e-12)
+            for index, line in enumerate(circuit.lines):
+                expected_shunt: np.ndarray = np.zeros((4, 4), dtype=complex)
+                expected_series: np.ndarray = np.zeros((4, 4), dtype=complex)
+                expected_shunt[1:, 1:] = _expected_phase_matrix(
+                    complex(expected_g[index], expected_b[index]),
+                    complex(expected_g0[index], expected_b0[index]),
+                )
+                expected_series[1:, 1:] = _expected_phase_matrix(
+                    1.0 / complex(expected_r[index], expected_x[index]),
+                    1.0 / complex(expected_r0[index], expected_x0[index]),
+                )
+                np.testing.assert_allclose(line.G, expected_g[index], rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(line.G0, expected_g0[index], rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(line.ysh.values * 1e-6, expected_shunt, rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(line.ys.values, expected_series, rtol=1e-10, atol=1e-12)
+                row: slice = slice(4 * index, 4 * index + 4)
+                np.testing.assert_allclose(numerical.passive_branch_data.Yff3[row], expected_series + expected_shunt / 2, rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(numerical.passive_branch_data.Ytt3[row], expected_series + expected_shunt / 2, rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(numerical.passive_branch_data.Yft3[row], -expected_series, rtol=1e-10, atol=1e-12)
+                np.testing.assert_allclose(numerical.passive_branch_data.Ytf3[row], -expected_series, rtol=1e-10, atol=1e-12)
+
 
 
 def _expected_phase_matrix(positive_sequence_value: complex,
