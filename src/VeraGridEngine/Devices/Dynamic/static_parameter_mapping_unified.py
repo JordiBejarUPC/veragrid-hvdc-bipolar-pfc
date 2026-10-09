@@ -11,9 +11,9 @@ shared by EMT and RMS problem builders. The contract is intentionally narrow:
 
 * Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``
   keys to variables declared by the same block. ``Block.parameters`` declares
-  immutable values and ``Block.event_dict`` declares event-capable values.
-  The mapping only selects the initial value source; it does not select the
-  runtime role.
+  immutable values, ``Block.event_dict`` declares continuous event-capable
+  values and ``Block.mode_dict`` declares retained discrete values. The mapping
+  only selects the initial value source; it does not select the runtime role.
 * A successfully resolved API-object mapping is authoritative for
   initialization. A concrete declaration in ``parameters`` or ``event_dict``
   is only a fallback when no mapping is resolved. ``Const(None)`` declares
@@ -23,9 +23,9 @@ shared by EMT and RMS problem builders. The contract is intentionally narrow:
   the initial problem.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
-* Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this
-  module. Resolved values are stored in the problem-side mapping consumed by
-  both RMS and EMT assembly.
+* ``Block.parameters``, ``Block.event_dict`` and ``Block.mode_dict`` are never
+  written by this module. Resolved values are stored in the problem-side
+  mapping consumed by both RMS and EMT assembly.
 
 The unified mapper combines two strategies:
 
@@ -694,9 +694,10 @@ def assign_api_mapping_value_if_present(
     Assign one API-object initial value to the problem-side mapping if exposed.
 
     This function is the only low-level writer used by this module. It never
-    writes into ``mdl.event_dict`` or ``mdl.parameters``. Those collections
-    define whether the target is event-capable or immutable; the problem-side
-    mapping supplies only its initial value. When the target also has a
+    writes into ``mdl.event_dict``, ``mdl.mode_dict`` or ``mdl.parameters``.
+    Those collections define whether the target is continuous runtime,
+    discrete runtime, or immutable; the problem-side mapping supplies only its
+    initial value. When the target also has a
     concrete declaration, the final resolved API-object value is authoritative.
     Repeated assignments from the same API reference may refine a generic
     value with a device-specific value. Different references targeting one
@@ -721,19 +722,28 @@ def assign_api_mapping_value_if_present(
         assigned = False
     else:
         target_is_constant: bool = target in mdl.parameters
-        target_is_runtime: bool = target in mdl.event_dict
+        target_is_continuous_runtime: bool = target in mdl.event_dict
+        target_is_discrete_runtime: bool = target in mdl.mode_dict
+        declaration_count: int = (
+            int(target_is_constant)
+            + int(target_is_continuous_runtime)
+            + int(target_is_discrete_runtime)
+        )
 
-        if target_is_constant and target_is_runtime:
+        if declaration_count > 1:
             add_static_mapping_warning(
                 logger=logger,
                 device_name=device_name,
-                message="Scripted model-template mapping conflict: API mapping target has both constant and runtime roles; value skipped.",
+                message="Scripted model-template mapping conflict: API mapping target has multiple parameter roles; value skipped.",
                 value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value="Declare the mapped variable in exactly one of Block.parameters or Block.event_dict.",
+                expected_value=(
+                    "Declare the mapped variable in exactly one of Block.parameters, "
+                    + "Block.event_dict or Block.mode_dict."
+                ),
                 device_property="model template api_obj_mapping",
             )
             assigned = False
-        elif not target_is_constant and not target_is_runtime:
+        elif declaration_count == 0:
             # API mappings are owner-local. A wrapper must not borrow a target
             # declared by a descendant because recursive discovery visits the
             # actual owner in both RMS and EMT.
@@ -742,7 +752,10 @@ def assign_api_mapping_value_if_present(
                 device_name=device_name,
                 message="Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped.",
                 value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value="Declare the mapped variable in the same block's parameters or event_dict collection.",
+                expected_value=(
+                    "Declare the mapped variable in the same block's parameters, "
+                    + "event_dict or mode_dict collection."
+                ),
                 device_property="model template api_obj_mapping",
             )
             assigned = False
@@ -803,6 +816,218 @@ def get_api_parameter_initial_value_by_uid(
                 pass
 
     return resolved_value
+
+
+def get_api_mapping_keys_for_parameter(
+        root_block: Block,
+        parameter: Var,
+) -> List[ParamPowerFlowReferenceType]:
+    """Return every API-object reference that targets one symbolic parameter.
+
+    Dynamic models may expose the authoritative mapping on their wrapper root
+    or on a nested owner block. Searching the complete hierarchy gives RMS and
+    EMT the same ownership-aware context when an initial value cannot be
+    resolved.
+
+    :param root_block: Complete dynamic model assigned to the static device.
+    :param parameter: Symbolic parameter whose mapping references are requested.
+    :return: Mapping keys whose target has the same canonical UID.
+    """
+    mapping_keys: List[ParamPowerFlowReferenceType] = list()
+    candidate_block: Block
+    mapping_key: ParamPowerFlowReferenceType
+    mapping_target: Var | None
+
+    # UID equality is the persistence contract: saved models may reconstruct
+    # equivalent Var instances which do not share Python object identity.
+    for candidate_block in root_block.get_all_blocks():
+        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
+            if mapping_target is None:
+                pass
+            else:
+                if mapping_target.uid == parameter.uid:
+                    mapping_keys.append(mapping_key)
+                else:
+                    pass
+
+    return mapping_keys
+
+
+def resolve_parameter_initial_expression(
+        parameter: Var,
+        declared_expression: Expr | Const,
+        problem_mapping: Dict[Var, Const],
+) -> Expr | Const:
+    """Select the authoritative initial expression for one parameter.
+
+    A resolved static-device mapping is authoritative over the model fallback.
+    The caller still decides whether the parameter is immutable, continuous
+    runtime, or discrete from the collection which declares it.
+
+    :param parameter: Symbolic parameter being initialized.
+    :param declared_expression: Fallback stored by the declaring block.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :return: Mapped constant when available, otherwise the declared fallback.
+    """
+    mapped_expression: Const | None = get_api_parameter_initial_value_by_uid(
+        parameter=parameter,
+        problem_mapping=problem_mapping,
+    )
+
+    if mapped_expression is None:
+        resolved_expression: Expr | Const = declared_expression
+    else:
+        resolved_expression = mapped_expression
+
+    return resolved_expression
+
+
+def resolve_constant_parameter_initial_value(
+        device: ALL_DEV_TYPES,
+        simulation_mode: DynamicSimulationMode,
+        root_block: Block,
+        owner_block: Block,
+        parameter: Var,
+        declared_value: Const,
+        problem_mapping: Dict[Var, Const],
+) -> Const:
+    """Resolve and validate one immutable dynamic-model parameter.
+
+    The same source precedence and contextual error are used for RMS and EMT.
+    A null immutable fallback is valid only when the problem-local API mapping
+    has supplied a concrete value.
+
+    :param device: Static device which owns the dynamic model.
+    :param simulation_mode: RMS or EMT domain requesting the value.
+    :param root_block: Complete dynamic model assigned to ``device``.
+    :param owner_block: Block which declares the immutable parameter.
+    :param parameter: Symbolic immutable parameter.
+    :param declared_value: Fallback stored in ``owner_block.parameters``.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :return: Concrete constant which can be registered numerically.
+    :raises ValueError: If neither the mapping nor the declaration is concrete.
+    :raises TypeError: If the immutable declaration resolves to an expression.
+    """
+    resolved_expression: Expr | Const = resolve_parameter_initial_expression(
+        parameter=parameter,
+        declared_expression=declared_value,
+        problem_mapping=problem_mapping,
+    )
+
+    if isinstance(resolved_expression, Const):
+        resolved_value: Const = resolved_expression
+    else:
+        # Block.parameters is a constant-only contract. Keeping this validation
+        # here prevents the two simulation domains from accepting different
+        # representations of the same immutable declaration.
+        raise TypeError(
+            f"{simulation_mode.value} immutable parameter '{parameter.name}' "
+            + f"(uid={parameter.uid}) in block '{owner_block.name}' of "
+            + f"{device.device_type.value} '{device.name}' must resolve to Const."
+        )
+
+    if resolved_value.value is None:
+        mapping_keys: List[ParamPowerFlowReferenceType] = get_api_mapping_keys_for_parameter(
+            root_block=root_block,
+            parameter=parameter,
+        )
+        mapping_names: List[str] = list()
+        mapping_key: ParamPowerFlowReferenceType
+        for mapping_key in mapping_keys:
+            mapping_names.append(mapping_key.name)
+
+        if len(mapping_names) == 0:
+            mapping_diagnostic: str = "the parameter is not targeted by any api_obj_mapping entry"
+        else:
+            mapping_diagnostic = (
+                "api_obj_mapping targets it through ["
+                + ", ".join(mapping_names)
+                + "], but the problem-local mapper produced no value"
+            )
+
+        raise ValueError(
+            f"Unresolved {simulation_mode.value} constant parameter "
+            + f"'{parameter.name}' (uid={parameter.uid}) in block '{owner_block.name}' of "
+            + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
+            + "A parameter declared in Block.parameters as Const(None) must be linked "
+            + "to a supported static-device property through api_obj_mapping."
+        )
+    else:
+        pass
+
+    return resolved_value
+
+
+def resolve_runtime_parameter_initial_expression(
+        device: ALL_DEV_TYPES,
+        simulation_mode: DynamicSimulationMode,
+        root_block: Block,
+        owner_block: Block,
+        parameter: Var,
+        declared_expression: Expr | Const,
+        problem_mapping: Dict[Var, Const],
+        allow_deferred_initialization: bool,
+) -> Expr | Const:
+    """Resolve and validate one event-capable parameter initial expression.
+
+    The mapping chooses the initial source only; membership in ``event_dict``
+    or ``mode_dict`` remains authoritative for mutability. A null result may be
+    retained only when the caller has an explicit later initialization owner,
+    such as power-flow seeding, mode logic, or the numerical initializer.
+
+    :param device: Static device which owns the dynamic model.
+    :param simulation_mode: RMS or EMT domain requesting the expression.
+    :param root_block: Complete dynamic model assigned to ``device``.
+    :param owner_block: Block which declares the runtime parameter.
+    :param parameter: Symbolic runtime parameter.
+    :param declared_expression: Fallback stored by the declaring block.
+    :param problem_mapping: Problem-local values resolved from API mappings.
+    :param allow_deferred_initialization: Whether a later explicit owner is
+        guaranteed to replace a null placeholder.
+    :return: Effective runtime initialization expression.
+    :raises ValueError: If an ordinary runtime parameter has no usable source.
+    """
+    effective_expression: Expr | Const = resolve_parameter_initial_expression(
+        parameter=parameter,
+        declared_expression=declared_expression,
+        problem_mapping=problem_mapping,
+    )
+
+    if isinstance(effective_expression, Const) and effective_expression.value is None:
+        if allow_deferred_initialization:
+            # The caller has identified a real later owner. The placeholder is
+            # retained without changing the parameter's runtime declaration.
+            pass
+        else:
+            mapping_keys: List[ParamPowerFlowReferenceType] = get_api_mapping_keys_for_parameter(
+                root_block=root_block,
+                parameter=parameter,
+            )
+            mapping_names: List[str] = list()
+            mapping_key: ParamPowerFlowReferenceType
+            for mapping_key in mapping_keys:
+                mapping_names.append(mapping_key.name)
+
+            if len(mapping_names) == 0:
+                mapping_diagnostic: str = "no api_obj_mapping entry targets the parameter"
+            else:
+                mapping_diagnostic = (
+                    "api_obj_mapping references ["
+                    + ", ".join(mapping_names)
+                    + "], but no concrete initial value was resolved"
+                )
+
+            raise ValueError(
+                f"Unresolved {simulation_mode.value} dynamic parameter "
+                + f"'{parameter.name}' (uid={parameter.uid}) in block '{owner_block.name}' of "
+                + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
+                + "Provide a numerical or symbolic value in the declaring Block.event_dict or Block.mode_dict, "
+                + "a supported api_obj_mapping source, or an explicit problem-owned seed."
+            )
+    else:
+        pass
+
+    return effective_expression
 
 
 def build_api_parameter_initial_values_by_uid(
@@ -867,9 +1092,15 @@ def report_api_mapping_overrides_for_block(
         else:
             reported_uids.add(target.uid)
             target_is_constant: bool = target in mdl.parameters
-            target_is_runtime: bool = target in mdl.event_dict
+            target_is_continuous_runtime: bool = target in mdl.event_dict
+            target_is_discrete_runtime: bool = target in mdl.mode_dict
+            declaration_count: int = (
+                int(target_is_constant)
+                + int(target_is_continuous_runtime)
+                + int(target_is_discrete_runtime)
+            )
 
-            if target_is_constant == target_is_runtime:
+            if declaration_count != 1:
                 # Invalid or mapping-only targets are diagnosed by the writer;
                 # there is no authoritative local fallback to compare here.
                 pass
@@ -881,8 +1112,10 @@ def report_api_mapping_overrides_for_block(
                 declared_value: Expr | Const
                 if target_is_constant:
                     declared_value = mdl.parameters[target]
-                else:
+                elif target_is_continuous_runtime:
                     declared_value = mdl.event_dict[target]
+                else:
+                    declared_value = mdl.mode_dict[target]
 
                 declaration_is_overridden: bool = False
                 if mapped_value is None:

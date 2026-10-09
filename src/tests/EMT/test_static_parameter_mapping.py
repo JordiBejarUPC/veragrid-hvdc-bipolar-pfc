@@ -131,6 +131,35 @@ def test_assign_api_mapping_initializes_event_target_without_mutating_block() ->
     assert float(problem_mapping[target].value) == 1.0
 
 
+def test_assign_api_mapping_initializes_mode_target_without_mutating_block() -> None:
+    """API mapping must seed a mode target only in problem-side storage.
+
+    :return: None.
+    """
+    target: Var = _make_var("mode_param")
+    fallback: Const = Const(0.0)
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.converter_control_mode_1: target}),
+        mode_dict=dict({target: fallback}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.converter_control_mode_1,
+        value=1.0,
+        logger=None,
+        device_name="device",
+        problem_mapping=problem_mapping,
+    )
+
+    assert assigned is True
+    assert target not in block.parameters
+    assert target not in block.event_dict
+    assert block.mode_dict[target] is fallback
+    assert float(problem_mapping[target].value) == 1.0
+
+
 def test_api_mapping_reports_when_device_value_overrides_template_fallback() -> None:
     """Report a resolved API value that replaces a concrete local fallback.
 

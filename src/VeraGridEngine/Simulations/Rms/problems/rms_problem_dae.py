@@ -72,155 +72,12 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     StaticParameterMappingDiagnostics,
     assign_static_api_object_mapping_for_device,
     get_api_parameter_initial_value_by_uid,
+    resolve_constant_parameter_initial_value,
+    resolve_runtime_parameter_initial_expression,
 )
 
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
-
-
-def _get_static_mapping_keys_for_parameter(
-        root_block: Block,
-        parameter: Var,
-) -> List[ParamPowerFlowReferenceType]:
-    """Return the static mapping keys that target one RMS parameter.
-
-    Saved RMS models synchronize their authoritative static mappings at the
-    root, while legacy models may still contain a mapping on a child block.
-    Traversing the complete hierarchy keeps unresolved-parameter diagnostics
-    useful for both representations.
-
-    :param root_block: Complete RMS model assigned to the static device.
-    :param parameter: Constant symbolic parameter being diagnosed.
-    :return: Static mapping keys whose target has the same immutable UID.
-    """
-    mapping_keys: List[ParamPowerFlowReferenceType] = list()
-    candidate_block: Block
-    mapping_key: ParamPowerFlowReferenceType
-    mapping_target: Var
-
-    for candidate_block in root_block.get_all_blocks():
-        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
-            if mapping_target.uid == parameter.uid:
-                mapping_keys.append(mapping_key)
-            else:
-                pass
-
-    return mapping_keys
-
-
-def _resolve_rms_constant_parameter_value(
-        device: ALL_DEV_TYPES,
-        root_block: Block,
-        owner_block: Block,
-        parameter: Var,
-        declared_value: Const,
-        static_parameter_values: Dict[Var, Const],
-) -> Const:
-    """Resolve one RMS constant before registering it in the DAE problem.
-
-    Numerical template constants are self-contained. A ``Const(None)`` is a
-    required static-device placeholder and is valid only when
-    ``api_obj_mapping`` has supplied a concrete value. Failing during problem
-    assembly keeps the null constant out of the numerical compiler and reports
-    the exact device and block contract that must be corrected.
-
-    :param device: Static device that owns the RMS model.
-    :param root_block: Complete RMS model assigned to ``device``.
-    :param owner_block: Block that declares the parameter.
-    :param parameter: Symbolic constant parameter.
-    :param declared_value: Value stored in ``owner_block.parameters``.
-    :param static_parameter_values: Values resolved from ``api_obj_mapping``.
-    :return: Concrete constant to register in the RMS problem.
-    :raises ValueError: If neither the model nor the static mapping supplies a
-        numerical value.
-    """
-    mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
-        parameter=parameter,
-        problem_mapping=static_parameter_values,
-    )
-    resolved_value: Const
-
-    if mapped_value is None:
-        resolved_value = declared_value
-    else:
-        resolved_value = mapped_value
-
-    if resolved_value.value is None:
-        mapping_keys: List[ParamPowerFlowReferenceType] = _get_static_mapping_keys_for_parameter(
-            root_block=root_block,
-            parameter=parameter,
-        )
-        mapping_names: List[str] = list()
-        mapping_key: ParamPowerFlowReferenceType
-
-        for mapping_key in mapping_keys:
-            mapping_names.append(mapping_key.name)
-
-        if len(mapping_names) == 0:
-            mapping_diagnostic: str = (
-                "the parameter is not targeted by any api_obj_mapping entry"
-            )
-        else:
-            mapping_diagnostic = (
-                "api_obj_mapping targets it through ["
-                + ", ".join(mapping_names)
-                + "], but the static mapper produced no value"
-            )
-
-        raise ValueError(
-            "Unresolved RMS constant parameter "
-            + f"'{parameter.name}' in block '{owner_block.name}' of "
-            + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
-            + "A parameter declared as Const(None) must be linked to a supported "
-            + "static device property through the RMS root api_obj_mapping."
-        )
-    else:
-        pass
-
-    return resolved_value
-
-
-def _resolve_rms_runtime_parameter_expression(
-        device: ALL_DEV_TYPES,
-        owner_block: Block,
-        parameter: Var,
-        declared_expression: Expr | Const,
-        is_discrete_parameter: bool,
-) -> Expr | Const:
-    """Resolve one RMS runtime parameter before DAE compilation.
-
-    Runtime parameters carry their numerical or symbolic initialization in
-    ``event_dict``. A null source is valid only when discrete mode logic owns a
-    separate runtime initialization path.
-
-    :param device: Static device that owns the RMS model.
-    :param owner_block: Block that declares the runtime parameter.
-    :param parameter: Runtime symbolic parameter.
-    :param declared_expression: Expression stored in ``event_dict`` or
-        ``mode_dict``.
-    :param is_discrete_parameter: Whether mode logic initializes the parameter.
-    :return: Effective initialization expression registered by the problem.
-    :raises ValueError: If an ordinary runtime parameter has no usable source.
-    """
-    effective_expression: Expr | Const = declared_expression
-
-    if isinstance(effective_expression, Const) and effective_expression.value is None:
-        if is_discrete_parameter:
-            # Discrete registration supplies its own zero baseline and retains
-            # the symbolic mode expression for later transitions.
-            pass
-        else:
-            raise ValueError(
-                "Unresolved RMS dynamic parameter "
-                + f"'{parameter.name}' in block '{owner_block.name}' of "
-                + f"{device.device_type.value} '{device.name}'. "
-                + "Provide a numerical/symbolic value in event_dict or declare "
-                + "Const(None) with a supported api_obj_mapping entry."
-            )
-    else:
-        pass
-
-    return effective_expression
 
 
 def _tic():
@@ -2571,13 +2428,95 @@ class RmsProblemDae(RmsProblemTemplate):
             self._procedural_logic_updater.update(t=t, x=x, params=params)
         self._variable_parameters_values[:] = params[: len(self._variable_parameters)]
 
-    def add_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block):
+    def _register_event_parameter_for_block(
+            self,
+            elm: ALL_DEV_TYPES,
+            mdl: Block,
+            parameter: Var,
+            declared_expression: Expr | Const,
+            runtime_expression: Expr | Const | None = None,
+    ) -> None:
+        """Register one RMS runtime parameter through the shared contract.
+
+        The problem-local API mapping selects the initial source, while the
+        declaring block remains authoritative for the runtime role. Wrapper
+        blocks may re-export the same object without creating a second slot.
+
+        :param elm: Static device which owns the complete RMS model.
+        :param mdl: Block which declares the runtime parameter.
+        :param parameter: Runtime parameter to register.
+        :param declared_expression: Fallback declared by the block.
+        :param runtime_expression: Optional expression retained for runtime use.
+        :return: None.
+        """
+        existing_parameter_index: int | None = self._uid2idx_event_params.get(parameter.uid, None)
+        if existing_parameter_index is None:
+            pass
+        elif self._variable_parameters[existing_parameter_index] is parameter:
+            return
+        else:
+            raise ValueError(
+                f"Event parameter '{parameter.name}' (uid={parameter.uid}) is already registered in the system. "
+                + "Previous device may have created a duplicate event parameter."
+            )
+
+        mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+            parameter=parameter,
+            problem_mapping=self._static_parameters_values_mapping,
+        )
+        effective_expression: Expr | Const = resolve_runtime_parameter_initial_expression(
+            device=elm,
+            simulation_mode=DynamicSimulationMode.RMS,
+            root_block=elm.rms_model,
+            owner_block=mdl,
+            parameter=parameter,
+            declared_expression=declared_expression,
+            problem_mapping=self._static_parameters_values_mapping,
+            allow_deferred_initialization=parameter.uid in self._discrete_event_parameter_uids,
+        )
+        if mapped_initial_value is None or mapped_initial_value.value is None:
+            pass
+        else:
+            self.event_params_init_dict[parameter.uid] = mapped_initial_value.value
+
+        self._compiler_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
+        self._alias_names_dict[parameter.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
+        self._uid2idx_event_params[parameter.uid] = self._n_event_params
+        self._variable_parameters.append(parameter)
+        self._event_parameters_eqs0.append(effective_expression)
+        self._runtime_all_parameters_source.append(parameter)
+
+        if runtime_expression is None:
+            resolved_runtime_expression: Expr | Const = effective_expression
+        else:
+            resolved_runtime_expression = runtime_expression
+
+        if runtime_expression is None and parameter.uid in self._discrete_event_parameter_uids:
+            if isinstance(effective_expression, Const) and effective_expression.value is not None:
+                resolved_runtime_expression = Const(float(effective_expression.value))
+            else:
+                resolved_runtime_expression = Const(0.0)
+                self._mode_runtime_expression_by_uid[parameter.uid] = effective_expression
+        else:
+            pass
+
+        self._runtime_all_eqs_source.append(resolved_runtime_expression)
+        self._runtime_all_eqs_source0.append(resolved_runtime_expression)
+        self._n_event_params += 1
+
+    def add_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block) -> None:
+        """Register a complete RMS block hierarchy in compilation storage.
+
+        :param elm: Static device which owns the complete RMS model.
+        :param mdl: Current block in the recursive hierarchy traversal.
+        :return: None.
+        """
 
         self.add_block_variables_to_compilation_dicts(elm, mdl)
         for child in mdl.children:
             self.add_variables_to_compilation_dicts(elm, child)
 
-    def add_block_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block):
+    def add_block_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block) -> None:
         """
         add variables and parameters info to the system block
 
@@ -2657,13 +2596,14 @@ class RmsProblemDae(RmsProblemTemplate):
                 raise ValueError(f"Parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
                                  f"Previous device may have created a duplicate parameter.")
 
-            resolved_parameter_value: Const = _resolve_rms_constant_parameter_value(
+            resolved_parameter_value: Const = resolve_constant_parameter_initial_value(
                 device=elm,
+                simulation_mode=DynamicSimulationMode.RMS,
                 root_block=elm.rms_model,
                 owner_block=mdl,
                 parameter=ep,
                 declared_value=const,
-                static_parameter_values=self._static_parameters_values_mapping,
+                problem_mapping=self._static_parameters_values_mapping,
             )
 
             self._compiler_names_dict[ep.uid] = f"{self.CONSTANT_PARAMS_NAME}[{self._n_params}]"
@@ -2679,63 +2619,21 @@ class RmsProblemDae(RmsProblemTemplate):
         # m is for variable parameters
         self._register_runtime_event_parameters(dev=elm, mdl=mdl)
 
-        # Todo: function inside a function, refactor this!
-        def _register_event_parameter(ep: Var, eq: Expr | Const, runtime_eq: Expr | Const | None = None) -> None:
-            if ep.uid in self._uid2idx_event_params:
-                existing_event_param_index: int = self._uid2idx_event_params[ep.uid]
-
-                if self._variable_parameters[existing_event_param_index] is ep:
-                    return
-                raise ValueError(f"Event parameter '{ep.name}' (uid={ep.uid}) is already registered in the system. "
-                                 f"Previous device may have created a duplicate event parameter.")
-
-            mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
-                parameter=ep,
-                problem_mapping=self._static_parameters_values_mapping,
-            )
-            if mapped_initial_value is None:
-                declared_eq: Expr | Const = eq
-            else:
-                declared_eq = mapped_initial_value
-                if mapped_initial_value.value is not None:
-                    self.event_params_init_dict[ep.uid] = mapped_initial_value.value
-                else:
-                    pass
-
-            effective_eq: Expr | Const = _resolve_rms_runtime_parameter_expression(
-                device=elm,
-                owner_block=mdl,
-                parameter=ep,
-                declared_expression=declared_eq,
-                is_discrete_parameter=ep.uid in self._discrete_event_parameter_uids,
-            )
-
-            self._compiler_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-            self._alias_names_dict[ep.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-            self._uid2idx_event_params[ep.uid] = self._n_event_params
-
-            self._variable_parameters.append(ep)
-            self._event_parameters_eqs0.append(effective_eq)
-            self._runtime_all_parameters_source.append(ep)
-            runtime_expression: Expr | Const = effective_eq if runtime_eq is None else runtime_eq
-
-            if runtime_eq is None and ep.uid in self._discrete_event_parameter_uids:
-                if isinstance(effective_eq, Const) and effective_eq.value is not None:
-                    runtime_expression = Const(float(effective_eq.value))
-                else:
-                    runtime_expression = Const(0.0)
-                    self._mode_runtime_expression_by_uid[ep.uid] = effective_eq
-
-            self._runtime_all_eqs_source.append(runtime_expression)
-            self._runtime_all_eqs_source0.append(runtime_expression)
-
-            self._n_event_params += 1
-
         for ep, eq in mdl.event_dict.items():
-            _register_event_parameter(ep, eq)
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
+                parameter=ep,
+                declared_expression=eq,
+            )
 
         for ep, eq in mdl.mode_dict.items():
-            _register_event_parameter(ep, eq)
+            self._register_event_parameter_for_block(
+                elm=elm,
+                mdl=mdl,
+                parameter=ep,
+                declared_expression=eq,
+            )
 
         # l is for differential vars
         for v in mdl.diff_vars:

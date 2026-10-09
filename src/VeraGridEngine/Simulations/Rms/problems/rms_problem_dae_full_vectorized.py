@@ -33,10 +33,6 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     rectangular_current_from_power,
 )
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
-    _resolve_rms_constant_parameter_value,
-    _resolve_rms_runtime_parameter_expression,
-)
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     RmsMappedPowerEntry,
     assemble_rms_mapped_power_references,
@@ -77,6 +73,8 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     StaticParameterMappingDiagnostics,
     assign_static_api_object_mapping_for_device,
     get_api_parameter_initial_value_by_uid,
+    resolve_constant_parameter_initial_value,
+    resolve_runtime_parameter_initial_expression,
 )
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
@@ -2673,22 +2671,20 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             parameter=parameter,
             problem_mapping=self._static_parameters_values_mapping,
         )
-        if mapped_initial_value is None:
-            initial_expression: Expr | Const = declared_expression
-        else:
-            initial_expression = mapped_initial_value
-            if mapped_initial_value.value is not None:
-                self.event_params_init_dict[parameter.uid] = mapped_initial_value.value
-            else:
-                pass
-
-        effective_expression: Expr | Const = _resolve_rms_runtime_parameter_expression(
+        effective_expression: Expr | Const = resolve_runtime_parameter_initial_expression(
             device=elm,
+            simulation_mode=DynamicSimulationMode.RMS,
+            root_block=elm.rms_model,
             owner_block=mdl,
             parameter=parameter,
-            declared_expression=initial_expression,
-            is_discrete_parameter=parameter.uid in self._discrete_event_parameter_uids,
+            declared_expression=declared_expression,
+            problem_mapping=self._static_parameters_values_mapping,
+            allow_deferred_initialization=parameter.uid in self._discrete_event_parameter_uids,
         )
+        if mapped_initial_value is None or mapped_initial_value.value is None:
+            pass
+        else:
+            self.event_params_init_dict[parameter.uid] = mapped_initial_value.value
 
         # Register the class-local slot before the global slot so both layouts
         # retain the same parameter order used by the vectorized compiler.
@@ -3097,13 +3093,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             else:
                 pass
 
-            resolved_parameter_value: Const = _resolve_rms_constant_parameter_value(
+            resolved_parameter_value: Const = resolve_constant_parameter_initial_value(
                 device=elm,
+                simulation_mode=DynamicSimulationMode.RMS,
                 root_block=elm.rms_model,
                 owner_block=mdl,
                 parameter=ep,
                 declared_value=const,
-                static_parameter_values=self._static_parameters_values_mapping,
+                problem_mapping=self._static_parameters_values_mapping,
             )
 
             if equiv_class_uid is not None:

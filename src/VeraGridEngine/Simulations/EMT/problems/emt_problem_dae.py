@@ -78,110 +78,12 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
-    get_api_parameter_initial_value_by_uid,
     get_current_injection_phase_values_pu_abc,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
+    resolve_constant_parameter_initial_value,
+    resolve_runtime_parameter_initial_expression,
 )
-
-
-def _get_static_mapping_keys_for_parameter(
-        root_block: Block,
-        parameter: Var,
-) -> List[ParamPowerFlowReferenceType]:
-    """Return the static API mapping keys that target one EMT parameter.
-
-    EMT models can expose the authoritative mapping either on their wrapper
-    root or on a nested equation block. Traversing the complete hierarchy keeps
-    the diagnostic valid for both representations.
-
-    :param root_block: Complete EMT model assigned to the static device.
-    :param parameter: Constant symbolic parameter being diagnosed.
-    :return: Mapping keys whose target has the same immutable UID.
-    """
-    mapping_keys: List[ParamPowerFlowReferenceType] = list()
-    candidate_block: Block
-    mapping_key: ParamPowerFlowReferenceType
-    mapping_target: Var
-
-    for candidate_block in root_block.get_all_blocks():
-        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
-            if mapping_target.uid == parameter.uid:
-                mapping_keys.append(mapping_key)
-            else:
-                pass
-
-    return mapping_keys
-
-
-def _resolve_emt_constant_parameter_value(
-        device: ALL_DEV_TYPES,
-        root_block: Block,
-        owner_block: Block,
-        parameter: Var,
-        declared_value: Const,
-        static_parameter_values: Dict[Var, Const],
-) -> Const:
-    """Resolve one EMT constant before registering the DAE problem.
-
-    Numerical template constants are self-contained. A ``Const(None)`` is a
-    required static-device placeholder and is valid only when
-    ``api_obj_mapping`` has supplied a concrete value. Raising during assembly
-    prevents a later context-free NumPy conversion failure.
-
-    :param device: Static device that owns the EMT model.
-    :param root_block: Complete EMT model assigned to ``device``.
-    :param owner_block: Block that declares the constant parameter.
-    :param parameter: Symbolic constant parameter.
-    :param declared_value: Value stored in ``owner_block.parameters``.
-    :param static_parameter_values: Values resolved from ``api_obj_mapping``.
-    :return: Concrete constant that the EMT problem can register.
-    :raises ValueError: If no numerical source exists for the parameter.
-    """
-    mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
-        parameter=parameter,
-        problem_mapping=static_parameter_values,
-    )
-    resolved_value: Const
-
-    if mapped_value is None:
-        resolved_value = declared_value
-    else:
-        resolved_value = mapped_value
-
-    if resolved_value.value is None:
-        mapping_keys: List[ParamPowerFlowReferenceType] = _get_static_mapping_keys_for_parameter(
-            root_block=root_block,
-            parameter=parameter,
-        )
-        mapping_names: List[str] = list()
-        mapping_key: ParamPowerFlowReferenceType
-
-        for mapping_key in mapping_keys:
-            mapping_names.append(mapping_key.name)
-
-        if len(mapping_names) == 0:
-            mapping_diagnostic: str = (
-                "the parameter is not targeted by any api_obj_mapping entry"
-            )
-        else:
-            mapping_diagnostic = (
-                "api_obj_mapping targets it through ["
-                + ", ".join(mapping_names)
-                + "], but the static mapper produced no value"
-            )
-
-        raise ValueError(
-            "Unresolved EMT constant parameter "
-            + f"'{parameter.name}' in block '{owner_block.name}' of "
-            + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
-            + "A parameter declared as Const(None) must be linked to a supported "
-            + "static device property through api_obj_mapping on its owning block."
-        )
-    else:
-        pass
-
-    return resolved_value
 
 
 def _tic() -> float:
@@ -1982,11 +1884,10 @@ class EmtProblemDae(EmtProblemTemplate):
         # 1) PF guesses
         self.init_guess.update(self._temp_init_guess)
         self.diff_init_guess.update(self._temp_diff_init_guess)
-        # PF seeding can rewrite runtime source equations for wrapper-owned EMT
-        # event parameters such as ZIP-load voltage derivatives. Refresh the
-        # canonical runtime-equation source from the current block hierarchy before
-        # explicit initialization so the explicit solver does not consume stale
-        # ``Const(None)`` placeholders captured earlier during template build.
+        # Rebuild canonical template fallbacks before promoting PF seeds. The
+        # following loop reapplies every problem-owned seed afterwards, so the
+        # source hierarchy remains immutable and cannot overwrite the operating
+        # point used by explicit initialization.
         self.refresh_runtime_equations_from_hierarchy()
         for uid, value in self._temp_init_guess.items():
             runtime_idx_promote: int | None = self.uid2idx_event_params.get(uid, None)
@@ -2025,6 +1926,16 @@ class EmtProblemDae(EmtProblemTemplate):
         # Its only starting data is the PF operating point and runtime constants.
         if self.options.initialization_method != EmtInitializationMethod.PseudoTransient:
             self._run_explicit_initialization()
+        else:
+            pass
+
+        # Freeze the fully resolved problem-local runtime equations as the
+        # event-free baseline. Native initialization reads the current runtime
+        # equations, while later event-group activation starts from
+        # ``_runtime_parameter_eqs0``. Keeping both views identical prevents the
+        # post-native stage from restoring the pre-PF template placeholders now
+        # that source Blocks are deliberately immutable.
+        self._runtime_parameter_eqs0 = list(self._event_parameters_eqs)
         explicit_init_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
@@ -2068,7 +1979,12 @@ class EmtProblemDae(EmtProblemTemplate):
         # and break the initial runtime-parameter evaluation.
         self.set_events_group(None)
         self._seed_all_switch_models()
-        self.rebuild_runtime_param_vectors()
+        # ``set_events_group()`` has already rebuilt the runtime equations while
+        # preserving the operating-point vector resolved by explicit/native
+        # initialization. Switch seeding updates that same problem-local storage
+        # directly. A generic rebuild here would start from a zero vector and
+        # erase deferred PF seeds whose source Block intentionally remains
+        # immutable.
         if self.initialization_report is None:
             pass
         else:
@@ -3805,7 +3721,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 if owner_block is None or device is None:
                     raise ValueError(
                         "Unresolved EMT dynamic parameter "
-                        + f"'{parameter.name}': its Const(None) source is not associated "
+                        + f"'{parameter.name}' (uid={parameter.uid}): its Const(None) source is not associated "
                         + "with a device and owner block in the assembled EMT problem."
                     )
                 else:
@@ -3815,9 +3731,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         or parameter.uid in self.event_params_init_dict
                     )
                     is_discrete_parameter: bool = parameter.uid in self._runtime_mode_uids
-                    if has_power_flow_seed:
-                        pass
-                    elif (
+                    is_pseudo_transient_unknown: bool = (
                         self.options.initialization_method == EmtInitializationMethod.PseudoTransient
                         and any(
                             dependency.uid == parameter.uid
@@ -3825,21 +3739,22 @@ class EmtProblemDae(EmtProblemTemplate):
                             for equation in block.state_eqs + block.algebraic_eqs
                             for dependency in equation.get_vars()
                         )
-                    ):
-                        # Null references are unknowns in the device-local
-                        # periodic solve, as in RMS pseudo-transient init.
-                        pass
-                    elif is_discrete_parameter:
-                        pass
-                    else:
-                        raise ValueError(
-                            "Unresolved EMT dynamic parameter "
-                            + f"'{parameter.name}' in block '{owner_block.name}' of "
-                            + f"{device.device_type.value} '{device.name}'. "
-                            + "Provide a numerical/symbolic value in event_dict or "
-                            + "declare Const(None) with a supported api_obj_mapping "
-                            + "or power-flow initialization source."
-                        )
+                    )
+                    allow_deferred_initialization: bool = (
+                        has_power_flow_seed
+                        or is_pseudo_transient_unknown
+                        or is_discrete_parameter
+                    )
+                    resolve_runtime_parameter_initial_expression(
+                        device=device,
+                        simulation_mode=DynamicSimulationMode.EMT,
+                        root_block=device.emt_model,
+                        owner_block=owner_block,
+                        parameter=parameter,
+                        declared_expression=declared_expression,
+                        problem_mapping=dict(),
+                        allow_deferred_initialization=allow_deferred_initialization,
+                    )
             else:
                 pass
 
@@ -3881,13 +3796,14 @@ class EmtProblemDae(EmtProblemTemplate):
                         + "is declared more than once in the device block hierarchy."
                     )
                 else:
-                    _resolve_emt_constant_parameter_value(
+                    resolve_constant_parameter_initial_value(
                         device=dev,
+                        simulation_mode=DynamicSimulationMode.EMT,
                         root_block=mdl,
                         owner_block=validation_block,
                         parameter=constant_parameter,
                         declared_value=declared_constant,
-                        static_parameter_values=static_parameter_values_mapping,
+                        problem_mapping=static_parameter_values_mapping,
                     )
                     declared_parameter_uids.add(constant_parameter.uid)
 
@@ -4049,23 +3965,20 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 if isinstance(target, Var):
                     # The mapped runtime parameter may live in a nested child
-                    # block, so the assignment must target the owner block that
-                    # actually stores the mutable ``event_dict`` entry.
+                    # block. Ownership is validated on the hierarchy, but the
+                    # resolved value is stored only by the numerical problem.
                     owner_block = _find_event_var_owner(mdl, target)
                     if owner_block is None:
                         pass
                     else:
-                        # PF seeding runs before the flat runtime arrays exist.
-                        # Persist the value in the owning working block first so
-                        # explicit initialization cannot fall back to the
-                        # template default (for example 1.0 instead of 0.1 pu).
-                        owner_parameter: Var
-                        for owner_parameter in owner_block.event_dict:
-                            if owner_parameter.uid == target.uid:
-                                owner_block.event_dict[owner_parameter] = Const(float(value))
-                            else:
-                                pass
-                        self._set_runtime_parameter_value_by_uid(uid=target.uid, value=float(value))
+                        # During structural collection the flat arrays do not
+                        # exist yet, so the problem-local temporary seed is the
+                        # durable hand-off to post-construction initialization.
+                        self._set_runtime_parameter_seed_by_uid(
+                            uid=target.uid,
+                            value=float(value),
+                            persist_after_native_init=False,
+                        )
                 else:
                     pass
 
@@ -8719,8 +8632,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
 
     def set_internal_runtime_if_exists(self, mdl: Block, var_name: str, value: float) -> None:
-        """
-        Set one internal runtime parameter default if the variable exists in ``event_dict``.
+        """Seed one internal runtime parameter without modifying its source block.
 
         :param mdl: Root model block.
         :param var_name: Runtime parameter variable name.
@@ -8729,7 +8641,6 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         internal_var: Optional[Var]
         owner_block: Optional[Block]
-        runtime_idx: int | None
 
         internal_var, owner_block = _find_internal_runtime_var_owner_with_fallback(mdl, var_name)
 
@@ -8737,27 +8648,13 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
         else:
             if internal_var in owner_block.event_dict:
-                # Keep the hierarchical source authoritative.  Construction later
-                # refreshes the flattened runtime equations from this dictionary;
-                # updating only the temporary flat buffer would silently restore
-                # the template default before explicit initialization.
-                owner_block.event_dict[internal_var] = Const(float(value))
-                runtime_source_parameters: Any = self._runtime_all_parameters_source
-                runtime_source_equations: Any = self._runtime_all_eqs_source
-                source_index: int = 0
-
-                if isinstance(runtime_source_parameters, list) and isinstance(runtime_source_equations, list):
-                    while source_index < len(runtime_source_parameters):
-                        runtime_parameter: Any = runtime_source_parameters[source_index]
-                        if isinstance(runtime_parameter, Var) and runtime_parameter.uid == internal_var.uid:
-                            runtime_source_equations[source_index] = Const(float(value))
-                        else:
-                            pass
-                        source_index += 1
-                else:
-                    pass
-
-                self._set_runtime_parameter_value_by_uid(uid=internal_var.uid, value=float(value))
+                # The Block only declares that the value is runtime-capable.
+                # PF and device-derived initialization belongs to the problem.
+                self._set_runtime_parameter_seed_by_uid(
+                    uid=internal_var.uid,
+                    value=float(value),
+                    persist_after_native_init=False,
+                )
             else:
                 pass
 
@@ -8790,11 +8687,27 @@ class EmtProblemDae(EmtProblemTemplate):
 
         runtime_idx = self._uid2idx_event_params.get(uid, None)
         if runtime_idx is not None:
+            resolved_expression: Const = Const(float(value))
             self._event_params_values[runtime_idx] = float(value)
-            self._event_parameters_eqs[runtime_idx] = Const(float(value))
+            self._event_parameters_eqs[runtime_idx] = resolved_expression
+
+            # ``def_event_params_fn()`` evaluates the finalized continuous/mode
+            # partition rather than ``_event_parameters_eqs`` directly. Keep
+            # that numerical view synchronized as part of the same atomic
+            # problem-local update so native initialization consumes the PF seed.
+            continuous_parameter_count: int = len(self._runtime_continuous_eqs)
+            if runtime_idx < continuous_parameter_count:
+                self._runtime_continuous_eqs[runtime_idx] = resolved_expression
+            else:
+                mode_index: int = runtime_idx - continuous_parameter_count
+                if mode_index < len(self._runtime_mode_eqs):
+                    self._runtime_mode_eqs[mode_index] = resolved_expression
+                else:
+                    pass
+
             runtime_eqs0: Any = self._runtime_parameter_eqs0
             if isinstance(runtime_eqs0, list) and runtime_idx < len(runtime_eqs0):
-                runtime_eqs0[runtime_idx] = Const(float(value))
+                runtime_eqs0[runtime_idx] = resolved_expression
             else:
                 pass
 
@@ -8805,7 +8718,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 while source_index < len(runtime_source_parameters):
                     runtime_parameter: Any = runtime_source_parameters[source_index]
                     if isinstance(runtime_parameter, Var) and runtime_parameter.uid == uid:
-                        runtime_source_equations[source_index] = Const(float(value))
+                        runtime_source_equations[source_index] = resolved_expression
                     else:
                         pass
                     source_index += 1
@@ -9054,8 +8967,16 @@ class EmtProblemDae(EmtProblemTemplate):
                 self._temp_diff_init_guess[diff_var.uid] = float(val)
 
     def set_external_param(self, mdl: Block, key: VarPowerFlowReferenceType, value: float) -> None:
-        """
-        Set a PF-derived value either as an event parameter if the mapped variable belongs to mdl.event_dict.
+        """Seed one externally mapped runtime parameter on problem-local storage.
+
+        The source ``Block.event_dict`` declares mutability and remains unchanged.
+        This method supports calls both before and after the flat runtime vectors
+        have been constructed.
+
+        :param mdl: Dynamic model which exposes the external mapping.
+        :param key: Power-flow reference identifying the runtime target.
+        :param value: PF-derived initial value.
+        :return: None.
         """
         external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(self, mdl)
         var: Optional[Any]
@@ -9117,31 +9038,19 @@ class EmtProblemDae(EmtProblemTemplate):
                 self._set_runtime_parameter_seed_by_uid(uid=var.uid, value=value_float_runtime, persist_after_native_init=True)
             else:
                 # GUI wrapper roots often expose the PF reference while the actual
-                # mutable runtime parameter lives in a child ``event_dict``. The
-                # value must therefore be written to the owning child block.
-                # This pre-finalization path is still needed because PF seeding
-                # happens before the canonical runtime UID index map is built.
+                # runtime parameter lives in a child ``event_dict``. Validate
+                # that owner, but retain the numerical value only in problem-local
+                # seed storage until the canonical runtime index map is built.
                 owner_block = _find_event_var_owner(mdl, var)
                 if owner_block is None:
                     pass
                 else:
                     value_float: float = float(value)
-                    self._temp_init_guess[var.uid] = value_float
-                    self._temp_post_init_guess[var.uid] = value_float
-                    owner_block.event_dict[var] = Const(value_float)
-                    runtime_source_parameters = self._runtime_all_parameters_source
-                    runtime_source_equations = self._runtime_all_eqs_source
-                    if isinstance(runtime_source_parameters, list) and isinstance(runtime_source_equations, list):
-                        source_index = 0
-                        while source_index < len(runtime_source_parameters):
-                            runtime_parameter = runtime_source_parameters[source_index]
-                            if isinstance(runtime_parameter, Var) and runtime_parameter.uid == var.uid:
-                                runtime_source_equations[source_index] = Const(value_float)
-                            else:
-                                pass
-                            source_index += 1
-                    else:
-                        runtime_source_parameters = runtime_source_parameters
+                    self._set_runtime_parameter_seed_by_uid(
+                        uid=var.uid,
+                        value=value_float,
+                        persist_after_native_init=True,
+                    )
         else:
             pass
 
