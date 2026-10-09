@@ -715,7 +715,8 @@ class JitAdSolver:
         :type dense_threshold: int
         :param verbose: Print compilation and simulation timings.
         :type verbose: bool
-        :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_max_iter: Maximum Newton corrections per local EMT substep.
+            The final corrected candidate is checked without another correction.
         :type newton_max_iter: int
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :type newton_tolerance: float
@@ -875,7 +876,8 @@ class JitAdSolver:
         :param dx0: Initial derivative vector.
         :param params0: Initial event parameters.
         :param boundary_updater: Optional override for the problem boundary updater.
-        :return: A tuple containing the time vector and state trajectory matrix.
+        :return: Matching completed macro prefixes for time, state and derivative,
+                 followed by initialization and convergence flags.
         """
         t_start = time.time()
         method = self.method
@@ -978,6 +980,8 @@ class JitAdSolver:
         else:
             pass
 
+        # Only completed macro rows are published after a local rejection.
+        completed_samples: int = 1
         loop_start: float = time.perf_counter()
         total_newton_iterations: int = 0
         jacobian_evaluation_count: int = 0
@@ -1065,10 +1069,15 @@ class JitAdSolver:
                 substep_converged: bool = state_event_retry_time is not None
                 newton_iteration_count: int
                 if state_event_retry_time is None:
-                    newton_iteration_count = self.newton_max_iter
+                    newton_iteration_count = self.newton_max_iter + 1
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
+                    # Check in Python, outside fastmath, before assembling a candidate.
+                    if not np.all(np.isfinite(x_iter)):
+                        break
+                    else:
+                        pass
                     total_newton_iterations += 1
                     ctx = NewtonSolveContext(
                         t=float(t_curr),
@@ -1092,8 +1101,20 @@ class JitAdSolver:
                         residual_out=res,
                     )
 
+                    # The compiled norm may hide NaN entries; inspect the full buffer.
+                    if not np.all(np.isfinite(res)):
+                        break
+                    else:
+                        pass
+
                     if res_norm_inf < self._newton_tolerance:
                         substep_converged = True
+                        break
+                    else:
+                        pass
+
+                    # Validate the last iterate even when the correction budget is exhausted.
+                    if k >= self.newton_max_iter:
                         break
                     else:
                         pass
@@ -1150,6 +1171,10 @@ class JitAdSolver:
                     converged = False
                     if i == 0 and is_first_local_step:
                         well_initialized = False
+                    else:
+                        pass
+                else:
+                    pass
 
                 if state_event_retry_time is None:
                     state_event_retry_time = resolve_solver_boundary_step(
@@ -1159,6 +1184,12 @@ class JitAdSolver:
                         committed_time=float(t_curr),
                         committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                # Resolve rejection once, then stop before any accepted history changes.
+                if not substep_converged:
+                    break
                 else:
                     pass
 
@@ -1193,8 +1224,15 @@ class JitAdSolver:
                     is_first_local_step = False
 
 
+            # A partially accepted macro interval is not an output sample.
+            if not converged:
+                break
+            else:
+                pass
+
             self.y[i + 1, :] = x_prev
             self.dy[i + 1, :] = dx_prev
+            completed_samples += 1
 
         self._last_sim_loop_time = time.perf_counter() - loop_start
         self._last_runtime_stats = dict(
@@ -1202,7 +1240,7 @@ class JitAdSolver:
             total_newton_iterations=float(total_newton_iterations),
             jacobian_evaluations=float(jacobian_evaluation_count),
             aligned_substeps=float(aligned_substep_count),
-            macro_steps=float(self.steps),
+            macro_steps=float(completed_samples - 1),
         )
 
         if self.verbose:
@@ -1210,7 +1248,7 @@ class JitAdSolver:
         else:
             pass
 
-        return self.t, self.y, self.dy, well_initialized, converged
+        return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:
         """

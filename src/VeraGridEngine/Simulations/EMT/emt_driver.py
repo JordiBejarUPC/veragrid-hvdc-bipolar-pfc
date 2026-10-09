@@ -338,8 +338,12 @@ class EmtSimulationDriver(DriverTemplate):
                 # outcome instead of the default False placeholders.
                 self.results.converged[group_idx] = converged
                 self.results.well_initialized[group_idx] = well_initialized
-                self.results.values[:, :, group_idx] = y
-                self.results.diff_values[:, :, group_idx] = dy
+                # Keep the declared group/time layout while marking uncomputed rows.
+                completed_samples: int = y.shape[0]
+                self.results.values[:completed_samples, :, group_idx] = y
+                self.results.diff_values[:completed_samples, :, group_idx] = dy
+                self.results.values[completed_samples:, :, group_idx] = np.nan
+                self.results.diff_values[completed_samples:, :, group_idx] = np.nan
                 self.results.parameter_value_maps[group_idx] = _collect_emt_group_parameter_values(
                     problem=problem,
                     grid=self.grid,

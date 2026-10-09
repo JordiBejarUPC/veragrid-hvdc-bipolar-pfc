@@ -1504,8 +1504,15 @@ def test_backtracking_improves_convergence_in_difficult_solve() -> None:
     For the same difficult problem, the solver WITH backtracking
     should achieve lower residual than WITHOUT backtracking.
 
-    This is the actual integration test from demo_structural_newton_runtime_guards.py Demo 2.
+    The deliberately inexact Jacobian needs a larger test-only success budget.
+    A rejected solve must expose its initial sample instead of a failed iterate.
+
+    :return: None.
     """
+    solver_name: str
+    solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver]
+    solver_plain: StructuralVectorizedSolver | StructuralCompiledSolver
+    solver_bt: StructuralVectorizedSolver | StructuralCompiledSolver
     for solver_name, solver_class in (("StructuralVectorized", StructuralVectorizedSolver), ("StructuralCompiled", StructuralCompiledSolver)):
         cfg_bt: NewtonDiagnosticsConfig = NewtonDiagnosticsConfig(
             enable_backtracking=True,
@@ -1551,6 +1558,7 @@ def test_backtracking_improves_convergence_in_difficult_solve() -> None:
                 dense_threshold=100,
                 verbose=False,
                 auto_vectorization=False,
+                newton_max_iter=100,
                 newton_diag_config=cfg_bt,
             )
             solver_bt.vectorized_ready = True
@@ -1591,18 +1599,29 @@ def test_backtracking_improves_convergence_in_difficult_solve() -> None:
                 dense_threshold=100,
                 verbose=False,
                 auto_build=False,
+                newton_max_iter=100,
                 newton_diag_config=cfg_bt,
             )
             solver_bt._vectorized_ready = True
             solver_bt._residual_assembler = cast(Any, InexactCompiledResidualAssembler())
             solver_bt._jacobian_evaluator = cast(Any, InexactCompiledJacobian())
 
-        _, y_plain, _, _, _ = solver_plain.simulate(
+        t_plain: np.ndarray
+        y_plain: np.ndarray
+        dy_plain: np.ndarray
+        well_plain: bool
+        converged_plain: bool
+        t_plain, y_plain, dy_plain, well_plain, converged_plain = solver_plain.simulate(
             x0=np.array([0.1], dtype=np.float64),
             dx0=np.array([0.0], dtype=np.float64),
             params0=np.zeros(0, dtype=np.float64),
         )
-        _, y_bt, _, _, _ = solver_bt.simulate(
+        t_bt: np.ndarray
+        y_bt: np.ndarray
+        dy_bt: np.ndarray
+        well_bt: bool
+        converged_bt: bool
+        t_bt, y_bt, dy_bt, well_bt, converged_bt = solver_bt.simulate(
             x0=np.array([0.1], dtype=np.float64),
             dx0=np.array([0.0], dtype=np.float64),
             params0=np.zeros(0, dtype=np.float64),
@@ -1611,6 +1630,19 @@ def test_backtracking_improves_convergence_in_difficult_solve() -> None:
         res_plain: float = abs(float(y_plain[-1, 0] ** 2 - 1.0))
         res_bt: float = abs(float(y_bt[-1, 0] ** 2 - 1.0))
 
+        # Compare available accepted output only after verifying both solver statuses.
+        assert not converged_plain
+        assert not well_plain
+        assert t_plain.shape == (1,)
+        assert y_plain.shape == dy_plain.shape == (1, 1)
+        np.testing.assert_array_equal(y_plain, np.array([[0.1]]))
+        np.testing.assert_array_equal(dy_plain, np.zeros((1, 1)))
+        assert converged_bt
+        assert well_bt
+        assert t_bt.shape == (2,)
+        assert y_bt.shape == dy_bt.shape == (2, 1)
+        np.testing.assert_allclose(t_bt, (0.0, 0.1), rtol=0, atol=1e-12)
+        assert res_bt < 1e-6
         assert res_bt < res_plain, f"{solver_name}: Backtracking residual {res_bt} should be less than plain residual {res_plain}"
 
 

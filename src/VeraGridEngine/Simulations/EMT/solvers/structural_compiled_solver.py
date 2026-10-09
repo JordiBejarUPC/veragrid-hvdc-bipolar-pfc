@@ -2314,7 +2314,8 @@ class StructuralCompiledSolver:
         :type dense_threshold: int
         :param verbose: Whether to print build and simulation timings.
         :type verbose: bool
-        :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_max_iter: Maximum Newton corrections per local EMT substep.
+            The final corrected candidate is checked without another correction.
         :type newton_max_iter: int
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :type newton_tolerance: float
@@ -2792,8 +2793,9 @@ class StructuralCompiledSolver:
         :type params0: Vec | None
         :param boundary_updater: Optional override for the problem boundary updater.
         :type boundary_updater: EmtBoundaryUpdateProtocol | None
-        :return: Time vector, state trajectory and differential trajectory.
-        :rtype: Tuple[Vec, Mat, Mat]
+        :return: Matching completed macro prefixes for time, state and derivative,
+                 followed by initialization and convergence flags.
+        :rtype: Tuple[Vec, Mat, Mat, bool, bool]
         """
         converged: bool = True
         well_initialized: bool = True
@@ -2916,6 +2918,8 @@ class StructuralCompiledSolver:
             self._jacobian_evaluator.evaluate(x_prev, full_params, x_prev, dx_prev, self._h, x_prev2)
             self._backend_warmup_done = True
 
+        # Only completed macro rows are published after a local rejection.
+        completed_samples: int = 1
         loop_start: float = time.perf_counter()
 
         if self._verbose:
@@ -3026,8 +3030,13 @@ class StructuralCompiledSolver:
                 newton_index: int = 0
                 while (
                     state_event_retry_time is None
-                    and newton_index < self._newton_max_iter
+                    and newton_index <= self._newton_max_iter
                 ):
+                    # Check in Python, outside fastmath, before assembling a candidate.
+                    if not np.all(np.isfinite(x_iter)):
+                        break
+                    else:
+                        pass
                     ctx: NewtonSolveContext | None = None
                     # Residual assembly is fully in-place and reuses the grouped work buffers.
                     self._residual_assembler.evaluate(
@@ -3041,8 +3050,20 @@ class StructuralCompiledSolver:
                     )
                     res_norm: float = _max_abs_value(self._residual_buffer)
 
+                    # The compiled norm may hide NaN entries; inspect the full buffer.
+                    if not np.all(np.isfinite(self._residual_buffer)):
+                        break
+                    else:
+                        pass
+
                     if res_norm < self._newton_tolerance:
                         substep_converged = True
+                        break
+                    else:
+                        pass
+
+                    # Validate the last iterate even when the correction budget is exhausted.
+                    if newton_index >= self._newton_max_iter:
                         break
                     else:
                         pass
@@ -3165,6 +3186,10 @@ class StructuralCompiledSolver:
                     converged = False
                     if step_index == 0 and is_first_local_step:
                         well_initialized = False
+                    else:
+                        pass
+                else:
+                    pass
 
                 if state_event_retry_time is None:
                     state_event_retry_time = resolve_solver_boundary_step(
@@ -3174,6 +3199,12 @@ class StructuralCompiledSolver:
                         committed_time=float(t_curr),
                         committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                # Resolve rejection once, then stop before any accepted history changes.
+                if not substep_converged:
+                    break
                 else:
                     pass
 
@@ -3220,8 +3251,15 @@ class StructuralCompiledSolver:
                     is_first_local_step = False
 
 
+            # A partially accepted macro interval is not an output sample.
+            if not converged:
+                break
+            else:
+                pass
+
             y[step_index + 1, :] = x_prev
             dy[step_index + 1, :] = dx_prev
+            completed_samples += 1
             step_index += 1
 
         self._last_sim_loop_time = time.perf_counter() - loop_start
@@ -3261,4 +3299,4 @@ class StructuralCompiledSolver:
             ),
         }
 
-        return t, y, dy,well_initialized, converged
+        return t[:completed_samples].copy(), y[:completed_samples, :].copy(), dy[:completed_samples, :].copy(), well_initialized, converged

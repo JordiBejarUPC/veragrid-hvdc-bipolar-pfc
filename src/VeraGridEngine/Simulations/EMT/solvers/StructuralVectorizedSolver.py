@@ -1141,7 +1141,8 @@ class StructuralVectorizedSolver:
         :param pred_method: DynamicIntegrationMethod used in the predictor step if method is explicit.
         :param dense_threshold: Threshold to switch between dense and sparse linear solvers.
         :param verbose: Print compilation and simulation timings.
-        :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_max_iter: Maximum Newton corrections per local EMT substep.
+            The final corrected candidate is checked without another correction.
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :param sparse_solver_backend_provider: Sparse linear solver backend provider.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
@@ -1445,7 +1446,8 @@ class StructuralVectorizedSolver:
         :param dx0: Initial derivative vector.
         :param params0: Initial event parameters.
         :param boundary_updater: Optional override for the problem boundary updater.
-        :return: Time vector and state trajectory matrix.
+        :return: Matching completed macro prefixes for time, state and derivative,
+                 followed by initialization and convergence flags.
         """
 
         if x0 is None:
@@ -1477,6 +1479,20 @@ class StructuralVectorizedSolver:
                              boundary_updater: EmtBoundaryUpdateProtocol | None,
                              verbose: bool,
                              dense_threshold: int)-> Tuple[Vec, Mat, Mat, bool, bool]:
+        """Integrate accepted local steps and publish completed macro samples.
+
+        :param t0: Initial simulation time.
+        :param t_end: Requested simulation horizon.
+        :param h: Requested macro time step.
+        :param x0: Initial state and algebraic vector.
+        :param dx0: Initial differential vector.
+        :param params0: Initial runtime parameters.
+        :param method: Implicit integration scheme.
+        :param boundary_updater: Optional transactional boundary provider.
+        :param verbose: Whether to print integration progress.
+        :param dense_threshold: Largest system using dense factorization.
+        :return: Completed time/state/derivative prefixes and solver status flags.
+        """
         if not self.vectorized_ready:
             self.auto_detect_vectorization(method)
 
@@ -1574,7 +1590,9 @@ class StructuralVectorizedSolver:
             history2=x_prev2
         )
 
-        t_start_loop = time.perf_counter()
+        # Only completed macro rows are published after a local rejection.
+        completed_samples: int = 1
+        t_start_loop: float = time.perf_counter()
         total_newton_iterations: int = 0
         jacobian_evaluation_count: int = 0
         aligned_substep_count: int = 0
@@ -1681,10 +1699,15 @@ class StructuralVectorizedSolver:
                 substep_converged: bool = state_event_retry_time is not None
                 newton_iteration_count: int
                 if state_event_retry_time is None:
-                    newton_iteration_count = self.newton_max_iter
+                    newton_iteration_count = self.newton_max_iter + 1
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
+                    # Check in Python, outside fastmath, before assembling a candidate.
+                    if not np.all(np.isfinite(x_iter)):
+                        break
+                    else:
+                        pass
                     total_newton_iterations += 1
                     ctx: NewtonSolveContext | None = None
                     res_norm: float = evaluate_vectorized_residual(
@@ -1698,8 +1721,20 @@ class StructuralVectorizedSolver:
                         residual_out=res_global,
                     )
 
+                    # The compiled norm may hide NaN entries; inspect the full buffer.
+                    if not np.all(np.isfinite(res_global)):
+                        break
+                    else:
+                        pass
+
                     if res_norm < self._newton_tolerance:
                         substep_converged = True
+                        break
+                    else:
+                        pass
+
+                    # Validate the last iterate even when the correction budget is exhausted.
+                    if k >= self.newton_max_iter:
                         break
                     else:
                         pass
@@ -1804,6 +1839,10 @@ class StructuralVectorizedSolver:
                     converged = False
                     if i == 0 and is_first_local_step:
                         well_initialized = False
+                    else:
+                        pass
+                else:
+                    pass
 
                 if state_event_retry_time is None:
                     state_event_retry_time = resolve_solver_boundary_step(
@@ -1813,6 +1852,12 @@ class StructuralVectorizedSolver:
                         committed_time=float(t_curr),
                         committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                # Resolve rejection once, then stop before any accepted history changes.
+                if not substep_converged:
+                    break
                 else:
                     pass
 
@@ -1861,8 +1906,15 @@ class StructuralVectorizedSolver:
 
 
 
+            # A partially accepted macro interval is not an output sample.
+            if not converged:
+                break
+            else:
+                pass
+
             y[i + 1] = x_prev
             dy[i + 1] = dx_prev
+            completed_samples += 1
 
         self._last_sim_loop_time = time.perf_counter() - t_start_loop
         self._last_runtime_stats = dict(
@@ -1870,7 +1922,7 @@ class StructuralVectorizedSolver:
             total_newton_iterations=float(total_newton_iterations),
             jacobian_evaluations=float(jacobian_evaluation_count),
             aligned_substeps=float(aligned_substep_count),
-            macro_steps=float(steps),
+            macro_steps=float(completed_samples - 1),
         )
 
         if verbose:
@@ -1878,7 +1930,7 @@ class StructuralVectorizedSolver:
         else:
             pass
 
-        return t, y, dy, well_initialized, converged
+        return t[:completed_samples].copy(), y[:completed_samples, :].copy(), dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:
         """
