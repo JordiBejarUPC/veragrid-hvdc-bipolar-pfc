@@ -723,6 +723,15 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
         name="GFM_current_controller",
     ).block
 
+    # The reused PLL and qd-transform templates can also operate as standalone
+    # device-facing blocks, so they publish abc terminal mappings by default.
+    # In this composite they measure the plant's internal midpoint and current;
+    # only the electrical plant owns the physical device terminal contract.
+    # Removing the child mappings prevents those internal measurement signals
+    # from being exported as a second set of v_A/v_B/v_C device terminals.
+    pll.external_mapping = dict()
+    measurement.external_mapping = dict()
+
     # The shared PLL defaults to the black-start angle. This script represents
     # an already energized system, so align this instance with the measured
     # midpoint voltage and retain the same value in its one-sample delay.
