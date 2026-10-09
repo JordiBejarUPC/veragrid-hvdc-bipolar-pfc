@@ -305,20 +305,16 @@ class SequenceLineType(DynamicDevice):
             logger: Logger = Logger(),
             decimals_rounding: int = 6,
     ) -> Tuple[float, float, float, float, float, float, float, float, float]:
-        """Convert the complete sequence line data to total per-unit values.
+        """
+        Get the total per-unit sequence line values.
 
-        Resistance and reactance inputs are in Ohm/km, and physical G/G0 inputs
-        are in microSiemens/km. Susceptance is taken from B/B0 or calculated
-        from Cnf/Cnf0 at the requested frequency. Shunts are total line values;
-        the pi primitive divides them between the terminals.
-
-        :param Sbase: System three-phase power base in MVA.
-        :param freq: Network frequency in Hz for capacitance conversion.
-        :param length: Physical line length in km.
-        :param line_Vnom: Connected line-to-line nominal voltage in kV.
-        :param logger: Logger used by the existing impedance conversion.
-        :param decimals_rounding: Number of decimal digits retained.
-        :return: R, X, B, G, R0, X0, B0, G0 in p.u., followed by rate in MVA.
+        :param Sbase: Base power (MVA).
+        :param freq: Frequency (Hz).
+        :param length: Line length (km).
+        :param line_Vnom: Line-to-line nominal voltage (kV).
+        :param logger: Logger instance.
+        :param decimals_rounding: Number of decimal digits to retain.
+        :return: R, X, B, G, R0, X0, B0, G0 (p.u.) and rate (MVA).
         """
         r_pu: float
         x_pu: float

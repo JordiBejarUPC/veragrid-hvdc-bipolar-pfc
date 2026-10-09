@@ -23,6 +23,90 @@ from VeraGridEngine.IO.file_save import FileSave
 @pytest.mark.parametrize("frequency", (50.0, 60.0))
 @pytest.mark.parametrize("use_capacitance", (False, True))
 @pytest.mark.parametrize("conductance,zero_conductance", ((0.0, 0.0), (2.0, 0.0), (2.0, 1.0)))
+@pytest.mark.parametrize("decimals_rounding", (3, 6, 16))
+def test_sequence_line_values_contract(
+        voltage: float, base_power: float, length: float,
+        frequency: float, use_capacitance: bool,
+        conductance: float, zero_conductance: float, decimals_rounding: int,
+) -> None:
+    """Keep the public sequence tuple, physical units and rounding stable.
+
+    :param voltage: Connected line-to-line voltage (kV).
+    :param base_power: System base power (MVA).
+    :param length: Line length (km).
+    :param frequency: Network frequency (Hz).
+    :param use_capacitance: Select Cnf/Cnf0 instead of B/B0.
+    :param conductance: Positive-sequence conductance (uS/km).
+    :param zero_conductance: Zero-sequence conductance (uS/km).
+    :param decimals_rounding: Requested number of decimal digits.
+    :return: None.
+    """
+    # The connected voltage must control conversion, even when the catalogue
+    # rating differs. Non-unit ampacity exposes an assumed default line rating.
+    template: SequenceLineType = SequenceLineType(
+        Vnom=220.0, Imax=0.8,
+        R=0.06, X=0.11, R0=0.18, X0=0.33,
+        B=120.0, B0=60.0, CnF=200.0, CnF0=100.0,
+        G=conductance, G0=zero_conductance, use_conductance=use_capacitance,
+    )
+    r_pu: float
+    x_pu: float
+    b_pu: float
+    g_pu: float
+    r0_pu: float
+    x0_pu: float
+    b0_pu: float
+    g0_pu: float
+    rate_mva: float
+    # Unpack all nine positions as a public consumer would; arity and ordering
+    # are checked against physical expectations rather than another converter.
+    r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva = template.get_values(
+        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage,
+        logger=Logger(), decimals_rounding=decimals_rounding,
+    )
+    impedance_base: float = voltage * voltage / base_power
+    susceptance: float
+    zero_susceptance: float
+    if use_capacitance:
+        susceptance = 2.0 * np.pi * frequency * 200.0e-9
+        zero_susceptance = 2.0 * np.pi * frequency * 100.0e-9
+    else:
+        susceptance = 120.0e-6
+        zero_susceptance = 60.0e-6
+    # Source Ohm/km and uS/km determine total p.u. values. The ampacity rating
+    # depends on connected voltage, independently of line length or power base.
+    expected_values: np.ndarray = np.array((
+        0.06 * length / impedance_base,
+        0.11 * length / impedance_base,
+        susceptance * length * impedance_base,
+        conductance * 1.0e-6 * length * impedance_base,
+        0.18 * length / impedance_base,
+        0.33 * length / impedance_base,
+        zero_susceptance * length * impedance_base,
+        zero_conductance * 1.0e-6 * length * impedance_base,
+        0.8 * voltage * np.sqrt(3.0),
+    ))
+    actual_values: tuple[float, float, float, float, float, float, float, float, float] = (
+        r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva,
+    )
+    value: float
+    for value in actual_values:
+        assert isinstance(value, float)
+    np.testing.assert_allclose(
+        actual_values, np.round(expected_values, decimals_rounding),
+        rtol=1.0e-10, atol=1.0e-12,
+    )
+    # Omitting precision remains the documented six-decimal public default.
+    default_values: tuple[float, float, float, float, float, float, float, float, float] = template.get_values(
+        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage, logger=Logger(),
+    )
+    np.testing.assert_allclose(default_values, np.round(expected_values, 6), rtol=1.0e-10, atol=1.0e-12)
+
+
+@pytest.mark.parametrize("voltage,base_power,length", ((132.0, 100.0, 3.7), (33.0, 50.0, 0.15)))
+@pytest.mark.parametrize("frequency", (50.0, 60.0))
+@pytest.mark.parametrize("use_capacitance", (False, True))
+@pytest.mark.parametrize("conductance,zero_conductance", ((0.0, 0.0), (2.0, 0.0), (2.0, 1.0)))
 def test_sequence_template_compiles_total_per_unit_admittances(
         voltage: float, base_power: float, length: float,
         frequency: float, use_capacitance: bool,
@@ -49,20 +133,6 @@ def test_sequence_template_compiles_total_per_unit_admittances(
         G=conductance, G0=zero_conductance,
         use_conductance=use_capacitance,
     )
-    # The conversion owner must deliver one complete sequence data set.
-    r_pu: float
-    x_pu: float
-    b_pu: float
-    g_pu: float
-    r0_pu: float
-    x0_pu: float
-    b0_pu: float
-    g0_pu: float
-    rate_mva: float
-    r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva = template.get_values(
-        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage,
-        logger=Logger(), decimals_rounding=16,
-    )
     line: Line = Line(bus_from=source, bus_to=target, length=length)
     grid.add_line(line)
     line.apply_template(obj=template, Sbase=base_power, freq=frequency,
@@ -87,28 +157,6 @@ def test_sequence_template_compiles_total_per_unit_admittances(
         complex(conductance * 1e-6, susceptance) * other_projector
         + complex(zero_conductance * 1e-6, zero_susceptance) * zero_projector
     )
-    # The physical oracle checks the public tuple independently of apply_template.
-    expected_values: np.ndarray = np.array((
-        0.06 * length / impedance_base,
-        0.11 * length / impedance_base,
-        susceptance * length * impedance_base,
-        conductance * 1.0e-6 * length * impedance_base,
-        0.18 * length / impedance_base,
-        0.33 * length / impedance_base,
-        zero_susceptance * length * impedance_base,
-        zero_conductance * 1.0e-6 * length * impedance_base,
-        template.Imax * voltage * np.sqrt(3.0),
-    ))
-    actual_values: tuple[float, float, float, float, float, float, float, float, float] = (
-        r_pu, x_pu, b_pu, g_pu, r0_pu, x0_pu, b0_pu, g0_pu, rate_mva,
-    )
-    assert all(isinstance(value, float) for value in actual_values)
-    np.testing.assert_allclose(actual_values, expected_values, rtol=1.0e-10, atol=1.0e-12)
-    rounded_values: tuple[float, float, float, float, float, float, float, float, float] = template.get_values(
-        Sbase=base_power, freq=frequency, length=length, line_Vnom=voltage, logger=Logger(),
-    )
-    np.testing.assert_allclose(rounded_values, np.round(expected_values, 6), rtol=1.0e-10, atol=1.0e-12)
-
     numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, fill_three_phase=True)
     np.testing.assert_allclose(numerical.passive_branch_data.G, conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
     np.testing.assert_allclose(numerical.passive_branch_data.G0, zero_conductance * 1e-6 * length * impedance_base, rtol=1e-10, atol=1e-12)
