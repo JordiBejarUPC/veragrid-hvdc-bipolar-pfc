@@ -50,7 +50,7 @@ from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
-from VeraGridEngine.IO.fmu.importer import (
+from VeraGridEngine.IO.fmu import (
     finalize_emt_fmu_cs_devices,
     finalize_emt_fmu_me_devices,
     queue_emt_fmu_cs_device,
@@ -69,6 +69,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
+    get_api_parameter_initial_value_by_uid,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
 )
@@ -103,38 +104,6 @@ def _get_static_mapping_keys_for_parameter(
     return mapping_keys
 
 
-def _get_static_parameter_value_by_uid(
-        parameter: Var,
-        static_parameter_values: Dict[Var, Const],
-) -> Const | None:
-    """Return a mapped EMT static value using symbolic UID identity.
-
-    Saved Dynamic Editor models may contain cloned ``Var`` objects that preserve
-    the canonical UID. UID matching avoids losing a valid mapping because the
-    dictionary contains a different Python object instance.
-
-    :param parameter: Symbolic parameter whose value is required.
-    :param static_parameter_values: Values resolved by the static API mapper.
-    :return: Mapped constant, or ``None`` when no mapping was resolved.
-    """
-    direct_value: Const | None = static_parameter_values.get(parameter, None)
-
-    if direct_value is not None:
-        return direct_value
-    else:
-        pass
-
-    mapped_parameter: Var
-    mapped_value: Const
-    for mapped_parameter, mapped_value in static_parameter_values.items():
-        if mapped_parameter.uid == parameter.uid:
-            return mapped_value
-        else:
-            pass
-
-    return None
-
-
 def _resolve_emt_constant_parameter_value(
         device: ALL_DEV_TYPES,
         root_block: Block,
@@ -159,9 +128,9 @@ def _resolve_emt_constant_parameter_value(
     :return: Concrete constant that the EMT problem can register.
     :raises ValueError: If no numerical source exists for the parameter.
     """
-    mapped_value: Const | None = _get_static_parameter_value_by_uid(
+    mapped_value: Const | None = get_api_parameter_initial_value_by_uid(
         parameter=parameter,
-        static_parameter_values=static_parameter_values,
+        problem_mapping=static_parameter_values,
     )
     resolved_value: Const
 

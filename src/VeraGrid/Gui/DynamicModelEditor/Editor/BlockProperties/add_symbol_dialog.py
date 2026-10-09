@@ -69,7 +69,7 @@ class AddSymbolSelection:
             name: str,
             kind: BlockSymbolKind,
             exported: bool,
-            value: float,
+            value: float | None,
             create_derivative: bool,
             external_reference: VarPowerFlowReferenceType | None,
             static_reference: ParamPowerFlowReferenceType | None,
@@ -80,17 +80,17 @@ class AddSymbolSelection:
         :param name: Valid Python identifier for the symbol.
         :param kind: Primary symbolic role.
         :param exported: Whether the symbol is also exposed as output.
-        :param value: Initial numeric value for a dynamic parameter.
+        :param value: Local numeric initial value, or ``None`` for device initialization.
         :param create_derivative: Whether a state receives a derivative variable.
         :param external_reference: Optional power-flow initialization source.
-        :param static_reference: Required device mapping for a static parameter.
+        :param static_reference: Optional device-backed initial-value mapping.
         :return: None.
         """
         self._owner: Block = owner
         self._name: str = name
         self._kind: BlockSymbolKind = kind
         self._exported: bool = exported
-        self._value: float = value
+        self._value: float | None = value
         self._create_derivative: bool = create_derivative
         self._external_reference: VarPowerFlowReferenceType | None = external_reference
         self._static_reference: ParamPowerFlowReferenceType | None = static_reference
@@ -123,10 +123,10 @@ class AddSymbolSelection:
         """
         return self._exported
 
-    def get_value(self) -> float:
-        """Return the numeric value entered for a dynamic parameter.
+    def get_value(self) -> float | None:
+        """Return the selected local parameter value source.
 
-        :return: Parameter value.
+        :return: Numeric value, or ``None`` when a device mapping is selected.
         """
         return self._value
 
@@ -189,11 +189,12 @@ class AddSymbolDialog(QtWidgets.QDialog):
         )
         self._configure_searchable_combo(
             combo=self._ui.new_static_reference,
-            placeholder=self.tr("Search static parameters"),
+            placeholder=self.tr("Search device parameters"),
         )
         self._update_controls()
 
         self._ui.new_symbol_kind.currentIndexChanged.connect(self._update_controls)
+        self._ui.new_static_reference.currentIndexChanged.connect(self._update_controls)
         add_button: QtWidgets.QPushButton | None = self._ui.button_box.button(
             QtWidgets.QDialogButtonBox.StandardButton.Ok
         )
@@ -245,13 +246,10 @@ class AddSymbolDialog(QtWidgets.QDialog):
                     external_reference,
                 )
 
-        self._ui.new_static_reference.addItem(self.tr("Select a static parameter"), None)
+        self._ui.new_static_reference.addItem(self.tr("Use local numeric value"), None)
         static_reference: ParamPowerFlowReferenceType
         for static_reference in ParamPowerFlowReferenceType:
-            excluded_reference: bool = (
-                static_reference == ParamPowerFlowReferenceType.NOTHING
-                or static_reference.is_runtime_parameter_reference()
-            )
+            excluded_reference: bool = static_reference == ParamPowerFlowReferenceType.NOTHING
             if excluded_reference:
                 pass
             else:
@@ -300,6 +298,8 @@ class AddSymbolDialog(QtWidgets.QDialog):
             self._ui.new_symbol_kind.addItem(self.tr("Static parameter"), BlockSymbolKind.PARAMETER)
             self._ui.symbol_options_stack.setCurrentWidget(self._ui.parameter_page)
             self._ui.new_symbol_kind_label.setText(self.tr("Parameter type"))
+            self._ui.new_parameter_value_label.setText(self.tr("Local initial value"))
+            self._ui.new_static_reference_label.setText(self.tr("Device initial value"))
             heading = self.tr("Add parameter")
             description = self.tr("Declare a configurable value owned by the selected dynamic block.")
         elif self._category == BlockSymbolCategory.RETAINED_MODES:
@@ -336,8 +336,14 @@ class AddSymbolDialog(QtWidgets.QDialog):
             supports_export: bool = symbol_kind_supports_export(kind=selected_data)
             supports_external: bool = symbol_kind_supports_external_reference(kind=selected_data)
             shows_variable_options: bool = supports_export or selected_data == BlockSymbolKind.STATE
-            shows_initial_value: bool = selected_data == BlockSymbolKind.EVENT_PARAMETER
-            shows_static_mapping: bool = selected_data == BlockSymbolKind.PARAMETER
+            shows_initial_value: bool = selected_data in (
+                BlockSymbolKind.PARAMETER,
+                BlockSymbolKind.EVENT_PARAMETER,
+            )
+            shows_static_mapping: bool = selected_data in (
+                BlockSymbolKind.PARAMETER,
+                BlockSymbolKind.EVENT_PARAMETER,
+            )
 
             self._ui.new_symbol_exported.setVisible(supports_export)
             self._ui.new_symbol_exported.setEnabled(supports_export)
@@ -350,6 +356,12 @@ class AddSymbolDialog(QtWidgets.QDialog):
             self._ui.new_parameter_value.setVisible(shows_initial_value)
             self._ui.new_static_reference_label.setVisible(shows_static_mapping)
             self._ui.new_static_reference.setVisible(shows_static_mapping)
+            uses_local_parameter_value: bool = (
+                not shows_static_mapping
+                or self._ui.new_static_reference.currentData() is None
+            )
+            self._ui.new_parameter_value_label.setEnabled(uses_local_parameter_value)
+            self._ui.new_parameter_value.setEnabled(uses_local_parameter_value)
             if supports_export:
                 pass
             else:
@@ -385,9 +397,13 @@ class AddSymbolDialog(QtWidgets.QDialog):
         elif kind == BlockSymbolKind.ALGEBRAIC:
             description = self.tr("Represents a value solved by the algebraic equations.")
         elif kind == BlockSymbolKind.EVENT_PARAMETER:
-            description = self.tr("Starts from a numeric value and may change during the simulation.")
+            description = self.tr(
+                "May change during the simulation and can optionally start from a grid-device value."
+            )
         elif kind == BlockSymbolKind.PARAMETER:
-            description = self.tr("Reads its value from a static parameter of the associated grid device.")
+            description = self.tr(
+                "Remains fixed during the simulation and can optionally start from a grid-device value."
+            )
         elif kind == BlockSymbolKind.MODE_PARAMETER:
             description = self.tr("Preserves discrete state between simulation steps.")
         else:
@@ -433,34 +449,40 @@ class AddSymbolDialog(QtWidgets.QDialog):
         elif (symbol_kind_supports_external_reference(kind=selected_kind)
               and self._has_unmatched_text(combo=self._ui.new_external_reference)):
             self._show_error(self.tr("Select a power-flow initialization source from the list."))
+        elif (selected_kind in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
+              and self._has_unmatched_text(combo=self._ui.new_static_reference)):
+            self._show_error(self.tr("Select a device initialization source from the list."))
         else:
             external_data: object = self._ui.new_external_reference.currentData()
             static_data: object = self._ui.new_static_reference.currentData()
             external_reference: VarPowerFlowReferenceType | None
             static_reference: ParamPowerFlowReferenceType | None
+            parameter_value: float | None
             if (symbol_kind_supports_external_reference(kind=selected_kind)
                     and isinstance(external_data, VarPowerFlowReferenceType)):
                 external_reference = external_data
             else:
                 external_reference = None
-            if (selected_kind == BlockSymbolKind.PARAMETER
-                    and isinstance(static_data, ParamPowerFlowReferenceType)
-                    and not static_data.is_runtime_parameter_reference()):
+            if (selected_kind in (BlockSymbolKind.PARAMETER, BlockSymbolKind.EVENT_PARAMETER)
+                    and isinstance(static_data, ParamPowerFlowReferenceType)):
                 static_reference = static_data
             else:
                 static_reference = None
-
-            if selected_kind == BlockSymbolKind.PARAMETER and static_reference is None:
-                self._show_error(self.tr("Select a static parameter from the list."))
+            if static_reference is None:
+                parameter_value = self._ui.new_parameter_value.value()
             else:
-                self._selection = AddSymbolSelection(
-                    owner=selected_owner,
-                    name=name,
-                    kind=selected_kind,
-                    exported=self._ui.new_symbol_exported.isChecked(),
-                    value=self._ui.new_parameter_value.value(),
-                    create_derivative=self._ui.new_state_derivative.isChecked(),
-                    external_reference=external_reference,
-                    static_reference=static_reference,
-                )
-                self.accept()
+                # The problem builder supplies this value from the mapped
+                # static device; the stored Const(None) records that contract.
+                parameter_value = None
+
+            self._selection = AddSymbolSelection(
+                owner=selected_owner,
+                name=name,
+                kind=selected_kind,
+                exported=self._ui.new_symbol_exported.isChecked(),
+                value=parameter_value,
+                create_derivative=self._ui.new_state_derivative.isChecked(),
+                external_reference=external_reference,
+                static_reference=static_reference,
+            )
+            self.accept()

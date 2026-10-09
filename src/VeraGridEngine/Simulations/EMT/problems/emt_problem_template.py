@@ -13,6 +13,10 @@ from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices import MultiCircuit
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    build_api_parameter_initial_values_by_uid,
+    get_api_parameter_initial_value_by_uid,
+)
 from VeraGridEngine.enumerations import DynamicEventTransitionType, VarPowerFlowReferenceType
 
 
@@ -424,6 +428,7 @@ class EmtProblemTemplate(ABC):
         "_algebraic_eqs",
         "_diff_vars",
         "_static_parameter_values",
+        "_api_parameter_initial_values_by_uid",
         "_variable_parameters",
         "_event_parameters_eqs",
         "_runtime_mode_uids",
@@ -475,6 +480,8 @@ class EmtProblemTemplate(ABC):
         Initialize the EMT problem template.
 
         :param sys_block: Root symbolic block that defines the EMT problem.
+        :param static_parameter_values_mapping: Problem-local initial values
+            resolved from owner-local API-object mappings.
         :param glob_time: Global time variable used by runtime expressions.
         :param init_eqs_flat: Optional pre-collected initialization equations.
         :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.
@@ -518,18 +525,17 @@ class EmtProblemTemplate(ABC):
         self._diff_vars: List[Var] = list()
 
         self._static_parameter_values: Dict[Var, Const] = dict()
-        static_parameter_values_by_uid: Dict[int, Const] = dict()
+        self._api_parameter_initial_values_by_uid: Dict[int, Const] = build_api_parameter_initial_values_by_uid(
+            problem_mapping=static_parameter_values_mapping,
+        )
         registered_parameter_uids: set[int] = set()
         self._variable_parameters: List[Var] = list()
         self._event_parameters_eqs: List[Any] = list()
         self._runtime_mode_uids: set[int] = set()
 
-        # The API-object mapping provides values only. ``Block.parameters`` is
-        # the authoritative declaration of which symbolic constants belong to
-        # the EMT problem, matching the RMS registration contract.
-        for const_var, const_expr in static_parameter_values_mapping.items():
-            static_parameter_values_by_uid[const_var.uid] = const_expr
-
+        # The API-object mapping provides initial values only. Block.parameters
+        # and Block.event_dict remain authoritative for immutable and runtime
+        # roles respectively, matching the RMS registration contract.
         for block_item in block_sequence:
             self._state_vars.extend(block_item.state_vars)
             self._algebraic_vars.extend(block_item.algebraic_vars)
@@ -546,7 +552,10 @@ class EmtProblemTemplate(ABC):
                 else:
                     registered_parameter_uids.add(const_var.uid)
 
-                    mapped_const_expr: Const | None = static_parameter_values_by_uid.get(const_var.uid, None)
+                    mapped_const_expr: Const | None = get_api_parameter_initial_value_by_uid(
+                        parameter=const_var,
+                        problem_mapping=static_parameter_values_mapping,
+                    )
                     if mapped_const_expr is None:
                         self._static_parameter_values[const_var] = const_expr
                     else:
@@ -554,7 +563,16 @@ class EmtProblemTemplate(ABC):
 
             for runtime_var, runtime_expr in block_item.event_dict.items():
                 self._variable_parameters.append(runtime_var)
-                self._event_parameters_eqs.append(runtime_expr)
+                mapped_runtime_expr: Const | None = get_api_parameter_initial_value_by_uid(
+                    parameter=runtime_var,
+                    problem_mapping=static_parameter_values_mapping,
+                )
+                if mapped_runtime_expr is None:
+                    self._event_parameters_eqs.append(runtime_expr)
+                else:
+                    # The block keeps the runtime declaration while the problem
+                    # uses the static-device value as its event baseline.
+                    self._event_parameters_eqs.append(mapped_runtime_expr)
 
             for runtime_var, runtime_expr in block_item.mode_dict.items():
                 self._variable_parameters.append(runtime_var)
@@ -585,6 +603,12 @@ class EmtProblemTemplate(ABC):
 
         self.init_guess: Dict[int, float] = dict()
         self.event_params_init_dict: Dict[int, float | int | complex | None] = dict()
+        for runtime_var in self._variable_parameters:
+            mapped_runtime_expr = self._api_parameter_initial_values_by_uid.get(runtime_var.uid, None)
+            if mapped_runtime_expr is None or mapped_runtime_expr.value is None:
+                pass
+            else:
+                self.event_params_init_dict[runtime_var.uid] = mapped_runtime_expr.value
         self.diff_init_guess: Dict[int, float] = dict()
         # self._vars_info: Dict[Any, List[Var]] = dict()
 
@@ -953,7 +977,15 @@ class EmtProblemTemplate(ABC):
         runtime_parameter: Var
 
         for runtime_parameter in self._runtime_all_parameters_source:
-            if runtime_parameter.uid in runtime_equation_lookup:
+            mapped_runtime_expression: Const | None = self._api_parameter_initial_values_by_uid.get(
+                runtime_parameter.uid,
+                None,
+            )
+            if mapped_runtime_expression is not None:
+                # API-object initialization has precedence over the template
+                # fallback and must remain the baseline used to build events.
+                refreshed_equations.append(mapped_runtime_expression)
+            elif runtime_parameter.uid in runtime_equation_lookup:
                 refreshed_equations.append(runtime_equation_lookup[runtime_parameter.uid])
             else:
                 runtime_idx: int | None = self.uid2idx_event_params.get(runtime_parameter.uid, None)

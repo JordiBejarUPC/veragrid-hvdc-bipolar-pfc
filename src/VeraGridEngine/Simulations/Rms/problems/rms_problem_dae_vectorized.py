@@ -27,6 +27,10 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
     _resolve_rms_constant_parameter_value,
     _resolve_rms_runtime_parameter_expression,
 )
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    assign_static_api_object_mapping_for_device,
+    get_api_parameter_initial_value_by_uid,
+)
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -36,14 +40,14 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, RMSCompilerV
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
-from VeraGridEngine.IO.fmu.importer.co_simulation import (
+from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
     align_rms_fmu_cs_device_output_parameters,
     close_rms_fmu_cs_devices,
     initialize_rms_fmu_cs_devices,
     register_rms_fmu_cs_device,
 )
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     get_next_rms_fmu_me_event_time,
@@ -52,11 +56,7 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
-
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    assign_static_api_object_mapping_for_device,
-)
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
@@ -2240,11 +2240,18 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         # Todo: function inside a function, refactor this!
         def _register_event_parameter(ep: Var, eq: Expr | Const, runtime_eq: Expr | Const | None = None) -> None:
-            declared_eq: Expr | Const = self._static_parameters_values_mapping.get(ep, eq)
-            if ep in self._static_parameters_values_mapping:
-                mapped_value = self._static_parameters_values_mapping[ep].value
-                if mapped_value is not None:
-                    self.event_params_init_dict[ep.uid] = float(mapped_value)
+            mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+                parameter=ep,
+                problem_mapping=self._static_parameters_values_mapping,
+            )
+            if mapped_initial_value is None:
+                declared_eq: Expr | Const = eq
+            else:
+                declared_eq = mapped_initial_value
+                if mapped_initial_value.value is not None:
+                    self.event_params_init_dict[ep.uid] = mapped_initial_value.value
+                else:
+                    pass
 
             effective_eq: Expr | Const = _resolve_rms_runtime_parameter_expression(
                 device=elm,

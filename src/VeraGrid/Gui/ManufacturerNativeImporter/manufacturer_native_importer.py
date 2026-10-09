@@ -14,7 +14,6 @@ from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.IO.fmu.compiler import fmu_compiler_available
 from VeraGridEngine.enumerations import (
     IeeeCigreDllModelMode,
     IeeeCigreDllPlatform,
@@ -100,7 +99,7 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         """
 
         saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
-        if saved_selection is not None and fmu_compiler_available(saved_selection):
+        if saved_selection is not None:
             # An existing profile may have a new tool hash. Preparation will
             # verify its current cache or safely build only an absent cache.
             prepare_manufacturer_native_runtime(selection=saved_selection)
@@ -133,10 +132,6 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
             binary_root=binary_root,
             support_root=support_root,
         )
-        if fmu_compiler_available(selection):
-            pass
-        else:
-            raise RuntimeError("The selected LLVM and MinGW/UCRT roots cannot link a native library")
         # Folder existence alone cannot prove that Windows can link. A worker
         # build establishes usability before persisting this choice.
         prepare_manufacturer_native_runtime(selection=selection)

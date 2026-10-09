@@ -30,6 +30,7 @@ from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
     IeeeCigreDllPlatform,
     IeeeCigreDllVerificationStatus,
+    NativeCompilerFramework,
     NativeModelInterface,
 )
 
@@ -41,6 +42,7 @@ from VeraGridEngine.IO.manufacturer_native.worker_artifact import (
     ManufacturerNativeWorkerArtifact,
     ManufacturerNativeWorkerPreparation,
 )
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.procedural_logic import ManufacturerNativeControllerLogic
 from tests.MANUFACTURER_NATIVE.test_model_info_codec import _model_info
@@ -630,15 +632,24 @@ def test_native_oem_action_imports_qualified_model(
             platform=IeeeCigreDllPlatform.LINUX_X64,
             cache_key="gui-test-local-worker",
         )
+        compiler_selection: NativeCompilerSelection = NativeCompilerSelection(
+            NativeCompilerFramework.LOCAL_LLVM,
+            binary_root=tmp_path,
+        )
+        monkeypatch.setattr(
+            native_importer_module,
+            "load_saved_local_llvm_selection",
+            lambda: compiler_selection,
+        )
         monkeypatch.setattr(
             native_importer_module,
             "prepare_manufacturer_native_runtime",
-            lambda: ManufacturerNativeWorkerPreparation(worker_artifact, True),
+            lambda selection=None: ManufacturerNativeWorkerPreparation(worker_artifact, True),
         )
         monkeypatch.setattr(
             native_inspection_module,
             "resolve_manufacturer_native_worker",
-            lambda: worker_artifact,
+            lambda selection=None, prepare_if_missing=False: worker_artifact,
         )
     harness: OemImportHarness = OemImportHarness(
         project_directory=str(fixture_path.parent)

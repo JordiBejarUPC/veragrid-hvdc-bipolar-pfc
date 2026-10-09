@@ -2203,9 +2203,9 @@ def synchronize_saved_rms_root_mappings_from_children(device: Any) -> None:
     for api_key, api_var in model.api_obj_mapping.items():
         if api_var is None:
             localized_root_api_mapping[api_key] = api_var
-        elif api_key.is_runtime_parameter_reference() and api_var in model.event_dict:
-            localized_root_api_mapping[api_key] = api_var
-        elif not api_key.is_runtime_parameter_reference() and api_var in model.parameters:
+        elif ((api_var in model.event_dict) != (api_var in model.parameters)):
+            # Storage, not the enum key, defines whether the mapped value is
+            # immutable or event-capable.
             localized_root_api_mapping[api_key] = api_var
         else:
             # Recursive discovery reads the descendant mapping directly. A root

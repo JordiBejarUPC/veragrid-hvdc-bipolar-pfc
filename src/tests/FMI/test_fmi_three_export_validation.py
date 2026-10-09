@@ -13,7 +13,7 @@ import pytest
 
 from veragrid_packaging import check_all_folders_contain_init_py
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.export_platform import (
+from VeraGridEngine.IO.fmu.config import (
     TargetPlatform,
     binary_directory,
     select_target_platform,
@@ -65,8 +65,8 @@ def test_legacy_fmi_two_template_and_me_renderers_are_absent() -> None:
     assert len(static_resources) == 30
     assert len(list(fmu_root.rglob("*.c"))) == 0
     assert len(list(fmu_root.rglob("*.h"))) == 0
-    assert not (fmu_root / "exporter" / "c_runtime" / "fmi2_template").exists()
-    me_build_source: str = (fmu_root / "exporter_me" / "build.py").read_text(encoding="utf-8")
+    assert not (fmu_root / "interface_core" / "c_runtime" / "fmi2_template").exists()
+    me_build_source: str = (fmu_root / "ExportInterface" / "build.py").read_text(encoding="utf-8")
     deleted_renderers: tuple[str, ...] = (
         "def render_model_instance_h(",
         "def render_model_instance_c(",
@@ -161,4 +161,3 @@ def test_packaging_validator_prunes_only_exact_resource_subtree(tmp_path: Path) 
             directory=str(package_root),
             exceptions=('__pycache__', str(Path('data') / 'fmu')),
         )
-

@@ -5,8 +5,9 @@
 
 """Case 3: black-start the island and perform both load tests.
 
-Only the RES, GFM load, resistive load, diode rectifier and their three
-breakers are built. The saved model contains only ``EG_03_island_load_tests``.
+The complete physical benchmark topology is retained so the first six seconds
+are identical to Case 2. The saved model contains only
+``EG_03_island_load_tests``.
 """
 
 import csv
@@ -24,29 +25,24 @@ from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
-from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
-from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
-from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_var_lookup
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
-from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.enumerations import (
-    BranchImpedanceMode,
     DynamicEventTransitionType,
     DynamicIntegrationMethod,
     EmtInitializationMethod,
     EmtSolverTypes,
-    GeneratorControlMode,
-    ShuntConnectionType,
-    SolverType,
 )
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.gfm_load import get_complete_gfm_load
-from trunk.GridsForLoads_dynamic.complete_GFL_model.models.res_converter import get_complete_res_converter
+from trunk.GridsForLoads_dynamic.complete_GFL_model.complete_GFL_model_script import (
+    build_static_network,
+    run_initialization_power_flow,
+)
+from trunk.GridsForLoads_dynamic.complete_GFL_model.vsc_gfml_startup import (
+    configure_gfm_load_for_black_start,
+    configure_res_for_black_start,
+)
 
 
 def get_model_variable(model: Block, variable_name: str) -> Var:
@@ -64,220 +60,60 @@ def get_model_variable(model: Block, variable_name: str) -> Var:
         raise KeyError("Variable '" + variable_name + "' is absent from model '" + model.name + "'.")
 
 
-def configure_res_for_black_start(res_model: Block) -> None:
-    """Set the RES to zero-voltage primitive-GFM operation.
-
-    :param res_model: Complete RES converter block.
-    :return: None.
-    """
-    res_model.set_parameter_in_model("P_initial_RES_electrical_plant", 0.0)
-    res_model.set_parameter_in_model("Q_initial_RES_electrical_plant", 0.0)
-    res_model.set_parameter_in_model("v_q_ref_RES_virtual_admittance", 0.0)
-    res_model.set_parameter_in_model("v_d_ref_RES_virtual_admittance", 0.0)
-    res_model.set_parameter_in_model("gfm_command_RES_mode_transition", 1.0)
-    res_model.set_parameter_in_model("gfl_command_RES_mode_transition", 0.0)
-    res_model.set_parameter_in_model("gfm_weight_RES_mode_transition", 1.0)
-    res_model.set_parameter_in_model("gfl_weight_RES_mode_transition", 0.0)
-
-
-def configure_gfm_for_black_start(gfm_model: Block, zero_value: Expr) -> None:
-    """Reset the disconnected GFM-load control memories.
-
-    :param gfm_model: Complete GFM-load block.
-    :param zero_value: Symbolic zero from the circuit variable factory.
-    :return: None.
-    """
-    pll: Block = gfm_model.children[2]
-    lagfm: Block = gfm_model.children[4]
-    virtual_admittance: Block = gfm_model.children[6]
-    current_controller: Block = gfm_model.children[8]
-    pll.init_eqs[pll.state_vars[0]] = gfm_model.children[0].event_dict[
-        get_model_variable(gfm_model.children[0], "omega_initial_GFM_load_electrical_plant")
-    ]
-    initial_angle: Expr = zero_value - np.pi / 2.0
-    pll.init_eqs[pll.state_vars[1]] = initial_angle
-    delayed_angle: Var = list(pll.mode_dict.keys())[0]
-    pll.mode_dict[delayed_angle] = initial_angle
-    lagfm.init_eqs[lagfm.state_vars[0]] = zero_value
-    state_variable: Var
-    for state_variable in virtual_admittance.state_vars:
-        virtual_admittance.init_eqs[state_variable] = zero_value
-    for state_variable in current_controller.state_vars:
-        current_controller.init_eqs[state_variable] = zero_value
-    gfm_model.set_parameter_in_model("power_command_GFM_dc_load_control", 0.0)
-    gfm_model.set_parameter_in_model("power_ramp_GFM_dc_load_control", 0.0)
-    gfm_model.set_parameter_in_model("sync_start_command_GFM_synchronizer", 0.0)
-    gfm_model.set_parameter_in_model("initially_synchronized_GFM_synchronizer", 0.0)
-    gfm_model.set_parameter_in_model("sync_start_ramp_GFM_synchronizer", 0.0)
-    gfm_model.set_parameter_in_model("qualified_delay_GFM_synchronizer", 0.0)
-    gfm_model.set_parameter_in_model("close_latch_GFM_synchronizer", 0.0)
-    gfm_model.set_parameter_in_model("limited_adjustment_GFM_synchronizer", 0.0)
-
-
-def configure_rectifier_for_black_start(rectifier_model: Block) -> None:
-    """Start the isolated diode bridge with an uncharged DC link.
-
-    :param rectifier_model: Complete diode-rectifier block.
-    :return: None.
-    """
-    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_DC_capacitor", 0.0)
-    rectifier_model.set_parameter_in_model("initial_load_current_pu_Rectifier_DC_capacitor", 0.0)
-    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_DC_resistor", 0.0)
-    rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_node_balance", 0.0)
-
-
 def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block], list[gce.Switch]]:
-    """Build the four-bus island used by the cumulative Case-3 sequence.
+    """Build Case 3 from the complete topology used by the validated Case 2.
 
-    :return: Grid, aligned static devices/models and initially open switches.
+    :return: Grid, Case-3 devices/models and all initially open switches.
     """
-    system_base_mva: float = 4.0
-    frequency_hz: float = 50.0
-    lv_impedance_base_ohm: float = 33.0 * 33.0 / system_base_mva
-    grid: gce.MultiCircuit = gce.MultiCircuit(
-        name="Case 3 - island load tests", Sbase=system_base_mva, fbase=frequency_hz,
-    )
-    bus_pcc: gce.Bus = gce.Bus(name="Black-start island PCC 33 kV", Vnom=33.0)
-    bus_gfm: gce.Bus = gce.Bus(name="GFM load terminal 33 kV", Vnom=33.0)
-    bus_resistive: gce.Bus = gce.Bus(name="Resistive load terminal 33 kV", Vnom=33.0)
-    bus_rectifier: gce.Bus = gce.Bus(name="Diode rectifier terminal 33 kV", Vnom=33.0)
-    buses: list[gce.Bus] = list([bus_pcc, bus_gfm, bus_resistive, bus_rectifier])
-    bus: gce.Bus
-    for bus in buses:
-        grid.add_bus(bus)
-        get_bus_emt_template(grid=grid, bus=bus)
+    grid: gce.MultiCircuit
+    all_devices: list[EditableDevice]
+    all_models: list[Block]
+    _grid_source_angle: Var
+    open_switches: list[gce.Switch]
+    grid, all_devices, all_models, _grid_source_angle, open_switches = build_static_network()
 
-    res_generator: gce.Generator = gce.Generator(
-        name="RES black-start converter", P=0.0, Q=0.0, vset=1.0,
-        control_mode=GeneratorControlMode.Q, Snom=system_base_mva,
-        freq=frequency_hz, Pmin=0.0, Pmax=system_base_mva,
-    )
-    gfm_breaker: gce.Switch = gce.Switch(
-        name="S3 GFM-load connection breaker", bus_from=bus_pcc, bus_to=bus_gfm,
-        r=0.001 / lv_impedance_base_ohm, x=0.0, active=False,
-    )
-    resistive_breaker: gce.Switch = gce.Switch(
-        name="S4 resistive-load breaker", bus_from=bus_pcc, bus_to=bus_resistive,
-        r=0.01 / lv_impedance_base_ohm, x=0.0, active=False,
-    )
-    rectifier_breaker: gce.Switch = gce.Switch(
-        name="S5 diode-rectifier breaker", bus_from=bus_pcc, bus_to=bus_rectifier,
-        r=0.01 / lv_impedance_base_ohm, x=0.0, active=False,
-    )
-    gfm_load: gce.Load = gce.Load(
-        name="2 MW grid-forming load", P=2.0, Q=0.0,
-        P1=2.0 / 3.0, P2=2.0 / 3.0, P3=2.0 / 3.0,
-        Q1=0.0, Q2=0.0, Q3=0.0,
-    )
-    resistive_load: gce.Load = gce.Load(
-        name="0.5 MW three-phase resistive load", P=0.5, Q=0.0,
-        P1=0.5 / 3.0, P2=0.5 / 3.0, P3=0.5 / 3.0,
-        Q1=0.0, Q2=0.0, Q3=0.0,
-    )
-    rectifier_load: gce.Load = gce.Load(
-        name="0.5 MW six-pulse diode load", P=0.5, Q=0.0,
-        P1=0.5 / 3.0, P2=0.5 / 3.0, P3=0.5 / 3.0,
-        Q1=0.0, Q2=0.0, Q3=0.0,
-    )
-    load: gce.Load
-    for load in list([gfm_load, resistive_load, rectifier_load]):
-        load.conn = ShuntConnectionType.GroundedStar
-    grid.add_generator(bus=bus_pcc, api_obj=res_generator)
-    grid.add_switch(gfm_breaker)
-    grid.add_load(bus=bus_gfm, api_obj=gfm_load)
-    grid.add_switch(resistive_breaker)
-    grid.add_load(bus=bus_resistive, api_obj=resistive_load)
-    grid.add_switch(rectifier_breaker)
-    grid.add_load(bus=bus_rectifier, api_obj=rectifier_load)
-
-    res_model: Block = get_complete_res_converter(vf=grid.var_factory).block
-    gfm_breaker_model: Block = get_switch_emt_template(
-        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
-        closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
-        algebraic_branch=True, name="S3_GFM_load_breaker_EMT",
-    ).block
-    gfm_model: Block = get_complete_gfm_load(vf=grid.var_factory).block
-    resistive_breaker_model: Block = get_switch_emt_template(
-        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
-        closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
-        algebraic_branch=True, name="S4_resistive_load_breaker_EMT",
-    ).block
-    resistive_model: Block = get_shunt_r_emt_template(
-        vf=grid.var_factory, name="Resistive_load_EMT",
-    ).block
-    rectifier_breaker_model: Block = get_switch_emt_template(
-        vf=grid.var_factory, signal_controlled=False, seed_from_pf_active=False,
-        initial_closed=False, open_conductance=lv_impedance_base_ohm / 1.0e9,
-        closed_parallel_conductance=lv_impedance_base_ohm / 1.0e9,
-        algebraic_branch=True, name="S5_rectifier_breaker_EMT",
-    ).block
-    rectifier_model: Block = get_complete_diode_rectifier(vf=grid.var_factory).block
-
-    configure_res_for_black_start(res_model)
+    # Keep the exact Case-2 controller seeds. The complete builder also serves
+    # later cases and therefore needs these source-specific discrete states to
+    # be reapplied for the isolated GFM-load startup experiment.
+    res_device_index: int = 6
+    gfm_breaker_index: int = 7
+    gfm_load_index: int = 8
+    resistive_breaker_index: int = 9
+    resistive_load_index: int = 10
+    rectifier_breaker_index: int = 11
+    rectifier_load_index: int = 12
+    res_model: Block = all_models[res_device_index]
+    gfm_model: Block = all_models[gfm_load_index]
+    zero_value: Expr = grid.var_factory.add_const(0.0)
+    configure_res_for_black_start(res_model, zero_value)
     gfm_model.set_parameter_in_model("r_virtual_emt_pu_GFM_virtual_admittance", 0.04)
     gfm_model.set_parameter_in_model("x_virtual_emt_pu_GFM_virtual_admittance", 0.40)
     gfm_model.set_parameter_in_model("i_max_emt_pu_GFM_current_limiter", 0.5 * 1.1 * np.sqrt(2.0))
     gfm_model.set_parameter_in_model("r_filter_emt_pu_GFM_current_controller", 0.02)
     gfm_model.set_parameter_in_model("x_filter_emt_pu_GFM_current_controller", 0.20)
-    zero_value: Expr = grid.var_factory.add_const(0.0)
-    configure_gfm_for_black_start(gfm_model, zero_value)
-    configure_rectifier_for_black_start(rectifier_model)
+    configure_gfm_load_for_black_start(gfm_model, zero_value)
 
+    # Return only the Case-3 sequence devices while preserving every physical
+    # network element and open-breaker snubber in the common circuit.
     devices: list[EditableDevice] = list([
-        res_generator, gfm_breaker, gfm_load, resistive_breaker,
-        resistive_load, rectifier_breaker, rectifier_load,
+        all_devices[res_device_index],
+        all_devices[gfm_breaker_index],
+        all_devices[gfm_load_index],
+        all_devices[resistive_breaker_index],
+        all_devices[resistive_load_index],
+        all_devices[rectifier_breaker_index],
+        all_devices[rectifier_load_index],
     ])
     models: list[Block] = list([
-        res_model, gfm_breaker_model, gfm_model, resistive_breaker_model,
-        resistive_model, rectifier_breaker_model, rectifier_model,
+        all_models[res_device_index],
+        all_models[gfm_breaker_index],
+        all_models[gfm_load_index],
+        all_models[resistive_breaker_index],
+        all_models[resistive_load_index],
+        all_models[rectifier_breaker_index],
+        all_models[rectifier_load_index],
     ])
-    device_index: int
-    for device_index in range(len(devices)):
-        set_emt_model(
-            device=devices[device_index], model=models[device_index],
-            var_factory=grid.var_factory,
-        )
-    return grid, devices, models, list([gfm_breaker, resistive_breaker, rectifier_breaker])
-
-
-def run_initialization_power_flow(grid: gce.MultiCircuit,
-                                  open_switches: list[gce.Switch]) -> PowerFlowResults:
-    """Run and validate the all-open, zero-voltage Case-3 power flow.
-
-    :param grid: Reduced Case-3 circuit.
-    :param open_switches: S3, S4 and S5, which must be open.
-    :return: Balanced zero-voltage power-flow results.
-    """
-    switch: gce.Switch
-    for switch in open_switches:
-        if switch.active:
-            raise RuntimeError("Black-start initialization requires an open switch: " + switch.name)
-        else:
-            pass
-    options: PowerFlowOptions = PowerFlowOptions(
-        solver_type=SolverType.NR, retry_with_other_methods=False, verbose=0,
-        initialize_with_existing_solution=True, tolerance=1.0e-8, max_iter=50,
-        control_q=False, control_taps_modules=False, control_taps_phase=False,
-        control_remote_voltage=False, orthogonalize_controls=False,
-        apply_temperature_correction=False,
-        branch_impedance_tolerance_mode=BranchImpedanceMode.Specified,
-        distributed_slack=False, ignore_single_node_islands=False, trust_radius=1.0,
-        backtracking_parameter=0.05, use_stored_guess=False,
-        initialize_angles=False, generate_report=False,
-    )
-    driver: PowerFlowDriver = PowerFlowDriver(grid=grid, options=options)
-    driver.run()
-    results: PowerFlowResults = driver.results
-    maximum_voltage: float = float(np.max(np.abs(results.voltage)))
-    print("Power flow converged: " + str(bool(results.converged)))
-    print(results.get_bus_df())
-    if maximum_voltage <= 1.0e-12:
-        pass
-    else:
-        raise RuntimeError("Case 3 power flow energized the dead island.")
-    return results
+    return grid, devices, models, open_switches
 
 
 def add_event(grid: gce.MultiCircuit, group: EmtEventsGroup, device: EditableDevice,
@@ -317,24 +153,85 @@ def build_event_group(grid: gce.MultiCircuit, devices: list[EditableDevice],
     """
     group: EmtEventsGroup = EmtEventsGroup(name="EG_03_island_load_tests")
     grid.add_emt_events_group(group)
-    add_event(grid, group, devices[0], models[0], "v_q_ref_RES_virtual_admittance",
-              "Ramp RES voltage reference", 1.0e-5, 1.5, np.sqrt(2.0), DynamicEventTransitionType.Ramp)
-    add_event(grid, group, devices[1], models[1], "switch_closed_mode",
-              "Close S3", 1.75, 1.75, 1.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[2], models[2], "power_command_GFM_dc_load_control",
-              "Start GFM-load power ramp", 2.25, 2.25, 1.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[0], models[0], "gfm_command_RES_mode_transition",
-              "Ramp RES GFM weight down", 4.5, 4.5, 0.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[0], models[0], "gfl_command_RES_mode_transition",
-              "Ramp RES GFL weight up", 4.5, 4.5, 1.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[3], models[3], "switch_closed_mode",
-              "Close S4 resistive load", 6.0, 6.0, 1.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[3], models[3], "switch_closed_mode",
-              "Open S4 resistive load", 8.0, 8.0, 0.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[5], models[5], "switch_closed_mode",
-              "Close S5 diode rectifier", 9.5, 9.5, 1.0, DynamicEventTransitionType.Step)
-    add_event(grid, group, devices[5], models[5], "switch_closed_mode",
-              "Open S5 diode rectifier", 11.5, 11.5, 0.0, DynamicEventTransitionType.Step)
+    discrete_step_offset: float = 1.0e-5
+
+    # Reproduce the validated Case-2 prefix without changing any sample. The
+    # controller enables occur at the nominal sample because their Simulink
+    # outputs cross a one-sample Delay before the physical S3 closure.
+    add_event(
+        grid, group, devices[0], models[0], "v_q_ref_RES_virtual_admittance",
+        "Ramp RES voltage reference from zero to nominal", 1.0e-5,
+        1.5 + discrete_step_offset, np.sqrt(2.0), DynamicEventTransitionType.Ramp,
+    )
+    add_event(
+        grid, group, devices[1], models[1], "switch_closed_mode",
+        "Close S3 and connect the GFM load",
+        1.75 + discrete_step_offset, 1.75 + discrete_step_offset, 1.0,
+        DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[2], models[2], "v_q_ref_GFM_virtual_admittance",
+        "Enable the connected GFM-load voltage reference",
+        1.75, 1.75, np.sqrt(2.0), DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[2], models[2], "pi_enable_GFM_current_controller",
+        "Enable the GFM-load current-controller PI errors",
+        1.75, 1.75, 1.0, DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[2], models[2], "output_enable_GFM_current_controller",
+        "Enable the GFM-load voltage command before its sample delay",
+        1.75, 1.75, 1.0, DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[2], models[2], "power_minimum_GFM_dc_load_control",
+        "Enable the GFM-load minimum demand after the off-delay",
+        3.75 + discrete_step_offset, 3.75 + discrete_step_offset, 0.1,
+        DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[2], models[2], "power_command_GFM_dc_load_control",
+        "Start the 1.5 s GFM-load power ramp",
+        2.25, 2.25, 1.0, DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[0], models[0], "gfm_command_RES_mode_transition",
+        "Ramp the RES primitive-GFM weight down",
+        4.5, 4.5, 0.0, DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[0], models[0], "gfl_command_RES_mode_transition",
+        "Ramp the RES GFL weight up",
+        4.5, 4.5, 1.0, DynamicEventTransitionType.Step,
+    )
+
+    # Direct breaker Step outputs appear one fixed step after their nominal
+    # source time in the exported Simulink trace.
+    add_event(
+        grid, group, devices[3], models[3], "switch_closed_mode",
+        "Close S4 resistive load",
+        6.0 + discrete_step_offset, 6.0 + discrete_step_offset, 1.0,
+        DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[3], models[3], "switch_closed_mode",
+        "Open S4 resistive load",
+        8.0 + discrete_step_offset, 8.0 + discrete_step_offset, 0.0,
+        DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[5], models[5], "switch_closed_mode",
+        "Close S5 diode rectifier",
+        9.5 + discrete_step_offset, 9.5 + discrete_step_offset, 1.0,
+        DynamicEventTransitionType.Step,
+    )
+    add_event(
+        grid, group, devices[5], models[5], "switch_closed_mode",
+        "Open S5 diode rectifier",
+        11.5 + discrete_step_offset, 11.5 + discrete_step_offset, 0.0,
+        DynamicEventTransitionType.Step,
+    )
     return group
 
 
@@ -550,7 +447,7 @@ def main() -> None:
     event_group: EmtEventsGroup = build_event_group(grid, devices, models)
     model_path: Path = output_folder / "island_load_tests.veragrid"
     gce.save_file(grid=grid, filename=str(model_path))
-    print("Saved reduced Case-3 model: " + str(model_path))
+    print("Saved physical Case-3 model: " + str(model_path))
 
     initialization_newton_tolerance: float = 1.0e-11
     runtime_newton_tolerance: float = 1.0e-7

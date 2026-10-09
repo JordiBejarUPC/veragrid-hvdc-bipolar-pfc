@@ -4,19 +4,21 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """
-Unified static API-object parameter mapping.
+Unified API-object parameter initialization mapping.
 
 This module contains the static-device to problem-parameter assignment layer
 shared by EMT and RMS problem builders. The contract is intentionally narrow:
 
-* Static entries in ``Block.api_obj_mapping`` map
-  ``ParamPowerFlowReferenceType`` keys to variables declared in the same
-  block's ``parameters`` collection. Runtime references use ``event_dict`` and
-  are initialized by their explicit runtime paths, not by this module.
+* Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``
+  keys to variables declared by the same block. ``Block.parameters`` declares
+  immutable values and ``Block.event_dict`` declares event-capable values.
+  The mapping only selects the initial value source; it does not select the
+  runtime role.
 * Only values that come from the static grid device, or from static network
   bases such as ``Sbase`` and ``fBase``, are assigned here.
-* ``Block.event_dict`` is never written by this module. Runtime/event
-  parameters belong to explicit/native initialization and runtime event logic.
+* Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this
+  module. Resolved values are stored in the problem-side mapping consumed by
+  both RMS and EMT assembly.
 
 The unified mapper combines two strategies:
 
@@ -34,7 +36,6 @@ the desired enum keys in each owner block's ``api_obj_mapping``.
 
 from __future__ import annotations
 
-import sys
 from typing import Any, Dict, List, Set, Tuple, TYPE_CHECKING, Union
 
 import numpy as np
@@ -45,7 +46,7 @@ from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Templates.Emt.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, Expr
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
@@ -390,86 +391,61 @@ def assign_api_mapping_value_if_present(
         problem_mapping: Dict[Var, Const] | None = None,
 ) -> bool:
     """
-    Assign one static API-object value to the problem-side mapping if exposed.
+    Assign one API-object initial value to the problem-side mapping if exposed.
 
     This function is the only low-level writer used by this module. It never
-    writes into ``mdl.event_dict`` or ``mdl.parameters`` because runtime
-    parameters and static parameter storage belong to the problem assembly path,
-    not to the symbolic model object itself.
+    writes into ``mdl.event_dict`` or ``mdl.parameters``. Those collections
+    define whether the target is event-capable or immutable; the problem-side
+    mapping supplies only its initial value.
 
-    :param mdl: EMT symbolic block receiving the static parameter.
-    :param key: Static API-object reference key.
-    :param value: Static numerical value to assign.
+    :param mdl: Symbolic block receiving the parameter initial value.
+    :param key: API-object reference key.
+    :param value: Numerical initial value to assign.
     :param logger: Optional logger used to report invalid mapping contracts.
     :param device_name: Device name used in diagnostics.
-    :param problem_mapping: mapping to save parameters values in RMS problem
+    :param problem_mapping: Problem-side mapping shared by RMS and EMT assembly.
     :return: ``True`` if the value was assigned, ``False`` otherwise.
     """
     assigned: bool = False
     api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = mdl.api_obj_mapping
 
-    # The mapping is optional: a model receives only the static parameters it
+    # The mapping is optional: a model receives only the parameter values it
     # explicitly requests by exposing the enum key.
     target: Var | None = api_obj_mapping.get(key, None)
 
     if target is None:
         assigned = False
-    elif key.is_runtime_parameter_reference():
-        # Runtime references have a separate, explicit assignment path. Keeping
-        # this guard here prevents a future device handler from silently treating
-        # an event parameter as one of the shared RMS/EMT static constants.
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Scripted model-template mapping conflict: runtime API mapping reached the static assignment path; value skipped.",
-            value=f"{mdl.name}: {key} -> {target.name}",
-            expected_value="Use the runtime API mapping assignment path and declare the target in Block.event_dict.",
-            device_property="model template api_obj_mapping",
-        )
-        assigned = False
     else:
-        event_dict: Dict[Var, Expr | Const] = mdl.event_dict
+        target_is_constant: bool = target in mdl.parameters
+        target_is_runtime: bool = target in mdl.event_dict
 
-        if target in event_dict:
-            # A target present in event_dict means the model declared a
-            # runtime parameter as a static API-object parameter. That is
-            # a contract error unless the caller explicitly opted into
-            # seeding runtime parameters from static device data.
-            print(
-                f"Scripted model-template mapping error for {device_name}: "
-                f"{mdl.name}: {key} -> {target.name} targets event_dict; "
-                "static value skipped. Declare it in Block.parameters or remove the API mapping.",
-                file=sys.stderr,
-            )
+        if target_is_constant and target_is_runtime:
             add_static_mapping_warning(
                 logger=logger,
                 device_name=device_name,
-                message="Scripted model-template mapping conflict: static API mapping targets a runtime event parameter; static value skipped.",
+                message="Scripted model-template mapping conflict: API mapping target has both constant and runtime roles; value skipped.",
                 value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value="Declare the mapped variable in Block.parameters, or remove its static API mapping if it must remain in event_dict.",
+                expected_value="Declare the mapped variable in exactly one of Block.parameters or Block.event_dict.",
                 device_property="model template api_obj_mapping",
             )
             assigned = False
-        elif target not in mdl.parameters:
-            # A static reference is owner-local. A mapping on a wrapper must not
-            # borrow a parameter declared by a descendant because recursive block
-            # discovery already visits the actual owner in both RMS and EMT.
+        elif not target_is_constant and not target_is_runtime:
+            # API mappings are owner-local. A wrapper must not borrow a target
+            # declared by a descendant because recursive discovery visits the
+            # actual owner in both RMS and EMT.
             add_static_mapping_warning(
                 logger=logger,
                 device_name=device_name,
-                message="Scripted model-template mapping conflict: static API mapping target is not declared by the same block; static value skipped.",
+                message="Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped.",
                 value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value="Declare the mapped variable in the same Block.parameters collection.",
+                expected_value="Declare the mapped variable in the same block's parameters or event_dict collection.",
                 device_property="model template api_obj_mapping",
             )
             assigned = False
         else:
-            # The static mapping declares the symbolic parameter target.
-            # Keep the canonical value in the flat problem-side mapping. EMT may
-            # temporarily mirror child parameters into wrapper roots during its
-            # own assembly path, but the shared mapper must not eagerly populate
-            # wrapper ``parameters`` because RMS recursively registers both root
-            # and child blocks and would otherwise observe duplicate constants.
+            # Keep the value in the flat problem-side mapping. The destination
+            # problem decides from the owner's declaration whether to register a
+            # constant parameter or an event-capable runtime parameter.
             resolved_value: Const = value if isinstance(value, Const) else Const(float(value))
             if problem_mapping is not None:
                 problem_mapping[target] = resolved_value
@@ -478,6 +454,68 @@ def assign_api_mapping_value_if_present(
             assigned = True
 
     return assigned
+
+
+def get_api_parameter_initial_value_by_uid(
+        parameter: Var,
+        problem_mapping: Dict[Var, Const],
+) -> Const | None:
+    """Return one resolved API-object initial value by symbolic UID.
+
+    Saved dynamic models may contain cloned ``Var`` instances which preserve
+    their canonical UID. Both RMS and EMT must therefore resolve the same
+    problem-side mapping by UID instead of relying only on Python identity.
+
+    :param parameter: Symbolic parameter whose initial value is requested.
+    :param problem_mapping: Values resolved from owner-local API mappings.
+    :return: Resolved constant, or ``None`` when the parameter has no mapping.
+    """
+    direct_value: Const | None = problem_mapping.get(parameter, None)
+
+    if direct_value is not None:
+        resolved_value: Const | None = direct_value
+    else:
+        resolved_value = None
+        mapped_parameter: Var
+        mapped_value: Const
+        for mapped_parameter, mapped_value in problem_mapping.items():
+            if resolved_value is None and mapped_parameter.uid == parameter.uid:
+                resolved_value = mapped_value
+            else:
+                pass
+
+    return resolved_value
+
+
+def build_api_parameter_initial_values_by_uid(
+        problem_mapping: Dict[Var, Const],
+) -> Dict[int, Const]:
+    """Index resolved API-object initial values by symbolic UID.
+
+    EMT constructs flat parameter vectors from a complete block hierarchy. A
+    UID-indexed snapshot gives constant and event-capable parameters the same
+    lookup semantics used by RMS while avoiding repeated hierarchy scans.
+
+    :param problem_mapping: Values resolved from owner-local API mappings.
+    :return: Initial values indexed by canonical symbolic UID.
+    """
+    values_by_uid: Dict[int, Const] = dict()
+    mapped_parameter: Var
+    mapped_value: Const
+
+    for mapped_parameter, mapped_value in problem_mapping.items():
+        existing_value: Const | None = values_by_uid.get(mapped_parameter.uid, None)
+        if existing_value is None:
+            values_by_uid[mapped_parameter.uid] = mapped_value
+        elif existing_value.value == mapped_value.value:
+            pass
+        else:
+            raise ValueError(
+                "Conflicting API-object initial values resolve to symbolic uid="
+                + f"{mapped_parameter.uid}: {existing_value.value} and {mapped_value.value}."
+            )
+
+    return values_by_uid
 
 
 def api_mapping_has_any_key(
@@ -1477,7 +1515,20 @@ def assign_static_api_object_mapping_for_device(
         problem_mapping: Dict[Var, Const] | None = None,
         logger: Logger | None = None,
 ) -> None:
-    """Resolve static device parameters for every block in its model hierarchy."""
+    """Resolve device-backed initial values for a complete block hierarchy.
+
+    Both RMS and EMT call this public entry point once for each device model.
+    Recursion is kept here so every descendant is treated by the same
+    owner-local mapping rules and wrappers never need to duplicate a child's
+    ``api_obj_mapping`` entries.
+
+    :param grid: Static network model containing system base values.
+    :param device: Static grid device associated with the dynamic model.
+    :param mdl: Root block of the RMS or EMT model hierarchy.
+    :param problem_mapping: Destination for resolved initial values.
+    :param logger: Optional driver logger used for mapping diagnostics.
+    :return: None.
+    """
     if problem_mapping is None:
         problem_mapping = dict()
     for block in mdl.get_all_blocks():
@@ -1498,17 +1549,17 @@ def _assign_static_api_object_mapping_for_block(
         logger: Logger | None = None,
 ) -> None:
     """
-    Assign static API-object parameters for one EMT device block.
+    Assign API-object parameter initial values for one dynamic-model block.
 
     The dispatcher is generic with respect to RMS/EMT templates. A template receives
     values only for the ``ParamPowerFlowReferenceType`` keys it exposes in
     ``mdl.api_obj_mapping``. Adding a new EMT model for an already-supported
-    ``DeviceType`` should not require modifying ``EmtProblemDae``.
+    ``DeviceType`` should not require modifying either problem builder.
 
     :param grid: Static network model containing base values.
     :param device: Static grid device owning the EMT model.
-    :param mdl: EMT block receiving static parameter constants.
-    :param problem_mapping: Dictionary that stores each parameter with their value.
+    :param mdl: Owner block requesting device-backed initial values.
+    :param problem_mapping: Dictionary that stores each parameter with its initial value.
     :param logger: Optional logger used for diagnostics.
     :return: None.
     """

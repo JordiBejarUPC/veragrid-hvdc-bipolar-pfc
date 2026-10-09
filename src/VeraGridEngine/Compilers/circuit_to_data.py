@@ -705,6 +705,7 @@ def get_load_data(data: LoadData,
                     data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
                         fortescue_012_to_abc(y0, 0j, y2) * circuit.Sbase / 3.0)
                     data.is_positive_sequence[ii] = True
+                    data.has_zero_sequence_path[ii] = y0 != 0j
                 else:
                     pass
 

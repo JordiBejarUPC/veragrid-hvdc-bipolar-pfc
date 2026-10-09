@@ -202,6 +202,36 @@ def test_emt_problem_maps_declared_child_static_parameter() -> None:
     assert problem.get_parameters_values()[0].value == pytest.approx(0.25)
 
 
+def test_emt_problem_maps_declared_child_event_parameter() -> None:
+    """Use a mapped device value as an event parameter's initial baseline.
+
+    :return: None.
+    """
+    parameter: Var = Var("event_parameter")
+    mapped_parameter: Var = Var(
+        "event_parameter",
+        uid=parameter.uid,
+        non_mutable_uid=parameter.non_mutable_uid,
+    )
+    child_block: Block = Block(
+        name="event parameter owner",
+        event_dict=dict(((parameter, Const(0.1)),)),
+        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, parameter),)),
+    )
+    root_block: Block = Block(name="wrapper", children=list((child_block,)))
+    problem: EmtProblemTemplate = EmtProblemTemplate(
+        sys_block=root_block,
+        static_parameter_values_mapping=dict(((mapped_parameter, Const(0.25)),)),
+        glob_time=Var("time"),
+    )
+
+    assert problem.get_constant_parameters() == list()
+    assert problem.get_variable_parameters() == list((parameter,))
+    assert problem.get_event_parameter_equations()[0].value == pytest.approx(0.25)
+    assert problem.event_params_init_dict[parameter.uid] == pytest.approx(0.25)
+    assert child_block.event_dict[parameter].value == pytest.approx(0.1)
+
+
 def test_emt_problem_rejects_duplicate_static_parameter_ownership() -> None:
     """Reject one parameter UID declared by both a wrapper and its child.
 
