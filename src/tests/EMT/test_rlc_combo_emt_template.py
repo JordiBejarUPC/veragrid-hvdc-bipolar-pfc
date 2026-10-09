@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import numpy as np
+
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
@@ -14,6 +16,7 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     get_shunt_rlc_combo_emt_template,
 )
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
+from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 from VeraGridEngine.enumerations import BlockType, ShuntConnectionType, VarPowerFlowReferenceType
 
 
@@ -116,21 +119,83 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
         vf=VarFactory(), phA=True, phB=False, phC=False
     )
 
+    # The standalone templates expose network terminals at the root but retain
+    # their parameters and equations in one component child block.
+    assert len(r_template.block.children) == 1
+    assert len(l_template.block.children) == 1
+    assert len(c_template.block.children) == 1
+    r_block: Block = r_template.block.children[0]
+    l_block: Block = l_template.block.children[0]
+    c_block: Block = c_template.block.children[0]
+
+    # Select the derived component expressions by their public variable names.
+    # Evaluating the expressions is more robust than matching their formatted
+    # text because the resistor expands its lower-bound ``max`` symbolically.
+    r_expression: Expr = next(
+        expression
+        for variable, expression in r_block.event_dict.items()
+        if variable.name.startswith("R_A_")
+    )
+    l_expression: Expr = next(
+        expression
+        for variable, expression in l_block.event_dict.items()
+        if variable.name == "L_A"
+    )
+    c_expression: Expr = next(
+        expression
+        for variable, expression in c_block.event_dict.items()
+        if variable.name == "C_A"
+    )
+
+    # Bind the expressions through their symbolic identities so the numerical
+    # convention test remains independent from phase-count naming conventions.
+    r_vnom_var: Var = next(
+        variable for variable in r_block.event_dict if variable.name.startswith("Vnom_")
+    )
+    r_power_var: Var = next(
+        variable for variable in r_block.parameters if variable.name == "Pl0_A"
+    )
+    l_vnom_var: Var = next(
+        variable for variable in l_block.event_dict if variable.name.startswith("Vnom_")
+    )
+    l_power_var: Var = next(
+        variable for variable in l_block.parameters if variable.name == "Ql0_A"
+    )
+    l_omega_var: Var = next(
+        variable for variable in l_block.parameters if variable.name.startswith("w_base_")
+    )
+    c_vnom_var: Var = next(
+        variable for variable in c_block.event_dict if variable.name.startswith("Vnom_")
+    )
+    c_power_var: Var = next(
+        variable for variable in c_block.parameters if variable.name == "Ql0_A"
+    )
+    c_omega_var: Var = next(
+        variable for variable in c_block.parameters if variable.name.startswith("w_base_")
+    )
+
+    r_bindings: dict[int, float] = dict()
+    r_bindings[r_vnom_var.uid] = 1.0
+    r_bindings[r_power_var.uid] = 0.25
+    l_bindings: dict[int, float] = dict()
+    l_bindings[l_vnom_var.uid] = 1.0
+    l_bindings[l_power_var.uid] = 0.25
+    l_bindings[l_omega_var.uid] = 2.0
+    c_bindings: dict[int, float] = dict()
+    c_bindings[c_vnom_var.uid] = 1.0
+    c_bindings[c_power_var.uid] = 0.25
+    c_bindings[c_omega_var.uid] = 2.0
+
     # A phase power is stored on the total three-phase Sbase, while EMT phase
-    # voltage and current use Sbase/3. Every derived component must therefore
-    # contain the factor three in the direction required by its power law.
-    assert any(
-        variable.name == "R_A" and "(3.0) * (Pl0_A)" in str(expression)
-        for variable, expression in r_template.block.event_dict.items()
-    )
-    assert any(
-        variable.name == "L_A" and "(3.0) * (Ql0_A)" in str(expression)
-        for variable, expression in l_template.block.event_dict.items()
-    )
-    assert any(
-        variable.name == "C_A" and "(3.0) * (Ql0_A)" in str(expression)
-        for variable, expression in c_template.block.event_dict.items()
-    )
+    # voltage and current use Sbase/3. At V=1 pu, P=Q=0.25 pu and omega=2,
+    # the expected values directly expose the required factor three.
+    r_value: float = float(r_expression.eval_uid(r_bindings))
+    l_value: float = float(l_expression.eval_uid(l_bindings))
+    c_value: float = float(c_expression.eval_uid(c_bindings))
+
+    assert np.isclose(r_value, 1.0 / (3.0 * 0.25))
+    assert np.isclose(l_value, 1.0 / (3.0 * 0.25 * 2.0))
+    assert np.isclose(c_value, 3.0 * 0.25 / 2.0)
 
 
 def test_rlc_combo_emt_template_builds_neutralstar_with_explicit_neutral_port() -> None:
