@@ -1293,7 +1293,12 @@ def get_shunt_l_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        block.event_dict[inductance_var] = vnom_var ** 2 / (ql0_var * omega_base_var)
+        # Ql0_* is a physical per-phase power expressed on the system
+        # three-phase Sbase. Convert it to the phase V-I base before deriving
+        # the inductance, consistently with the combined RLC template.
+        block.event_dict[inductance_var] = vnom_var ** 2 / (
+            vf.add_const(3.0) * ql0_var * omega_base_var
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1388,7 +1393,13 @@ def get_shunt_c_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        block.event_dict[capacitance_var] = ql0_var / (vnom_var ** 2 * omega_base_var)
+        # Ql0_* is a physical per-phase power expressed on the system
+        # three-phase Sbase. Convert it to the phase V-I base before deriving
+        # the capacitance, consistently with the combined RLC template.
+        block.event_dict[capacitance_var] = (
+            vf.add_const(3.0) * ql0_var
+            / (vnom_var ** 2 * omega_base_var)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",

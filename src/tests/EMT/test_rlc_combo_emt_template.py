@@ -8,6 +8,9 @@ from VeraGridEngine.Templates.Emt.load_RLC_emt_template import (
     ShuntLComboEmtTemplate,
     ShuntRComboEmtTemplate,
     get_grounding_link_emt_template,
+    get_shunt_c_emt_template,
+    get_shunt_l_emt_template,
+    get_shunt_r_emt_template,
     get_shunt_rlc_combo_emt_template,
 )
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
@@ -94,6 +97,40 @@ def test_rlc_combo_uses_total_three_phase_power_base() -> None:
                    for variable, expression in templ.block.event_dict.items()}
     assert "(3.0) * (Pl0_A)" in expressions["R_A"]
     assert "(3.0) * (Ql0_A)" in expressions["L_A"]
+
+
+def test_individual_shunts_use_total_three_phase_power_base() -> None:
+    """Require individual R, L and C shunts to use the system power base.
+
+    :return: None.
+    """
+    # Use independent factories so identically named variables cannot mask a
+    # formula difference between the three public standalone constructors.
+    r_template: EmtModelTemplate = get_shunt_r_emt_template(
+        vf=VarFactory(), phA=True, phB=False, phC=False
+    )
+    l_template: EmtModelTemplate = get_shunt_l_emt_template(
+        vf=VarFactory(), phA=True, phB=False, phC=False
+    )
+    c_template: EmtModelTemplate = get_shunt_c_emt_template(
+        vf=VarFactory(), phA=True, phB=False, phC=False
+    )
+
+    # A phase power is stored on the total three-phase Sbase, while EMT phase
+    # voltage and current use Sbase/3. Every derived component must therefore
+    # contain the factor three in the direction required by its power law.
+    assert any(
+        variable.name == "R_A" and "(3.0) * (Pl0_A)" in str(expression)
+        for variable, expression in r_template.block.event_dict.items()
+    )
+    assert any(
+        variable.name == "L_A" and "(3.0) * (Ql0_A)" in str(expression)
+        for variable, expression in l_template.block.event_dict.items()
+    )
+    assert any(
+        variable.name == "C_A" and "(3.0) * (Ql0_A)" in str(expression)
+        for variable, expression in c_template.block.event_dict.items()
+    )
 
 
 def test_rlc_combo_emt_template_builds_neutralstar_with_explicit_neutral_port() -> None:
