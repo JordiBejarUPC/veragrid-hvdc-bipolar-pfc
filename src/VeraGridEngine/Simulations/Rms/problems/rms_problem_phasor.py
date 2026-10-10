@@ -182,16 +182,22 @@ class RmsProblemPhasor(RmsProblemTemplate):
                  grid: MultiCircuit,
                  options: RmsOptions,
                  pf_results: PowerFlowResults | None,
-                 progress_signal: DummySignal | None = None):
-        """
+                 progress_signal: DummySignal | None = None,
+                 logger: Logger | None = None) -> None:
+        """Assemble the phasor RMS problem and retain the caller's diagnostics.
 
-        :param grid:
-        :param options:
-        :param pf_results:
+        :param grid: Physical network whose assigned RMS Blocks are assembled.
+        :param options: RMS formulation and initialization configuration.
+        :param pf_results: Existing power-flow initialization data; the current
+            assembly requires a populated result despite its legacy optional type.
+        :param progress_signal: Optional caller-owned numeric progress signal.
+        :param logger: Caller-owned diagnostics; when absent, create a local Logger.
+        :return: None; initialize the existing phasor problem instance.
         """
         super().__init__()
 
-        self.logger = Logger()
+        # Keep constructor diagnostics in the logger already owned by the driver.
+        self.logger: Logger = logger if logger is not None else Logger()
         self.progress_signal = progress_signal
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results

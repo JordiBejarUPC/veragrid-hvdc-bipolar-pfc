@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from VeraGridEngine.api import power_flow
-from VeraGridEngine.basic_structures import BoolVec, ObjVec
+from VeraGridEngine.basic_structures import BoolVec, ObjVec, Logger
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -35,6 +35,9 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
     convert_rms_ac_power_balance_to_current_balance,
 )
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import RmsProblemMultilinear
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms,
 )
@@ -48,7 +51,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType, RmsProblemTypes
 
 
 def test_mapped_power_assembly_uses_physical_topology() -> None:
@@ -1591,3 +1594,68 @@ def test_rms_phasor_line_physical_shunt_current() -> None:
         for equation_index in range(4):
             actual[equation_index] = -float(model.algebraic_eqs[equation_index].eval_uid(bindings))
         np.testing.assert_allclose(actual, expected, rtol=1.0e-10, atol=1.0e-12)
+
+
+@pytest.mark.parametrize("problem_type", (RmsProblemTypes.CurrentBalance, RmsProblemTypes.Multilinear))
+@pytest.mark.parametrize("use_factory", (False, True))
+@pytest.mark.parametrize("logger_present,prepopulate", ((False, False), (True, False), (True, True)))
+def test_current_balance_logger_contract(
+        problem_type: RmsProblemTypes, use_factory: bool,
+        logger_present: bool, prepopulate: bool) -> None:
+    """Preserve caller diagnostics through ordinary and inherited RMS entry.
+
+    :param problem_type: Direct phasor or inherited Multilinear constructor.
+    :param use_factory: Enter through the production factory or direct constructor.
+    :param logger_present: Supply a caller-owned Logger or request a local fallback.
+    :param prepopulate: Include a prior entry so preservation is observable.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name="phasor bus"))
+    voltage_real: Var = grid.var_factory.add_var("Vr", reference=VarPowerFlowReferenceType.Vr)
+    voltage_imaginary: Var = grid.var_factory.add_var("Vi", reference=VarPowerFlowReferenceType.Vi)
+    bus.rms_model = Block(algebraic_vars=list((voltage_real, voltage_imaginary)),
+                          out_vars=list((voltage_real, voltage_imaginary)),
+                          external_mapping=dict(((VarPowerFlowReferenceType.Vr, voltage_real),
+                                                 (VarPowerFlowReferenceType.Vi, voltage_imaginary))))
+    # A missing optional device model generates existing constructor diagnostics.
+    # This fixture qualifies the entry interface, not a numerical trajectory.
+    grid.add_load(bus=bus, api_obj=Load(name="missing RMS model"))
+    pf: PowerFlowResults = PowerFlowResults(
+        n=1, m=0, n_hvdc=0, n_vsc=0, n_gen=0, n_batt=0, n_sh=0,
+        bus_names=np.array((bus.name,)), branch_names=np.array(tuple()),
+        hvdc_names=np.array(tuple()), vsc_names=np.array(tuple()),
+        gen_names=np.array(tuple()), batt_names=np.array(tuple()),
+        sh_names=np.array(tuple()), bus_types=np.zeros(1, dtype=int))
+    pf.voltage[:] = 1.0 + 0.0j
+    logger: Logger | None = Logger() if logger_present else None
+    if prepopulate:
+        assert logger is not None
+        logger.add_info("Existing caller diagnostic")
+    else:
+        pass
+    prior_count: int = len(logger.entries) if logger is not None else 0
+    options: RmsOptions = RmsOptions(problem_type=problem_type)
+    problem: RmsProblemPhasor
+    if use_factory:
+        factory_problem: RmsProblemTemplate = build_rms_problem(grid=grid, options=options, pf_results=pf, logger=logger)
+        assert isinstance(factory_problem, RmsProblemPhasor)
+        problem = factory_problem
+    elif problem_type == RmsProblemTypes.CurrentBalance:
+        problem = RmsProblemPhasor(grid, options, pf, None, logger)
+    else:
+        problem = RmsProblemMultilinear(grid, options, pf, None, logger)
+    if logger is not None:
+        assert problem.logger is logger
+    else:
+        assert isinstance(problem.logger, Logger)
+        second: RmsProblemPhasor = RmsProblemPhasor(grid.copy(), options, pf)
+        assert second.logger is not problem.logger
+        problem.logger.add_info("First instance only")
+        assert not any(entry.msg == "First instance only" for entry in second.logger.entries)
+    assert len(problem.logger.entries) > prior_count
+    assert any(entry.msg == "No RMS model" for entry in problem.logger.entries[prior_count:])
+    if prepopulate:
+        assert problem.logger.entries[0].msg == "Existing caller diagnostic"
+    else:
+        pass
