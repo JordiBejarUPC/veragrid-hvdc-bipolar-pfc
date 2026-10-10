@@ -3832,6 +3832,20 @@ def assign_line_static_api_mapping(
     """
     device_name: str = str(line.name)
 
+    # Resolve only declared tap slots through the existing device owner. Legacy
+    # Blocks without those slots retain their saved equations and parameters.
+    virtual_tap_from: float
+    virtual_tap_to: float
+    virtual_tap_from, virtual_tap_to = line.get_virtual_taps()
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.vtap_f, value=virtual_tap_from,
+        logger=logger, device_name=device_name, problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl, key=ParamPowerFlowReferenceType.vtap_t, value=virtual_tap_to,
+        logger=logger, device_name=device_name, problem_mapping=problem_mapping,
+    )
+
     assign_common_branch_static_api_mapping(
         device=line,
         mdl=mdl,
