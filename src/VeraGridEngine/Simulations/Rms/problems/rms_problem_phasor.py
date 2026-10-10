@@ -33,6 +33,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
+from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.IO.fmu.co_simulation import (
@@ -365,6 +366,17 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.b]] = Const(b_val)
                 elm.rms_model.parameters[
                 elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.bsh]] = Const(bsh_val)
+
+                # Line.G is already total system-pu shunt conductance. Supply
+                # its declared slot with the same inactive gate as R/X/B so the
+                # unchanged half-shunt law remains consistent with power flow.
+                if isinstance(elm, Line) and ParamPowerFlowReferenceType.shunt_g_pu in elm.rms_model.api_obj_mapping:
+                    shunt_g_value: float = active_factor * float(elm.G)
+                    elm.rms_model.parameters[
+                        elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.shunt_g_pu]
+                    ] = Const(shunt_g_value)
+                else:
+                    pass
 
                 if isinstance(elm, Transformer2W) and ParamPowerFlowReferenceType.gFe in elm.rms_model.api_obj_mapping:
                     g_fe_val = active_factor * float(elm.G)

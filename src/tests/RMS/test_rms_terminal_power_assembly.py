@@ -37,13 +37,15 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import RmsProblemMultilinear
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate, project_initial_algebraic_state
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms,
 )
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.line_phasor_rms_template import get_line_phasor_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.bus_phasor_rms_template import initialize_bus_phasor_rms
+from VeraGridEngine.Templates.Rms.load_phasor_current_rms_template import get_load_phasor_current_rms_template
 from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
@@ -1659,3 +1661,128 @@ def test_current_balance_logger_contract(
         assert problem.logger.entries[0].msg == "Existing caller diagnostic"
     else:
         pass
+
+
+@pytest.mark.parametrize("nominal_ratio", (1.0, 0.97, 1.0 / 0.97))
+@pytest.mark.parametrize("physical_conductance", (0.0, 0.003))
+@pytest.mark.parametrize("active", (False, True))
+@pytest.mark.parametrize("mapped_shunt", (False, True))
+@pytest.mark.parametrize("tolerance", (1.0e-7, 1.0e-9))
+def test_current_balance_line_shunt_supply(
+        nominal_ratio: float, physical_conductance: float, active: bool,
+        mapped_shunt: bool, tolerance: float) -> None:
+    """Check terminal physics and native projection through the real RMS factory.
+
+    :param nominal_ratio: Receiving-to-sending nominal voltage ratio.
+    :param physical_conductance: Total physical Line shunt in system per unit.
+    :param active: Whether assembly should retain this branch's admittances.
+    :param mapped_shunt: Expose physical G or retain an authored unmapped value.
+    :param tolerance: Residual gate for the existing algebraic projection.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=2.0)
+    source: Bus = grid.add_bus(Bus(Vnom=10.0, is_slack=True))
+    target: Bus = grid.add_bus(Bus(Vnom=10.0 * nominal_ratio))
+    line: Line = grid.add_line(Line(bus_from=source, bus_to=target, r=0.02, x=0.15,
+                                   b=0.006, g=physical_conductance))
+    generator: Generator = grid.add_generator(bus=source, api_obj=Generator(vset=1.0))
+    load: Load = grid.add_load(bus=target, api_obj=Load(P=0.5, Q=0.1))
+    pf: PowerFlowResults = power_flow(grid)
+    assert pf.converged
+    initialize_bus_phasor_rms(source, grid.var_factory)
+    initialize_bus_phasor_rms(target, grid.var_factory)
+    line_model: Block = get_line_phasor_rms_template(grid.var_factory).block
+    # A stale authored value makes overwrite, inactive gating and legacy retention
+    # observable. A Block without this mapping keeps its authored parameter.
+    shunt_parameter: Var = line_model.api_obj_mapping[ParamPowerFlowReferenceType.shunt_g_pu]
+    authored_shunt: float = 0.0007
+    line_model.parameters[shunt_parameter] = Const(authored_shunt)
+    if mapped_shunt:
+        pass
+    else:
+        del line_model.api_obj_mapping[ParamPowerFlowReferenceType.shunt_g_pu]
+    set_rms_model(line, line_model, grid.var_factory)
+    load_model: Block = get_load_phasor_current_rms_template(grid.var_factory).block
+    # Explicit physical fixture data isolates Line supply from the separate
+    # legacy optional-load parameter mapping problem.
+    load_model.set_parameter_in_model(var_name="Pl0", new_value=-load.P / grid.Sbase)
+    load_model.set_parameter_in_model(var_name="Ql0", new_value=-load.Q / grid.Sbase)
+    set_rms_model(load, load_model, grid.var_factory)
+    current_real: Var = grid.var_factory.add_var("source Ir")
+    current_imaginary: Var = grid.var_factory.add_var("source Ii")
+    voltage_real: Var = source.rms_model.E(VarPowerFlowReferenceType.Vr)
+    voltage_imaginary: Var = source.rms_model.E(VarPowerFlowReferenceType.Vi)
+    # An authored ideal voltage boundary closes this static fixture; it does
+    # not qualify machine dynamics or the normal driver's time integrator.
+    generator.rms_model = Block(
+        algebraic_vars=list((current_real, current_imaginary)),
+        algebraic_eqs=list((voltage_real - Const(float(pf.voltage[0].real)),
+                           voltage_imaginary - Const(float(pf.voltage[0].imag)))),
+        out_vars=list((current_real, current_imaginary)),
+        external_mapping=dict(((VarPowerFlowReferenceType.Ir, current_real),
+                               (VarPowerFlowReferenceType.Ii, current_imaginary))))
+    # Inactive cases use the earlier connected PF only as terminal voltage data.
+    # Projection of an islanded network is outside this test's contract.
+    line.active = active
+    options: RmsOptions = RmsOptions(problem_type=RmsProblemTypes.CurrentBalance)
+    problem: RmsProblemTemplate = build_rms_problem(grid=grid, options=options, pf_results=pf)
+    assert isinstance(problem, RmsProblemPhasor)
+    assert not any(entry.msg == "No RMS model" for entry in problem.logger.entries)
+    model: Block = line.rms_model
+    bindings: dict[int, float] = dict()
+    parameter: Var
+    constant: Const
+    for parameter, constant in model.parameters.items():
+        assert constant.value is not None
+        bindings[parameter.uid] = float(constant.value)
+    bindings[model.E(VarPowerFlowReferenceType.Vrf).uid] = float(pf.voltage[0].real)
+    bindings[model.E(VarPowerFlowReferenceType.Vif).uid] = float(pf.voltage[0].imag)
+    bindings[model.E(VarPowerFlowReferenceType.Vrt).uid] = float(pf.voltage[1].real)
+    bindings[model.E(VarPowerFlowReferenceType.Vit).uid] = float(pf.voltage[1].imag)
+    variable: Var
+    for variable in model.algebraic_vars:
+        bindings[variable.uid] = 0.0
+    active_factor: float = 1.0 if active else 0.0
+    expected_shunt: float = active_factor * line.G if mapped_shunt else authored_shunt
+    assembled_shunt: Var = next(parameter for parameter in model.parameters if parameter.name == "gsh")
+    assert float(model.parameters[assembled_shunt].value) == pytest.approx(expected_shunt)
+    from_tap: float = 1.0
+    to_tap: float = float(source.Vnom / target.Vnom)
+    series: complex = active_factor / complex(line.R, line.X)
+    half_shunt: complex = complex(expected_shunt, active_factor * line.B) / 2.0
+    from_voltage: complex = complex(pf.voltage[0])
+    to_voltage: complex = complex(pf.voltage[1])
+    from_current: complex = ((series + half_shunt) * from_voltage / (from_tap * from_tap)
+                             - series * to_voltage / (from_tap * to_tap))
+    to_current: complex = ((series + half_shunt) * to_voltage / (to_tap * to_tap)
+                           - series * from_voltage / (from_tap * to_tap))
+    expected: np.ndarray = np.array((from_current.real, from_current.imag,
+                                    to_current.real, to_current.imag))
+    actual: np.ndarray = np.zeros(4)
+    equation_index: int
+    for equation_index in range(4):
+        actual[equation_index] = -float(model.algebraic_eqs[equation_index].eval_uid(bindings))
+    np.testing.assert_allclose(actual, expected, rtol=1.0e-10, atol=1.0e-12)
+    if active and mapped_shunt:
+        # The full square KCL network must retain the solved PF voltage; a small
+        # Newton residual alone would conceal the old omitted-G physical error.
+        assert len(problem.get_algebraic_eqs) == problem.get_all_vars_number()
+        problem.set_events_group(RmsEventsGroup())
+        seed: np.ndarray = problem.get_x0()
+        derivatives: np.ndarray = np.zeros(problem.get_diff_var_number())
+        assert np.max(np.abs(problem.rhs_algebraic(seed, derivatives))) < 1.0e-9
+        projected: np.ndarray
+        initialized: bool
+        residual: float
+        projected, initialized, residual = project_initial_algebraic_state(
+            problem=problem, initial_values=seed, differential_values=derivatives,
+            tolerance=tolerance, max_iter=25)
+        assert initialized and residual <= tolerance
+        receiving_voltage: complex = complex(
+            projected[problem.get_var_idx(target.rms_model.E(VarPowerFlowReferenceType.Vr))],
+            projected[problem.get_var_idx(target.rms_model.E(VarPowerFlowReferenceType.Vi))])
+        assert abs(receiving_voltage - to_voltage) < 1.0e-9
+    else:
+        pass
+    problem.close_fmu_cs_devices()
+    problem.close_fmu_me_devices()
