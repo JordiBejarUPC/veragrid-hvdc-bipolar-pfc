@@ -8191,6 +8191,34 @@ class EmtProblemDae(EmtProblemTemplate):
 
         # Consume the same owner-local constants as the compiled equations.
         # Fixed NABC storage retains coupling without keeping a second model graph.
+        # Legacy Blocks without declared taps retain identity coordinates. New
+        # PI models consume only their mapped declarations, never a second
+        # device-derived ratio in this problem assembly layer.
+        virtual_tap_from: float = 1.0
+        virtual_tap_to: float = 1.0
+        tap_owner: Block
+        tap_key: ParamPowerFlowReferenceType
+        for tap_owner in mdl.get_all_blocks():
+            for tap_key in (ParamPowerFlowReferenceType.vtap_f, ParamPowerFlowReferenceType.vtap_t):
+                tap_parameter: Var | None = tap_owner.api_obj_mapping.get(tap_key, None)
+                if tap_parameter is not None:
+                    tap_value: Const | None = get_api_parameter_initial_value_by_uid(
+                        parameter=tap_parameter, problem_mapping=static_parameter_values_mapping,
+                    )
+                    if tap_value is None:
+                        tap_value = tap_owner.parameters[tap_parameter]
+                    else:
+                        pass
+                    if tap_value.value is not None and np.isfinite(float(tap_value.value)) and float(tap_value.value) > 0.0:
+                        if tap_key == ParamPowerFlowReferenceType.vtap_f:
+                            virtual_tap_from = float(tap_value.value)
+                        else:
+                            virtual_tap_to = float(tap_value.value)
+                    else:
+                        self.logger.add_warning(msg="Missing or invalid line virtual tap; using structural identity.",
+                                                device=mdl.name, value=tap_parameter.name)
+                else:
+                    pass
         g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
         g_nabc: np.ndarray = np.zeros((4, 4), dtype=np.float64)
         parameter_owner: Block
@@ -8227,8 +8255,8 @@ class EmtProblemDae(EmtProblemTemplate):
         for phase_index, phase_label in enumerate(phases):
             voltage_f_nabc[phase_index] = voltage_dict[phase_label]
             voltage_t_nabc[phase_index] = voltage_to_dict[phase_label]
-        physical_current_f: np.ndarray = g_nabc @ voltage_f_nabc
-        physical_current_t: np.ndarray = g_nabc @ voltage_t_nabc
+        physical_current_f: np.ndarray = g_nabc @ (voltage_f_nabc / virtual_tap_from) / virtual_tap_from
+        physical_current_t: np.ndarray = g_nabc @ (voltage_t_nabc / virtual_tap_to) / virtual_tap_to
         has_physical_g: bool = bool(np.any(g_nabc != 0.0))
 
         sf_phase_total = sf_total / 3.0
@@ -8313,9 +8341,9 @@ class EmtProblemDae(EmtProblemTemplate):
                         i_t = 3.0 * np.conj(st_phase_total / vt_ph)
                 else:
                     if abs(z_series) > 1.0e-15:
-                        i_ser = (vf_ph - vt_ph) / z_series
-                        i_cap_f = 1j * (b_shunt / 2.0) * vf_ph
-                        i_cap_t = 1j * (b_shunt / 2.0) * vt_ph
+                        i_ser = (vf_ph / virtual_tap_from - vt_ph / virtual_tap_to) / z_series
+                        i_cap_f = 1j * (b_shunt / 2.0) * vf_ph / virtual_tap_from
+                        i_cap_t = 1j * (b_shunt / 2.0) * vt_ph / virtual_tap_to
                         g_damp = 0.0
                         parameter_owner_block: Block
                         parameter_var: Var
@@ -8326,8 +8354,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                     g_damp = float(parameter_value.value)
                                 else:
                                     pass
-                        i_f = i_ser + i_cap_f + physical_current_f[phase_index] + g_damp * vf_ph
-                        i_t = -i_ser + i_cap_t + physical_current_t[phase_index] + g_damp * vt_ph
+                        i_f = (i_ser + i_cap_f) / virtual_tap_from + physical_current_f[phase_index] + g_damp * vf_ph
+                        i_t = (-i_ser + i_cap_t) / virtual_tap_to + physical_current_t[phase_index] + g_damp * vt_ph
                     else:
                         if abs(vf_ph) <= 1e-12:
                             i_f = 0.0 + 0.0j
@@ -8346,7 +8374,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     from_phase_currents[ph] = complex(i_f)
                     to_phase_currents[ph] = complex(i_t)
                     if not is_vsc and abs(z_series) > 1.0e-15:
-                        i_ser = (vf_ph - vt_ph) / z_series
+                        i_ser = (vf_ph / virtual_tap_from - vt_ph / virtual_tap_to) / z_series
                         series_phase_currents_inst[ph] = float(np.sqrt(2.0) * np.imag(i_ser))
                         series_phase_current_derivatives_inst[ph] = float(omega_base * np.sqrt(2.0) * np.real(i_ser))
                     else:
