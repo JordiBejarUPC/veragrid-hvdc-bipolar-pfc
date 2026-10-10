@@ -3188,35 +3188,14 @@ def get_gcdev_ac_lines(cgmes_model: CgmesCircuit,
                     r=r,
                     x=x,
                     b=b,
-                    g=g,
                     r0=r0,
                     x0=x0,
                     b0=b0,
-                    g0=g0,
                     rate=normal_rate_mva,
                     contingency_factor=cont_factor,
                     protection_rating_factor=prot_factor,
                     length=length,
                 )
-
-                # Normalize while the declared source voltage is still known;
-                # converted Transformers retain their original source coordinates.
-                if (cgmes_elm.BaseVoltage is not None
-                        and cgmes_elm.BaseVoltage.nominalVoltage is not None
-                        and np.isfinite(calc_node_f.Vnom) and calc_node_f.Vnom > 0.0
-                        and np.isfinite(calc_node_t.Vnom) and calc_node_t.Vnom > 0.0
-                        and not gcdev_elm.should_this_be_a_transformer(0.1, logger=None)):
-                    source_voltage: float = float(cgmes_elm.BaseVoltage.nominalVoltage)
-                    gcdev_elm.change_base(Sbase_old=Sbase, Sbase_new=Sbase,
-                                          Vbase_old=source_voltage, Vbase_new=calc_node_f.Vnom)
-                else:
-                    pass
-                if cgmes_elm.gch is None or cgmes_elm.g0ch is None:
-                    logger.add_warning(msg='Missing ACLineSegment conductance; existing structural default used',
-                                       device=cgmes_elm.rdfid, device_class=cgmes_elm.tpe,
-                                       device_property='gch/g0ch')
-                else:
-                    pass
 
                 has_unknown_bus_voltage: bool = calc_node_f.Vnom <= 0.0 or calc_node_t.Vnom <= 0.0
                 if has_unknown_bus_voltage:
@@ -3342,35 +3321,15 @@ def get_gcdev_ac_lines(cgmes_model: CgmesCircuit,
                                 r=r,
                                 x=x,
                                 b=b,
-                                g=g,
                                 r0=r0,
                                 x0=x0,
                                 b0=b0,
-                                g0=g0,
                                 rate=normal_rate_mva,
                                 contingency_factor=cont_factor,
                                 protection_rating_factor=prot_factor,
                                 length=length,
                             )
 
-                            # The placeholder path obeys the same known-source
-                            # reference law as an ordinary two-terminal import.
-                            if (cgmes_elm.BaseVoltage is not None
-                                    and cgmes_elm.BaseVoltage.nominalVoltage is not None
-                                    and np.isfinite(calc_node_f.Vnom) and calc_node_f.Vnom > 0.0
-                                    and np.isfinite(calc_node_t.Vnom) and calc_node_t.Vnom > 0.0
-                                    and not gcdev_elm.should_this_be_a_transformer(0.1, logger=None)):
-                                source_voltage = float(cgmes_elm.BaseVoltage.nominalVoltage)
-                                gcdev_elm.change_base(Sbase_old=Sbase, Sbase_new=Sbase,
-                                                      Vbase_old=source_voltage, Vbase_new=calc_node_f.Vnom)
-                            else:
-                                pass
-                            if cgmes_elm.gch is None or cgmes_elm.g0ch is None:
-                                logger.add_warning(msg='Missing ACLineSegment conductance; existing structural default used',
-                                                   device=cgmes_elm.rdfid, device_class=cgmes_elm.tpe,
-                                                   device_property='gch/g0ch')
-                            else:
-                                pass
                             gcdev_model.add_line(gcdev_elm, logger=logger)
                     else:
                         logger.add_error(msg='No CGMES terminals available for dangling ACLineSegment',
