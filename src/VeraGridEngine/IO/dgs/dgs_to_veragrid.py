@@ -3368,9 +3368,11 @@ def convert_dgs_to_line(
         section_r = 0.0
         section_x = 0.0
         section_b = 0.0
+        section_g: float = 0.0
         section_r0 = 0.0
         section_x0 = 0.0
         section_b0 = 0.0
+        section_g0: float = 0.0
         section_rate: float | None = None
         section_template_found = False
         section_templates_complete: bool = True
@@ -3395,9 +3397,11 @@ def convert_dgs_to_line(
                 section_r += sequence_values[0]
                 section_x += sequence_values[1]
                 section_b += sequence_values[2]
+                section_g += sequence_values[3]
                 section_r0 += sequence_values[4]
                 section_x0 += sequence_values[5]
                 section_b0 += sequence_values[6]
+                section_g0 += sequence_values[7]
                 current_rate = sequence_values[8]
             elif ohl_section_template is not None:
                 if not ohl_section_template.is_computed():
@@ -3421,6 +3425,15 @@ def convert_dgs_to_line(
                 section_r0 += float(values[3])
                 section_x0 += float(values[4])
                 section_b0 += float(values[5])
+                # The public sequence block supplies known shunt losses, even
+                # when zero. Length and the common aggregation base apply once.
+                section_y: np.ndarray | None = ohl_section_template.y_seq
+                if section_y is not None and section_y.shape[0] >= 3:
+                    section_shunt_factor: float = float(section.dline) * bus_vnom * bus_vnom / baseMVA
+                    section_g += float(section_y[1, 1].real * section_shunt_factor)
+                    section_g0 += float(section_y[0, 0].real * section_shunt_factor)
+                else:
+                    pass
                 current_rate = float(values[6])
             else:
                 section_templates_complete = False
@@ -3445,9 +3458,20 @@ def convert_dgs_to_line(
             line.R = section_r
             line.X = section_x
             line.B = section_b
+            line.G = section_g
             line.R0 = section_r0
             line.X0 = section_x0
             line.B0 = section_b0
+            line.G0 = section_g0
+            # Sections were aggregated on the established maximum base. Refer
+            # the complete result once, preserving fline/minimum ampacity below.
+            if (np.isfinite(bus_from.Vnom) and bus_from.Vnom > 0.0
+                    and np.isfinite(bus_to.Vnom) and bus_to.Vnom > 0.0
+                    and not line.should_this_be_a_transformer(0.1, logger=None)):
+                line.change_base(Sbase_old=baseMVA, Sbase_new=baseMVA,
+                                 Vbase_old=bus_vnom, Vbase_new=bus_from.Vnom)
+            else:
+                pass
             if section_rate is not None:
                 line.rate = section_rate
             else:

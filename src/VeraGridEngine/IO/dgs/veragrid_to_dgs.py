@@ -244,25 +244,28 @@ def _build_sequence_line_type_from_branch(
     :return: DGS line type
     """
     export_length: float = _get_line_export_length(line=line)
-    line_voltage_kv: float = float(line.get_max_bus_nominal_voltage())
+    rating_voltage_kv: float = float(line.get_max_bus_nominal_voltage())
+    line_voltage_kv: float = float(line.bus_from.Vnom)
     rated_current_ka: float = 1.0
 
     line_rate_mva: float = float(line.get_rate_at(t))
-    if line_voltage_kv > 0.0 and line_rate_mva > 0.0:
-        rated_current_ka = line_rate_mva / (SQRT3 * line_voltage_kv)
+    if rating_voltage_kv > 0.0 and line_rate_mva > 0.0:
+        rated_current_ka = line_rate_mva / (SQRT3 * rating_voltage_kv)
     else:
         pass
 
     sequence_line = dev.SequenceLineType(
         name=f"{line.name}_type",
         Imax=rated_current_ka,
-        Vnom=line_voltage_kv,
+        Vnom=rating_voltage_kv,
         R=float(line.R) / export_length,
         X=float(line.X) / export_length,
         B=float(line.B) / export_length,
+        G=float(line.G) / export_length,
         R0=float(line.R0) / export_length,
         X0=float(line.X0) / export_length,
         B0=float(line.B0) / export_length,
+        G0=float(line.G0) / export_length,
     )
 
     if line_voltage_kv > 0.0 and float(sbase_mva) > 0.0:
@@ -275,10 +278,19 @@ def _build_sequence_line_type_from_branch(
         sequence_line.X0 *= zbase
         sequence_line.B *= ybase * 1e6
         sequence_line.B0 *= ybase * 1e6
+        sequence_line.G *= ybase * 1e6
+        sequence_line.G0 *= ybase * 1e6
     else:
         pass
 
-    return convert_sequence_line(seq=sequence_line, new_id=new_id)
+    result: TypLne = convert_sequence_line(seq=sequence_line, new_id=new_id)
+    # A branch has explicit runtime sequence values. Preserve its zeros rather
+    # than applying the catalogue converter's missing-data approximations.
+    result.rline0 = sequence_line.R0
+    result.xline0 = sequence_line.X0
+    result.bline0 = sequence_line.B0
+    result.gline0 = sequence_line.G0
+    return result
 
 
 def _get_transformer_export_nominal_power(transformer: dev.Transformer2W, sbase_mva: float, t: int | None) -> float:

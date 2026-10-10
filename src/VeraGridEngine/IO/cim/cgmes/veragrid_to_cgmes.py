@@ -1552,21 +1552,27 @@ def get_cgmes_ac_line_segments(multicircuit_model: MultiCircuit,
                                  logger=logger,
                                  t_idx=t_idx)
 
-        vnom = line.BaseVoltage.nominalVoltage
+        # Electrical values describe the current runtime model on its from
+        # reference. BaseVoltage/current-limit metadata keep the rating policy.
+        vnom: float = mc_elm.bus_from.Vnom
 
-        if vnom is not None:
+        if np.isfinite(vnom) and vnom > 0.0 and np.isfinite(sbase) and sbase > 0.0:
             # Calculate Zbase
             zbase = (vnom * vnom) / sbase
             ybase = 1.0 / zbase
 
             line.r = mc_elm.R * zbase
             line.x = mc_elm.X * zbase
-            # line.gch = mc_elm.G * Ybase
+            line.gch = mc_elm.G * ybase
             line.bch = mc_elm.B * ybase
             line.r0 = mc_elm.R0 * zbase
             line.x0 = mc_elm.X0 * zbase
-            # line.g0ch = mc_elm.G0 * Ybase
+            line.g0ch = mc_elm.G0 * ybase
             line.b0ch = mc_elm.B0 * ybase
+        else:
+            logger.add_warning(msg='ACLineSegment electrical export reference is invalid',
+                               device=mc_elm.idtag, device_class='Line',
+                               device_property='bus_from.Vnom/Sbase')
 
         cgmes_model.add(line)
 
