@@ -40,15 +40,20 @@ def _get_pf_phase_current_components_from_power(
     """
     Reconstruct the phase-current phasor components from PF power and voltage references.
 
-    :param p_phase: Active power for the phase.
-    :param q_phase: Reactive power for the phase.
-    :param v_real: Real part of the phase-voltage phasor.
-    :param v_imag: Imaginary part of the phase-voltage phasor.
-    :return: Tuple ``(i_real, i_imag)`` with the RMS current phasor components.
+    Phase power uses the total three-phase system power base. With conventional
+    phase-voltage and phase-current bases, ``I_phase = 3 * conj(S_phase / V_phase)``.
+
+    :param p_phase: Phase active power in pu on the total three-phase power base.
+    :param q_phase: Phase reactive power in pu on the total three-phase power base.
+    :param v_real: Real RMS voltage component in pu on the phase-voltage base.
+    :param v_imag: Imaginary RMS voltage component in pu on the phase-voltage base.
+    :return: Tuple ``(i_real, i_imag)`` in pu on the conventional phase-current base.
     """
     voltage_sq: sym.Expr = v_real * v_real + v_imag * v_imag
-    i_real: sym.Expr = (p_phase * v_real + q_phase * v_imag) / voltage_sq
-    i_imag: sym.Expr = (p_phase * v_imag - q_phase * v_real) / voltage_sq
+    # Convert both current quadratures before the generator's sequence projection.
+    # Canonical PF phase powers are fractions of total Sbase, not phase Sbase.
+    i_real: sym.Expr = 3.0 * (p_phase * v_real + q_phase * v_imag) / voltage_sq
+    i_imag: sym.Expr = 3.0 * (p_phase * v_imag - q_phase * v_real) / voltage_sq
     return i_real, i_imag
 
 
@@ -106,20 +111,25 @@ def get_pf_positive_sequence_init_refs(
     """
     Compute generator initialization references from PF voltage and power inputs.
 
-    :param v_a: Instantaneous phase-A voltage at ``t = 0``.
-    :param v_b: Instantaneous phase-B voltage at ``t = 0``.
-    :param v_c: Instantaneous phase-C voltage at ``t = 0``.
+    Phase powers use total three-phase Sbase; voltage and reconstructed current
+    use their conventional phase bases. The references retain only positive
+    sequence and do not describe the full ABC operating point under unbalance.
+
+    :param v_a: Instantaneous phase-A voltage in pu on the phase base at ``t = 0``.
+    :param v_b: Instantaneous phase-B voltage in pu on the phase base at ``t = 0``.
+    :param v_c: Instantaneous phase-C voltage in pu on the phase base at ``t = 0``.
     :param d_v_a: Instantaneous derivative of phase-A voltage at ``t = 0``.
     :param d_v_b: Instantaneous derivative of phase-B voltage at ``t = 0``.
     :param d_v_c: Instantaneous derivative of phase-C voltage at ``t = 0``.
-    :param p_a: Active power in phase A.
-    :param q_a: Reactive power in phase A.
-    :param p_b: Active power in phase B.
-    :param q_b: Reactive power in phase B.
-    :param p_c: Active power in phase C.
-    :param q_c: Reactive power in phase C.
-    :param omega_base: Electrical base angular frequency.
-    :return: Tuple ``(phi_v, phi, vpk, ipk)``.
+    :param p_a: Phase-A active power in pu on total three-phase Sbase.
+    :param q_a: Phase-A reactive power in pu on total three-phase Sbase.
+    :param p_b: Phase-B active power in pu on total three-phase Sbase.
+    :param q_b: Phase-B reactive power in pu on total three-phase Sbase.
+    :param p_c: Phase-C active power in pu on total three-phase Sbase.
+    :param q_c: Phase-C reactive power in pu on total three-phase Sbase.
+    :param omega_base: Electrical base angular frequency in radians per second.
+    :return: Voltage angle, current angle relative to voltage (radians), and
+        positive-sequence voltage/current peaks in pu on their phase bases.
     """
     v_a_real: sym.Expr
     v_a_imag: sym.Expr
@@ -1194,9 +1204,6 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
         q_c=q_C,
         omega_base=omega_b,
     )
-    ipk_init = 3.0 * ipk_init
-
-
     # ------------------------------------------------------------------
     # MODEL EQUATIONS
     # ------------------------------------------------------------------
