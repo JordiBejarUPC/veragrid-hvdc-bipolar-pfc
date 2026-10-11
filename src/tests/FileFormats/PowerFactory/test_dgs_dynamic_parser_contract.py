@@ -1258,7 +1258,6 @@ def test_v3_dynamic_route_keeps_native_meters_as_connected_editor_blocks() -> No
     ),
 )
 
-@pytest.mark.skip(reason="Incorrect")
 def test_v1_v2_dynamic_routes_keep_power_meters_as_editor_blocks(
         file_name: str,
         expected_meter_names: set[str],
