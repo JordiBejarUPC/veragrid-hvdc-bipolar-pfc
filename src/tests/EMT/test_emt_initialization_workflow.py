@@ -40,6 +40,7 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     EmtInitializationMethod,
     EmtInitializationStatus,
+    TheveninSourceVoltageMode,
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
@@ -356,6 +357,7 @@ def build_two_bus_real_emt_case(
         initialization_method: EmtInitializationMethod = EmtInitializationMethod.Auto,
         balanced_pf: bool = False,
         physical_conductance: float | None = None,
+        source_voltage_mode: TheveninSourceVoltageMode = TheveninSourceVoltageMode.Balanced,
 ) -> Tuple[EmtProblemDae, TwoBusRealEmtContext]:
     """
     Build the standard real EMT two-bus benchmark case used by snapshot and
@@ -369,6 +371,7 @@ def build_two_bus_real_emt_case(
     :param initialization_method: EMT initialization method to use.
     :param balanced_pf: Use balanced rather than three-phase power flow.
     :param physical_conductance: Optional total shunt G for a diagonal physical pi fixture.
+    :param source_voltage_mode: Explicit internal-voltage capability for the benchmark source.
     :returns: Tuple of (problem, context) with EMT problem and grid context.
     """
     grid = gce.MultiCircuit(Sbase=2.0, fbase=50.0)
@@ -425,7 +428,8 @@ def build_two_bus_real_emt_case(
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
 
-    gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(vf = grid.var_factory).block
+    gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(
+        vf=grid.var_factory, source_voltage_mode=source_voltage_mode).block
     line_mdl = get_pi_line_emt_template(vf = grid.var_factory, phN = False, phA = True, phB = True, phC = True).block
     if physical_conductance is None:
         pass
@@ -1271,3 +1275,63 @@ def test_line_conductance_native_roundtrip(tmp_path: Path) -> None:
         loaded.lines[1].emt_template = replacement
         assert len(loaded.lines[1].emt_model.children) == 1
         assert len(loaded.lines[1].emt_model.children[0].api_obj_mapping) == len(line.emt_model.children[0].api_obj_mapping)
+
+
+def test_phase_source_runtime_pf_seed_consistency() -> None:
+    """Preserve Phase-source PF quadratures through both native init stages.
+
+    The same balanced physical benchmark is received through PF and PF3.
+    The full source current phasor is recovered from its state and derivative,
+    independently of the initialization report's convergence claim.
+
+    :return: None; incorrect runtime promotion or emf consistency fails.
+    """
+    balanced_pf: bool
+    method: EmtInitializationMethod
+    for balanced_pf in (True, False):
+        for method in (EmtInitializationMethod.Explicit, EmtInitializationMethod.ConsistentNewton):
+            problem: EmtProblemDae
+            context: TwoBusRealEmtContext
+            problem, context = build_two_bus_real_emt_case(
+                zip_load=True, initialization_method=method, balanced_pf=balanced_pf,
+                physical_conductance=0.003, source_voltage_mode=TheveninSourceVoltageMode.Phase)
+            grid: gce.MultiCircuit = context.get_grid()
+            # This fixture has one source and no other injection at its bus;
+            # its solved bus power therefore belongs to that source alone.
+            assert len(grid.generators) == 1 and grid.loads[0].bus is not grid.generators[0].bus
+            expected: np.ndarray = np.empty(3, dtype=complex)
+            if balanced_pf:
+                assert problem.power_flow_results is not None
+                phase_rotation: np.ndarray = np.exp(-2j * np.pi * np.arange(3) / 3.0)
+                expected[:] = np.conj(problem.power_flow_results.Sbus[0] / grid.Sbase
+                                      / problem.power_flow_results.voltage[0]) * phase_rotation
+            else:
+                assert problem.power_flow_results_3ph is not None
+                expected[:] = 3.0 * np.conj(np.array((
+                    problem.power_flow_results_3ph.Sbus_A[0], problem.power_flow_results_3ph.Sbus_B[0],
+                    problem.power_flow_results_3ph.Sbus_C[0])) / grid.Sbase / np.array((
+                    problem.power_flow_results_3ph.voltage_A[0], problem.power_flow_results_3ph.voltage_B[0],
+                    problem.power_flow_results_3ph.voltage_C[0])))
+            values: np.ndarray = problem.get_x0()
+            derivatives: np.ndarray = problem.get_dx0()
+            native: np.ndarray = np.empty(3, dtype=complex)
+            phase: int
+            reference: VarPowerFlowReferenceType
+            for phase, reference in enumerate((VarPowerFlowReferenceType.i_A,
+                                               VarPowerFlowReferenceType.i_B, VarPowerFlowReferenceType.i_C)):
+                current: Var = grid.generators[0].emt_model.external_mapping[reference]
+                matching_derivative: Var | None = None
+                differential: Var
+                for differential in problem.get_diff_vars():
+                    base_variable: Var | None = differential.base_var
+                    if base_variable is not None and base_variable.uid == current.uid:
+                        matching_derivative = differential
+                    else:
+                        pass
+                assert matching_derivative is not None
+                # EMT uses sine waveforms: the derivative carries Re(I), while
+                # the instantaneous current carries Im(I). Both are required.
+                native[phase] = complex(derivatives[problem.get_diff_var_idx(matching_derivative)]
+                    / (2.0 * np.pi * grid.fBase), values[problem.get_var_idx(current)]) / np.sqrt(2.0)
+            assert evaluate_algebraic_residual_inf(problem) < problem.options.tolerance
+            np.testing.assert_allclose(native, expected, atol=problem.options.tolerance, rtol=0.0)

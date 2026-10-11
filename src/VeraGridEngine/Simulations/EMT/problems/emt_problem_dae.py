@@ -2760,6 +2760,10 @@ class EmtProblemDae(EmtProblemTemplate):
                     value=float(runtime_value),
                 )
 
+        # Runtime promotion changes canonical source equations. Rebuild the
+        # continuous/mode partition before buffer evaluation so native Newton
+        # consumes the promoted PF references instead of stale placeholders.
+        self._rebuild_runtime_parameter_partition()
         self._build_runtime_param_vectors()
 
     def _validate_dynamic_emt_interfaces(self) -> None:
