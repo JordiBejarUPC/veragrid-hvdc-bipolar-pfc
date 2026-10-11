@@ -2944,6 +2944,8 @@ def test_ntc_ts_worst_contingency_report_expands_with_clustering() -> None:
     res.worst_contingency_loading[:, 0] = np.array([0.24, 0.50, 0.10])
     res.contingency_rates[0] = 50.0
     res.loading_threshold_to_report = 0.0
+    # only the second cluster needed relaxed limits
+    res.overloads[:, 0] = np.array([0.0, 7.5, 0.0])
 
     # The representative view must agree before and after calendar expansion.
     representative: gce.ResultsTable = res.mdl(ResultTypes.ContingencyFlowsRepresentativeReport)
@@ -2981,6 +2983,14 @@ def test_ntc_ts_worst_contingency_report_expands_with_clustering() -> None:
     assert table.data_c[4, flow_n1_col] == 25.0
     # cluster 2 has no worse N-1, so the table reports the N flow
     assert table.data_c[8, flow_n1_col] == 5.0
+
+    # every original hour shows the slack of its cluster, so a loading above the rate can be
+    # told apart from a clean hour without opening the representative report
+    slack_col: int = columns.index('Total slack (MW)')
+    assert table.data_c[0, slack_col] == 0.0
+    assert table.data_c[4, slack_col] == 7.5
+    assert table.data_c[7, slack_col] == 7.5
+    assert table.data_c[8, slack_col] == 0.0
 
     res.monitor_logic[8:, 0] = False
     monitored_table = res.mdl(ResultTypes.ContingencyFlowsReport)
