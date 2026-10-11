@@ -3143,9 +3143,10 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                 # Other control modes retain the existing lazy flow-factor formulation.
                 report_mctg = mctg
                 if corrective_contingencies and has_pmode3:
+                    # the feasibility retry also absorbs every part a contingency cuts off
                     controlled_states = CompactContingencies(
                         nc=nc, base_vars=mip_vars, multi_contingencies=mctg,
-                        prob=lp_model, logger=logger)
+                        prob=lp_model, logger=logger, absorb_islands=slack_all_limits)
                 else:
                     lazy_mctg = mctg
                     lazy_alpha_n1 = alpha_n1

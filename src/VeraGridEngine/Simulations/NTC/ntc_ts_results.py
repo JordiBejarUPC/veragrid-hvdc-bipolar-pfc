@@ -161,7 +161,6 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
                 ],
                 ResultTypes.VscResults: [
                     ResultTypes.VscPowerFromPositive,
-                    ResultTypes.VscPowerFromNegative,
                 ],
                 ResultTypes.FlowReports: [
                     ResultTypes.NetTransferCapacity,
