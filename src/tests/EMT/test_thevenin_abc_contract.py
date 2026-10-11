@@ -10,22 +10,27 @@ import pytest
 import VeraGridEngine.api as gce
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_thevenin_source_static_api_mapping
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    assign_thevenin_source_static_api_mapping, assign_static_api_object_mapping_for_device,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
-    EmtProblemDae, _resolve_emt_constant_parameter_value,
+    EmtProblemDae, EmtInjectionSeedStore, _resolve_emt_constant_parameter_value,
 )
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import get_generator_thevenin_rl_emt_template_with_ref
 from VeraGridEngine.Utils.Symbolic.block import (
-    Block, DynamicModelContract, dynamic_model_contract_from_data, validate_dynamic_model_contract,
+    Block, DynamicModelContract, EmtTerminalCurrentContribution,
+    dynamic_model_contract_from_data, validate_dynamic_model_contract,
 )
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -35,6 +40,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod, EmtInitializationMethod, EmtInitializationStatus,
     EmtSolverTypes, ParamPowerFlowReferenceType, ShuntConnectionType, TheveninSourceVoltageMode,
+    GeneratorControlMode, VarPowerFlowReferenceType, EmtTerminalSide, EmtTerminalConductor,
 )
 
 
@@ -366,6 +372,248 @@ def test_source_runtime_event_controls(mode: TheveninSourceVoltageMode) -> None:
     expected: np.ndarray = 0.8 * np.sqrt(2.0) * (emf * np.exp(1j * (0.2 + 2.0 * np.pi * 50.0 * 1.1 * 0.001))).imag
     np.testing.assert_allclose(result[0], expected, rtol=0.0, atol=1e-12)
     np.testing.assert_allclose(block.state_eqs[3].eval_uid(bindings), 2.0 * np.pi * 50.0 * 1.1)
+
+
+@pytest.mark.parametrize("method", (EmtInitializationMethod.Explicit, EmtInitializationMethod.ConsistentNewton))
+def test_source_native_colocated_pv_initialization(method: EmtInitializationMethod) -> None:
+    """Unequal colocated PV sources retain individual P/Q and passive sequences.
+
+    Evaluate actual native t=0 equations and current derivatives without seed
+    replay. Applicability probes then use a separate scratch seed store; an
+    unsupported member must leave every existing seed unchanged.
+
+    :param method: Existing native initialization algorithm.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(Sbase=2.0, fbase=50.0)
+    reference_bus: gce.Bus = grid.add_bus(gce.Bus(name="Phase reference", Vnom=10.0, is_slack=True))
+    pv_bus: gce.Bus = grid.add_bus(gce.Bus(name="Balanced PV", Vnom=10.0))
+    load_bus: gce.Bus = grid.add_bus(gce.Bus(name="Unequal load", Vnom=10.0))
+    reference: gce.Generator = gce.Generator(name="Reference", vset=1.0, Snom=0.75,
+        r1=0.001, x1=1.7, r2=0.001, x2=1.7, r0=0.004, x0=0.6)
+    first: gce.Generator = gce.Generator(name="PV1", P=0.1, vset=1.01, Snom=1.25,
+        Qmin=-0.4, Qmax=0.8, r1=0.02, x1=0.4, r2=0.02, x2=0.4, r0=0.03, x0=0.15)
+    second: gce.Generator = gce.Generator(name="PV2", P=0.08, vset=1.01, Snom=0.75,
+        Qmin=-0.8, Qmax=0.6, r1=0.03, x1=0.7, r2=0.03, x2=0.7, r0=0.04, x0=0.25)
+    grid.add_generator(reference_bus, reference)
+    grid.add_generator(pv_bus, first)
+    grid.add_generator(pv_bus, second)
+    load: gce.Load = gce.Load(name="Load", P=0.4, P1=0.16, P2=0.4 / 3.0, P3=0.4 * 4.0 / 15.0)
+    grid.add_load(load_bus, load)
+    # Declare the independent reciprocal diagonal primitive through the normal
+    # matrix allocation lifecycle; unequal loads create nonzero V0 and V2.
+    bus_from: gce.Bus
+    bus_to: gce.Bus
+    for bus_from, bus_to in ((reference_bus, pv_bus), (pv_bus, load_bus)):
+        line: gce.Line = gce.Line(name=bus_from.name + "-" + bus_to.name,
+            bus_from=bus_from, bus_to=bus_to, r=0.02, x=0.15)
+        line.fill_3_phase_from_sequence()
+        line.disable_auto_updates()
+        line.ys.values[:] = 0.0
+        line.ys.values[1:4, 1:4] = np.eye(3) / complex(0.02, 0.15)
+        line.ysh.values[:] = 0.0
+        line.ysh.values[1:4, 1:4] = np.eye(3) * complex(0.003, 0.006) * 1e6
+        grid.add_line(line)
+    bus: gce.Bus
+    for bus in grid.buses:
+        get_bus_emt_template(grid, bus)
+    generator: gce.Generator
+    index: int
+    for index, generator in enumerate(grid.generators):
+        mode: TheveninSourceVoltageMode = TheveninSourceVoltageMode.Phase if index == 0 else TheveninSourceVoltageMode.Balanced
+        set_emt_model(generator, get_generator_thevenin_rl_emt_template_with_ref(
+            grid.var_factory, source_voltage_mode=mode).block, grid.var_factory)
+    # Establish bus voltage identity before setters bind the branch terminals.
+    for line in grid.lines:
+        template: EmtModelTemplate = get_pi_line_emt_template(grid.var_factory,
+            phN=False, phA=True, phB=True, phC=True)
+        template.block.set_parameter_in_model(var_name="G_damp", new_value=0.0)
+        set_emt_model(line, template.block, grid.var_factory)
+    set_emt_model(load, get_load_ZIP_emt_template(grid.var_factory, phA=True, phB=True, phC=True).block,
+                  grid.var_factory)
+    pf: PowerFlowDriver3Ph = PowerFlowDriver3Ph(grid, gce.PowerFlowOptions(solver_type=gce.SolverType.NR,
+        tolerance=1e-9, max_iter=100, control_q=False, retry_with_other_methods=False))
+    pf.run()
+    assert bool(pf.results.converged)
+    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=EmtOptions(
+        initialization_method=method, tolerance=1e-6), pf_results_3ph=pf.results)
+    solver: JitSymbolicSolver = JitSymbolicSolver(problem=problem, t0=0.0, t_end=0.0, h=5e-6,
+        method=DynamicIntegrationMethod.DaeTrapezoidal, pred_method=DynamicIntegrationMethod.OdeEuler,
+        dense_threshold=0, verbose=False)
+    times: np.ndarray
+    samples: np.ndarray
+    derivatives: np.ndarray
+    initialized: bool
+    converged: bool
+    times, samples, derivatives, initialized, converged = solver.simulate(boundary_updater=problem)
+    assert initialized and len(times) == 1 and times[0] == 0.0
+    assert np.all(np.isfinite(samples)) and np.all(np.isfinite(derivatives))
+
+    # Bind all actual native values by UID, including the t=0 runtime parameter
+    # buffer. A consistent Newton point alone does not prove individual power.
+    bindings: dict[int, float] = dict()
+    uid: int
+    position: int
+    for uid, position in problem.uid2idx_vars.items():
+        bindings[uid] = float(samples[0, position])
+    for uid, position in problem.uid2idx_diff.items():
+        bindings[uid] = float(derivatives[0, position])
+    for uid, position in problem.uid2idx_event_params.items():
+        bindings[uid] = float(solver._full_parameter_buffer[position])
+    for uid, position in problem.uid2idx_params.items():
+        bindings[uid] = float(solver._full_parameter_buffer[problem.get_variable_parameter_number() + position])
+    bindings[problem.glob_time.uid] = float(times[0])
+    equation: Expr
+    for equation in problem.get_algebraic_eqs():
+        assert abs(float(equation.eval_uid(bindings))) <= 1e-6
+    differential: Var
+    for position, differential in enumerate(problem.get_diff_vars()):
+        assert abs(bindings[differential.uid] - float(problem.get_state_eqs()[position].eval_uid(bindings))) <= 1e-6
+    rotation: np.ndarray = np.exp(-2j * np.pi * np.arange(3) / 3.0)
+    voltage: np.ndarray = np.array((pf.results.voltage_A[1], pf.results.voltage_B[1], pf.results.voltage_C[1]))
+    v0: complex = complex(np.mean(voltage))
+    v1: complex = complex(np.mean(voltage / rotation))
+    v2: complex = complex(np.mean(voltage * rotation))
+    total_q: float = float((pf.results.Sbus_A[1] + pf.results.Sbus_B[1] + pf.results.Sbus_C[1]).imag)
+    qshare: float = (total_q - first.Qmin - second.Qmin) / (first.Qmax + second.Qmax - first.Qmin - second.Qmin)
+    group_current: np.ndarray = np.zeros(3, dtype=np.complex128)
+    current_refs: tuple[VarPowerFlowReferenceType, ...] = (
+        VarPowerFlowReferenceType.i_A, VarPowerFlowReferenceType.i_B, VarPowerFlowReferenceType.i_C,
+    )
+    omega: float = 2.0 * np.pi * grid.fBase
+    current_ref: VarPowerFlowReferenceType
+    for generator in (first, second):
+        current: np.ndarray = np.zeros(3, dtype=np.complex128)
+        for position, current_ref in enumerate(current_refs):
+            variable: Var = generator.emt_model.external_mapping[current_ref]
+            state_position: int = problem.get_state_vars().index(variable)
+            differential = problem.get_diff_vars()[state_position]
+            current[position] = complex(bindings[differential.uid] / omega, bindings[variable.uid]) / np.sqrt(2.0)
+        group_current += current
+        expected_q: float = generator.Qmin + qshare * (generator.Qmax - generator.Qmin)
+        power: complex = complex(np.mean(voltage * current.conj()) * grid.Sbase)
+        np.testing.assert_allclose(power, complex(generator.P, expected_q), rtol=0.0, atol=1e-6)
+        np.testing.assert_allclose(np.mean(current), -v0 / complex(generator.R0, generator.X0), rtol=0.0, atol=1e-6)
+        np.testing.assert_allclose(np.mean(current * rotation), -v2 / complex(generator.R1, generator.X1), rtol=0.0, atol=1e-6)
+    np.testing.assert_allclose(group_current, 3.0 * np.conj(np.array((pf.results.Sbus_A[1],
+        pf.results.Sbus_B[1], pf.results.Sbus_C[1])) / grid.Sbase / voltage), rtol=0.0, atol=1e-6)
+
+    # Normal construction above proves identical-UID source wrappers work.
+    # Probe whole-group rejection independently, without replaying any seed into
+    # the accepted problem or changing its solver state or runtime parameters.
+    injections: list[InjectionParent] = list(grid.get_injection_devices_iter())
+    source_indices: np.ndarray = np.array((injections.index(first), injections.index(second)), dtype=np.int64)
+    residual: np.ndarray = np.array((pf.results.Sbus_N[1], pf.results.Sbus_A[1],
+        pf.results.Sbus_B[1], pf.results.Sbus_C[1])) / grid.Sbase
+    mapping: dict[Var, Const] = dict()
+    for generator in (first, second):
+        assign_static_api_object_mapping_for_device(grid, generator, generator.emt_model, mapping, Logger())
+    scratch: EmtInjectionSeedStore = EmtInjectionSeedStore(len(injections))
+    sentinel: np.ndarray = np.full((len(injections), 4), 0.3 + 0.2j)
+    for index in range(len(injections)):
+        scratch.set_ac_seed(index, sentinel[index])
+    # Both unsupported unit/capability flags must reject every member atomically.
+    second.use_reactive_power_curve = True
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    second.use_reactive_power_curve = False
+    second.use_kw = True
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    second.use_kw = False
+    for index in range(len(injections)):
+        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+    # Preserve legacy allocation for every unsupported complete-group shape.
+    second.active = False
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    second.active = True
+    second.control_mode = GeneratorControlMode.Q
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    second.control_mode = GeneratorControlMode.V
+    second.control_bus = reference_bus
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    second.control_bus = None
+    pv_bus.is_slack = True
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    pv_bus.is_slack = False
+    pv_bus.is_dc = True
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    pv_bus.is_dc = False
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices[:1], residual,
+        grid.Sbase, mapping, scratch)
+    load.bus = pv_bus
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    load.bus = load_bus
+    source: Block
+    for source in first.emt_model.get_all_blocks():
+        mode_uid: int | None = source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
+        if mode_uid is None:
+            pass
+        else:
+            source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = None
+            assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+                grid.Sbase, mapping, scratch)
+            source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid = mode_uid
+            parameter: Var
+            for parameter in source.parameters:
+                if parameter.uid == mode_uid:
+                    mapping[parameter] = Const(1)
+                    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+                        grid.Sbase, mapping, scratch)
+                    del mapping[parameter]
+                else:
+                    pass
+    for index in range(len(injections)):
+        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+    # A changed consumed voltage/current/phasor UID is not a compatible wrapper.
+    ref: VarPowerFlowReferenceType
+    for ref in (VarPowerFlowReferenceType.i_A, VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.UR_A):
+        original_ref: Var = first.emt_model.external_mapping[ref]
+        first.emt_model.external_mapping[ref] = grid.var_factory.add_var("Unrelated wrapper reference")
+        assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+            grid.Sbase, mapping, scratch)
+        first.emt_model.external_mapping[ref] = original_ref
+    first.emt_model.dynamic_model_contract.emt_terminal_current_contributions = list((
+        EmtTerminalCurrentContribution(EmtTerminalSide.BUS, EmtTerminalConductor.PHASE_A, VarPowerFlowReferenceType.i_A),
+    ))
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    first.emt_model.dynamic_model_contract.emt_terminal_current_contributions = list()
+    first.emt_model.external_mapping[VarPowerFlowReferenceType.i_N] = first.emt_model.external_mapping[VarPowerFlowReferenceType.i_A]
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    del first.emt_model.external_mapping[VarPowerFlowReferenceType.i_N]
+    # Legacy differential residuals belong to an additional equation owner even
+    # when that wrapper has no declared derivative variables.
+    assert first.emt_model.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
+    legacy_equations: list[Expr] = first.emt_model.differential_eqs
+    first.emt_model.differential_eqs = list((Const(1.0),))
+    assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+        grid.Sbase, mapping, scratch)
+    first.emt_model.differential_eqs = legacy_equations
+    for index in range(len(injections)):
+        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+    # Check both applicability tolerances on the representable inside/outside
+    # boundary. Static limits/units and the solved snapshot remain untouched.
+    voltage_offset: float
+    accepted: bool
+    for voltage_offset, accepted in ((np.nextafter(1e-6, 0.0), True), (1.000001e-6, False)):
+        first.Vset = np.nextafter(abs(v1) + voltage_offset, abs(v1)) if accepted else abs(v1) + voltage_offset
+        second.Vset = first.Vset
+        assert problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+            grid.Sbase, mapping, scratch) == accepted
+    first.Vset = abs(v1)
+    setpoint_offset: float
+    for setpoint_offset, accepted in ((np.nextafter(1e-8, 0.0), True), (1.000001e-8, False)):
+        second.Vset = np.nextafter(first.Vset + setpoint_offset, first.Vset) if accepted else first.Vset + setpoint_offset
+        assert problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
+            grid.Sbase, mapping, scratch) == accepted
 
 
 def test_source_default_impedance_fallback_is_runtime_only() -> None:

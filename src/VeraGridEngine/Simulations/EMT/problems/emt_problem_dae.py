@@ -22,12 +22,13 @@ from typing import Dict, List, Any, Set, Optional, Tuple
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
+from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, piecewise, Const, hard_sat, heaviside
-from VeraGridEngine.Utils.Symbolic.block import Block, has_emt_internal_grounding_link
+from VeraGridEngine.Utils.Symbolic.block import Block, has_emt_internal_grounding_link, validate_dynamic_model_contract
 from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     ParamPowerFlowReferenceType,
@@ -36,6 +37,9 @@ from VeraGridEngine.enumerations import (
     EmtInitializationMethod,
     EmtInitializationStatus,
     EmtLineTypes,
+    GeneratorControlMode,
+    ShuntConnectionType,
+    TheveninSourceVoltageMode,
 )
 from VeraGridEngine.basic_structures import Logger, CxVec
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -43,6 +47,7 @@ from VeraGridEngine.Templates.Emt.bergeron_line_emt_template import BergeronHist
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import split_reactive_power_between_generators_and_batteries
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import init_explicit_common, build_symbolic_vector_single_equation_compiler
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
@@ -4889,13 +4894,6 @@ class EmtProblemDae(EmtProblemTemplate):
             return
 
         inj_working_mdl: Block = injection.emt_model
-        assign_static_api_object_mapping_for_device(
-            grid=grid,
-            device=injection,
-            mdl=inj_working_mdl,
-            problem_mapping=static_parameter_values_mapping,
-            logger=self.logger,
-        )
         self._assign_event_mapping_value_if_present(
             mdl=inj_working_mdl,
             key=ParamPowerFlowReferenceType.Sbase,
@@ -5303,6 +5301,22 @@ class EmtProblemDae(EmtProblemTemplate):
                 fbase=fbase,
             )
 
+        # Map the same structural injections once, after branch construction.
+        # Source capability and effective sequence impedances must be available
+        # before allocating per-device PF3 seeds, including nested source blocks.
+        mapped_injection: InjectionParent
+        for mapped_injection in injection_devices:
+            if self._get_device_emt_disposition(mapped_injection.device_type) == EmtDeviceDisposition.INJECTION_STRUCTURAL:
+                assign_static_api_object_mapping_for_device(
+                    grid=grid,
+                    device=mapped_injection,
+                    mdl=mapped_injection.emt_model,
+                    problem_mapping=static_parameter_values_mapping,
+                    logger=self.logger,
+                )
+            else:
+                pass
+
         # seed store to save the different injections in a bus
         seed_store: Optional[EmtInjectionSeedStore]
 
@@ -5312,6 +5326,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 bus_dict=bus_dict,
                 injection_devices=injection_devices,
                 sbase=grid.Sbase,
+                static_parameter_values_mapping=static_parameter_values_mapping,
             )
         else:
             if self.power_flow_results is not None:
@@ -6039,12 +6054,303 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return power_vector
 
+    def _try_seed_colocated_balanced_pv_sources(
+            self,
+            grid: MultiCircuit,
+            bus_index: int,
+            injection_devices: List[InjectionParent],
+            source_indices: np.ndarray,
+            residual_power: np.ndarray,
+            sbase: float,
+            static_parameter_values_mapping: Dict[Var, Const],
+            seed_store: EmtInjectionSeedStore,
+    ) -> bool:
+        """Reconstruct one complete group of declared reciprocal Balanced PV sources.
+
+        A nodal PF3 solution does not identify individual source phase currents.
+        Reuse the PF reactive-sharing policy, retain each scheduled active power,
+        and recover passive zero/negative sequences from the mapped source law.
+        Unsupported groups leave the existing residual allocator authoritative.
+
+        :param grid: Canonical network supplying static generator snapshots.
+        :param bus_index: AC bus position in the PF3 result.
+        :param injection_devices: Ordered devices used by the existing seed store.
+        :param source_indices: Positions of the source-like devices at this bus.
+        :param residual_power: Unassigned per-unit NABC power on the system base.
+        :param sbase: System three-phase power base in MVA.
+        :param static_parameter_values_mapping: Effective mapped constant values.
+        :param seed_store: Existing storage, mutated only after whole-group checks.
+        :return: True if every group seed was committed; False leaves it untouched.
+        """
+        bus: Bus = grid.buses[bus_index]
+        source_count: int = len(source_indices)
+        if source_count > 1 and not bus.is_dc and not bus.is_slack and self.power_flow_results_3ph is not None:
+            pass
+        else:
+            return False
+
+        # Qfixed=0 is valid only for a bus consisting entirely of these online,
+        # local voltage controllers. Exclude fixed/ZIP/shunt/mixed participants.
+        injection: InjectionParent
+        bus_device_count: int = 0
+        for injection in injection_devices:
+            if injection.bus is bus:
+                if isinstance(injection, Generator) and injection.device_type == DeviceType.GeneratorDevice:
+                    bus_device_count += 1
+                else:
+                    return False
+            else:
+                pass
+        if bus_device_count == source_count:
+            pass
+        else:
+            return False
+
+        # Allocate the bounded group workspaces; no second network or retained
+        # source representation is introduced into MultiCircuit or the devices.
+        scheduled_p: np.ndarray = np.zeros(source_count, dtype=np.float64)
+        qmin: np.ndarray = np.zeros(source_count, dtype=np.float64)
+        qmax: np.ndarray = np.zeros(source_count, dtype=np.float64)
+        vset: np.ndarray = np.zeros(source_count, dtype=np.float64)
+        sequence_impedance: np.ndarray = np.zeros((source_count, 2), dtype=np.complex128)
+        required_refs: tuple[VarPowerFlowReferenceType, ...] = (
+            VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.v_B, VarPowerFlowReferenceType.v_C,
+            VarPowerFlowReferenceType.i_A, VarPowerFlowReferenceType.i_B, VarPowerFlowReferenceType.i_C,
+            VarPowerFlowReferenceType.phi_v, VarPowerFlowReferenceType.phi,
+            VarPowerFlowReferenceType.Vpk, VarPowerFlowReferenceType.Ipk,
+            VarPowerFlowReferenceType.UR_A, VarPowerFlowReferenceType.UR_B, VarPowerFlowReferenceType.UR_C,
+            VarPowerFlowReferenceType.UI_A, VarPowerFlowReferenceType.UI_B, VarPowerFlowReferenceType.UI_C,
+            VarPowerFlowReferenceType.IR_A, VarPowerFlowReferenceType.IR_B, VarPowerFlowReferenceType.IR_C,
+            VarPowerFlowReferenceType.II_A, VarPowerFlowReferenceType.II_B, VarPowerFlowReferenceType.II_C,
+        )
+        extra_terminals: tuple[VarPowerFlowReferenceType, ...] = (
+            VarPowerFlowReferenceType.i_N, VarPowerFlowReferenceType.Idc,
+            VarPowerFlowReferenceType.If_dc, VarPowerFlowReferenceType.It_dc,
+            VarPowerFlowReferenceType.if_N, VarPowerFlowReferenceType.if_A,
+            VarPowerFlowReferenceType.if_B, VarPowerFlowReferenceType.if_C,
+            VarPowerFlowReferenceType.it_N, VarPowerFlowReferenceType.it_A,
+            VarPowerFlowReferenceType.it_B, VarPowerFlowReferenceType.it_C,
+        )
+        impedance_refs: tuple[ParamPowerFlowReferenceType, ...] = (
+            ParamPowerFlowReferenceType.R1, ParamPowerFlowReferenceType.X1,
+            ParamPowerFlowReferenceType.thevenin_source_r0_pu,
+            ParamPowerFlowReferenceType.thevenin_source_x0_pu,
+        )
+        row: int
+        for row in range(source_count):
+            injection = injection_devices[int(source_indices[row])]
+            if isinstance(injection, Generator):
+                generator: Generator = injection
+            else:
+                return False
+            if (
+                    generator.get_active_at(None)
+                    and generator.get_control_mode_prof_at(None) == GeneratorControlMode.V
+                    and (generator.control_bus is None or generator.control_bus is bus)
+                    and generator.conn == ShuntConnectionType.GroundedStar
+                    and not generator.use_reactive_power_curve and not generator.use_kw
+            ):
+                pass
+            else:
+                return False
+            scheduled_p[row] = generator.get_P_at(None)
+            qmin[row] = generator.get_Qmin_at(None)
+            qmax[row] = generator.get_Qmax_at(None)
+            vset[row] = generator.get_Vset_at(None)
+            if (
+                    np.isfinite(scheduled_p[row]) and np.isfinite(qmin[row])
+                    and np.isfinite(qmax[row]) and qmin[row] <= qmax[row]
+                    and np.isfinite(vset[row]) and abs(vset[row] - vset[0]) <= 1.0e-8
+            ):
+                pass
+            else:
+                return False
+
+            # Resolve only an explicit canonical declaration, never a name or
+            # inferred equation family. Validate both tree aliases and local owner.
+            root: Block = generator.emt_model
+            blocks: List[Block] = root.get_all_blocks()
+            source: Block | None = None
+            block: Block
+            for block in blocks:
+                if block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is not None:
+                    if source is None:
+                        source = block
+                    else:
+                        return False
+                else:
+                    pass
+            if source is None:
+                return False
+            else:
+                validate_dynamic_model_contract(root)
+                validate_dynamic_model_contract(source)
+
+            # An empty wrapper may expose the same UID interface. A different
+            # root alias or additional runtime owner cannot share this source law.
+            consumed_refs: Dict[VarPowerFlowReferenceType, Var] = _collect_external_mapping_from_block(root)
+            variable: Var
+            input_uids: Set[int] = set(variable.uid for variable in source.in_vars)
+            current_uids: Set[int] = set(variable.uid for variable in source.state_vars)
+            current_uids.update(variable.uid for variable in source.out_vars)
+            event_uids: Set[int] = set(variable.uid for variable in source.event_dict)
+            ref_index: int
+            reference: VarPowerFlowReferenceType
+            for ref_index, reference in enumerate(required_refs):
+                local_ref: Var | None = source.external_mapping.get(reference, None)
+                consumed_ref: Var | None = consumed_refs.get(reference, None)
+                if local_ref is not None and consumed_ref is not None and local_ref.uid == consumed_ref.uid:
+                    if ref_index < 3:
+                        owned_uids: Set[int] = input_uids
+                    elif ref_index < 6:
+                        owned_uids = current_uids
+                    else:
+                        owned_uids = event_uids
+                    if local_ref.uid in owned_uids:
+                        pass
+                    else:
+                        return False
+                else:
+                    return False
+                for block in blocks:
+                    exposed_ref: Var | None = block.external_mapping.get(reference, None)
+                    if exposed_ref is None or exposed_ref.uid == local_ref.uid:
+                        pass
+                    else:
+                        return False
+            for block in blocks:
+                if len(block.dynamic_model_contract.emt_terminal_current_contributions) > 0:
+                    return False
+                else:
+                    pass
+                for reference in extra_terminals:
+                    if block.external_mapping.get(reference, None) is None:
+                        pass
+                    else:
+                        return False
+                if block is source:
+                    pass
+                elif (
+                        len(block.state_eqs) > 0 or len(block.algebraic_eqs) > 0
+                        or len(block.differential_eqs) > 0 or len(block.diff_vars) > 0
+                        or len(block.event_dict) > 0 or len(block.mode_dict) > 0
+                ):
+                    return False
+                else:
+                    pass
+
+            # Use the same UID-based effective constant resolution as normal
+            # device construction, including mapped mode and optional Z0 fallback.
+            mode_parameter: Var | None = None
+            parameter: Var
+            for parameter in source.parameters:
+                if parameter.uid == source.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid:
+                    mode_parameter = parameter
+                else:
+                    pass
+            if mode_parameter is None:
+                return False
+            else:
+                mode_value: Const = _resolve_emt_constant_parameter_value(
+                    generator, root, source, mode_parameter, source.parameters[mode_parameter],
+                    static_parameter_values_mapping,
+                )
+            source_mode: TheveninSourceVoltageMode
+            if isinstance(mode_value.value, (int, float)) and not isinstance(mode_value.value, bool):
+                pass
+            else:
+                return False
+            if mode_value.value == 0:
+                source_mode = TheveninSourceVoltageMode.Balanced
+            elif mode_value.value == 1:
+                source_mode = TheveninSourceVoltageMode.Phase
+            else:
+                return False
+            if source_mode == TheveninSourceVoltageMode.Balanced:
+                pass
+            else:
+                return False
+            effective_impedances: np.ndarray = np.zeros(4, dtype=np.float64)
+            impedance_ref: ParamPowerFlowReferenceType
+            for ref_index, impedance_ref in enumerate(impedance_refs):
+                parameter = source.api_obj_mapping[impedance_ref]
+                resolved: Const = _resolve_emt_constant_parameter_value(
+                    generator, root, source, parameter, source.parameters[parameter],
+                    static_parameter_values_mapping,
+                )
+                effective_impedances[ref_index] = float(resolved.value)
+            sequence_impedance[row, 0] = complex(effective_impedances[0], effective_impedances[1])
+            sequence_impedance[row, 1] = complex(effective_impedances[2], effective_impedances[3])
+
+        # Treat solved voltage/setpoint compatibility as applicability, without
+        # inventing a physical setpoint or mutating the input PF3 snapshot.
+        voltage: np.ndarray = np.array((self.power_flow_results_3ph.voltage_A[bus_index],
+            self.power_flow_results_3ph.voltage_B[bus_index], self.power_flow_results_3ph.voltage_C[bus_index]),
+            dtype=np.complex128)
+        rotation: np.ndarray = np.exp(-2j * np.pi * np.arange(3) / 3.0)
+        v0: complex = complex(np.mean(voltage))
+        v1: complex = complex(np.mean(voltage / rotation))
+        v2: complex = complex(np.mean(voltage * rotation))
+        applicable: bool = bool(
+            np.all(np.isfinite(voltage)) and np.all(np.isfinite(residual_power))
+            and np.isfinite(sbase) and sbase > 0.0 and abs(v1) > 1.0e-12
+            and np.min(np.abs(voltage)) > 1.0e-12 and abs(abs(v1) - vset[0]) <= 1.0e-6
+            and abs(residual_power[0]) <= 1.0e-6
+        )
+        phase_power: np.ndarray = np.zeros((source_count, 4), dtype=np.complex128)
+        if applicable:
+            # Flat native snapshot limits use exactly the shared PF Q policy.
+            # No extra clipping is applied to the already solved bus injection.
+            q_allocated: np.ndarray
+            q_batteries: np.ndarray
+            q_allocated, q_batteries = split_reactive_power_between_generators_and_batteries(
+                Qbus=np.array((np.sum(residual_power[1:]).imag * sbase,)),
+                Qfixed_bus=np.zeros(1), gen_bus_idx=np.zeros(source_count, dtype=np.int64),
+                Qmin_gen=qmin, Qmax_gen=qmax, gen_status=np.ones(source_count, dtype=bool),
+                control_mode_int_gen=np.full(source_count, GeneratorControlMode.V.idx(), dtype=np.int64),
+                Q0_gen=np.zeros(source_count), Vset_gen=vset, k_droop_gen=np.zeros(source_count),
+                dead_band_gen=np.zeros(source_count), batt_bus_idx=np.zeros(0, dtype=np.int64),
+                Qmin_batt=np.zeros(0), Qmax_batt=np.zeros(0), batt_status=np.zeros(0, dtype=bool),
+                control_mode_int_batt=np.zeros(0, dtype=np.int64), Q0_batt=np.zeros(0),
+                v_ctrl_val_gen=GeneratorControlMode.V.idx(), qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
+                Vm=np.array((abs(v1),)), enforce_q_limits=False,
+            )
+            group_current: np.ndarray = np.zeros(3, dtype=np.complex128)
+            for row in range(source_count):
+                passive_current: np.ndarray = -v0 / sequence_impedance[row, 1] - v2 / sequence_impedance[row, 0] * rotation.conj()
+                passive_power: complex = complex(np.mean(voltage * passive_current.conj()))
+                i1: complex = complex(np.conj((complex(scheduled_p[row], q_allocated[row]) / sbase - passive_power) / v1))
+                current: np.ndarray = passive_current + i1 * rotation
+                group_current += current
+                phase_power[row, 1:] = voltage * current.conj() / 3.0
+            applicable = bool(
+                np.all(np.isfinite(phase_power)) and np.all(np.isfinite(group_current))
+                and np.max(np.abs(group_current - 3.0 * np.conj(residual_power[1:] / voltage))) <= 1.0e-6
+                and np.max(np.abs(np.sum(phase_power, axis=0) - residual_power)) <= 1.0e-6
+            )
+        else:
+            pass
+        if applicable:
+            # Commit atomically after all electrical and interface gates pass.
+            for row in range(source_count):
+                seed_store.set_ac_seed(int(source_indices[row]), phase_power[row])
+            return True
+        else:
+            if self.logger is not None:
+                self.logger.add_warning(msg="Colocated Balanced PV PF3 seed is incompatible; using existing residual allocation.",
+                    device=bus.name, device_class="EMT", device_property="injection_seed_store_3ph",
+                    value="Solved voltage or aggregate current/power mismatch", expected_value="Compatible complete PV snapshot")
+            else:
+                pass
+            return False
+
     def _build_injection_seed_store_3ph(
             self,
             grid: MultiCircuit,
             bus_dict: Dict[Any, int],
             injection_devices: List[Any],
             sbase: float,
+            static_parameter_values_mapping: Dict[Var, Const],
     ) -> EmtInjectionSeedStore:
         """
         Build the PF seed store for EMT injections using the three-phase PF snapshot.
@@ -6061,6 +6367,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param bus_dict: Bus-to-index lookup.
         :param injection_devices: Fixed injection list used by the EMT builder.
         :param sbase: System base power.
+        :param static_parameter_values_mapping: Effective constants already mapped for structural devices.
         :return: Preallocated seed store.
         """
         n_buses: int = len(grid.buses)
@@ -6188,7 +6495,18 @@ class EmtProblemDae(EmtProblemTemplate):
                 residual_ac: np.ndarray = target_ac_power[bus_index, :] - fixed_ac_power[bus_index, :]
                 source_count_ac: int = int(source_counts_ac[bus_index])
 
-                if source_count_ac == 0:
+                if self._try_seed_colocated_balanced_pv_sources(
+                        grid=grid,
+                        bus_index=bus_index,
+                        injection_devices=injection_devices,
+                        source_indices=source_indices_ac[bus_index, :source_count_ac],
+                        residual_power=residual_ac,
+                        sbase=sbase,
+                        static_parameter_values_mapping=static_parameter_values_mapping,
+                        seed_store=seed_store,
+                ):
+                    pass
+                elif source_count_ac == 0:
                     if np.max(np.abs(residual_ac)) > 1.0e-9:
                         if self.logger is not None:
                             self.logger.add_warning(
