@@ -13,6 +13,7 @@ from VeraGridEngine.Simulations.NTC.ntc_opf import run_linear_ntc_opf, NtcVars, 
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, ObjVec
 from VeraGridEngine.Utils.MIP.selected_interface import LpModel
 from VeraGridEngine.Devices.types import BRANCH_TYPES
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 
 
 TEST_GRID_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "grids"))
@@ -2503,6 +2504,167 @@ def test_ntc_pmode3_radial_outage_is_absorbed_at_the_cut() -> None:
     assert np.allclose(n1_state.worst_contingency_flow, n1_state.Sf.real, atol=1e-6)
 
 
+def build_two_tie_link_grid(droop: bool) -> gce.MultiCircuit:
+    """
+    Build a 2 area grid joined by two AC ties and an HVDC link with two DC cables, plus a load
+    substation fed by two parallel lines. Every element type a contingency can trip is present.
+
+    :param droop: True for a P-mode 3 (angle droop) receiving converter, False for a free one (P-mode 1)
+    :return: MultiCircuit
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    area_1: gce.Area = gce.Area(name="a1")
+    area_2: gce.Area = gce.Area(name="a2")
+    grid.add_area(area_1)
+    grid.add_area(area_2)
+
+    ac_1: gce.Bus = gce.Bus(name="ac1", Vnom=400.0, area=area_1, is_slack=True)
+    ac_2: gce.Bus = gce.Bus(name="ac2", Vnom=400.0, area=area_2)
+    dc_1: gce.Bus = gce.Bus(name="dc1", Vnom=400.0, area=area_1, is_dc=True)
+    dc_2: gce.Bus = gce.Bus(name="dc2", Vnom=400.0, area=area_2, is_dc=True)
+    substation: gce.Bus = gce.Bus(name="substation", Vnom=400.0, area=area_2)
+    bus: gce.Bus
+    for bus in (ac_1, ac_2, dc_1, dc_2, substation):
+        grid.add_bus(bus)
+
+    # generation on both sides so the exchange can grow, and a load only reachable through the feeders
+    grid.add_generator(ac_1, gce.Generator(name="gen_a", P=300.0, Pmin=0.0, Pmax=5000.0))
+    grid.add_generator(ac_1, gce.Generator(name="gen_b", P=300.0, Pmin=0.0, Pmax=5000.0))
+    grid.add_generator(ac_2, gce.Generator(name="gen_c", P=100.0, Pmin=0.0, Pmax=5000.0))
+    grid.add_load(ac_2, gce.Load(name="load", P=650.0))
+    grid.add_load(substation, gce.Load(name="sub_load", P=50.0))
+
+    i: int
+    for i in (1, 2):
+        grid.add_line(gce.Line(name=f"tie_{i}", bus_from=ac_1, bus_to=ac_2, x=0.02, rate=1000.0))
+        grid.add_line(gce.Line(name=f"feeder_{i}", bus_from=ac_2, bus_to=substation, x=0.01, rate=1000.0))
+        grid.add_dc_line(gce.DcLine(name=f"dc_{i}", bus_from=dc_1, bus_to=dc_2, r=1e-3, rate=500.0))
+
+    # the sending converter fixes the DC voltage
+    grid.add_vsc(gce.VSC(name="vsc_1", bus_from=dc_1, bus_to=ac_1, rate=1000.0,
+                         control1=ConverterControlType.Vm_dc, control1_val=1.0,
+                         control2=ConverterControlType.Pac, control2_val=0.0))
+
+    if droop:
+        vsc_2: gce.VSC = gce.VSC(name="vsc_2", bus_from=dc_2, bus_to=ac_2, rate=1000.0,
+                                 control1=ConverterControlType.Pdc_angle_droop, control1_val=174.53,
+                                 control2=ConverterControlType.Pac, control2_val=0.0)
+        vsc_2.control1_dev = ac_1
+    else:
+        vsc_2 = gce.VSC(name="vsc_2", bus_from=dc_2, bus_to=ac_2, rate=1000.0,
+                        control1=ConverterControlType.Pac, control1_val=0.0,
+                        control2=ConverterControlType.Pdc, control2_val=0.0)
+    grid.add_vsc(vsc_2)
+
+    return grid
+
+
+def run_two_tie_link_contingency(droop: bool, tripped: Tuple[str, ...]) -> gce.OptimalNetTransferCapacityResults:
+    """
+    Run the corrective N-1 NTC of the two-tie grid with one contingency group.
+
+    :param droop: True for a P-mode 3 receiving converter, False for a free one
+    :param tripped: names of the devices the single contingency group trips together
+    :return: NTC results
+    """
+    grid: gce.MultiCircuit = build_two_tie_link_grid(droop=droop)
+
+    # find the tripped devices by name among every kind of device the grid holds
+    group: gce.ContingencyGroup = gce.ContingencyGroup(name="tripped together")
+    grid.add_contingency_group(group)
+    devices: Tuple[List[EditableDevice], ...] = (grid.lines, grid.dc_lines, grid.vsc_devices,
+                                                  grid.get_generators(), grid.get_loads())
+    device_list: List[EditableDevice]
+    device: EditableDevice
+    for device_list in devices:
+        for device in device_list:
+            if device.name in tripped:
+                grid.add_contingency(gce.Contingency(device=device, group=group))
+            else:
+                pass  # this device stays in service
+
+    info: gce.InterAggregationInfo = grid.get_inter_aggregation_info(objects_from=[grid.areas[0]],
+                                                                     objects_to=[grid.areas[1]])
+    options: gce.OptimalNetTransferCapacityOptions = gce.OptimalNetTransferCapacityOptions(
+        sending_bus_idx=info.idx_bus_from,
+        receiving_bus_idx=info.idx_bus_to,
+        skip_generation_limits=True,
+        use_branch_exchange_sensitivity=False,
+        consider_contingencies=True,
+        corrective_contingencies=True,
+        opf_options=gce.OptimalPowerFlowOptions(contingency_groups_used=grid.contingency_groups),
+    )
+    driver: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, options)
+    driver.run()
+    return driver.results
+
+
+def test_ntc_pmode3_solves_every_contingency_type_like_pmode1() -> None:
+    """
+    Whatever a contingency trips, P-mode 3 must solve where the free converter mode solves, and
+    reach the same transfer. Contingencies that leave a power imbalance used to have no solution.
+    """
+    cases: Tuple[Tuple[str, ...], ...] = (
+        ("tie_1",),                # one AC tie
+        ("feeder_1",),             # one of two feeders, nothing is cut off
+        ("feeder_1", "feeder_2"),  # both feeders, the substation load is cut off
+        ("dc_1",),                 # one of two DC cables
+        ("dc_1", "dc_2"),          # both DC cables, the link is lost
+        ("vsc_2",),                # the droop converter
+        ("gen_a",),                # a generator
+        ("sub_load",),             # a load
+        ("tie_1", "tie_2"),        # both AC ties, only the link joins the areas
+    )
+    tripped: Tuple[str, ...]
+    for tripped in cases:
+        free: gce.OptimalNetTransferCapacityResults = run_two_tie_link_contingency(droop=False, tripped=tripped)
+        droop: gce.OptimalNetTransferCapacityResults = run_two_tie_link_contingency(droop=True, tripped=tripped)
+        assert free.converged, tripped
+        assert droop.converged, tripped
+        assert np.isclose(droop.inter_area_flows, free.inter_area_flows, atol=0.5), tripped
+
+    # Tripping the converter that holds the DC voltage leaves the droop converter alone on the DC
+    # side, so the link is lost exactly as when the droop converter itself trips.
+    link_lost: gce.OptimalNetTransferCapacityResults = run_two_tie_link_contingency(droop=True, tripped=("vsc_2",))
+    voltage_lost: gce.OptimalNetTransferCapacityResults = run_two_tie_link_contingency(droop=True,
+                                                                                         tripped=("vsc_1",))
+    assert voltage_lost.converged
+    assert np.isclose(voltage_lost.inter_area_flows, link_lost.inter_area_flows, atol=0.5)
+
+
+def test_ntc_pmode3_dc_cable_outage_stops_the_link() -> None:
+    """
+    When the only DC cable of a link trips, both converters are alone on their DC bus and cannot
+    transfer any power. 
+    """
+    grid: gce.MultiCircuit = build_two_pmode3_link_grid(set_reference_bus_on_both=True)
+    group: gce.ContingencyGroup = gce.ContingencyGroup(name="dc cable out")
+    grid.add_contingency_group(group)
+    grid.add_contingency(gce.Contingency(device=grid.dc_lines[0], group=group))
+
+    info: gce.InterAggregationInfo = grid.get_inter_aggregation_info(objects_from=[grid.areas[0]],
+                                                                     objects_to=[grid.areas[1]])
+    options: gce.OptimalNetTransferCapacityOptions = gce.OptimalNetTransferCapacityOptions(
+        sending_bus_idx=info.idx_bus_from,
+        receiving_bus_idx=info.idx_bus_to,
+        skip_generation_limits=True,
+        use_branch_exchange_sensitivity=False,
+        consider_contingencies=True,
+        corrective_contingencies=True,
+        opf_options=gce.OptimalPowerFlowOptions(contingency_groups_used=grid.contingency_groups),
+    )
+    driver: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, options)
+    driver.run()
+    res: gce.OptimalNetTransferCapacityResults = driver.results
+    assert res.converged
+
+    # branch 0 is the AC line, branch 1 the DC cable
+    ac_flow: float = float(res.Sf[0].real)
+    dc_flow: float = float(res.Sf[1].real)
+    assert dc_flow > 1.0
+    assert np.isclose(res.worst_contingency_flow[0], ac_flow + dc_flow, atol=1e-3)
+
+
 def test_ntc_strict_pmode3_snapshot_report() -> None:
     """Read status and contingency reports from a solved strict Pmode3 snapshot.
 
@@ -2599,6 +2761,40 @@ def test_ntc_reports_ttc_and_ntc() -> None:
             assert list(capacity.cols_c) == list(('TTC (MW)', 'NTC (MW)'))
             assert np.allclose(capacity.data_c[:, 0], hourly.results.inter_area_flows)
             assert np.allclose(capacity.data_c[:, 1], hourly.results.inter_area_flows - margin)
+
+
+def test_ntc_every_offered_result_table_can_be_built() -> None:
+    """
+    The GUI lists the available results of a study and builds a table when one is clicked.
+    Every result type the NTC snapshot and time series results offer must therefore build.
+    """
+    time_array: np.ndarray = np.array(['2020-01-01T00', '2020-01-01T01'], dtype='datetime64[h]')
+    ts_results: OptimalNetTransferCapacityTimeSeriesResults = OptimalNetTransferCapacityTimeSeriesResults(
+        bus_names=np.array(['b1', 'b2']),
+        branch_names=np.array(['br1']),
+        hvdc_names=np.array(['h1']),
+        vsc_names=np.array(['v1']),
+        contingency_group_names=np.array(['g1']),
+        time_array=time_array,
+        time_indices=np.array([0, 1]),
+    )
+    snapshot_results: gce.OptimalNetTransferCapacityResults = gce.OptimalNetTransferCapacityResults(
+        bus_names=np.array(['b1', 'b2']),
+        branch_names=np.array(['br1']),
+        hvdc_names=np.array(['h1']),
+        vsc_names=np.array(['v1']),
+        contingency_group_names=np.array(['g1']),
+    )
+
+    # Walk the same category. Result types structure the results tree is built from
+    results: gce.OptimalNetTransferCapacityResults | OptimalNetTransferCapacityTimeSeriesResults
+    result_types: List[ResultTypes]
+    result_type: ResultTypes
+    for results in (snapshot_results, ts_results):
+        for result_types in results.available_results.values():
+            for result_type in result_types:
+                table: gce.ResultsTable = results.mdl(result_type)
+                assert table is not None, result_type
 
 
 def test_ntc_ts_solution_status_column() -> None:
@@ -2748,6 +2944,8 @@ def test_ntc_ts_worst_contingency_report_expands_with_clustering() -> None:
     res.worst_contingency_loading[:, 0] = np.array([0.24, 0.50, 0.10])
     res.contingency_rates[0] = 50.0
     res.loading_threshold_to_report = 0.0
+    # only the second cluster needed relaxed limits
+    res.overloads[:, 0] = np.array([0.0, 7.5, 0.0])
 
     # The representative view must agree before and after calendar expansion.
     representative: gce.ResultsTable = res.mdl(ResultTypes.ContingencyFlowsRepresentativeReport)
@@ -2785,6 +2983,14 @@ def test_ntc_ts_worst_contingency_report_expands_with_clustering() -> None:
     assert table.data_c[4, flow_n1_col] == 25.0
     # cluster 2 has no worse N-1, so the table reports the N flow
     assert table.data_c[8, flow_n1_col] == 5.0
+
+    # every original hour shows the slack of its cluster, so a loading above the rate can be
+    # told apart from a clean hour without opening the representative report
+    slack_col: int = columns.index('Total slack (MW)')
+    assert table.data_c[0, slack_col] == 0.0
+    assert table.data_c[4, slack_col] == 7.5
+    assert table.data_c[7, slack_col] == 7.5
+    assert table.data_c[8, slack_col] == 0.0
 
     res.monitor_logic[8:, 0] = False
     monitored_table = res.mdl(ResultTypes.ContingencyFlowsReport)

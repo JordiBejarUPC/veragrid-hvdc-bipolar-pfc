@@ -9,6 +9,7 @@ from scipy.sparse.csgraph import connected_components
 
 from VeraGridEngine.basic_structures import IntVec, CxVec, Vec, BoolVec
 from VeraGridEngine.DataStructures.load_data import LoadData
+from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.enumerations import GeneratorType, ShuntConnectionType, ShuntControlMode, WindingType
@@ -57,7 +58,6 @@ class CommonModeControl:
         full_lookup: IntVec = admittances[5]
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
         blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
-        blocked[nc.load_data.bus_idx[nc.load_data.active & nc.load_data.has_zero_sequence_path]] = True
         # All retained conductors at a bus translate together, including an explicit neutral.
         slots: IntVec = np.flatnonzero(mask)
         shifts: csc_matrix = csc_matrix((np.ones(len(slots)), (np.arange(len(slots)), slots // 4)),
@@ -65,6 +65,7 @@ class CommonModeControl:
         constraints: list[csc_matrix] = list((common_mode_constraints(yf, shifts),
                                               common_mode_constraints(yt, shifts)))
         # Check each shunt separately: opposite admittances must not cancel a real earth path.
+        # This also detects static-generator I0 paths directly from their stored ABC admittance.
         devices: LoadData | ShuntData
         k: int
         for devices in (nc.load_data, nc.shunt_data):
@@ -104,17 +105,19 @@ class CommonModeControl:
                     pass
         # Legacy per-phase generator powers are earth-referenced. U1 sources and induction
         # machines are invariant only when their actual connection blocks I0.
-        for k in range(nc.generator_data.nelm):
-            if nc.generator_data.active[k]:
-                regular: bool = k in positive.regular_idx
-                asynchronous: bool = nc.generator_data.tpe_int[k] == GeneratorType.Asynchronous.idx()
-                if ((regular and not asynchronous) or nc.generator_data.conn[k] not in
-                        (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
-                    blocked[nc.generator_data.bus_idx[k]] = True
+        generators: GeneratorData
+        for generators in (nc.generator_data, nc.battery_data):
+            for k in range(generators.nelm):
+                if generators.active[k]:
+                    regular: bool = generators is nc.generator_data and k in positive.regular_idx
+                    asynchronous: bool = generators.tpe_int[k] == GeneratorType.Asynchronous.idx()
+                    if ((regular and not asynchronous) or generators.conn[k] not in
+                            (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
+                        blocked[generators.bus_idx[k]] = True
+                    else:
+                        pass
                 else:
                     pass
-            else:
-                pass
         # A variable grounded shunt remains a reference even when its present B is zero.
         # The connection also protects tiny fixed earth paths in sequence-based stamps.
         for k in range(nc.shunt_data.nelm):
