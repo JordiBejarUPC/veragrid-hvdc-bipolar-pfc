@@ -2010,66 +2010,40 @@ def add_corrective_control_effort(prob: LpModel,
                     counted.add(key)
 
 
-def release_transfer_objective(prob: LpModel, transfer: ObjVec, bound: LpVar) -> None:
-    """
-    Undo the second stage hold so the first stage can optimise the transfer again.
-
-    :param prob: linear problem
-    :param transfer: transfer variables, declared with bounds [0, inf)
-    :param bound: objective bound variable shared by every second stage
-    :return: None
-    """
-    var: LpVar
-    for var in transfer:
-        prob.set_var_bounds(var=var, lb=0.0, ub=prob.INFINITY)
-    prob.set_var_bounds(var=bound, lb=-prob.INFINITY, ub=prob.INFINITY)
-
-
 def solve_least_control_effort(prob: LpModel,
                                objective: LpExp,
-                               transfer: ObjVec,
-                               bound: LpVar,
+                               transfer: LpVar,
                                effort: List[LpExp],
-                               stage_index: int,
                                logger: Logger,
                                robust: bool,
                                show_logs: bool,
                                progress_text: Union[None, Callable[[str], None]]) -> int:
     """
-    The transfer objective (TTC and limit slacks) is held at
-    its optimum, and among those optima the one with the least control effort is chosen.
-    This makes the reported operating point and its limiting pairs reproducible instead
-    of an arbitrary optimal vertex.
+    Second stage. Among the solutions that reach the first stage TTC, take the one with the
+    least control effort. This makes the reported operating point and its limiting pairs
+    reproducible instead of an arbitrary optimal vertex.
 
-    The transfer variables are fixed through their bounds, which the solver honours exactly,
-    so the TTC cannot move. The objective row then only holds the limit slack penalties.
-    One bound variable serves every stage. A later objective only adds nonnegative slack
-    terms to an earlier one, so the rows of earlier stages never bind. If this stage cannot
-    be solved, the first stage optimum is restored.
+    The TTC is held exactly by fixing the transfer variable through its bounds, which the
+    solver honours without tolerance. The limit slack penalties stay in the objective and the
+    effort is added with a 1e-3 weight. A slack costs 1e4 per p.u., so 1 MW of limit relaxation
+    outweighs 1e7 MW of control effort. 
 
     :param prob: linear problem solved at the first stage optimum
-    :param objective: first stage objective expression
-    :param transfer: transfer variables (area deltas and their balance slacks), declared with bounds [0, inf)
-    :param bound: free variable that the objective rows of every stage are bounded by
+    :param objective: first stage objective expression (transfer and limit slack penalties)
+    :param transfer: area 1 increase, the variable the TTC is maximised through, declared with bounds [0, inf)
     :param effort: weighted absolute-value effort terms
-    :param stage_index: counter that keeps the objective row names unique
     :param logger: logger for the fallback warning
     :param robust: robust solver mode
     :param show_logs: display the solver logs
     :param progress_text: GUI text callback
     :return: solver status
     """
-    # hold the transfer exactly and the slack penalties within 1e-6 of their optimum
-    optimum: float = prob.get_value(objective)
-    var: LpVar
-    for var in transfer:
-        value: float = max(0.0, prob.get_value(var))
-        prob.set_var_bounds(var=var, lb=value, ub=value)
-    prob.set_var_bounds(var=bound, lb=-prob.INFINITY, ub=optimum + 1e-6)
-    prob.add_cst(cst=objective <= bound, name=join("objective_optimal_", [stage_index]))
+    # hold the transfer at its optimum
+    value: float = max(0.0, prob.get_value(transfer))
+    prob.set_var_bounds(var=transfer, lb=value, ub=value)
 
-    # among the held optima, take the least control effort
-    prob.minimize(prob.sum(effort))
+    # keep the slacks minimal and, behind them, take the least control effort
+    prob.minimize(objective + 1e-3 * prob.sum(effort))
     status: int = prob.solve(robust=robust, show_logs=show_logs, progress_text=progress_text)
 
     if status == prob.OPTIMAL:
@@ -2078,7 +2052,7 @@ def solve_least_control_effort(prob: LpModel,
         # numerical trouble so keep the first stage optimum, which is valid but not unique
         logger.add_warning("Least control effort stage not solved, keeping the first stage optimum",
                            value=prob.status2string(status))
-        release_transfer_objective(prob=prob, transfer=transfer, bound=bound)
+        prob.set_var_bounds(var=transfer, lb=0.0, ub=prob.INFINITY)
         prob.minimize(objective)
         status = prob.solve(robust=robust, show_logs=show_logs, progress_text=progress_text)
     return status
@@ -3207,10 +3181,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     # least control effort second stage, applied after every first stage solve
     effort: List[LpExp] = list()
     effort_counted: Set[Tuple[int, int, int]] = set()
-    stage_bound: LpVar = lp_model.add_var(lb=-lp_model.INFINITY, ub=lp_model.INFINITY, name="objective_bound")
-    n_stages: int = 0
-    transfer: ObjVec = np.array((mip_vars.delta_1[t_idx], mip_vars.delta_2[t_idx],
-                                 mip_vars.delta_sl_1[t_idx], mip_vars.delta_sl_2[t_idx]), dtype=object)
+    transfer: LpVar = mip_vars.delta_1[t_idx]
 
     # the N-1 screening never ran out of rounds unless proven otherwise
     screening_certified: bool = True
@@ -3227,10 +3198,9 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                 hvdc_vars=mip_vars.hvdc_vars,
                                 effort=effort)
         if status == lp_model.OPTIMAL and len(effort) > 0:
-            status = solve_least_control_effort(prob=lp_model, objective=f_obj, transfer=transfer, bound=stage_bound,
-                                                effort=effort, stage_index=n_stages, logger=logger, robust=robust,
-                                                show_logs=verbose > 0, progress_text=progress_text)
-            n_stages += 1
+            status = solve_least_control_effort(prob=lp_model, objective=f_obj, transfer=transfer, effort=effort,
+                                                logger=logger, robust=robust, show_logs=verbose > 0,
+                                                progress_text=progress_text)
         else:
             pass  # nothing to choose among the optima, or the first stage failed
 
@@ -3332,8 +3302,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                     mask_prev[rows_new] = True
                     n_rows_admitted += len(rows_new)
 
-                # first stage again, the new rows may lower the reachable transfer
-                release_transfer_objective(prob=lp_model, transfer=transfer, bound=stage_bound)
+                # first stage again, the new rows may lower the reachable transfer, so free it
+                lp_model.set_var_bounds(var=transfer, lb=0.0, ub=lp_model.INFINITY)
                 lp_model.minimize(f_obj)
                 status = lp_model.solve(robust=robust, show_logs=verbose > 0, progress_text=progress_text)
 
@@ -3342,11 +3312,9 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                               hvdc_delta_store=hvdc_delta_store,
                                               counted=effort_counted, effort=effort)
                 if status == lp_model.OPTIMAL and len(effort) > 0:
-                    status = solve_least_control_effort(
-                        prob=lp_model, objective=f_obj, transfer=transfer, bound=stage_bound, effort=effort,
-                        stage_index=n_stages, logger=logger, robust=robust, show_logs=verbose > 0,
-                        progress_text=progress_text)
-                    n_stages += 1
+                    status = solve_least_control_effort(prob=lp_model, objective=f_obj, transfer=transfer,
+                                                        effort=effort, logger=logger, robust=robust,
+                                                        show_logs=verbose > 0, progress_text=progress_text)
                 else:
                     pass  # nothing to choose among the optima, or the first stage failed
                 lazy_round += 1

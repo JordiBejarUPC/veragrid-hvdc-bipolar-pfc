@@ -2601,6 +2601,40 @@ def test_ntc_reports_ttc_and_ntc() -> None:
             assert np.allclose(capacity.data_c[:, 1], hourly.results.inter_area_flows - margin)
 
 
+def test_ntc_every_offered_result_table_can_be_built() -> None:
+    """
+    The GUI lists the available results of a study and builds a table when one is clicked.
+    Every result type the NTC snapshot and time series results offer must therefore build.
+    """
+    time_array: np.ndarray = np.array(['2020-01-01T00', '2020-01-01T01'], dtype='datetime64[h]')
+    ts_results: OptimalNetTransferCapacityTimeSeriesResults = OptimalNetTransferCapacityTimeSeriesResults(
+        bus_names=np.array(['b1', 'b2']),
+        branch_names=np.array(['br1']),
+        hvdc_names=np.array(['h1']),
+        vsc_names=np.array(['v1']),
+        contingency_group_names=np.array(['g1']),
+        time_array=time_array,
+        time_indices=np.array([0, 1]),
+    )
+    snapshot_results: gce.OptimalNetTransferCapacityResults = gce.OptimalNetTransferCapacityResults(
+        bus_names=np.array(['b1', 'b2']),
+        branch_names=np.array(['br1']),
+        hvdc_names=np.array(['h1']),
+        vsc_names=np.array(['v1']),
+        contingency_group_names=np.array(['g1']),
+    )
+
+    # Walk the same category. Result types structure the results tree is built from
+    results: gce.OptimalNetTransferCapacityResults | OptimalNetTransferCapacityTimeSeriesResults
+    result_types: List[ResultTypes]
+    result_type: ResultTypes
+    for results in (snapshot_results, ts_results):
+        for result_types in results.available_results.values():
+            for result_type in result_types:
+                table: gce.ResultsTable = results.mdl(result_type)
+                assert table is not None, result_type
+
+
 def test_ntc_ts_solution_status_column() -> None:
     """
     The net-transfer-capacity time-series table reports Optimal, Relaxed, or
