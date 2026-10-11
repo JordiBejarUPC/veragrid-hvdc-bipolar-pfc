@@ -219,6 +219,56 @@ def _connect_all_named_input_vars(
     return len(matching_inputs)
 
 
+def _connect_all_referenced_input_vars(
+        block: Block,
+        reference: VarPowerFlowReferenceType,
+        canonical_var: Var,
+) -> int:
+    """Connect typed template placeholders to one physical adapter variable.
+
+    Imported measurements are built before a DGS controller is wrapped by its
+    physical VSC adapter. Their root inputs therefore carry the correct
+    power-flow reference but initially own an independent UID. Replacing those
+    inputs here makes the controller and ``external_mapping`` consume the same
+    physical variable during initialization and runtime.
+
+    :param block: Imported controller hierarchy updated in place.
+    :param reference: Exact terminal quantity represented by the placeholders.
+    :param canonical_var: Physical adapter variable owning that quantity.
+    :return: Number of distinct placeholder UIDs connected.
+    """
+    matching_inputs: List[Var] = list()
+    matching_uids: Set[int] = set()
+    candidate_block: Block
+    input_var: Var
+
+    # Collect before substitution because a root input and several measurement
+    # children can expose the same placeholder object.
+    for candidate_block in block.get_all_blocks():
+        for input_var in candidate_block.in_vars:
+            if (
+                    input_var.ref == reference
+                    and input_var.uid != canonical_var.uid
+                    and input_var.uid not in matching_uids
+            ):
+                matching_inputs.append(input_var)
+                matching_uids.add(input_var.uid)
+            else:
+                pass
+
+    for input_var in matching_inputs:
+        block.update_model(input_var, canonical_var)
+
+    if len(matching_inputs) > 0:
+        _remove_connected_input_runtime_aliases(
+            block=block,
+            canonical_var=canonical_var,
+        )
+    else:
+        pass
+    return len(matching_inputs)
+
+
 def _remove_connected_input_runtime_aliases(
         block: Block,
         canonical_var: Var,
@@ -775,6 +825,29 @@ def build_dgs_elmvscmono_rms_runtime_template(
     )
     epsilon: Var = Var(name="elmvscmono_epsilon")
 
+    # Measurements created by the DGS parser initially consume independent
+    # typed placeholders. Bind them to the adapter variables that own the
+    # external power-flow values before wrapper interfaces are assembled.
+    physical_input_bindings: Tuple[
+        Tuple[VarPowerFlowReferenceType, Var],
+        ...,
+    ] = (
+        (VarPowerFlowReferenceType.Vf_dc, dc_voltage),
+        (VarPowerFlowReferenceType.Vmt, ac_voltage_magnitude),
+        (VarPowerFlowReferenceType.Vat, ac_voltage_angle),
+        (VarPowerFlowReferenceType.Pf, dc_power),
+        (VarPowerFlowReferenceType.Pt, ac_active_power),
+        (VarPowerFlowReferenceType.Qt, ac_reactive_power),
+    )
+    physical_reference: VarPowerFlowReferenceType
+    physical_var: Var
+    for physical_reference, physical_var in physical_input_bindings:
+        _connect_all_referenced_input_vars(
+            block=control_block,
+            reference=physical_reference,
+            canonical_var=physical_var,
+        )
+
     # Rotate the network voltage into the exact reference frame exported by
     # PowerFactory. cosref/sinref are controller outputs, not inferred angles.
     ac_voltage_real = ac_voltage_magnitude * sym.cos(ac_voltage_angle)
@@ -1169,6 +1242,31 @@ def build_dgs_elmvsc_rms_runtime_template(
         name="elmvsc_system_power_base_mva",
     )
     epsilon: Var = Var(name="elmvsc_epsilon")
+
+    # Rebind parser-created measurement inputs to the exact variables exposed
+    # through this adapter's external mapping. This prevents parallel Pt/Qt or
+    # voltage identities from surviving into explicit initialization.
+    physical_input_bindings: Tuple[
+        Tuple[VarPowerFlowReferenceType, Var],
+        ...,
+    ] = (
+        (VarPowerFlowReferenceType.Vf_dc, dc_positive_voltage),
+        (VarPowerFlowReferenceType.Vt_dc, dc_negative_voltage),
+        (VarPowerFlowReferenceType.Vmt, ac_voltage_magnitude),
+        (VarPowerFlowReferenceType.Vat, ac_voltage_angle),
+        (VarPowerFlowReferenceType.Pf, dc_power),
+        (VarPowerFlowReferenceType.Pt, ac_active_power),
+        (VarPowerFlowReferenceType.Qt, ac_reactive_power),
+    )
+    physical_reference: VarPowerFlowReferenceType
+    physical_var: Var
+    for physical_reference, physical_var in physical_input_bindings:
+        _connect_all_referenced_input_vars(
+            block=control_block,
+            reference=physical_reference,
+            canonical_var=physical_var,
+        )
+
     dc_span = dc_positive_voltage - dc_negative_voltage
     physical_dc_span = (
             dc_positive_voltage * dc_positive_nominal_voltage

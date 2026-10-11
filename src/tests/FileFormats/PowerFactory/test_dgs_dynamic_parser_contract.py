@@ -84,6 +84,8 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
+    _add_required_dgs_rms_measurements,
+    _assign_dgs_external_input_references,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
     build_dgs_dynamic_model_import_bundle,
@@ -148,6 +150,122 @@ from VeraGridEngine.enumerations import (
     FileType,
     VarPowerFlowReferenceType,
 )
+
+
+def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
+    """Create from/to measurements without exposing derived controller inputs.
+
+    :return: None.
+    """
+    dc_bus: Bus = Bus(name="DC", is_dc=True)
+    ac_bus: Bus = Bus(name="AC")
+    converter: VSC = VSC(bus_from=dc_bus, bus_to=ac_bus)
+    input_names: tuple[str, ...] = (
+        "Vdc",
+        "Vm",
+        "Va",
+        "u",
+        "ur",
+        "ui",
+        "cosphi",
+        "sinphi",
+        "P_act",
+        "Q_act",
+    )
+    controller_inputs: list[Var] = list(
+        Var(name=input_name) for input_name in input_names
+    )
+    controller: Block = Block(
+        name="DGS controller",
+        in_vars=list(controller_inputs),
+    )
+    root_block: Block = Block(
+        name="DGS VSC",
+        children=list((controller,)),
+        in_vars=list(controller_inputs),
+    )
+
+    _assign_dgs_external_input_references(
+        block=root_block,
+        device_tpe=DeviceType.VscDevice,
+    )
+    _add_required_dgs_rms_measurements(
+        block=root_block,
+        host_device=converter,
+    )
+
+    child_names: set[str] = set(
+        child_block.name for child_block in root_block.children
+    )
+    assert "MEASUREMENTS_VOLTAGE_ANGLE_FROM" in child_names
+    assert "MEASUREMENTS_VOLTAGE_ANGLE_TO" in child_names
+    assert "MEASUREMENTS_VOLTAGE_FROM_POLAR_TO" in child_names
+    assert "MEASUREMENTS_PLL_TO" in child_names
+    assert "MEASUREMENTS_P_Q_TO" in child_names
+
+    controller_refs: set[VarPowerFlowReferenceType] = set(
+        input_var.ref
+        for input_var in controller.in_vars
+        if isinstance(input_var.ref, VarPowerFlowReferenceType)
+    )
+    assert VarPowerFlowReferenceType.COSPHIt in controller_refs
+    assert VarPowerFlowReferenceType.SINPHIt in controller_refs
+    assert VarPowerFlowReferenceType.Ut in controller_refs
+    assert VarPowerFlowReferenceType.URt in controller_refs
+    assert VarPowerFlowReferenceType.UIt in controller_refs
+
+    remaining_root_refs: set[VarPowerFlowReferenceType] = set(
+        input_var.ref
+        for input_var in root_block.in_vars
+        if isinstance(input_var.ref, VarPowerFlowReferenceType)
+    )
+    assert VarPowerFlowReferenceType.Ut not in remaining_root_refs
+    assert VarPowerFlowReferenceType.URt not in remaining_root_refs
+    assert VarPowerFlowReferenceType.UIt not in remaining_root_refs
+    assert VarPowerFlowReferenceType.COSPHIt not in remaining_root_refs
+    assert VarPowerFlowReferenceType.SINPHIt not in remaining_root_refs
+    assert VarPowerFlowReferenceType.Vf_dc in remaining_root_refs
+    assert VarPowerFlowReferenceType.Vmt in remaining_root_refs
+    assert VarPowerFlowReferenceType.Vat in remaining_root_refs
+
+    # Measurements must share the artificial physical inputs exposed by the
+    # root. Those inputs are later rebound to the real bus variables when the
+    # parsed template is assigned to its static device.
+    root_inputs_by_reference: dict[VarPowerFlowReferenceType, Var] = dict()
+    root_input: Var
+    for root_input in root_block.in_vars:
+        if isinstance(root_input.ref, VarPowerFlowReferenceType):
+            root_inputs_by_reference[root_input.ref] = root_input
+        else:
+            pass
+    measurement_block: Block
+    measurement_input: Var
+    for measurement_block in root_block.children:
+        if measurement_block.name.startswith("MEASUREMENTS_"):
+            for measurement_input in measurement_block.in_vars:
+                assert isinstance(
+                    measurement_input.ref,
+                    VarPowerFlowReferenceType,
+                )
+                assert (
+                    root_inputs_by_reference[measurement_input.ref]
+                    is measurement_input
+                )
+        else:
+            pass
+
+    assert (
+        root_inputs_by_reference[VarPowerFlowReferenceType.Vf_dc]
+        is not controller_inputs[0]
+    )
+    assert (
+        root_inputs_by_reference[VarPowerFlowReferenceType.Vmt]
+        is not controller_inputs[1]
+    )
+    assert (
+        root_inputs_by_reference[VarPowerFlowReferenceType.Vat]
+        is not controller_inputs[2]
+    )
 
 
 def test_physical_meter_terminal_side_rejects_invalid_ordinals() -> None:
@@ -737,6 +855,33 @@ def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
     )
     assert second_converter.control2 is ConverterControlType.Qac
     assert second_converter.control2_val == pytest.approx(0.0)
+
+    # Parser-created P/Q measurement placeholders must be canonicalized to the
+    # physical variables seeded through the VSC external mapping.
+    converter: VSC
+    for converter in circuit.vsc_devices:
+        mapped_active_power: Var | None = converter.rms_model.external_mapping.get(
+            VarPowerFlowReferenceType.Pt,
+            None,
+        )
+        mapped_reactive_power: Var | None = converter.rms_model.external_mapping.get(
+            VarPowerFlowReferenceType.Qt,
+            None,
+        )
+        assert mapped_active_power is not None
+        assert mapped_reactive_power is not None
+
+        candidate_block: Block
+        input_var: Var
+        for candidate_block in converter.rms_model.get_all_blocks():
+            for input_var in candidate_block.in_vars:
+                if input_var.ref == VarPowerFlowReferenceType.Pt:
+                    assert input_var.uid == mapped_active_power.uid
+                else:
+                    if input_var.ref == VarPowerFlowReferenceType.Qt:
+                        assert input_var.uid == mapped_reactive_power.uid
+                    else:
+                        pass
 
 
 def test_v1_external_sources_retain_fids_and_compile_one_reference_per_ac_region() -> None:

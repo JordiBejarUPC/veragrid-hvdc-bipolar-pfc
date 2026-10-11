@@ -19,6 +19,7 @@ from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict,
                                                                       find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
+                                                                      build_rms_pll_measurements,
                                                                       build_rms_voltage_meter_outputs_from_dc,
                                                                       build_rms_current_meter_outputs_from_pq,
                                                                       build_rms_current_meter_outputs_from_dc)
@@ -2663,6 +2664,28 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             dialog_reference = VarPowerFlowReferenceType.P
         elif reference == VarPowerFlowReferenceType.Qf or reference == VarPowerFlowReferenceType.Qt:
             dialog_reference = VarPowerFlowReferenceType.Q
+        elif reference == VarPowerFlowReferenceType.Uf or reference == VarPowerFlowReferenceType.Ut:
+            dialog_reference = VarPowerFlowReferenceType.U
+        elif reference == VarPowerFlowReferenceType.URf or reference == VarPowerFlowReferenceType.URt:
+            dialog_reference = VarPowerFlowReferenceType.UR
+        elif reference == VarPowerFlowReferenceType.UIf or reference == VarPowerFlowReferenceType.UIt:
+            dialog_reference = VarPowerFlowReferenceType.UI
+        elif reference == VarPowerFlowReferenceType.URf_A or reference == VarPowerFlowReferenceType.URt_A:
+            dialog_reference = VarPowerFlowReferenceType.UR_A
+        elif reference == VarPowerFlowReferenceType.URf_B or reference == VarPowerFlowReferenceType.URt_B:
+            dialog_reference = VarPowerFlowReferenceType.UR_B
+        elif reference == VarPowerFlowReferenceType.URf_C or reference == VarPowerFlowReferenceType.URt_C:
+            dialog_reference = VarPowerFlowReferenceType.UR_C
+        elif reference == VarPowerFlowReferenceType.UIf_A or reference == VarPowerFlowReferenceType.UIt_A:
+            dialog_reference = VarPowerFlowReferenceType.UI_A
+        elif reference == VarPowerFlowReferenceType.UIf_B or reference == VarPowerFlowReferenceType.UIt_B:
+            dialog_reference = VarPowerFlowReferenceType.UI_B
+        elif reference == VarPowerFlowReferenceType.UIf_C or reference == VarPowerFlowReferenceType.UIt_C:
+            dialog_reference = VarPowerFlowReferenceType.UI_C
+        elif reference == VarPowerFlowReferenceType.COSPHIf or reference == VarPowerFlowReferenceType.COSPHIt:
+            dialog_reference = VarPowerFlowReferenceType.COSPHI
+        elif reference == VarPowerFlowReferenceType.SINPHIf or reference == VarPowerFlowReferenceType.SINPHIt:
+            dialog_reference = VarPowerFlowReferenceType.SINPHI
         else:
             dialog_reference = reference
         return dialog_reference
@@ -5015,6 +5038,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
             block, vars_list = build_rms_voltage_meter_outputs_from_polar(self.var_factory, bus_vars[0], bus_vars[1],
                                                                           nominal_frequency, nominal_frequency)
+        if block_type == BlockType.MEASUREMENTS_PLL:
+            block, vars_list = build_rms_pll_measurements(self.var_factory, bus_vars[1])
 
         elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
             block, vars_list = build_rms_voltage_meter_outputs_from_dc(self.var_factory, bus_vars[0],

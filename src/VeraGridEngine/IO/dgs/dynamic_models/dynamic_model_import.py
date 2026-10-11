@@ -16,7 +16,10 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramConnection
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -85,7 +88,19 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsvs_runtime_adapter import (
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 from VeraGridEngine.IO.dynamic_model_import_utils import sanitize_dynamic_model_file_stem
 from VeraGridEngine.Utils.Symbolic.block import Block, find_connections
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (
+    build_rms_pll_measurements,
+    build_rms_pll_measurements_from,
+    build_rms_pll_measurements_to,
+    build_rms_voltage_meter_outputs_from_dc_from,
+    build_rms_voltage_meter_outputs_from_dc_to,
+    build_rms_voltage_meter_outputs_from_dc,
+    build_rms_voltage_meter_outputs_from_polar_from,
+    build_rms_voltage_meter_outputs_from_polar_to,
+    build_rms_voltage_meter_outputs_from_polar,
+    find_measurements_for_inputs_group,
+)
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
@@ -93,6 +108,7 @@ from VeraGridEngine.enumerations import (
     DeviceType,
     DgsDynamicAssociationRole,
     DynamicSimulationMode,
+    RmsTerminalSide,
     VarPowerFlowReferenceType,
 )
 
@@ -1662,6 +1678,643 @@ def _apply_composite_child_interface_if_missing(block: Block) -> None:
     block.out_vars = list(output_vars_by_uid.values())
 
 
+def _get_internally_connected_input_object_ids(block: Block) -> Set[int]:
+    """Return child-input object identities supplied by another child.
+
+    The DGS materializer reuses the exact ``Var`` identity, UID or shared
+    reference when it resolves a routed signal. Only inputs absent from this
+    internal graph belong to the public power-flow interface.
+
+    :param block: Composite block whose direct children form the signal graph.
+    :return: Object identities of child inputs connected inside the composite.
+    """
+    connected_input_object_ids: Set[int] = set()
+    source_block: Block
+    target_block: Block
+    signal_pairs: List[tuple[Var, Var]]
+    power_flow_pairs: List[tuple[Var, Var]]
+    signal_pair: tuple[Var, Var]
+
+    # Inspect every directed child pair because DGS signal routing is ordered
+    # from a producer output to a consumer input.
+    for source_block in block.children:
+        for target_block in block.children:
+            if source_block is target_block:
+                pass
+            else:
+                signal_pairs, power_flow_pairs = find_connections(
+                    source_block,
+                    target_block,
+                )
+                for signal_pair in signal_pairs:
+                    connected_input_object_ids.add(id(signal_pair[1]))
+                for signal_pair in power_flow_pairs:
+                    connected_input_object_ids.add(id(signal_pair[1]))
+
+    return connected_input_object_ids
+
+
+def _resolve_dgs_external_input_reference(
+        input_name: str,
+        device_tpe: DeviceType,
+) -> VarPowerFlowReferenceType | None:
+    """Resolve one public DGS input into its power-flow reference.
+
+    Names are interpreted only after topology has proved that the input has no
+    internal producer. Branch-like VSC measurements use terminal-specific
+    references so equal physical quantities at opposite terminals cannot be
+    joined by the editor merely because their generic reference matches.
+
+    :param input_name: Imported DGS signal name.
+    :param device_tpe: Physical device family owning the composite model.
+    :return: Matching power-flow reference, or ``None`` for a control signal.
+    """
+    normalized_name: str = input_name.strip().lower()
+    reference: VarPowerFlowReferenceType | None
+
+    if device_tpe == DeviceType.VscDevice:
+        vsc_references: Dict[str, VarPowerFlowReferenceType] = dict((
+            ("vdc", VarPowerFlowReferenceType.Vf_dc),
+            ("vm", VarPowerFlowReferenceType.Vmt),
+            ("va", VarPowerFlowReferenceType.Vat),
+            ("u", VarPowerFlowReferenceType.Ut),
+            ("ur", VarPowerFlowReferenceType.URt),
+            ("ui", VarPowerFlowReferenceType.UIt),
+            ("ur_a", VarPowerFlowReferenceType.URt_A),
+            ("ur_b", VarPowerFlowReferenceType.URt_B),
+            ("ur_c", VarPowerFlowReferenceType.URt_C),
+            ("ui_a", VarPowerFlowReferenceType.UIt_A),
+            ("ui_b", VarPowerFlowReferenceType.UIt_B),
+            ("ui_c", VarPowerFlowReferenceType.UIt_C),
+            ("p_act", VarPowerFlowReferenceType.Pt),
+            ("q_act", VarPowerFlowReferenceType.Qt),
+            ("cosphi", VarPowerFlowReferenceType.COSPHIt),
+            ("sinphi", VarPowerFlowReferenceType.SINPHIt),
+            ("cosref", VarPowerFlowReferenceType.COSPHIt),
+            ("sinref", VarPowerFlowReferenceType.SINPHIt),
+        ))
+        reference = vsc_references.get(normalized_name, None)
+    else:
+        device_is_injection: bool = device_tpe in (
+            DeviceType.GeneratorDevice,
+            DeviceType.LoadDevice,
+            DeviceType.BatteryDevice,
+            DeviceType.ControllableShuntDevice,
+        )
+        if device_is_injection:
+            injection_references: Dict[str, VarPowerFlowReferenceType] = dict((
+                ("vm", VarPowerFlowReferenceType.Vm),
+                ("va", VarPowerFlowReferenceType.Va),
+                ("u", VarPowerFlowReferenceType.U),
+                ("ur", VarPowerFlowReferenceType.UR),
+                ("ui", VarPowerFlowReferenceType.UI),
+                ("ur_a", VarPowerFlowReferenceType.UR_A),
+                ("ur_b", VarPowerFlowReferenceType.UR_B),
+                ("ur_c", VarPowerFlowReferenceType.UR_C),
+                ("ui_a", VarPowerFlowReferenceType.UI_A),
+                ("ui_b", VarPowerFlowReferenceType.UI_B),
+                ("ui_c", VarPowerFlowReferenceType.UI_C),
+                ("p_act", VarPowerFlowReferenceType.P),
+                ("q_act", VarPowerFlowReferenceType.Q),
+                ("cosphi", VarPowerFlowReferenceType.COSPHI),
+                ("sinphi", VarPowerFlowReferenceType.SINPHI),
+                ("cosref", VarPowerFlowReferenceType.COSPHI),
+                ("sinref", VarPowerFlowReferenceType.SINPHI),
+            ))
+            reference = injection_references.get(normalized_name, None)
+        else:
+            reference = None
+
+    return reference
+
+
+def _assign_dgs_external_input_references(
+        block: Block,
+        device_tpe: DeviceType,
+) -> None:
+    """Type child inputs that remain exposed outside a DGS composite.
+
+    :param block: Fully connected composite built from direct DGS children.
+    :param device_tpe: Physical device family owning the composite model.
+    :return: None.
+    """
+    connected_input_object_ids: Set[int] = (
+        _get_internally_connected_input_object_ids(block=block)
+    )
+    child_block: Block
+    input_var: Var
+    resolved_reference: VarPowerFlowReferenceType | None
+
+    # Preserve internal control signals unchanged. The editor must only create
+    # physical measurement blocks for inputs that cross the root boundary.
+    for child_block in block.children:
+        for input_var in child_block.in_vars:
+            if id(input_var) in connected_input_object_ids:
+                pass
+            else:
+                resolved_reference = _resolve_dgs_external_input_reference(
+                    input_name=input_var.name,
+                    device_tpe=device_tpe,
+                )
+                if resolved_reference is None:
+                    pass
+                else:
+                    input_var.ref = resolved_reference
+
+
+def _collect_unconnected_dgs_child_inputs(
+        block: Block,
+) -> List[Tuple[Block, Var]]:
+    """Collect direct-child inputs that have no producer inside a composite.
+
+    :param block: Composite DGS root whose direct children are inspected.
+    :return: Ordered owner-variable pairs for unconnected child inputs.
+    """
+    connected_input_object_ids: Set[int] = (
+        _get_internally_connected_input_object_ids(block=block)
+    )
+    unconnected_inputs: List[Tuple[Block, Var]] = list()
+    child_block: Block
+    input_var: Var
+    for child_block in block.children:
+        for input_var in child_block.in_vars:
+            if id(input_var) in connected_input_object_ids:
+                pass
+            else:
+                unconnected_inputs.append((child_block, input_var))
+    return unconnected_inputs
+
+
+def _classify_rms_measurement_terminal(
+        reference: VarPowerFlowReferenceType,
+) -> RmsTerminalSide | None:
+    """Classify one measurement reference by its physical terminal.
+
+    :param reference: Typed power-flow or measurement reference.
+    :return: From, to, bus, or ``None`` when the reference is not measurable.
+    """
+    from_references: Set[VarPowerFlowReferenceType] = set((
+        VarPowerFlowReferenceType.Vmf,
+        VarPowerFlowReferenceType.Vaf,
+        VarPowerFlowReferenceType.Vf_dc,
+        VarPowerFlowReferenceType.Pf,
+        VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Uf,
+        VarPowerFlowReferenceType.URf,
+        VarPowerFlowReferenceType.UIf,
+        VarPowerFlowReferenceType.URf_A,
+        VarPowerFlowReferenceType.URf_B,
+        VarPowerFlowReferenceType.URf_C,
+        VarPowerFlowReferenceType.UIf_A,
+        VarPowerFlowReferenceType.UIf_B,
+        VarPowerFlowReferenceType.UIf_C,
+        VarPowerFlowReferenceType.COSPHIf,
+        VarPowerFlowReferenceType.SINPHIf,
+        VarPowerFlowReferenceType.If_dc,
+    ))
+    to_references: Set[VarPowerFlowReferenceType] = set((
+        VarPowerFlowReferenceType.Vmt,
+        VarPowerFlowReferenceType.Vat,
+        VarPowerFlowReferenceType.Vt_dc,
+        VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qt,
+        VarPowerFlowReferenceType.Ut,
+        VarPowerFlowReferenceType.URt,
+        VarPowerFlowReferenceType.UIt,
+        VarPowerFlowReferenceType.URt_A,
+        VarPowerFlowReferenceType.URt_B,
+        VarPowerFlowReferenceType.URt_C,
+        VarPowerFlowReferenceType.UIt_A,
+        VarPowerFlowReferenceType.UIt_B,
+        VarPowerFlowReferenceType.UIt_C,
+        VarPowerFlowReferenceType.COSPHIt,
+        VarPowerFlowReferenceType.SINPHIt,
+        VarPowerFlowReferenceType.It_dc,
+    ))
+    bus_references: Set[VarPowerFlowReferenceType] = set((
+        VarPowerFlowReferenceType.Vm,
+        VarPowerFlowReferenceType.Va,
+        VarPowerFlowReferenceType.Vdc,
+        VarPowerFlowReferenceType.P,
+        VarPowerFlowReferenceType.Q,
+        VarPowerFlowReferenceType.U,
+        VarPowerFlowReferenceType.UR,
+        VarPowerFlowReferenceType.UI,
+        VarPowerFlowReferenceType.UR_A,
+        VarPowerFlowReferenceType.UR_B,
+        VarPowerFlowReferenceType.UR_C,
+        VarPowerFlowReferenceType.UI_A,
+        VarPowerFlowReferenceType.UI_B,
+        VarPowerFlowReferenceType.UI_C,
+        VarPowerFlowReferenceType.COSPHI,
+        VarPowerFlowReferenceType.SINPHI,
+        VarPowerFlowReferenceType.I_DC,
+    ))
+    if reference in from_references:
+        terminal_side: RmsTerminalSide | None = RmsTerminalSide.FROM
+    else:
+        if reference in to_references:
+            terminal_side = RmsTerminalSide.TO
+        else:
+            if reference in bus_references:
+                terminal_side = RmsTerminalSide.BUS
+            else:
+                terminal_side = None
+    return terminal_side
+
+
+def _get_rms_terminal_physical_references(
+        block_type: BlockType,
+        terminal_side: RmsTerminalSide,
+        is_dc_terminal: bool,
+) -> List[VarPowerFlowReferenceType]:
+    """Return the physical root inputs required by one RMS measurement.
+
+    :param block_type: Measurement family selected for the imported signals.
+    :param terminal_side: Physical terminal represented by the measurement.
+    :param is_dc_terminal: Whether the selected physical terminal is DC.
+    :return: Ordered physical references required to build the measurement.
+    """
+    if terminal_side is RmsTerminalSide.FROM:
+        vm_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType.Vmf
+        va_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType.Vaf
+        vdc_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType.Vf_dc
+        p_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType.Pf
+        q_reference: VarPowerFlowReferenceType = VarPowerFlowReferenceType.Qf
+    else:
+        if terminal_side is RmsTerminalSide.TO:
+            vm_reference = VarPowerFlowReferenceType.Vmt
+            va_reference = VarPowerFlowReferenceType.Vat
+            vdc_reference = VarPowerFlowReferenceType.Vt_dc
+            p_reference = VarPowerFlowReferenceType.Pt
+            q_reference = VarPowerFlowReferenceType.Qt
+        else:
+            vm_reference = VarPowerFlowReferenceType.Vm
+            va_reference = VarPowerFlowReferenceType.Va
+            vdc_reference = VarPowerFlowReferenceType.Vdc
+            p_reference = VarPowerFlowReferenceType.P
+            q_reference = VarPowerFlowReferenceType.Q
+
+    # Each measurement receives the smallest physical contract from which its
+    # requested derived signals can be calculated.
+    if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
+        required_references: List[VarPowerFlowReferenceType] = list((
+            vm_reference,
+            va_reference,
+        ))
+    else:
+        if block_type == BlockType.MEASUREMENTS_PLL:
+            required_references = list((va_reference,))
+        else:
+            if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
+                required_references = list((vdc_reference,))
+            else:
+                if block_type == BlockType.MEASUREMENTS_CURRENT_FROM_PQ:
+                    required_references = list((
+                        vm_reference,
+                        va_reference,
+                        p_reference,
+                        q_reference,
+                    ))
+                else:
+                    if block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
+                        if is_dc_terminal:
+                            required_references = list((vdc_reference,))
+                        else:
+                            required_references = list((
+                                vm_reference,
+                                va_reference,
+                            ))
+                    else:
+                        if block_type == BlockType.MEASUREMENTS_P_Q:
+                            if is_dc_terminal:
+                                required_references = list((p_reference,))
+                            else:
+                                required_references = list((
+                                    p_reference,
+                                    q_reference,
+                                ))
+                        else:
+                            required_references = list()
+    return required_references
+
+
+def _get_or_create_dgs_physical_input(
+        block: Block,
+        reference: VarPowerFlowReferenceType,
+        physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
+        var_factory: VarFactory,
+) -> Var:
+    """Resolve one canonical physical input for an imported DGS template.
+
+    :param block: Imported root that exposes the physical input.
+    :param reference: Exact power-flow quantity required by a measurement.
+    :param physical_inputs_by_reference: Canonical inputs already allocated.
+    :param var_factory: Factory owning newly allocated template variables.
+    :return: Canonical physical input for the requested reference.
+    """
+    physical_input: Var | None = physical_inputs_by_reference.get(reference, None)
+    if physical_input is None:
+        # The parser has no bus model yet. Create the same typed boundary
+        # variable used by native templates so device assignment can connect it
+        # to the real bus through ``connect_bus_variables_rms`` later.
+        physical_input = var_factory.add_var(
+            name=reference.name,
+            reference=reference,
+        )
+        physical_inputs_by_reference[reference] = physical_input
+        block.in_vars.append(physical_input)
+    else:
+        pass
+    return physical_input
+
+
+def _build_dgs_rms_measurement_block(
+        block_type: BlockType,
+        terminal_side: RmsTerminalSide,
+        is_dc_terminal: bool,
+        physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var],
+        var_factory: VarFactory,
+) -> Block | None:
+    """Build one required RMS measurement for an exact terminal.
+
+    :param block_type: Measurement family selected from the reference catalog.
+    :param terminal_side: Physical terminal represented by the block.
+    :param is_dc_terminal: Whether the selected physical terminal is DC.
+    :param physical_inputs_by_reference: Canonical physical template inputs.
+    :param var_factory: Isolated factory owned by this imported template.
+    :return: Constructed measurement block, or ``None`` without prerequisites.
+    """
+    measurement_block: Block | None = None
+    variables: List[Var]
+    vm: Var | None
+    va: Var | None
+    vdc: Var | None
+    if terminal_side is RmsTerminalSide.FROM:
+        vm = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vmf, None)
+        va = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vaf, None)
+        vdc = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vf_dc, None)
+    else:
+        if terminal_side is RmsTerminalSide.TO:
+            vm = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vmt, None)
+            va = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vat, None)
+            vdc = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vt_dc, None)
+        else:
+            vm = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vm, None)
+            va = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Va, None)
+            vdc = physical_inputs_by_reference.get(VarPowerFlowReferenceType.Vdc, None)
+
+    if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
+        if vm is None or va is None:
+            pass
+        else:
+            if terminal_side is RmsTerminalSide.FROM:
+                measurement_block, variables = build_rms_voltage_meter_outputs_from_polar_from(
+                    var_factory=var_factory,
+                    vm=vm,
+                    va=va,
+                )
+            else:
+                if terminal_side is RmsTerminalSide.TO:
+                    measurement_block, variables = build_rms_voltage_meter_outputs_from_polar_to(
+                        var_factory=var_factory,
+                        vm=vm,
+                        va=va,
+                    )
+                else:
+                    nominal_frequency: Const = var_factory.add_const(50.0)
+                    measurement_block, variables = build_rms_voltage_meter_outputs_from_polar(
+                        var_factory=var_factory,
+                        vm=vm,
+                        va=va,
+                        measured_frequency_hz=nominal_frequency,
+                        nominal_frequency_hz=nominal_frequency,
+                    )
+                    measurement_block.in_vars = list((vm, va))
+                    measurement_block.out_vars = variables
+    else:
+        if block_type == BlockType.MEASUREMENTS_PLL:
+            if va is None:
+                pass
+            else:
+                if terminal_side is RmsTerminalSide.FROM:
+                    measurement_block, variables = build_rms_pll_measurements_from(
+                        va=va,
+                        var_factory=var_factory,
+                    )
+                else:
+                    if terminal_side is RmsTerminalSide.TO:
+                        measurement_block, variables = build_rms_pll_measurements_to(
+                            va=va,
+                            var_factory=var_factory,
+                        )
+                    else:
+                        measurement_block, variables = build_rms_pll_measurements(
+                            va=va,
+                            var_factory=var_factory,
+                        )
+        else:
+            if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
+                if vdc is None:
+                    pass
+                else:
+                    if terminal_side is RmsTerminalSide.FROM:
+                        measurement_block, variables = build_rms_voltage_meter_outputs_from_dc_from(
+                            var_factory=var_factory,
+                            vdc=vdc,
+                        )
+                    else:
+                        if terminal_side is RmsTerminalSide.TO:
+                            measurement_block, variables = build_rms_voltage_meter_outputs_from_dc_to(
+                                var_factory=var_factory,
+                                vdc=vdc,
+                            )
+                        else:
+                            nominal_frequency = var_factory.add_const(50.0)
+                            measurement_block, variables = build_rms_voltage_meter_outputs_from_dc(
+                                var_factory=var_factory,
+                                vdc=vdc,
+                                nominal_frequency_hz=nominal_frequency,
+                            )
+                            measurement_block.in_vars = list((vdc,))
+                            measurement_block.out_vars = variables
+            else:
+                if block_type in (
+                        BlockType.MEASUREMENTS_VOLTAGE_ANGLE,
+                        BlockType.MEASUREMENTS_P_Q,
+                ):
+                    pass_through_vars: List[Var] = list()
+                    required_references: List[VarPowerFlowReferenceType] = (
+                        _get_rms_terminal_physical_references(
+                            block_type=block_type,
+                            terminal_side=terminal_side,
+                            is_dc_terminal=is_dc_terminal,
+                        )
+                    )
+                    required_reference: VarPowerFlowReferenceType
+                    for required_reference in required_references:
+                        input_var: Var | None = physical_inputs_by_reference.get(
+                            required_reference,
+                            None,
+                        )
+                        if block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
+                            include_var: bool = input_var in (vm, va, vdc)
+                        else:
+                            include_var = (
+                                input_var is not None
+                                and input_var.ref == required_reference
+                            )
+                        if (
+                                include_var
+                                and input_var is not None
+                                and input_var not in pass_through_vars
+                        ):
+                            pass_through_vars.append(input_var)
+                        else:
+                            pass
+                    if len(pass_through_vars) == 0:
+                        pass
+                    else:
+                        measurement_block = Block(
+                            in_vars=list(pass_through_vars),
+                            out_vars=pass_through_vars,
+                        )
+                else:
+                    pass
+
+    if measurement_block is None:
+        pass
+    else:
+        measurement_block.name = block_type.name + "_" + terminal_side.name
+    return measurement_block
+
+
+def _add_required_dgs_rms_measurements(
+        block: Block,
+        host_device: DynamicDevice,
+) -> None:
+    """Materialize and connect measurements required by one imported model.
+
+    :param block: Imported DGS composite root.
+    :param host_device: Exact static device that owns the final RMS template.
+    :return: None.
+    """
+    unconnected_inputs: List[Tuple[Block, Var]] = (
+        _collect_unconnected_dgs_child_inputs(block=block)
+    )
+    inputs_by_terminal: Dict[RmsTerminalSide, List[Tuple[Block, Var]]] = dict((
+        (RmsTerminalSide.FROM, list()),
+        (RmsTerminalSide.TO, list()),
+        (RmsTerminalSide.BUS, list()),
+    ))
+    owner_block: Block
+    input_var: Var
+    for owner_block, input_var in unconnected_inputs:
+        if isinstance(input_var.ref, VarPowerFlowReferenceType):
+            terminal_side: RmsTerminalSide | None = (
+                _classify_rms_measurement_terminal(reference=input_var.ref)
+            )
+            if terminal_side is None:
+                pass
+            else:
+                inputs_by_terminal[terminal_side].append((owner_block, input_var))
+        else:
+            pass
+
+    measurement_var_factory: VarFactory = VarFactory()
+    physical_inputs_by_reference: Dict[VarPowerFlowReferenceType, Var] = dict()
+    replaced_input_object_ids: Set[int] = set()
+    terminal_side: RmsTerminalSide
+    terminal_inputs: List[Tuple[Block, Var]]
+    for terminal_side, terminal_inputs in inputs_by_terminal.items():
+        if len(terminal_inputs) == 0:
+            pass
+        else:
+            if isinstance(host_device, BranchParent):
+                if terminal_side is RmsTerminalSide.FROM:
+                    terminal_bus = host_device.bus_from
+                else:
+                    if terminal_side is RmsTerminalSide.TO:
+                        terminal_bus = host_device.bus_to
+                    else:
+                        terminal_bus = None
+            else:
+                if isinstance(host_device, InjectionParent):
+                    if terminal_side is RmsTerminalSide.BUS:
+                        terminal_bus = host_device.bus
+                    else:
+                        terminal_bus = None
+                else:
+                    terminal_bus = None
+
+            if terminal_bus is None:
+                pass
+            else:
+                terminal_vars: List[Var] = list(
+                    input_entry[1] for input_entry in terminal_inputs
+                )
+                measurement_types: List[BlockType] = (
+                    find_measurements_for_inputs_group(
+                        bus=terminal_bus,
+                        inputs=terminal_vars,
+                    )
+                )
+                measurement_type: BlockType
+                for measurement_type in measurement_types:
+                    # Allocate every prerequisite before invoking the builder.
+                    # A single canonical input is reused across all measurements
+                    # that observe the same physical terminal quantity.
+                    required_references: List[VarPowerFlowReferenceType] = (
+                        _get_rms_terminal_physical_references(
+                            block_type=measurement_type,
+                            terminal_side=terminal_side,
+                            is_dc_terminal=terminal_bus.is_dc,
+                        )
+                    )
+                    required_reference: VarPowerFlowReferenceType
+                    for required_reference in required_references:
+                        _get_or_create_dgs_physical_input(
+                            block=block,
+                            reference=required_reference,
+                            physical_inputs_by_reference=physical_inputs_by_reference,
+                            var_factory=measurement_var_factory,
+                        )
+                    measurement_block: Block | None = _build_dgs_rms_measurement_block(
+                        block_type=measurement_type,
+                        terminal_side=terminal_side,
+                        is_dc_terminal=terminal_bus.is_dc,
+                        physical_inputs_by_reference=physical_inputs_by_reference,
+                        var_factory=measurement_var_factory,
+                    )
+                    if measurement_block is None:
+                        pass
+                    else:
+                        measurement_output: Var
+                        for measurement_output in measurement_block.out_vars:
+                            for owner_block, input_var in terminal_inputs:
+                                if (
+                                        input_var.ref == measurement_output.ref
+                                        and input_var is not measurement_output
+                                ):
+                                    owner_block.update_model(
+                                        old=input_var,
+                                        new=measurement_output,
+                                    )
+                                    replaced_input_object_ids.add(id(input_var))
+                                else:
+                                    pass
+                        block.children.append(measurement_block)
+
+    if len(replaced_input_object_ids) == 0:
+        pass
+    else:
+        block.in_vars = list(
+            root_input
+            for root_input in block.in_vars
+            if id(root_input) not in replaced_input_object_ids
+        )
+
+
 def _clone_import_block(block: Block) -> Block:
     """
     Clone one imported symbolic block for one selected target template.
@@ -1764,6 +2417,7 @@ def _build_dgs_direct_runtime_template(
         adapter_kind: _DgsRuntimeAdapterKind | None,
         direct_result: DgsDirectRootBuildResult | None,
         source_svs: ElmSvs | None,
+        host_device: DynamicDevice | None,
 ) -> RmsModelTemplate | EmtModelTemplate:
     """Wrap one directly materialized DGS block in its final template.
 
@@ -1778,8 +2432,30 @@ def _build_dgs_direct_runtime_template(
     :param adapter_kind: Import-local runtime adapter classification.
     :param direct_result: Transient direct-root conversion context, if present.
     :param source_svs: Exact transient ElmSvs source, when adapting an SVC.
+    :param host_device: Exact static host used to resolve measurement terminals.
     :return: Final RMS or EMT template ready for circuit registration.
     """
+    # Type only child inputs whose DGS signal has no internal producer. The
+    # synthesized root interface then exposes the same typed Var objects.
+    _assign_dgs_external_input_references(
+        block=source_block,
+        device_tpe=device_tpe,
+    )
+
+    # Native PowerFactory meters are not executable ElmDsl children. Replace
+    # their missing signals with explicit VeraGrid measurements before the root
+    # interface is finalized for the editor and runtime adapter.
+    if (
+            target_domain == DynamicSimulationMode.RMS
+            and host_device is not None
+    ):
+        _add_required_dgs_rms_measurements(
+            block=source_block,
+            host_device=host_device,
+        )
+    else:
+        pass
+
     # Complete only the public composite ports already owned by the child graph.
     _apply_composite_child_interface_if_missing(block=source_block)
     source_block.name = template_name
@@ -2955,6 +3631,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
             pass
         else:
             source_svs: ElmSvs | None = None
+            host_device_for_measurements: DynamicDevice | None = None
             if host_identity is None:
                 resolved_device_tpe: DeviceType = (
                     DeviceType.DynamicModelHostDevice
@@ -3019,6 +3696,21 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
                 else:
                     pass
 
+                exact_host_devices_for_measurements: List[DynamicDevice] = (
+                    _find_exact_dgs_dynamic_host_devices(
+                        circuit=circuit,
+                        source_element_dgs_id=host_identity[0],
+                        device_tpe=host_identity[1],
+                        source_element_class=host_identity[2],
+                    )
+                )
+                if len(exact_host_devices_for_measurements) == 1:
+                    host_device_for_measurements = (
+                        exact_host_devices_for_measurements[0]
+                    )
+                else:
+                    pass
+
             template_obj: RmsModelTemplate | EmtModelTemplate = (
                 _build_dgs_direct_runtime_template(
                     source_block=source_block,
@@ -3028,6 +3720,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
                     adapter_kind=adapter_kind,
                     direct_result=direct_result,
                     source_svs=source_svs,
+                    host_device=host_device_for_measurements,
                 )
             )
             if (
@@ -3157,6 +3850,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
                             adapter_kind=None,
                             direct_result=None,
                             source_svs=None,
+                            host_device=None,
                         )
                     )
                     standalone_registered: bool = _register_dgs_direct_template(

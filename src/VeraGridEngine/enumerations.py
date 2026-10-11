@@ -4475,6 +4475,12 @@ class VarPowerFlowReferenceType(Enum):
     UR = "UR"
     UI = "UI"
     U = "U"
+    URf = "URf"  # From-terminal RMS voltage real component.
+    URt = "URt"  # To-terminal RMS voltage real component.
+    UIf = "UIf"  # From-terminal RMS voltage imaginary component.
+    UIt = "UIt"  # To-terminal RMS voltage imaginary component.
+    Uf = "Uf"  # From-terminal RMS voltage magnitude.
+    Ut = "Ut"  # To-terminal RMS voltage magnitude.
     U2R = "U2R"
     U2I = "U2I"
     U2 = "U2"
@@ -4498,12 +4504,31 @@ class VarPowerFlowReferenceType(Enum):
     UI_A = "UI_A"
     UI_B = "UI_B"
     UI_C = "UI_C"
+    URf_A = "URf_A"  # From-terminal phase-A voltage real component.
+    URf_B = "URf_B"  # From-terminal phase-B voltage real component.
+    URf_C = "URf_C"  # From-terminal phase-C voltage real component.
+    URt_A = "URt_A"  # To-terminal phase-A voltage real component.
+    URt_B = "URt_B"  # To-terminal phase-B voltage real component.
+    URt_C = "URt_C"  # To-terminal phase-C voltage real component.
+    UIf_A = "UIf_A"  # From-terminal phase-A voltage imaginary component.
+    UIf_B = "UIf_B"  # From-terminal phase-B voltage imaginary component.
+    UIf_C = "UIf_C"  # From-terminal phase-C voltage imaginary component.
+    UIt_A = "UIt_A"  # To-terminal phase-A voltage imaginary component.
+    UIt_B = "UIt_B"  # To-terminal phase-B voltage imaginary component.
+    UIt_C = "UIt_C"  # To-terminal phase-C voltage imaginary component.
     DUR_A = "DUR_A"
     DUR_B = "DUR_B"
     DUR_C = "DUR_C"
     DUI_A = "DUI_A"
     DUI_B = "DUI_B"
     DUI_C = "DUI_C"
+
+    COSPHI = "COSPHI"
+    SINPHI = "SINPHI"
+    COSPHIf = "COSPHIf"  # From-terminal cosine of the measured voltage angle.
+    SINPHIf = "SINPHIf"  # From-terminal sine of the measured voltage angle.
+    COSPHIt = "COSPHIt"  # To-terminal cosine of the measured voltage angle.
+    SINPHIt = "SINPHIt"  # To-terminal sine of the measured voltage angle.
 
     IR = "IR"
     II = "II"
