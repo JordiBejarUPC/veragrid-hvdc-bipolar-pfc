@@ -6569,6 +6569,28 @@ class EmtProblemDae(EmtProblemTemplate):
                 phase_index += 1
 
             if injection.device_type == DeviceType.GeneratorDevice:
+                # Transport the already converted phase phasors to models
+                # declaring these PF references. Runtime initialization needs
+                # both quadratures to reconstruct each internal voltage and
+                # the periodic current derivative on the same phase base.
+                quadrature_keys: tuple[tuple[VarPowerFlowReferenceType, ...], ...] = (
+                    (VarPowerFlowReferenceType.UR_A, VarPowerFlowReferenceType.UR_B, VarPowerFlowReferenceType.UR_C),
+                    (VarPowerFlowReferenceType.UI_A, VarPowerFlowReferenceType.UI_B, VarPowerFlowReferenceType.UI_C),
+                    (VarPowerFlowReferenceType.IR_A, VarPowerFlowReferenceType.IR_B, VarPowerFlowReferenceType.IR_C),
+                    (VarPowerFlowReferenceType.II_A, VarPowerFlowReferenceType.II_B, VarPowerFlowReferenceType.II_C),
+                )
+                quadrature_values: tuple[np.ndarray, ...] = (
+                    voltage_vector.real, voltage_vector.imag,
+                    phase_current_vector.real, phase_current_vector.imag,
+                )
+                quadrature_index: int
+                for quadrature_index in range(4):
+                    for phase_index in range(3):
+                        self.set_if_exists(
+                            mdl=mdl,
+                            key=quadrature_keys[quadrature_index][phase_index],
+                            value=float(quadrature_values[quadrature_index][phase_index + 1]),
+                        )
                 self._set_vsc_pf_positive_sequence(
                     mdl=mdl,
                     VA=complex(voltage_vector[1]),

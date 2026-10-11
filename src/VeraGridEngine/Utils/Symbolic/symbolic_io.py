@@ -3890,6 +3890,12 @@ def _duplicate_block(block: Block,
         source_vars_by_non_mutable_uid,
         source_non_mutable_uid_to_new_var,
     )
+    # An instance must refer to its own mode, rather than the provider's UID.
+    target_contract.emt_finite_reciprocal_source_mode_var_uid = _remap_optional_duplicate_uid(
+        source_contract.emt_finite_reciprocal_source_mode_var_uid,
+        source_vars_by_non_mutable_uid,
+        source_non_mutable_uid_to_new_var,
+    )
 
     target_contract.dgs_explicit_initialization_uids = set(
         _remap_duplicate_uids(

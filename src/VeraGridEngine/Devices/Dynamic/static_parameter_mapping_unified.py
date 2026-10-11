@@ -3145,6 +3145,84 @@ def assign_generator_static_api_mapping(
     )
 
 
+    assign_thevenin_source_static_api_mapping(generator, mdl, problem_mapping, logger)
+
+
+def assign_thevenin_source_static_api_mapping(
+        generator: dev.Generator,
+        mdl: Block,
+        problem_mapping: Dict[Var, Const],
+        logger: Logger | None,
+) -> None:
+    """Resolve the grounded reciprocal source impedance contract.
+
+    Only source-specific aliases receive effective zero impedance. Generic
+    machine aliases and the physical Generator remain unchanged. Exact joint
+    ``1e-20`` defaults mean absent Z0/Z2; known invalid or incompatible data
+    leaves the required aliases unresolved for ordinary parameter validation.
+
+    :param generator: Physical device owning the impedance and connection data.
+    :param mdl: Owner block exposing the source-specific derived aliases.
+    :param problem_mapping: Runtime constants, independent of persisted data.
+    :param logger: Existing diagnostic destination, when supplied.
+    :return: None.
+    """
+    if (ParamPowerFlowReferenceType.thevenin_source_r0_pu in mdl.api_obj_mapping
+            or ParamPowerFlowReferenceType.thevenin_source_x0_pu in mdl.api_obj_mapping):
+        r1: float = float(generator.R1)
+        x1: float = float(generator.X1)
+        r0: float = float(generator.R0)
+        x0: float = float(generator.X0)
+        r2: float = float(generator.R2)
+        x2: float = float(generator.X2)
+        missing_zero: bool = r0 == 1.0e-20 and x0 == 1.0e-20
+        missing_negative: bool = r2 == 1.0e-20 and x2 == 1.0e-20
+        reason: str = ""
+        # Gate the whole family before resolving either derived parameter.
+        if not np.isfinite(r1) or r1 < 0.0 or not np.isfinite(x1) or x1 <= 0.0:
+            reason = "Thevenin ABC source requires finite R1 >= 0 and X1 > 0"
+        elif generator.conn != ShuntConnectionType.GroundedStar:
+            reason = "Thevenin ABC source supports only GroundedStar connection"
+        elif (not missing_negative
+              and (not np.isfinite(r2) or not np.isfinite(x2)
+                   or abs(complex(r2, x2) - complex(r1, x1)) > 1.0e-12)):
+            reason = "Thevenin ABC reciprocal source requires Z2 = Z1; independent Z2 requires a machine model"
+        elif not missing_zero and (not np.isfinite(r0) or r0 < 0.0 or not np.isfinite(x0) or x0 <= 0.0):
+            reason = "Thevenin ABC source requires finite R0 >= 0 and X0 > 0"
+        else:
+            pass
+
+        if reason:
+            if logger is not None:
+                logger.add_error(reason, device=generator.name)
+            else:
+                pass
+        else:
+            if missing_zero:
+                r0 = r1
+                x0 = x1
+                if logger is not None:
+                    logger.add_warning("Thevenin ABC source: absent Z0 defaults; using runtime Z0 = Z1", device=generator.name)
+                else:
+                    pass
+            else:
+                pass
+            if missing_negative and logger is not None:
+                logger.add_warning("Thevenin ABC source: absent Z2 defaults; assuming reciprocal Z2 = Z1", device=generator.name)
+            else:
+                pass
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=ParamPowerFlowReferenceType.thevenin_source_r0_pu,
+                value=r0, logger=logger, device_name=generator.name, problem_mapping=problem_mapping,
+            )
+            assign_api_mapping_value_if_present(
+                mdl=mdl, key=ParamPowerFlowReferenceType.thevenin_source_x0_pu,
+                value=x0, logger=logger, device_name=generator.name, problem_mapping=problem_mapping,
+            )
+    else:
+        pass
+
+
 def assign_battery_static_api_mapping(
         grid: MultiCircuit,
         battery: dev.Battery,

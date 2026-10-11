@@ -666,6 +666,7 @@ class DynamicModelContract:
         "rms_physical_measurement_point",
         "emt_terminal_current_contributions",
         "emt_internal_grounding_link",
+        "emt_finite_reciprocal_source_mode_var_uid",
         "rms_ideal_ac_connector",
         "rms_ideal_transformer",
         "skip_device_local_explicit_init",
@@ -718,6 +719,8 @@ class DynamicModelContract:
         self.rms_physical_measurement_point: RmsPhysicalMeasurementPoint | None = None
         self.emt_terminal_current_contributions: List[EmtTerminalCurrentContribution] = list()
         self.emt_internal_grounding_link: bool = False
+        # The source owns its mode parameter; the contract stores only its UID.
+        self.emt_finite_reciprocal_source_mode_var_uid: int | None = None
         self.rms_ideal_ac_connector: bool = False
         self.rms_ideal_transformer: bool = False
         self.skip_device_local_explicit_init: bool = False
@@ -748,7 +751,7 @@ class DynamicModelContract:
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 6,
+            "version": 7,
             "dgs_elmsym_runtime_adapter": self.dgs_elmsym_runtime_adapter,
             "dgs_elmsym_runtime_adapter_pending": self.dgs_elmsym_runtime_adapter_pending,
             "dgs_elmsym_round_rotor": self.dgs_elmsym_round_rotor,
@@ -775,6 +778,7 @@ class DynamicModelContract:
                 for contribution in self.emt_terminal_current_contributions
             ),
             "emt_internal_grounding_link": self.emt_internal_grounding_link,
+            "emt_finite_reciprocal_source_mode_var_uid": self.emt_finite_reciprocal_source_mode_var_uid,
             "rms_ideal_ac_connector": self.rms_ideal_ac_connector,
             "rms_ideal_transformer": self.rms_ideal_transformer,
             "skip_device_local_explicit_init": self.skip_device_local_explicit_init,
@@ -1120,13 +1124,18 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6):
+    if version_number in (1, 2, 3, 4, 5, 6, 7):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
 
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
+    # Older declarations carry no source capability; do not infer or migrate it.
+    if version_number < 7:
+        expected_keys.remove("emt_finite_reciprocal_source_mode_var_uid")
+    else:
+        pass
     if version_number in (2, 3, 4, 5):
         expected_keys.add("rms_terminal_power_contributions")
     else:
@@ -1320,6 +1329,12 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     result.dgs_elmsvs_remote_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
         data, "dgs_elmsvs_remote_voltage_var_uid"
     )
+    if version_number == 7:
+        result.emt_finite_reciprocal_source_mode_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
+            data, "emt_finite_reciprocal_source_mode_var_uid"
+        )
+    else:
+        pass
     return result
 
 
@@ -1487,6 +1502,88 @@ def validate_dynamic_model_contract(block: "Block") -> None:
     reachable_uids: set[int] = _collect_contract_reachable_uids(block)
     contract: DynamicModelContract = block.dynamic_model_contract
     validate_emt_terminal_current_contributions(block=block)
+    # Constant source capability must survive runtime alias registration. Check
+    # the entire canonical validation tree because a parent or sibling can hold
+    # a different Var object with the same UID as the source-owned parameter.
+    contract_tree: List[Block] = block.get_all_blocks()
+    source_mode_uids: set[int] = set()
+    contract_block: Block
+    for contract_block in contract_tree:
+        candidate_mode_uid: int | None = contract_block.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid
+        if candidate_mode_uid is None:
+            pass
+        else:
+            if isinstance(candidate_mode_uid, int) and not isinstance(candidate_mode_uid, bool):
+                source_mode_uids.add(candidate_mode_uid)
+            else:
+                raise TypeError("EMT source mode UID must be an integer or null")
+    else:
+        pass
+    if len(source_mode_uids) > 0:
+        runtime_block: Block
+        runtime_variables: Iterable[Var]
+        runtime_variable: Var
+        for runtime_block in contract_tree:
+            for runtime_variables in (runtime_block.event_dict, runtime_block.mode_dict, runtime_block.diff_vars):
+                for runtime_variable in runtime_variables:
+                    if runtime_variable.uid in source_mode_uids:
+                        raise ValueError("EMT source mode UID must not be registered as an event, mode or derivative")
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+    else:
+        pass
+    # This declaration belongs to the electrical source itself. A descendant's
+    # mode or a runtime expression cannot establish the local source capability.
+    source_mode_uid: int | None = contract.emt_finite_reciprocal_source_mode_var_uid
+    if source_mode_uid is None:
+        pass
+    else:
+        source_mode_var: Var | None = None
+        local_parameter: Var
+        for local_parameter in block.parameters:
+            if local_parameter.uid == source_mode_uid:
+                source_mode_var = local_parameter
+            else:
+                pass
+        else:
+            pass
+        if source_mode_var is None:
+            raise KeyError("EMT source mode must reference a parameter owned by the declaring Block")
+        else:
+            source_mode_expression: Expr = block.parameters[source_mode_var]
+            if isinstance(source_mode_expression, Const):
+                if (
+                        isinstance(source_mode_expression.value, (int, float))
+                        and not isinstance(source_mode_expression.value, bool)
+                        and source_mode_expression.value in (0, 1)
+                ):
+                    pass
+                else:
+                    raise ValueError("EMT source mode must be the static code 0 or 1")
+            else:
+                raise TypeError("EMT source mode must be a constant parameter")
+        # Required aliases identify the existing reciprocal sequence-impedance
+        # boundary; their values remain owned by the normal static mapper.
+        source_alias: ParamPowerFlowReferenceType
+        for source_alias in (
+                ParamPowerFlowReferenceType.R1,
+                ParamPowerFlowReferenceType.X1,
+                ParamPowerFlowReferenceType.thevenin_source_r0_pu,
+                ParamPowerFlowReferenceType.thevenin_source_x0_pu,
+        ):
+            source_impedance_var: Var | None = block.api_obj_mapping.get(source_alias, None)
+            if source_impedance_var is not None and source_impedance_var in block.parameters:
+                pass
+            else:
+                raise KeyError("EMT source impedance aliases must reference locally owned parameters")
+        else:
+            pass
     if contract.rms_physical_measurement_point is None:
         pass
     else:
@@ -1716,6 +1813,7 @@ def validate_dynamic_model_contract(block: "Block") -> None:
             contract.rms_conduction_status_var_uid,
             contract.rms_topology_constraint_status_var_uid,
             contract.dgs_elmsvs_remote_voltage_var_uid,
+            contract.emt_finite_reciprocal_source_mode_var_uid,
     ):
         if optional_uid is None:
             pass

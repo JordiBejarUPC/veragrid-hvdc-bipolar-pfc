@@ -17,6 +17,7 @@ from VeraGridEngine.enumerations import (
     FaultType,
     JMartiDataSourceMode,
     ShuntConnectionType,
+    TheveninSourceVoltageMode,
     VarPowerFlowReferenceType,
     WindingType,
 )
@@ -186,6 +187,7 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
     :return: Builder class lookup used by drop and properties workflows.
     """
     return dict(((BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
+                 (BlockType.EMT_THEVENIN, emt_templates.TheveninSourceEmtTemplate),
                  (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
                  (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
                  (BlockType.INDUCTION_MOTOR_EMT, emt_templates.InductionMotorEmtTemplate),
@@ -583,6 +585,28 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
                     pass
         else:
             pass
+    else:
+        pass
+
+    if block_type == BlockType.EMT_THEVENIN:
+        # The canonical immutable marker survives save/load and instance copies.
+        # Legacy Blocks without a marker retain the balanced builder default.
+        mode_property: TemplateProp | None = builder.params_dict.get("source_voltage_mode", None)
+        source_block: Block
+        for source_block in block.get_all_blocks():
+            mode_variable: Var
+            mode_expression: Expr
+            for mode_variable, mode_expression in source_block.parameters.items():
+                if (mode_property is not None and mode_variable.name == "source_voltage_mode"
+                        and isinstance(mode_expression, Const)):
+                    if mode_expression.value == 0.0:
+                        mode_property.value = TheveninSourceVoltageMode.Balanced
+                    elif mode_expression.value == 1.0:
+                        mode_property.value = TheveninSourceVoltageMode.Phase
+                    else:
+                        raise ValueError("Invalid Thevenin source voltage mode marker")
+                else:
+                    pass
     else:
         pass
 

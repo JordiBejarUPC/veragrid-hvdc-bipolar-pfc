@@ -4548,6 +4548,15 @@ class VarPowerFlowReferenceType(Enum):
             return s
 
 
+class TheveninSourceVoltageMode(str, Enum):
+    """Internal voltage capability of a grounded passive ABC source."""
+
+    __slots__ = ()
+
+    Balanced = "Balanced internal voltage"
+    Phase = "Per-phase internal voltage"
+
+
 class ParamPowerFlowReferenceType(Enum):
     """
     ParamPowerFlowReferenceType
@@ -4759,6 +4768,8 @@ class ParamPowerFlowReferenceType(Enum):
     R1 = "R1"
     X1 = "X1"
     X0 = "X0"
+    thevenin_source_r0_pu = "thevenin_source_r0_pu"
+    thevenin_source_x0_pu = "thevenin_source_x0_pu"
     freq = "freq"  # corresponds to Var("frequ")
     vf = "vf"
     tm0 = "tm0"

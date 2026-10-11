@@ -955,7 +955,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     persisted_data: dict[str, object] = block.to_dict()
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 6
+    assert contract_data["version"] == 7
+    assert contract_data["emt_finite_reciprocal_source_mode_var_uid"] is None
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = Block.parse(data=persisted_data)
     copied: Block = copy.deepcopy(block)
@@ -977,6 +978,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 1
+    legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     legacy_contract.pop("emt_terminal_current_contributions")
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
@@ -991,6 +993,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_two_contract: object = version_two_data["dynamic_model_contract"]
     assert isinstance(version_two_contract, dict)
     version_two_contract["version"] = 2
+    version_two_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     version_two_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
@@ -1008,6 +1011,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_three_contract: object = version_three_data["dynamic_model_contract"]
     assert isinstance(version_three_contract, dict)
     version_three_contract["version"] = 3
+    version_three_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     version_three_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
@@ -1021,6 +1025,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_four_contract: object = version_four_data["dynamic_model_contract"]
     assert isinstance(version_four_contract, dict)
     version_four_contract["version"] = 4
+    version_four_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     version_four_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
@@ -1032,6 +1037,7 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     malformed_contract: object = malformed_data["dynamic_model_contract"]
     assert isinstance(malformed_contract, dict)
     malformed_contract["version"] = 5
+    malformed_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     malformed_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
