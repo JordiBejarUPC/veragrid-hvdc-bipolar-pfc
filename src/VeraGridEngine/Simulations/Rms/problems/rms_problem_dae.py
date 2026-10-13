@@ -28,6 +28,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (init
                                                                             build_explicit_external_uid_values,
                                                                             build_rms_single_equation_compiler)
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient
+from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -1589,9 +1590,11 @@ class RmsProblemDae(RmsProblemTemplate):
             RmsInitializationMethod.ConsistentNewton,
             RmsInitializationMethod.Auto,
         }:
-            # Import lazily to avoid a cycle through the EMT initialization helpers.
-            from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
-            run_rms_consistent_initialization(problem=self, options=self.options)
+            run_rms_consistent_initialization(
+                problem=self,
+                options=self.options,
+                logger=self.logger,
+            )
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
         """Bind imported external inputs and retain their exact runtime UIDs.

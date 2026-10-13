@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Set, Tuple
 import warnings
 
 import numpy as np
@@ -16,9 +16,13 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import RmsInitializationMethod
+
+if TYPE_CHECKING:
+    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 
 
 def _build_state_equation_lookup(problem: Any) -> Dict[int, Expr]:
@@ -263,10 +267,18 @@ def _apply_solution(problem: Any, x: np.ndarray) -> None:
 
 
 def run_rms_consistent_initialization(
-        problem: Any,
+        problem: RmsProblemDae,
         options: RmsOptions,
+        logger: Logger | None,
 ) -> bool:
-    """Run global RMS consistent initialization after explicit seeding."""
+    """
+    Run global RMS consistent initialization after explicit seeding.
+
+    :param problem: RMS DAE problem whose initial operating point is solved.
+    :param options: RMS simulation options controlling the initialization method.
+    :param logger: Driver-owned logger available for initialization diagnostics.
+    :return: ``True`` when the consistent initialization converges, otherwise ``False``.
+    """
     if options.initialization_method not in {
         RmsInitializationMethod.ConsistentNewton,
         RmsInitializationMethod.Auto,
@@ -295,8 +307,38 @@ def run_rms_consistent_initialization(
     )
     if not converged:
         if options.initialization_method == RmsInitializationMethod.Auto:
+            if logger is not None:
+                logger.add_warning(
+                    msg=(
+                        "RMS consistent initialization did not converge; "
+                        "Auto mode is continuing with the last initialization candidate."
+                    ),
+                    device_class="RMS",
+                    device_property="initialization",
+                    value=options.initialization_method,
+                    expected_value=f"Residual <= {options.tolerance:g}",
+                )
+            else:
+                pass
             _apply_solution(problem, x)
             return False
-        raise RuntimeError("RMS consistent Newton initialization did not converge")
+        else:
+            error_message: str = (
+                "RMS consistent initialization did not converge; "
+                "simulation construction is stopping."
+            )
+            if logger is not None:
+                logger.add_error(
+                    msg=error_message,
+                    device_class="RMS",
+                    device_property="initialization",
+                    value=options.initialization_method,
+                    expected_value=f"Residual <= {options.tolerance:g}",
+                )
+            else:
+                pass
+            raise RuntimeError(error_message)
+    else:
+        pass
     _apply_solution(problem, x)
     return True
