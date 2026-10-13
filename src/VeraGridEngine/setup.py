@@ -100,12 +100,8 @@ package_data: Dict[str, List[str]] = {
         'setup.py',
         'data/fmu/**/*.c',
         'data/fmu/**/*.h',
-    ],
-    'VeraGridEngine.IO.manufacturer_native': [
-        'native_worker/source/*.c',
-        'native_worker/source/*.h',
-        'native_worker/windows_x86/*.exe',
-        'native_worker/windows_x86/*.json',
+        'data/native_worker/source/*.c',
+        'data/native_worker/source/*.h'
     ],
 }
 
@@ -124,7 +120,6 @@ dependencies: List[str] = ["numpy>=2.2.0",
                 "h5py>=3.12.0",
                 "cbcbox>=2.935",
                 "numba>=0.61",  # to compile routines natively
-                "clang-tool-chain>=1.5.9",
                 "pyproj>=3.7.2",
                 "pulp>=4.0.0",
                 "pyarrow>=23.0.1",

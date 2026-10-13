@@ -11,18 +11,22 @@ import math
 import os
 from pathlib import Path
 import shutil
+import stat
 import struct
 import subprocess
 import sys
 import time
 
-from VeraGridEngine.enumerations import IeeeCigreDllPlatform, NativeCompilerFramework
+from VeraGridEngine.enumerations import IeeeCigreDllPlatform
 from VeraGridEngine.IO.manufacturer_native.binary_validation import (
     _inspect_native_binary,
     inspect_windows_pe_machine,
 )
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 
 
 class ManufacturerNativeWorkerArtifact:
@@ -99,7 +103,7 @@ def _worker_sources() -> tuple[Path, ...]:
 
     :return: Absolute source and header paths.
     """
-    source_root: Path = Path(__file__).resolve().parent / "native_worker" / "source"
+    source_root: Path = Path(__file__).resolve().parents[2] / "data" / "native_worker" / "source"
     source_names: tuple[str, ...] = (
         "worker.c",
         "platform.h",
@@ -348,6 +352,17 @@ def verify_manufacturer_native_worker(executable_path: Path,
     :param expected_cache_key: Required source/toolchain identity.
     :return: Verified worker artifact.
     """
+    cache_directory: Path = executable_path.parent
+    # Verify the directory itself before following any child path. On Windows,
+    # junctions are reparse points even when pathlib does not call them symlinks.
+    directory_information: os.stat_result = cache_directory.lstat()
+    if cache_directory.is_symlink():
+        raise RuntimeError("Prepared manufacturer worker cache directory is a link")
+    else:
+        if os.name == "nt" and directory_information.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise RuntimeError("Prepared manufacturer worker cache directory is a reparse point")
+        else:
+            pass
     if not executable_path.is_file() or executable_path.is_symlink():
         raise RuntimeError("Prepared manufacturer worker executable is missing")
     elif not manifest_path.is_file() or manifest_path.is_symlink():
@@ -414,11 +429,13 @@ def _packaged_windows_x86_cache_key(sources: tuple[Path, ...]) -> str:
     :param sources: Common worker source set.
     :return: Lowercase SHA-256 package identity.
     """
-    digest = hashlib.sha256()
-    digest.update(b"veragrid-manufacturer-worker-windows-x86-v1\x00")
-    digest.update(bytes.fromhex(_source_digest(sources)))
-    digest.update(b"i686-pc-windows-msvc\x00clang-tool-chain\x00lld-link")
-    return digest.hexdigest()
+    # Bind the common sources to the reviewed PE32 target and local tool owner.
+    identity: bytes = (
+        b"veragrid-manufacturer-worker-windows-x86-v1\x00"
+        + bytes.fromhex(_source_digest(sources))
+        + b"i686-w64-windows-gnu\x00local_llvm\x00ld.lld"
+    )
+    return hashlib.sha256(identity).hexdigest()
 
 
 def resolve_packaged_windows_x86_worker() -> ManufacturerNativeWorkerArtifact:
@@ -431,7 +448,7 @@ def resolve_packaged_windows_x86_worker() -> ManufacturerNativeWorkerArtifact:
     else:
         sources: tuple[Path, ...] = _worker_sources()
     cache_key: str = _packaged_windows_x86_cache_key(sources)
-    package_directory: Path = Path(__file__).resolve().parent / "native_worker" / "windows_x86"
+    package_directory: Path = Path(__file__).resolve().parents[2] / "data" / "native_worker" / "windows_x86"
     return verify_manufacturer_native_worker(
         executable_path=package_directory / "veragrid-manufacturer-worker-x86.exe",
         manifest_path=package_directory / "manifest.json",
@@ -442,18 +459,22 @@ def resolve_packaged_windows_x86_worker() -> ManufacturerNativeWorkerArtifact:
 
 def resolve_manufacturer_native_worker(
     selection: NativeCompilerSelection | None = None,
+    prepare_if_missing: bool = False,
 ) -> ManufacturerNativeWorkerArtifact:
-    """Resolve an already prepared worker without invoking a compiler.
+    """Verify the expected worker and optionally prepare a genuinely absent cache.
 
-    :param selection: Explicit provider selection or the package-backed default.
+    :param selection: Explicit provider selection or saved external LLVM.
+    :param prepare_if_missing: Compile only when no entry exists at the cache path.
     :return: Verified cached artifact for the current x64 host.
     """
     platform: IeeeCigreDllPlatform = _host_platform()
     sources: tuple[Path, ...] = _worker_sources()
     if selection is None:
-        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-            NativeCompilerFramework.CLANG_TOOL_CHAIN
-        )
+        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+        if saved_selection is None:
+            raise RuntimeError("Manufacturer native execution requires a configured external LLVM installation")
+        else:
+            resolved_selection: NativeCompilerSelection = saved_selection
     else:
         resolved_selection = selection
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
@@ -461,12 +482,24 @@ def resolve_manufacturer_native_worker(
     cache_key: str = _cache_identity(platform, sources, toolset)
     cache_directory: Path = Path.home() / ".veragrid" / "native-workers" / cache_key
     executable_name: str = "veragrid-manufacturer-worker.exe" if os.name == "nt" else "veragrid-manufacturer-worker"
-    return verify_manufacturer_native_worker(
-        executable_path=cache_directory / executable_name,
-        manifest_path=cache_directory / "manifest.json",
-        expected_platform=platform,
-        expected_cache_key=cache_key,
-    )
+    if os.path.lexists(cache_directory):
+        return verify_manufacturer_native_worker(
+            executable_path=cache_directory / executable_name,
+            manifest_path=cache_directory / "manifest.json",
+            expected_platform=platform,
+            expected_cache_key=cache_key,
+        )
+    else:
+        if prepare_if_missing:
+            preparation: ManufacturerNativeWorkerPreparation = prepare_manufacturer_native_runtime(
+                selection=resolved_selection,
+            )
+            if preparation.artifact.cache_key == cache_key:
+                return preparation.artifact
+            else:
+                raise RuntimeError("Manufacturer compiler changed while preparing the worker")
+        else:
+            raise RuntimeError("Prepared manufacturer worker cache is absent")
 
 
 def prepare_manufacturer_native_runtime(
@@ -476,7 +509,7 @@ def prepare_manufacturer_native_runtime(
     """Compile and atomically cache the reviewed host-x64 worker when absent.
 
     :param timeout_seconds: Finite lock and compiler deadline.
-    :param selection: Explicit provider selection or the package-backed default.
+    :param selection: Explicit provider selection or saved external LLVM.
     :return: Verified artifact plus whether compilation occurred.
     """
     if not math.isfinite(timeout_seconds) or timeout_seconds <= 0.0 or timeout_seconds > 300.0:
@@ -486,9 +519,11 @@ def prepare_manufacturer_native_runtime(
     platform: IeeeCigreDllPlatform = _host_platform()
     sources: tuple[Path, ...] = _worker_sources()
     if selection is None:
-        resolved_selection: NativeCompilerSelection = NativeCompilerSelection(
-            NativeCompilerFramework.CLANG_TOOL_CHAIN
-        )
+        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+        if saved_selection is None:
+            raise RuntimeError("Manufacturer worker preparation requires a configured external LLVM installation")
+        else:
+            resolved_selection: NativeCompilerSelection = saved_selection
     else:
         resolved_selection = selection
     toolset: NativeCompilerToolset = resolve_native_compiler_toolset(resolved_selection)
@@ -497,7 +532,7 @@ def prepare_manufacturer_native_runtime(
     cache_root: Path = Path.home() / ".veragrid" / "native-workers"
     cache_directory: Path = cache_root / cache_key
     executable_name: str = "veragrid-manufacturer-worker.exe" if os.name == "nt" else "veragrid-manufacturer-worker"
-    try:
+    if os.path.lexists(cache_directory):
         artifact: ManufacturerNativeWorkerArtifact = verify_manufacturer_native_worker(
             cache_directory / executable_name,
             cache_directory / "manifest.json",
@@ -505,7 +540,7 @@ def prepare_manufacturer_native_runtime(
             cache_key,
         )
         return ManufacturerNativeWorkerPreparation(artifact, False)
-    except (OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError):
+    else:
         pass
 
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -523,7 +558,7 @@ def prepare_manufacturer_native_runtime(
                 time.sleep(0.05)
     build_directory: Path = cache_root / (cache_key + ".building-" + str(os.getpid()))
     try:
-        try:
+        if os.path.lexists(cache_directory):
             artifact = verify_manufacturer_native_worker(
                 cache_directory / executable_name,
                 cache_directory / "manifest.json",
@@ -531,7 +566,7 @@ def prepare_manufacturer_native_runtime(
                 cache_key,
             )
             return ManufacturerNativeWorkerPreparation(artifact, False)
-        except (OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError):
+        else:
             pass
         if build_directory.exists():
             shutil.rmtree(build_directory)
@@ -579,8 +614,14 @@ def prepare_manufacturer_native_runtime(
             platform,
             cache_key,
         )
-        if cache_directory.exists():
-            shutil.rmtree(cache_directory)
+        if os.path.lexists(cache_directory):
+            artifact = verify_manufacturer_native_worker(
+                cache_directory / executable_name,
+                cache_directory / "manifest.json",
+                platform,
+                cache_key,
+            )
+            return ManufacturerNativeWorkerPreparation(artifact, False)
         else:
             pass
         build_directory.replace(cache_directory)

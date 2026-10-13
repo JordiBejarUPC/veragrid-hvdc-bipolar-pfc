@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Iterator
 
 import numpy as np
+import shiboken6
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtTest import QTest
@@ -16,7 +17,6 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicB
 from VeraGridEngine.enumerations import BlockSymbolKind
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     BlockParameterDraftModel,
-    BlockSymbolDraftModel,
     BlockSymbolDraftRow,
     BlockCodeBuffer,
     BlockEquationDraft,
@@ -33,6 +33,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     synchronize_dae_variable_declarations,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import RuntimeModeDraft
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_dialog import (
+    AddSymbolDialog,
+    AddSymbolSelection,
+)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     EquationExportEntry,
     build_equation_pdf_suggested_name,
@@ -73,6 +77,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
     BlockType,
+    BlockSymbolCategory,
     DeviceType,
     DynamicSimulationMode,
     EmtFaultPlacementSide,
@@ -107,6 +112,9 @@ from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     build_procedural_block_catalog_template,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    LibraryDeviceTemplateSpec,
+    build_dynamic_library_device_template,
+    get_dynamic_library_device_specs,
     get_dynamic_library_procedural_descriptors,
 )
 
@@ -118,6 +126,43 @@ def get_qt_application() -> QtWidgets.QApplication:
         return QtWidgets.QApplication(list())
     else:
         return application
+
+
+def stage_test_symbol(
+        dialogue: DynamicBlockPropertiesDialog,
+        owner: Block,
+        name: str,
+        kind: BlockSymbolKind,
+        exported: bool = False,
+        value: float | None = 0.0,
+        create_derivative: bool = False,
+        external_reference: VarPowerFlowReferenceType | None = None,
+        static_reference: ParamPowerFlowReferenceType | None = None,
+) -> None:
+    """Stage one typed add-property selection without opening a modal dialog.
+
+    :param dialogue: Block-properties dialog receiving the detached draft.
+    :param owner: Block that owns the new symbol.
+    :param name: Valid symbolic identifier.
+    :param kind: Primary symbol role.
+    :param exported: Whether the symbol is also exposed as output.
+    :param value: Local initial value, or ``None`` for device initialization.
+    :param create_derivative: Whether a state receives a derivative variable.
+    :param external_reference: Optional power-flow initialization source.
+    :param static_reference: Optional static-parameter device mapping.
+    :return: None.
+    """
+    selection: AddSymbolSelection = AddSymbolSelection(
+        owner=owner,
+        name=name,
+        kind=kind,
+        exported=exported,
+        value=value,
+        create_derivative=create_derivative,
+        external_reference=external_reference,
+        static_reference=static_reference,
+    )
+    dialogue._stage_add_symbol_selection(selection=selection)
 
 
 def close_dirty_block_property_dialogue(dialogue: DynamicBlockPropertiesDialog) -> None:
@@ -615,6 +660,7 @@ def build_test_block() -> tuple[Block, Var, Var, Const]:
         state_vars=[state_variable],
         state_eqs=[parameter_variable],
         parameters={parameter_variable: parameter_constant},
+        api_obj_mapping={ParamPowerFlowReferenceType.Pl0: parameter_variable},
         init_eqs={state_variable: Const(1.0)},
     )
     return block, state_variable, parameter_variable, parameter_constant
@@ -902,6 +948,7 @@ def test_equation_code_removes_only_redundant_root_parentheses() -> None:
         state_eqs=[expression],
         in_vars=[input_variable],
         parameters={divisor_variable: Const(2.0, name="divisor")},
+        api_obj_mapping={ParamPowerFlowReferenceType.Pl0: divisor_variable},
     )
 
     code: str = build_equation_code(block)
@@ -1074,10 +1121,7 @@ def test_recursive_dialog_selects_child_with_equations_and_labels_output_role() 
         QtCore.Qt.ItemDataRole.CheckStateRole
     ) == QtCore.Qt.CheckState.Checked
 
-    dialogue._add_symbol_ui.new_symbol_owner.setCurrentIndex(1)
-    dialogue._add_symbol_ui.new_symbol_name.setText("child_probe")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.ALGEBRAIC.value)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, child, "child_probe", BlockSymbolKind.ALGEBRAIC)
 
     # A newly staged algebraic variable is not a complete model until its
     # equation is added. Apply must reject that intermediate state without
@@ -1105,6 +1149,37 @@ def test_recursive_dialog_selects_child_with_equations_and_labels_output_role() 
     dialogue.close()
 
 
+def test_governor_runtime_share_mapping_survives_noop_apply() -> None:
+    """A valid event-backed generator sharing reference must survive Apply.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    var_factory: VarFactory = VarFactory()
+    governor: Block = get_governor_emt(var_factory).block
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.generator_share_p_ref
+    runtime_parameter: Var | None = governor.api_obj_mapping.get(mapping_key, None)
+    assert runtime_parameter is not None
+    assert mapping_key.is_runtime_parameter_reference()
+    assert runtime_parameter in governor.event_dict
+    assert runtime_parameter not in governor.parameters
+    emitted_uids: list[int] = list()
+
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        governor,
+        "CUSTOM",
+        var_factory,
+    )
+    dialogue.blockApplied.connect(emitted_uids.append)
+    dialogue.apply_changes()
+
+    assert emitted_uids == [governor.uid]
+    assert governor.api_obj_mapping[mapping_key] is runtime_parameter
+    assert runtime_parameter in governor.event_dict
+    assert runtime_parameter not in governor.parameters
+    application.processEvents()
+
+
 def test_staged_symbol_is_created_only_when_apply_is_pressed() -> None:
     """Staged variables validate in code before Apply and can independently be outputs."""
     application: QtWidgets.QApplication = get_qt_application()
@@ -1112,11 +1187,7 @@ def test_staged_symbol_is_created_only_when_apply_is_pressed() -> None:
     var_factory: VarFactory = VarFactory()
     block: Block = Block(name="editable")
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", var_factory)
-    dialogue._add_symbol_ui.new_symbol_name.setText("new_output")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.ALGEBRAIC.value)
-    dialogue._add_symbol_ui.new_symbol_exported.setChecked(True)
-
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "new_output", BlockSymbolKind.ALGEBRAIC, exported=True)
     assert len(block.algebraic_vars) == 0
     assert len(block.out_vars) == 0
 
@@ -1169,11 +1240,13 @@ def test_new_state_derivative_is_visible_and_preserves_its_base_variable() -> No
         "GENERIC",
         var_factory,
     )
-    dialogue._add_symbol_ui.new_symbol_name.setText("d111")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.STATE.value)
-    dialogue._add_symbol_ui.new_state_derivative.setChecked(True)
-
-    dialogue.add_staged_symbol()
+    stage_test_symbol(
+        dialogue,
+        block,
+        "d111",
+        BlockSymbolKind.STATE,
+        create_derivative=True,
+    )
 
     state_index: QtCore.QModelIndex = find_property_index(dialogue, "d111")
     derivative_index: QtCore.QModelIndex = find_property_index(dialogue, "d_d111")
@@ -1213,10 +1286,13 @@ def test_new_variables_immediately_update_dae_variable_declarations() -> None:
         var_factory,
     )
 
-    dialogue._add_symbol_ui.new_symbol_name.setText("speed")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.STATE.value)
-    dialogue._add_symbol_ui.new_state_derivative.setChecked(True)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(
+        dialogue,
+        block,
+        "speed",
+        BlockSymbolKind.STATE,
+        create_derivative=True,
+    )
 
     state_code: str = dialogue._dae_editor.toPlainText()
     assert "state_vars = [speed]" in state_code
@@ -1224,9 +1300,7 @@ def test_new_variables_immediately_update_dae_variable_declarations() -> None:
     assert "diff_vars = [d_speed]" in state_code
     assert "# Map every state variable to the right-hand side" in state_code
 
-    dialogue._add_symbol_ui.new_symbol_name.setText("torque")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.ALGEBRAIC.value)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "torque", BlockSymbolKind.ALGEBRAIC)
 
     algebraic_code: str = dialogue._dae_editor.toPlainText()
     assert "state_vars = [speed]" in algebraic_code
@@ -1321,12 +1395,15 @@ def test_new_input_is_applied_without_offering_external_mapping() -> None:
         BlockType.PI_CURRENT_CONTROLLER.name,
         var_factory,
     )
-    dialogue._add_symbol_ui.new_symbol_name.setText("additional_input")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.INPUT.value)
-
-    assert dialogue._add_symbol_ui.new_external_reference_label.isHidden()
-    assert dialogue._add_symbol_ui.new_external_reference.isHidden()
-    dialogue.add_staged_symbol()
+    add_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.VARIABLES,
+        list((block,)),
+        block,
+    )
+    assert add_dialog._ui.new_external_reference_label.isHidden()
+    assert add_dialog._ui.new_external_reference.isHidden()
+    add_dialog.close()
+    stage_test_symbol(dialogue, block, "additional_input", BlockSymbolKind.INPUT)
     assert "additional_input" in dialogue._dae_editor.get_language_context().get_namespace()
     dialogue.apply_changes()
 
@@ -1354,9 +1431,7 @@ def test_legacy_equation_backed_output_does_not_block_new_input() -> None:
         "GENERIC",
         var_factory,
     )
-    dialogue._add_symbol_ui.new_symbol_name.setText("additional_input")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.INPUT.value)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "additional_input", BlockSymbolKind.INPUT)
     dialogue.apply_changes()
 
     assert block.in_vars[-1].name == "additional_input"
@@ -1424,6 +1499,7 @@ def test_input_and_parameter_cannot_be_exported() -> None:
         name="output_roles",
         in_vars=list([input_variable]),
         parameters=dict({parameter_variable: Const(1.0)}),
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: parameter_variable}),
     )
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "CUSTOM", VarFactory())
     input_output_index: QtCore.QModelIndex = dialogue._symbol_model.index(0, 3)
@@ -1434,8 +1510,8 @@ def test_input_and_parameter_cannot_be_exported() -> None:
     dialogue.close()
 
 
-def test_load_rms_operating_point_event_parameters_are_editable() -> None:
-    """Expose event expressions and allow replacing them with numeric overrides."""
+def test_load_rms_device_initialized_event_parameters_are_editable() -> None:
+    """Editing a mapped event parameter must select its local value source."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     var_factory: VarFactory = VarFactory()
@@ -1448,10 +1524,15 @@ def test_load_rms_operating_point_event_parameters_are_editable() -> None:
     assert isinstance(block, Block)
     child: Block = block.children[0]
     event_variables: dict[str, Var] = dict((variable.name, variable) for variable in child.event_dict.keys())
-    assert symbolic_to_string(child.event_dict[event_variables["Pl0"]]) == "Pl"
-    assert symbolic_to_string(child.event_dict[event_variables["Ql0"]]) == "Ql"
+    assert child.event_dict[event_variables["Pl0"]].value is None
+    assert child.event_dict[event_variables["Ql0"]].value is None
     assert event_variables["Pl0"] not in child.init_eqs
     assert event_variables["Ql0"] not in child.init_eqs
+    assert block.api_obj_mapping == dict()
+    assert child.api_obj_mapping == {
+        ParamPowerFlowReferenceType.Pl0: event_variables["Pl0"],
+        ParamPowerFlowReferenceType.Ql0: event_variables["Ql0"],
+    }
 
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
         block,
@@ -1468,8 +1549,8 @@ def test_load_rms_operating_point_event_parameters_are_editable() -> None:
             pass
 
     assert set(row_by_name.keys()) == set(["Pl0", "Ql0"])
-    assert dialogue._parameter_model.index(row_by_name["Pl0"], 2).data() == "Pl"
-    assert dialogue._parameter_model.index(row_by_name["Ql0"], 2).data() == "Ql"
+    assert dialogue._parameter_model.index(row_by_name["Pl0"], 2).data() == "None"
+    assert dialogue._parameter_model.index(row_by_name["Ql0"], 2).data() == "None"
     assert dialogue._parameter_model.setData(
         dialogue._parameter_model.index(row_by_name["Pl0"], 2),
         "Pl + 0.1",
@@ -1485,6 +1566,9 @@ def test_load_rms_operating_point_event_parameters_are_editable() -> None:
     assert set(variable.name for variable in get_expression_vars(pl0_expression)) == set(["Pl"])
     assert child.event_dict[event_variables["Ql0"]].value == -0.2
     assert event_variables["Pl0"] not in child.init_eqs
+    # Explicit GUI values replace the former device source without changing
+    # event_dict ownership, so each parameter retains exactly one initializer.
+    assert child.api_obj_mapping == dict()
     assert event_variables["Ql0"] not in child.init_eqs
     dialogue.close()
 
@@ -1505,14 +1589,15 @@ def test_general_parameters_show_only_event_dict_values() -> None:
             mapped_parameter: Const(None),
             local_parameter: Const(2.0),
         }),
+        api_obj_mapping=dict({
+            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
+            ParamPowerFlowReferenceType.dc_line_l_pu_seconds: local_parameter,
+        }),
         event_dict=dict({dynamic_parameter: Const(0.05)}),
     )
     root: Block = Block(
         name="mapped_root",
         children=list((child,)),
-        api_obj_mapping=dict({
-            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
-        }),
     )
 
     parameter_model: BlockParameterDraftModel = BlockParameterDraftModel(root)
@@ -1529,38 +1614,13 @@ def test_general_parameters_show_only_event_dict_values() -> None:
     assert mapped_parameter in child.parameters
     assert local_parameter in child.parameters
     assert (
-        root.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
+        child.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
         is mapped_parameter
     )
-
-
-def test_symbol_apply_preserves_root_mapping_to_child_parameter() -> None:
-    """Do not delete a composite root's mapping-only parameter on Apply.
-
-    :return: None.
-    """
-    var_factory: VarFactory = VarFactory()
-    mapped_parameter: Var = var_factory.add_var("mapped_parameter")
-    child: Block = Block(
-        name="parameter_owner",
-        parameters=dict({mapped_parameter: Const(None)}),
-    )
-    root: Block = Block(
-        name="mapped_root",
-        children=list((child,)),
-        api_obj_mapping=dict({
-            ParamPowerFlowReferenceType.dc_line_r_pu: mapped_parameter,
-        }),
-    )
-    symbol_model: BlockSymbolDraftModel = BlockSymbolDraftModel(root)
-
-    symbol_model.apply_to_blocks(var_factory=var_factory)
-
     assert (
-        root.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_r_pu]
-        is mapped_parameter
+        child.api_obj_mapping[ParamPowerFlowReferenceType.dc_line_l_pu_seconds]
+        is local_parameter
     )
-    assert child.parameters[mapped_parameter].value is None
 
 
 def test_legacy_event_parameter_initialization_is_normalized_once() -> None:
@@ -1812,7 +1872,6 @@ def test_apply_refreshes_owner_lists_tree_aliases_and_latex_after_scene_callback
     receiver: AppliedSceneRefreshReceiver = AppliedSceneRefreshReceiver(root, extra, state)
     dialogue.blockApplied.connect(receiver.refresh_scene)
     dialogue.ui.equation_owner_combo.setCurrentIndex(1)
-    dialogue._add_symbol_ui.new_symbol_owner.setCurrentIndex(1)
     dialogue._dae_editor.insertPlainText("# Child comment\n")
     dialogue.ui.latex_selection_tree.topLevelItem(1).child(0).setCheckState(0, QtCore.Qt.CheckState.Checked)
     dialogue.apply_changes()
@@ -2236,8 +2295,8 @@ def test_custom_block_disables_online_catalogue_documentation() -> None:
     assert resolve_block_documentation_url("CUSTOM", custom_block.name) is None
 
 
-def test_property_tree_groups_symbols_without_migrating_unmapped_static_parameters() -> None:
-    """Property groups share drafts and flag inconsistent static templates."""
+def test_property_tree_accepts_unmapped_static_parameter_literal() -> None:
+    """An immutable local literal must not require a device mapping."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     block: Block
@@ -2248,6 +2307,7 @@ def test_property_tree_groups_symbols_without_migrating_unmapped_static_paramete
     _unused_state_variable: Var = state_variable
     _unused_parameter_variable: Var = parameter_variable
     _unused_parameter_constant: Const = parameter_constant
+    block.api_obj_mapping.clear()
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", VarFactory())
 
     assert dialogue.ui.property_tree.model() is dialogue._property_tree_model
@@ -2258,8 +2318,18 @@ def test_property_tree_groups_symbols_without_migrating_unmapped_static_paramete
     first_owner_index: QtCore.QModelIndex = dialogue._property_tree_model.index(0, 0, first_group_index)
     assert first_owner_index.siblingAtColumn(3).isValid()
     assert find_property_index(dialogue, "x").isValid()
-    assert find_property_index(dialogue, "gain").siblingAtColumn(2).data() == "Missing PF mapping"
+    gain_value_index: QtCore.QModelIndex = find_property_index(
+        dialogue,
+        "gain",
+    ).siblingAtColumn(2)
+    assert gain_value_index.data() == "2.0"
     assert parameter_variable not in block.event_dict
+    dialogue._symbol_model.build_validation_namespace(build_block_symbol_namespace(block))
+    assert dialogue._property_tree_model.setData(gain_value_index, "3.0")
+    dialogue.apply_changes()
+    assert block.api_obj_mapping == dict()
+    assert block.parameters[parameter_variable] is parameter_constant
+    assert parameter_constant.value == 3.0
     dialogue.close()
 
 
@@ -2379,8 +2449,6 @@ def test_block_properties_prepare_to_delete_detaches_live_view_editors() -> None
     assert dialogue.ui.property_tree.model() is None
     assert dialogue.ui.special_settings_table.model() is None
     assert dialogue.ui.equation_owner_combo.count() == 0
-    assert dialogue._add_symbol_ui.new_symbol_owner.count() == 0
-
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     application.processEvents()
 
@@ -2397,10 +2465,7 @@ def test_new_dynamic_parameter_value_binds_applied_identity() -> None:
     base: Var = Var("base")
     block: Block = Block(name="new_expression", event_dict=dict(((base, Const(2.0)),)))
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", VarFactory())
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.EVENT_PARAMETER.value)
-    dialogue._add_symbol_ui.new_symbol_name.setText("scaled")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "scaled", BlockSymbolKind.EVENT_PARAMETER)
     value_index: QtCore.QModelIndex = find_property_index(dialogue, "scaled").siblingAtColumn(2)
     assert value_index.isValid()
     assert not dialogue._property_tree_model.setData(value_index, "base * 3")
@@ -2415,6 +2480,220 @@ def test_new_dynamic_parameter_value_binds_applied_identity() -> None:
     application.processEvents()
 
 
+def test_new_static_parameter_accepts_optional_local_mapping() -> None:
+    """A new static parameter may use a literal or an owner-local mapping.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="new_static_parameter")
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+
+    # A local literal is a complete immutable parameter declaration even when
+    # the optional device-backed initial-value selector stays empty.
+    add_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.PARAMETERS,
+        list((block,)),
+        block,
+    )
+    static_parameter_index: int = add_dialog._ui.new_symbol_kind.findData(
+        BlockSymbolKind.PARAMETER
+    )
+    add_dialog._ui.new_symbol_kind.setCurrentIndex(static_parameter_index)
+    add_dialog._ui.new_symbol_name.setText("rated_power")
+    add_dialog._ui.new_parameter_value.setValue(4.0)
+    assert add_dialog._ui.new_parameter_value.isEnabled()
+    assert add_dialog._ui.new_static_reference.currentData() is None
+    assert add_dialog._ui.new_static_reference.findData(
+        ParamPowerFlowReferenceType.generator_share_p_ref
+    ) >= 0
+    add_dialog._accept_selection()
+    local_selection: AddSymbolSelection | None = add_dialog.get_selection()
+    assert local_selection is not None
+    assert local_selection.get_static_reference() is None
+    assert local_selection.get_value() == 4.0
+    assert not find_property_index(dialogue, "rated_power").isValid()
+    add_dialog.close()
+
+    mapped_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.PARAMETERS,
+        list((block,)),
+        block,
+    )
+    mapped_static_index: int = mapped_dialog._ui.new_symbol_kind.findData(
+        BlockSymbolKind.PARAMETER
+    )
+    mapped_dialog._ui.new_symbol_kind.setCurrentIndex(mapped_static_index)
+    mapped_dialog._ui.new_symbol_name.setText("device_rated_power")
+    mapped_reference_index: int = mapped_dialog._ui.new_static_reference.findData(
+        ParamPowerFlowReferenceType.Pl0
+    )
+    mapped_dialog._ui.new_static_reference.setCurrentIndex(mapped_reference_index)
+    assert not mapped_dialog._ui.new_parameter_value.isEnabled()
+    mapped_dialog._accept_selection()
+    mapped_selection: AddSymbolSelection | None = mapped_dialog.get_selection()
+    assert mapped_selection is not None
+    assert mapped_selection.get_static_reference() == ParamPowerFlowReferenceType.Pl0
+    assert mapped_selection.get_value() is None
+    mapped_dialog.close()
+
+    # Feed the actual dialog results into the staged model. The local selection
+    # must create only a numeric parameter, while the mapped selection must
+    # create an owner-local Const(None) and its device initialization entry.
+    dialogue._stage_add_symbol_selection(selection=local_selection)
+    dialogue._stage_add_symbol_selection(selection=mapped_selection)
+    dialogue.apply_changes()
+
+    local_parameters: list[Var] = [
+        variable for variable in block.parameters.keys() if variable.name == "rated_power"
+    ]
+    mapped_parameters: list[Var] = [
+        variable for variable in block.parameters.keys() if variable.name == "device_rated_power"
+    ]
+    assert len(local_parameters) == 1
+    assert len(mapped_parameters) == 1
+    assert block.parameters[local_parameters[0]].value == 4.0
+    assert all(mapped_variable is not local_parameters[0] for mapped_variable in block.api_obj_mapping.values())
+    assert block.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is mapped_parameters[0]
+    assert block.parameters[mapped_parameters[0]].value is None
+    dialogue.close()
+    application.processEvents()
+
+
+def test_new_event_parameter_accepts_local_device_initial_mapping() -> None:
+    """A mapped dynamic parameter must remain owned by event_dict.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="new_mapped_event_parameter")
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block,
+        "GENERIC",
+        VarFactory(),
+    )
+
+    add_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.PARAMETERS,
+        list((block,)),
+        block,
+    )
+    add_dialog._ui.new_symbol_name.setText("active_power_reference")
+    assert add_dialog._ui.new_symbol_kind.currentData() == BlockSymbolKind.EVENT_PARAMETER
+    assert add_dialog._ui.new_parameter_value.isEnabled()
+    mapped_reference_index: int = add_dialog._ui.new_static_reference.findData(
+        ParamPowerFlowReferenceType.Pl0
+    )
+    add_dialog._ui.new_static_reference.setCurrentIndex(mapped_reference_index)
+    assert not add_dialog._ui.new_parameter_value.isEnabled()
+    add_dialog._accept_selection()
+    selection: AddSymbolSelection | None = add_dialog.get_selection()
+    assert selection is not None
+    assert selection.get_value() is None
+    assert selection.get_static_reference() == ParamPowerFlowReferenceType.Pl0
+    dialogue._stage_add_symbol_selection(selection=selection)
+    add_dialog.close()
+    dialogue.apply_changes()
+
+    applied_event_parameters: list[Var] = [
+        variable
+        for variable in block.event_dict
+        if variable.name == "active_power_reference"
+    ]
+    assert len(applied_event_parameters) == 1
+    applied_parameter: Var = applied_event_parameters[0]
+    assert applied_parameter not in block.parameters
+    assert block.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is applied_parameter
+    assert block.event_dict[applied_parameter].value is None
+    dialogue.close()
+    application.processEvents()
+
+
+def test_emt_library_templates_declare_each_static_parameter_once() -> None:
+    """Require unique hierarchical ownership in every registered EMT template.
+
+    This catalogue-wide contract prevents a wrapper and one of its descendants
+    from exposing the same symbolic constant twice, which would make recursive
+    EMT problem assembly count one physical parameter more than once.
+
+    :return: None.
+    """
+    template_specs: list[LibraryDeviceTemplateSpec] = get_dynamic_library_device_specs(
+        mode=DynamicSimulationMode.EMT,
+    )
+    template_spec: LibraryDeviceTemplateSpec
+    for template_spec in template_specs:
+        built_template: RmsModelTemplate | EmtModelTemplate | None = build_dynamic_library_device_template(
+            spec=template_spec,
+            var_factory=VarFactory(),
+        )
+        assert isinstance(built_template, EmtModelTemplate)
+
+        parameter_owner_by_uid: dict[int, Block] = dict()
+        owner_block: Block
+        for owner_block in built_template.block.get_all_blocks():
+            parameter_variable: Var
+            for parameter_variable in owner_block.parameters:
+                stable_uid: int | None = parameter_variable.non_mutable_uid
+                assert stable_uid is not None
+                previous_owner: Block | None = parameter_owner_by_uid.get(stable_uid, None)
+                assert previous_owner is None, (
+                    f"{template_spec.unique_key}: parameter '{parameter_variable.name}' "
+                    + f"is declared by both '{previous_owner.name}' and '{owner_block.name}'"
+                )
+                parameter_owner_by_uid[stable_uid] = owner_block
+
+
+@pytest.mark.parametrize(
+    "mode",
+    (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT),
+)
+def test_library_template_api_mappings_are_owned_locally(
+        mode: DynamicSimulationMode,
+) -> None:
+    """Require every registered template mapping to use one local storage role.
+
+    API references initialize both immutable ``Block.parameters`` and mutable
+    ``Block.event_dict`` targets. Checking the entire registered device catalogue
+    prevents wrapper blocks from silently exposing mappings owned by descendants
+    after recursive block discovery changes.
+
+    :param mode: Dynamic simulation domain whose registered templates are checked.
+    :return: None.
+    """
+    template_specs: list[LibraryDeviceTemplateSpec] = get_dynamic_library_device_specs(
+        mode=mode,
+    )
+    template_spec: LibraryDeviceTemplateSpec
+
+    # Build each public device template exactly through the Library path used by
+    # the editor, then validate every recursively discoverable block owner.
+    for template_spec in template_specs:
+        built_template: RmsModelTemplate | EmtModelTemplate | None = build_dynamic_library_device_template(
+            spec=template_spec,
+            var_factory=VarFactory(),
+        )
+        assert built_template is not None
+
+        owner_block: Block
+        for owner_block in built_template.block.get_all_blocks():
+            mapping_key: ParamPowerFlowReferenceType
+            mapping_target: Var | None
+            for mapping_key, mapping_target in owner_block.api_obj_mapping.items():
+                mapping_context: str = (
+                    f"{template_spec.unique_key}: block '{owner_block.name}', "
+                    + f"mapping '{mapping_key.name}'"
+                )
+                assert mapping_target is not None, mapping_context
+                target_is_constant: bool = mapping_target in owner_block.parameters
+                target_is_runtime: bool = mapping_target in owner_block.event_dict
+                assert target_is_constant != target_is_runtime, mapping_context
+
+
 def test_retained_mode_category_hides_redundant_type_selector() -> None:
     """The sole retained-mode type must remain selected without a visible choice.
 
@@ -2422,24 +2701,87 @@ def test_retained_mode_category_hides_redundant_type_selector() -> None:
     """
     application: QtWidgets.QApplication = get_qt_application()
     block: Block = Block(name="retained_mode_form")
+    add_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.RETAINED_MODES,
+        list((block,)),
+        block,
+    )
+
+    assert add_dialog._ui.new_symbol_kind.currentData() == BlockSymbolKind.MODE_PARAMETER
+    assert add_dialog._ui.new_symbol_kind_label.isHidden()
+    assert add_dialog._ui.new_symbol_kind.isHidden()
+    add_dialog.close()
+    application.processEvents()
+
+
+def test_add_symbol_dialog_uses_focused_category_pages() -> None:
+    """Each context category must expose only its relevant controls.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="focused_add_symbol_form")
+    parameter_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.PARAMETERS,
+        list((block,)),
+        block,
+    )
+
+    assert parameter_dialog._ui.symbol_options_stack.currentWidget() is (
+        parameter_dialog._ui.parameter_page
+    )
+    assert parameter_dialog._ui.new_symbol_kind.itemData(0) == BlockSymbolKind.EVENT_PARAMETER
+    assert parameter_dialog._ui.new_symbol_kind.itemData(1) == BlockSymbolKind.PARAMETER
+    variable_dialog: AddSymbolDialog = AddSymbolDialog(
+        BlockSymbolCategory.VARIABLES,
+        list((block,)),
+        block,
+    )
+    assert variable_dialog._ui.symbol_options_stack.currentWidget() is (
+        variable_dialog._ui.variable_page
+    )
+    assert variable_dialog._ui.new_symbol_kind.itemData(0) == BlockSymbolKind.INPUT
+    assert variable_dialog._ui.new_symbol_kind.itemData(1) == BlockSymbolKind.STATE
+    assert variable_dialog._ui.new_symbol_kind.itemData(2) == BlockSymbolKind.ALGEBRAIC
+
+    parameter_dialog.close()
+    variable_dialog.close()
+    application.processEvents()
+
+
+def test_add_symbol_dialog_is_released_after_each_invocation() -> None:
+    """Independent add-symbol dialogs must release their complete Qt trees.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    block: Block = Block(name="repeatable_add_symbol_form")
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
         block,
         "GENERIC",
         VarFactory(),
     )
+    dialog_index: int
+    for dialog_index in range(3):
+        _unused_dialog_index: int = dialog_index
+        add_dialog: AddSymbolDialog = AddSymbolDialog(
+            BlockSymbolCategory.VARIABLES,
+            list((block,)),
+            block,
+            dialogue,
+        )
+        add_dialog.close()
+        add_dialog.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        application.processEvents()
+        assert not shiboken6.isValid(add_dialog)
+        assert dialogue.findChildren(AddSymbolDialog) == list()
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Retained modes")
-
-    assert dialogue._add_symbol_ui.new_symbol_kind.currentData() == BlockSymbolKind.MODE_PARAMETER
-    assert dialogue._add_symbol_ui.new_symbol_kind_label.isHidden()
-    assert dialogue._add_symbol_ui.new_symbol_kind.isHidden()
-
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Variables")
-
-    assert not dialogue._add_symbol_ui.new_symbol_kind_label.isHidden()
-    assert not dialogue._add_symbol_ui.new_symbol_kind.isHidden()
     dialogue.close()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     application.processEvents()
+
+    assert not shiboken6.isValid(dialogue)
 
 
 def test_property_tree_reveals_categories_after_their_first_staged_row() -> None:
@@ -2457,21 +2799,13 @@ def test_property_tree_reveals_categories_after_their_first_staged_row() -> None
 
     assert get_property_group_names(dialogue) == list()
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.EVENT_PARAMETER.value)
-    dialogue._add_symbol_ui.new_symbol_name.setText("runtime_gain")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "runtime_gain", BlockSymbolKind.EVENT_PARAMETER)
     assert get_property_group_names(dialogue) == list(("Parameters",))
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Variables")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.INPUT.value)
-    dialogue._add_symbol_ui.new_symbol_name.setText("input_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "input_signal", BlockSymbolKind.INPUT)
     assert get_property_group_names(dialogue) == list(("Parameters", "Variables"))
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Retained modes")
-    dialogue._add_symbol_ui.new_symbol_name.setText("held_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "held_signal", BlockSymbolKind.MODE_PARAMETER)
     assert get_property_group_names(dialogue) == list((
         "Parameters",
         "Variables",
@@ -2499,19 +2833,17 @@ def test_new_variables_receive_default_initialization_source_entries() -> None:
         VarFactory(),
     )
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Variables")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.STATE.value)
-    dialogue._add_symbol_ui.new_state_derivative.setChecked(True)
-    dialogue._add_symbol_ui.new_symbol_name.setText("state_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(
+        dialogue,
+        block,
+        "state_signal",
+        BlockSymbolKind.STATE,
+        create_derivative=True,
+    )
 
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.ALGEBRAIC.value)
-    dialogue._add_symbol_ui.new_symbol_name.setText("algebraic_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "algebraic_signal", BlockSymbolKind.ALGEBRAIC)
 
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.INPUT.value)
-    dialogue._add_symbol_ui.new_symbol_name.setText("input_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "input_signal", BlockSymbolKind.INPUT)
 
     source: str = dialogue._dae_editor.toPlainText()
     assert "state_signal: 0.0" in source
@@ -2557,9 +2889,7 @@ def test_retained_mode_tree_leaves_initialization_to_python_code() -> None:
         "GENERIC",
         VarFactory(),
     )
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Retained modes")
-    dialogue._add_symbol_ui.new_symbol_name.setText("held_signal")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "held_signal", BlockSymbolKind.MODE_PARAMETER)
 
     mode_index: QtCore.QModelIndex = find_retained_mode_index(
         dialogue,
@@ -2616,10 +2946,7 @@ def test_adding_parent_retained_mode_displays_parent_and_preserves_child_equatio
     active_code_before: str = dialogue._dae_editor.toPlainText()
     assert dialogue._equation_buffers[active_index_before].get_block() is child
 
-    dialogue._add_symbol_ui.new_symbol_owner.setCurrentIndex(0)
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Retained modes")
-    dialogue._add_symbol_ui.new_symbol_name.setText("held_mode")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, root, "held_mode", BlockSymbolKind.MODE_PARAMETER)
 
     assert dialogue._active_equation_buffer_index == 0
     assert dialogue._equation_buffers[dialogue._active_equation_buffer_index].get_block() is root
@@ -2711,26 +3038,17 @@ def test_adding_symbol_does_not_validate_incomplete_procedural_logic() -> None:
     assert "fixed_sample(" in dialogue._dae_editor.toPlainText()
     assert "output=None" in dialogue._dae_editor.toPlainText()
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Variables")
-    dialogue._add_symbol_ui.new_symbol_name.setText("input_signal")
-    dialogue.add_staged_symbol()
-    assert dialogue._add_symbol_ui.new_symbol_name.text() == ""
+    stage_test_symbol(dialogue, block, "input_signal", BlockSymbolKind.INPUT)
     assert "input_signal" in dialogue._namespace
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
-    dialogue._add_symbol_ui.new_symbol_name.setText("runtime_gain")
-    dialogue.add_staged_symbol()
-    assert dialogue._add_symbol_ui.new_symbol_name.text() == ""
+    stage_test_symbol(dialogue, block, "runtime_gain", BlockSymbolKind.EVENT_PARAMETER)
     assert "runtime_gain" in dialogue._namespace
 
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Retained modes")
-    dialogue._add_symbol_ui.new_symbol_name.setText("sample_mode")
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "sample_mode", BlockSymbolKind.MODE_PARAMETER)
 
     staged_source: str = dialogue._dae_editor.toPlainText()
     assert "sample_mode: 0.0" in staged_source
     assert "output=None" in staged_source
-    assert dialogue._add_symbol_ui.new_symbol_name.text() == ""
     assert "sample_mode" in dialogue._dae_editor.get_language_context().get_mode_names()
     assert len(block.in_vars) == 0
     assert len(block.event_dict) == 0
@@ -2755,9 +3073,7 @@ def test_pending_symbol_rename_updates_code_and_numeric_parameters() -> None:
     gain: Var = Var("gain")
     block: Block = Block(name="pending_rename", event_dict=dict(((gain, Const(2.0)),)))
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", VarFactory())
-    dialogue._add_symbol_ui.new_symbol_name.setText("speed")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.STATE.value)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, block, "speed", BlockSymbolKind.STATE)
     dialogue._dae_editor.setPlainText(
         "state_vars = [speed]\nstate_eqs = {speed: gain}\nalgebraic_eqs = []\ninit_eqs = {}\ndiff_init_eqs = {}"
     )
@@ -2775,8 +3091,8 @@ def test_pending_symbol_rename_updates_code_and_numeric_parameters() -> None:
     application.processEvents()
 
 
-def test_composite_static_mapping_is_grouped_as_a_parameter() -> None:
-    """A root exposing a child parameter through api_obj_mapping is not a variable.
+def test_parent_mapping_to_child_static_parameter_is_rejected() -> None:
+    """A static mapping must be owned by the block declaring its parameter.
 
     :return: None.
     """
@@ -2788,12 +3104,13 @@ def test_composite_static_mapping_is_grouped_as_a_parameter() -> None:
     )
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(root, "GENERIC", VarFactory())
     root_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", root)
-    assert root_index.parent().parent().data() == "Parameters"
+    assert root_index.parent().parent().data() == "Variables"
     assert root_index.siblingAtColumn(2).data() == "Pl0"
-    dialogue.apply_changes()
-    assert root.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is rating
-    assert rating not in root.parameters
-    assert rating in child.parameters
+    child_index: QtCore.QModelIndex = find_property_index(dialogue, "rating", child)
+    assert child_index.parent().parent().data() == "Parameters"
+    assert child_index.siblingAtColumn(2).data() == "10.0"
+    with pytest.raises(ValueError, match="same block's parameters or event_dict"):
+        dialogue._symbol_model.build_validation_namespace(build_block_symbol_namespace(root))
     dialogue.close()
     application.processEvents()
 
@@ -2806,12 +3123,9 @@ def test_new_dynamic_parameter_expression_text_is_rejected_before_apply() -> Non
     application: QtWidgets.QApplication = get_qt_application()
     block: Block = Block(name="pending_cycle")
     dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", VarFactory())
-    dialogue._add_symbol_ui.new_symbol_category.setCurrentText("Parameters")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.EVENT_PARAMETER.value)
     name: str
     for name in ("first_gain", "second_gain"):
-        dialogue._add_symbol_ui.new_symbol_name.setText(name)
-        dialogue.add_staged_symbol()
+        stage_test_symbol(dialogue, block, name, BlockSymbolKind.EVENT_PARAMETER)
     assert not dialogue._property_tree_model.setData(
         find_property_index(dialogue, "first_gain").siblingAtColumn(2), "second_gain + 1",
     )
@@ -2865,12 +3179,7 @@ def test_property_owner_selection_guides_symbol_addition() -> None:
         child,
     ).parent()
     assert child_index.isValid()
-    dialogue.on_property_selected(child_index)
-    assert dialogue._add_symbol_ui.new_symbol_owner.currentData() is child
-    assert dialogue._add_symbol_ui.new_symbol_category.currentText() == "Parameters"
-    dialogue._add_symbol_ui.new_symbol_name.setText("child_gain")
-    dialogue._add_symbol_ui.new_symbol_kind.setCurrentText(BlockSymbolKind.EVENT_PARAMETER.value)
-    dialogue.add_staged_symbol()
+    stage_test_symbol(dialogue, child, "child_gain", BlockSymbolKind.EVENT_PARAMETER)
     assert find_property_index(dialogue, "child_gain", child).isValid()
     close_dirty_block_property_dialogue(dialogue)
     application.processEvents()
@@ -2911,7 +3220,7 @@ def test_symbol_mapping_column_applies_power_flow_and_device_references() -> Non
 
 
 def test_mapping_editability_matches_variable_and_parameter_semantics() -> None:
-    """Only block-owned variables and static parameters may edit mappings."""
+    """Both immutable and event parameters may edit device mappings."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     input_variable: Var = Var("command")
@@ -2946,7 +3255,7 @@ def test_mapping_editability_matches_variable_and_parameter_semantics() -> None:
     assert not dialogue._symbol_model.flags(input_index) & editable_flag
     assert dialogue._symbol_model.flags(variable_index) & editable_flag
     assert dialogue._symbol_model.flags(static_index) & editable_flag
-    assert not dialogue._symbol_model.flags(event_index) & editable_flag
+    assert dialogue._symbol_model.flags(event_index) & editable_flag
     input_tree_value_index: QtCore.QModelIndex = find_property_index(
         dialogue,
         "command",
@@ -2969,6 +3278,10 @@ def test_mapping_editability_matches_variable_and_parameter_semantics() -> None:
         static_index,
         "ParamPowerFlowReferenceType.Pl0",
     )
+    assert dialogue._symbol_model.setData(
+        static_index,
+        "None",
+    )
     assert not dialogue._symbol_model.setData(
         static_index,
         "VarPowerFlowReferenceType.P",
@@ -2977,11 +3290,15 @@ def test_mapping_editability_matches_variable_and_parameter_semantics() -> None:
         event_index,
         "VarPowerFlowReferenceType.P",
     )
+    assert dialogue._symbol_model.setData(
+        event_index,
+        "ParamPowerFlowReferenceType.Ql0",
+    )
 
     dialogue.apply_changes()
 
     assert block.external_mapping == {VarPowerFlowReferenceType.P: algebraic_variable}
-    assert block.api_obj_mapping == {ParamPowerFlowReferenceType.Pl0: static_parameter}
+    assert block.api_obj_mapping == {ParamPowerFlowReferenceType.Ql0: event_parameter}
     dialogue.close()
 
 

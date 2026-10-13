@@ -28,7 +28,9 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     with_newton_diagnostics,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
-from VeraGridEngine.Utils.Symbolic.jit_compiler import EagerEquationCompiler, _compile_to_file
+from VeraGridEngine.Utils.Symbolic.jit_compiler import (
+    EagerEquationCompiler, _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
+)
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
     SparseLinearFactorizationHandle,
@@ -376,143 +378,25 @@ def _get_runtime_uid(var_obj: Var) -> int:
     return runtime_uid
 
 
-def _canonicalize_symbolic_node(
-        node: Expr,
-        runtime_uids: Set[int],
-        parameter_uids: Set[int],
-        runtime_slots: Dict[int, str],
-        parameter_slots: Dict[int, str],
-        ordered_runtime_vars: List[Var],
-        visited_runtime_uids: Set[int],
-) -> str:
-    """
-    Convert a symbolic expression into a structural canonical string.
-
-    :param node: Symbolic node to canonicalize.
-    :type node: Expr
-    :param runtime_uids: UIDs that belong to the state or algebraic runtime vector.
-    :type runtime_uids: Set[int]
-    :param parameter_uids: UIDs that belong to the parameter vector.
-    :type parameter_uids: Set[int]
-    :param runtime_slots: Runtime placeholder mapping.
-    :type runtime_slots: Dict[int, str]
-    :param parameter_slots: Parameter placeholder mapping.
-    :type parameter_slots: Dict[int, str]
-    :param ordered_runtime_vars: Ordered runtime variables found in the expression.
-    :type ordered_runtime_vars: List[Var]
-    :param visited_runtime_nodes: Visited node identifiers for stable collection.
-    :type visited_runtime_nodes: Set[int]
-    :return: Canonical structural representation.
-    :rtype: str
-    """
-    if isinstance(node, Var):
-        runtime_uid: int = _get_runtime_uid(node)
-        if runtime_uid in runtime_uids:
-            if runtime_uid in runtime_slots:
-                pass
-            else:
-                runtime_slots[runtime_uid] = f"__RVAR_{len(runtime_slots)}__"
-
-            if runtime_uid in visited_runtime_uids:
-                pass
-            else:
-                visited_runtime_uids.add(runtime_uid)
-                ordered_runtime_vars.append(node)
-
-            return runtime_slots[runtime_uid]
-        elif runtime_uid in parameter_uids:
-            if runtime_uid in parameter_slots:
-                pass
-            else:
-                parameter_name: str = node.name
-                parameter_slots[runtime_uid] = f"__PARAM_{parameter_name}_{runtime_uid}__"
-
-            return parameter_slots[runtime_uid]
-        else:
-            raise RuntimeError(f"Unclassified symbolic variable uid={runtime_uid}")
-    elif isinstance(node, Const):
-        return f"{float(node.value):.16g}"
-    elif isinstance(node, BinOp):
-        left_str: str = _canonicalize_symbolic_node(
-            node.left,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        right_str: str = _canonicalize_symbolic_node(
-            node.right,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-
-        if node.op in ['+', '*'] and left_str > right_str:
-            left_str, right_str = right_str, left_str
-
-        return f"({left_str}{node.op}{right_str})"
-    elif isinstance(node, UnOp):
-        operand_str: str = _canonicalize_symbolic_node(
-            node.operand,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        return f"{node.op}({operand_str})"
-    elif isinstance(node, Func):
-        argument_str: str = _canonicalize_symbolic_node(
-            node.arg,
-            runtime_uids,
-            parameter_uids,
-            runtime_slots,
-            parameter_slots,
-            ordered_runtime_vars,
-            visited_runtime_uids,
-        )
-        return f"{node.op}({argument_str})"
-    else:
-        return str(node)
-
-
 def canonicalize_expression(
         expr: Expr,
         runtime_uids: Set[int],
         parameter_uids: Set[int],
 ) -> Tuple[str, List[Var]]:
     """
-    Return the canonical signature and ordered runtime variables of an expression.
+    Return the shared structural signature and first-occurrence runtime gathers.
 
-    :param expr: Symbolic expression to analyze.
-    :type expr: Expr
-    :param runtime_uids: UIDs that belong to the runtime vector.
-    :type runtime_uids: Set[int]
-    :param parameter_uids: UIDs that belong to the parameter vector.
-    :type parameter_uids: Set[int]
-    :return: Canonical structural string and ordered runtime variables.
-    :rtype: Tuple[str, List[Var]]
+    :param expr: Symbolic expression whose literal values must remain exact.
+    :param runtime_uids: UIDs belonging to the runtime state/algebraic vector.
+    :param parameter_uids: UIDs belonging to the shared parameter vector.
+    :return: Structural fingerprint and one gathered variable per runtime UID.
+    :raises RuntimeError: If a supported variable has no runtime/parameter classification.
     """
-    runtime_slots: Dict[int, str] = dict()
-    parameter_slots: Dict[int, str] = dict()
-    ordered_runtime_vars: List[Var] = list()
-    visited_runtime_uids: Set[int] = set()
-    signature_str: str = _canonicalize_symbolic_node(
-        expr,
-        runtime_uids,
-        parameter_uids,
-        runtime_slots,
-        parameter_slots,
-        ordered_runtime_vars,
-        visited_runtime_uids,
-    )
-    return signature_str, ordered_runtime_vars
+    # Bind structural roles only for this expression. The existing compiler walk
+    # preserves exact constants; its code-generation maps are unused in this context.
+    context: _StructuralExpressionContext = _StructuralExpressionContext(runtime_uids, parameter_uids)
+    signature: str = _fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
+    return signature, context.runtime_variables
 
 
 def _build_full_residual_equations(

@@ -103,7 +103,7 @@ def get_pll_transform_rms(vfactory: VarFactory, name: str = "Pll_transform_rms")
         name= 'VCO',
         out_vars = [theta],
         in_vars= [omega_vco],
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(50)},
     )
 

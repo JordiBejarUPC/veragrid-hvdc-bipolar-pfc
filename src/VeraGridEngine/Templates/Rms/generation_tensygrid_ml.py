@@ -385,7 +385,7 @@ def GenqecBuild(vfactory: VarFactory, name: str = "GENQEC RMS template", hard_sa
         event_dict=event_dict,
         children=[ml_positive_part, ml_trig_block],
         name="genqec",
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn, ParamPowerFlowReferenceType.omega_base: ws},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn, ParamPowerFlowReferenceType.omega_base: ws},
         parameters={fn: vfactory.add_const(50.0), ws: vfactory.add_const(2 * pi * 50)},
     )
 

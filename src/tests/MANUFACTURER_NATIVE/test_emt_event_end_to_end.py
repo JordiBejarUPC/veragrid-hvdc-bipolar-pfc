@@ -22,15 +22,18 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     IeeeCigreDllPlatform,
-    NativeCompilerFramework,
     NativeModelInterface,
 )
 from VeraGridEngine.IO.manufacturer_native.importer import import_manufacturer_native_model
 from VeraGridEngine.IO.manufacturer_native.model_info import ManufacturerNativeModelInfo
 from VeraGridEngine.IO.manufacturer_native.model_info_codec import decode_manufacturer_native_model_info
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
+from VeraGridEngine.IO.manufacturer_native.worker_artifact import prepare_manufacturer_native_runtime
 from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection, NativeCompilerToolset
-from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler_toolset
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    resolve_native_compiler_toolset,
+)
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtBoundaryUpdateProtocol,
@@ -345,9 +348,11 @@ def _compile_fixture(
     :param extra_arguments: Host-specific compiler arguments.
     :return: None.
     """
-    toolset: NativeCompilerToolset = resolve_native_compiler_toolset(
-        NativeCompilerSelection(NativeCompilerFramework.CLANG_TOOL_CHAIN)
-    )
+    selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+    if selection is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        toolset: NativeCompilerToolset = resolve_native_compiler_toolset(selection)
     arguments: list[str] = [
         str(toolset.compiler_path),
         *toolset.compiler_prefix_arguments,
@@ -465,6 +470,12 @@ def run_native_contract_event_case(
     extension: str
     extra_arguments: Tuple[str, ...]
     platform, extension, extra_arguments = _host_target()
+
+    # Runtime selection only resolves prepared artifacts; the event test owns this prerequisite.
+    if load_saved_local_llvm_selection() is None:
+        pytest.skip("External LLVM is not configured")
+    else:
+        prepare_manufacturer_native_runtime()
 
     fixture_root: Path = (
         Path(__file__).resolve().parents[1] / "data" / "manufacturer_native"

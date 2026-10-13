@@ -27,6 +27,10 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
     _resolve_rms_constant_parameter_value,
     _resolve_rms_runtime_parameter_expression,
 )
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    assign_static_api_object_mapping_for_device,
+    get_api_parameter_initial_value_by_uid,
+)
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -36,14 +40,14 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, RMSCompilerV
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
-from VeraGridEngine.IO.fmu.importer.co_simulation import (
+from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
     align_rms_fmu_cs_device_output_parameters,
     close_rms_fmu_cs_devices,
     initialize_rms_fmu_cs_devices,
     register_rms_fmu_cs_device,
 )
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     get_next_rms_fmu_me_event_time,
@@ -52,15 +56,7 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
-
-# Previous mapper:
-# from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_rms import (
-#     assign_static_api_object_mapping_for_device,
-# )
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    assign_static_api_object_mapping_for_device,
-)
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
@@ -416,8 +412,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_alias_names_dict_vect",
         "_vars_info",
         "_glob_time",
-        "_delta",
-        "_dt",
         "_state_algeb_vars",
         "_x_gather_idx",
         "_dx_gather_idx",
@@ -735,7 +729,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             diff_vars=list(diff_sys_vars.values()),
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
-                            dt_var=Var("dt"),
                             compiler_names_dict=self._compiler_names_dict,
                         )
                         compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -857,6 +850,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                 setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
                 setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                if elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in mdl.external_mapping:
+                    if self.logger is not None:
+                        self.logger.add_warning("Ignoring VSC reactive power on DC from terminal", device=elm.name)
                 if VarPowerFlowReferenceType.Qt in mdl.external_mapping and not elm.bus_to.is_dc:
                     setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
                 else:
@@ -921,7 +917,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
@@ -1032,7 +1027,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         diff_vars=list(diff_sys_vars.values()),
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
-                        dt_var=Var("dt"),
                         compiler_names_dict=self._compiler_names_dict,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
@@ -1143,32 +1137,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     # vectorization
                     self._balance_equations.append(Q[i])
                     self._balance_equations.append(P[i])
-
-        # We define the parameter dt and delta
-        self._dt = Var(name='dt')
-        self._delta = Var(name='delta')
-        self._variable_parameters.append(self._dt)
-        self._variable_parameters.append(self._delta)
-        self._event_parameters_eqs0.append(Const(1e-3))
-        self._event_parameters_eqs0.append(Const(1))
-
-        self._runtime_all_parameters_source.append(self._dt)
-        self._runtime_all_parameters_source.append(self._delta)
-        self._runtime_all_eqs_source.append(Const(1e-3))
-        self._runtime_all_eqs_source.append(Const(1))
-
-        # add these parameters, m is for variable parameters
-        self._compiler_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._dt.uid] = self._n_event_params
-        self._n_event_params += 1
-
-        self._compiler_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._delta.uid] = self._n_event_params
-        self._n_event_params += 1
-
-
 
         self._runtime_all_eqs_source0 = list(self._runtime_all_eqs_source)
 
@@ -1406,7 +1374,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
             compiler_names_dict=self._compiler_names_dict
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -1434,7 +1401,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    dt_var=self._dt,
                     compiler_names_dict=self._compiler_names_dict_vect[model_type]
                 )
 
@@ -2274,11 +2240,18 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         # Todo: function inside a function, refactor this!
         def _register_event_parameter(ep: Var, eq: Expr | Const, runtime_eq: Expr | Const | None = None) -> None:
-            declared_eq: Expr | Const = self._static_parameters_values_mapping.get(ep, eq)
-            if ep in self._static_parameters_values_mapping:
-                mapped_value = self._static_parameters_values_mapping[ep].value
-                if mapped_value is not None:
-                    self.event_params_init_dict[ep.uid] = float(mapped_value)
+            mapped_initial_value: Const | None = get_api_parameter_initial_value_by_uid(
+                parameter=ep,
+                problem_mapping=self._static_parameters_values_mapping,
+            )
+            if mapped_initial_value is None:
+                declared_eq: Expr | Const = eq
+            else:
+                declared_eq = mapped_initial_value
+                if mapped_initial_value.value is not None:
+                    self.event_params_init_dict[ep.uid] = mapped_initial_value.value
+                else:
+                    pass
 
             effective_eq: Expr | Const = _resolve_rms_runtime_parameter_expression(
                 device=elm,
@@ -2971,12 +2944,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Preserve the existing per-model and network-balance Jacobian assembly.
         return self.get_j22_vec(x=x, dx=dx, h=h)
 
-    def get_dt(self):
-        return self._dt
-
     def get_dt_value(self):
-        dt_value = self._variable_parameters_values[-2]
-        return dt_value
+        return self.options.time_step
 
     def get_compiler_names_dict(self):
         return self._compiler_names_dict

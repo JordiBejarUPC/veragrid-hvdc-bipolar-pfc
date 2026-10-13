@@ -211,6 +211,20 @@ def get_xfmr_emt_template(
     xfmr_tap_module: Var = vf.add_var(name=f"xfmr_tap_module")
 
     block.api_obj_mapping[ParamPowerFlowReferenceType.Sbase] = system_sbase
+    # Static API-mapped values belong to the physical transformer. ``None`` is
+    # intentional: it keeps each UID visible to the initializer while forcing
+    # the EMT assembler to supply the real device value. A numerical fallback
+    # here would silently change leakage and magnetizing branches whenever the
+    # wrapper mapping was not propagated correctly.
+    block.parameters[omega_base] = vf.add_const(None)
+    block.parameters[system_sbase] = vf.add_const(None)
+    block.parameters[xfmr_s_rated_mva] = vf.add_const(None)
+    block.parameters[xfmr_oc_current_pct] = vf.add_const(None)
+    block.parameters[xfmr_oc_loss_kw] = vf.add_const(None)
+    block.parameters[xfmr_sc_voltage_pct] = vf.add_const(None)
+    block.parameters[xfmr_sc_loss_kw] = vf.add_const(None)
+    block.parameters[xfmr_tap_module] = vf.add_const(None)
+
     block.api_obj_mapping[ParamPowerFlowReferenceType.omega_base] = omega_base
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_rated_power_mva] = xfmr_s_rated_mva
     block.api_obj_mapping[ParamPowerFlowReferenceType.transformer_open_circuit_current_pct] = xfmr_oc_current_pct
@@ -270,6 +284,12 @@ def get_xfmr_emt_template(
 
             block.api_obj_mapping[cf_enums[i][j]] = c_f_var
             block.api_obj_mapping[ct_enums[i][j]] = c_t_var
+
+            # The connection and clock-number mapper is the sole source of
+            # these coefficients. Required placeholders prevent an identity
+            # fallback from hiding a missing or lost physical-device mapping.
+            block.parameters[c_f_var] = vf.add_const(None)
+            block.parameters[c_t_var] = vf.add_const(None)
 
             c_f_row.append(c_f_var)
             c_t_row.append(c_t_var)
@@ -337,6 +357,18 @@ def get_xfmr_emt_template(
     i_mag_pu: Expr = sym.sqrt(oc_current_pu * oc_current_pu - oc_loss_pu * oc_loss_pu + c_eps) * admittance_base_ratio
 
     block.event_dict[xfmr_core_linear_l_pu] = c1 / (i_mag_pu + c_eps)
+
+    # The terminal-capacitance current is a valid initialization degree of
+    # freedom only when the physical capacitance exists. Use a smooth runtime-
+    # parameter selector because introducing switching functions inside the
+    # explicit initialization would create a nested block whose derived event
+    # parameters are not available yet. At Cterm = 0 this expression is
+    # exactly zero; for every practical positive capacitance it is unity to
+    # numerical precision.
+    capacitance_enable_epsilon: Expr = vf.add_const(1e-15)
+    terminal_capacitance_enabled: Expr = (
+        xfmr_c_term / (xfmr_c_term + capacitance_enable_epsilon)
+    )
 
     lambda_nom_peak: Expr = c_sqrt2
     i_nom_peak_from_linear: Expr = lambda_nom_peak / (xfmr_core_linear_l_pu + c_eps)
@@ -1005,8 +1037,6 @@ def get_xfmr_emt_template(
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
-    templ.block.parameters = block.parameters
     templ.block.in_vars = block.in_vars
     templ.block.out_vars = block.out_vars
 

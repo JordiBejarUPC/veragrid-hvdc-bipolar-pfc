@@ -28,7 +28,7 @@ from typing import Protocol, cast
 from xml.etree import ElementTree
 import zipfile
 
-from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, FmuCompilerSession, compile_fmu_shared_library
+from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, Compiler, compile_fmu_shared_library
 
 
 class PowerFactoryCompatibilityProfile(Enum):
@@ -433,7 +433,7 @@ def compile_compatibility_binary(
     output_path: Path,
     interface: str,
     model_identifier: str,
-    compiler_session: FmuCompilerSession,
+    compiler: Compiler,
 ) -> Path:
     """Compile one derived FMI 3 binary through the VeraGrid public API.
 
@@ -441,7 +441,7 @@ def compile_compatibility_binary(
     :param output_path: Expected native shared-library destination.
     :param interface: FMI interface identifier, ``cs`` or ``me``.
     :param model_identifier: XML-declared binary model identifier.
-    :param compiler_session: Caller-owned sequential compiler session.
+    :param compiler: Caller-owned sequential compiler session.
     :return: Validated compiled binary path.
     """
 
@@ -469,7 +469,7 @@ def compile_compatibility_binary(
         output_path,
         binary_interface,
         model_identifier,
-        compiler_session,
+        compiler,
     )
 
 
@@ -478,7 +478,7 @@ def build_powerfactory_compatibility_fmu(
     source_root: Path,
     output_dir: Path,
     profile: PowerFactoryCompatibilityProfile,
-    compiler_session: FmuCompilerSession,
+    compiler: Compiler,
 ) -> tuple[Path, dict[str, object]]:
     """Build one byte-traceable FMI 3 derivative for PowerFactory import.
 
@@ -486,7 +486,7 @@ def build_powerfactory_compatibility_fmu(
     :param source_root: Matching authenticated generated source root.
     :param output_dir: External execution directory.
     :param profile: Reviewed compatibility profile.
-    :param compiler_session: Caller-owned sequential compiler session.
+    :param compiler: Caller-owned sequential compiler session.
     :return: Derived FMU path and build receipt.
     """
 
@@ -560,7 +560,7 @@ def build_powerfactory_compatibility_fmu(
         binary_path: Path = extracted_fmu.joinpath(*binary_members[0].split("/"))
     else:
         raise ValueError("Standard FMU must contain exactly one Windows binary")
-    compile_compatibility_binary(copied_source, binary_path, cell[3], model_identifier, compiler_session)
+    compile_compatibility_binary(copied_source, binary_path, cell[3], model_identifier, compiler)
     compatibility_dir: Path = output_dir / "compatibility_fmus"
     compatibility_dir.mkdir(parents=True, exist_ok=True)
     output_fmu: Path = compatibility_dir / (cell[1].stem + "_PowerFactory.fmu")
@@ -625,7 +625,7 @@ def verify_runtime_inputs(
     closure: dict[str, object] = verify_generated_source_closure(manifest_path)
     runnable: list[tuple[str, Path, str, str]] = list()
     builds: list[dict[str, object]] = list()
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler: Compiler = Compiler()
     try:
         cell: tuple[str, Path, str, str]
         for cell in selected:
@@ -638,26 +638,20 @@ def verify_runtime_inputs(
                     source_root,
                     output_dir,
                     PowerFactoryCompatibilityProfile.FMI_THREE_CONFIGURATION_MODE,
-                    compiler_session,
+                    compiler,
                 )
                 runnable.append((cell[0], derived_path, cell[2], cell[3]))
                 builds.append(build_receipt)
             else:
                 runnable.append(cell)
     except BaseException as primary_error:
-        try:
-            compiler_session.close()
-        except BaseException as cleanup_error:
-            raise primary_error from cleanup_error
         raise
-    else:
-        compiler_session.close()
     receipt: dict[str, object] = {
         "schema_version": "1.0",
         "source_closure": closure,
         "compiler": {
-            "owner": "VeraGridEngine.IO.fmu.compiler.FmuCompilerSession",
-            "dependency": "clang-tool-chain",
+            "owner": "VeraGridEngine.IO.fmu.compiler.Compiler",
+            "selection_policy": "shared Compiler interface",
             "status": "PASS",
         },
         "binding": {

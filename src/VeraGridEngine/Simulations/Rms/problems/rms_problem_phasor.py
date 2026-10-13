@@ -35,13 +35,13 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Simulations.driver_template import DummySignal
-from VeraGridEngine.IO.fmu.importer.co_simulation import (
+from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
     close_rms_fmu_cs_devices,
     initialize_rms_fmu_cs_devices,
     register_rms_fmu_cs_device,
 )
-from VeraGridEngine.IO.fmu.importer.model_exchange import (
+from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     get_next_rms_fmu_me_event_time,
@@ -50,7 +50,7 @@ from VeraGridEngine.IO.fmu.importer.model_exchange import (
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import FmuMeEvaluationBudget
+from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 
 def _tic():
@@ -133,8 +133,6 @@ class RmsProblemPhasor(RmsProblemTemplate):
         "init_guess",
         "Sf",
         "St",
-        "_dt",
-        "_delta",
         "_state_vars",
         "_algebraic_vars",
         "_diff_vars",
@@ -286,7 +284,6 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 diff_vars=list(sys_diff_vars.values()),
                 v_params=self._variable_parameters,
                 c_params=self._constant_parameters,
-                dt_var=Var("dt"),
                 compiler_names_dict=self._compiler_names_dict,
             )
             self.init_guess, diff_init_guess = init_explicit_common(
@@ -821,25 +818,6 @@ class RmsProblemPhasor(RmsProblemTemplate):
         #         self._constant_parameters.append(param)
         #         self._parameters_values.append(constant)
 
-        # We define the parameter dt and delta
-        self._dt = Var(name='dt')
-        self._delta = Var(name='delta')
-        self._variable_parameters.append(self._dt)
-        self._variable_parameters.append(self._delta)
-        self._event_parameters_eqs.append(Const(1e-3))
-        self._event_parameters_eqs.append(Const(1))
-
-        # add these parameters, m is for variable parameters
-        self._compiler_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._dt.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._dt.uid] = self._n_event_params
-        self._n_event_params += 1
-
-        self._compiler_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}[{self._n_event_params}]"
-        self._alias_names_dict[self._delta.uid] = f"{self.VARIABLE_PARAMS_NAME}_{self._n_event_params}"
-        self._uid2idx_event_params[self._delta.uid] = self._n_event_params
-        self._n_event_params += 1
-
         ##################### To be removed when order is preserved in the first part #############################
         self._state_algeb_vars = list(self.sys_vars.values())
 
@@ -937,7 +915,6 @@ class RmsProblemPhasor(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
             compiler_names_dict=self._compiler_names_dict
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -1444,12 +1421,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                            self._constant_params,
                            h)
 
-    def get_dt(self):
-        return self._dt
-
     def get_dt_value(self):
-        dt_value = self._variable_parameters_values[-2]
-        return dt_value
+        return self.options.time_step
 
     def set_events_group(self, rms_events_group: RmsEventsGroup):
         """
@@ -1490,7 +1463,6 @@ class RmsProblemPhasor(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            dt_var=self._dt,
             compiler_names_dict=self._compiler_names_dict
         )
         self._event_params_fn = rms_compiler.compile_event_params_fn(

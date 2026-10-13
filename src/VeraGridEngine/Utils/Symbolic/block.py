@@ -2477,7 +2477,14 @@ def _parse_api_object_mapping(
             reference: ParamPowerFlowReferenceType = raw_reference
         else:
             if isinstance(raw_reference, str):
-                reference = ParamPowerFlowReferenceType(raw_reference)
+                # Files saved before ``freq`` became the single canonical
+                # frequency reference used the legacy serialized key ``fn``.
+                # Convert that persisted spelling while keeping it out of the
+                # live enum and every newly saved model.
+                if raw_reference == "fn":
+                    reference = ParamPowerFlowReferenceType.freq
+                else:
+                    reference = ParamPowerFlowReferenceType(raw_reference)
             else:
                 raise TypeError(
                     "Persisted API-mapping keys must be device-property references"
@@ -2598,7 +2605,7 @@ class Block:
         :param procedural_logic: Runtime procedural-logic objects attached to the block.
         :param connection_intents: Semantic dynamic connections retained across interface reconstruction.
         :param external_mapping: Variables initialized from power-flow result references.
-        :param api_obj_mapping: Static parameters mapped to properties of the associated grid device.
+        :param api_obj_mapping: Parameter initial values mapped to properties of the associated grid device.
         :param is_decomposable: Whether the editor and compiler may expose the block's internal structure.
         :param name: Human-readable block name.
         :param uid: Stable block identifier, or ``None`` to allocate a new identifier.
@@ -4451,3 +4458,57 @@ def build_name_to_vars_lookup(block: Block) -> Dict[str, List[Var]]:
                             seen_uids.add(variable.uid)
 
     return lookup
+
+
+def flatten_block(block: Block) -> Block:
+    """Create one flat block from a hierarchical block tree.
+
+    The source block remains unchanged. Every primitive block is visited in
+    depth-first order so declarations and equations retain the hierarchy's
+    existing deterministic order while the returned block owns independent
+    aggregate containers.
+
+    :param block: Root block whose child hierarchy is to be flattened.
+    :return: New block containing the declarations from the full hierarchy.
+    """
+    flat_block: Block = Block(name=block.name, uid=block.uid)
+    flat_block.diagram = block.diagram.to_dict()
+    known_input_uids: set[int] = set()
+    known_output_uids: set[int] = set()
+
+    for current_block in block.get_all_blocks():
+        flat_block.state_vars.extend(current_block.state_vars)
+        flat_block.state_eqs.extend(current_block.state_eqs)
+        flat_block.algebraic_vars.extend(current_block.algebraic_vars)
+        flat_block.algebraic_eqs.extend(current_block.algebraic_eqs)
+        flat_block.inequalities.extend(current_block.inequalities)
+        flat_block.diff_vars.extend(current_block.diff_vars)
+        flat_block.reformulated_vars.extend(current_block.reformulated_vars)
+        flat_block.differential_eqs.extend(current_block.differential_eqs)
+        for variable in current_block.in_vars:
+            if variable.uid not in known_input_uids:
+                flat_block.in_vars.append(variable)
+                known_input_uids.add(variable.uid)
+        for variable in current_block.out_vars:
+            if variable.uid not in known_output_uids:
+                flat_block.out_vars.append(variable)
+                known_output_uids.add(variable.uid)
+        flat_block.parameters.update(current_block.parameters)
+        flat_block.init_values.update(current_block.init_values)
+        flat_block.init_eqs.update(current_block.init_eqs)
+        flat_block.diff_init_eqs.update(current_block.diff_init_eqs)
+        flat_block.discrete_eqs.update(current_block.discrete_eqs)
+        flat_block.post_init_seed_eqs.update(current_block.post_init_seed_eqs)
+        flat_block.event_dict.update(current_block.event_dict)
+        flat_block.mode_dict.update(current_block.mode_dict)
+        flat_block.boolean_guards.update(current_block.boolean_guards)
+        flat_block.external_mapping.update(current_block.external_mapping)
+        flat_block.api_obj_mapping.update(current_block.api_obj_mapping)
+        flat_block.procedural_logic.extend(current_block.procedural_logic)
+
+    flat_block.children = list()
+    flat_block.var_mapping = {
+        variable.name: variable
+        for variable in flat_block.algebraic_vars + flat_block.state_vars + flat_block.diff_vars
+    }
+    return flat_block

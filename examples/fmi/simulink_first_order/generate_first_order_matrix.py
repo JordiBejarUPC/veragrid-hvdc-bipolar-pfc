@@ -1,6 +1,7 @@
 """Generate six external first-order FMI fixtures and local preflight evidence."""
 
 from __future__ import annotations
+from VeraGridEngine.enumerations import InterfaceType
 
 import argparse
 from datetime import datetime, timezone
@@ -18,18 +19,17 @@ from fmpy import read_model_description, simulate_fmu
 import numpy as np
 
 import VeraGridEngine
-import VeraGridEngine.IO.fmu.exporter.api as cs_exporter_api
-import VeraGridEngine.IO.fmu.exporter_me.api as me_exporter_api
+import VeraGridEngine.IO.fmu.interface as interface_api
 from VeraGridEngine.enumerations import FmiVersion
-from VeraGridEngine.IO.fmu.compiler import FmuCompilerSession
-from VeraGridEngine.IO.fmu.exporter.api import export_fmu
-from VeraGridEngine.IO.fmu.exporter.compat import Block, Const, Var
-from VeraGridEngine.IO.fmu.exporter.config import (
+from VeraGridEngine.IO.fmu.compiler import Compiler
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.IO.fmu.config import (
     ExportConfig as CsExportConfig,
     detect_target_platform as detect_cs_target_platform,
 )
-from VeraGridEngine.IO.fmu.exporter_me.api import export_fmu_me
-from VeraGridEngine.IO.fmu.exporter_me.config import (
+from VeraGridEngine.IO.fmu.config import (
     ExportConfig as MeExportConfig,
     detect_target_platform as detect_me_target_platform,
 )
@@ -263,14 +263,14 @@ def main() -> None:
 
     module_files_are_available: bool = bool(
         VeraGridEngine.__file__ is not None
-        and cs_exporter_api.__file__ is not None
-        and me_exporter_api.__file__ is not None
+        and interface_api.__file__ is not None
+        and interface_api.__file__ is not None
     )
     if module_files_are_available:
         exporter_module_paths: tuple[Path, ...] = (
             Path(VeraGridEngine.__file__),
-            Path(cs_exporter_api.__file__),
-            Path(me_exporter_api.__file__),
+            Path(interface_api.__file__),
+            Path(interface_api.__file__),
         )
     else:
         raise ValueError("Imported VeraGrid modules have no filesystem identity")
@@ -401,7 +401,7 @@ def main() -> None:
             be_input = 0.0
         be_x[be_index + 1] = (be_x[be_index] + 0.01 * be_input) / 1.01
 
-    compiler_session: FmuCompilerSession = FmuCompilerSession()
+    compiler: Compiler = Compiler()
     try:
         version: FmiVersion
         interface: str
@@ -421,7 +421,7 @@ def main() -> None:
                 }
                 try:
                     if interface == "cs":
-                        generated_path: Path = export_fmu(
+                        generated_path: Path = export_model_as_fmu(
                             build_first_order_block(),
                             CsExportConfig(
                                 model_name=model_name,
@@ -434,13 +434,13 @@ def main() -> None:
                                 staging_dir=staging_root / cell_id,
                                 fmi_version=version,
                             ),
-                            compiler_session,
+                            compiler,
                         )
                         fmi_type: str = "CoSimulation"
                     elif interface == "me":
-                        generated_path = export_fmu_me(
+                        generated_path = export_model_as_fmu(
                             build_first_order_block(),
-                            MeExportConfig(
+                            MeExportConfig(interface_type=InterfaceType.MODEL_EXCHANGE, 
                                 model_name=model_name,
                                 output_path=fmu_path,
                                 target_platform=detect_me_target_platform(),
@@ -451,7 +451,7 @@ def main() -> None:
                                 staging_dir=staging_root / cell_id,
                                 fmi_version=version,
                             ),
-                            compiler_session,
+                            compiler,
                         )
                         fmi_type = "ModelExchange"
                     else:
@@ -602,14 +602,8 @@ def main() -> None:
                 print(f"{cell_id}: {cell['status']}", flush=True)
 
     except BaseException as primary_error:
-        try:
-            compiler_session.close()
-        except BaseException as cleanup_error:
-            raise primary_error from cleanup_error
         raise
-    else:
-        compiler_session.close()
-
+    
     pass_count: int = 0
     recorded_cell: dict[str, object]
     for recorded_cell in cells:

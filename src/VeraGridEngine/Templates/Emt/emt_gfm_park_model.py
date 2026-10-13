@@ -228,7 +228,7 @@ def build_vsc_gfm_emt_park(vfactory, name: str = "gfm_emt"):
             VarPowerFlowReferenceType.P: P,
             VarPowerFlowReferenceType.Q: Q,
         },
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn},
         parameters={fn: vfactory.add_const(50.0)},
     )
 

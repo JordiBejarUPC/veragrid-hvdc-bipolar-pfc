@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import uuid
-from typing import Dict, List, Optional, TYPE_CHECKING, Tuple
+from typing import Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QPointF, Qt
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 else:
     pass
+
 
 
 def _build_port_tooltip(direction: str, index: int, variable_name: str) -> str:
@@ -187,6 +188,22 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
 
     editor.mark_unapplied_changes()
     return new_item
+
+def bind_signal_pair_items(
+        signal_input_item: PairedItem,
+        signal_output_items: List[PairedItem],
+) -> None:
+    """
+    Bind one From tag and its To tags to one authoritative signal variable.
+
+    :param signal_input_item: From/input tag that owns the canonical variable.
+    :param signal_output_items: To/output tags exposing the same signal.
+    :return: None.
+    """
+
+    for signal_output_item in signal_output_items:
+        signal_input_item.set_paired_item(signal_output_item)
+        signal_output_item.set_paired_item(signal_input_item)
 
 
 def truncate_port_label(text: str, max_chars: int) -> str:
@@ -5113,3 +5130,18 @@ class DiagramScene(QGraphicsScene):
             self.editor.attach_new_connection_item(item=connection)
         else:
             pass
+
+
+DynamicBlockGraphicsItem: TypeAlias = (
+        BlockItem
+        | GenericBlockItem
+        | RoundBaseArithmeticOpItem
+        | RectBaseArithmeticOpItem
+        | UnOpItem
+        | PairedItem
+        | MeasurementsItem
+)
+DynamicColorableBlockGraphicsItem: TypeAlias = (
+        DynamicBlockGraphicsItem
+        | MeasurementsItem
+)

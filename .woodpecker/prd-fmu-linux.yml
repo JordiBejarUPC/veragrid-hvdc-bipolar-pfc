@@ -1,0 +1,46 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git:2.10.0
+    settings:
+      custom-ssl-path: "/etc/ssl/certs/eroots-ci-root-ca.crt"
+      recursive: true
+
+when:
+  - event: manual
+    branch:
+      - codex/prd-fmu-woodpecker-20261002
+      - devel_dynamics_rebuild
+      - main
+
+labels:
+  platform: linux/amd64
+  eroots-lane: linux
+
+concurrency:
+  limit: 1
+  group: veragrid-prd-fmu-linux
+
+steps:
+  - name: prd-fmu-linux
+    image: python:3.12.14-bookworm
+    commands:
+      - "python -c \"import platform,sys; assert sys.version_info[:2] == (3, 12); assert platform.system() == 'Linux'; assert platform.machine().lower() in ('x86_64', 'amd64')\""
+      - "git rev-parse HEAD"
+      - "test \"$(git -C ci/gslv rev-parse HEAD)\" = 0d3647c8c2c1c53380248e43a520f85c670dfc43"
+      - "git -C ci/gslv rev-parse HEAD"
+      - "python -m pip install --disable-pip-version-check --requirement requirements.txt"
+      - "python -m pip install --disable-pip-version-check build 'setuptools>=68' wheel 'numpy>=2.0' pybind11 cmake scikit-build-core"
+      - "command -v cmake"
+      - "cmake --version"
+      - "cc --version"
+      - "c++ --version"
+      - "python -c \"import pathlib,time; pathlib.Path('ci/gslv/build-start.txt').write_text(str(time.monotonic()), encoding='utf-8')\""
+      - "cmake -DGSLV_BUILD_JOBS=4 -P ci/gslv/libs/build_third_party.cmake"
+      - "python -m build --wheel --no-isolation --config-setting=--build-option=build_ext --config-setting=--build-option=--parallel=4 --outdir ci/gslv/dist ci/gslv"
+      - "python -c \"import pathlib,time; print('gslv_build_seconds', round(time.monotonic() - float(pathlib.Path('ci/gslv/build-start.txt').read_text(encoding='utf-8')), 2))\""
+      - "sha256sum ci/gslv/dist/pygslv*.whl"
+      - "python -m pip install --no-deps ci/gslv/dist/pygslv*.whl"
+      - "python -c \"import hashlib,pathlib,pygslv,sys; module_path: pathlib.Path = pathlib.Path(pygslv.__file__).resolve(); assert pathlib.Path(sys.prefix).resolve() in module_path.parents; print('pygslv_extension', module_path, hashlib.sha256(module_path.read_bytes()).hexdigest())\""
+      - "python -m pytest -q -rs --junitxml=ci/gslv/focused.xml src/tests/FMI/test_fmu_compiler.py::test_default_provider_prefers_pygslv_and_preserves_failure src/tests/FMI/test_fmu_compiler.py::test_pygslv_inspection_rejects_invalid_binary_facts src/tests/FMI/test_fmu_compiler.py::test_pygslv_compiles_headers_and_math_fmu src/tests/FMI/test_fmi_one_export.py::test_fmi_one_co_simulation_export_is_schema_valid_and_loopback_ready"
+      - "python -c \"import xml.etree.ElementTree as ET; suite: ET.Element = next(ET.parse('ci/gslv/focused.xml').getroot().iter('testsuite')); assert int(suite.get('tests', '0')) == 23; assert int(suite.get('skipped', '0')) == 0; assert int(suite.get('failures', '0')) == 0; assert int(suite.get('errors', '0')) == 0; print('focused_results', suite.get('tests'), suite.get('skipped'))\""
+      - "python -m pytest -q -rs src/tests/FMI/test_fmu_compiler.py"

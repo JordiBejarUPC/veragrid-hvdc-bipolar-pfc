@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Optional, Tuple
 
 from PySide6 import QtWidgets
@@ -17,6 +18,7 @@ from VeraGridEngine.enumerations import (
     IeeeCigreDllModelMode,
     IeeeCigreDllPlatform,
     NativeModelInterface,
+    NativeCompilerFramework,
 )
 from VeraGridEngine.IO.manufacturer_native.importer import (
     attach_manufacturer_native_binary_variant,
@@ -29,6 +31,11 @@ from VeraGridEngine.IO.manufacturer_native.model_info_codec import (
     decode_manufacturer_native_model_info,
 )
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import prepare_manufacturer_native_runtime
+from VeraGridEngine.IO.native_compiler.compiler_interface import NativeCompilerSelection
+from VeraGridEngine.IO.native_compiler.selected_interface import (
+    load_saved_local_llvm_selection,
+    save_local_llvm_selection,
+)
 from VeraGridEngine.Utils.procedural_logic import (
     ManufacturerNativeControllerLogic,
     ManufacturerNativeRebindPlan,
@@ -84,6 +91,52 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
             self,
         )
         self._build_ui()
+
+    def _ensure_local_llvm_selection(self) -> NativeCompilerSelection | None:
+        """Prepare a selected LLVM worker before saving a machine-local choice.
+
+        :return: Usable compiler snapshot, or None when folder selection is cancelled.
+        """
+
+        saved_selection: NativeCompilerSelection | None = load_saved_local_llvm_selection()
+        if saved_selection is not None:
+            # An existing profile may have a new tool hash. Preparation will
+            # verify its current cache or safely build only an absent cache.
+            prepare_manufacturer_native_runtime(selection=saved_selection)
+            return saved_selection
+        else:
+            pass
+        binary_directory_text: str = QtWidgets.QFileDialog.getExistingDirectory(
+            self,
+            self.tr("Choose the LLVM bin directory"),
+            str(Path.home()),
+        )
+        if len(binary_directory_text) == 0:
+            return None
+        else:
+            binary_root: Path = Path(binary_directory_text)
+        if sys.platform == "win32":
+            support_directory_text: str = QtWidgets.QFileDialog.getExistingDirectory(
+                self,
+                self.tr("Choose the MinGW/UCRT support directory"),
+                str(binary_root.parent),
+            )
+            if len(support_directory_text) == 0:
+                return None
+            else:
+                support_root: Path | None = Path(support_directory_text)
+        else:
+            support_root = None
+        selection: NativeCompilerSelection = NativeCompilerSelection(
+            NativeCompilerFramework.LOCAL_LLVM,
+            binary_root=binary_root,
+            support_root=support_root,
+        )
+        # Folder existence alone cannot prove that Windows can link. A worker
+        # build establishes usability before persisting this choice.
+        prepare_manufacturer_native_runtime(selection=selection)
+        save_local_llvm_selection(selection)
+        return selection
 
     def _build_ui(self) -> None:
         """Create the compact import form and its actions.
@@ -482,9 +535,16 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
             # platforms prepare the host worker only after the analyst commits
             # the import, keeping dialog open/cancel independent of a compiler.
             if platform == IeeeCigreDllPlatform.WINDOWS_X86:
-                pass
+                compiler_selection: NativeCompilerSelection | None = None
             else:
-                prepare_manufacturer_native_runtime()
+                compiler_selection = self._ensure_local_llvm_selection()
+                if compiler_selection is None:
+                    self._status_view.setPlainText(
+                        self.tr("LLVM selection was cancelled; the manufacturer model was not imported.")
+                    )
+                    return
+                else:
+                    pass
             if is_new_import:
                 provider, rms_templates, emt_templates = import_manufacturer_native_model(
                     assets=self._assets,
@@ -493,6 +553,7 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
                     native_interface=native_interface,
                     vendor_declares_no_late_loading=True,
                     vendor_declares_instance_isolation=self._instance_isolation_check.isChecked(),
+                    compiler_selection=compiler_selection,
                 )
                 self._provider = provider
                 status: str = self.tr(
@@ -505,6 +566,7 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
                     platform=platform,
                     vendor_declares_no_late_loading=True,
                     vendor_declares_instance_isolation=self._instance_isolation_check.isChecked(),
+                    compiler_selection=compiler_selection,
                 )
                 status = self.tr("Qualified and attached {platform}: {digest}").format(
                     platform=variant.platform.value,

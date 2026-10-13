@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 
-from VeraGridEngine.IO.fmu.export_platform import TargetPlatform
+from VeraGridEngine.IO.fmu.config import TargetPlatform
 from examples.fmi.veragrid_standard_examples.generate_standard_examples import (
     resolve_publication_layout,
     write_manifest,
@@ -22,7 +22,8 @@ def test_publication_layout_contract() -> None:
     """
     with tempfile.TemporaryDirectory() as temporary_name:
         temporary_root: Path = Path(temporary_name)
-        repository_root: Path = temporary_root / "repository"
+        # Compare canonical destinations, including macOS /tmp alias resolution.
+        repository_root: Path = (temporary_root / "repository").resolve(strict=False)
         repository_root.mkdir()
         target_platform: TargetPlatform
         for target_platform in TargetPlatform:

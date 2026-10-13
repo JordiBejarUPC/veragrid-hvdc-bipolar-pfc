@@ -1682,7 +1682,7 @@ class SimulationsMain(TimeEventsMain):
         """
         # update the results in the circuit structures
 
-        _, results = self.session.power_flow_3ph
+        driver, results = self.session.power_flow_3ph
 
         self.remove_simulation(SimulationTypes.PowerFlow3ph_run)
 
@@ -1697,6 +1697,9 @@ class SimulationsMain(TimeEventsMain):
                 else:
                     self.show_warning_toast(self.tr("Power flow 3ph not converged :/"))
 
+            elif driver is not None and driver.logger.has_errors():
+                # The worker preserves the actual failure, including invalid Z0/Z2 data.
+                self.show_logs(logger=driver.logger, name=self.tr('Power flow 3ph failed'))
             else:
                 warning_msg(self.tr('There are no power flow results.\nIs there any slack bus or generator?'),
                             self.tr('Power flow'))

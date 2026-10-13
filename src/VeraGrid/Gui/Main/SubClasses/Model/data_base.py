@@ -172,6 +172,10 @@ class DataBaseTableMain(DiagramsMain):
 
         root_item: QtGui.QStandardItem = db_tree_model.invisibleRootItem()
         grouped_device_types: Dict[str, List[DeviceType]] = self.circuit.get_template_objects_type_dict()
+        device_labels: Dict[DeviceType, str] = {
+            DeviceType.UndergroundCableTypeDevice: 'Cable',
+            DeviceType.UnderGroundLineDevice: 'Cable System',
+        }
 
         for group_name, device_types in grouped_device_types.items():
             # Category rows are only display nodes. Runtime selection is stored only on device leaves.
@@ -181,7 +185,8 @@ class DataBaseTableMain(DiagramsMain):
 
             for device_type in device_types:
                 # The displayed label can be translated while the enum payload remains stable.
-                device_item: QtGui.QStandardItem = QtGui.QStandardItem(translate_tree_label(str(device_type.value)))
+                label: str = device_labels.get(device_type, str(device_type.value))
+                device_item: QtGui.QStandardItem = QtGui.QStandardItem(translate_tree_label(label))
                 device_item.setEditable(False)
                 device_item.setData(device_type, QtCore.Qt.ItemDataRole.UserRole)
 
@@ -1654,21 +1659,15 @@ class DataBaseTableMain(DiagramsMain):
 
             elif elm_type == DeviceType.UnderGroundLineDevice:
 
-                name = f'Cable {len(self.circuit.underground_cable_types) + 1}'
+                name = f'Cable System {len(self.circuit.underground_cable_types) + 1}'
                 obj = dev.UndergroundLineType(name=name)
                 self.circuit.add_underground_line(obj)
 
             elif elm_type == DeviceType.UndergroundCableTypeDevice:
 
-                name = f'Underground cable {len(self.circuit.underground_cable_constructions) + 1}'
+                name = f'Cable {len(self.circuit.underground_cable_constructions) + 1}'
                 obj = dev.UndergroundCableType(name=name)
                 self.circuit.add_underground_cable(obj)
-
-            elif elm_type == DeviceType.DcCableTypeDevice:
-
-                name = f'DC cable {len(self.circuit.dc_cable_types) + 1}'
-                obj = dev.DcCableType(name=name)
-                self.circuit.add_dc_cable_type(obj)
 
             elif elm_type == DeviceType.SequenceLineDevice:
 

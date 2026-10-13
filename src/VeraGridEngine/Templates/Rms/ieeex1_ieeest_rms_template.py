@@ -187,7 +187,7 @@ def _get_bus_frequency_measurement_block(
     washout_time: Var = _add_parameter(block, vfactory, "Tw", 0.02)
     nominal_frequency: Var = vfactory.add_var("fn")
     block.parameters[nominal_frequency] = vfactory.add_const(60.0)
-    block.api_obj_mapping[ParamPowerFlowReferenceType.fn] = nominal_frequency
+    block.api_obj_mapping[ParamPowerFlowReferenceType.freq] = nominal_frequency
     initial_angle: Var = _add_parameter(block, vfactory, "a0", None)
     inverse_nominal_speed: Expr = (
         sym.Const(1.0)

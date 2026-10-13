@@ -277,7 +277,7 @@ def get_genqec_rms(vfactory: VarFactory, name: str = "Genqec_rms_template") -> R
             VarPowerFlowReferenceType.Va: inputs[1],
         },
 
-        api_obj_mapping={ParamPowerFlowReferenceType.fn: fn, ParamPowerFlowReferenceType.omega_base: ws},
+        api_obj_mapping={ParamPowerFlowReferenceType.freq: fn, ParamPowerFlowReferenceType.omega_base: ws},
 
         out_vars=[Pg, Qg, omega, IRPu, Te],
         in_vars=inputs,
@@ -288,7 +288,6 @@ def get_genqec_rms(vfactory: VarFactory, name: str = "Genqec_rms_template") -> R
 
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
-    templ.block.api_obj_mapping = block.api_obj_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = block.out_vars
 

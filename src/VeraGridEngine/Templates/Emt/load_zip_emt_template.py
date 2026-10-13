@@ -255,6 +255,10 @@ def get_load_ZIP_emt_template(
         q0_var: Var = vf.add_var(name=f"Q0_{phase_label}")
 
         templ.block.event_dict[voltage_derivative_var] = vf.add_const(None)
+        # Device P/Q values establish the baseline, but load-power references
+        # remain event targets throughout the EMT simulation.
+        templ.block.event_dict[p0_var] = vf.add_const(None)
+        templ.block.event_dict[q0_var] = vf.add_const(None)
 
         voltage_vars[phase_label] = voltage_var
         voltage_derivative_vars[phase_label] = voltage_derivative_var
@@ -371,7 +375,18 @@ def get_load_ZIP_emt_template(
         diff_init_eqs=diff_init_eqs,
     )
     block_model.name = resolved_name
-    block_model.event_dict = templ.block.event_dict
+    block_model.event_dict = dict()
+    # Move only device-backed runtime parameters to the physical child that
+    # owns their API mappings. ZIP coefficients and numerical controls remain
+    # exposed by the root without being duplicated in the child.
+    for phase_label in active_phases:
+        p0_var = p0_vars[phase_label]
+        q0_var = q0_vars[phase_label]
+        block_model.event_dict[p0_var] = templ.block.event_dict.pop(p0_var)
+        block_model.event_dict[q0_var] = templ.block.event_dict.pop(q0_var)
+    block_model.parameters = templ.block.parameters
+    templ.block.parameters = dict()
+    block_model.parameters[omega] = vf.add_const(None)
 
     # The external mapping stays compatible with the fixed EMT enum contract, but
     # only active phases carry symbolic variables into the topology assembler.
@@ -396,7 +411,7 @@ def get_load_ZIP_emt_template(
 
     # Only active per-phase load powers are published to the EMT initializer, and
     # the shared omega parameter remains mapped exactly as in the 3-phase model.
-    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = dict({
+    api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict({
         ParamPowerFlowReferenceType.omega_base: omega,
     })
 
@@ -411,7 +426,6 @@ def get_load_ZIP_emt_template(
 
     templ.block.children.append(block_model)
     templ.block.external_mapping = block_model.external_mapping
-    templ.block.api_obj_mapping = block_model.api_obj_mapping
     templ.block.in_vars = block_model.in_vars
     templ.block.out_vars = block_model.out_vars
 

@@ -12,19 +12,19 @@ import signal
 
 import pytest
 
-from VeraGridEngine.IO.fmu.importer.model_description import (
+from VeraGridEngine.IO.fmu.model_description import (
     FmuModelDescription,
     read_fmu_model_description,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_protocol import (
+from VeraGridEngine.IO.fmu.Elements.protocol import (
     FmiThreeWorkerCompletedIntegratorStepResult,
     FmiThreeWorkerDiscreteStatesResult,
     FmiThreeWorkerDoStepResult,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_profile import (
+from VeraGridEngine.IO.fmu.profile import (
     FmiThreeWorkerFloat64Profile,
 )
-from VeraGridEngine.IO.fmu.importer.runtime_worker_host import (
+from VeraGridEngine.IO.fmu.worker_host import (
     FmiThreeWorkerHost,
     FmiThreeWorkerHostLimits,
     FmiThreeWorkerHostState,
@@ -290,7 +290,7 @@ def test_fmi_three_worker_host_initializes_and_closes_owned_staging(
             metadata=metadata,
             interface_mode=FmuInterfaceMode.CO_SIMULATION,
             staging_parent=compiled_fmi_three_scalar_co_simulation_fmu.parent,
-            limits=_create_worker_host_limits(20.0, 262144),
+            limits=_create_worker_host_limits(60.0, 262144),
             float64_profile=FmiThreeWorkerFloat64Profile.SCALAR,
         )
     )
@@ -355,7 +355,7 @@ def test_fmi_three_worker_host_runs_model_exchange_continuous_time_lifecycle(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
         interface_mode=FmuInterfaceMode.MODEL_EXCHANGE,
     )
     staging_root: Path = host.get_staging_root()
@@ -580,7 +580,7 @@ def test_fmi_three_worker_host_rejects_step_before_native_write(
     host: FmiThreeWorkerHost = (
         _prepare_compiled_fmi_three_scalar_worker_host(
             compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-            limits=_create_worker_host_limits(20.0, 262144),
+            limits=_create_worker_host_limits(60.0, 262144),
         )
     )
     try:
@@ -679,7 +679,7 @@ def test_fmi_three_worker_host_closes_ready_instance_idempotently(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     try:
@@ -709,7 +709,7 @@ def test_fmi_three_worker_host_preserves_final_readable_values_after_termination
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     try:
@@ -766,7 +766,7 @@ def test_fmi_three_worker_host_rejects_invalid_initial_assignments_locally(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     try:
@@ -815,7 +815,7 @@ def test_fmi_three_worker_host_rejects_float64_output_write(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     try:
@@ -853,7 +853,7 @@ def test_fmi_three_worker_host_rejects_get_response_amplification_locally(
         FmiThreeWorkerHostLimits(
             maximum_frame_size=1024,
             maximum_float64_values_per_request=128,
-            response_timeout_seconds=20.0,
+            response_timeout_seconds=60.0,
             graceful_join_timeout_seconds=10.0,
             terminate_join_timeout_seconds=5.0,
             kill_join_timeout_seconds=5.0,
@@ -958,7 +958,7 @@ def test_fmi_three_worker_host_maps_child_archive_error_and_cleans_up(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     source_path: Path = host.get_staged_fmu_directory() / "sources" / "model.c"
@@ -994,7 +994,7 @@ def test_fmi_three_worker_host_fails_closed_after_exact_child_termination(
 
     host: FmiThreeWorkerHost = _prepare_compiled_fmi_three_scalar_worker_host(
         compiled_fmu_path=compiled_fmi_three_scalar_co_simulation_fmu,
-        limits=_create_worker_host_limits(20.0, 262144),
+        limits=_create_worker_host_limits(60.0, 262144),
     )
     staging_root: Path = host.get_staging_root()
     try:

@@ -49,15 +49,6 @@ The three platform configurations were observed with these SHA-256 identities:
 - macOS: `09fd2605e9bc0a5b1a5f22c233a7f7fb49e4ce9c7f8cb31fc2ac9153d34c89ae`
 - Windows AMD64: `0a7cd033c755639588004a2b7469dba4eae342ee00fa944ef6f9e5e20fe35edb`
 
-The common `clang-tool-chain` 1.5.9 wheel had SHA-256
-`5e302ac53d019cca4d55c7bcf60871d11fd2335acbf1f1512b74d04dc59724a7`.
-The observed `clang-tool-chain-bins` 0.4.6 platform wheels had SHA-256
-`5578635c91366b5181ec47ebbe6ab0caec4d404f94ac80e74838d2208da3ca7a`
-for Linux AMD64 and
-`20b930bcc958906264c56b36f2cfe3d7a11642b9f48130ce23ba184374e0850e`
-for Windows AMD64. These are observed transitive artifacts, not additional
-top-level dependency approvals.
-
 ## Limits
 
 Pipeline 10 did not execute an FMU and is not numerical FMI interoperability

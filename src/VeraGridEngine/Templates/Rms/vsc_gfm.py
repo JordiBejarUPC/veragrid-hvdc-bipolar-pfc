@@ -452,7 +452,7 @@ def build_gfm_converter_model(vfactory: VarFactory, inputs: List[Var],
             VarPowerFlowReferenceType.P: P,
             VarPowerFlowReferenceType.Q: Q,
         },
-        api_obj_mapping={ParamPowerFlowReferenceType.omega_base: omega_nom, ParamPowerFlowReferenceType.fn: fn},
+        api_obj_mapping={ParamPowerFlowReferenceType.omega_base: omega_nom, ParamPowerFlowReferenceType.freq: fn},
     )
     res_block.add(core_block)
     res_block.unify_blocks()

@@ -109,7 +109,7 @@ def get_gencls_rms_template(
     block: Block = Block(name=name)
     fn_var: Var = vfactory.add_var("fn")
     block.parameters[fn_var] = vfactory.add_const(60.0)
-    block.api_obj_mapping[ParamPowerFlowReferenceType.fn] = fn_var
+    block.api_obj_mapping[ParamPowerFlowReferenceType.freq] = fn_var
     d_var: Var = _add_parameter(block, vfactory, "D", 0.0)
     m_var: Var = _add_parameter(block, vfactory, "M", 6.0)
     ra_var: Var = _add_parameter(block, vfactory, "Ra", 0.0)
