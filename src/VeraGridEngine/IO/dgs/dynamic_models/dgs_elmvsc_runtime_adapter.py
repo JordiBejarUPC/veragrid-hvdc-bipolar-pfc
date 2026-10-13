@@ -239,8 +239,18 @@ def _connect_all_referenced_input_vars(
     """
     matching_inputs: List[Var] = list()
     matching_uids: Set[int] = set()
+    produced_uids: Set[int] = set()
     candidate_block: Block
     input_var: Var
+    output_var: Var
+
+    # A measurement output remains an input at its controller consumer, but it
+    # is not a physical boundary placeholder. Protect every produced UID from
+    # reference-based canonicalization so Pt/Qt describe the measured quantity
+    # without collapsing P_act/Q_act onto the adapter's Pac/Qac variables.
+    for candidate_block in block.get_all_blocks():
+        for output_var in candidate_block.out_vars:
+            produced_uids.add(output_var.uid)
 
     # Collect before substitution because a root input and several measurement
     # children can expose the same placeholder object.
@@ -250,6 +260,7 @@ def _connect_all_referenced_input_vars(
                     input_var.ref == reference
                     and input_var.uid != canonical_var.uid
                     and input_var.uid not in matching_uids
+                    and input_var.uid not in produced_uids
             ):
                 matching_inputs.append(input_var)
                 matching_uids.add(input_var.uid)

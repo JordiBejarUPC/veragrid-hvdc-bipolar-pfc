@@ -192,6 +192,8 @@ def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
     _add_required_dgs_rms_measurements(
         block=root_block,
         host_device=converter,
+        circuit=MultiCircuit(),
+        native_specs=list(),
     )
 
     child_names: set[str] = set(
@@ -1381,6 +1383,82 @@ def test_v3_dynamic_route_keeps_native_meters_as_connected_editor_blocks() -> No
         ), meter_name
 
     assert logger.error_count() == 0
+
+
+def test_v1_early_native_measurements_preserve_power_and_phase_semantics() -> None:
+    """Keep native DGS scale, orientation and stationary-frame equations.
+
+    :return: None.
+    """
+    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(
+        file_name="hvdc_vsc_v1_complete_static_dynamic.dgs",
+    )
+    circuit: MultiCircuit = dgs_to_circuit(
+        path=str(dgs_path),
+        use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS,
+    )
+    expected_power_meter_names: set[str] = set((
+        "Power meter 220",
+        "Power meter 221",
+    ))
+    expected_voltage_meter_names: set[str] = set((
+        "Voltage meter 244",
+        "Voltage meter 245",
+    ))
+    found_power_meter_names: set[str] = set()
+    found_voltage_meter_names: set[str] = set()
+    found_generic_voltage_meter_count: int = 0
+    found_stationary_phase_meter_count: int = 0
+    converter: VSC
+    for converter in circuit.vsc_devices:
+            candidate_block: Block
+            for candidate_block in converter.rms_model.get_all_blocks():
+                if candidate_block.name.startswith("MEASUREMENTS_VOLTAGE"):
+                    found_generic_voltage_meter_count += 1
+                else:
+                    pass
+                if candidate_block.name in expected_power_meter_names:
+                found_power_meter_names.add(candidate_block.name)
+                equation_texts: list[str] = list(
+                    str(equation)
+                    for equation in candidate_block.algebraic_eqs
+                )
+                assert any(
+                    "-0.07142857142857142" in equation_text
+                    and "Pac" in equation_text
+                    for equation_text in equation_texts
+                )
+                assert any(
+                    "-0.07142857142857142" in equation_text
+                    and "Qac" in equation_text
+                    for equation_text in equation_texts
+                )
+            else:
+                equation_texts = list(
+                    str(equation)
+                    for equation in candidate_block.algebraic_eqs
+                )
+                if candidate_block.name in expected_voltage_meter_names:
+                    found_voltage_meter_names.add(candidate_block.name)
+                else:
+                    has_stationary_cosine: bool = any(
+                        "(cosphi) - (1.0)" == equation_text
+                        for equation_text in equation_texts
+                    )
+                    has_stationary_sine: bool = any(
+                        "(sinphi) - (0.0)" == equation_text
+                        for equation_text in equation_texts
+                    )
+                    if has_stationary_cosine and has_stationary_sine:
+                        found_stationary_phase_meter_count += 1
+                    else:
+                        pass
+
+    assert found_power_meter_names == expected_power_meter_names
+    assert found_voltage_meter_names == expected_voltage_meter_names
+    assert found_generic_voltage_meter_count == 0
+    assert found_stationary_phase_meter_count == 2
 
 
 @pytest.mark.parametrize(
