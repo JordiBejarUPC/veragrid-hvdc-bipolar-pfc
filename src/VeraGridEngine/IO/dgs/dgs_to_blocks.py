@@ -34,7 +34,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     StaSwitch,
 )
-from VeraGridEngine.Templates.BasicBlockCatalog.catalog import (
+from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import (
     get_basic_block_catalog_descriptors,
 )
 from VeraGridEngine.Utils.procedural_logic import (

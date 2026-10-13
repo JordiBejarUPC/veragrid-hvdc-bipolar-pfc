@@ -1249,7 +1249,7 @@ class BlockParser:
             else:
                 unique_target_uids.add(legacy_target.non_mutable_uid)
 
-        if not mapping_key.is_legacy_governor_dynamic_reference():
+        if mapping_key not in legacy_mapping_keys:
             result: bool = False
         elif persisted_mapping_keys != legacy_mapping_keys:
             result = False
@@ -1789,10 +1789,12 @@ class BlockParser:
 
         # Repair every legacy mapping primarily from its serialized owner role.
         # Sharing and converter-control references remain runtime values.
-        # Obsolete governor mappings are removed after their dynamic values are
-        # restored to event_dict and their recognized limits are promoted to
-        # parameters. Calculated converter-loss mappings likewise remain
-        # model-owned dynamic values without an obsolete API mapping.
+        # Obsolete governor mappings are removed after all serialized governor
+        # values are restored to event_dict. Pmin/Pmax belonged to that same
+        # runtime vector in historical Kundur models, so changing only their
+        # storage role would alter the persisted model contract. Calculated
+        # converter-loss mappings likewise remain model-owned dynamic values
+        # without an obsolete API mapping.
         # Process descendants before their wrappers. A historical composite can
         # expose the same mapping at both levels without declaring the target in
         # ``parameters``. The deepest mapping is the real equation owner, so it
@@ -1821,20 +1823,7 @@ class BlockParser:
                     stable_uid: int = mapping_target.non_mutable_uid
                     target_is_local_runtime: bool = mapping_target in block_item.event_dict
                     target_is_local_constant: bool = mapping_target in block_item.parameters
-                    legacy_governor_signature: bool = self._is_legacy_governor_dynamic_mapping(
-                        block=block_item,
-                        mapping_key=ParamPowerFlowReferenceType.K,
-                    )
-                    mapping_is_known_legacy_static: bool = (
-                        legacy_governor_signature
-                        and mapping_key in (
-                            ParamPowerFlowReferenceType.Pmin,
-                            ParamPowerFlowReferenceType.Pmax,
-                        )
-                    )
-                    if mapping_is_known_legacy_static:
-                        mapping_is_runtime: bool = False
-                    elif target_is_local_runtime:
+                    if target_is_local_runtime:
                         mapping_is_runtime: bool = True
                     elif mapping_key.is_runtime_parameter_reference():
                         # An intermediate compatibility save could move special
@@ -1858,7 +1847,6 @@ class BlockParser:
                             block=block_item,
                             mapping_key=mapping_key,
                         )
-                        and not mapping_is_known_legacy_static
                     )
                     if (not mapping_is_legacy_dynamic
                             and mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0
@@ -1896,26 +1884,6 @@ class BlockParser:
                                     field_name="api_obj_mapping",
                                     missing_uid=stable_uid,
                                 )
-                        elif (mapping_is_known_legacy_static
-                              and mapping_target in block_item.event_dict):
-                            declared_parameter_value: Const = block_item.parameters[mapping_target]
-                            runtime_expression: Expr | Const = block_item.event_dict[mapping_target]
-
-                            # An intermediate compatibility save may contain both
-                            # roles. The complete historical governor signature is
-                            # the only case where legacy evidence unambiguously
-                            # identifies Pmin/Pmax as immutable device parameters.
-                            if (declared_parameter_value.value is None
-                                    and isinstance(runtime_expression, Const)
-                                    and runtime_expression.value is not None):
-                                block_item.parameters[mapping_target] = runtime_expression
-                            else:
-                                pass
-
-                            del block_item.event_dict[mapping_target]
-                            runtime_parameter_uids.discard(stable_uid)
-                            parameter_uids.add(stable_uid)
-                            migrated_parameter_count += 1
                         elif mapping_is_legacy_dynamic:
                             declared_parameter_value: Const = block_item.parameters[mapping_target]
                             runtime_expression = block_item.event_dict.get(mapping_target, None)
@@ -1991,21 +1959,10 @@ class BlockParser:
                             # at runtime and must not be converted to static constants.
                             pass
                         elif mapping_is_static:
-                            if mapping_is_known_legacy_static:
-                                runtime_expression = block_item.event_dict[mapping_target]
-                                if isinstance(runtime_expression, Const):
-                                    del block_item.event_dict[mapping_target]
-                                    block_item.parameters[mapping_target] = runtime_expression
-                                    runtime_parameter_uids.discard(stable_uid)
-                                    parameter_uids.add(stable_uid)
-                                    migrated_parameter_count += 1
-                                else:
-                                    pass
-                            else:
-                                # The serialized event_dict declaration is the
-                                # source of truth. A mapped initial value does not
-                                # make the target immutable, even for Const.
-                                pass
+                            # The serialized event_dict declaration is the
+                            # source of truth. A mapped initial value does not
+                            # make the target immutable, even for Const.
+                            pass
                         else:
                             pass
                     elif stable_uid in parameter_uids:
@@ -2256,16 +2213,6 @@ class BlockParser:
                             migrated_parameter_count += 1
                         else:
                             pass
-
-                    # Old governor files persisted model-owned Pmin/Pmax values
-                    # together with mappings to generator defaults. Preserve the
-                    # promoted immutable values and remove only those obsolete
-                    # mappings so the defaults cannot overwrite -1/12 on load.
-                    if (mapping_is_known_legacy_static
-                            and mapping_key not in mapping_keys_to_remove):
-                        mapping_keys_to_remove.append(mapping_key)
-                    else:
-                        pass
 
             # Mutate the mapping after iteration so every persisted entry is
             # classified exactly once and dictionary traversal stays stable.

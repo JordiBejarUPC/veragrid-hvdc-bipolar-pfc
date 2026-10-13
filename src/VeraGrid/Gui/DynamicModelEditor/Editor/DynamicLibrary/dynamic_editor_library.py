@@ -327,9 +327,9 @@ class DynamicEditorLibrary:
         )
 
         self.tree_structure["Tools"] = list((
-            LibraryLeafSpec("Signal Pair", BlockType.FROM_GOTO),
+            LibraryLeafSpec("Signal pair", BlockType.FROM_GOTO),
             LibraryLeafSpec("Measurements", BlockType.INPUT_CONN),
-            LibraryLeafSpec("Generic Device", BlockType.GENERIC),
+            LibraryLeafSpec("Generic device", BlockType.GENERIC),
         ))
 
         if self.templates_list:
@@ -2189,13 +2189,13 @@ def build_basic_library_branch() -> Dict[str, object]:
     """
     basic_branch: Dict[str, object] = build_basic_branch_skeleton()
     structural_blocks: tuple[tuple[tuple[str, ...], LibraryLeafSpec], ...] = (
-        (("Sources", "Constant"), LibraryLeafSpec("Const", BlockType.CONST)),
+        (("Sources", "Constant"), LibraryLeafSpec("Constant", BlockType.CONST)),
         (("Mathematical functions", "Gain"), LibraryLeafSpec("Gain", BlockType.GAIN)),
         (("Mathematical functions", "Sum"), LibraryLeafSpec("Sum", BlockType.SUM)),
         (("Mathematical functions", "Product"), LibraryLeafSpec("Product", BlockType.PRODUCT)),
-        (("Mathematical functions", "Absolute value"), LibraryLeafSpec("Abs", BlockType.ABS)),
+        (("Mathematical functions", "Absolute value"), LibraryLeafSpec("Absolute value", BlockType.ABS)),
         (("Lookup tables", "Inverse 1D lookup table"),
-         LibraryLeafSpec("Inverse Lookup array (linear)", BlockType.INVERSE_LOOKUP_ARRAY)),
+         LibraryLeafSpec("Inverse lookup array (linear)", BlockType.INVERSE_LOOKUP_ARRAY)),
         (("Lookup tables", "1D lookup table"),
          LibraryLeafSpec("Lookup array (linear)", BlockType.LOOKUP_ARRAY_LINEAR)),
         (("Lookup tables", "1D lookup table"),

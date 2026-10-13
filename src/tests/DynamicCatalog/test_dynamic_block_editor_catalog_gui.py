@@ -444,7 +444,7 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     editor = _build_editor(DynamicSimulationMode.EMT)
     source_model = editor.library.library_model
     basic_item = source_model.invisibleRootItem().child(0)
-    const_index: QtCore.QModelIndex = _find_index_by_label(source_model, "Const")
+    const_index: QtCore.QModelIndex = _find_index_by_label(source_model, "Constant")
     moving_average_index: QtCore.QModelIndex = _find_index_by_path(
         source_model,
         (
@@ -532,7 +532,7 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     ).isValid()
     assert _find_index_by_path(
         source_model,
-        ("Basic", "Mechanical", "Drive train", "Gear Box"),
+        ("Basic", "Mechanical", "Drive train", "Gearbox"),
     ).isValid()
     assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
     assert not _find_index_by_label(source_model, "Scaling and Products").isValid()
