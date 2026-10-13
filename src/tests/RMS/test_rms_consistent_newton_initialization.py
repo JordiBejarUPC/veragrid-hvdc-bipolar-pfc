@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_native_initialization
+from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -132,7 +132,7 @@ def test_consistent_newton_solves_initialized_algebraic_variables() -> None:
     """
     problem = _ScalarRmsInitializationProblem()
 
-    converged = run_rms_native_initialization(problem, problem.options)
+    converged = run_rms_consistent_initialization(problem, problem.options)
 
     assert converged
     assert np.isclose(problem.init_guess[problem.y.uid], 2.0, atol=1.0e-10)
@@ -145,7 +145,7 @@ def test_consistent_newton_uses_equilibrium_for_state_without_init_eq() -> None:
     """
     problem = _MissingStateInitializationProblem()
 
-    converged = run_rms_native_initialization(problem, problem.options)
+    converged = run_rms_consistent_initialization(problem, problem.options)
 
     assert converged
     assert np.isclose(problem.init_guess[problem.x.uid], 3.0, atol=1.0e-10)
