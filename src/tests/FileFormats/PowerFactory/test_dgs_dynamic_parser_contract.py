@@ -822,6 +822,76 @@ def test_v2_direct_root_connects_ffs_by_slot_fid_and_connector_ordinal() -> None
     )
 
 
+def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
+    """Keep initialized controller setpoints behind the concrete slot interface.
+
+    :return: None.
+    """
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(
+        path=str(_get_complete_hvdc_vsc_dgs_path(
+            file_name="hvdc_vsc_v1_complete_static_dynamic.dgs",
+        ))
+    )
+    parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
+        parse_dgs_block_definitions_from_circuit(circuit=dgs_circuit)
+    )
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=dgs_circuit,
+        parsed_blocks=parsed_blocks,
+        root_name="MasterPWM_Model",
+    )
+    direct_result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(
+        circuit=dgs_circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=dgs_circuit),
+    )
+
+    active_controller: Block | None = None
+    reactive_controller: Block | None = None
+    child_block: Block
+    for child_block in direct_result.root_block.children:
+        if child_block.name == "Outer_Ctrl_P":
+            active_controller = child_block
+        else:
+            if child_block.name == "Outer_Ctrl_Q":
+                reactive_controller = child_block
+            else:
+                pass
+    else:
+        pass
+
+    assert active_controller is not None
+    assert reactive_controller is not None
+    active_input_names: set[str] = set(
+        input_var.name for input_var in active_controller.in_vars
+    )
+    reactive_input_names: set[str] = set(
+        input_var.name for input_var in reactive_controller.in_vars
+    )
+    assert "Pdc_ref" not in active_input_names
+    assert "uDC_ref" not in active_input_names
+    assert "Q_ref" not in reactive_input_names
+    assert "Vac_ref" not in reactive_input_names
+
+    active_setpoints: dict[str, Expr | Const] = dict(
+        (setpoint_var.name, initial_expression)
+        for setpoint_var, initial_expression in active_controller.event_dict.items()
+        if setpoint_var.name in {"Pdc_ref", "uDC_ref"}
+    )
+    reactive_setpoints: dict[str, Expr | Const] = dict(
+        (setpoint_var.name, initial_expression)
+        for setpoint_var, initial_expression in reactive_controller.event_dict.items()
+        if setpoint_var.name in {"Q_ref", "Vac_ref"}
+    )
+    assert set(active_setpoints) == {"Pdc_ref", "uDC_ref"}
+    assert set(reactive_setpoints) == {"Q_ref", "Vac_ref"}
+    assert str(active_setpoints["Pdc_ref"]) == "P_act"
+    assert str(active_setpoints["uDC_ref"]) == "uDC"
+    assert str(reactive_setpoints["Q_ref"]) == "Q_act"
+    assert str(reactive_setpoints["Vac_ref"]) == "u"
+
+
 @pytest.mark.parametrize(
     ("file_name", "second_active_power_setpoint"),
     (
@@ -1410,15 +1480,16 @@ def test_v1_early_native_measurements_preserve_power_and_phase_semantics() -> No
     found_voltage_meter_names: set[str] = set()
     found_generic_voltage_meter_count: int = 0
     found_stationary_phase_meter_count: int = 0
+    found_vsc_converter_count: int = 0
     converter: VSC
     for converter in circuit.vsc_devices:
-            candidate_block: Block
-            for candidate_block in converter.rms_model.get_all_blocks():
-                if candidate_block.name.startswith("MEASUREMENTS_VOLTAGE"):
-                    found_generic_voltage_meter_count += 1
-                else:
-                    pass
-                if candidate_block.name in expected_power_meter_names:
+        candidate_block: Block
+        for candidate_block in converter.rms_model.get_all_blocks():
+            if candidate_block.name.startswith("MEASUREMENTS_VOLTAGE"):
+                found_generic_voltage_meter_count += 1
+            else:
+                pass
+            if candidate_block.name in expected_power_meter_names:
                 found_power_meter_names.add(candidate_block.name)
                 equation_texts: list[str] = list(
                     str(equation)
@@ -1453,12 +1524,26 @@ def test_v1_early_native_measurements_preserve_power_and_phase_semantics() -> No
                     if has_stationary_cosine and has_stationary_sine:
                         found_stationary_phase_meter_count += 1
                     else:
-                        pass
+                        if candidate_block.name == "VSC Converter":
+                            found_vsc_converter_count += 1
+                            assert set(
+                                output_var.name
+                                for output_var in candidate_block.out_vars
+                            ) == {
+                                "id", "iq", "uDC", "Pdc", "Pac", "Qac",
+                            }
+                        else:
+                            pass
+
+        assert set(
+            output_var.name for output_var in converter.rms_model.out_vars
+        ) == {"Pdc", "Pac", "Qac"}
 
     assert found_power_meter_names == expected_power_meter_names
     assert found_voltage_meter_names == expected_voltage_meter_names
     assert found_generic_voltage_meter_count == 0
     assert found_stationary_phase_meter_count == 2
+    assert found_vsc_converter_count == 2
 
 
 @pytest.mark.parametrize(
