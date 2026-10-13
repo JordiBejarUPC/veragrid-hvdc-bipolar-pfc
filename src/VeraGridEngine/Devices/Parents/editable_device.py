@@ -26,7 +26,7 @@ from VeraGridEngine.enumerations import (DeviceType, PrpCat, TimeFrame, BuildSta
                                          EraSvdSolverType, ShuntControlMode, RmsProblemTypes, FmuTemplateDomain,
                                          FmuTemplateMode, RmsInitializationMethod, EmtSolverTypes, PlotSimulationType,
                                          DynamicEventTransitionType, DynamicPlotEntryKind, DynamicPlotEntryRole,
-                                         ParamPowerFlowReferenceType, GeneratorControlMode)
+                                         ParamPowerFlowReferenceType, GeneratorControlMode, BatteryDispatchMode)
 # types that can be assigned to a VeraGrid property
 GCPROP_TYPES = Union[
     Type[int],
@@ -71,6 +71,7 @@ GCPROP_TYPES = Union[
     Type[SwitchGraphicType],
     Type[DynamicIntegrationMethod],
     Type[RmsInitializationMethod],
+    Type[BatteryDispatchMode],
     Type[OpfDispatchMode],
     Type[EmtLineTypes],
     Type[EmtSolverTypes],
