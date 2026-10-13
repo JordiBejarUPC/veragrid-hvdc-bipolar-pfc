@@ -12,6 +12,7 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -38,15 +39,16 @@ from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms,
 )
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.line_phasor_rms_template import get_line_phasor_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Templates.Rms.vsc_gfm import VscGfmBuild
 from VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template_v2 import build_hvdc_vsc_gfl_rms
 from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
-from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, get_expression_vars
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
-from VeraGridEngine.enumerations import VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 
 
 def test_mapped_power_assembly_uses_physical_topology() -> None:
@@ -425,7 +427,7 @@ def build_legacy_vsc_current_seed_case() -> tuple[MultiCircuit, PowerFlowResults
     return grid, power_flow_results
 
 
-def build_supported_vectorized_ac_load_case() -> tuple[MultiCircuit, PowerFlowResults]:
+def build_supported_vectorized_ac_load_case(physical_conductance: float = 0.0) -> tuple[MultiCircuit, PowerFlowResults]:
     """Build a supported square RMS case for vectorized initial projection.
 
     The established generator, line, and load templates provide a physical
@@ -433,6 +435,7 @@ def build_supported_vectorized_ac_load_case() -> tuple[MultiCircuit, PowerFlowRe
     independently underdetermined legacy partial-VSC topology as an adapter
     test.
 
+    :param physical_conductance: Total line shunt conductance in per unit.
     :return: Grid and converged power-flow results for vectorized RMS problems.
     """
     # Build the smallest established network fixture that has a voltage angle
@@ -454,6 +457,7 @@ def build_supported_vectorized_ac_load_case() -> tuple[MultiCircuit, PowerFlowRe
         r=0.029585798816568046,
         x=0.07100591715976332,
         b=0.03,
+        g=physical_conductance,
         rate=900.0,
     )
     load: Load = Load(name="Load1", P=9.999999, Q=0.999999)
@@ -1586,3 +1590,159 @@ def test_phasor_problem_emits_vsc_dc_and_ac_nodal_residuals() -> None:
         P_selected=0.04,
         Q_selected=-0.02,
     ) == pytest.approx(0.234)
+
+
+def test_rms_line_physical_shunt_power() -> None:
+    """Compare mapped polar line powers with an independent pi primitive.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    source: Bus = grid.add_bus(Bus(name="source", Vnom=132.0))
+    target: Bus = grid.add_bus(Bus(name="target", Vnom=132.0))
+    line: Line = Line(bus_from=source, bus_to=target, r=0.01, x=0.1, b=0.002, g=0.003)
+    grid.add_line(line)
+    model: Block = get_line_rms_template(grid.var_factory).block
+    physical_block: Block = model.children[0]
+    mapped_values: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(
+        grid=grid, device=line, mdl=model, problem_mapping=mapped_values, logger=None,
+    )
+    from_voltage: complex = 1.03 * np.exp(0.13j)
+    to_voltage: complex = 0.96 * np.exp(-0.08j)
+    series_admittance: complex = 1.0 / complex(line.R, line.X)
+    half_shunt: complex = complex(line.G, line.B) / 2.0
+    from_current: complex = series_admittance * (from_voltage - to_voltage) + half_shunt * from_voltage
+    to_current: complex = series_admittance * (to_voltage - from_voltage) + half_shunt * to_voltage
+    from_power: complex = from_voltage * np.conj(from_current)
+    to_power: complex = to_voltage * np.conj(to_current)
+    bindings: dict[int, float] = dict()
+    parameter: Var
+    value: Const
+    for parameter, value in physical_block.parameters.items():
+        assert value.value is not None
+        bindings[parameter.uid] = float(value.value)
+    for parameter, value in mapped_values.items():
+        assert value.value is not None
+        bindings[parameter.uid] = float(value.value)
+    variable: Var
+    for variable in physical_block.algebraic_vars:
+        bindings[variable.uid] = 0.0
+    bindings[model.external_mapping[VarPowerFlowReferenceType.Vmf].uid] = abs(from_voltage)
+    bindings[model.external_mapping[VarPowerFlowReferenceType.Vaf].uid] = float(np.angle(from_voltage))
+    bindings[model.external_mapping[VarPowerFlowReferenceType.Vmt].uid] = abs(to_voltage)
+    bindings[model.external_mapping[VarPowerFlowReferenceType.Vat].uid] = float(np.angle(to_voltage))
+    status: float
+    for status in (0.0, 1.0):
+        # Both physical half-shunts follow the existing retained conduction status.
+        for parameter in physical_block.event_dict:
+            bindings[parameter.uid] = status
+        expected: np.ndarray = status * np.array(
+            (from_power.real, from_power.imag, to_power.real, to_power.imag), dtype=float,
+        )
+        actual: np.ndarray = np.zeros(4, dtype=float)
+        equation_index: int
+        for equation_index in range(4):
+            actual[equation_index] = -float(physical_block.algebraic_eqs[equation_index].eval_uid(bindings))
+        np.testing.assert_allclose(actual, expected, rtol=1.0e-10, atol=1.0e-12)
+
+
+    # Exercise the actual DAE assembly and projection with the same nonzero G.
+    pf_results: PowerFlowResults
+    grid, pf_results = build_supported_vectorized_ac_load_case(physical_conductance=0.003)
+    assert pf_results.converged
+    problem: RmsProblemDaeVec = RmsProblemDaeVec(
+        grid=grid, options=RmsOptions(), pf_results=pf_results,
+    )
+    problem.set_events_group(rms_events_group=RmsEventsGroup())
+    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+        problem=problem, t0=0.0, t_end=0.0, h=1.0e-3, max_iter=25,
+    )
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized
+    problem.update_input_matrices_by_model(x=values[0], dx=problem.get_dx0())
+    assert np.linalg.norm(problem.rhs_algebraic_vec(x=values[0], dx=problem.get_dx0()), ord=np.inf) < 1.0e-6
+    line = grid.lines[0]
+    from_voltage = pf_results.voltage[0]
+    to_voltage = pf_results.voltage[1]
+    from_current = (from_voltage - to_voltage) / complex(line.R, line.X) + complex(line.G, line.B) * from_voltage / 2.0
+    to_current = (to_voltage - from_voltage) / complex(line.R, line.X) + complex(line.G, line.B) * to_voltage / 2.0
+    expected_power: np.ndarray = np.array((
+        (from_voltage * np.conj(from_current)).real, (from_voltage * np.conj(from_current)).imag,
+        (to_voltage * np.conj(to_current)).real, (to_voltage * np.conj(to_current)).imag,
+    ))
+    power_refs: tuple[VarPowerFlowReferenceType, ...] = (
+        VarPowerFlowReferenceType.Pf, VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Pt, VarPowerFlowReferenceType.Qt,
+    )
+    actual_power: np.ndarray = np.array(tuple(
+        values[0, problem._uid2idx_vars[line.rms_model.E(reference).uid]] for reference in power_refs
+    ))
+    np.testing.assert_allclose(actual_power, expected_power, rtol=1.0e-6, atol=1.0e-6)
+
+
+def test_rms_phasor_line_physical_shunt_current() -> None:
+    """Preserve physical shunt currents and virtual-tap scaling in the phasor model.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=2.0)
+    source: Bus = grid.add_bus(Bus(Vnom=20.0))
+    target: Bus = grid.add_bus(Bus(Vnom=20.0))
+    line: Line = Line(bus_from=source, bus_to=target, r=0.02, x=0.2, b=0.006, g=0.004)
+    grid.add_line(line)
+    model: Block = get_line_phasor_rms_template(grid.var_factory).block
+    mapped_values: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(
+        grid=grid, device=line, mdl=model, problem_mapping=mapped_values, logger=None,
+    )
+    bindings: dict[int, float] = dict()
+    parameter: Var
+    value: Const
+    for parameter, value in model.parameters.items():
+        if value.value is None:
+            pass
+        else:
+            bindings[parameter.uid] = float(value.value)
+    for parameter, value in mapped_values.items():
+        assert value.value is not None
+        bindings[parameter.uid] = float(value.value)
+    from_voltage: complex = 1.02 * np.exp(0.14j)
+    to_voltage: complex = 0.97 * np.exp(-0.06j)
+    bindings[model.in_vars[0].uid] = float(from_voltage.real)
+    bindings[model.in_vars[1].uid] = float(from_voltage.imag)
+    bindings[model.in_vars[2].uid] = float(to_voltage.real)
+    bindings[model.in_vars[3].uid] = float(to_voltage.imag)
+    variable: Var
+    for variable in model.algebraic_vars:
+        bindings[variable.uid] = 0.0
+    from_tap: float
+    to_tap: float
+    for from_tap, to_tap in ((1.0, 1.0), (1.03, 0.98)):
+        tap_parameter: Var | None
+        tap_parameter = model.api_obj_mapping.get(ParamPowerFlowReferenceType.vtap_f, None)
+        assert tap_parameter is not None
+        bindings[tap_parameter.uid] = from_tap
+        tap_parameter = model.api_obj_mapping.get(ParamPowerFlowReferenceType.vtap_t, None)
+        assert tap_parameter is not None
+        bindings[tap_parameter.uid] = to_tap
+        series: complex = 1.0 / complex(line.R, line.X)
+        half_shunt: complex = complex(line.G, line.B) / 2.0
+        from_current: complex = (
+            (series + half_shunt) * from_voltage / (from_tap * from_tap)
+            - series * to_voltage / (from_tap * to_tap)
+        )
+        to_current: complex = (
+            (series + half_shunt) * to_voltage / (to_tap * to_tap)
+            - series * from_voltage / (from_tap * to_tap)
+        )
+        expected: np.ndarray = np.array((from_current.real, from_current.imag, to_current.real, to_current.imag))
+        actual: np.ndarray = np.zeros(4)
+        equation_index: int
+        for equation_index in range(4):
+            actual[equation_index] = -float(model.algebraic_eqs[equation_index].eval_uid(bindings))
+        np.testing.assert_allclose(actual, expected, rtol=1.0e-10, atol=1.0e-12)

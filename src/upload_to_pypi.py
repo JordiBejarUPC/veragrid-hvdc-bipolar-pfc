@@ -52,7 +52,7 @@ def update_gui_to_make_sure():
     __here__ = os.path.abspath(os.path.dirname(__file__))
     path = os.path.join(__here__, 'VeraGrid', 'Gui', 'Main')
 
-    convert_resource_file(source=os.path.join(path, 'icons.qrc'), rcc_cmd=rcc_cmd)
+    convert_resource_file(source=os.path.join(os.path.dirname(path), 'Icons', 'icons.qrc'), rcc_cmd=rcc_cmd)
 
     for f in ['MainWindow.ui']:
         convert_ui_file(source=os.path.join(path, f), uic_cmd=uic_cmd)
@@ -147,6 +147,10 @@ if __name__ == "__main__":
             pkg_name='VeraGridEngine',
             relative_folder=os.path.join('data', 'fmu'),
             suffixes=['.c', '.h'],
+        ) + collect_extra_package_files(
+            pkg_name='VeraGridEngine',
+            relative_folder=os.path.join('data', 'native_worker'),
+            suffixes=['.c', '.h', '.exe', '.json'],
         )
         veragrid_extra_files: list[str] = list()
         veragrid_translation_files: list[str] = collect_extra_package_files(
@@ -218,7 +222,8 @@ if __name__ == "__main__":
             provides_extra=_provides_extra,
             long_description=_long_description,
             ext_filter=['.py', '.csv', '.txt'],
-            exeption_paths=('__pycache__', os.path.join('data', 'fmu')),
+            exeption_paths=('__pycache__', os.path.join('data', 'fmu'),
+                            os.path.join('data', 'native_worker')),
             extra_files=veragridengine_extra_files,
         )
 

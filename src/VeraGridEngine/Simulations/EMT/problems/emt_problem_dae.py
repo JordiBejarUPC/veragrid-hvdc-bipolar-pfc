@@ -78,6 +78,8 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
+    get_api_parameter_initial_value_by_uid,
+    get_line_g_keys,
     get_current_injection_phase_values_pu_abc,
     get_load_power_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
@@ -4412,6 +4414,7 @@ class EmtProblemDae(EmtProblemTemplate):
             fbase=fbase,
             is_bergeron=is_bergeron,
             is_jmarti=is_jmarti,
+            static_parameter_values_mapping=static_parameter_values_mapping,
         )
 
         if branch_index >= 0:
@@ -4443,7 +4446,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                      sbase: float,
                                      fbase: float,
                                      is_bergeron: bool,
-                                     is_jmarti: bool) -> None:
+                                     is_jmarti: bool,
+                                     static_parameter_values_mapping: Dict[Var, Const]) -> None:
         """
         Dispatch one branch build to the explicit ``DeviceType`` implementation.
 
@@ -4469,6 +4473,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param fbase: System base frequency.
         :param is_bergeron: Whether the line model is Bergeron.
         :param is_jmarti: Whether the line model is JMarti.
+        :param static_parameter_values_mapping: Owner-resolved static constants for PF seeding.
         :return: None.
         """
         if branch.device_type == DeviceType.LineDevice:
@@ -4507,6 +4512,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     is_vsc=False,
                     vsc_index=-1,
                     sbase=sbase,
+                    static_parameter_values_mapping=static_parameter_values_mapping,
                 )
         else:
             if branch.device_type == DeviceType.Transformer2WDevice:
@@ -4528,6 +4534,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     is_vsc=False,
                     vsc_index=-1,
                     sbase=sbase,
+                    static_parameter_values_mapping=static_parameter_values_mapping,
                 )
             else:
                 if branch.device_type == DeviceType.SeriesReactanceDevice:
@@ -4549,6 +4556,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         is_vsc=False,
                         vsc_index=-1,
                         sbase=sbase,
+                        static_parameter_values_mapping=static_parameter_values_mapping,
                     )
                 else:
                     if branch.device_type == DeviceType.SwitchDevice:
@@ -4570,6 +4578,7 @@ class EmtProblemDae(EmtProblemTemplate):
                             is_vsc=False,
                             vsc_index=-1,
                             sbase=sbase,
+                            static_parameter_values_mapping=static_parameter_values_mapping,
                         )
                     else:
                         if branch.device_type == DeviceType.DCLineDevice:
@@ -4591,6 +4600,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                 is_vsc=False,
                                 vsc_index=-1,
                                 sbase=sbase,
+                                static_parameter_values_mapping=static_parameter_values_mapping,
                             )
                         else:
                             if branch.device_type == DeviceType.HVDCLineDevice:
@@ -4612,6 +4622,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                     is_vsc=False,
                                     vsc_index=-1,
                                     sbase=sbase,
+                                    static_parameter_values_mapping=static_parameter_values_mapping,
                                 )
                             else:
                                 if branch.device_type == DeviceType.VscDevice:
@@ -4633,6 +4644,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                         is_vsc=True,
                                         vsc_index=vsc_index,
                                         sbase=sbase,
+                                        static_parameter_values_mapping=static_parameter_values_mapping,
                                     )
                                 else:
                                     self._build_generic_branch_device(
@@ -4653,6 +4665,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                         is_vsc=is_vsc,
                                         vsc_index=vsc_index,
                                         sbase=sbase,
+                                        static_parameter_values_mapping=static_parameter_values_mapping,
                                     )
 
     def _build_history_branch_device(self,
@@ -4760,7 +4773,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                      br_vt_keys: List[VarPowerFlowReferenceType],
                                      is_vsc: bool,
                                      vsc_index: int,
-                                     sbase: float) -> None:
+                                     sbase: float,
+                                     static_parameter_values_mapping: Dict[Var, Const]) -> None:
         """
         Build one non-history branch device.
 
@@ -4781,6 +4795,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param is_vsc: Whether the branch is a VSC device.
         :param vsc_index: VSC PF index.
         :param sbase: System base power.
+        :param static_parameter_values_mapping: Owner-resolved static constants for PF seeding.
         :return: None.
         """
         effective_external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping_local(
@@ -4821,7 +4836,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 if is_vsc and vsc_index >= 0:
                     self._try_set_vsc_branch_pf_init_balanced(mdl=mdl, f_bus_idx=f, t_bus_idx=t, sbase=sbase, vsc_index=vsc_index)
                 else:
-                    self._try_set_branch_pf_init_balanced(mdl=mdl, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase, is_vsc=is_vsc, vsc_index=vsc_index)
+                    self._try_set_branch_pf_init_balanced(mdl=mdl, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase, static_parameter_values_mapping=static_parameter_values_mapping, is_vsc=is_vsc, vsc_index=vsc_index)
             else:
                 if self.options.verbose:
                     print("No Power Flow results given.")
@@ -8050,6 +8065,7 @@ class EmtProblemDae(EmtProblemTemplate):
             f_bus_idx: int,
             t_bus_idx: int,
             sbase: float,
+            static_parameter_values_mapping: Dict[Var, Const],
             is_vsc: bool = False,
             vsc_index: int = -1
     ) -> None:
@@ -8079,7 +8095,18 @@ class EmtProblemDae(EmtProblemTemplate):
           - per-phase voltage derivatives d_v_* using the same EMT convention as in
             the original three-phase initializer.
 
-        Neutral phase is initialized to zero.
+        Neutral voltage is zero. Exposed physical G couplings contribute to
+        terminal current guesses; native equations retain neutral-current authority.
+
+        :param mdl: Device-owned model with external current references.
+        :param branch_index: Balanced power-flow branch index.
+        :param f_bus_idx: From-bus index in the power-flow result.
+        :param t_bus_idx: To-bus index in the power-flow result.
+        :param sbase: System three-phase power base in MVA.
+        :param static_parameter_values_mapping: Owner-resolved constants keyed by Var identity.
+        :param is_vsc: Whether converter-specific initialization applies.
+        :param vsc_index: Converter power-flow index when available.
+        :return: None.
         """
         if is_vsc and vsc_index >= 0:
             self._try_set_vsc_branch_pf_init_balanced(
@@ -8191,6 +8218,48 @@ class EmtProblemDae(EmtProblemTemplate):
                 "C": v_t_bus * np.exp(+1j * alpha),
             }
 
+        # Consume the same owner-local constants as the compiled equations.
+        # Fixed NABC storage retains coupling without keeping a second model graph.
+        g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
+        g_nabc: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+        parameter_owner: Block
+        g_row: int
+        g_col: int
+        for parameter_owner in mdl.get_all_blocks():
+            for g_row in range(4):
+                for g_col in range(4):
+                    g_parameter: Var | None = parameter_owner.api_obj_mapping.get(g_keys[g_row][g_col], None)
+                    if g_parameter is None:
+                        pass
+                    else:
+                        g_value: Const | None = get_api_parameter_initial_value_by_uid(
+                            parameter=g_parameter,
+                            problem_mapping=static_parameter_values_mapping,
+                        )
+                        if g_value is None:
+                            g_value = parameter_owner.parameters[g_parameter]
+                        else:
+                            pass
+                        if g_value.value is None:
+                            self.logger.add_warning(
+                                msg="Missing optional physical line conductance; using template zero shunt.",
+                                device=mdl.name,
+                                value=g_parameter.name,
+                            )
+                        else:
+                            g_nabc[g_row, g_col] = float(g_value.value)
+
+        voltage_f_nabc: np.ndarray = np.zeros(4, dtype=np.complex128)
+        voltage_t_nabc: np.ndarray = np.zeros(4, dtype=np.complex128)
+        phase_index: int
+        phase_label: str
+        for phase_index, phase_label in enumerate(phases):
+            voltage_f_nabc[phase_index] = voltage_dict[phase_label]
+            voltage_t_nabc[phase_index] = voltage_to_dict[phase_label]
+        physical_current_f: np.ndarray = g_nabc @ voltage_f_nabc
+        physical_current_t: np.ndarray = g_nabc @ voltage_t_nabc
+        has_physical_g: bool = bool(np.any(g_nabc != 0.0))
+
         sf_phase_total = sf_total / 3.0
         st_phase_total = st_total / 3.0
 
@@ -8249,7 +8318,7 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 pass
 
-        for ph in phases:
+        for phase_index, ph in enumerate(phases):
             if_key: VarPowerFlowReferenceType = if_key_dict[ph]
             it_key: VarPowerFlowReferenceType = it_key_dict[ph]
 
@@ -8263,8 +8332,8 @@ class EmtProblemDae(EmtProblemTemplate):
                 vt_ph = voltage_to_dict[ph]
 
                 if ph == "N":
-                    i_f = 0.0 + 0.0j
-                    i_t = 0.0 + 0.0j
+                    i_f = complex(physical_current_f[phase_index])
+                    i_t = complex(physical_current_t[phase_index])
                 elif is_vsc:
                     i_f = 0.0 + 0.0j
                     if abs(vt_ph) <= 1e-12:
@@ -8286,8 +8355,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                     g_damp = float(parameter_value.value)
                                 else:
                                     pass
-                        i_f = i_ser + i_cap_f + g_damp * vf_ph
-                        i_t = -i_ser + i_cap_t + g_damp * vt_ph
+                        i_f = i_ser + i_cap_f + physical_current_f[phase_index] + g_damp * vf_ph
+                        i_t = -i_ser + i_cap_t + physical_current_t[phase_index] + g_damp * vt_ph
                     else:
                         if abs(vf_ph) <= 1e-12:
                             i_f = 0.0 + 0.0j
@@ -8321,7 +8390,8 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
 
         neutral_if_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.if_N)
-        if neutral_if_var is not None:
+        # A grounded physical shunt need not satisfy the legacy sum-of-phase heuristic.
+        if neutral_if_var is not None and not has_physical_g:
             i_f_neutral = -(from_phase_currents.get("A", 0.0 + 0.0j) + from_phase_currents.get("B", 0.0 + 0.0j) + from_phase_currents.get("C", 0.0 + 0.0j))
             neutral_value = float(np.sqrt(2.0) * np.imag(i_f_neutral))
             self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.if_N, value=neutral_value, persist_after_native_init=False)
@@ -8329,7 +8399,7 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
 
         neutral_it_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.it_N)
-        if neutral_it_var is not None:
+        if neutral_it_var is not None and not has_physical_g:
             i_t_neutral = -(to_phase_currents.get("A", 0.0 + 0.0j) + to_phase_currents.get("B", 0.0 + 0.0j) + to_phase_currents.get("C", 0.0 + 0.0j))
             neutral_value = float(np.sqrt(2.0) * np.imag(i_t_neutral))
             self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.it_N, value=neutral_value, persist_after_native_init=False)

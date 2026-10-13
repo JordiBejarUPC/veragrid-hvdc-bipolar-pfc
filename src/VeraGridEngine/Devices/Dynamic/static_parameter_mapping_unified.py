@@ -2846,6 +2846,41 @@ def get_line_c_keys() -> List[List[ParamPowerFlowReferenceType]]:
     return keys
 
 
+def get_line_g_keys() -> List[List[ParamPowerFlowReferenceType]]:
+    """Return physical per-terminal shunt-conductance keys in fixed NABC order.
+
+    :return: Four rows of physical conductance API references, including coupling.
+    """
+    keys: List[List[ParamPowerFlowReferenceType]] = list([
+        list([
+            ParamPowerFlowReferenceType.Gnn,
+            ParamPowerFlowReferenceType.Gna,
+            ParamPowerFlowReferenceType.Gnb,
+            ParamPowerFlowReferenceType.Gnc,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gan,
+            ParamPowerFlowReferenceType.Gaa,
+            ParamPowerFlowReferenceType.Gab,
+            ParamPowerFlowReferenceType.Gac,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gbn,
+            ParamPowerFlowReferenceType.Gba,
+            ParamPowerFlowReferenceType.Gbb,
+            ParamPowerFlowReferenceType.Gbc,
+        ]),
+        list([
+            ParamPowerFlowReferenceType.Gcn,
+            ParamPowerFlowReferenceType.Gca,
+            ParamPowerFlowReferenceType.Gcb,
+            ParamPowerFlowReferenceType.Gcc,
+        ]),
+    ])
+
+    return keys
+
+
 def flatten_matrix_keys(
         matrix_keys: List[List[ParamPowerFlowReferenceType]],
 ) -> List[ParamPowerFlowReferenceType]:
@@ -2872,7 +2907,7 @@ def flatten_matrix_keys(
 
 def get_all_line_matrix_keys() -> List[ParamPowerFlowReferenceType]:
     """
-    Return every line R, Linv and C API-object key.
+    Return every line R, Linv, C and physical G API-object key.
 
     :return: Flat list of all line matrix mapping keys.
     """
@@ -2881,6 +2916,7 @@ def get_all_line_matrix_keys() -> List[ParamPowerFlowReferenceType]:
         get_line_r_keys(),
         get_line_linv_keys(),
         get_line_c_keys(),
+        get_line_g_keys(),
     ])
     matrix_index: int = 0
 
@@ -2964,13 +3000,14 @@ def build_uncoupled_line_static_matrices(
 def build_line_static_matrices(
         grid: MultiCircuit,
         line: dev.Line,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
-    Build line R, L and C matrices in EMT per-unit form.
+    Build line R, L, C and physical G matrices in EMT per-unit form.
 
     :param grid: Static network model.
     :param line: Line-like branch device.
-    :return: Tuple ``(R, L, C)`` in reduced active-phase coordinates.
+    :return: Tuple ``(R, L, C, G)`` in reduced active-phase coordinates. C and
+        physical G are per-terminal half-shunts; R and L are total series values.
     """
     frequency_base: float = float(grid.fBase)
     omega_base: float = 2.0 * np.pi * frequency_base
@@ -2981,6 +3018,7 @@ def build_line_static_matrices(
     r_full: np.ndarray
     l_full: np.ndarray
     c_full: np.ndarray
+    g_full: np.ndarray
     z_phys: np.ndarray | None = None
     y_phys: np.ndarray | None = None
 
@@ -3020,6 +3058,8 @@ def build_line_static_matrices(
         l_full = x_full / (omega_base + 1.0e-20)
         bsh_full: np.ndarray = np.imag(ysh_pu)
         c_full = (bsh_full / (omega_base + 1.0e-20)) / 2.0
+        # Stored real shunts use the same historical scale as static compilation.
+        g_full = np.real(ysh_pu) * 1.0e-6 / 2.0
     else:
         z_pu = z_phys / zbase
         y_pu = y_phys / ybase
@@ -3028,12 +3068,14 @@ def build_line_static_matrices(
         l_full = x_full / (omega_base + 1.0e-20)
         bsh_full = np.imag(y_pu)
         c_full = (bsh_full / (omega_base + 1.0e-20)) / 2.0
+        # The canonical conversion already recovered total physical admittance.
+        g_full = np.real(y_pu) / 2.0
 
     active_indices: List[int] = get_line_active_global_indices(line)
     matrix_size: int = int(r_full.shape[0])
 
     if matrix_size == len(active_indices):
-        return r_full, l_full, c_full
+        return r_full, l_full, c_full, g_full
     else:
         pass
 
@@ -3042,9 +3084,10 @@ def build_line_static_matrices(
         r_reduced: np.ndarray = r_full[np.ix_(reduced_selector, reduced_selector)]
         l_reduced: np.ndarray = l_full[np.ix_(reduced_selector, reduced_selector)]
         c_reduced: np.ndarray = c_full[np.ix_(reduced_selector, reduced_selector)]
-        return r_reduced, l_reduced, c_reduced
+        g_reduced: np.ndarray = g_full[np.ix_(reduced_selector, reduced_selector)]
+        return r_reduced, l_reduced, c_reduced, g_reduced
     else:
-        return r_full, l_full, c_full
+        return r_full, l_full, c_full, g_full
 
 
 def validate_line_static_matrices(
@@ -3052,6 +3095,7 @@ def validate_line_static_matrices(
         r_full: np.ndarray,
         l_full: np.ndarray,
         c_full: np.ndarray,
+        g_full: np.ndarray,
         n_active: int,
         logger: StaticParameterMappingDiagnosticSink | None,
 ) -> bool:
@@ -3062,6 +3106,7 @@ def validate_line_static_matrices(
     :param r_full: Reduced resistance matrix.
     :param l_full: Reduced inductance matrix.
     :param c_full: Reduced capacitance matrix.
+    :param g_full: Reduced per-terminal physical conductance matrix.
     :param n_active: Number of active physical phases.
     :param logger: Optional logger.
     :return: ``True`` if all matrices match the active-phase shape.
@@ -3102,6 +3147,19 @@ def validate_line_static_matrices(
             device_name=device_name,
             message="Line static mapping skipped because C matrix shape is inconsistent.",
             value=str(c_full.shape),
+            expected_value=str(expected_shape),
+            device_property="line_static_matrix_shape",
+        )
+        valid = False
+    else:
+        pass
+
+    if g_full.shape != expected_shape:
+        add_static_mapping_warning(
+            logger=logger,
+            device_name=device_name,
+            message="Line physical conductance mapping skipped because G matrix shape is inconsistent.",
+            value=str(g_full.shape),
             expected_value=str(expected_shape),
             device_property="line_static_matrix_shape",
         )
@@ -4506,6 +4564,15 @@ def assign_line_static_api_mapping(
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
+    # Unlike injection G, Line.G is already the total system per-unit shunt.
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.shunt_g_pu,
+        value=float(line.G),
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
 
     active_indices: List[int] = get_line_active_global_indices(line)
     n_active: int = len(active_indices)
@@ -4523,7 +4590,8 @@ def assign_line_static_api_mapping(
         r_full: np.ndarray
         l_full: np.ndarray
         c_full: np.ndarray
-        r_full, l_full, c_full = build_line_static_matrices(
+        g_full: np.ndarray
+        r_full, l_full, c_full, g_full = build_line_static_matrices(
             grid=grid,
             line=line,
         )
@@ -4533,11 +4601,39 @@ def assign_line_static_api_mapping(
             r_full=r_full,
             l_full=l_full,
             c_full=c_full,
+            g_full=g_full,
             n_active=n_active,
             logger=logger,
         )
 
         if matrices_are_valid:
+            # Project physical shunts independently of unrequested series inversion.
+            # Inactive exposed slots remain zero in the fixed NABC contract.
+            g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
+            g_nabc: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+            phase_selector: np.ndarray = np.array(active_indices, dtype=int)
+            g_nabc[np.ix_(phase_selector, phase_selector)] = g_full
+            g_row: int
+            g_col: int
+            for g_row in range(4):
+                for g_col in range(4):
+                    assign_api_mapping_value_if_present(
+                        mdl=mdl,
+                        key=g_keys[g_row][g_col],
+                        value=float(g_nabc[g_row, g_col]),
+                        logger=logger,
+                        device_name=device_name,
+                        problem_mapping=problem_mapping,
+                    )
+        else:
+            pass
+
+        legacy_matrices_requested: bool = (
+            api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
+        )
+        if matrices_are_valid and legacy_matrices_requested:
             linv_full: np.ndarray
 
             try:
