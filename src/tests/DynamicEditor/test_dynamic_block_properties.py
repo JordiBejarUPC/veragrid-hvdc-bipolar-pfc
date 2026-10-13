@@ -2001,18 +2001,18 @@ def test_rlc_combo_library_block_has_a_default_constructor() -> None:
     assert isinstance(block, Block)
     assert len(block.in_vars) > 0
     assert len(block.out_vars) > 0
-    assert len(block.state_vars) == len(block.state_eqs) == 3
+    assert len(block.state_vars) == len(block.state_eqs) == 6
     assert len(block.algebraic_vars) == len(block.algebraic_eqs) == 7
-    assert [variable.name for variable in block.state_vars] == ["iL_A", "iL_B", "iL_C"]
-    assert [variable.name for variable in block.algebraic_vars if variable.name.startswith("vCap")] == [
-        "vCapA",
-        "vCapB",
-        "vCapC",
+    assert [variable.name for variable in block.state_vars] == [
+        "iL_A", "vCapA", "iL_B", "vCapB", "iL_C", "vCapC",
+    ]
+    assert [variable.name for variable in block.algebraic_vars if variable.name.startswith("iC_")] == [
+        "iC_A", "iC_B", "iC_C",
     ]
 
 
 def test_rlc_combo_rendered_pdf_uses_matching_state_derivatives(tmp_path: Path) -> None:
-    """RLC export must pair inductor RHS entries by identity and create a PDF."""
+    """RLC export must pair inductor and capacitor RHS entries and create a PDF."""
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
     var_factory: VarFactory = VarFactory()
@@ -2040,8 +2040,11 @@ def test_rlc_combo_rendered_pdf_uses_matching_state_derivatives(tmp_path: Path) 
             pass
     assert [entry.get_latex().split(" = ", maxsplit=1)[0] for entry in state_entries] == [
         r"d_{iL\_A}",
+        "dvCapA",
         r"d_{iL\_B}",
+        "dvCapB",
         r"d_{iL\_C}",
+        "dvCapC",
     ]
 
     destination: Path = tmp_path / "rlc_combo_rendered.pdf"

@@ -312,12 +312,13 @@ def _find_block_runtime_parameter_by_prefix(block, name_prefix: str):
     :return: Matching runtime parameter variable.
     :raises ValueError: If no variable matches.
     """
-    runtime_parameter = None
-    for runtime_parameter in block.event_dict.keys():
-        if runtime_parameter.name.startswith(name_prefix):
-            return runtime_parameter
-        else:
-            pass
+    pending = [block]
+    while pending:
+        current = pending.pop()
+        for runtime_parameter in current.event_dict:
+            if runtime_parameter.name.startswith(name_prefix):
+                return runtime_parameter
+        pending.extend(current.children)
 
     raise ValueError(f"Unable to find one runtime parameter starting with '{name_prefix}'")
 
@@ -539,7 +540,7 @@ def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Li
     set_emt_model(device=line, model=line_model, var_factory=grid.var_factory)
     set_emt_model(device=load, model=load_model, var_factory=grid.var_factory)
 
-    generator_voltage_scale_var = _find_block_runtime_parameter_by_prefix(generator_model, "E_scale_")
+    generator_voltage_scale_var = _find_block_runtime_parameter_by_prefix(generator_model, "E_scale")
     grid.add_emt_event(
         EmtEvent(
             parameter=generator_voltage_scale_var,
