@@ -64,17 +64,6 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
         else:
             pass
 
-    def get_devices_by_type(self,
-                            index: QtCore.QModelIndex) -> Dict[DeviceType, List[ALL_DEV_TYPES]]:
-        """
-        Return the device lists available to one edited cell.
-
-        :param index: Edited model index.
-        :return: Device lists presented by the selector.
-        """
-        del index
-        return self.devices_by_type
-
     @QtCore.Slot()
     def close_selector_value(self) -> None:
         """
@@ -102,10 +91,11 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
         :return: Searchable selector popup.
         """
         del option
+        del index
         from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 
         editor: DeviceSelectorPanel = DeviceSelectorPanel(
-            devices_by_type=self.get_devices_by_type(index=index),
+            devices_by_type=self.devices_by_type,
             allow_none=self.allow_none,
             parent=parent,
         )
@@ -208,50 +198,6 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
                     pass
             else:
                 editor.setGeometry(QtCore.QRect(cell_bottom_left, size))
-
-
-class RemedialActionDependencyDelegate(DeviceSelectorDelegate):
-    """
-    Select a remedial-action dependency without offering the edited group itself.
-    """
-
-    def get_devices_by_type(self,
-                            index: QtCore.QModelIndex) -> Dict[DeviceType, List[ALL_DEV_TYPES]]:
-        """
-        Return dependency candidates excluding the group represented by the row.
-
-        :param index: Edited dependency cell.
-        :return: Filtered remedial-action group lists.
-        """
-        visible_model: QtCore.QAbstractItemModel = index.model()
-        if isinstance(visible_model, QtCore.QSortFilterProxyModel):
-            source_model: QtCore.QAbstractItemModel | None = visible_model.sourceModel()
-            source_index: QtCore.QModelIndex = visible_model.mapToSource(index)
-        else:
-            source_model = visible_model
-            source_index = index
-
-        if isinstance(source_model, ObjectsModel):
-            if source_model.transposed:
-                object_index: int = source_index.column()
-            else:
-                object_index = source_index.row()
-
-            if 0 <= object_index < len(source_model.objects):
-                current_object: ALL_DEV_TYPES | None = source_model.objects[object_index]
-            else:
-                current_object = None
-        else:
-            current_object = None
-
-        devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
-        device_type: DeviceType
-        devices: List[ALL_DEV_TYPES]
-        for device_type, devices in self.devices_by_type.items():
-            devices_by_type[device_type] = [
-                device for device in devices if device is not current_object
-            ]
-        return devices_by_type
 
 
 class RemedialActionPropertyDelegate(QtWidgets.QItemDelegate):
@@ -596,17 +542,10 @@ class ObjectsModel(WrappableTableModel):
                         #     else:
                         #         device_type: DeviceType = DeviceType.NoDevice
 
-                        if (tpe == DeviceType.RemedialActionGroupDevice
-                                and self.attributes[i] == 'remedial_action_dependency'):
-                            delegate = RemedialActionDependencyDelegate(
-                                parent=self.parent,
-                                devices_by_type=objs,
-                            )
-                        else:
-                            delegate = DeviceSelectorDelegate(
-                                parent=self.parent,
-                                devices_by_type=objs,
-                            )
+                        delegate = DeviceSelectorDelegate(
+                            parent=self.parent,
+                            devices_by_type=objs,
+                        )
                         F(i, delegate)
                     else:
                         F(i, None)

@@ -24,7 +24,7 @@ class RemedialActionGroup(EditableDevice):
     __slots__ = (
         'category',
         '_conn_group',
-        '_remedial_action_dependency',
+        '_parent_ra',
         '_monitored_device',
         '_property_type',
     )
@@ -35,35 +35,35 @@ class RemedialActionGroup(EditableDevice):
             units='',
             tpe=str,
             definition='Some tag to category the contingency group',
-            cat=[PrpCat.REL],
+            cat=[PrpCat.TP],
         ),
         GCProp(
             prop_name='conn_group',
             units='',
             tpe=DeviceType.ContingencyGroupDevice,
             definition='Optional contingency scenario associated with this group',
-            cat=[PrpCat.REL],
+            cat=[PrpCat.OPF, PrpCat.TP],
         ),
         GCProp(
-            prop_name='remedial_action_dependency',
+            prop_name='parent_ra',
             units='',
             tpe=DeviceType.RemedialActionGroupDevice,
             definition='Optional remedial action group that must precede this group',
-            cat=[PrpCat.REL],
+            cat=[PrpCat.OPF, PrpCat.TP],
         ),
         GCProp(
             prop_name='monitored_device',
             units='',
             tpe=DeviceType.PhysicalDeviceType,
             definition='Physical model element whose result is monitored',
-            cat=[PrpCat.REL],
+            cat=[PrpCat.OPF, PrpCat.TP],
         ),
         GCProp(
             prop_name='property_type',
             units='',
             tpe=RemedialActionPropertyEnum,
             definition='Limit of the monitored device used by the condition',
-            cat=[PrpCat.REL],
+            cat=[PrpCat.OPF, PrpCat.TP],
         ),
     )
 
@@ -95,12 +95,12 @@ class RemedialActionGroup(EditableDevice):
 
         self.category: str = category
         self._conn_group: ContingencyGroup | None = None
-        self._remedial_action_dependency: RemedialActionGroup | None = None
+        self._parent_ra: RemedialActionGroup | None = None
         self._monitored_device: PhysicalDevice | None = None
         self._property_type: RemedialActionPropertyEnum | None = None
 
         self.conn_group = conn_group
-        self.remedial_action_dependency = remedial_action_dependency
+        self.parent_ra = remedial_action_dependency
         self.monitored_device = monitored_device
         self.property_type = property_type
 
@@ -127,16 +127,16 @@ class RemedialActionGroup(EditableDevice):
             raise TypeError('conn_group must be a ContingencyGroup or None')
 
     @property
-    def remedial_action_dependency(self) -> RemedialActionGroup | None:
+    def parent_ra(self) -> RemedialActionGroup | None:
         """
         Return the remedial action group that must precede this group.
 
         :return: Dependency group, or None when this group starts a cascade.
         """
-        return self._remedial_action_dependency
+        return self._parent_ra
 
-    @remedial_action_dependency.setter
-    def remedial_action_dependency(self, value: RemedialActionGroup | None) -> None:
+    @parent_ra.setter
+    def parent_ra(self, value: RemedialActionGroup | None) -> None:
         """
         Set the remedial action group that must precede this group.
 
@@ -144,7 +144,7 @@ class RemedialActionGroup(EditableDevice):
         :return: None.
         """
         if value is None:
-            self._remedial_action_dependency = None
+            self._parent_ra = None
         elif not isinstance(value, RemedialActionGroup):
             raise TypeError('remedial_action_dependency must be a RemedialActionGroup or None')
         else:
@@ -161,9 +161,9 @@ class RemedialActionGroup(EditableDevice):
                     raise ValueError('The remedial action dependency chain contains a cycle')
                 else:
                     visited_dependencies.add(dependency_identity)
-                    dependency = dependency.remedial_action_dependency
+                    dependency = dependency._parent_ra
 
-            self._remedial_action_dependency = value
+            self._parent_ra = value
 
     @property
     def monitored_device(self) -> PhysicalDevice | None:

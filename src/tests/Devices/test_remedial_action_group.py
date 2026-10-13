@@ -123,17 +123,17 @@ def test_remedial_action_group_dependency_builds_an_acyclic_cascade() -> None:
         remedial_action_dependency=second_group,
     )
 
-    assert first_group.remedial_action_dependency is None
-    assert second_group.remedial_action_dependency is first_group
-    assert third_group.remedial_action_dependency is second_group
+    assert first_group.parent_ra is None
+    assert second_group.parent_ra is first_group
+    assert third_group.parent_ra is second_group
 
     with pytest.raises(ValueError, match='cannot depend on itself'):
-        first_group.remedial_action_dependency = first_group
+        first_group.parent_ra = first_group
 
     with pytest.raises(ValueError, match='cannot depend on itself'):
-        first_group.remedial_action_dependency = third_group
+        first_group.parent_ra = third_group
 
     with pytest.raises(TypeError, match='RemedialActionGroup or None'):
-        first_group.remedial_action_dependency = dev.Bus()
+        first_group.parent_ra = dev.Bus()
 
-    assert first_group.remedial_action_dependency is None
+    assert first_group.parent_ra is None
