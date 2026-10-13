@@ -1,9 +1,14 @@
 """Tests for solver-independent remedial action group conditions."""
 
+from pathlib import Path
+from typing import Dict, List
+
 import pytest
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.enumerations import RemedialActionPropertyEnum
+from VeraGridEngine.IO.file_open import FileOpen
+from VeraGridEngine.IO.file_save import FileSave
 
 
 def test_remedial_action_group_exposes_only_device_specific_limits() -> None:
@@ -130,3 +135,48 @@ def test_remedial_action_group_dependency_builds_an_acyclic_cascade() -> None:
         first_group.prev_ra = dev.Bus()
 
     assert first_group.prev_ra is None
+
+
+def test_remedial_action_group_dependencies_survive_unordered_roundtrip(tmp_path: Path) -> None:
+    """Preserve forward and backward group references through native save and load.
+
+    :param tmp_path: Isolated pytest output directory.
+    :return: None.
+    """
+    groups: List[dev.RemedialActionGroup] = [
+        dev.RemedialActionGroup(name='Group 0'),
+        dev.RemedialActionGroup(name='Group 1'),
+        dev.RemedialActionGroup(name='Group 2'),
+        dev.RemedialActionGroup(name='Group 3'),
+        dev.RemedialActionGroup(name='Group 4'),
+    ]
+    for index in range(1, len(groups)):
+        groups[index].prev_ra = groups[index - 1]
+
+    circuit: dev.MultiCircuit = dev.MultiCircuit()
+    storage_order: List[int] = [4, 2, 0, 3, 1]
+    for index in storage_order:
+        circuit.add_remedial_action_group(obj=groups[index])
+
+    output_path: Path = tmp_path / 'unordered_remedial_action_groups.veragrid'
+    FileSave(circuit=circuit, file_name=str(output_path)).save()
+    restored: dev.MultiCircuit = FileOpen(file_name=str(output_path)).open()
+
+    restored_by_name: Dict[str, dev.RemedialActionGroup] = {
+        group.name: group for group in restored.remedial_action_groups
+    }
+    assert [group.name for group in restored.remedial_action_groups] == [
+        groups[index].name for index in storage_order
+    ]
+    for index, group in enumerate(groups):
+        restored_group: dev.RemedialActionGroup = restored_by_name[group.name]
+        if index == 0:
+            assert restored_group.prev_ra is None
+        else:
+            assert restored_group.prev_ra is restored_by_name[groups[index - 1].name]
+    equal, logger = restored.compare_circuits(circuit)
+    if not equal:
+        logger.print()
+    else:
+        pass
+    assert equal
