@@ -8,11 +8,16 @@ import pytest
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
+from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
+from VeraGridEngine.Templates.BasicBlockCatalog import build_exact_mathematical_block_descriptors
+from VeraGridEngine.Templates.BasicBlockCatalog import build_exact_mathematical_block_template
 from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.BasicBlockCatalog import get_pending_basic_block_catalog_descriptors
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_pending_template_reason
 from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.enumerations import ExactMathematicalBlockOperation
+from VeraGridEngine.enumerations import ExactMathematicalValue
 
 from DynamicCatalog._catalog_support import build_templates_dir
 from DynamicCatalog._catalog_support import build_template
@@ -211,10 +216,10 @@ def test_catalogue_labels_follow_the_editor_naming_convention() -> None:
         ("balanced", "Balanced sequence"),
         ("2pi_form_a", "2pi (form A)"),
         ("e", "e"),
-        ("pi", "pi"),
-        ("sqrt2", "sqrt(2)"),
+        ("pi", "Constant pi"),
+        ("sqrt2", "Constant sqrt(2)"),
         ("time_form_a", "Simulation time (form A)"),
-        ("time_form_b", "Simulation time (form B)"),
+        ("time_form_b", "Simulation time"),
         ("add_complex", "Complex addition"),
         ("gear_box", "Gearbox"),
     )
@@ -222,6 +227,22 @@ def test_catalogue_labels_follow_the_editor_naming_convention() -> None:
 
     for expected_label in expected_labels:
         assert descriptor_by_key[expected_label[0]].display_label == expected_label[1]
+
+
+@pytest.mark.filterwarnings("error")
+def test_reciprocal_descriptions_distinguish_exact_and_protected_behaviour() -> None:
+    """Ensure the two reciprocal variants document their different zero handling.
+
+    :returns: None.
+    """
+    descriptor_by_key: dict[str, BasicBlockTemplateDescriptor] = descriptor_lookup_by_key()
+    exact_description: str = descriptor_by_key["reciprocal"].description
+    protected_description: str = descriptor_by_key["reciprocal_fb"].description
+
+    assert "1 / u" in exact_description
+    assert "undefined when u = 0" in exact_description
+    assert "max(abs(u), 1e-6)" in protected_description
+    assert exact_description != protected_description
 
 
 @pytest.mark.filterwarnings("error")
@@ -436,3 +457,28 @@ def test_editor_ready_template_materializes_as_executable_device(descriptor: Bas
         + len(templ.block.children)
     )
     assert executable_content > 0
+
+
+@pytest.mark.filterwarnings("error")
+def test_exact_mathematical_values_have_matching_source_and_gain_templates() -> None:
+    """Validate the paired canonical constant-source and fixed-gain families.
+
+    :returns: None.
+    """
+    descriptors: tuple[ExactMathematicalBlockDescriptor, ...] = build_exact_mathematical_block_descriptors()
+    assert len(descriptors) == len(ExactMathematicalValue) * len(ExactMathematicalBlockOperation)
+
+    descriptor: ExactMathematicalBlockDescriptor
+    for descriptor in descriptors:
+        var_factory: VarFactory = VarFactory()
+        template: EmtModelTemplate = build_exact_mathematical_block_template(
+            descriptor=descriptor,
+            var_factory=var_factory,
+        )
+        assert template.name == descriptor.display_label
+        assert len(template.block.out_vars) == 1
+        assert len(template.block.algebraic_eqs) == 1
+        if descriptor.operation == ExactMathematicalBlockOperation.CONSTANT:
+            assert len(template.block.in_vars) == 0
+        else:
+            assert len(template.block.in_vars) == 1

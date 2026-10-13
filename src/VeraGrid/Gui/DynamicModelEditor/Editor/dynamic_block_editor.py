@@ -40,9 +40,12 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.BasicBlockCatalog import (
+    BasicBlockTemplateDescriptor,
+    ExactMathematicalBlockDescriptor,
+    build_exact_mathematical_block_template,
+    load_basic_block_catalog_template,
+)
 from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
@@ -222,6 +225,7 @@ class SignalPairOutputClipboardEntry:
 CanvasClipboardEntry: TypeAlias = BlockClipboardEntry | SignalPairOutputClipboardEntry
 DynamicLibraryPayload: TypeAlias = (
     BlockType
+    | ExactMathematicalBlockDescriptor
     | BasicBlockTemplateDescriptor
     | ProceduralBlockTemplateDescriptor
     | InternationalStandardTemplateDescriptor
@@ -3710,6 +3714,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     payload_data,
                     (
                         BlockType,
+                        ExactMathematicalBlockDescriptor,
                         BasicBlockTemplateDescriptor,
                         ProceduralBlockTemplateDescriptor,
                         InternationalStandardTemplateDescriptor,
@@ -3751,11 +3756,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             drag_token = bytes(mime_data.data(self.mime_type)).decode("utf-8")
             payload = self.library.library_model.get_drag_payload(drag_token)
 
-            if isinstance(payload,
-                          (BlockType, BasicBlockTemplateDescriptor, ProceduralBlockTemplateDescriptor,
-                           InternationalStandardTemplateDescriptor,
-                           LibraryDeviceTemplateSpec,
-                           RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
+            if isinstance(
+                    payload,
+                    (
+                        BlockType,
+                        ExactMathematicalBlockDescriptor,
+                        BasicBlockTemplateDescriptor,
+                        ProceduralBlockTemplateDescriptor,
+                        InternationalStandardTemplateDescriptor,
+                        LibraryDeviceTemplateSpec,
+                        RmsModelTemplate,
+                        EmtModelTemplate,
+                        FmuTemplate,
+                    ),
+            ):
                 return payload
             else:
                 return None
@@ -3988,6 +4002,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block_model.name = item_name
             else:
                 block_model = template.block
+                if blocktype == BlockType.MIN or blocktype == BlockType.MAX:
+                    # MIN/MAX historically returned their Block directly. Keep
+                    # their generated instance names stable after aligning the
+                    # builder return type with the template contract.
+                    block_model.name = item_name
+                else:
+                    pass
 
         block_item: graph.GenericBlockItem = graph.GenericBlockItem(
             editor=self,
@@ -5575,6 +5596,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         elif isinstance(payload, BlockType):
             return self.create_block_item_from_blocktype(block_type=payload, x_pos=x_pos, y_pos=y_pos)
+
+        elif isinstance(payload, ExactMathematicalBlockDescriptor):
+            exact_template: EmtModelTemplate = build_exact_mathematical_block_template(
+                descriptor=payload,
+                var_factory=self.var_factory,
+            )
+            return self.create_template_block_item(template=exact_template, x_pos=x_pos, y_pos=y_pos)
 
         elif isinstance(payload, BasicBlockTemplateDescriptor):
             template: EmtModelTemplate = load_basic_block_catalog_template(payload, self.var_factory)

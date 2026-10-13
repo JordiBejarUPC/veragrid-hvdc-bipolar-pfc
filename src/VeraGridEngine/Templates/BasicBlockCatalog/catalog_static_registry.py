@@ -1084,7 +1084,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='49',
             blkdef_name='-C',
             sample_display_name='-C',
-            display_label='-C',
+            display_label='Constant -C',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1093,6 +1093,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_49__c',
             module_filename='typ_49__c.py',
+            description='Outputs the negative configurable constant: yo = -C.',
         )
     )
 
@@ -1102,7 +1103,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='50',
             blkdef_name='0',
             sample_display_name='0',
-            display_label='0',
+            display_label='Constant 0',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1111,6 +1112,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_50__0',
             module_filename='typ_50__0.py',
+            description='Outputs the constant value zero.',
         )
     )
 
@@ -1120,7 +1122,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='51',
             blkdef_name='1',
             sample_display_name='1',
-            display_label='1',
+            display_label='Constant 1',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1129,6 +1131,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_51__1',
             module_filename='typ_51__1.py',
+            description='Outputs the constant value one.',
         )
     )
 
@@ -1196,7 +1199,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='55',
             blkdef_name='C',
             sample_display_name='C',
-            display_label='C [param: C; form A]',
+            display_label='Constant C',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1205,6 +1208,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_55__c',
             module_filename='typ_55__c.py',
+            description='Outputs the configurable constant C: yo = C.',
         )
     )
 
@@ -1214,7 +1218,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='56',
             blkdef_name='C1/C2',
             sample_display_name='C1/C2',
-            display_label='C1/C2',
+            display_label='Constant C1 / C2',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1223,6 +1227,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_56__c1_c2',
             module_filename='typ_56__c1_c2.py',
+            description='Outputs the ratio of two configurable constants: yo = C1 / C2.',
         )
     )
 
@@ -1250,7 +1255,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='58',
             blkdef_name='PI',
             sample_display_name='PI',
-            display_label='pi',
+            display_label='Constant pi',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1259,6 +1264,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_58__pi',
             module_filename='typ_58__pi.py',
+            description='Outputs the mathematical constant pi.',
         )
     )
 
@@ -1322,7 +1328,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='62',
             blkdef_name='SQRT(C1/C2)',
             sample_display_name='SQRT(C1/C2)',
-            display_label='sqrt(C1/C2)',
+            display_label='Constant sqrt(C1 / C2)',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1331,6 +1337,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_62__sqrt_c1_c2',
             module_filename='typ_62__sqrt_c1_c2.py',
+            description='Outputs the square root of a configurable constant ratio: yo = sqrt(C1 / C2).',
         )
     )
 
@@ -1340,7 +1347,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='63',
             blkdef_name='SQRT2',
             sample_display_name='SQRT2',
-            display_label='sqrt(2)',
+            display_label='Constant sqrt(2)',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1349,6 +1356,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_63__sqrt2',
             module_filename='typ_63__sqrt2.py',
+            description='Outputs the mathematical constant sqrt(2).',
         )
     )
 
@@ -1358,7 +1366,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='64',
             blkdef_name='SQRT3',
             sample_display_name='SQRT3',
-            display_label='sqrt(3)',
+            display_label='Constant sqrt(3)',
             category_path=('Native', 'Math and Functions', 'Constants and Scaling'),
             inputs=(),
             outputs=('yo',),
@@ -1367,6 +1375,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_64__sqrt3',
             module_filename='typ_64__sqrt3.py',
+            description='Outputs the mathematical constant sqrt(3).',
         )
     )
 
@@ -1781,6 +1790,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_87__time',
             module_filename='typ_87__time.py',
+            description='Legacy simulation-time source: yo equals the current global solver time.',
         )
     )
 
@@ -3306,7 +3316,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='172',
             blkdef_name='Multiply 1',
             sample_display_name='Multiply 1',
-            display_label='1',
+            display_label='Identity (legacy)',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -6867,6 +6877,11 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_368__reciprocal_fb',
             module_filename='typ_368__reciprocal_fb.py',
+            description=(
+                'Returns a protected reciprocal for feedback loops: '
+                'yo = polarity(u) / max(abs(u), 1e-6), where polarity is '
+                '+1 for u >= 0 and -1 otherwise.'
+            ),
         )
     )
 
@@ -6885,6 +6900,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_369__reciprocal',
             module_filename='typ_369__reciprocal.py',
+            description='Returns the exact reciprocal yo = 1 / u; the result is undefined when u = 0.',
         )
     )
 
@@ -8577,6 +8593,10 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_475__clock_t_0_par',
             module_filename='typ_475__clock_t_0_par.py',
+            description=(
+                'Generates a binary periodic clock using the configurable cFreq parameter; '
+                'the clock remains inactive until the global simulation time is greater than zero.'
+            ),
         )
     )
 
@@ -8595,6 +8615,10 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_476__clock_t_0_sig',
             module_filename='typ_476__clock_t_0_sig.py',
+            description=(
+                'Generates a binary periodic clock using the extfrq input signal; '
+                'the clock remains inactive until the global simulation time is greater than zero.'
+            ),
         )
     )
 
@@ -8613,6 +8637,10 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_477__clock_t_t0_par',
             module_filename='typ_477__clock_t_t0_par.py',
+            description=(
+                'Generates a binary periodic clock using the configurable cFreq parameter; '
+                'the clock starts after the simulation advances beyond its initialization time t0.'
+            ),
         )
     )
 
@@ -8631,6 +8659,10 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_478__clock_t_t0_sig',
             module_filename='typ_478__clock_t_t0_sig.py',
+            description=(
+                'Generates a binary periodic clock using the extfrq input signal; '
+                'the clock starts after the simulation advances beyond its initialization time t0.'
+            ),
         )
     )
 
@@ -8649,6 +8681,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_479__clock_par',
             module_filename='typ_479__clock_par.py',
+            description='Generates a binary periodic clock using the configurable cFreq parameter.',
         )
     )
 
@@ -8667,6 +8700,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_480__clock_sig',
             module_filename='typ_480__clock_sig.py',
+            description='Generates a binary periodic clock whose frequency is supplied by the extfrq input signal.',
         )
     )
 
@@ -8802,7 +8836,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='488',
             blkdef_name='Time',
             sample_display_name='Time',
-            display_label='Simulation time (form B)',
+            display_label='Simulation time',
             category_path=('Native', 'Waveforms and Time', 'Time Sources and Timers'),
             inputs=(),
             outputs=('t',),
@@ -8811,6 +8845,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_488__time',
             module_filename='typ_488__time.py',
+            description='Outputs the current global solver simulation time.',
         )
     )
 

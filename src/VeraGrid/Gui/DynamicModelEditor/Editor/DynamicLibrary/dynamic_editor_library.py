@@ -18,8 +18,12 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor, \
-    get_editor_ready_basic_block_catalog_descriptors
+from VeraGridEngine.Templates.BasicBlockCatalog import (
+    BasicBlockTemplateDescriptor,
+    ExactMathematicalBlockDescriptor,
+    build_exact_mathematical_block_descriptors,
+    get_editor_ready_basic_block_catalog_descriptors,
+)
 from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockParameterSpec,
     ProceduralBlockTemplateDescriptor,
@@ -31,6 +35,7 @@ from VeraGridEngine.Templates.InternationalStandardsCatalog import (
 from VeraGridEngine.enumerations import (
     BlockType,
     DynamicDeviceTemplateType,
+    ExactMathematicalBlockOperation,
     InternationalStandardModel,
     ProceduralLogicType,
 )
@@ -1553,6 +1558,7 @@ def build_basic_branch_skeleton() -> Dict[str, object]:
         ("Product", list()),
         ("Gain", list()),
         ("Affine", list()),
+        ("Polynomials", list()),
         ("Minimum/Maximum", list()),
         ("Absolute value", list()),
         ("Sign", list()),
@@ -1598,12 +1604,13 @@ def build_basic_branch_skeleton() -> Dict[str, object]:
         ("Hysteresis", list()),
     ))
 
-    # Sources are classified by the waveform users look for, independently of
-    # whether a particular implementation uses parameters or signal inputs.
+    # Sources are classified by the waveform users look for. Scalar constants
+    # belong with the other mathematical constants, while clocks have their
+    # own category instead of being presented incorrectly as steps.
     sources: Dict[str, object] = dict((
-        ("Constant", list()),
+        ("Initial conditions", list()),
         ("Simulation time", list()),
-        ("Step", list()),
+        ("Periodic clocks", list()),
         ("Pulse", list()),
         ("Sine", list()),
         ("Square", list()),
@@ -1627,6 +1634,11 @@ def build_basic_branch_skeleton() -> Dict[str, object]:
         ("Conjugate", list()),
         ("Arithmetic", list()),
     ))
+    measurements: Dict[str, object] = dict((
+        ("Electrical measurements", list()),
+        ("Per-unit conversions", list()),
+        ("Unit conversions", list()),
+    ))
     mechanical: Dict[str, object] = dict((("Drive train", list()),))
 
     return dict((
@@ -1639,7 +1651,7 @@ def build_basic_branch_skeleton() -> Dict[str, object]:
         ("Lookup tables", lookup_tables),
         ("Transforms", transforms),
         ("Complex numbers", complex_numbers),
-        ("Measurements", list()),
+        ("Measurements and conversions", measurements),
         ("Mechanical", mechanical),
     ))
 
@@ -1660,6 +1672,8 @@ def get_basic_lookup_table_category_path(descriptor: BasicBlockTemplateDescripto
         "lookup_matrix_spline",
         "lookup_matrix_object_linear",
         "lookup_matrix_object_spline",
+        "lapprox2",
+        "sapprox2",
     )
     array_keys: tuple[str, ...] = (
         "lookup_array_linear_noclipping",
@@ -1671,10 +1685,8 @@ def get_basic_lookup_table_category_path(descriptor: BasicBlockTemplateDescripto
         "lookup_array_object_linear_noclipping",
         "lookup_array_object_spline",
         "lapprox",
-        "lapprox2",
         "lapproxext",
         "sapprox",
-        "sapprox2",
     )
 
     # Every shipped lookup implementation is named explicitly. This prevents a
@@ -1715,18 +1727,22 @@ def get_basic_mathematical_category_path(descriptor: BasicBlockTemplateDescripto
         "cos", "cosd", "cosh", "coshd", "sin", "sind",
         "sinh", "sinhd", "tan", "tand", "tanh", "tanhd",
     )
+    polynomial_keys: tuple[str, ...] = (
+        "a_x_c1_x_c2", "ax_2_bx_c",
+    )
     power_keys: tuple[str, ...] = (
-        "a_x_c1_x_c2", "ax_2_bx_c", "reciprocal", "reciprocal_fb",
-        "x_2", "x_p",
+        "reciprocal", "reciprocal_fb", "x_2", "x_p",
     )
 
     if source_category == "Constants and Scaling":
         category_path: tuple[str, ...] = ("Mathematical functions", "Constants")
     elif source_category == "Scaling and Products":
         if template_key == "bias":
-            category_path = ("Sources", "Constant")
+            category_path = ("Sources", "Initial conditions")
         elif template_key == "mx_n":
             category_path = ("Mathematical functions", "Affine")
+        elif template_key in polynomial_keys:
+            category_path = ("Mathematical functions", "Polynomials")
         elif template_key in power_keys:
             category_path = ("Mathematical functions", "Power")
         elif template_key in saturated_gain_keys:
@@ -1795,7 +1811,7 @@ def get_basic_waveform_category_path(descriptor: BasicBlockTemplateDescriptor,
     elif template_key in ("time_form_a", "time_form_b"):
         category_path = ("Sources", "Simulation time")
     elif template_key in clock_keys:
-        category_path = ("Sources", "Step")
+        category_path = ("Sources", "Periodic clocks")
     elif template_key in ("timer_reset", "timer_reset_hold_reset_t0_reset_incfw"):
         category_path = ("Logic and events", "Timers")
     elif template_key in timed_comparator_keys:
@@ -1907,12 +1923,32 @@ def get_basic_logic_category_path(descriptor: BasicBlockTemplateDescriptor,
     gate_memory_switch_keys: tuple[str, ...] = (
         "switch_sig_2_1_not_eq_k_by_s_p", "switch_sw_not_equal_c_2s_1s",
     )
+    enabled_integrator_keys: tuple[str, ...] = (
+        "1_s_enable", "1_s_enable_reset", "1_s_enable_reset_sig",
+    )
+    enabled_derivative_keys: tuple[str, ...] = ("st_1_st_enable",)
+    enabled_transfer_function_keys: tuple[str, ...] = ("1_1_st_enable",)
+    signal_enable_keys: tuple[str, ...] = (
+        "enable_1_sig_hold", "enable_1_sig",
+        "enable_2_sig_hold", "enable_2_sig",
+        "enable_3_sig_hold", "enable_3_sig",
+        "enable_4_sig_hold", "enable_4_sig",
+        "enable_5_sig_hold", "enable_5_sig",
+        "enable_6_sig_hold", "enable_7_sig_hold", "enable_8_sig_hold",
+        "enable_signal_fixed", "enable_signal",
+    )
     if source_category == "Comparators":
         category_path: tuple[str, ...] = ("Logic and events", "Comparator")
     elif source_category == "Switching and Selection" or template_key in gate_memory_switch_keys:
         category_path = ("Logic and events", "Selector / Switch")
-    elif source_category == "Timers and Enables":
-        category_path = ("Logic and events", "Timers")
+    elif template_key in enabled_integrator_keys:
+        category_path = ("Continuous dynamics", "Integrators")
+    elif template_key in enabled_derivative_keys:
+        category_path = ("Continuous dynamics", "Derivatives")
+    elif template_key in enabled_transfer_function_keys:
+        category_path = ("Continuous dynamics", "Transfer functions")
+    elif template_key in signal_enable_keys:
+        category_path = ("Logic and events", "Selector / Switch")
     elif template_key == "edge_detector":
         category_path = ("Logic and events", "Edge detector")
     elif template_key == "monostable":
@@ -1925,6 +1961,35 @@ def get_basic_logic_category_path(descriptor: BasicBlockTemplateDescriptor,
         raise ValueError(
             f"Unclassified logic template '{template_key}' from '{source_category}'"
         )
+    return category_path
+
+
+def get_basic_measurement_category_path(descriptor: BasicBlockTemplateDescriptor) -> tuple[str, ...]:
+    """Classify measurements separately from unit and per-unit conversions.
+
+    :param descriptor: Basic-block descriptor being classified.
+    :return: Path below ``Basic`` for the measurement or conversion behavior.
+    """
+    template_key: str = descriptor.template_key
+    electrical_measurement_keys: tuple[str, ...] = (
+        "el_power", "pq_calculator", "accelerating_power_simple", "accelerating_power_ipb",
+    )
+    per_unit_conversion_keys: tuple[str, ...] = (
+        "power_base", "hz_p_u", "nm_p_u", "abs_p_u_par", "abs_p_u_sig",
+        "p_u_hz", "p_u_abs_par", "p_u_abs_sig", "p_u_rpm", "rpm_p_u",
+    )
+    unit_conversion_keys: tuple[str, ...] = (
+        "deg_rad", "rad_deg", "rad_s_rpm", "rpm_rad_s",
+    )
+
+    if template_key in electrical_measurement_keys:
+        category_path: tuple[str, ...] = ("Measurements and conversions", "Electrical measurements")
+    elif template_key in per_unit_conversion_keys:
+        category_path = ("Measurements and conversions", "Per-unit conversions")
+    elif template_key in unit_conversion_keys:
+        category_path = ("Measurements and conversions", "Unit conversions")
+    else:
+        raise ValueError(f"Unclassified measurement or conversion template '{template_key}'")
     return category_path
 
 
@@ -2083,7 +2148,7 @@ def get_basic_library_category_path(descriptor: BasicBlockTemplateDescriptor) ->
             source_category=secondary_category,
         )
     elif primary_category == "Control and Measurement" and secondary_category == "Measurements and Units":
-        category_path = ("Measurements",)
+        category_path = get_basic_measurement_category_path(descriptor=descriptor)
     else:
         raise ValueError(
             f"Unclassified basic-catalog path {source_path!r} for '{descriptor.template_key}'"
@@ -2141,20 +2206,46 @@ def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor
     """Return whether the Basic library omits one redundant legacy leaf.
 
     The generated templates remain importable for saved-model compatibility.
-    Their draggable entries are suppressed when a canonical structural or
-    procedural block provides the same behavior, or when the template is a
-    no-op identity block.
+    Their draggable entries are suppressed when a canonical structural,
+    mathematical, or procedural block provides the same behavior, or when the
+    template is a no-op identity block.
 
     :param descriptor: Basic catalog descriptor being considered for display.
     :return: ``True`` when the legacy descriptor must stay out of the library.
     """
     replaced_template_keys: tuple[str, ...] = (
+        "1_sqrt2",
+        "2pi_form_a",
+        "2pi_form_b",
+        "2pi_form_c",
+        "2pi_form_d",
+        "2pi_form_e",
+        "abs",
         "aflipflop",
+        "c_form_b",
+        "c_form_c",
+        "c_form_d",
+        "c_form_e",
+        "c_form_f",
         "delay",
+        "e",
         "flipflop",
         "gradlim_const",
+        "inverse_lookup_array_object_linear",
         "lastvalue_form_a",
         "lastvalue_form_b",
+        "lookup_array_1x3_linear_fixed",
+        "lookup_array_1x3_linear_variable",
+        "lookup_array_1x4_linear_fixed",
+        "lookup_array_1x4_linear_variable",
+        "lookup_array_linear_noclipping",
+        "lookup_array_object_linear",
+        "lookup_array_object_linear_noclipping",
+        "lookup_array_object_spline",
+        "lookup_matrix_linear",
+        "lookup_matrix_object_linear",
+        "lookup_matrix_object_spline",
+        "lookup_matrix_spline",
         "movingavg",
         "max2",
         "max3",
@@ -2163,9 +2254,23 @@ def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor
         "min3",
         "min4",
         "multiply_1_form_b",
+        "multiply_1_sqrt2",
+        "multiply_1_sqrt3",
         "multiply_k_form_a",
         "multiply_k_form_b",
+        "multiply_pi",
+        "multiply_sqrt2",
+        "multiply_sqrt3",
+        "multiply_sqrt_2_3",
+        "multiply_sqrt_3_2",
+        "pi",
+        "pi_2",
         "picdro_const",
+        "sqrt2",
+        "sqrt3",
+        "sqrt_2_3",
+        "sqrt_3_2",
+        "time_form_a",
     )
     return descriptor.template_key in replaced_template_keys
 
@@ -2207,7 +2312,7 @@ def build_basic_library_branch() -> Dict[str, object]:
     """
     basic_branch: Dict[str, object] = build_basic_branch_skeleton()
     structural_blocks: tuple[tuple[tuple[str, ...], LibraryLeafSpec], ...] = (
-        (("Sources", "Constant"), LibraryLeafSpec("Constant", BlockType.CONST)),
+        (("Mathematical functions", "Constants"), LibraryLeafSpec("Configurable constant", BlockType.CONST)),
         (("Mathematical functions", "Gain"), LibraryLeafSpec("Gain", BlockType.GAIN)),
         (("Mathematical functions", "Sum"), LibraryLeafSpec("Sum", BlockType.SUM)),
         (("Mathematical functions", "Product"), LibraryLeafSpec("Product", BlockType.PRODUCT)),
@@ -2215,15 +2320,17 @@ def build_basic_library_branch() -> Dict[str, object]:
         (("Mathematical functions", "Minimum/Maximum"), LibraryLeafSpec("MAX", BlockType.MAX)),
         (("Mathematical functions", "Absolute value"), LibraryLeafSpec("Absolute value", BlockType.ABS)),
         (("Lookup tables", "Inverse 1D lookup table"),
-         LibraryLeafSpec("Inverse lookup array (linear)", BlockType.INVERSE_LOOKUP_ARRAY)),
+         LibraryLeafSpec("Inverse linear lookup table", BlockType.INVERSE_LOOKUP_ARRAY)),
         (("Lookup tables", "1D lookup table"),
-         LibraryLeafSpec("Lookup array (linear)", BlockType.LOOKUP_ARRAY_LINEAR)),
+         LibraryLeafSpec("Linear lookup table", BlockType.LOOKUP_ARRAY_LINEAR)),
         (("Lookup tables", "1D lookup table"),
-         LibraryLeafSpec("Lookup array (spline)", BlockType.LOOKUP_ARRAY_SPLINE)),
+         LibraryLeafSpec("Spline lookup table", BlockType.LOOKUP_ARRAY_SPLINE)),
+        (("Lookup tables", "1D lookup table"),
+         LibraryLeafSpec("Dynamic linear lookup table", BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE)),
         (("Lookup tables", "2D lookup table"),
-         LibraryLeafSpec("Lookup matrix (linear)", BlockType.LOOKUP_MATRIX_LINEAR)),
+         LibraryLeafSpec("Bilinear lookup table", BlockType.LOOKUP_MATRIX_LINEAR)),
         (("Lookup tables", "2D lookup table"),
-         LibraryLeafSpec("Lookup matrix (spline)", BlockType.LOOKUP_MATRIX_SPLINE)),
+         LibraryLeafSpec("2D spline lookup table", BlockType.LOOKUP_MATRIX_SPLINE)),
     )
     structural_entry: tuple[tuple[str, ...], LibraryLeafSpec]
     for structural_entry in structural_blocks:
@@ -2231,6 +2338,25 @@ def build_basic_library_branch() -> Dict[str, object]:
             branch=basic_branch,
             category_path=structural_entry[0],
             leaf=structural_entry[1],
+        )
+
+    # Exact named values are registered as two parallel normal block families:
+    # sources under Constants and multipliers under Gain. Imported equivalents
+    # remain available for legacy files but their duplicate leaves are hidden.
+    exact_descriptor: ExactMathematicalBlockDescriptor
+    for exact_descriptor in build_exact_mathematical_block_descriptors():
+        if exact_descriptor.operation == ExactMathematicalBlockOperation.CONSTANT:
+            exact_category_path: tuple[str, ...] = ("Mathematical functions", "Constants")
+        else:
+            exact_category_path = ("Mathematical functions", "Gain")
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=exact_category_path,
+            leaf=LibraryLeafSpec(
+                label=exact_descriptor.display_label,
+                payload=exact_descriptor,
+                search_text=exact_descriptor.search_text,
+            ),
         )
 
     # Reusable procedural primitives are shown in their semantic Basic category
@@ -2323,6 +2449,8 @@ def is_supported_library_payload(item_data: object) -> bool:
     """
     if isinstance(item_data, BlockType):
         return True
+    elif isinstance(item_data, ExactMathematicalBlockDescriptor):
+        return True
     elif isinstance(item_data, BasicBlockTemplateDescriptor):
         return True
     elif isinstance(item_data, ProceduralBlockTemplateDescriptor):
@@ -2378,15 +2506,20 @@ def build_library_item_description(payload: object) -> str:
                 states=payload.states,
                 params=payload.params,
             )
+    elif isinstance(payload, ExactMathematicalBlockDescriptor):
+        description = payload.description
     elif isinstance(payload, ProceduralBlockTemplateDescriptor):
-        description = build_library_interface_description(
-            inputs=payload.input_names,
-            outputs=payload.output_names,
-            states=tuple(),
-            params=tuple(parameter_spec.name for parameter_spec in payload.parameter_specs),
-        )
+        if len(payload.description) > 0:
+            description = payload.description
+        else:
+            description = build_library_interface_description(
+                inputs=payload.input_names,
+                outputs=payload.output_names,
+                states=tuple(),
+                params=tuple(parameter_spec.name for parameter_spec in payload.parameter_specs),
+            )
         if payload.requires_configuration:
-            description = f"{description}. Requires external configuration"
+            description = f"{description.rstrip('.')}. Requires external configuration"
         else:
             pass
     elif isinstance(payload, InternationalStandardTemplateDescriptor):
@@ -2585,13 +2718,18 @@ def build_block_type_description(block_type: BlockType) -> str:
     elif block_type == BlockType.INVERSE_LOOKUP_ARRAY:
         description = "Computes the input corresponding to a tabulated output using linear interpolation"
     elif block_type == BlockType.LOOKUP_ARRAY_LINEAR:
-        description = "Interpolates a one-dimensional lookup table linearly"
+        description = "Interpolates a configurable one-dimensional table linearly, with clipping or extrapolation"
+    elif block_type == BlockType.LOOKUP_ARRAY_LINEAR_VARIABLE:
+        description = (
+            "Linearly interpolates a table whose ordered x/y points are signal inputs; "
+            "the point count and clipping rule are configurable"
+        )
     elif block_type == BlockType.LOOKUP_ARRAY_SPLINE:
-        description = "Interpolates a one-dimensional lookup table with a spline"
+        description = "Interpolates a configurable one-dimensional table with a clipped natural cubic spline"
     elif block_type == BlockType.LOOKUP_MATRIX_LINEAR:
-        description = "Interpolates a two-dimensional lookup table linearly"
+        description = "Interpolates a configurable two-dimensional table bilinearly"
     elif block_type == BlockType.LOOKUP_MATRIX_SPLINE:
-        description = "Interpolates a two-dimensional lookup table with a spline"
+        description = "Interpolates a configurable two-dimensional table with a clipped natural cubic spline"
     elif block_type.name.endswith("_RMS"):
         description = f"RMS dynamic-model component implementing {block_type.value} behavior"
     elif block_type.name.endswith("_EMT"):
@@ -2657,7 +2795,15 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
             item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
         else:
             item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
-    elif isinstance(payload, (EmtModelTemplate, BasicBlockTemplateDescriptor, ProceduralBlockTemplateDescriptor)):
+    elif isinstance(
+            payload,
+            (
+                EmtModelTemplate,
+                BasicBlockTemplateDescriptor,
+                ExactMathematicalBlockDescriptor,
+                ProceduralBlockTemplateDescriptor,
+            ),
+    ):
         item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:

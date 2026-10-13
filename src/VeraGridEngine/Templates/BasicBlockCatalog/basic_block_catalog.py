@@ -258,6 +258,261 @@ class BasicBlockTemplateDescriptor:
         return " ".join(tokens).strip()
 
 
+def build_basic_block_catalog_functional_description(record: BasicBlockCatalogStaticRecord) -> str:
+    """Build a functional description for one imported basic-block record.
+
+    The shipped catalogue contains hundreds of variants whose labels encode
+    their equations and optional behaviours. This function turns that stable
+    metadata into useful Library text while explicit hand-written descriptions
+    remain authoritative for exceptional blocks.
+
+    :param record: Static catalogue record requiring a description.
+    :returns: Functional, human-facing explanation of the block behaviour.
+    """
+    template_key: str = record.template_key
+    display_label: str = record.display_label
+    category_path: tuple[str, ...] = tuple(record.category_path)
+    if len(category_path) > 0:
+        family: str = category_path[-1]
+    else:
+        family = ""
+
+    # Elementary functions are described by their mathematical operation.
+    if family == "Elementary Functions":
+        if template_key == "equal":
+            description: str = "Compares two input signals and outputs one when they are equal, otherwise zero."
+        elif template_key == "abs":
+            description = "Returns the absolute value of the input signal."
+        elif template_key == "ceil":
+            description = "Rounds the input signal upward to the nearest integer."
+        elif template_key == "floor":
+            description = "Rounds the input signal downward to the nearest integer."
+        elif template_key == "frac":
+            description = "Returns the fractional part of the input signal."
+        elif template_key == "round":
+            description = "Rounds the input signal to the nearest integer."
+        elif template_key == "modulo":
+            description = "Returns the remainder after dividing the first input signal by the second."
+        elif template_key == "reciprocal_fb":
+            description = "Returns a sign-preserving protected reciprocal with a minimum denominator magnitude."
+        elif template_key == "reciprocal":
+            description = "Returns the exact reciprocal of the input signal; the result is undefined at zero."
+        elif template_key == "sign":
+            description = "Returns the sign of the input signal as -1, 0, or 1."
+        elif template_key == "sqrt":
+            description = "Returns the square root of the absolute input value."
+        elif template_key == "x_2":
+            description = "Squares the input signal: y = x²."
+        elif template_key == "x_p":
+            description = "Raises the input signal to the configurable exponent p."
+        elif template_key == "exp":
+            description = "Applies the natural exponential function to the input signal."
+        elif template_key == "ln":
+            description = "Applies the natural logarithm to the input signal."
+        elif template_key == "log":
+            description = "Applies the base-10 logarithm to the input signal."
+        elif template_key == "atan2":
+            description = "Returns the four-quadrant angle atan2(y, x) in radians."
+        elif template_key == "atan2d":
+            description = "Returns the four-quadrant angle atan2(y, x) in degrees."
+        elif template_key in ("coshd", "sinhd", "tanhd"):
+            description = f"Applies the {display_label} hyperbolic function to an input expressed in degrees."
+        elif template_key.endswith("d"):
+            description = f"Applies the {display_label} trigonometric function using degrees."
+        elif template_key in ("acos", "asin", "atan"):
+            description = f"Applies the inverse {display_label} trigonometric function in radians."
+        elif template_key in ("cos", "sin", "tan"):
+            description = f"Applies the {display_label} trigonometric function in radians."
+        elif template_key in ("cosh", "sinh", "tanh"):
+            description = f"Applies the {display_label} hyperbolic function to the input signal."
+        else:
+            description = f"Applies the {display_label} mathematical operation to the input signal."
+    elif family == "Constants and Scaling":
+        # Records without input ports are sources; the remaining records scale a signal.
+        if len(record.inputs) == 0:
+            description = f"Outputs the constant value {display_label}."
+        else:
+            description = f"Scales the input signal using the factor {display_label}."
+    elif family == "Scaling and Products":
+        if template_key == "a_x_c1_x_c2":
+            description = "Evaluates the factored quadratic y = a(x - c1)(x - c2)."
+        elif template_key == "ax_2_bx_c":
+            description = "Evaluates the quadratic polynomial y = ax² + bx + c."
+        elif template_key == "mx_n":
+            description = "Applies the affine transformation y = m·x + n."
+        elif template_key == "bias":
+            description = "Provides an initial bias value determined from the initialized output."
+        elif "Saturated" in display_label:
+            description = f"Applies {display_label.lower()} to the input and clamps the result to configured bounds."
+        else:
+            description = f"Multiplies the input signal by {display_label}."
+    elif family == "Integrators and Derivatives":
+        # The leading numerator distinguishes integrators from differentiators.
+        if template_key.startswith("1_s"):
+            description = f"Integrates the input using the {display_label} formulation."
+        else:
+            description = f"Applies the continuous differentiating transfer function {display_label}."
+    elif family == "Transfer Functions and Filters":
+        if "butterworth" in template_key:
+            description = f"Applies a {display_label} low-pass filter to the input signal."
+        elif template_key.startswith("max"):
+            description = f"Outputs the largest of the {len(record.inputs)} input signals."
+        elif template_key.startswith("min"):
+            description = f"Outputs the smallest of the {len(record.inputs)} input signals."
+        elif template_key.startswith("multiply"):
+            description = f"Scales the input signal by {display_label}."
+        else:
+            description = f"Applies the continuous transfer function {display_label} to the input signal."
+    elif family == "Controllers":
+        if template_key.startswith("picdro"):
+            description = "Applies PI droop control with configurable pickup and dropoff timing."
+        else:
+            description = f"Implements the continuous controller or compensator {display_label}."
+    elif family == "Delays and Memory":
+        if "lastvalue" in template_key:
+            description = f"Retains the previous sampled input value using the {display_label} variant."
+        elif template_key == "movingavg":
+            description = "Returns the moving average of the input over a configurable delayed time window."
+        elif template_key == "delay":
+            description = "Outputs the input signal after a configurable exact time delay."
+        elif "pade" in template_key:
+            description = f"Approximates a time delay with the {display_label} rational transfer function."
+        else:
+            description = f"Applies the transport-delay model {display_label} to the input signal."
+    elif family == "Comparators":
+        description = f"Compares signals using the condition “{display_label}” and outputs a Boolean result."
+    elif family == "Gates and Memory":
+        logic_keys: tuple[str, ...] = ("and2", "and3", "and4", "eor", "nor", "not", "or2", "or3", "or4")
+        if template_key in logic_keys:
+            description = f"Applies the {display_label} Boolean logic operation to its inputs."
+        elif "flipflop" in template_key or template_key == "bistable":
+            description = f"Stores a latched value using the {display_label} set/reset behaviour."
+        elif template_key == "edge_detector":
+            description = "Outputs a pulse when it detects the configured transition of the input signal."
+        elif template_key == "monostable":
+            description = "Generates a pulse of configurable duration when triggered."
+        else:
+            description = f"Selects between input signals according to the {display_label} condition."
+    elif family == "Switching and Selection":
+        if template_key.startswith("select"):
+            description = f"Selects an output value according to the {display_label} condition."
+        elif template_key.startswith("selfix"):
+            description = "Sets and retains the input value when the enabling condition becomes true."
+        else:
+            description = f"Routes input signals according to the {display_label} switching rule."
+    elif family == "Timers and Enables":
+        if template_key.startswith("enable"):
+            description = f"Enables or holds its signal channels according to the {display_label} control rule."
+        else:
+            description = f"Applies the enabled continuous response {display_label}."
+    elif family == "Limiters":
+        if template_key.startswith("rate_limiter") or template_key == "gradlim_const":
+            description = f"Limits how quickly the input can change using the {display_label} bounds."
+        elif template_key == "limit_lower_p":
+            description = "Clamps the input signal to a configurable lower bound."
+        elif template_key == "limit_upper":
+            description = "Clamps the input signal to a configurable upper bound."
+        else:
+            description = f"Clamps the input signal using the {display_label} upper and lower bounds."
+    elif family == "Deadbands and Rate Limiters":
+        if template_key == "backlash":
+            description = "Models mechanical backlash with a configurable hysteresis gap."
+        else:
+            description = f"Applies the {display_label} deadband characteristic around zero."
+    elif family == "Signal Generators":
+        if template_key.endswith("_ip") and "wave_generator" not in template_key:
+            description = f"Generates a timed pulse while the condition “{display_label}” is active."
+        elif "sine_wave" in template_key:
+            description = f"Generates a configurable sinusoidal waveform using the {display_label} timing variant."
+        elif "square_wave" in template_key:
+            description = f"Generates a configurable square waveform using the {display_label} timing variant."
+        elif "triangle_wave" in template_key:
+            description = f"Generates a configurable triangular waveform using the {display_label} timing variant."
+        elif "sawtooth_wave" in template_key:
+            description = f"Generates a configurable sawtooth waveform using the {display_label} timing variant."
+        elif template_key == "pulse":
+            description = "Generates a pulse with configurable start time and duration."
+        else:
+            description = f"Generates the {display_label} source waveform."
+    elif family == "Time Sources and Timers":
+        if template_key.startswith("time_"):
+            description = "Outputs the current global simulation time."
+        elif template_key.startswith("clock"):
+            description = f"Generates a periodic clock signal using the {display_label} configuration."
+        else:
+            description = f"Measures elapsed simulation time using the {display_label} reset and hold behaviour."
+    elif family == "Arrays and Matrices":
+        if "inverse" in template_key or template_key == "invlapprox":
+            description = f"Finds the input corresponding to a tabulated output using {display_label}."
+        elif "matrix" in template_key or template_key in ("lapprox2", "sapprox2"):
+            description = f"Interpolates a two-dimensional table using {display_label}."
+        else:
+            description = f"Interpolates a one-dimensional table using {display_label}."
+    elif family == "Clarke, Park and dq0":
+        description = f"Applies the {display_label} coordinate transformation."
+    elif family == "RMS and Sequence":
+        if "rms" in template_key:
+            description = f"Computes the {display_label} magnitude from the input signals."
+        else:
+            description = f"Converts phase quantities using the {display_label} sequence transformation."
+    elif family == "Operations":
+        if template_key.startswith("limit"):
+            description = f"Limits a complex signal using the {display_label} magnitude constraint."
+        else:
+            description = f"Performs {display_label.lower()} on complex-valued signals."
+    elif family == "Measurements and Units":
+        conversion_keys: tuple[str, ...] = ("deg_rad", "rad_deg", "rad_s_rpm", "rpm_rad_s")
+        if "_p_u" in template_key or template_key.startswith("p_u_") or template_key in conversion_keys:
+            description = f"Converts a signal from {display_label.replace('->', 'to')}."
+        elif template_key == "power_base":
+            description = "Computes the power base used for per-unit conversion."
+        elif template_key.startswith("accelerating_power"):
+            description = f"Computes machine accelerating power using the {display_label} formulation."
+        else:
+            description = f"Computes the {display_label} electrical measurement."
+    elif family == "Drive Train":
+        if template_key == "gear_box":
+            description = "Transforms shaft speed and torque through a configurable gearbox ratio."
+        elif template_key == "mass_j":
+            description = "Models rotational inertia and integrates accelerating torque into shaft speed."
+        elif template_key == "spring":
+            description = "Models torsional spring torque from the relative shaft angle."
+        elif template_key.startswith("shaft"):
+            description = f"Models the {display_label} torsional shaft section and its inertial coupling."
+        else:
+            description = f"Applies the {display_label} mechanical drive-train relation."
+    else:
+        description = f"Implements the {display_label} basic dynamic-model operation."
+
+    # Shared modifiers make closely related continuous variants explicit.
+    modifier_parts: list[str] = list()
+    lower_label: str = display_label.lower()
+    if "bypass" in lower_label:
+        modifier_parts.append("supports a bypass path")
+    else:
+        pass
+    if "reset signal" in lower_label or "reset sig" in lower_label:
+        modifier_parts.append("accepts an external reset value")
+    elif "reset" in lower_label:
+        modifier_parts.append("can be reset")
+    else:
+        pass
+    if "hold" in lower_label:
+        modifier_parts.append("can hold its current state")
+    else:
+        pass
+    if "freeze" in lower_label:
+        modifier_parts.append("can freeze integration")
+    else:
+        pass
+    if len(modifier_parts) > 0:
+        description = f"{description.rstrip('.')} It also {', '.join(modifier_parts)}."
+    else:
+        pass
+
+    return description
+
+
 def get_basic_block_catalog_root() -> Path:
     """
     Return the directory containing the shipped basic block catalog.
@@ -302,6 +557,13 @@ def _build_descriptor_from_static_record(record: BasicBlockCatalogStaticRecord) 
     :param record: Static snapshot record.
     :returns: Public catalog descriptor.
     """
+    # Explicit descriptions document exceptional equations. All remaining
+    # records receive a family-aware description from their stable metadata.
+    if len(record.description) > 0:
+        description: str = record.description
+    else:
+        description = build_basic_block_catalog_functional_description(record=record)
+
     return BasicBlockTemplateDescriptor(
         template_key=record.template_key,
         typ_id=record.typ_id,
@@ -316,7 +578,7 @@ def _build_descriptor_from_static_record(record: BasicBlockCatalogStaticRecord) 
         unsupported_lines=record.unsupported_lines,
         module_name=record.module_name,
         module_filename=record.module_filename,
-        description=record.description,
+        description=description,
     )
 
 

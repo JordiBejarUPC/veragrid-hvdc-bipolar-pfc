@@ -5351,6 +5351,44 @@ class DynamicDeviceTemplateType(Enum):
     EMT_GFM = "emt:get_gfm_emt_template"
 
 
+class ExactMathematicalBlockOperation(Enum):
+    """Operation performed by a canonical exact mathematical block."""
+
+    CONSTANT = "Constant"
+    GAIN = "Gain"
+
+
+class ExactMathematicalValue(Enum):
+    """Named mathematical values shared by constant sources and fixed gains."""
+
+    E = ("e", 2.718281828459045)
+    PI = ("pi", 3.141592653589793)
+    PI_OVER_TWO = ("pi/2", 1.5707963267948966)
+    TWO_PI = ("2pi", 6.283185307179586)
+    SQRT_TWO = ("sqrt(2)", 1.4142135623730951)
+    SQRT_THREE = ("sqrt(3)", 1.7320508075688772)
+    SQRT_TWO_THIRDS = ("sqrt(2/3)", 0.816496580927726)
+    SQRT_THREE_HALVES = ("sqrt(3/2)", 1.224744871391589)
+    INVERSE_SQRT_TWO = ("1/sqrt(2)", 0.7071067811865476)
+    INVERSE_SQRT_THREE = ("1/sqrt(3)", 0.5773502691896258)
+
+    @property
+    def display_label(self) -> str:
+        """Return the mathematical expression displayed in the Library.
+
+        :return: Human-readable mathematical expression.
+        """
+        return str(self.value[0])
+
+    @property
+    def numerical_value(self) -> float:
+        """Return the floating-point value used by the symbolic equation.
+
+        :return: Numerical value of the named mathematical expression.
+        """
+        return float(self.value[1])
+
+
 class BlockType(Enum):
     """
     this class contains the existing types of blocks
@@ -5415,7 +5453,7 @@ class BlockType(Enum):
     LOOKUP_ARRAY_LINEAR_VARIABLE = "LOOKUP_ARRAY_LINEAR_VARIABLE"
     LOOKUP_ARRAY_OBJECT_LINEAR_NOCLIPPING = "LOOKUP_ARRAY_OBJECT_LINEAR_NOCLIPPING"
     LOOKUP_ARRAY_OBJECT = "LOOKUP_ARRAY_OBJECT"
-    LOOKUP_ARRAY_OBJECT_SPLINE = "LOOKUP_MATRIX_LINEAR"
+    LOOKUP_ARRAY_OBJECT_SPLINE = "LOOKUP_ARRAY_OBJECT_SPLINE"
     LOOKUP_MATRIX_LINEAR = "LOOKUP_MATRIX_LINEAR"
     LOOKUP_MATRIX_SPLINE = "LOOKUP_MATRIX_SPLINE"
     LOOKUP_MATRIX_LINEAR_OBJECT = "LOOKUP_MATRIX_LINEAR_OBJECT"

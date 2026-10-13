@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from typing import Tuple, Sequence, List
 
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
-from VeraGridEngine.enumerations import BlockType
+from VeraGridEngine.enumerations import BlockType, DeviceType
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
 
@@ -199,13 +200,17 @@ class MinimumTemplate(TemplateDefinition):
             )),
         )
 
-    def eval(self) -> Block:
+    def eval(self) -> EmtModelTemplate:
         """Build the minimum block using the configured input count.
 
-        :return: Minimum block with one output and the requested input count.
+        :return: EMT template containing a minimum block with the requested input count.
         """
         input_count: int = int(self.get_value("input_count"))
-        return extremum(var_factory=self.vf, input_count=input_count, block_type=BlockType.MIN)
+        return build_extremum_template(
+            var_factory=self.vf,
+            input_count=input_count,
+            block_type=BlockType.MIN,
+        )
 
 
 class MaximumTemplate(TemplateDefinition):
@@ -233,13 +238,45 @@ class MaximumTemplate(TemplateDefinition):
             )),
         )
 
-    def eval(self) -> Block:
+    def eval(self) -> EmtModelTemplate:
         """Build the maximum block using the configured input count.
 
-        :return: Maximum block with one output and the requested input count.
+        :return: EMT template containing a maximum block with the requested input count.
         """
         input_count: int = int(self.get_value("input_count"))
-        return extremum(var_factory=self.vf, input_count=input_count, block_type=BlockType.MAX)
+        return build_extremum_template(
+            var_factory=self.vf,
+            input_count=input_count,
+            block_type=BlockType.MAX,
+        )
+
+
+def build_extremum_template(
+        var_factory: VarFactory,
+        input_count: int,
+        block_type: BlockType,
+) -> EmtModelTemplate:
+    """Wrap a configurable minimum or maximum block in the builder contract.
+
+    Builder-backed Library entries return model templates so creation,
+    preflight validation, and structural editing all consume the same type.
+    The inner block remains an ordinary symbolic block and retains the
+    configurable ``input_count`` structure.
+
+    :param var_factory: Variable factory receiving the generated variables.
+    :param input_count: Number of signals participating in the reduction.
+    :param block_type: ``BlockType.MIN`` or ``BlockType.MAX``.
+    :return: EMT template containing the requested extremum block.
+    """
+    block: Block = extremum(
+        var_factory=var_factory,
+        input_count=input_count,
+        block_type=block_type,
+    )
+    template: EmtModelTemplate = EmtModelTemplate(name=block.name)
+    template.tpe = DeviceType.NoDevice
+    template.block = block
+    return template
 
 
 def extremum(var_factory: VarFactory, input_count: int, block_type: BlockType) -> Block:
