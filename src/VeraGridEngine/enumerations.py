@@ -4716,6 +4716,56 @@ class ContingencyOperationTypes(Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class RemedialActionPropertyEnum(Enum):
+    """
+    Device limits that may trigger a remedial action group.
+    """
+    Vmin = 'Vmin'
+    Vmax = 'Vmax'
+    Loading = 'Loading'
+    ContingencyLoading = 'Contingency loading'
+
+    def __str__(self) -> str:
+        """
+        Return the persisted display value.
+
+        :return: Persisted display value.
+        """
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """
+        Return the persisted display value.
+
+        :return: Persisted display value.
+        """
+        return str(self)
+
+    @staticmethod
+    def argparse(value: str) -> 'RemedialActionPropertyEnum | str':
+        """
+        Parse an enumeration member name.
+
+        :param value: Enumeration member name.
+        :return: Parsed member, or the original value when it is unknown.
+        """
+        try:
+            result: RemedialActionPropertyEnum | str = RemedialActionPropertyEnum[value]
+        except KeyError:
+            result = value
+        return result
+
+    @classmethod
+    def list(cls) -> list[str]:
+        """
+        Return the persisted display values.
+
+        :return: Persisted display values.
+        """
+        values: list[str] = [enum_item.value for enum_item in cls]
+        return values
+
+
 class BranchGroupTypes(Enum):
     """
     Branch group types
