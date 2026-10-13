@@ -4936,7 +4936,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                     ph_v_keys: List[VarPowerFlowReferenceType],
                                     inj_i_keys: List[VarPowerFlowReferenceType],
                                     seed_store: Optional[EmtInjectionOperatingPoint],
-                                    generator_count_same_bus: Dict[int, int]) -> None:
+                                    generator_battery_count_same_bus: Dict[int, int]) -> None:
         """
         Build one EMT injection device and merge it into the nodal structure.
 
@@ -4952,7 +4952,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param ph_v_keys: AC bus voltage keys.
         :param inj_i_keys: Injection current keys.
         :param seed_store: Precomputed injection seed store.
-        :param generator_count_same_bus: Number of generators per bus.
+        :param generator_battery_count_same_bus: Number of generators and batteries per bus.
         :return: None.
         """
         disposition: str = self._get_device_emt_disposition(injection.device_type)
@@ -5010,7 +5010,7 @@ class EmtProblemDae(EmtProblemTemplate):
             bus_index=b,
             seed_store=seed_store,
             injection_index=injection_index,
-            generator_count_same_bus=generator_count_same_bus,
+            generator_battery_count_same_bus=generator_battery_count_same_bus,
         )
 
     def _seed_injection_device_by_type(self,
@@ -5019,7 +5019,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                        bus_index: int,
                                        seed_store: Optional[EmtInjectionOperatingPoint],
                                        injection_index: int,
-                                       generator_count_same_bus: Dict[int, int]) -> None:
+                                       generator_battery_count_same_bus: Dict[int, int]) -> None:
         """
         Dispatch one injection seed application to the explicit ``DeviceType`` path.
 
@@ -5028,7 +5028,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param bus_index: Bus index.
         :param seed_store: Precomputed seed store.
         :param injection_index: Injection loop index.
-        :param generator_count_same_bus: Number of generators per bus.
+        :param generator_battery_count_same_bus: Number of generators and batteries per bus.
         :return: None.
         """
         if seed_store is None:
@@ -5041,14 +5041,14 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
 
         if injection.device_type == DeviceType.GeneratorDevice:
-            generator_count_local: int = int(generator_count_same_bus[bus_index])
+            generator_battery_count_local: int = int(generator_battery_count_same_bus[bus_index])
             self._apply_injection_seed(
                 injection=injection,
                 mdl=mdl,
                 bus_index=bus_index,
                 seed_store=seed_store,
                 injection_index=injection_index,
-                generator_count_same_bus=generator_count_local,
+                generator_battery_count_same_bus=generator_battery_count_local,
             )
 
             if not injection.bus.is_dc:
@@ -5057,20 +5057,20 @@ class EmtProblemDae(EmtProblemTemplate):
                     inj=injection,
                     mdl=mdl,
                     phase_power=phase_power_seed,
-                    generator_count_same_bus=generator_count_local,
+                    generator_battery_count_same_bus=generator_battery_count_local,
                 )
             else:
                 pass
         else:
             if injection.device_type == DeviceType.BatteryDevice:
-                participant_count_local: int = int(generator_count_same_bus[bus_index])
+                generator_battery_count_local = int(generator_battery_count_same_bus[bus_index])
                 self._apply_injection_seed(
                     injection=injection,
                     mdl=mdl,
                     bus_index=bus_index,
                     seed_store=seed_store,
                     injection_index=injection_index,
-                    generator_count_same_bus=participant_count_local,
+                    generator_battery_count_same_bus=generator_battery_count_local,
                 )
                 if not injection.bus.is_dc:
                     phase_power_seed = seed_store.get_ac_seed(injection_index)
@@ -5078,7 +5078,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         inj=injection,
                         mdl=mdl,
                         phase_power=phase_power_seed,
-                        generator_count_same_bus=participant_count_local,
+                        generator_battery_count_same_bus=generator_battery_count_local,
                     )
                 else:
                     pass
@@ -5090,7 +5090,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         bus_index=bus_index,
                         seed_store=seed_store,
                         injection_index=injection_index,
-                        generator_count_same_bus=0,
+                        generator_battery_count_same_bus=0,
                     )
                 else:
                     if injection.device_type == DeviceType.ExternalGridDevice:
@@ -5100,7 +5100,7 @@ class EmtProblemDae(EmtProblemTemplate):
                             bus_index=bus_index,
                             seed_store=seed_store,
                             injection_index=injection_index,
-                            generator_count_same_bus=0,
+                            generator_battery_count_same_bus=0,
                         )
                     else:
                         if injection.device_type == DeviceType.StaticGeneratorDevice:
@@ -5110,7 +5110,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                 bus_index=bus_index,
                                 seed_store=seed_store,
                                 injection_index=injection_index,
-                                generator_count_same_bus=0,
+                                generator_battery_count_same_bus=0,
                             )
                         else:
                             if injection.device_type == DeviceType.ShuntDevice:
@@ -5120,7 +5120,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                     bus_index=bus_index,
                                     seed_store=seed_store,
                                     injection_index=injection_index,
-                                    generator_count_same_bus=0,
+                                    generator_battery_count_same_bus=0,
                                 )
                             else:
                                 if injection.device_type == DeviceType.ControllableShuntDevice:
@@ -5130,7 +5130,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                         bus_index=bus_index,
                                         seed_store=seed_store,
                                         injection_index=injection_index,
-                                        generator_count_same_bus=0,
+                                        generator_battery_count_same_bus=0,
                                     )
                                 else:
                                     if injection.device_type == DeviceType.CurrentInjectionDevice:
@@ -5140,7 +5140,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                             bus_index=bus_index,
                                             seed_store=seed_store,
                                             injection_index=injection_index,
-                                            generator_count_same_bus=0,
+                                            generator_battery_count_same_bus=0,
                                         )
                                     else:
                                         self._apply_injection_seed(
@@ -5149,7 +5149,9 @@ class EmtProblemDae(EmtProblemTemplate):
                                             bus_index=bus_index,
                                             seed_store=seed_store,
                                             injection_index=injection_index,
-                                            generator_count_same_bus=int(generator_count_same_bus[bus_index]),
+                                            generator_battery_count_same_bus=int(
+                                                generator_battery_count_same_bus[bus_index]
+                                            ),
                                         )
 
 
@@ -5352,16 +5354,16 @@ class EmtProblemDae(EmtProblemTemplate):
         # after bus_dict is available.
         injection_devices: List[INJECTION_DEVICE_TYPES] = list(grid.get_injection_devices_iter())
 
-        generator_count_same_bus: Dict[int, int] = dict()
+        generator_battery_count_same_bus: Dict[int, int] = dict()
         for bus_idx, _ in enumerate(grid.buses):
-            generator_count_same_bus[bus_idx] = 0
+            generator_battery_count_same_bus[bus_idx] = 0
         for inj in injection_devices:
             bus_idx_local: int = bus_dict[inj.bus]
             if inj.active:
                 if inj.device_type == DeviceType.GeneratorDevice:
-                    generator_count_same_bus[bus_idx_local] += 1
+                    generator_battery_count_same_bus[bus_idx_local] += 1
                 elif inj.device_type == DeviceType.BatteryDevice:
-                    generator_count_same_bus[bus_idx_local] += 1
+                    generator_battery_count_same_bus[bus_idx_local] += 1
                 else:
                     pass
             else:
@@ -5435,7 +5437,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 ph_v_keys=ph_v_keys,
                 inj_i_keys=inj_i_keys,
                 seed_store=seed_store,
-                generator_count_same_bus=generator_count_same_bus,
+                generator_battery_count_same_bus=generator_battery_count_same_bus,
             )
 
         bus_idx_local: int = 0
@@ -6458,7 +6460,7 @@ class EmtProblemDae(EmtProblemTemplate):
             bus_index: int,
             seed_store: EmtInjectionOperatingPoint,
             injection_index: int,
-            generator_count_same_bus: int,
+            generator_battery_count_same_bus: int,
     ) -> None:
         """
         Apply the precomputed PF seed of one injection into the EMT model.
@@ -6472,6 +6474,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param bus_index: Bus index.
         :param seed_store: Precomputed seed store.
         :param injection_index: Injection position in the fixed injection list.
+        :param generator_battery_count_same_bus: Number of active generators
+            and batteries on the bus.
         :return: None.
         """
         if seed_store.has_seed(injection_index):
@@ -6527,7 +6531,10 @@ class EmtProblemDae(EmtProblemTemplate):
                 persist_after_native_init=True,
             )
 
-            if injection.device_type == DeviceType.GeneratorDevice and generator_count_same_bus <= 1:
+            if (
+                    injection.device_type == DeviceType.GeneratorDevice
+                    and generator_battery_count_same_bus <= 1
+            ):
                 preserve_generator_current_seed = False
             else:
                 preserve_generator_current_seed = True
@@ -9789,7 +9796,7 @@ class EmtProblemDae(EmtProblemTemplate):
             inj: InjectionParent,
             mdl: Block,
             phase_power: np.ndarray,
-            generator_count_same_bus: int,
+            generator_battery_count_same_bus: int,
     ) -> None:
         """
         Assign optional sharing references to one generator from its EMT seed.
@@ -9802,7 +9809,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param inj: Generator device.
         :param mdl: Registered EMT model whose runtime references receive the seed.
         :param phase_power: Complex power seed in NABC order.
-        :param generator_count_same_bus: Number of generators connected to the same bus.
+        :param generator_battery_count_same_bus: Number of generators and
+            batteries connected to the same bus.
         :return: None.
         """
         p_ref_value: float = float(np.real(np.sum(phase_power)))
@@ -9812,7 +9820,7 @@ class EmtProblemDae(EmtProblemTemplate):
             print(f"p_ref_value = {p_ref_value} generator {inj}")
             print(f"q_ref_value = {q_ref_value} generator {inj}")
 
-        if generator_count_same_bus > 1:
+        if generator_battery_count_same_bus > 1:
             share_enable_value: float = 1.0
         else:
             share_enable_value = 0.0
