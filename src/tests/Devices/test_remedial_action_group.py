@@ -52,10 +52,9 @@ def test_remedial_action_group_evaluates_bus_voltage_limits() -> None:
     :return: None.
     """
     bus: dev.Bus = dev.Bus(vmin=0.9, vmax=1.1)
-    group: dev.RemedialActionGroup = dev.RemedialActionGroup(
-        monitored_device=bus,
-        property_type=RemedialActionPropertyEnum.Vmin,
-    )
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    group.monitored_device = bus
+    group.property_type = RemedialActionPropertyEnum.Vmin
 
     assert group.get_limit_value() == pytest.approx(0.9)
     assert group.is_condition_met(observed_value=0.899j)
@@ -74,10 +73,9 @@ def test_remedial_action_group_evaluates_branch_loading_limits() -> None:
     :return: None.
     """
     line: dev.Line = dev.Line(contingency_factor=1.2)
-    group: dev.RemedialActionGroup = dev.RemedialActionGroup(
-        monitored_device=line,
-        property_type=RemedialActionPropertyEnum.Loading,
-    )
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    group.monitored_device = line
+    group.property_type = RemedialActionPropertyEnum.Loading
 
     assert group.get_limit_value() == pytest.approx(1.0)
     assert not group.is_condition_met(observed_value=1.0)
@@ -95,10 +93,9 @@ def test_changing_monitored_device_clears_an_incompatible_limit() -> None:
 
     :return: None.
     """
-    group: dev.RemedialActionGroup = dev.RemedialActionGroup(
-        monitored_device=dev.Line(),
-        property_type=RemedialActionPropertyEnum.Loading,
-    )
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    group.monitored_device = dev.Line()
+    group.property_type = RemedialActionPropertyEnum.Loading
 
     group.monitored_device = dev.Bus()
 
@@ -114,14 +111,10 @@ def test_remedial_action_group_dependency_builds_an_acyclic_cascade() -> None:
     :return: None.
     """
     first_group: dev.RemedialActionGroup = dev.RemedialActionGroup(name='First')
-    second_group: dev.RemedialActionGroup = dev.RemedialActionGroup(
-        name='Second',
-        remedial_action_dependency=first_group,
-    )
-    third_group: dev.RemedialActionGroup = dev.RemedialActionGroup(
-        name='Third',
-        remedial_action_dependency=second_group,
-    )
+    second_group: dev.RemedialActionGroup = dev.RemedialActionGroup(name='Second')
+    second_group.prev_ra = first_group
+    third_group: dev.RemedialActionGroup = dev.RemedialActionGroup(name='Third')
+    third_group.prev_ra = second_group
 
     assert first_group.prev_ra is None
     assert second_group.prev_ra is first_group
