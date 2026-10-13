@@ -72,6 +72,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     LibraryDeviceTemplateSpec,
     LibraryTreeFilterProxyModel,
     build_dynamic_library_device_template,
+    get_catalogue_template_block_type,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
     is_measurement_reference_input,
@@ -5248,6 +5249,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block=template.block,
                 var_factory=self.var_factory,
             )
+        if block_type is None:
+            block_type = get_catalogue_template_block_type(template, self.mode)
         if block_type is not None:
             self._block2blocktype[block_model.uid] = block_type
         else:

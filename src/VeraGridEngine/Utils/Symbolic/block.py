@@ -2893,6 +2893,8 @@ class Block:
             "procedural_logic": self.serialize_procedural_logic_entries(),
             "connection_intents": [dynamic_connection_intent_to_dict(intent) for intent in self.connection_intents],
             "dynamic_model_contract": self.dynamic_model_contract.to_data(),
+            "modal_template_kind": self.modal_template_kind,
+            "modal_template_config": copy.deepcopy(self.modal_template_config),
 
             "parameters": {
                 k.uid: {
@@ -3030,6 +3032,14 @@ class Block:
             model_family_name=reader.read_model_family_name(),
             uid=reader.read_block_uid(),
         )
+        template_kind: object = reader.read_optional_value("modal_template_kind", None)
+        template_config: object = reader.read_optional_value("modal_template_config", None)
+        if template_kind is not None and not isinstance(template_kind, str):
+            raise TypeError("Modal template kind must be a string or null")
+        if template_config is not None and not isinstance(template_config, dict):
+            raise TypeError("Modal template config must be a mapping or null")
+        block.modal_template_kind = template_kind
+        block.modal_template_config = copy.deepcopy(template_config)
 
         # Diagram data is attached only after the symbolic hierarchy validates.
         diagram_record: Dict[str, object] = reader.read_diagram_record()
@@ -3218,6 +3228,10 @@ class Block:
             result.procedural_logic = copy.deepcopy(self.procedural_logic, memo)
             result.connection_intents = copy.deepcopy(self.connection_intents, memo)
             result.dynamic_model_contract = copy.deepcopy(self.dynamic_model_contract, memo)
+            result._modal_template_kind = copy.deepcopy(self._modal_template_kind, memo)
+            result._modal_template_config = copy.deepcopy(self._modal_template_config, memo)
+            result._jmarti_fit_bundle = copy.deepcopy(self._jmarti_fit_bundle, memo)
+            result._jmarti_runtime_data = None
             result._diagram = copy.deepcopy(self._diagram, memo)
 
             return result

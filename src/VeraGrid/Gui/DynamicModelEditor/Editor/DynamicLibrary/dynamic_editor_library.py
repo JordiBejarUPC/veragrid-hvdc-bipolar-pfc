@@ -1390,6 +1390,20 @@ def get_dynamic_library_device_specs(mode: DynamicSimulationMode) -> List[Librar
     return specs
 
 
+def get_catalogue_template_block_type(
+        template: RmsModelTemplate | EmtModelTemplate | FmuTemplate,
+        mode: DynamicSimulationMode,
+) -> BlockType | None:
+    """Resolve a saved catalogue template's native type from its stable code."""
+    if not template.code:
+        return None
+    spec: LibraryDeviceTemplateSpec
+    for spec in get_dynamic_library_device_specs(mode):
+        if spec.unique_key == template.code and isinstance(spec.source, BlockType):
+            return spec.source
+    return None
+
+
 def build_dynamic_library_device_template(
         spec: LibraryDeviceTemplateSpec,
         var_factory: VarFactory,

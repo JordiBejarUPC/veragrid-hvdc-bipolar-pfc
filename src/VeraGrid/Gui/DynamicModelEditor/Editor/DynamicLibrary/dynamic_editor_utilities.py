@@ -598,10 +598,8 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         BlockType.VSC_ACTIVE_CONTROL_RMS,
         BlockType.VSC_REACTIVE_CONTROL_RMS,
     ):
-        # Block metadata accelerates an in-memory reopen, but the serialized
-        # symbolic format does not retain arbitrary Python attributes. Recover
-        # the two structural controller selections from the generated child
-        # names so save/close/reopen remains deterministic as well.
+        # Older files may lack template metadata. Recover the controller modes
+        # from the generated child names so those files remain editable.
         child_names: set[str] = set()
         candidate_block: Block
         for candidate_block in block.get_all_blocks():

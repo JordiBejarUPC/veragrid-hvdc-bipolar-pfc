@@ -1090,6 +1090,8 @@ class BlockSaver:
                                    for intent in blk.connection_intents],
 
             "dynamic_model_contract": dynamic_model_contract_data,
+            "modal_template_kind": blk.modal_template_kind,
+            "modal_template_config": copy.deepcopy(blk.modal_template_config),
 
             "diagram": diagram
         }
@@ -2814,6 +2816,14 @@ class BlockParser:
             uid=block_uid_value,
             model_family_name=model_family_name,
         )
+        template_kind: object = data.get("modal_template_kind")
+        template_config: object = data.get("modal_template_config")
+        if template_kind is not None and not isinstance(template_kind, str):
+            raise TypeError("Modal template kind must be a string or null")
+        if template_config is not None and not isinstance(template_config, dict):
+            raise TypeError("Modal template config must be a mapping or null")
+        block.modal_template_kind = template_kind
+        block.modal_template_config = copy.deepcopy(template_config)
 
         dynamic_model_contract_raw: object | None = data.get(
             "dynamic_model_contract",
@@ -3772,6 +3782,9 @@ def _duplicate_block(block: Block,
         name=block.name,
         model_family_name=block.model_family_name,
     )
+    new_block.modal_template_kind = block.modal_template_kind
+    new_block.modal_template_config = copy.deepcopy(block.modal_template_config)
+    new_block.jmarti_fit_bundle = copy.deepcopy(block.jmarti_fit_bundle)
 
     # Intent targets use stable block and variable identities. Rebuild both
     # identities after the complete cloned child subtree has been allocated.
