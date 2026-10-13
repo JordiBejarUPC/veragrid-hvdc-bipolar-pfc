@@ -7,4 +7,4 @@
 VeraGrid MCP package version.
 """
 
-__VeraGridMcp_VERSION__ = "6.7.9"
+__VeraGridMcp_VERSION__ = "6.7.11"

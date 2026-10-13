@@ -50,6 +50,7 @@ class RemedialActionGroup(EditableDevice):
             tpe=DeviceType.RemedialActionGroupDevice,
             definition='Optional remedial action group that must precede this group',
             cat=[PrpCat.OPF, PrpCat.TP],
+            reflexive=True
         ),
         GCProp(
             prop_name='monitored_device',
