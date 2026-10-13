@@ -478,7 +478,7 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     ))
     expected_category_children: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("Mathematical functions", (
-            "Sum", "Product", "Gain", "Bias / Affine", "Minimum/Maximum",
+            "Sum", "Product", "Gain", "Affine", "Minimum/Maximum",
             "Absolute value", "Sign", "Square root", "Power",
             "Exponential and logarithms", "Rounding and modulo",
             "Trigonometric functions", "Constants",
@@ -534,12 +534,45 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
         source_model,
         ("Basic", "Mechanical", "Drive train", "Gearbox"),
     ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Mathematical functions", "Affine", "mx + n"),
+    ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Sources", "Constant", "Initial bias"),
+    ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Mathematical functions", "Minimum/Maximum", "MIN"),
+    ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Mathematical functions", "Minimum/Maximum", "MAX"),
+    ).isValid()
     assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
     assert not _find_index_by_label(source_model, "Scaling and Products").isValid()
     ready_descriptors: list[BasicBlockTemplateDescriptor] = list(
         get_editor_ready_basic_block_catalog_descriptors()
     )
     basic_index: QtCore.QModelIndex = source_model.indexFromItem(basic_item)
+    proxy_basic_index: QtCore.QModelIndex = editor.library_proxy_model.mapFromSource(basic_index)
+    assert editor.ui.libraryTreeView.isExpanded(proxy_basic_index)
+
+    # Basic remains discoverable on opening the editor, but its semantic
+    # categories stay folded until the user selects one or performs a search.
+    basic_category_row: int
+    for basic_category_row in range(source_model.rowCount(basic_index)):
+        source_category_index: QtCore.QModelIndex = source_model.index(
+            basic_category_row,
+            0,
+            basic_index,
+        )
+        proxy_category_index: QtCore.QModelIndex = editor.library_proxy_model.mapFromSource(
+            source_category_index,
+        )
+        assert not editor.ui.libraryTreeView.isExpanded(proxy_category_index)
+
     basic_payloads: list[object] = _collect_leaf_payloads(
         source_model,
         editor.block_role,
@@ -557,7 +590,9 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     for ready_descriptor in ready_descriptors:
         if ready_descriptor.template_key not in (
             "aflipflop", "delay", "flipflop", "gradlim_const",
-            "lastvalue_form_a", "lastvalue_form_b", "movingavg", "picdro_const",
+            "lastvalue_form_a", "lastvalue_form_b", "max2", "max3", "max4",
+            "min2", "min3", "min4", "movingavg", "multiply_1_form_b",
+            "multiply_k_form_a", "multiply_k_form_b", "picdro_const",
         ):
             expected_descriptor_keys.add(ready_descriptor.template_key)
         else:

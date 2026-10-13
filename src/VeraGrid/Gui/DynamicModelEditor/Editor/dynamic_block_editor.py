@@ -3578,16 +3578,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         Restore the default expansion state for the library tree.
 
-        The first two levels remain visible for the established Library
-        branches. Procedural logic and International standards are exceptions:
-        their named groups provide enough context while collapsed and otherwise
-        expose every model at once, making the tree unnecessarily long.
+        The top-level Library branches remain open so their categories are
+        visible, while those categories start collapsed. Procedural logic and
+        International standards retain their explicit folding rules in case
+        their surrounding branch is expanded programmatically.
 
         :return: None.
         """
 
         self.ui.libraryTreeView.collapseAll()
-        self.ui.libraryTreeView.expandToDepth(1)
+        self.ui.libraryTreeView.expandToDepth(0)
 
         # International standards now live below Devices and individual
         # control families. Fold every occurrence recursively while leaving
@@ -3982,8 +3982,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if template_builder is None:
             return None
         else:
-            template: EmtModelTemplate | RmsModelTemplate = template_builder.eval()
-            block_model: Block = template.block
+            template: Block | EmtModelTemplate | RmsModelTemplate = template_builder.eval()
+            if isinstance(template, Block):
+                block_model: Block = template
+                block_model.name = item_name
+            else:
+                block_model = template.block
 
         block_item: graph.GenericBlockItem = graph.GenericBlockItem(
             editor=self,

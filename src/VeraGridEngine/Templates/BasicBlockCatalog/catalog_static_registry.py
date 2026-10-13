@@ -28,6 +28,7 @@ class BasicBlockCatalogStaticRecord:
         "_unsupported_lines",
         "_module_name",
         "_module_filename",
+        "_description",
     )
 
     def __init__(self,
@@ -43,7 +44,8 @@ class BasicBlockCatalogStaticRecord:
                  params: Sequence[str],
                  unsupported_lines: Sequence[str],
                  module_name: str,
-                 module_filename: str) -> None:
+                 module_filename: str,
+                 description: str = "") -> None:
         """
         Store one immutable static catalog record.
 
@@ -60,6 +62,7 @@ class BasicBlockCatalogStaticRecord:
         :param unsupported_lines: Pending markers for non editor-ready templates.
         :param module_name: Standalone module stem.
         :param module_filename: Standalone module filename.
+        :param description: Human-facing explanation of the block behavior.
         :returns: None.
         """
         self._template_key = template_key
@@ -75,6 +78,7 @@ class BasicBlockCatalogStaticRecord:
         self._unsupported_lines = tuple(unsupported_lines)
         self._module_name = module_name
         self._module_filename = module_filename
+        self._description = description
 
     @property
     def template_key(self) -> str:
@@ -193,6 +197,16 @@ class BasicBlockCatalogStaticRecord:
         """
         return self._module_filename
 
+    @property
+    def description(self) -> str:
+        """
+        Return the human-facing behavior description.
+
+        :returns: Block behavior description, or an empty string when unspecified.
+        """
+        return self._description
+
+
 def build_basic_block_catalog_pending_template_reason() -> str:
     """
     Return the canonical pending reason for non-executable templates.
@@ -264,6 +278,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_4__mx_n',
             module_filename='typ_4__mx_n.py',
+            description='Affine transformation: yo = m * yi + n, where m scales the input and n adds an offset.',
         )
     )
 
@@ -1159,7 +1174,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='54',
             blkdef_name='Bias',
             sample_display_name='Bias',
-            display_label='Bias',
+            display_label='Initial bias',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=(),
             outputs=('yo',),
@@ -1168,6 +1183,10 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_54__bias',
             module_filename='typ_54__bias.py',
+            description=(
+                'Bias initialization source: yo = bias. It has no signal input or configurable runtime parameter; '
+                'bias is initialized from the output value.'
+            ),
         )
     )
 
@@ -3211,7 +3230,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='168',
             blkdef_name='Multiply (-1)',
             sample_display_name='Multiply (-1)',
-            display_label='Multiply (-1)',
+            display_label='-1',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3220,6 +3239,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_168__multiply_1',
             module_filename='typ_168__multiply_1.py',
+            description='Fixed gain -1: yo = -yi.',
         )
     )
 
@@ -3229,7 +3249,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='169',
             blkdef_name='Multiply (-K)',
             sample_display_name='Multiply (-K)',
-            display_label='Multiply (-K)',
+            display_label='-K',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3238,6 +3258,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_169__multiply_k',
             module_filename='typ_169__multiply_k.py',
+            description='Negative configurable gain: yo = -K * yi.',
         )
     )
 
@@ -3247,7 +3268,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='170',
             blkdef_name='Multiply (1-K)',
             sample_display_name='Multiply (1-K)',
-            display_label='Multiply (1-K)',
+            display_label='1 - K',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3256,6 +3277,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_170__multiply_1_k',
             module_filename='typ_170__multiply_1_k.py',
+            description='Parameterized gain: yo = (1 - K) * yi.',
         )
     )
 
@@ -3265,7 +3287,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='171',
             blkdef_name='Multiply (1-K1-K2)',
             sample_display_name='Multiply (1-K1-K2)',
-            display_label='Multiply (1-K1-K2)',
+            display_label='1 - K1 - K2',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3274,6 +3296,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_171__multiply_1_k1_k2',
             module_filename='typ_171__multiply_1_k1_k2.py',
+            description='Parameterized gain: yo = (1 - K1 - K2) * yi.',
         )
     )
 
@@ -3283,7 +3306,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='172',
             blkdef_name='Multiply 1',
             sample_display_name='Multiply 1',
-            display_label='Multiply 1',
+            display_label='1',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3292,6 +3315,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_172__multiply_1',
             module_filename='typ_172__multiply_1.py',
+            description='Identity relation: yo = yi.',
         )
     )
 
@@ -3301,7 +3325,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='173',
             blkdef_name='Multiply 1/K [p',
             sample_display_name='Multiply 1/K [p',
-            display_label='Multiply 1/K (parameter)',
+            display_label='Saturated reciprocal gain',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3310,6 +3334,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_173__multiply_1_k_p',
             module_filename='typ_173__multiply_1_k_p.py',
+            description='Saturated reciprocal gain: yo = clamp(yi / K, y_min, y_max); yo = 0 when K = 0.',
         )
     )
 
@@ -3319,7 +3344,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='174',
             blkdef_name='Multiply 1/K',
             sample_display_name='Multiply 1/K',
-            display_label='Multiply 1/K',
+            display_label='1 / K',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3328,6 +3353,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_174__multiply_1_k',
             module_filename='typ_174__multiply_1_k.py',
+            description='Reciprocal gain: yo = yi / K; yo = 0 when K = 0.',
         )
     )
 
@@ -3337,7 +3363,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='175',
             blkdef_name='Multiply 1/K1K2 [p',
             sample_display_name='Multiply 1/K1K2 [p',
-            display_label='Multiply 1/K1K2 (parameter)',
+            display_label='Saturated reciprocal product gain',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3346,6 +3372,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_175__multiply_1_k1k2_p',
             module_filename='typ_175__multiply_1_k1k2_p.py',
+            description='Saturated reciprocal product gain: yo = clamp(yi / (K1 * K2), y_min, y_max).',
         )
     )
 
@@ -3355,7 +3382,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='176',
             blkdef_name='Multiply 1/SQRT2',
             sample_display_name='Multiply 1/SQRT2',
-            display_label='Multiply 1/SQRT2',
+            display_label='1 / sqrt(2)',
             category_path=('Native', 'Continuous', 'Transfer Functions and Filters'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3364,6 +3391,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_176__multiply_1_sqrt2',
             module_filename='typ_176__multiply_1_sqrt2.py',
+            description='Fixed gain 1 / sqrt(2): yo = yi / sqrt(2).',
         )
     )
 
@@ -3373,7 +3401,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='177',
             blkdef_name='Multiply 1/SQRT3',
             sample_display_name='Multiply 1/SQRT3',
-            display_label='Multiply 1/SQRT3',
+            display_label='1 / sqrt(3)',
             category_path=('Native', 'Continuous', 'Transfer Functions and Filters'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3382,6 +3410,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_177__multiply_1_sqrt3',
             module_filename='typ_177__multiply_1_sqrt3.py',
+            description='Fixed gain 1 / sqrt(3): yo = yi / sqrt(3).',
         )
     )
 
@@ -3391,7 +3420,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='178',
             blkdef_name='Multiply K [p',
             sample_display_name='Multiply K [p',
-            display_label='Multiply K (parameter)',
+            display_label='Saturated gain',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3400,6 +3429,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_178__multiply_k_p',
             module_filename='typ_178__multiply_k_p.py',
+            description='Saturated gain: yo = clamp(K * yi, y_min, y_max).',
         )
     )
 
@@ -3409,7 +3439,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='179',
             blkdef_name='Multiply K',
             sample_display_name='Multiply K',
-            display_label='Multiply K',
+            display_label='K',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3418,6 +3448,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_179__multiply_k',
             module_filename='typ_179__multiply_k.py',
+            description='Configurable gain: yo = K * yi.',
         )
     )
 
@@ -3427,7 +3458,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='180',
             blkdef_name='Multiply K1 K2 / K3',
             sample_display_name='Multiply K1 K2 / K3',
-            display_label='Multiply K1 K2 / K3',
+            display_label='K1 * K2 / K3',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3436,6 +3467,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_180__multiply_k1_k2_k3',
             module_filename='typ_180__multiply_k1_k2_k3.py',
+            description='Parameterized gain: yo = (K1 * K2 / K3) * yi.',
         )
     )
 
@@ -3445,7 +3477,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='181',
             blkdef_name='Multiply K1 K2 K3',
             sample_display_name='Multiply K1 K2 K3',
-            display_label='Multiply K1 K2 K3',
+            display_label='K1 * K2 * K3',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3454,6 +3486,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_181__multiply_k1_k2_k3',
             module_filename='typ_181__multiply_k1_k2_k3.py',
+            description='Parameterized gain: yo = (K1 * K2 * K3) * yi.',
         )
     )
 
@@ -3463,7 +3496,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='182',
             blkdef_name='Multiply K1 K2',
             sample_display_name='Multiply K1 K2',
-            display_label='Multiply K1 K2',
+            display_label='K1 * K2',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3472,6 +3505,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_182__multiply_k1_k2',
             module_filename='typ_182__multiply_k1_k2.py',
+            description='Parameterized gain: yo = (K1 * K2) * yi.',
         )
     )
 
@@ -3481,7 +3515,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='183',
             blkdef_name='Multiply K1/K2',
             sample_display_name='Multiply K1/K2',
-            display_label='Multiply K1/K2',
+            display_label='K1 / K2',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3490,6 +3524,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_183__multiply_k1_k2',
             module_filename='typ_183__multiply_k1_k2.py',
+            description='Parameterized gain: yo = (K1 / K2) * yi.',
         )
     )
 
@@ -3499,7 +3534,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='184',
             blkdef_name='Multiply PI',
             sample_display_name='Multiply PI',
-            display_label='Multiply PI',
+            display_label='pi',
             category_path=('Native', 'Control and Measurement', 'Controllers'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3508,6 +3543,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_184__multiply_pi',
             module_filename='typ_184__multiply_pi.py',
+            description='Fixed gain pi: yo = pi * yi.',
         )
     )
 
@@ -3517,7 +3553,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='185',
             blkdef_name='Multiply SQRT(2/3)',
             sample_display_name='Multiply SQRT(2/3)',
-            display_label='Multiply SQRT(2/3)',
+            display_label='sqrt(2 / 3)',
             category_path=('Native', 'Continuous', 'Transfer Functions and Filters'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3526,6 +3562,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_185__multiply_sqrt_2_3',
             module_filename='typ_185__multiply_sqrt_2_3.py',
+            description='Fixed gain sqrt(2 / 3): yo = sqrt(2 / 3) * yi.',
         )
     )
 
@@ -3535,7 +3572,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='186',
             blkdef_name='Multiply SQRT(3/2)',
             sample_display_name='Multiply SQRT(3/2)',
-            display_label='Multiply SQRT(3/2)',
+            display_label='sqrt(3 / 2)',
             category_path=('Native', 'Continuous', 'Transfer Functions and Filters'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3544,6 +3581,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_186__multiply_sqrt_3_2',
             module_filename='typ_186__multiply_sqrt_3_2.py',
+            description='Fixed gain sqrt(3 / 2): yo = sqrt(3 / 2) * yi.',
         )
     )
 
@@ -3553,7 +3591,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='187',
             blkdef_name='Multiply SQRT(K1/K2)',
             sample_display_name='Multiply SQRT(K1/K2)',
-            display_label='Multiply SQRT(K1/K2)',
+            display_label='sqrt(K1 / K2)',
             category_path=('Native', 'Continuous', 'Transfer Functions and Filters'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3562,6 +3600,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_187__multiply_sqrt_k1_k2',
             module_filename='typ_187__multiply_sqrt_k1_k2.py',
+            description='Parameterized gain: yo = sqrt(K1 / K2) * yi.',
         )
     )
 
@@ -3571,7 +3610,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='188',
             blkdef_name='Multiply SQRT2',
             sample_display_name='Multiply SQRT2',
-            display_label='Multiply SQRT2',
+            display_label='sqrt(2)',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3580,6 +3619,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_188__multiply_sqrt2',
             module_filename='typ_188__multiply_sqrt2.py',
+            description='Fixed gain sqrt(2): yo = sqrt(2) * yi.',
         )
     )
 
@@ -3589,7 +3629,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             typ_id='189',
             blkdef_name='Multiply SQRT3',
             sample_display_name='Multiply SQRT3',
-            display_label='Multiply SQRT3',
+            display_label='sqrt(3)',
             category_path=('Native', 'Math and Functions', 'Scaling and Products'),
             inputs=('yi',),
             outputs=('yo',),
@@ -3598,6 +3638,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_189__multiply_sqrt3',
             module_filename='typ_189__multiply_sqrt3.py',
+            description='Fixed gain sqrt(3): yo = sqrt(3) * yi.',
         )
     )
 
@@ -6694,6 +6735,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_361__max2',
             module_filename='typ_361__max2.py',
+            description='Outputs the largest of two input signals: yo = max(yi1, yi2).',
         )
     )
 
@@ -6712,6 +6754,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_362__max3',
             module_filename='typ_362__max3.py',
+            description='Outputs the largest of three input signals: yo = max(yi1, yi2, yi3).',
         )
     )
 
@@ -6730,6 +6773,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_363__max4',
             module_filename='typ_363__max4.py',
+            description='Outputs the largest of four input signals: yo = max(yi1, yi2, yi3, yi4).',
         )
     )
 
@@ -6748,6 +6792,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_364__min2',
             module_filename='typ_364__min2.py',
+            description='Outputs the smallest of two input signals: yo = min(yi1, yi2).',
         )
     )
 
@@ -6766,6 +6811,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_365__min3',
             module_filename='typ_365__min3.py',
+            description='Outputs the smallest of three input signals: yo = min(yi1, yi2, yi3).',
         )
     )
 
@@ -6784,6 +6830,7 @@ def get_basic_block_catalog_static_records() -> Sequence[BasicBlockCatalogStatic
             unsupported_lines=(),
             module_name='typ_366__min4',
             module_filename='typ_366__min4.py',
+            description='Outputs the smallest of four input signals: yo = min(yi1, yi2, yi3, yi4).',
         )
     )
 

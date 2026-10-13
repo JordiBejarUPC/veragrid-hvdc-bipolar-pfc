@@ -185,7 +185,9 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
 
     :return: Builder class lookup used by drop and properties workflows.
     """
-    return dict(((BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
+    return dict(((BlockType.MIN, basic_block_templates.MinimumTemplate),
+                 (BlockType.MAX, basic_block_templates.MaximumTemplate),
+                 (BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
                  (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
                  (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
                  (BlockType.INDUCTION_MOTOR_EMT, emt_templates.InductionMotorEmtTemplate),
@@ -326,6 +328,7 @@ def create_default_template_builder(var_factory: VarFactory,
             pass
     else:
         pass
+
     return builder
 
 
@@ -590,6 +593,15 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         # The persisted symbolic equations and diagram are authoritative, so
         # recovery behaves identically before and after save/close/reopen.
         _recover_fault_builder_values(builder=builder, block=block)
+    else:
+        pass
+
+    if block_type == BlockType.MIN or block_type == BlockType.MAX:
+        input_count_property: TemplateProp | None = builder.params_dict.get("input_count", None)
+        if input_count_property is not None:
+            input_count_property.value = len(block.in_vars)
+        else:
+            pass
     else:
         pass
 

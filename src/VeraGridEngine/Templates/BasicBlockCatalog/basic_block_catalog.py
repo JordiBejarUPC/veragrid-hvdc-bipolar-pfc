@@ -41,6 +41,7 @@ class BasicBlockTemplateDescriptor:
         "_unsupported_lines",
         "_module_name",
         "_module_filename",
+        "_description",
     )
 
     def __init__(
@@ -58,6 +59,7 @@ class BasicBlockTemplateDescriptor:
         unsupported_lines: Sequence[str],
         module_name: str,
         module_filename: str,
+        description: str = "",
     ) -> None:
         """
         Store one immutable catalog descriptor.
@@ -75,6 +77,7 @@ class BasicBlockTemplateDescriptor:
         :param unsupported_lines: Pending markers for non editor-ready templates.
         :param module_name: Standalone module stem inside the shipped catalog.
         :param module_filename: Standalone module filename inside the shipped catalog.
+        :param description: Human-facing explanation of the block behavior.
         :returns: None.
         """
         self._template_key = template_key
@@ -90,6 +93,7 @@ class BasicBlockTemplateDescriptor:
         self._unsupported_lines = tuple(unsupported_lines)
         self._module_name = module_name
         self._module_filename = module_filename
+        self._description = description
 
     @property
     def template_key(self) -> str:
@@ -209,6 +213,15 @@ class BasicBlockTemplateDescriptor:
         return self._module_filename
 
     @property
+    def description(self) -> str:
+        """
+        Return the human-facing behavior description.
+
+        :returns: Block behavior description, or an empty string when unspecified.
+        """
+        return self._description
+
+    @property
     def is_editor_ready(self) -> bool:
         """
         Return whether the template can be exposed in the editor.
@@ -237,6 +250,7 @@ class BasicBlockTemplateDescriptor:
         tokens.append(self._sample_display_name)
         tokens.append(self._template_key)
         tokens.append(self._typ_id)
+        tokens.append(self._description)
 
         for category_name in self._category_path:
             tokens.append(category_name)
@@ -302,6 +316,7 @@ def _build_descriptor_from_static_record(record: BasicBlockCatalogStaticRecord) 
         unsupported_lines=record.unsupported_lines,
         module_name=record.module_name,
         module_filename=record.module_filename,
+        description=record.description,
     )
 
 

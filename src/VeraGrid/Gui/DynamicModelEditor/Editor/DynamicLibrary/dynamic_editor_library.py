@@ -1552,7 +1552,7 @@ def build_basic_branch_skeleton() -> Dict[str, object]:
         ("Sum", list()),
         ("Product", list()),
         ("Gain", list()),
-        ("Bias / Affine", list()),
+        ("Affine", list()),
         ("Minimum/Maximum", list()),
         ("Absolute value", list()),
         ("Sign", list()),
@@ -1701,11 +1701,14 @@ def get_basic_mathematical_category_path(descriptor: BasicBlockTemplateDescripto
     template_key: str = descriptor.template_key
     scaling_gain_keys: tuple[str, ...] = (
         "multiply_1_form_a", "multiply_k_form_a", "multiply_1_k_form_a",
-        "multiply_1_k1_k2", "multiply_1_form_b", "multiply_1_k_p",
-        "multiply_1_k_form_b", "multiply_1_k1k2_p", "multiply_k_p",
+        "multiply_1_k1_k2", "multiply_1_form_b",
+        "multiply_1_k_form_b",
         "multiply_k_form_b", "multiply_k1_k2_k3_form_a",
         "multiply_k1_k2_k3_form_b", "multiply_k1_k2_form_a",
         "multiply_k1_k2_form_b", "multiply_sqrt2", "multiply_sqrt3",
+    )
+    saturated_gain_keys: tuple[str, ...] = (
+        "multiply_1_k_p", "multiply_1_k1k2_p", "multiply_k_p",
     )
     trigonometric_keys: tuple[str, ...] = (
         "acos", "asin", "atan", "atan2", "atan2d", "atand",
@@ -1720,10 +1723,14 @@ def get_basic_mathematical_category_path(descriptor: BasicBlockTemplateDescripto
     if source_category == "Constants and Scaling":
         category_path: tuple[str, ...] = ("Mathematical functions", "Constants")
     elif source_category == "Scaling and Products":
-        if template_key in ("bias", "mx_n"):
-            category_path = ("Mathematical functions", "Bias / Affine")
+        if template_key == "bias":
+            category_path = ("Sources", "Constant")
+        elif template_key == "mx_n":
+            category_path = ("Mathematical functions", "Affine")
         elif template_key in power_keys:
             category_path = ("Mathematical functions", "Power")
+        elif template_key in saturated_gain_keys:
+            category_path = ("Limits and nonlinearities", "Saturation")
         elif template_key in scaling_gain_keys:
             category_path = ("Mathematical functions", "Gain")
         else:
@@ -2131,13 +2138,15 @@ def get_basic_procedural_category_path(
 
 
 def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor) -> bool:
-    """Return whether a procedural primitive replaces one legacy Library leaf.
+    """Return whether the Basic library omits one redundant legacy leaf.
 
-    The generated legacy templates remain importable for saved-model
-    compatibility. Only their duplicate draggable entries are suppressed.
+    The generated templates remain importable for saved-model compatibility.
+    Their draggable entries are suppressed when a canonical structural or
+    procedural block provides the same behavior, or when the template is a
+    no-op identity block.
 
     :param descriptor: Basic catalog descriptor being considered for display.
-    :return: ``True`` when the canonical procedural primitive is shown instead.
+    :return: ``True`` when the legacy descriptor must stay out of the library.
     """
     replaced_template_keys: tuple[str, ...] = (
         "aflipflop",
@@ -2147,6 +2156,15 @@ def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor
         "lastvalue_form_a",
         "lastvalue_form_b",
         "movingavg",
+        "max2",
+        "max3",
+        "max4",
+        "min2",
+        "min3",
+        "min4",
+        "multiply_1_form_b",
+        "multiply_k_form_a",
+        "multiply_k_form_b",
         "picdro_const",
     )
     return descriptor.template_key in replaced_template_keys
@@ -2193,6 +2211,8 @@ def build_basic_library_branch() -> Dict[str, object]:
         (("Mathematical functions", "Gain"), LibraryLeafSpec("Gain", BlockType.GAIN)),
         (("Mathematical functions", "Sum"), LibraryLeafSpec("Sum", BlockType.SUM)),
         (("Mathematical functions", "Product"), LibraryLeafSpec("Product", BlockType.PRODUCT)),
+        (("Mathematical functions", "Minimum/Maximum"), LibraryLeafSpec("MIN", BlockType.MIN)),
+        (("Mathematical functions", "Minimum/Maximum"), LibraryLeafSpec("MAX", BlockType.MAX)),
         (("Mathematical functions", "Absolute value"), LibraryLeafSpec("Absolute value", BlockType.ABS)),
         (("Lookup tables", "Inverse 1D lookup table"),
          LibraryLeafSpec("Inverse lookup array (linear)", BlockType.INVERSE_LOOKUP_ARRAY)),
@@ -2235,7 +2255,8 @@ def build_basic_library_branch() -> Dict[str, object]:
 
     # Catalog descriptors carry stable import identities. Only their visible
     # paths are translated here, beside the rest of the Library registrations.
-    # Exact procedural wrappers stay loadable but are not exposed twice.
+    # Redundant wrappers stay loadable for legacy models but are not exposed as
+    # duplicate draggable entries.
     descriptor: BasicBlockTemplateDescriptor
     for descriptor in get_editor_ready_basic_block_catalog_descriptors():
         if is_replaced_legacy_basic_descriptor(descriptor=descriptor):
@@ -2348,12 +2369,15 @@ def build_library_item_description(payload: object) -> str:
     :return: Human-readable description derived from existing block metadata.
     """
     if isinstance(payload, BasicBlockTemplateDescriptor):
-        description: str = build_library_interface_description(
-            inputs=payload.inputs,
-            outputs=payload.outputs,
-            states=payload.states,
-            params=payload.params,
-        )
+        if len(payload.description) > 0:
+            description: str = payload.description
+        else:
+            description = build_library_interface_description(
+                inputs=payload.inputs,
+                outputs=payload.outputs,
+                states=payload.states,
+                params=payload.params,
+            )
     elif isinstance(payload, ProceduralBlockTemplateDescriptor):
         description = build_library_interface_description(
             inputs=payload.input_names,
@@ -2520,6 +2544,10 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Produces a configurable constant signal"
     elif block_type == BlockType.GAIN:
         description = "Multiplies an input signal by a configurable gain"
+    elif block_type == BlockType.MIN:
+        description = "Outputs the smallest input signal; the number of inputs is configurable"
+    elif block_type == BlockType.MAX:
+        description = "Outputs the largest input signal; the number of inputs is configurable"
     elif block_type == BlockType.SUM:
         description = "Adds or subtracts a configurable set of input signals"
     elif block_type == BlockType.DIVIDE:
