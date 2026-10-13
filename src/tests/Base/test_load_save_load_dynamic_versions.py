@@ -72,7 +72,7 @@ def _build_dynamic_version_rms_options() -> RmsOptions:
     """
     options: RmsOptions = RmsOptions(
         time_step=0.001,
-        simulation_time=0.02,
+        simulation_time=0.01,
         tolerance=1e-6,
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
@@ -90,7 +90,7 @@ def _build_dynamic_version_emt_options() -> EmtOptions:
     """
     options: EmtOptions = EmtOptions(
         time_step=5e-6,
-        simulation_time=2e-4,
+        simulation_time=2.5e-5,
         tolerance=1e-6,
         solver_type=EmtSolverTypes.StructuralCompiled,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
@@ -466,15 +466,18 @@ def test_legacy_kundur_governor_limits_keep_runtime_storage() -> None:
 
 
 def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
-    """Simulate representative RMS and EMT archives from different releases.
+    """Simulate legacy RMS and EMT archives from different releases.
 
     Every helper invocation owns exactly one loaded circuit and one simulation
     driver. Returning from the helper releases that case before the next archive
     is opened, which intentionally prevents cross-file symbolic state reuse.
 
-    The selected archives span early, intermediate and recent 6.x formats for
-    both simulation families. Each case must complete its power flow, initialize
-    consistently, produce samples and converge without logger errors.
+    Each family retains representative engine-created archives and includes
+    every GUI-created archive because their serialized symbolic layouts form a
+    distinct legacy contract. The integration windows are intentionally short
+    so the expanded compatibility matrix remains practical. Each case must
+    complete its power flow, initialize consistently, produce samples and
+    converge without logger errors.
 
     :return: None.
     """
@@ -487,9 +490,23 @@ def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
         "kundur_rms_6_2_11.veragrid",
         "kundur_rms_6_4_2.veragrid",
         "kundur_rms_6_5_29.veragrid",
+        "kundur_from_gui_6_0_22.veragrid",
+        "kundur_from_gui_6_1_3.veragrid",
+        "kundur_from_gui_6_1_4.veragrid",
+        "kundur_from_gui_6_2_0.veragrid",
+        "kundur_from_gui_6_2_11.veragrid",
+        "kundur_from_gui_6_2_3.veragrid",
+        "kundur_from_gui_6_2_4.veragrid",
         "kundur_from_gui_6_3_2.veragrid",
         "kundur_from_gui_6_3_4.veragrid",
         "kundur_from_gui_6_3_8.veragrid",
+        "kundur_from_gui_6_4_0.veragrid",
+        "kundur_from_gui_6_4_2.veragrid",
+        "kundur_from_gui_6_5_0.veragrid",
+        "kundur_from_gui_6_5_17.veragrid",
+        "kundur_from_gui_6_5_22.veragrid",
+        "kundur_from_gui_6_5_29.veragrid",
+        "kundur_from_gui_6_7_7.veragrid",
     )
     emt_file_names: tuple[str, ...] = (
         "emt_syst_6_0_22.veragrid",
@@ -498,6 +515,22 @@ def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
         "emt_syst_6_3_8.veragrid",
         "emt_syst_6_5_17.veragrid",
         "emt_syst_6_5_37.veragrid",
+        "emt_syst_from_gui_6_0_22.veragrid",
+        "emt_syst_from_gui_6_1_3.veragrid",
+        "emt_syst_from_gui_6_1_4.veragrid",
+        "emt_syst_from_gui_6_2_0.veragrid",
+        "emt_syst_from_gui_6_2_11.veragrid",
+        "emt_syst_from_gui_6_2_3.veragrid",
+        "emt_syst_from_gui_6_2_4.veragrid",
+        "emt_syst_from_gui_6_3_2.veragrid",
+        "emt_syst_from_gui_6_3_4.veragrid",
+        "emt_syst_from_gui_6_3_8.veragrid",
+        "emt_syst_from_gui_6_4_2.veragrid",
+        "emt_syst_from_gui_6_5_0.veragrid",
+        "emt_syst_from_gui_6_5_17.veragrid",
+        "emt_syst_from_gui_6_5_22.veragrid",
+        "emt_syst_from_gui_6_5_29.veragrid",
+        "emt_syst_from_gui_6_7_7.veragrid",
     )
 
     # Finish and release every RMS case before opening its successor.
