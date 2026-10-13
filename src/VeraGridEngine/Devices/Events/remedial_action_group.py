@@ -24,7 +24,7 @@ class RemedialActionGroup(EditableDevice):
     __slots__ = (
         'category',
         '_conn_group',
-        '_parent_ra',
+        '_prev_ra',
         '_monitored_device',
         '_property_type',
     )
@@ -45,7 +45,7 @@ class RemedialActionGroup(EditableDevice):
             cat=[PrpCat.OPF, PrpCat.TP],
         ),
         GCProp(
-            prop_name='parent_ra',
+            prop_name='prev_ra',
             units='',
             tpe=DeviceType.RemedialActionGroupDevice,
             definition='Optional remedial action group that must precede this group',
@@ -95,14 +95,14 @@ class RemedialActionGroup(EditableDevice):
 
         self.category: str = category
         self._conn_group: ContingencyGroup | None = None
-        self._parent_ra: RemedialActionGroup | None = None
+        self._prev_ra: RemedialActionGroup | None = None
         self._monitored_device: PhysicalDevice | None = None
         self._property_type: RemedialActionPropertyEnum | None = None
 
-        self.conn_group = conn_group
-        self.parent_ra = remedial_action_dependency
-        self.monitored_device = monitored_device
-        self.property_type = property_type
+        # self.conn_group = conn_group
+        # self.parent_ra = remedial_action_dependency
+        # self.monitored_device = monitored_device
+        # self.property_type = property_type
 
     @property
     def conn_group(self) -> ContingencyGroup | None:
@@ -127,16 +127,16 @@ class RemedialActionGroup(EditableDevice):
             raise TypeError('conn_group must be a ContingencyGroup or None')
 
     @property
-    def parent_ra(self) -> RemedialActionGroup | None:
+    def prev_ra(self) -> RemedialActionGroup | None:
         """
         Return the remedial action group that must precede this group.
 
         :return: Dependency group, or None when this group starts a cascade.
         """
-        return self._parent_ra
+        return self._prev_ra
 
-    @parent_ra.setter
-    def parent_ra(self, value: RemedialActionGroup | None) -> None:
+    @prev_ra.setter
+    def prev_ra(self, value: RemedialActionGroup | None) -> None:
         """
         Set the remedial action group that must precede this group.
 
@@ -144,7 +144,7 @@ class RemedialActionGroup(EditableDevice):
         :return: None.
         """
         if value is None:
-            self._parent_ra = None
+            self._prev_ra = None
         elif not isinstance(value, RemedialActionGroup):
             raise TypeError('remedial_action_dependency must be a RemedialActionGroup or None')
         else:
@@ -161,9 +161,9 @@ class RemedialActionGroup(EditableDevice):
                     raise ValueError('The remedial action dependency chain contains a cycle')
                 else:
                     visited_dependencies.add(dependency_identity)
-                    dependency = dependency._parent_ra
+                    dependency = dependency._prev_ra
 
-            self._parent_ra = value
+            self._prev_ra = value
 
     @property
     def monitored_device(self) -> PhysicalDevice | None:
