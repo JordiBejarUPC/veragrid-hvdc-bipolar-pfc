@@ -318,7 +318,8 @@ def test_issue_372_2():
 
     # Monitored & selected by the exchange sensitivity criteria branches must not be overloaded beyond 100%
     monitor_idx = np.where(res.monitor_logic == 1)[0]
-    assert np.all(res.loading[monitor_idx] <= 1)
+    # Adding 1e-6 to avoid minor numerical accuracy discrepancies
+    assert np.all(res.loading[monitor_idx] <= 1.0 + 1e-6)
 
     # The total exchange should be greater than in _test1 (implemented as test_issue_372_1).
     # TODO: so far it is not, maybe this is not a universal truth
@@ -431,7 +432,8 @@ def test_issue_372_3():
 
     # Monitored & selected by the exchange sensitivity criteria branches must not be overloaded beyond 100%
     monitor_idx = np.where(res.monitor_logic == 1)[0]
-    assert np.all(res.loading[monitor_idx] <= 1)
+    # Adding 1e-6 to avoid minor numerical accuracy discrepancies
+    assert np.all(res.loading[monitor_idx] <= 1.0 + 1e-6)
 
     # The total exchange should be greater than in _test1 (implemented as test_issue_372_1).
     # TODO: so far it is not, maybe this is not a universal truth
@@ -558,7 +560,8 @@ def test_issue_372_4():
 
     # Monitored & selected by the exchange sensitivity criteria branches must not be overloaded beyond 100%
     monitor_idx = np.where(res.monitor_logic == 1)[0]
-    assert np.all(res.loading[monitor_idx] <= 1)
+    # Adding 1e-6 to avoid minor numerical accuracy discrepancies
+    assert np.all(res.loading[monitor_idx] <= 1.0 + 1e-6)
 
     # The total exchange should be greater than in _test1 (inter_area_flows=89.7438187457783)
     # TODO: so far it is not, maybe this is not a universal truth
@@ -674,7 +677,8 @@ def test_issue_372_5():
 
     # Monitored & selected by the exchange sensitivity criteria branches must not be overloaded beyond 100%
     monitor_idx: IntVec = np.where(res.monitor_logic == 1)[0]
-    assert np.all(res.loading[monitor_idx] <= 1)
+    # Adding 1e-6 to avoid minor numerical accuracy discrepancies
+    assert np.all(res.loading[monitor_idx] <= 1.0 + 1e-6)
 
     # The HVDC power must be: P0 + angle_droop · (theta_f − theta_t) (all in proper units)
     dev: gce.HvdcLine = grid.hvdc_lines[0]
@@ -757,7 +761,8 @@ def test_ntc_pmode_saturation() -> None:
 
     # Monitored & selected by the exchange sensitivity criteria branches must not be overloaded beyond 100%
     monitor_idx = np.where(res.monitor_logic == 1)[0]
-    assert np.all(res.loading[monitor_idx] <= 1)
+    # Adding 1e-6 to avoid minor numerical accuracy discrepancies
+    assert np.all(res.loading[monitor_idx] <= 1.0 + 1e-6)
 
     # Compute the unclipped demand, and actual HVDC power must obey the clipped law.
     dev = grid.hvdc_lines[0]

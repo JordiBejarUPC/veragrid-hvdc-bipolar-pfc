@@ -3569,6 +3569,25 @@ def convert_dgs_common_impedance_to_series_reactance(
         rate=element.Sn
     )
 
+    # Reuse SeriesReactance's ABC sequence stamp; old exports retain its Z1 fallback.
+    if element.iequalz == 0:
+        logger.add_warning('Common impedance has unequal i-j/j-i data; SeriesReactance uses i-j values.',
+                           device=name)
+    else:
+        pass
+    if element.r0_pu is not None and element.x0_pu is not None:
+        sr.R0 = element.r0_pu * Sbase_vg / element.Sn
+        sr.X0 = element.x0_pu * Sbase_vg / element.Sn
+    else:
+        logger.add_warning('Common impedance Z0 missing: export r0_pu and x0_pu. ABC uses Z1.', device=name)
+    if element.iz2eqz1 == 1:
+        sr.R2, sr.X2 = r1, x1
+    elif element.r2_pu is not None and element.x2_pu is not None:
+        sr.R2 = element.r2_pu * Sbase_vg / element.Sn
+        sr.X2 = element.x2_pu * Sbase_vg / element.Sn
+    else:
+        logger.add_warning('Common impedance Z2 missing: export r2_pu and x2_pu. ABC uses Z1.', device=name)
+
     return sr
 
 
@@ -4216,7 +4235,8 @@ def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
                                      cubics_by_objid: Dict[str, List[StaCubic]],
                                      bus_by_term_id: Dict[str, dev.Bus],
                                      parallel_index: int = 0,
-                                     parallel_count: int = 1) -> Tuple[dev.Bus, dev.Battery]:
+                                     parallel_count: int = 1,
+                                     Sbase: float = 100.0) -> Tuple[dev.Bus, dev.Battery]:
     """
     Convert dgs staticgen to battery.
 
@@ -4228,6 +4248,7 @@ def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
+    :param Sbase: Circuit power base in MVA.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -4254,6 +4275,8 @@ def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
         Snom=float(elmgenstat.sgn),
         active=not bool(elmgenstat.outserv)
     )
+
+    _set_generator_load_flow_sequences(gen=battery, source=elmgenstat, Sbase=Sbase, logger=logger)
 
     return bus, battery
 
@@ -4303,6 +4326,16 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
         Snom=float(elmgenstat.sgn),
         active=not bool(elmgenstat.outserv)
     )
+
+    # Storage droop uses the existing AC control unless VSC import was explicitly requested.
+    if elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
+        stagen.control_mode = StaticGeneratorControlMode.QVDroop
+        stagen.Vset = float(elmgenstat.usetp)
+        stagen.droop = float(elmgenstat.ddroop)
+        stagen.Vset_min = float(elmgenstat.usp_min)
+        stagen.Vset_max = float(elmgenstat.usp_max)
+    else:
+        pass
 
     _set_generator_load_flow_sequences(gen=stagen, source=elmgenstat, Sbase=Sbase, logger=logger)
 
@@ -6305,11 +6338,13 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    Sbase=grid.Sbase
                 )
                 grid.add_battery(bus=bus, api_obj=battery)
 
-            elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
+            elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
+                  and use_vsc_for_injections):
                 dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,
