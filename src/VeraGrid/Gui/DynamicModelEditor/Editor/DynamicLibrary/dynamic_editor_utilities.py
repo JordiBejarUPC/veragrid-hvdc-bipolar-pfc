@@ -598,8 +598,9 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         BlockType.VSC_ACTIVE_CONTROL_RMS,
         BlockType.VSC_REACTIVE_CONTROL_RMS,
     ):
-        # Older files may lack template metadata. Recover the controller modes
-        # from the generated child names so those files remain editable.
+        # Current files persist the template settings, but older files do not.
+        # Recover controller modes from the generated child names on every open:
+        # the symbolic structure is authoritative if metadata is missing or stale.
         child_names: set[str] = set()
         candidate_block: Block
         for candidate_block in block.get_all_blocks():

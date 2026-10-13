@@ -20,6 +20,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     _collect_initialization_problem,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
@@ -65,11 +66,34 @@ def run_rms_model_wise() -> None:
             initialization_method=RmsInitializationMethod.PseudoTransient,
             tolerance=1e-7,
             max_iter=100,
-            verbose=1,
+            verbose=0,
         ),
         pf_results=power_flow(grid),
     )
-    print(f"PASS RMS model-wise pseudo-transient: vars={len(problem.get_x0())}")
+    problem.set_events_group(RmsEventsGroup("initial residual validation"))
+    x0 = problem.get_x0()
+    dx0 = problem.get_dx0()
+    state_residual = np.asarray(problem.rhs_state(x0, dx0), dtype=float)
+    algebraic_residual = np.asarray(problem.rhs_algebraic(x0, dx0), dtype=float)
+    state_norm = float(np.linalg.norm(state_residual, np.inf))
+    algebraic_norm = float(np.linalg.norm(algebraic_residual, np.inf))
+    tolerance = 1e-7
+    if state_norm > tolerance or algebraic_norm > tolerance:
+        largest_rows = sorted(
+            enumerate(algebraic_residual), key=lambda item: abs(item[1]), reverse=True
+        )[:5]
+        row_summary = "; ".join(
+            f"{idx}: {value:.3e} ({problem._algebraic_eqs[idx]})"
+            for idx, value in largest_rows
+        )
+        raise RuntimeError(
+            "RMS model-wise PTC produced an inconsistent global initial point: "
+            f"state={state_norm:.3e}, algebraic={algebraic_norm:.3e}; {row_summary}"
+        )
+    print(
+        f"PASS RMS model-wise pseudo-transient: vars={len(x0)}, "
+        f"state={state_norm:.3e}, algebraic={algebraic_norm:.3e}"
+    )
 
 
 def run_rms_system_wide() -> None:
@@ -118,15 +142,13 @@ def run_rms_system_wide() -> None:
     previous = reduced.copy()
     dtau = 1.0
     initial_norm = float(np.linalg.norm(evaluate(reduced), np.inf))
+    converged_iteration = None
     for iteration in range(200):
         steady_residual = evaluate(reduced)
         steady_norm = float(np.linalg.norm(steady_residual, np.inf))
         if steady_norm <= 1e-7:
-            print(
-                f"PASS RMS system-wide: iterations={iteration}, "
-                f"initial={initial_norm:.3e}, final={steady_norm:.3e}"
-            )
-            return
+            converged_iteration = iteration
+            break
         pseudo_residual = steady_residual + state_mask * ((reduced - previous) / dtau)
         jacobian = jacobian_fn(x_full, dx, runtime, constants, 1.0).toarray()
         matrix = jacobian + np.diag(state_mask / dtau)
@@ -141,7 +163,55 @@ def run_rms_system_wide() -> None:
             dtau = min(dtau * 2.0, 10.0)
         else:
             dtau = max(dtau * 0.5, 1e-6)
-    raise RuntimeError(f"RMS system-wide PTC failed: residual={np.linalg.norm(evaluate(reduced), np.inf):.3e}")
+    if converged_iteration is None:
+        raise RuntimeError(f"RMS system-wide PTC failed: residual={np.linalg.norm(evaluate(reduced), np.inf):.3e}")
+
+    # Validate the reduced solution against the complete assembled DAE.  This is
+    # deliberately independent of the PTC acceptance residual: it includes all
+    # state equations, including explicitly seeded states, and the original
+    # algebraic rows before the slack-row gauge replacement.
+    evaluate(reduced)
+    zero_dx = np.zeros_like(dx)
+    full_state_fn = SymbolicVector(
+        list(problem.state_eqs), problem.get_compiler_names_dict(),
+        problem.get_alias_names_dict(), problem.VARS_NAME, problem.DIFF_NAME,
+        problem.VARIABLE_PARAMS_NAME, problem.CONSTANT_PARAMS_NAME,
+    )
+    full_algebraic_fn = SymbolicVector(
+        list(problem.algebraic_eqs), problem.get_compiler_names_dict(),
+        problem.get_alias_names_dict(), problem.VARS_NAME, problem.DIFF_NAME,
+        problem.VARIABLE_PARAMS_NAME, problem.CONSTANT_PARAMS_NAME,
+    )
+    full_state_residual = np.asarray(
+        full_state_fn(x_full, zero_dx, runtime, constants), dtype=float
+    )
+    full_algebraic_residual = np.asarray(
+        full_algebraic_fn(x_full, zero_dx, runtime, constants), dtype=float
+    )
+    state_norm = float(np.linalg.norm(full_state_residual, np.inf))
+    algebraic_norm = float(np.linalg.norm(full_algebraic_residual, np.inf))
+    print(
+        f"PASS RMS system-wide reduced PTC: iterations={converged_iteration}, "
+        f"initial={initial_norm:.3e}, reduced_final={steady_norm:.3e}"
+    )
+    print(
+        f"Full steady-state check: state_rhs={state_norm:.3e}, "
+        f"algebraic_rhs={algebraic_norm:.3e}"
+    )
+    for idx in np.argsort(np.abs(full_state_residual))[::-1][:5]:
+        if abs(full_state_residual[idx]) > 1e-7:
+            print(
+                f"  state {problem.state_vars[int(idx)].name}: "
+                f"{full_state_residual[int(idx)]:+.6e}"
+            )
+    for idx in np.argsort(np.abs(full_algebraic_residual))[::-1][:5]:
+        if abs(full_algebraic_residual[idx]) > 1e-7:
+            variable_name = (
+                problem.algebraic_vars[int(idx)].name
+                if int(idx) < len(problem.algebraic_vars)
+                else f"row[{int(idx)}]"
+            )
+            print(f"  algebraic {variable_name}: {full_algebraic_residual[int(idx)]:+.6e}")
 
 
 def build_emt_problem(method: EmtInitializationMethod) -> EmtProblemDae:
