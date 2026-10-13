@@ -7046,8 +7046,9 @@ class EmtInitializationStatus(Enum):
 
 class BatteryDispatchMode(Enum):
     """Enumeration to define the battery dispatch behviour."""
-    Grid = "Grid"
-    PlantOnly = "Plant only"
+    Grid = "Grid charge and discharge"
+    PlantChargeGridDischarge = "Plant charge, grid discharge"
+    PlantChargeAndDisCharge = "Plant charge and discharge"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
