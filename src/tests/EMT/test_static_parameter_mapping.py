@@ -31,7 +31,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     get_line_c_keys,
     get_line_linv_keys,
     get_line_r_keys,
-get_line_g_keys,
+    get_line_g_keys,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import (

@@ -330,7 +330,7 @@ def test_legacy_ambiguous_owner_does_not_block_independent_migration() -> None:
 
 
 def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
-    """Move a wrapper-only mapping onto its descendant parameter declaration.
+    """Move a required wrapper-only mapping to its descendant declaration.
 
     :return: None.
     """
@@ -360,6 +360,99 @@ def test_legacy_parent_mapping_is_moved_to_child_parameter_owner() -> None:
     assert restored_parameter is not None
     assert restored_root.api_obj_mapping == dict()
     assert restored_parameter in restored_child.parameters
+
+
+def test_legacy_parent_mapping_localizes_beside_concrete_child_parameter() -> None:
+    """Move a wrapper mapping beside a concrete child fallback to its owner.
+
+    Historical RMS line files stored ``g``, ``b`` and ``bsh`` mappings on a
+    wrapper while their child equation block contained concrete parameter
+    fallbacks. The mapping must become owner-local so problem construction can
+    replace the generic fallback with the physical static-device value.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    parameter: sym.Var = source_factory.add_var("g")
+    fallback_value: float = 5.0
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.g
+    child_block: Block = Block(
+        name="legacy line equations",
+        parameters=dict(((parameter, sym.Const(fallback_value)),)),
+    )
+    root_block: Block = Block(
+        name="legacy line wrapper",
+        children=list((child_block,)),
+        api_obj_mapping=dict(((mapping_key, parameter),)),
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(root_block, main=True)
+    parser: BlockParser = BlockParser(VarFactory())
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_child: Block = restored_root.children[0]
+    restored_parameters: List[sym.Var] = list(restored_child.parameters)
+    restored_parameter: sym.Var = restored_parameters[0]
+    restored_mapping_target: sym.Var | None = restored_child.api_obj_mapping.get(
+        mapping_key,
+        None,
+    )
+
+    assert restored_root.api_obj_mapping == dict()
+    assert restored_mapping_target is restored_parameter
+    assert restored_child.parameters[restored_parameter].value == fallback_value
+
+
+@pytest.mark.parametrize(
+    "fallback_value",
+    tuple((None, -0.1)),
+)
+def test_legacy_parent_runtime_mapping_moves_to_declaration_owner(
+        fallback_value: float | None,
+) -> None:
+    """Localize a wrapper runtime mapping without changing its declaration.
+
+    Null and concrete event fallbacks retain their runtime role. In both cases
+    the mapping is moved to the real owner so the physical operating point can
+    initialize the declaration through the recursive contract.
+
+    :param fallback_value: Child event value stored by the legacy file.
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    runtime_parameter: sym.Var = source_factory.add_var("Pl0")
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.Pl0
+    child_block: Block = Block(
+        name="legacy RMS load equations",
+        event_dict=dict(((runtime_parameter, sym.Const(fallback_value)),)),
+    )
+    root_block: Block = Block(
+        name="legacy RMS load wrapper",
+        children=list((child_block,)),
+        api_obj_mapping=dict(((mapping_key, runtime_parameter),)),
+    )
+    saver: BlockSaver = BlockSaver(source_factory)
+    saver.save_block(root_block, main=True)
+    parser: BlockParser = BlockParser(VarFactory())
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+
+    restored_root: Block = parser.parse_block(saver.get_blocks(), root_block.uid)
+    restored_child: Block = restored_root.children[0]
+    restored_runtime_parameters: List[sym.Var] = list(restored_child.event_dict)
+    restored_runtime_parameter: sym.Var = restored_runtime_parameters[0]
+    restored_mapping_target: sym.Var | None = restored_child.api_obj_mapping.get(
+        mapping_key,
+        None,
+    )
+
+    assert restored_root.api_obj_mapping == dict()
+    assert restored_child.event_dict[restored_runtime_parameter].value == fallback_value
+    assert restored_mapping_target is restored_runtime_parameter
 
 
 def test_legacy_parent_event_mapping_is_localized_without_changing_role() -> None:
@@ -507,16 +600,17 @@ def test_partial_governor_like_mapping_is_not_migrated() -> None:
     "block_name",
     tuple(("governor", "governor_v2", "complete_generator_rms_template")),
 )
-def test_legacy_governor_mapping_separates_dynamic_and_static_parameters(
+def test_legacy_governor_mapping_preserves_runtime_parameters(
         block_name: str,
 ) -> None:
-    """Restore the complete parameter ownership used by old Kundur governors.
+    """Restore the runtime parameter ownership used by old Kundur governors.
 
     The historical files mapped all eleven governor settings through
-    ``api_obj_mapping``. ``Pmin`` and ``Pmax`` are immutable governor
-    parameters; the remaining values are editable dynamic-model parameters.
-    Every obsolete governor mapping must be removed so current device defaults
-    cannot overwrite the values stored by the old model.
+    ``api_obj_mapping`` while storing their values in ``event_dict``. Every
+    obsolete mapping must be removed so current device defaults cannot overwrite
+    the saved values. The storage role is retained for all eleven settings,
+    including ``Pmin`` and ``Pmax``, because changing that role changes the RMS
+    parameter-vector contract of existing files.
 
     :param block_name: Historical owner name used by one archived Kundur variant.
     :return: None.
@@ -588,11 +682,6 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters(
     restored_event_variable: sym.Var
     for restored_event_variable in restored_block.event_dict:
         restored_event_variables[restored_event_variable.non_mutable_uid] = restored_event_variable
-    restored_parameter_variables: Dict[int, sym.Var] = dict()
-    restored_parameter_variable: sym.Var
-    for restored_parameter_variable in restored_block.parameters:
-        restored_parameter_variables[restored_parameter_variable.non_mutable_uid] = restored_parameter_variable
-
     for dynamic_reference in dynamic_references:
         source_dynamic_variable: sym.Var = dynamic_variables[dynamic_reference]
         restored_dynamic_variable: sym.Var | None = restored_event_variables.get(
@@ -607,11 +696,11 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters(
             == dynamic_values[dynamic_reference].eval()
         )
 
-    restored_pmin: sym.Var | None = restored_parameter_variables.get(
+    restored_pmin: sym.Var | None = restored_event_variables.get(
         pmin_variable.non_mutable_uid,
         None,
     )
-    restored_pmax: sym.Var | None = restored_parameter_variables.get(
+    restored_pmax: sym.Var | None = restored_event_variables.get(
         pmax_variable.non_mutable_uid,
         None,
     )
@@ -619,10 +708,10 @@ def test_legacy_governor_mapping_separates_dynamic_and_static_parameters(
     assert restored_pmax is not None
     assert ParamPowerFlowReferenceType.Pmin not in restored_block.api_obj_mapping
     assert ParamPowerFlowReferenceType.Pmax not in restored_block.api_obj_mapping
-    assert restored_block.parameters[restored_pmin].value == pmin_fallback
-    assert restored_block.parameters[restored_pmax].value == pmax_fallback
-    assert restored_pmin not in restored_block.event_dict
-    assert restored_pmax not in restored_block.event_dict
+    assert restored_block.event_dict[restored_pmin].value == pmin_fallback
+    assert restored_block.event_dict[restored_pmax].value == pmax_fallback
+    assert restored_pmin not in restored_block.parameters
+    assert restored_pmax not in restored_block.parameters
     assert len(logger.entries) == 1
     assert logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
     assert logger.entries[0].value == "11"
@@ -855,7 +944,7 @@ def test_legacy_converter_operating_loss_mapping_is_removed() -> None:
 
 
 def test_legacy_parent_converter_runtime_mapping_moves_to_event_owner() -> None:
-    """Move a wrapper runtime mapping to the child that declares the event.
+    """Move a wrapper converter mapping to the child that declares the event.
 
     :return: None.
     """

@@ -8,6 +8,7 @@ import numpy as np
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.EMT.emt_driver import EmtSimulationDriver
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -22,9 +23,12 @@ from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     EmtInitializationMethod,
     EmtSolverTypes,
+    ParamPowerFlowReferenceType,
     RmsInitializationMethod,
     SolverType,
 )
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
 def _build_dynamic_version_power_flow_options() -> PowerFlowOptions:
@@ -299,6 +303,149 @@ def test_legacy_duplicate_device_records_are_canonicalized() -> None:
     assert all(not device.rms_model.empty() for device in grid.get_transformers2w())
 
 
+def test_legacy_kundur_wrapper_mappings_are_localized_to_owners() -> None:
+    """Localize historical RMS line and load mappings on their declaration owners.
+
+    Early Dynamic Editor saves placed line API mappings on a wrapper while the
+    equation child owned concrete ``g``, ``b`` and ``bsh`` parameters. Those
+    values are template fallbacks, while the mappings identify the physical
+    network values required by the DAE. The same wrapper layout was used for
+    load ``Pl0`` and ``Ql0``. Compatibility loading must move each mapping to
+    the child owner so recursive initialization uses the saved static grid.
+
+    :return: None.
+    """
+    dynamic_versions_folder: str = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "data", "dynamic_versions")
+    )
+    file_names: tuple[str, ...] = (
+        "kundur_from_gui_6_3_2.veragrid",
+        "kundur_from_gui_6_3_4.veragrid",
+        "kundur_from_gui_6_3_8.veragrid",
+        "kundur_rms_6_5_29.veragrid",
+    )
+    expected_parameter_values: dict[str, float] = dict((
+        ("g", 5.0),
+        ("b", -12.0),
+        ("bsh", 0.03),
+    ))
+    line_mapping_keys: set[ParamPowerFlowReferenceType] = set((
+        ParamPowerFlowReferenceType.g,
+        ParamPowerFlowReferenceType.b,
+        ParamPowerFlowReferenceType.bsh,
+    ))
+    load_mapping_keys: set[ParamPowerFlowReferenceType] = set((
+        ParamPowerFlowReferenceType.Pl0,
+        ParamPowerFlowReferenceType.Ql0,
+    ))
+
+    file_name: str
+    for file_name in file_names:
+        file_path: str = os.path.join(dynamic_versions_folder, file_name)
+        grid: MultiCircuit = gce.open_file(file_path)
+        first_line_model: Block = grid.get_lines()[0].rms_model
+        first_load_model: Block = grid.get_loads()[0].rms_model
+        actual_parameter_values: dict[str, float] = dict()
+        mapped_line_keys: set[ParamPowerFlowReferenceType] = set()
+        mapped_load_keys: set[ParamPowerFlowReferenceType] = set()
+        model_block: Block
+        parameter: Var
+        parameter_value: Const
+        mapping_key: ParamPowerFlowReferenceType
+
+        # Inspect the complete loaded hierarchy because old archives placed the
+        # mapping and declaration on different blocks.
+        for model_block in first_line_model.get_all_blocks():
+            for parameter, parameter_value in model_block.parameters.items():
+                if parameter.name in expected_parameter_values:
+                    actual_parameter_values[parameter.name] = float(parameter_value.value)
+                else:
+                    pass
+            for mapping_key in model_block.api_obj_mapping:
+                if mapping_key in line_mapping_keys:
+                    mapped_line_keys.add(mapping_key)
+                else:
+                    pass
+
+        # Load fallbacks may be constants or symbolic PF initialization
+        # expressions depending on the archive version. In every case the
+        # physical mapping must be owned by the block that declares the target.
+        for model_block in first_load_model.get_all_blocks():
+            for mapping_key in model_block.api_obj_mapping:
+                if mapping_key in load_mapping_keys:
+                    mapped_load_keys.add(mapping_key)
+                else:
+                    pass
+
+        assert actual_parameter_values == expected_parameter_values
+        assert mapped_line_keys == line_mapping_keys
+        assert mapped_load_keys == load_mapping_keys
+
+
+def test_legacy_kundur_governor_limits_keep_runtime_storage() -> None:
+    """Keep the serialized governor vector contract in historical Kundur files.
+
+    Legacy governors store ``Pmin`` and ``Pmax`` beside their other tunable
+    values in ``event_dict``. Moving only those two symbols to ``parameters``
+    changes the RMS runtime-vector structure and can make an otherwise valid
+    archived case fail at the first integration step.
+
+    :return: None.
+    """
+    dynamic_versions_folder: str = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "data", "dynamic_versions")
+    )
+    file_names: tuple[str, ...] = (
+        "kundur_rms_6_0_22.veragrid",
+        "kundur_from_gui_6_3_2.veragrid",
+        "kundur_from_gui_6_3_4.veragrid",
+        "kundur_from_gui_6_3_8.veragrid",
+        "kundur_rms_6_5_29.veragrid",
+    )
+    limit_names: set[str] = set(("Pmin", "Pmax"))
+    limit_mapping_keys: set[ParamPowerFlowReferenceType] = set((
+        ParamPowerFlowReferenceType.Pmin,
+        ParamPowerFlowReferenceType.Pmax,
+    ))
+
+    file_name: str
+    for file_name in file_names:
+        file_path: str = os.path.join(dynamic_versions_folder, file_name)
+        grid: MultiCircuit = gce.open_file(file_path)
+        generator: Generator
+        for generator in grid.get_generators():
+            runtime_names: set[str] = set()
+            constant_names: set[str] = set()
+            mapping_keys: set[ParamPowerFlowReferenceType] = set()
+            model_block: Block
+            parameter: Var
+            mapping_key: ParamPowerFlowReferenceType
+
+            # The governor is a descendant of the complete generator wrapper.
+            # Inspect the full hierarchy so this test protects the effective
+            # storage contract rather than depending on one block depth.
+            for model_block in generator.rms_model.get_all_blocks():
+                for parameter in model_block.event_dict:
+                    if parameter.name in limit_names:
+                        runtime_names.add(parameter.name)
+                    else:
+                        pass
+                for parameter in model_block.parameters:
+                    if parameter.name in limit_names:
+                        constant_names.add(parameter.name)
+                    else:
+                        pass
+                for mapping_key in model_block.api_obj_mapping:
+                    if mapping_key in limit_mapping_keys:
+                        mapping_keys.add(mapping_key)
+                    else:
+                        pass
+
+            assert runtime_names == limit_names
+            assert constant_names == set()
+            assert mapping_keys == set()
+
+
 def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
     """Simulate representative RMS and EMT archives from different releases.
 
@@ -321,6 +468,9 @@ def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
         "kundur_rms_6_2_11.veragrid",
         "kundur_rms_6_4_2.veragrid",
         "kundur_rms_6_5_29.veragrid",
+        "kundur_from_gui_6_3_2.veragrid",
+        "kundur_from_gui_6_3_4.veragrid",
+        "kundur_from_gui_6_3_8.veragrid",
     )
     emt_file_names: tuple[str, ...] = (
         "emt_syst_6_1_3.veragrid",
