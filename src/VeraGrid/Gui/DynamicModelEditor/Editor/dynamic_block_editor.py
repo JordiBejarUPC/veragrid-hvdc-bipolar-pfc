@@ -9544,6 +9544,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         reference: VarPowerFlowReferenceType
         root_var: Var
         mapping_key: VarPowerFlowReferenceType
+        has_unpersisted_template_terminal_child: bool = False
+        child_block: Block
+        child_input: Var
+        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
+            for child_block in self.main_block.children:
+                for child_input in child_block.in_vars:
+                    if child_input.ref in (
+                            VarPowerFlowReferenceType.vf_N,
+                            VarPowerFlowReferenceType.vf_A,
+                            VarPowerFlowReferenceType.vf_B,
+                            VarPowerFlowReferenceType.vf_C,
+                            VarPowerFlowReferenceType.Vf_dc,
+                            VarPowerFlowReferenceType.vt_N,
+                            VarPowerFlowReferenceType.vt_A,
+                            VarPowerFlowReferenceType.vt_B,
+                            VarPowerFlowReferenceType.vt_C,
+                            VarPowerFlowReferenceType.Vt_dc,
+                    ):
+                        has_unpersisted_template_terminal_child = True
+                    else:
+                        pass
+        else:
+            pass
+        is_template_backed_branch: bool = (
+                isinstance(self.api_object, BranchParent)
+                and (
+                        self.api_object.emt_template is not None
+                        or has_unpersisted_template_terminal_child
+                )
+        )
 
         expected_inputs_by_ref, expected_outputs_by_ref = build_expected_root_emt_interface_for_device(self.api_object)
 
@@ -9588,29 +9618,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        rebuilt_inputs: list[Var] = list()
         rebuilt_input_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        for reference, authoritative_bus_input in expected_inputs_by_ref.items():
-            existing_input: Var | None = current_input_by_ref.get(reference, None)
-            if existing_input is None:
-                rebuilt_input: Var = self.var_factory.add_var(
-                    name=reference.name,
-                    reference=reference,
-                )
-                changed = True
-            else:
-                rebuilt_input = existing_input
+        if is_template_backed_branch:
+            rebuilt_inputs: list[Var] = list()
+            for reference, authoritative_bus_input in expected_inputs_by_ref.items():
+                existing_input: Var | None = current_input_by_ref.get(reference, None)
+                if existing_input is None:
+                    rebuilt_input: Var = self.var_factory.add_var(
+                        name=reference.name,
+                        reference=reference,
+                    )
+                    changed = True
+                else:
+                    rebuilt_input = existing_input
 
-            # The branch root owns the semantic vf/vt endpoint. Keep the bus
-            # v_* variable separate and register only the physical connection
-            # between both identities.
-            self.var_factory.add_connections(
-                vars_to_subs=list((rebuilt_input,)),
-                incoming_vars=list((authoritative_bus_input,)),
-            )
-            rebuilt_inputs.append(rebuilt_input)
-            rebuilt_input_by_ref[reference] = rebuilt_input
-        self.main_block.in_vars = rebuilt_inputs
+                # A template-backed branch owns distinct vf/vt endpoints. The
+                # bus v_* variable remains the physical source for each one.
+                self.var_factory.add_connections(
+                    vars_to_subs=list((rebuilt_input,)),
+                    incoming_vars=list((authoritative_bus_input,)),
+                )
+                rebuilt_inputs.append(rebuilt_input)
+                rebuilt_input_by_ref[reference] = rebuilt_input
+            self.main_block.in_vars = rebuilt_inputs
+        else:
+            self.main_block.in_vars = [
+                expected_inputs_by_ref[reference]
+                for reference in expected_inputs_by_ref.keys()
+            ]
+            for reference, authoritative_input in expected_inputs_by_ref.items():
+                rebuilt_input_by_ref[reference] = authoritative_input
 
         rebuilt_outputs: list[Var] = list()
         for reference in expected_outputs_by_ref.keys():
@@ -9751,6 +9788,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         created_initial_authoritative_interface: bool = False
         root_var: Var
         reference: VarPowerFlowReferenceType
+        has_unpersisted_template_terminal_child: bool = False
+        child_block: Block
+        child_input: Var
+        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
+            for child_block in self.main_block.children:
+                for child_input in child_block.in_vars:
+                    if child_input.ref in (
+                            VarPowerFlowReferenceType.vf_N,
+                            VarPowerFlowReferenceType.vf_A,
+                            VarPowerFlowReferenceType.vf_B,
+                            VarPowerFlowReferenceType.vf_C,
+                            VarPowerFlowReferenceType.Vf_dc,
+                            VarPowerFlowReferenceType.vt_N,
+                            VarPowerFlowReferenceType.vt_A,
+                            VarPowerFlowReferenceType.vt_B,
+                            VarPowerFlowReferenceType.vt_C,
+                            VarPowerFlowReferenceType.Vt_dc,
+                    ):
+                        has_unpersisted_template_terminal_child = True
+                    else:
+                        pass
+        else:
+            pass
+        is_template_backed_branch: bool = (
+                isinstance(self.api_object, BranchParent)
+                and (
+                        self.api_object.emt_template is not None
+                        or has_unpersisted_template_terminal_child
+                )
+        )
 
         if not self.is_root_editor or self.mode != DynamicSimulationMode.EMT:
             return False
@@ -9833,32 +9900,59 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         for reference, authoritative_input in expected_inputs_by_ref.items():
             existing_input: Var | None = current_input_by_ref.get(reference, None)
-            if existing_input is None:
-                root_input: Var = self.var_factory.add_var(
-                    name=reference.name,
-                    reference=reference,
-                )
-                self.main_block.in_vars.append(root_input)
-                self.main_block.external_mapping[reference] = root_input
-                if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
-                                                                                                None) is None:
-                    wrapper_block = Block(name=root_input.name)
-                    wrapper_block.out_vars = list((root_input,))
-                    self.main_block.add(wrapper_block)
-                    interface_input_wrappers[reference] = wrapper_block
+            if is_template_backed_branch:
+                if existing_input is None:
+                    root_input: Var = self.var_factory.add_var(
+                        name=reference.name,
+                        reference=reference,
+                    )
+                    self.main_block.in_vars.append(root_input)
+                    self.main_block.external_mapping[reference] = root_input
+                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
+                                                                                                    None) is None:
+                        wrapper_block = Block(name=root_input.name)
+                        wrapper_block.out_vars = list((root_input,))
+                        self.main_block.add(wrapper_block)
+                        interface_input_wrappers[reference] = wrapper_block
+                    else:
+                        pass
+                    changed = True
                 else:
-                    pass
-                changed = True
-            else:
-                root_input = existing_input
-                self.main_block.external_mapping[reference] = root_input
+                    root_input = existing_input
+                    self.main_block.external_mapping[reference] = root_input
 
-            # Preserve the branch-side semantic endpoint while maintaining its
-            # physical link to the current authoritative bus voltage variable.
-            self.var_factory.add_connections(
-                vars_to_subs=list((root_input,)),
-                incoming_vars=list((authoritative_input,)),
-            )
+                # Only direct branch templates expose side-specific vf/vt root
+                # variables that must remain separate from the bus identity.
+                self.var_factory.add_connections(
+                    vars_to_subs=list((root_input,)),
+                    incoming_vars=list((authoritative_input,)),
+                )
+            else:
+                if existing_input is None:
+                    root_input = authoritative_input
+                    self.main_block.in_vars.append(root_input)
+                    self.main_block.external_mapping[reference] = root_input
+                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
+                                                                                                    None) is None:
+                        wrapper_block = Block(name=root_input.name)
+                        wrapper_block.out_vars = list((root_input,))
+                        self.main_block.add(wrapper_block)
+                        interface_input_wrappers[reference] = wrapper_block
+                    else:
+                        pass
+                    changed = True
+                else:
+                    if existing_input is authoritative_input:
+                        pass
+                    else:
+                        if reference in missing_input_wrapper_refs:
+                            self.main_block.update_model(existing_input, authoritative_input)
+                            rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
+                            changed = True
+                        else:
+                            pass
+                    root_input = authoritative_input
+                    self.main_block.external_mapping[reference] = root_input
 
             wrapper_block = interface_input_wrappers.get(reference, None)
             if wrapper_block is not None:
