@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButto
 from PySide6.QtGui import (QDropEvent, QDragEnterEvent, QDragMoveEvent)
 from PySide6.QtCore import Qt, QPointF, Signal
 
+from VeraGridEngine import BlockType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
@@ -12789,7 +12790,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                   graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
                   graph.GenericBlockItem | None = None
 
-            if block_type == BlockType.INPUT_CONN or block_type == BlockType.OUTPUT_CONN:
+            if block_type in [BlockType.INPUT_CONN,
+                              BlockType.OUTPUT_CONN,
+                              BlockType.MEASUREMENTS_CURRENT_FROM_DC,
+                              BlockType.MEASUREMENTS_CURRENT_FROM_PQ,
+                              BlockType.MEASUREMENTS_P_Q,
+                              BlockType.MEASUREMENTS_VOLTAGE_ANGLE,
+                              BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
+                              BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
+                              BlockType.MEASUREMENTS_PLL]:
                 if self.mode == DynamicSimulationMode.EMT:
                     # EMT interface nodes are individual protected views over
                     # one authoritative root variable. Repair legacy identity
