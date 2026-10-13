@@ -180,3 +180,27 @@ def test_remedial_action_group_dependencies_survive_unordered_roundtrip(tmp_path
     else:
         pass
     assert equal
+
+
+def test_remedial_action_group_monitored_device_survives_roundtrip(tmp_path: Path) -> None:
+    """Resolve a broad physical-device reference after native circuit loading.
+
+    :param tmp_path: Isolated pytest output directory.
+    :return: None.
+    """
+    monitored_bus: dev.Bus = dev.Bus(name='Monitored bus')
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup(name='Bus voltage condition')
+    group.monitored_device = monitored_bus
+
+    circuit: dev.MultiCircuit = dev.MultiCircuit()
+    circuit.add_bus(obj=monitored_bus)
+    circuit.add_remedial_action_group(obj=group)
+
+    output_path: Path = tmp_path / 'remedial_action_group_monitored_device.veragrid'
+    FileSave(circuit=circuit, file_name=str(output_path)).save()
+    file_open: FileOpen = FileOpen(file_name=str(output_path))
+    restored: dev.MultiCircuit = file_open.open()
+
+    restored_group: dev.RemedialActionGroup = restored.remedial_action_groups[0]
+    assert restored_group.monitored_device is restored.buses[0]
+    assert not any(entry.severity.value == 'Error' for entry in file_open.logger.entries)

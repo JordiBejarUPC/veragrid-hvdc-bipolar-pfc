@@ -23,6 +23,7 @@ from VeraGridEngine.IO.manufacturer_native.model_info_codec import decode_manufa
 from VeraGridEngine.enumerations import IeeeCigreDllPlatform, IeeeCigreDllVerificationStatus
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Parents.editable_device import GCProp, EditableDevice
+from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Profiles import AnyProfile
 from VeraGridEngine.Utils.Symbolic.symbolic_io import (BlockSaver, BlockParser, Block,
                                                        normalize_persisted_block_uid,
@@ -1073,7 +1074,8 @@ def parse_object_type_from_dataframe(
         object_type_key: str,
         data: Dict[str, Union[float, str, pd.DataFrame]],
         logger: Logger,
-        reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]]) -> Tuple[
+        reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]],
+        physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]]) -> Tuple[
             List[ALL_DEV_TYPES], Dict[str, ALL_DEV_TYPES], CreatedOnTheFly]:
     """
     Convert a DataFrame to a list of VeraGrid devices
@@ -1086,6 +1088,7 @@ def parse_object_type_from_dataframe(
     :param data: Complete data collection to find the profiles
     :param logger: Logger instance
     :param reflexive_references: References to resolve after all device types are loaded
+    :param physical_device_references: References to resolve against all physical devices
     :return: devices, devices_dict
     """
     # dictionary to be filled with this type of objects
@@ -1174,6 +1177,12 @@ def parse_object_type_from_dataframe(
                                                          value=ref_idtag)
                             elif gc_prop.reflexive:
                                 reflexive_references.append((elm, gc_prop, str(property_value)))
+                            elif gc_prop.tpe == DeviceType.PhysicalDeviceType:
+                                if isinstance(elm, PointerDeviceParent):
+                                    # PointerDeviceParent resolves this after parsing its concrete tpe.
+                                    pass
+                                else:
+                                    physical_device_references.append((elm, gc_prop, str(property_value)))
                             else:
 
                                 # legacy operations: this is from when area, zone and substation were strings
@@ -1440,7 +1449,8 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                 block_parser: BlockParser,
                                 logger: Logger,
                                 text_func: Union[Callable, None] = None,
-                                reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None):
+                                reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None,
+                                physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None):
     """
 
     :param template_elm:
@@ -1451,6 +1461,7 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
     :param logger:
     :param text_func:
     :param reflexive_references:
+    :param physical_device_references:
     :return:
     """
     # dictionary to be filled with this type of objects
@@ -1533,6 +1544,18 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                                          device_class=template_elm.device_type.value,
                                                          device_property=gc_prop.name,
                                                          value=ref_idtag)
+                                elif gc_prop.tpe == DeviceType.PhysicalDeviceType:
+                                    if isinstance(elm, PointerDeviceParent):
+                                        # PointerDeviceParent resolves this after parsing its concrete tpe.
+                                        pass
+                                    elif physical_device_references is not None:
+                                        physical_device_references.append((elm, gc_prop, ref_idtag))
+                                    else:
+                                        logger.add_error("No device of the referenced type",
+                                                         device=elm.idtag,
+                                                         device_class=template_elm.device_type.value,
+                                                         device_property=gc_prop.name,
+                                                         value=property_value)
                                 else:
                                     logger.add_error("No device of the referenced type",
                                                      device=elm.idtag,
@@ -2300,6 +2323,7 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
 
     # Reflexive references need all objects registered before resolving their IDs.
     reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] = list()
+    physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] = list()
 
     # ------------------------------------------------------------------------------------------------------------------
     # Legacy DataFrame processing
@@ -2328,7 +2352,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                     object_type_key=object_type_key,
                     data=data,
                     logger=logger,
-                    reflexive_references=reflexive_references
+                    reflexive_references=reflexive_references,
+                    physical_device_references=physical_device_references
                 )
 
                 # add the elements that were created on the fly...
@@ -2456,7 +2481,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                         block_parser=block_parser,
                         logger=logger,
                         text_func=text_func,
-                        reflexive_references=reflexive_references
+                        reflexive_references=reflexive_references,
+                        physical_device_references=physical_device_references
                     )
 
                     # set/augment the dictionary per type for later
@@ -2489,10 +2515,33 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                                 elements_dict_by_type=elements_dict_by_type,
                                 logger=logger)
 
+    all_elements_dict: Dict[str, ALL_DEV_TYPES] = dict()
+    if len(physical_device_references) > 0:
+        all_elements_dict, _ = circuit.get_all_elements_dict()
+        for source_elm, gc_prop, ref_idtag in physical_device_references:
+            ref_elm = all_elements_dict.get(ref_idtag, None)
+            if ref_elm is not None:
+                try:
+                    source_elm.set_snapshot_value(gc_prop.name, ref_elm)
+                except (TypeError, ValueError) as error:
+                    logger.add_error("Could not set reference",
+                                     device=source_elm.idtag,
+                                     device_class=source_elm.device_type.value,
+                                     device_property=gc_prop.name,
+                                     value=ref_idtag,
+                                     comment=str(error))
+            else:
+                logger.add_error("Could not locate reference",
+                                 device=source_elm.idtag,
+                                 device_class=source_elm.device_type.value,
+                                 device_property=gc_prop.name,
+                                 value=ref_idtag)
+    else:
+        pass
+
     # fill in device into pointer devices ------------------------------------------------------------------------------
 
     to_delete: List[ALL_DEV_TYPES] = list()
-    all_elements_dict: Dict[str, ALL_DEV_TYPES] = dict()
     for dtype in [
         DeviceType.PiMeasurementDevice,
         DeviceType.QiMeasurementDevice,
