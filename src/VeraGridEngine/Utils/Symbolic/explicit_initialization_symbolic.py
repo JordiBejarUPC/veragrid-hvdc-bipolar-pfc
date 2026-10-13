@@ -564,6 +564,64 @@ def collect_direct_algebraic_initializers(
         )
 
 
+def initialization_dependency_reaches_uid(
+        start_var: Var,
+        target_uid: int,
+        init_vars: Dict[Var, Union[Expr, Const]],
+        visited_uids: set[int],
+) -> bool:
+    """Check whether one initialization dependency reaches a target variable.
+
+    Direct algebraic assignments are inferred from DAE residuals rather than
+    explicitly declared as initialization equations. Before admitting one of
+    those inferred assignments, its dependency chain must remain acyclic with
+    the authoritative explicit initialization equations.
+
+    :param start_var: Dependency from which to traverse initialization equations.
+    :param target_uid: Candidate variable whose re-entry would close a cycle.
+    :param init_vars: Candidate initialization equations indexed by target variable.
+    :param visited_uids: Variable identities already inspected during this traversal.
+    :return: Whether the dependency chain reaches ``target_uid``.
+    """
+    if start_var.uid == target_uid:
+        return True
+    else:
+        pass
+
+    if start_var.uid in visited_uids:
+        return False
+    else:
+        visited_uids.add(start_var.uid)
+
+    start_equation: Union[Expr, Const] | None = None
+    equation_var: Var
+    equation: Union[Expr, Const]
+    for equation_var, equation in init_vars.items():
+        if start_equation is None and equation_var.uid == start_var.uid:
+            start_equation = equation
+        else:
+            pass
+
+    if start_equation is None:
+        return False
+    else:
+        pass
+
+    dependency_var: Var
+    for dependency_var in get_expression_vars(start_equation):
+        if initialization_dependency_reaches_uid(
+                start_var=dependency_var,
+                target_uid=target_uid,
+                init_vars=init_vars,
+                visited_uids=visited_uids,
+        ):
+            return True
+        else:
+            pass
+
+    return False
+
+
 def add_direct_algebraic_init_dependencies(
         init_vars: Dict[Var, Union[Expr, Const]],
         direct_initializers: Dict[Var, Expr],
@@ -597,8 +655,34 @@ def add_direct_algebraic_init_dependencies(
                         if direct_eq is None:
                             pass
                         else:
-                            init_vars[dependency_var] = direct_eq
-                            dependency_added = True
+                            # A legacy EMT terminal output can be both the seed
+                            # of an explicit state initializer and a direct DAE
+                            # result of that same state. Pulling the inferred DAE
+                            # assignment into the explicit graph would turn two
+                            # equivalent relations into an artificial cycle.
+                            candidate_init_vars: Dict[Var, Union[Expr, Const]] = dict(init_vars)
+                            candidate_init_vars[dependency_var] = direct_eq
+                            creates_cycle: bool = False
+                            direct_dependency_var: Var
+                            for direct_dependency_var in get_expression_vars(direct_eq):
+                                if initialization_dependency_reaches_uid(
+                                        start_var=direct_dependency_var,
+                                        target_uid=dependency_var.uid,
+                                        init_vars=candidate_init_vars,
+                                        visited_uids=set(),
+                                ):
+                                    creates_cycle = True
+                                else:
+                                    pass
+
+                            if creates_cycle:
+                                # Keep the existing work-vector/PF seed as the
+                                # boundary value. Explicit declarations remain
+                                # authoritative over inferred DAE assignments.
+                                pass
+                            else:
+                                init_vars[dependency_var] = direct_eq
+                                dependency_added = True
 
 def build_explicit_init_graph(
         mdl: Block,
@@ -643,16 +727,6 @@ def build_explicit_init_graph(
         mdl=mdl,
         direct_initializers=direct_initializers,
     )
-    direct_var: Var
-    direct_eq: Expr
-    for direct_var, direct_eq in direct_initializers.items():
-        if direct_var in init_vars:
-            pass
-        else:
-            if direct_var.uid in preserved_uids:
-                pass
-            else:
-                init_vars[direct_var] = direct_eq
     add_direct_algebraic_init_dependencies(
         init_vars=init_vars,
         direct_initializers=direct_initializers,

@@ -6,6 +6,7 @@ import os
 import numpy as np
 
 import VeraGridEngine.api as gce
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator
@@ -202,6 +203,9 @@ def _simulate_legacy_rms_file(file_path: str) -> None:
     assert bool(np.all(rms_results.converged[active_group_mask])), (
         f"RMS simulation did not converge for legacy file: {file_path}"
     )
+    assert bool(np.all(np.isfinite(rms_results.values[-1, :, active_group_mask]))), (
+        f"RMS simulation did not populate its final requested sample for legacy file: {file_path}"
+    )
     assert rms_driver.logger.has_errors() is False, (
         f"RMS simulation reported errors for legacy file: {file_path}"
     )
@@ -217,6 +221,15 @@ def _simulate_legacy_emt_file(file_path: str) -> None:
     # cannot remain referenced while the following archive is being loaded.
     grid: MultiCircuit = gce.open_file(file_path)
     _ensure_active_emt_event_group(grid=grid)
+
+    # The GUI reconciles every saved EMT terminal contract before constructing
+    # the driver. This step is essential for legacy coverage because historical
+    # root IO variables can retain their semantic references only through the
+    # saved external mapping.
+    preflight_logger: Logger = grid.check_emt_models()
+    assert preflight_logger.has_errors() is False, (
+        f"EMT GUI preflight rejected legacy file: {file_path}\n{preflight_logger}"
+    )
 
     # EMT uses the three-phase operating point when it is available, matching
     # the normal GUI execution path for these archived EMT systems.
@@ -262,6 +275,12 @@ def _simulate_legacy_emt_file(file_path: str) -> None:
     )
     assert bool(np.all(emt_results.converged[active_group_mask])), (
         f"EMT simulation did not converge for legacy file: {file_path}"
+    )
+    assert bool(np.all(np.isfinite(emt_results.values[-1, :, active_group_mask]))), (
+        f"EMT simulation did not populate its final requested sample for legacy file: {file_path}"
+    )
+    assert bool(np.all(np.isfinite(emt_results.diff_values[-1, :, active_group_mask]))), (
+        f"EMT simulation produced non-finite final derivatives for legacy file: {file_path}"
     )
     assert emt_driver.logger.has_errors() is False, (
         f"EMT simulation reported errors for legacy file: {file_path}\n"
@@ -473,6 +492,7 @@ def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
         "kundur_from_gui_6_3_8.veragrid",
     )
     emt_file_names: tuple[str, ...] = (
+        "emt_syst_6_0_22.veragrid",
         "emt_syst_6_1_3.veragrid",
         "emt_syst_6_2_4.veragrid",
         "emt_syst_6_3_8.veragrid",

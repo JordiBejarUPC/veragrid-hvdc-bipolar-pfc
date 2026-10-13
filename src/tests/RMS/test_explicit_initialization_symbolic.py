@@ -1,3 +1,5 @@
+"""Tests for the symbolic explicit-initialization workflow used by RMS problems."""
+
 import numpy as np
 import scipy.sparse as sp
 
@@ -160,6 +162,48 @@ def test_direct_algebraic_initialization_preserves_external_seed() -> None:
     assert init_vars[measured_power] is physical_power
     assert dependencies[measured_power] == list()
     assert topological_order.index(measured_power) < topological_order.index(controller_state)
+    assert len(init_events) == 0
+
+
+def test_direct_algebraic_back_edge_remains_an_external_boundary_seed() -> None:
+    """Reject an inferred terminal equation that closes a legacy EMT cycle.
+
+    Historical PI-line models initialize the internal series current from a
+    terminal current. The DAE also computes that terminal current from the same
+    series current. The terminal equation is a valid runtime residual, but it
+    must remain outside the explicit graph so the operating-point seed breaks
+    the otherwise artificial two-equation cycle.
+
+    :return: None.
+    """
+    terminal_current: Var = Var("if_Pi_A")
+    series_current: Var = Var("i_ser_Pi_A")
+    capacitor_current: Var = Var("i_cap_f_Pi_A")
+    block: Block = Block(
+        state_vars=list((series_current,)),
+        state_eqs=list((Const(0.0),)),
+        algebraic_vars=list((terminal_current, capacitor_current)),
+        algebraic_eqs=list((
+            terminal_current - (series_current + capacitor_current),
+        )),
+        init_eqs=dict((
+            (series_current, terminal_current - capacitor_current),
+            (capacitor_current, Const(0.0)),
+        )),
+        name="Legacy PI-line terminal initialization",
+    )
+
+    init_vars: dict[Var, Expr | Const]
+    dependencies: dict[Var, list[Var]]
+    topological_order: list[Var]
+    init_events: dict[Var, Expr | Const]
+    init_vars, dependencies, topological_order, init_events = build_explicit_init_graph(
+        mdl=block,
+    )
+
+    assert terminal_current not in init_vars
+    assert dependencies[series_current] == list((capacitor_current,))
+    assert topological_order.index(capacitor_current) < topological_order.index(series_current)
     assert len(init_events) == 0
 
 

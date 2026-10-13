@@ -11,8 +11,41 @@ import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory, build_persisted_identity_lookup
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver, expr_to_dict, parse_expr, parse_expr_list
+from VeraGridEngine.Utils.Symbolic.symbolic_io import (
+    BlockParser,
+    BlockSaver,
+    expr_to_dict,
+    parse_expr,
+    parse_expr_list,
+    symbolic_objects_to_dict,
+)
 from VeraGridEngine.enumerations import LogSeverity, ParamPowerFlowReferenceType
+
+
+def test_symbolic_object_serialization_does_not_mutate_source_registry() -> None:
+    """Keep symbolic serialization read-only even for a noncanonical lookup key.
+
+    Factory registries normally use the object's UID as their key, but a saver
+    must not modify its input while iterating if a historical or reconstructed
+    registry uses another valid lookup key.
+
+    :return: None.
+    """
+    source_constant: sym.Const = sym.Const(value=3.0)
+    source_registry: Dict[int | str, sym.Const] = dict((("legacy-key", source_constant),))
+    original_keys: tuple[int | str, ...] = tuple(source_registry.keys())
+
+    serialized_objects: List[Dict[str, Any]] = symbolic_objects_to_dict(
+        obj_dict=source_registry,
+    )
+
+    assert tuple(source_registry.keys()) == original_keys
+    assert source_registry["legacy-key"] is source_constant
+    assert serialized_objects == list((dict(
+        type="Const",
+        value=3.0,
+        uid=source_constant.uid,
+    ),))
 
 
 def test_shared_expression_roundtrip_preserves_expr_ref_identity() -> None:
@@ -790,6 +823,103 @@ def test_legacy_governor_migration_is_idempotent_after_save() -> None:
     assert len(first_logger.entries) == 1
     assert first_logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
     assert len(second_logger.entries) == 0
+
+
+def test_current_static_parameter_contract_requires_no_migration() -> None:
+    """Leave a current owner-local static parameter byte-for-byte equivalent.
+
+    A current block stores both the constant declaration and its API mapping on
+    the same owner. Parsing, saving and parsing this layout must neither invoke
+    legacy repair nor change the persisted symbolic contract.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    source_parameter: sym.Var = source_factory.add_var("g")
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.g
+    source_child: Block = Block(
+        name="current line equations",
+        parameters=dict(((source_parameter, sym.Const(5.0)),)),
+        api_obj_mapping=dict(((mapping_key, source_parameter),)),
+    )
+    source_root: Block = Block(
+        name="current line wrapper",
+        children=list((source_child,)),
+    )
+    source_saver: BlockSaver = BlockSaver(source_factory)
+    source_saver.save_block(source_root, main=True)
+
+    restored_factory: VarFactory = VarFactory()
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(restored_factory, logger=logger)
+    parser.parse_consts(source_saver.get_const_to_save())
+    parser.parse_vars(source_saver.get_vars_to_save())
+    parser.parse_diff_vars(source_saver.get_diff_vars_to_save())
+    restored_root: Block = parser.parse_block(
+        blocks_data=source_saver.get_blocks(),
+        main_block_uid=source_root.uid,
+    )
+    restored_saver: BlockSaver = BlockSaver(restored_factory)
+    restored_saver.save_block(restored_root, main=True)
+
+    assert logger.entries == list()
+    assert restored_saver.get_blocks() == source_saver.get_blocks()
+
+
+def test_legacy_static_owner_migration_is_idempotent_after_save() -> None:
+    """Apply wrapper-to-child ownership repair exactly once.
+
+    Historical RMS line wrappers stored the API mapping above the child which
+    declared the constant. The first load must localize that mapping; a save and
+    second load must then produce no further migration or structural change.
+
+    :return: None.
+    """
+    source_factory: VarFactory = VarFactory()
+    source_parameter: sym.Var = source_factory.add_var("g")
+    mapping_key: ParamPowerFlowReferenceType = ParamPowerFlowReferenceType.g
+    source_child: Block = Block(
+        name="legacy line equations",
+        parameters=dict(((source_parameter, sym.Const(5.0)),)),
+    )
+    source_root: Block = Block(
+        name="legacy line wrapper",
+        children=list((source_child,)),
+        api_obj_mapping=dict(((mapping_key, source_parameter),)),
+    )
+    source_saver: BlockSaver = BlockSaver(source_factory)
+    source_saver.save_block(source_root, main=True)
+
+    first_factory: VarFactory = VarFactory()
+    first_logger: Logger = Logger()
+    first_parser: BlockParser = BlockParser(first_factory, logger=first_logger)
+    first_parser.parse_consts(source_saver.get_const_to_save())
+    first_parser.parse_vars(source_saver.get_vars_to_save())
+    first_parser.parse_diff_vars(source_saver.get_diff_vars_to_save())
+    first_root: Block = first_parser.parse_block(
+        blocks_data=source_saver.get_blocks(),
+        main_block_uid=source_root.uid,
+    )
+    first_saver: BlockSaver = BlockSaver(first_factory)
+    first_saver.save_block(first_root, main=True)
+
+    second_factory: VarFactory = VarFactory()
+    second_logger: Logger = Logger()
+    second_parser: BlockParser = BlockParser(second_factory, logger=second_logger)
+    second_parser.parse_consts(first_saver.get_const_to_save())
+    second_parser.parse_vars(first_saver.get_vars_to_save())
+    second_parser.parse_diff_vars(first_saver.get_diff_vars_to_save())
+    second_root: Block = second_parser.parse_block(
+        blocks_data=first_saver.get_blocks(),
+        main_block_uid=first_root.uid,
+    )
+    second_saver: BlockSaver = BlockSaver(second_factory)
+    second_saver.save_block(second_root, main=True)
+
+    assert len(first_logger.entries) == 1
+    assert first_logger.entries[0].msg == "Migrated legacy dynamic parameter declarations"
+    assert second_logger.entries == list()
+    assert second_saver.get_blocks() == first_saver.get_blocks()
 
 
 @pytest.mark.parametrize(

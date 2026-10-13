@@ -37,96 +37,75 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, ParamPowerFlowReferenceType
 
 
-def symbolic_objects_to_dict(obj_dict: Dict[int | str, Var | Const | Var | SharedVarReferenceType]) -> List[Dict[str, Any]]:
-    """
-    Save all unique variables, differential variables, and constants.
-    :param obj_dict: Dictionary storing the unique objects
-    :return: List of dictionaries representing each object
-    """
-    lst: List[Dict[str, Any]] = list()
+def symbolic_objects_to_dict(
+        obj_dict: Mapping[int | str, Var | Const | SharedVarReferenceType],
+) -> List[Dict[str, Any]]:
+    """Serialize one symbolic-object registry without modifying its owner.
 
-    for uuid, expr in obj_dict.items():
+    The registry key is intentionally irrelevant to the persisted format: every
+    symbolic object carries its own stable identity. Treating the input as a
+    read-only mapping also prevents serialization from changing a factory while
+    its entries are being traversed.
 
+    :param obj_dict: Symbolic objects indexed by their factory lookup keys.
+    :return: Serialized records in the registry's iteration order.
+    """
+    serialized_objects: List[Dict[str, Any]] = list()
+    expr: Var | Const | SharedVarReferenceType
+
+    # Serialize values only. Registry keys are an in-memory lookup detail and
+    # must never be rewritten as a side effect of saving a model.
+    for expr in obj_dict.values():
         if isinstance(expr, Const):
-
-            # add it to the references dict
-            obj_dict[expr.uid] = expr
-
-            # The const didn't exist, we create it here
             if isinstance(expr.value, complex):
-                lst.append({"type": "Const",
-                            "value": [expr.value.real, expr.value.imag],
-                            "kind": "complex",
-                            "uid": expr.uid})
+                serialized_objects.append({
+                    "type": "Const",
+                    "value": [expr.value.real, expr.value.imag],
+                    "kind": "complex",
+                    "uid": expr.uid,
+                })
             else:
-                lst.append({"type": "Const",
-                            "value": expr.value,
-                            "uid": expr.uid})
-
+                serialized_objects.append({
+                    "type": "Const",
+                    "value": expr.value,
+                    "uid": expr.uid,
+                })
         elif isinstance(expr, Var):
-            shared = expr.shared_ref
+            shared_reference: SharedVarReferenceType | None = expr.shared_ref
+            object_type: str
+            base_var_uid: int | None
             if expr.base_var is not None:
-                if type(expr.ref) == str:
-                    lst.append({
-                        "type": "DiffVar",
-                        "name": expr.name,
-                        "uid": expr.uid,
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "base_var": expr.base_var.non_mutable_uid,
-                        "shared_ref": {"name": shared.name if shared is not None else None,
-                                "uid": shared.uid if shared is not None else None},
-                        "ref": expr.ref.value if expr.ref is not None else None,
-                    })
-                else:
-                    lst.append({
-                        "type": "DiffVar",
-                        "name": expr.name,
-                        "uid": expr.uid,
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "base_var": expr.base_var.non_mutable_uid,
-                        "shared_ref": {"name": shared.name if shared is not None else None,
-                                "uid": shared.uid if shared is not None else None},
-                        "ref": expr.ref.value if expr.ref is not None else None,
-                    })
-
-
-
+                object_type = "DiffVar"
+                base_var_uid = expr.base_var.non_mutable_uid
             else:
-                # it is a normal var
-                if type(expr.ref) == str:
-                    lst.append({"type": "Var",
-                                "name": expr.name,
-                                "uid": expr.uid,
-                                "non_mutable_uid": expr.non_mutable_uid,
-                                "base_var": None,
-                                "shared_ref": {"name": shared.name if shared is not None else None,
-                                                "uid": shared.uid if shared is not None else None},
-                                "ref": expr.ref.value if expr.ref is not None else None,
-                                })
-                else:
-                    lst.append({"type": "Var",
-                                "name": expr.name,
-                                "uid": expr.uid,
-                                "non_mutable_uid": expr.non_mutable_uid,
-                                "base_var": None,
-                                "shared_ref": {"name": shared.name if shared is not None else None,
-                                                "uid": shared.uid if shared is not None else None},
-                                "ref": expr.ref.value if expr.ref is not None else None,
-                                })
+                object_type = "Var"
+                base_var_uid = None
 
-        if isinstance(expr, SharedVarReferenceType):
-            lst.append({"type": "share_reference",
-                        "name": expr.name,
-                        "uid": expr.uid})
+            serialized_objects.append({
+                "type": object_type,
+                "name": expr.name,
+                "uid": expr.uid,
+                "non_mutable_uid": expr.non_mutable_uid,
+                "base_var": base_var_uid,
+                "shared_ref": {
+                    "name": shared_reference.name if shared_reference is not None else None,
+                    "uid": shared_reference.uid if shared_reference is not None else None,
+                },
+                "ref": expr.ref.value if expr.ref is not None else None,
+            })
+        elif isinstance(expr, SharedVarReferenceType):
+            serialized_objects.append({
+                "type": "share_reference",
+                "name": expr.name,
+                "uid": expr.uid,
+            })
+        else:
+            # The closed union above documents every supported persisted object.
+            # This branch keeps the serializer tolerant of an invalid runtime
+            # collection without inventing an unsupported file record.
+            pass
 
-        if isinstance(expr, Connection):
-            lst.append({"type": "Connection",
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "name": expr.name,
-                        "uid": expr.uid})
-
-
-    return lst
+    return serialized_objects
 
 def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List[Any]]:
 
@@ -2298,29 +2277,6 @@ class BlockParser:
 
         return resolved_var
 
-    def _get_var_by_non_mutable_uid(self, non_mutable_uid: int) -> Var:
-        """
-        Recover one algebraic variable using its stable non-mutable UID.
-
-        The symbolic connection system intentionally aliases connected
-        variables by rewriting their runtime ``uid`` values. That aliasing is
-        required by the solver, but block interfaces such as ``in_vars`` and
-        ``out_vars`` must still be reconstructed with the original variable
-        objects so metadata like ``ref`` keeps the semantic meaning assigned by
-        the template author. Looking up ports by the mutable ``uid`` after
-        replaying saved connections can therefore return a different connected
-        variable, such as a bus variable replacing a branch terminal variable.
-
-        :param non_mutable_uid: Stable symbolic variable identity.
-        :return: Matching algebraic variable.
-        :raises KeyError: If the variable is not present in the factory.
-        """
-        var_obj: Var | None = self._var_identity_lookup.get(non_mutable_uid, None)
-        if var_obj is not None:
-            return var_obj
-        else:
-            raise KeyError(f"Var with non_mutable_uid {non_mutable_uid} was not found in VarFactory")
-
     def _find_var_or_diff_var_by_non_mutable_uid(self, non_mutable_uid: int) -> Var | None:
         """
         Recover one symbolic variable or differential variable by stable identity.
@@ -2345,49 +2301,45 @@ class BlockParser:
             else:
                 return None
 
-    def parse_consts(self, data: List[Dict[str, Any]]):
-        """
+    def parse_consts(self, data: List[Dict[str, Any]]) -> None:
+        """Restore constants into this parser's variable factory.
 
-        :param data:
-        :return:
+        :param data: Serialized constant records.
+        :return: None.
         """
         self.var_factory.parse_const_dict(data_list=data)
 
-    def parse_vars(self, data: List[Dict[str, Any]]):
-        """
+    def parse_vars(self, data: List[Dict[str, Any]]) -> None:
+        """Restore algebraic variables and refresh stable-identity lookups.
 
-        :param data:
-        :return:
+        :param data: Serialized algebraic-variable records.
+        :return: None.
         """
         self.var_factory.parse_var_dict(data_list=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_diff_vars(self, data: List[Dict[str, Any]]):
-        """
+    def parse_diff_vars(self, data: List[Dict[str, Any]]) -> None:
+        """Restore differential variables and refresh identity lookups.
 
-        :param data:
-        :return:
+        :param data: Serialized differential-variable records.
+        :return: None.
         """
         self.var_factory.parse_diff_var_dict(data_list=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_references(self, data: List[Dict[str, Any]]):
-        """
+    def parse_references(self, data: List[Dict[str, Any]]) -> None:
+        """Restore shared symbolic references into the variable factory.
 
-        :param data:
-        :type data:
-        :return:
-        :rtype:
+        :param data: Serialized shared-reference records.
+        :return: None.
         """
         self.var_factory.parse_references_dict(datalist=data)
 
-    def parse_connections(self, data: Dict[int, List[Any]]):
-        """
+    def parse_connections(self, data: Dict[int, List[Any]]) -> None:
+        """Restore symbolic connection aliases and refresh identity lookups.
 
-        :param data:
-        :type data:
-        :return:
-        :rtype:
+        :param data: Serialized connection records grouped by source identity.
+        :return: None.
         """
         self.var_factory.parse_connections_dict(datalist=data)
         self._rebuild_persisted_identity_lookups()
@@ -4520,13 +4472,6 @@ def compare_blocks(
         remain identical in production and diagnostic callers.
     :return: Whether both blocks produce the same persisted symbolic content.
     """
-    if testing:
-        # Diagnostic callers intentionally exercise the production equality
-        # path, so the flag does not select a weaker comparison algorithm.
-        pass
-    else:
-        pass
-
     # TODO: do not use dictionaries and compare directly using the block information
     saver1 = BlockSaver(var_factory1)
     saver1.save_block(block1, main=False)
