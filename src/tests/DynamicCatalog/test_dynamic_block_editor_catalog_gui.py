@@ -14,6 +14,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockP
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     DynamicEditorLibrary,
     LibraryDeviceTemplateSpec,
+    get_basic_procedural_category_path,
     get_dynamic_library_international_standard_descriptors,
     get_dynamic_library_procedural_descriptors,
 )
@@ -439,21 +440,18 @@ def _assert_index_has_icon(index: QtCore.QModelIndex) -> None:
     assert not icon_data.isNull()
 
 
-def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
+def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
     editor = _build_editor(DynamicSimulationMode.EMT)
     source_model = editor.library.library_model
     basic_item = source_model.invisibleRootItem().child(0)
-    native_item = basic_item.child(0)
     const_index: QtCore.QModelIndex = _find_index_by_label(source_model, "Const")
-    moving_average_descriptor: BasicBlockTemplateDescriptor = get_basic_block_catalog_descriptor_by_key()["movingavg"]
     moving_average_index: QtCore.QModelIndex = _find_index_by_path(
         source_model,
         (
             "Basic",
-            "Native",
             "Memory and discrete-time",
             "Moving average",
-            moving_average_descriptor.display_label,
+            "Moving average",
         ),
     )
 
@@ -461,12 +459,10 @@ def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
     assert source_model.headerData(0, QtCore.Qt.Orientation.Horizontal) == "Name"
     assert source_model.headerData(1, QtCore.Qt.Orientation.Horizontal) == "Description"
     assert basic_item.text() == "Basic"
-    assert basic_item.rowCount() == 1
-    assert native_item.text() == "Native"
     top_level_categories: list[str] = list()
     category_row: int
-    for category_row in range(native_item.rowCount()):
-        top_level_categories.append(native_item.child(category_row).text())
+    for category_row in range(basic_item.rowCount()):
+        top_level_categories.append(basic_item.child(category_row).text())
     assert top_level_categories == list((
         "Mathematical functions",
         "Continuous dynamics",
@@ -493,7 +489,7 @@ def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
         )),
         ("Memory and discrete-time", (
             "Sample and hold", "Previous value", "Exact time delay",
-            "Moving average", "Discrete integrator",
+            "Moving average",
         )),
         ("Logic and events", (
             "Logic gate", "Comparator", "Timed comparator", "Selector / Switch",
@@ -501,10 +497,9 @@ def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
         )),
         ("Limits and nonlinearities", (
             "Saturation", "Deadband", "Rate limiter", "Hysteresis",
-            "Piecewise function",
         )),
         ("Sources", (
-            "Constant", "Simulation time", "Step", "Ramp", "Pulse", "Sine",
+            "Constant", "Simulation time", "Step", "Pulse", "Sine",
             "Square", "Triangle", "Sawtooth",
         )),
         ("Lookup tables", (
@@ -523,46 +518,52 @@ def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
     for expected_category in expected_category_children:
         category_index: QtCore.QModelIndex = _find_index_by_path(
             source_model,
-            ("Basic", "Native", expected_category[0]),
+            ("Basic", expected_category[0]),
         )
         assert category_index.isValid()
         assert _collect_direct_child_labels(source_model, category_index) == list(expected_category[1])
     assert _find_index_by_path(
         source_model,
-        ("Basic", "Native", "Memory and discrete-time", "Moving average",
-         moving_average_descriptor.display_label),
+        ("Basic", "Memory and discrete-time", "Moving average", "Moving average"),
     ).isValid()
     assert _find_index_by_path(
         source_model,
-        ("Basic", "Native", "Transforms", "Park / dq0", "Park transform (dq)"),
+        ("Basic", "Transforms", "Park / dq0", "Park transform (dq)"),
     ).isValid()
     assert _find_index_by_path(
         source_model,
-        ("Basic", "Native", "Mechanical", "Drive train", "Gear Box"),
+        ("Basic", "Mechanical", "Drive train", "Gear Box"),
     ).isValid()
+    assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
     assert not _find_index_by_label(source_model, "Scaling and Products").isValid()
     ready_descriptors: list[BasicBlockTemplateDescriptor] = list(
         get_editor_ready_basic_block_catalog_descriptors()
     )
-    native_index: QtCore.QModelIndex = source_model.indexFromItem(native_item)
-    native_payloads: list[object] = _collect_leaf_payloads(
+    basic_index: QtCore.QModelIndex = source_model.indexFromItem(basic_item)
+    basic_payloads: list[object] = _collect_leaf_payloads(
         source_model,
         editor.block_role,
-        native_index,
+        basic_index,
     )
     descriptor_keys: list[str] = list()
-    native_payload: object
-    for native_payload in native_payloads:
-        if isinstance(native_payload, BasicBlockTemplateDescriptor):
-            descriptor_keys.append(native_payload.template_key)
+    basic_payload: object
+    for basic_payload in basic_payloads:
+        if isinstance(basic_payload, BasicBlockTemplateDescriptor):
+            descriptor_keys.append(basic_payload.template_key)
         else:
             pass
     expected_descriptor_keys: set[str] = set()
     ready_descriptor: BasicBlockTemplateDescriptor
     for ready_descriptor in ready_descriptors:
-        expected_descriptor_keys.add(ready_descriptor.template_key)
-    assert _count_descriptor_leaves(editor, native_item) == len(ready_descriptors)
-    assert len(descriptor_keys) == len(ready_descriptors)
+        if ready_descriptor.template_key not in (
+            "aflipflop", "delay", "flipflop", "gradlim_const",
+            "lastvalue_form_a", "lastvalue_form_b", "movingavg", "picdro_const",
+        ):
+            expected_descriptor_keys.add(ready_descriptor.template_key)
+        else:
+            pass
+    assert _count_descriptor_leaves(editor, basic_item) == len(expected_descriptor_keys)
+    assert len(descriptor_keys) == len(expected_descriptor_keys)
     assert set(descriptor_keys) == expected_descriptor_keys
     _assert_index_has_icon(source_model.index(0, 0))
     assert const_index.isValid()
@@ -583,18 +584,16 @@ def test_emt_editor_exposes_basic_block_catalog_under_basic() -> None:
     editor.close()
 
 
-def test_rms_editor_exposes_basic_block_catalog_under_basic() -> None:
+def test_rms_editor_exposes_flat_basic_block_catalog() -> None:
     editor = _build_editor(DynamicSimulationMode.RMS)
     source_model = editor.library.library_model
     basic_item = source_model.invisibleRootItem().child(0)
-    native_item = basic_item.child(0)
 
     assert basic_item.text() == "Basic"
-    assert basic_item.rowCount() == 1
-    assert native_item.text() == "Native"
-    assert _count_descriptor_leaves(editor, native_item) == len(
-        get_editor_ready_basic_block_catalog_descriptors()
-    )
+    assert basic_item.child(0).text() == "Mathematical functions"
+    assert not _find_index_by_label(source_model, "Native", source_model.indexFromItem(basic_item)).isValid()
+    expected_descriptor_count: int = len(get_editor_ready_basic_block_catalog_descriptors()) - 8
+    assert _count_descriptor_leaves(editor, basic_item) == expected_descriptor_count
 
     editor.close()
 
@@ -640,14 +639,13 @@ def test_rms_editor_exposes_basic_block_catalog_under_basic() -> None:
 
 def test_proxy_drag_payload_materializes_catalog_template() -> None:
     editor = _build_editor(DynamicSimulationMode.EMT)
-    descriptor = get_basic_block_catalog_descriptor_by_key()["movingavg"]
+    descriptor = get_basic_block_catalog_descriptor_by_key()["pade_approximant_r12_incforward"]
     source_index = _find_index_by_path(
         editor.library.library_model,
         (
             "Basic",
-            "Native",
-            "Memory and discrete-time",
-            "Moving average",
+            "Continuous dynamics",
+            "Delay approximations",
             descriptor.display_label,
         ),
     )
@@ -662,7 +660,7 @@ def test_proxy_drag_payload_materializes_catalog_template() -> None:
 
     assert payload is not None
     assert isinstance(payload, BasicBlockTemplateDescriptor)
-    assert payload.template_key == "movingavg"
+    assert payload.template_key == "pade_approximant_r12_incforward"
 
     children_before: int = len(editor.main_block.children)
     block_item = editor.create_library_payload_item(payload, 10.0, 20.0)
@@ -670,17 +668,17 @@ def test_proxy_drag_payload_materializes_catalog_template() -> None:
     assert block_item is not None
     assert len(editor.main_block.children) == children_before + 1
     assert block_item.subsys is editor.main_block.children[-1]
-    assert block_item.subsys.name == "movingavg__77"
+    assert block_item.subsys.name == "Pade approximant R12 _incforward__100"
 
     editor.has_unapplied_changes = False
     editor.close()
 
 
 @pytest.mark.parametrize("mode", (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT))
-def test_procedural_logic_branch_exposes_every_library_descriptor(
+def test_procedural_descriptors_are_exposed_once_in_their_semantic_branch(
         mode: DynamicSimulationMode,
 ) -> None:
-    """RMS and EMT libraries must expose the same native procedural primitives.
+    """RMS and EMT libraries must expose each procedural primitive once.
 
     :param mode: Dynamic editor mode under inspection.
     :return: None.
@@ -690,18 +688,52 @@ def test_procedural_logic_branch_exposes_every_library_descriptor(
         editor.library.library_model,
         "Procedural logic",
     )
+    basic_root: QtCore.QModelIndex = _find_index_by_label(
+        editor.library.library_model,
+        "Basic",
+    )
     assert procedural_root.isValid()
+    assert basic_root.isValid()
+    library_payloads: list[object] = _collect_leaf_payloads(
+        editor.library.library_model,
+        editor.block_role,
+    )
     descriptor: ProceduralBlockTemplateDescriptor
     for descriptor in get_dynamic_library_procedural_descriptors():
+        basic_category_path: tuple[str, ...] | None = get_basic_procedural_category_path(
+            descriptor=descriptor,
+        )
+        if basic_category_path is None:
+            expected_root: QtCore.QModelIndex = procedural_root
+            absent_root: QtCore.QModelIndex = basic_root
+        else:
+            expected_root = basic_root
+            absent_root = procedural_root
         source_index: QtCore.QModelIndex = _find_index_by_label(
             editor.library.library_model,
             descriptor.display_label,
-            procedural_root,
+            expected_root,
         )
         assert source_index.isValid(), descriptor.display_label
         payload: object = source_index.data(editor.block_role)
         assert isinstance(payload, ProceduralBlockTemplateDescriptor)
         assert payload.logic_tpe == descriptor.logic_tpe
+        occurrence_count: int = 0
+        library_payload: object
+        for library_payload in library_payloads:
+            if (
+                    isinstance(library_payload, ProceduralBlockTemplateDescriptor)
+                    and library_payload.logic_tpe == descriptor.logic_tpe
+            ):
+                occurrence_count += 1
+            else:
+                pass
+        assert occurrence_count == 1
+        assert not _find_index_by_label(
+            editor.library.library_model,
+            descriptor.display_label,
+            absent_root,
+        ).isValid()
 
     editor.has_unapplied_changes = False
     editor.close()
@@ -716,15 +748,9 @@ def test_procedural_library_double_click_materializes_canvas_block() -> None:
     descriptor: ProceduralBlockTemplateDescriptor = list(
         get_dynamic_library_procedural_descriptors()
     )[0]
-    procedural_root: QtCore.QModelIndex = _find_index_by_label(
-        editor.library.library_model,
-        "Procedural logic",
-    )
-    assert procedural_root.isValid()
     source_index: QtCore.QModelIndex = _find_index_by_label(
         editor.library.library_model,
         descriptor.display_label,
-        procedural_root,
     )
     proxy_index: QtCore.QModelIndex = editor.library_proxy_model.mapFromSource(source_index)
     children_before: int = len(editor.main_block.children)
