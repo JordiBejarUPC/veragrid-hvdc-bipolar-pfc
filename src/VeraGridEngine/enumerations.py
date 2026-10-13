@@ -4643,6 +4643,23 @@ class ParamPowerFlowReferenceType(Enum):
     Linv_cb = "Linv_cb"  # C-B line inverse series inductance
     Linv_cc = "Linv_cc"  # C-C line inverse series inductance
 
+    Gnn = "Gnn"  # N-N per-terminal physical shunt conductance
+    Gna = "Gna"  # N-A per-terminal physical shunt conductance
+    Gnb = "Gnb"  # N-B per-terminal physical shunt conductance
+    Gnc = "Gnc"  # N-C per-terminal physical shunt conductance
+    Gan = "Gan"  # A-N per-terminal physical shunt conductance
+    Gaa = "Gaa"  # A-A per-terminal physical shunt conductance
+    Gab = "Gab"  # A-B per-terminal physical shunt conductance
+    Gac = "Gac"  # A-C per-terminal physical shunt conductance
+    Gbn = "Gbn"  # B-N per-terminal physical shunt conductance
+    Gba = "Gba"  # B-A per-terminal physical shunt conductance
+    Gbb = "Gbb"  # B-B per-terminal physical shunt conductance
+    Gbc = "Gbc"  # B-C per-terminal physical shunt conductance
+    Gcn = "Gcn"  # C-N per-terminal physical shunt conductance
+    Gca = "Gca"  # C-A per-terminal physical shunt conductance
+    Gcb = "Gcb"  # C-B per-terminal physical shunt conductance
+    Gcc = "Gcc"  # C-C per-terminal physical shunt conductance
+
     Cnn = "Cnn"  # N-N line shunt capacitance
     Cna = "Cna"  # N-A line shunt capacitance
     Cnb = "Cnb"  # N-B line shunt capacitance

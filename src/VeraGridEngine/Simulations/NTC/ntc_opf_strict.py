@@ -1819,13 +1819,9 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
         add_corrective_control_effort(prob=lp_model, vsc_delta_store=vsc_delta_store,
                                       hvdc_delta_store=hvdc_delta_store, counted=set(), effort=effort)
         if status == lp_model.OPTIMAL and len(effort) > 0:
-            transfer: ObjVec = np.array((mip_vars.delta_1[t_idx], mip_vars.delta_2[t_idx],
-                                         mip_vars.delta_sl_1[t_idx], mip_vars.delta_sl_2[t_idx]), dtype=object)
-            stage_bound: LpVar = lp_model.add_var(lb=-lp_model.INFINITY, ub=lp_model.INFINITY,
-                                                  name="objective_bound")
-            status = solve_least_control_effort(prob=lp_model, objective=f_obj, transfer=transfer,
-                                                bound=stage_bound, effort=effort, stage_index=0, logger=logger,
-                                                robust=robust, show_logs=verbose > 0, progress_text=progress_text)
+            status = solve_least_control_effort(prob=lp_model, objective=f_obj, transfer=mip_vars.delta_1[t_idx],
+                                                effort=effort, logger=logger, robust=robust,
+                                                show_logs=verbose > 0, progress_text=progress_text)
         else:
             pass  # nothing to choose among the optima, or the first stage failed
 

@@ -705,7 +705,6 @@ def get_load_data(data: LoadData,
                     data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
                         fortescue_012_to_abc(y0, 0j, y2) * circuit.Sbase / 3.0)
                     data.is_positive_sequence[ii] = True
-                    data.has_zero_sequence_path[ii] = y0 != 0j
                 else:
                     pass
 
@@ -1721,10 +1720,13 @@ def get_branch_data(
 
         data.X[ii] = elm.X
         data.B[ii] = elm.B
+        # Keep the physical line shunt in the existing sequence data owners.
+        data.G[ii] = elm.G
 
         data.R0[ii] = elm.R0
         data.X0[ii] = elm.X0
         data.B0[ii] = elm.B0
+        data.G0[ii] = elm.G0
 
         data.R2[ii] = elm.R2
         data.X2[ii] = elm.X2
