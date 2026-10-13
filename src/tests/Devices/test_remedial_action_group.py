@@ -105,3 +105,35 @@ def test_changing_monitored_device_clears_an_incompatible_limit() -> None:
     assert group.property_type is None
     assert 'lower_bound' not in group.registered_properties
     assert 'upper_bound' not in group.registered_properties
+
+
+def test_remedial_action_group_dependency_builds_an_acyclic_cascade() -> None:
+    """
+    Check independent, cascaded, self-referencing, and cyclic dependencies.
+
+    :return: None.
+    """
+    first_group: dev.RemedialActionGroup = dev.RemedialActionGroup(name='First')
+    second_group: dev.RemedialActionGroup = dev.RemedialActionGroup(
+        name='Second',
+        remedial_action_dependency=first_group,
+    )
+    third_group: dev.RemedialActionGroup = dev.RemedialActionGroup(
+        name='Third',
+        remedial_action_dependency=second_group,
+    )
+
+    assert first_group.remedial_action_dependency is None
+    assert second_group.remedial_action_dependency is first_group
+    assert third_group.remedial_action_dependency is second_group
+
+    with pytest.raises(ValueError, match='cannot depend on itself'):
+        first_group.remedial_action_dependency = first_group
+
+    with pytest.raises(ValueError, match='cannot depend on itself'):
+        first_group.remedial_action_dependency = third_group
+
+    with pytest.raises(TypeError, match='RemedialActionGroup or None'):
+        first_group.remedial_action_dependency = dev.Bus()
+
+    assert first_group.remedial_action_dependency is None

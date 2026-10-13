@@ -24,6 +24,7 @@ class RemedialActionGroup(EditableDevice):
     __slots__ = (
         'category',
         '_conn_group',
+        '_remedial_action_dependency',
         '_monitored_device',
         '_property_type',
     )
@@ -41,6 +42,13 @@ class RemedialActionGroup(EditableDevice):
             units='',
             tpe=DeviceType.ContingencyGroupDevice,
             definition='Optional contingency scenario associated with this group',
+            cat=[PrpCat.REL],
+        ),
+        GCProp(
+            prop_name='remedial_action_dependency',
+            units='',
+            tpe=DeviceType.RemedialActionGroupDevice,
+            definition='Optional remedial action group that must precede this group',
             cat=[PrpCat.REL],
         ),
         GCProp(
@@ -64,6 +72,7 @@ class RemedialActionGroup(EditableDevice):
                  name: str = "RemedialActionGroup",
                  category: str = '',
                  conn_group: ContingencyGroup | None = None,
+                 remedial_action_dependency: RemedialActionGroup | None = None,
                  monitored_device: PhysicalDevice | None = None,
                  property_type: RemedialActionPropertyEnum | None = None) -> None:
         """
@@ -73,6 +82,7 @@ class RemedialActionGroup(EditableDevice):
         :param name: Remedial action group name.
         :param category: User-defined category tag.
         :param conn_group: Optional contingency scenario; None denotes the base scenario.
+        :param remedial_action_dependency: Optional remedial action group that precedes this group.
         :param monitored_device: Physical model element to monitor.
         :param property_type: Device limit to monitor.
         """
@@ -85,10 +95,12 @@ class RemedialActionGroup(EditableDevice):
 
         self.category: str = category
         self._conn_group: ContingencyGroup | None = None
+        self._remedial_action_dependency: RemedialActionGroup | None = None
         self._monitored_device: PhysicalDevice | None = None
         self._property_type: RemedialActionPropertyEnum | None = None
 
         self.conn_group = conn_group
+        self.remedial_action_dependency = remedial_action_dependency
         self.monitored_device = monitored_device
         self.property_type = property_type
 
@@ -113,6 +125,45 @@ class RemedialActionGroup(EditableDevice):
             self._conn_group = value
         else:
             raise TypeError('conn_group must be a ContingencyGroup or None')
+
+    @property
+    def remedial_action_dependency(self) -> RemedialActionGroup | None:
+        """
+        Return the remedial action group that must precede this group.
+
+        :return: Dependency group, or None when this group starts a cascade.
+        """
+        return self._remedial_action_dependency
+
+    @remedial_action_dependency.setter
+    def remedial_action_dependency(self, value: RemedialActionGroup | None) -> None:
+        """
+        Set the remedial action group that must precede this group.
+
+        :param value: Dependency group, or None for an independent group.
+        :return: None.
+        """
+        if value is None:
+            self._remedial_action_dependency = None
+        elif not isinstance(value, RemedialActionGroup):
+            raise TypeError('remedial_action_dependency must be a RemedialActionGroup or None')
+        else:
+            dependency: RemedialActionGroup | None = value
+            visited_dependencies: set[int] = set()
+            while dependency is not None:
+                if dependency is self:
+                    raise ValueError('A remedial action group cannot depend on itself directly or indirectly')
+                else:
+                    pass
+
+                dependency_identity: int = id(dependency)
+                if dependency_identity in visited_dependencies:
+                    raise ValueError('The remedial action dependency chain contains a cycle')
+                else:
+                    visited_dependencies.add(dependency_identity)
+                    dependency = dependency.remedial_action_dependency
+
+            self._remedial_action_dependency = value
 
     @property
     def monitored_device(self) -> PhysicalDevice | None:

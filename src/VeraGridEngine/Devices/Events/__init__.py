@@ -11,6 +11,8 @@ from VeraGridEngine.Devices.Events.emt_event import EmtEvent
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Events.remedial_action_group import RemedialActionGroup
 from VeraGridEngine.Devices.Events.remedial_action import RemedialAction
+from VeraGridEngine.Devices.Events.remedial_action_catalog import (RemedialActionBucket, RemedialActionCatalog,
+                                                                  RemedialActionTriggerKey)
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.short_cirtcuit_event import ShortCircuitEvent
