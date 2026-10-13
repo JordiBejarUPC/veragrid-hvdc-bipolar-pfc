@@ -5154,7 +5154,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         elif block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
 
             vars_list = self.main_block.in_vars
-            block.algebraic_vars = vars_list
             block.out_vars = vars_list
 
         elif block_type == BlockType.MEASUREMENTS_P_Q:
