@@ -26,7 +26,8 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (init_explicit_common,
                                                                             build_explicit_external_uid_values,
                                                                             build_rms_single_equation_compiler)
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -1045,7 +1046,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         uid2idx_vars=self._uid2idx_vars,
                     )
 
-                    if initialization_method == RmsInitializationMethod.Explicit:
+                    if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                         diff_sys_vars: Dict[int, Var] = {diff_var.uid: diff_var for diff_var in self._diff_vars}
                         rms_compiler_init = RMSCompiler(
                             variables=list(self.sys_vars.values()),
@@ -1264,7 +1265,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     uid2idx_vars=self._uid2idx_vars,
                 )
 
-                if initialization_method == RmsInitializationMethod.Explicit:
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                     # common initialization to integrate
 
                     # create constant parameters array
@@ -1424,7 +1425,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     uid2idx_vars=self._uid2idx_vars,
                 )
 
-                if initialization_method == RmsInitializationMethod.Explicit:
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
 
                     if isinstance(elm, InjectionParent):
                         self._seed_rms_input_initialization_from_single_bus_model(mdl=elm.rms_model,
@@ -1726,13 +1727,6 @@ class RmsProblemDae(RmsProblemTemplate):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
 
-        if self.options.initialization_method in {
-            RmsInitializationMethod.ConsistentNewton,
-            RmsInitializationMethod.Auto,
-        }:
-            # Import lazily to avoid a cycle through the EMT initialization helpers.
-            from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
-            run_rms_consistent_initialization(problem=self, options=self.options)
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
         """Bind imported external inputs and retain their exact runtime UIDs.
@@ -1785,8 +1779,12 @@ class RmsProblemDae(RmsProblemTemplate):
         else:
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
-        if same_group_requested:
+        if same_group_requested and self.is_initialized():
             return
+        else:
+            pass
+        # Preparing another group invalidates the previous runtime certificate.
+        self._is_initialized: bool = False
 
         active_runtime_eqs: List[Expr | Const] = list(self._runtime_all_eqs_source0)
 
@@ -1893,7 +1891,6 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._runtime_all_eqs_source = active_runtime_eqs
         self._scheduled_mode_events = scheduled_mode_events
-        self._active_events_group = rms_events_group
 
         # The active runtime equations must replace the current event-parameter
         # equations before recompilation. Otherwise the JIT event-parameter
@@ -2002,6 +1999,22 @@ class RmsProblemDae(RmsProblemTemplate):
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
 
         # we mark the problem as ready for simulation
+        if self.options.initialization_method in (
+                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
+            # Record the completed replay/latch snapshot in its existing UID owner.
+            initial_parameter: Var
+            for initial_parameter in self._variable_parameters:
+                self.event_params_init_dict[initial_parameter.uid] = float(
+                    self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options)
+            if consistency_converged:
+                pass
+            else:
+                raise RuntimeError("RMS Auto consistent initialization did not converge")
+        else:
+            pass
+        # A failed new group must remain retryable instead of looking accepted.
+        self._active_events_group = rms_events_group
         self.set_initialize_flag()
 
     def _set_manufacturer_native_runtime_session(

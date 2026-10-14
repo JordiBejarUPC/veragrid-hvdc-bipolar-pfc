@@ -32,6 +32,64 @@ from VeraGridEngine.enumerations import EmtSolverTypes
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 
 
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+@pytest.mark.parametrize("backtracking", (False, True))
+def test_bdf2_symbolic_rejection_prefix(dense_threshold: int, backtracking: bool) -> None:
+    """Reject Symbolic candidates without publishing or committing their history.
+
+    :param dense_threshold: Force dense or sparse linear solves.
+    :param backtracking: Enable the existing line search.
+    :return: None.
+    """
+    accepted_steps: int
+    for accepted_steps in (0, 1, 2):
+        x: Var = Var("bdf_reject_x")
+        dx: Var = Var("bdf_reject_dx", base_var=x)
+        z: Var = Var("bdf_reject_z")
+        p: Var = Var("bdf_reject_p")
+        block: Block = Block(name="BdfSymbolicRejection", state_vars=list((x,)), diff_vars=list((dx,)),
+                             state_eqs=list((-x,)), algebraic_vars=list((z,)),
+                             algebraic_eqs=list((z * z - p,)), parameters=dict())
+        block.unify_blocks()
+        block.mode_dict = dict(((p, Const(1.0)),))
+        problem: EmtProblemTemplate = EmtProblemTemplate(sys_block=block, glob_time=Var("bdf_reject_time"),
+                                                        static_parameter_values_mapping=dict())
+        tracker: ForcedEventTracker = ForcedEventTracker(forced_times=tuple(),
+                                                        change_time=(accepted_steps + 1) * 0.1,
+                                                        parameter_value=4.0)
+        config: NewtonDiagnosticsConfig = NewtonDiagnosticsConfig(enable_backtracking=backtracking)
+        solver: JitSymbolicSolver = JitSymbolicSolver(problem=problem, t0=0.0, t_end=0.4, h=0.1,
+                                                     method=DynamicIntegrationMethod.DaeBDF2,
+                                                     dense_threshold=dense_threshold, newton_max_iter=1,
+                                                     newton_tolerance=1e-10, newton_diag_config=config)
+        times: np.ndarray
+        values: np.ndarray
+        derivatives: np.ndarray
+        well: bool
+        converged: bool
+        times, values, derivatives, well, converged = solver.simulate(
+            x0=np.ones(2), dx0=np.array((17.0,)), params0=np.ones(1), boundary_updater=tracker)
+        rows: int = accepted_steps + 1
+        assert not converged and well == (accepted_steps > 0)
+        assert values.shape == (rows, 2) and derivatives.shape == (rows, 1)
+        np.testing.assert_allclose(times, np.arange(rows) * 0.1, atol=1e-12, rtol=0)
+        np.testing.assert_allclose(values[:, 1], 1.0, atol=1e-12, rtol=0)
+        np.testing.assert_allclose(derivatives[1:, 0] + values[1:, 0], 0.0, atol=1e-8, rtol=0)
+        assert derivatives[0, 0] == 17.0
+        np.testing.assert_allclose(tracker.commit_calls, times[1:], atol=1e-12, rtol=0)
+        assert tracker.resolve_calls == list((True,) * accepted_steps + (False,))
+        assert solver.get_last_runtime_stats()["macro_steps"] == accepted_steps
+        # A fresh call must obtain its own BE state even after a rejected main step.
+        restart: Tuple[np.ndarray, np.ndarray, np.ndarray, bool, bool] = solver.simulate(
+            x0=np.array((2.0, 1.0)), dx0=np.array((29.0,)), params0=np.ones(1))
+        assert restart[4] and restart[1][1, 0] == pytest.approx(2.0 / 1.1, abs=1e-8)
+        # Startup does not extend the existing fixed-step BDF2 alignment contract.
+        forced_tracker: ForcedEventTracker = ForcedEventTracker(forced_times=(0.05,))
+        with pytest.raises(NotImplementedError, match="force_step_alignment"):
+            solver.simulate(x0=np.ones(2), dx0=np.array((17.0,)), params0=np.ones(1),
+                            boundary_updater=forced_tracker)
+
+
 class DummyProblem(EmtProblemTemplate):
     """
     Minimal EMT problem compatible with the three solvers.
@@ -522,6 +580,7 @@ def test_newton_rejection_preserves_completed_samples(
     :return: None.
     """
     scenarios: Tuple[Tuple[float, float, Tuple[float, ...], bool, float | None, int, Tuple[float, ...], bool], ...] = (
+        (0.3, 4.0, tuple(), True, None, 3, (0.1, 0.2), True),
         (0.2, 4.0, tuple(), True, None, 2, (0.1,), True),
         (0.1, 4.0, tuple(), True, None, 1, tuple(), False),
         (0.15, 4.0, (0.05, 0.15), True, None, 2, (0.05, 0.1), True),

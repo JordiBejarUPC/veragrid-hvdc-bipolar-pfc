@@ -782,15 +782,19 @@ class JitAdSolver:
         self._progress_signal: DummySignal | None = progress_signal
         self._cancel_checker = cancel_checker
 
-    def build_jit_ad(self, only_jacobian: bool = False)-> None:
+    def build_jit_ad(self, only_jacobian: bool = False,
+                     method: DynamicIntegrationMethod | None = None) -> None:
         """
         Compiles the residual kernel using batching and prepares the Sparse AD Jacobian.
 
         :param only_jacobian: If True, skips residual compilation (used by Vectorized Engine fallback).
         :type only_jacobian: bool
+        :param method: Effective discretization; defaults to the requested method.
+        :return: None; kernels and Jacobians are cached by effective method.
         :rtype: None
         """
-        if self.method in self.jit_kernels_ad and not only_jacobian:
+        effective_method: DynamicIntegrationMethod = self.method if method is None else method
+        if effective_method in self.jit_kernels_ad and not only_jacobian:
             return
         else:
             pass
@@ -799,7 +803,7 @@ class JitAdSolver:
 
         if self.verbose:
             print(
-                f"--- [JIT-AD] Compiling {'Jacobian ONLY' if only_jacobian else 'Implicit Kernel + AD Jacobian'} ({self.method}) ---")
+                f"--- [JIT-AD] Compiling {'Jacobian ONLY' if only_jacobian else 'Implicit Kernel + AD Jacobian'} ({effective_method}) ---")
         else:
             pass
 
@@ -819,8 +823,8 @@ class JitAdSolver:
         equations.extend(self.algebraic_eqs)
 
         # --- PART 1: RESIDUALS (Batched) ---
-        if not only_jacobian and self.method not in self.jit_kernels_ad:
-            compiler = EquationCompiler(variables=sorted_vars, parameters=all_params, method=self.method)
+        if not only_jacobian and effective_method not in self.jit_kernels_ad:
+            compiler = EquationCompiler(variables=sorted_vars, parameters=all_params, method=effective_method)
             BATCH_SIZE = 100
             n_eqs = len(equations)
             batched_kernels: List[Callable] = list()
@@ -831,7 +835,7 @@ class JitAdSolver:
 
             for i in range(0, n_eqs, BATCH_SIZE):
                 chunk = equations[i: i + BATCH_SIZE]
-                fname = f"jit_step_{self.method}_ad_part_{i}"
+                fname = f"jit_step_{effective_method}_ad_part_{i}"
                 py_func = compiler.compile(chunk, func_name=fname, use_cse=True, offset=i, inplace=True)
                 jit_func = _safe_njit(py_func, cache=True, fastmath=True)
                 batched_kernels.append(jit_func)
@@ -840,7 +844,7 @@ class JitAdSolver:
                 print(f"   [JIT-AD] Residual Batches compiled in {time.perf_counter() - t0:.4f}s")
             else:
                 pass
-            self.jit_kernels_ad[self.method] = batched_kernels
+            self.jit_kernels_ad[effective_method] = batched_kernels
             residual_elapsed_s: float = time.perf_counter() - t0
             self._backend_build_stats['residual_compile_s'] += residual_elapsed_s
             self._backend_build_stats['residual_batches'] += float(len(batched_kernels))
@@ -849,11 +853,11 @@ class JitAdSolver:
             pass
 
         # --- PART 2: JACOBIAN (O(N) setup, needed for normal and Vectorized fallback) ---
-        if self.method not in self.jit_jacobian_ad:
+        if effective_method not in self.jit_jacobian_ad:
             jacobian_t0: float = time.perf_counter()
             jac = SparseADJacobian(equations=equations, variables=sorted_vars, parameters=all_params,
-                                   method=self.method, use_cse=True)
-            self.jit_jacobian_ad[self.method] = jac
+                                   method=effective_method, use_cse=True)
+            self.jit_jacobian_ad[effective_method] = jac
             jacobian_elapsed_s: float = time.perf_counter() - jacobian_t0
             self._backend_build_stats['jacobian_compile_s'] += jacobian_elapsed_s
             self._backend_build_stats['jacobian_builds'] += 1.0
@@ -890,6 +894,13 @@ class JitAdSolver:
         else:
             pass
 
+        # A fresh BDF2 call first obtains a real second state with backward Euler.
+        bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
+        if bdf2_startup_pending:
+            self.build_jit_ad(method=DynamicIntegrationMethod.DaeBackEuler)
+        else:
+            pass
+
         kernel_list = self.jit_kernels_ad[method]
         current_jacobian = self.jit_jacobian_ad[method]
 
@@ -918,6 +929,20 @@ class JitAdSolver:
         x_prev = x0.copy()
         dx_prev = dx0.copy()
         x_prev2 = x0.copy()
+        # AD kernels use runtime-variable history; public derivatives use UID order.
+        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
+        diff_base_indices: np.ndarray = np.full(dx_prev.size if bdf2_startup_pending else 0, -1, dtype=np.int64)
+        if bdf2_startup_pending:
+            differential: Var
+            for differential in self.problem.get_diff_vars():
+                if differential.base_var is not None:
+                    diff_index: int = self.problem.uid2idx_diff[differential.uid]
+                    diff_base_indices[diff_index] = self.problem.uid2idx_vars.get(differential.base_var.uid, -1)
+                else:
+                    pass
+            kernel_derivatives: Vec = base_slopes
+        else:
+            kernel_derivatives = dx_prev
         x_iter = x0.copy()
         trial_x = self._trial_state_buffer
         trial_res = self._trial_residual_buffer
@@ -1054,6 +1079,12 @@ class JitAdSolver:
 
                 x_iter[:] = x_prev
 
+                effective_method: DynamicIntegrationMethod = (
+                    DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
+                )
+                kernel_list = self.jit_kernels_ad[effective_method]
+                current_jacobian = self.jit_jacobian_ad[effective_method]
+
                 # PREDICTOR
                 if i == 0 and is_first_local_step and method == DynamicIntegrationMethod.DaeTrapezoidal:
                     self._predictor.predict(
@@ -1084,7 +1115,7 @@ class JitAdSolver:
                         step_idx=int(i),
                         newton_iter=int(k),
                         phase="jit_ad",
-                        method=str(method),
+                        method=str(effective_method),
                     )
 
                     # The residual buffer is reused across Newton iterations so
@@ -1095,7 +1126,7 @@ class JitAdSolver:
                         x_iter=x_iter,
                         full_params=full_params,
                         x_prev=x_prev,
-                        dx_prev=dx_prev,
+                        dx_prev=kernel_derivatives,
                         h_eff=h_eff,
                         x_prev2=x_prev2,
                         residual_out=res,
@@ -1124,7 +1155,7 @@ class JitAdSolver:
                         states=x_iter,
                         params=full_params,
                         history=x_prev,
-                        d_history=dx_prev,
+                        d_history=kernel_derivatives,
                         h=h_eff,
                         history2=x_prev2,
                     )
@@ -1150,7 +1181,7 @@ class JitAdSolver:
                             kernel_list=kernel_list,
                             full_params=full_params,
                             x_prev=x_prev,
-                            dx_prev=dx_prev,
+                            dx_prev=kernel_derivatives,
                             h_eff=h_eff,
                             x_prev2=x_prev2,
                         )
@@ -1203,21 +1234,30 @@ class JitAdSolver:
                 if state_event_retry_time is not None:
                     x_iter[:] = x_prev
                 else:
-                    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+                    if method == DynamicIntegrationMethod.DaeBDF2:
+                        # Compute from both untouched accepted states, then scatter
+                        # by base UID before committing either history buffer.
+                        if bdf2_startup_pending:
+                            base_slopes[:] = (x_iter - x_prev) / h_eff
+                        else:
+                            base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
+                        base_index: int
+                        for diff_index, base_index in enumerate(diff_base_indices):
+                            if base_index >= 0:
+                                dx_prev[diff_index] = base_slopes[base_index]
+                            else:
+                                pass
+                        bdf2_startup_pending = False
+                    elif method == DynamicIntegrationMethod.DaeTrapezoidal:
                         dx_prev[:n_states] = (
                                 (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states]) - dx_prev[:n_states]
                         )
-                    elif method == DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2 = x_prev.copy()
                     else:
                         dx_prev[:n_states] = (
                                 (x_iter[:n_states] - x_prev[:n_states]) / h_eff
                         )
 
-                    if method != DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2 = x_prev.copy()
-                    else:
-                        pass
+                    x_prev2[:] = x_prev
 
                     x_prev[:] = x_iter
                     t_local_prev = t_curr

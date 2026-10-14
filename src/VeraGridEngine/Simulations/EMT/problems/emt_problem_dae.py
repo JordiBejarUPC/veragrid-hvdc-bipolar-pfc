@@ -21,8 +21,10 @@ from typing import Dict, List, Any, Set, Optional, Tuple
 
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
+from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
@@ -4311,15 +4313,42 @@ class EmtProblemDae(EmtProblemTemplate):
                     value=value,
                 )
 
+        # Instantaneous line waves belong to this problem, so their declarations
+        # must exist before canonical registration discovers variables and seeds.
+        is_bergeron: bool
+        is_jmarti: bool
+        is_bergeron, is_jmarti = _is_history_runtime_line_block_name(br_working_mdl.name)
+        jmarti_runtime: JMartiHistoryRuntime | None = None
+        if isinstance(branch, Line) and is_jmarti:
+            jmarti_runtime = JMartiHistoryRuntime(line=branch, line_block=br_working_mdl, h=h)
+            jmarti_runtime.bind_terminals(
+                _get_bus_v_list(bus_block=bus_working_models[branch.bus_from], ph_v_keys=ph_v_keys),
+                _get_bus_v_list(bus_block=bus_working_models[branch.bus_to], ph_v_keys=ph_v_keys),
+            )
+        else:
+            pass
+
         mdl: Block = self._process_device_model(
             dev=branch,
             mdl=br_working_mdl,
             sys_block=sys_block,
             static_parameter_values_mapping=static_parameter_values_mapping,
         )
-        is_bergeron: bool
-        is_jmarti: bool
-        is_bergeron, is_jmarti = _is_history_runtime_line_block_name(mdl.name)
+        if jmarti_runtime is None:
+            pass
+        else:
+            companion: Block | None = jmarti_runtime.coupling_block
+            if companion is None:
+                pass
+            else:
+                # Register through the same device owner without attaching the
+                # companion to the saved line model or the source VarFactory.
+                self._process_device_model(
+                    dev=branch,
+                    mdl=companion,
+                    sys_block=sys_block,
+                    static_parameter_values_mapping=static_parameter_values_mapping,
+                )
         is_vsc: bool = branch.device_type == DeviceType.VscDevice
         uses_branch_pf_slot: bool = branch.device_type not in {DeviceType.VscDevice, DeviceType.HVDCLineDevice}
         current_pf_branch_index: int = pf_branch_index
@@ -4354,6 +4383,7 @@ class EmtProblemDae(EmtProblemTemplate):
             is_bergeron=is_bergeron,
             is_jmarti=is_jmarti,
             static_parameter_values_mapping=static_parameter_values_mapping,
+            jmarti_runtime=jmarti_runtime,
         )
 
         if branch_index >= 0:
@@ -4386,7 +4416,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                      fbase: float,
                                      is_bergeron: bool,
                                      is_jmarti: bool,
-                                     static_parameter_values_mapping: Dict[Var, Const]) -> None:
+                                     static_parameter_values_mapping: Dict[Var, Const],
+                                     jmarti_runtime: JMartiHistoryRuntime | None) -> None:
         """
         Dispatch one branch build to the explicit ``DeviceType`` implementation.
 
@@ -4413,6 +4444,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param is_bergeron: Whether the line model is Bergeron.
         :param is_jmarti: Whether the line model is JMarti.
         :param static_parameter_values_mapping: Owner-resolved static constants for PF seeding.
+        :param jmarti_runtime: The line runtime already registered before indexing,
+            or ``None`` for other branch implementations.
         :return: None.
         """
         if branch.device_type == DeviceType.LineDevice:
@@ -4431,6 +4464,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     sbase=sbase,
                     fbase=fbase,
                     is_bergeron=is_bergeron,
+                    jmarti_runtime=jmarti_runtime,
                 )
             else:
                 self._build_generic_branch_device(
@@ -4620,7 +4654,8 @@ class EmtProblemDae(EmtProblemTemplate):
                                      h: float,
                                      sbase: float,
                                      fbase: float,
-                                     is_bergeron: bool) -> None:
+                                     is_bergeron: bool,
+                                     jmarti_runtime: JMartiHistoryRuntime | None) -> None:
         """
         Build one history-based line branch device.
 
@@ -4637,6 +4672,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param sbase: System base power.
         :param fbase: System base frequency.
         :param is_bergeron: ``True`` for Bergeron, ``False`` for JMarti.
+        :param jmarti_runtime: The pre-index JMARTI runtime; Bergeron does not use it.
         :return: None.
         """
         v_f_vars: List[Any] = _get_bus_v_list(bus_block=bus_working_models[branch.bus_from], ph_v_keys=ph_v_keys)
@@ -4645,10 +4681,11 @@ class EmtProblemDae(EmtProblemTemplate):
 
         if is_bergeron:
             rt = BergeronHistoryRuntime(line=branch, line_block=mdl, h=h, sbase=sbase, fbase=fbase)
+            rt.bind_terminals(v_f_vars, v_t_vars)
+        elif jmarti_runtime is None:
+            raise ValueError("JMARTI runtime must be registered before building its network currents.")
         else:
-            rt = JMartiHistoryRuntime(line=branch, line_block=mdl, h=h)
-
-        rt.bind_terminals(v_f_vars, v_t_vars)
+            rt = jmarti_runtime
 
         if self.power_flow_results_3ph is not None:
             if is_bergeron:
@@ -4674,6 +4711,72 @@ class EmtProblemDae(EmtProblemTemplate):
                     print("No Power Flow results given.")
                 else:
                     pass
+
+        if isinstance(rt, JMartiHistoryRuntime) and rt.coupling_block is not None:
+            # Both PF providers have now initialized the same physical runtime.
+            # Seed the problem-owned waves and offsets once in this common path.
+            if rt.initial_source_available:
+                pass
+            elif self.logger is None:
+                pass
+            else:
+                self.logger.add_warning(
+                    msg="JMARTI phase initialization source is incomplete; using zero numerical history.",
+                    device=branch.name,
+                    value="Missing PF/PF3 phase voltages or terminal powers",
+                    expected_value="Complete voltage/current source; zero history is a runtime fallback",
+                )
+            wave_groups: tuple[List[Var], ...] = (
+                rt.outgoing_wave_f_re, rt.outgoing_wave_t_re,
+                rt.outgoing_wave_f_im, rt.outgoing_wave_t_im,
+            )
+            offset_groups: tuple[List[Var], ...] = (
+                rt.incoming_voltage_f_re, rt.incoming_voltage_t_re,
+                rt.incoming_voltage_f_im, rt.incoming_voltage_t_im,
+            )
+            group_index: int
+            group_vars: List[Var]
+            phase_index: int
+            wave_var: Var
+            wave_value: complex
+            offset_value: complex
+            wave_seed: float
+            offset_seed: float
+            if rt.initial_source_available:
+                pass
+            else:
+                # The cold-history fallback must pass through the same retained
+                # parameter stores as a PF seed, before native initialization.
+                # It remains numerical runtime state, without a physical cache.
+                for phase_index in range(rt.m):
+                    self._set_runtime_parameter_seed_by_uid(
+                        uid=rt.Ih_f[phase_index].uid,
+                        value=0.0,
+                        persist_after_native_init=True,
+                    )
+                    self._set_runtime_parameter_seed_by_uid(
+                        uid=rt.Ih_t[phase_index].uid,
+                        value=0.0,
+                        persist_after_native_init=True,
+                    )
+            for group_index, group_vars in enumerate(wave_groups):
+                for phase_index, wave_var in enumerate(group_vars):
+                    wave_value = complex(rt.initial_phase_waves[group_index % 2, phase_index])
+                    offset_value = complex(rt.initial_voltage_offsets[group_index % 2, phase_index])
+                    if group_index < 2:
+                        wave_seed = float(wave_value.real)
+                        offset_seed = float(offset_value.real)
+                    else:
+                        wave_seed = float(wave_value.imag)
+                        offset_seed = float(offset_value.imag)
+                    self.set_internal_init_if_exists(mdl=rt.coupling_block, var_name=wave_var.name, value=wave_seed)
+                    self._set_runtime_parameter_seed_by_uid(
+                        uid=offset_groups[group_index][phase_index].uid,
+                        value=offset_seed,
+                        persist_after_native_init=True,
+                    )
+        else:
+            pass
 
         i_f_exprs: List[Any]
         i_t_exprs: List[Any]
@@ -5956,7 +6059,7 @@ class EmtProblemDae(EmtProblemTemplate):
         return power_vector
 
     @staticmethod
-    def _get_load_fixed_power_vector_balanced(load: Any, sbase: float) -> np.ndarray:
+    def _get_load_fixed_power_vector_balanced(load: Load, sbase: float) -> np.ndarray:
         """
         Return the balanced per-phase complex power seed of a load.
 
@@ -5965,8 +6068,10 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: Complex power vector in NABC order.
         """
         power_vector: np.ndarray = _zero_ac_power_vector()
-        p_phase: float = float(load.P) / (3.0 * sbase)
-        q_phase: float = float(load.Q) / (3.0 * sbase)
+        # The balanced PF consumes total MW/MVAr after the Load input-unit conversion.
+        unit_scale: float = 1000.0 if load.use_kw else 1.0
+        p_phase: float = float(load.P) / (3.0 * sbase * unit_scale)
+        q_phase: float = float(load.Q) / (3.0 * sbase * unit_scale)
 
         power_vector[0] = 0.0 + 0.0j
         power_vector[1] = complex(-p_phase, -q_phase)
@@ -9097,6 +9202,30 @@ class EmtProblemDae(EmtProblemTemplate):
             "B": self.power_flow_results_3ph.St_B,
             "C": self.power_flow_results_3ph.St_C,
         }
+        if rt.coupling_block is None:
+            pass
+        else:
+            # Optional provider gaps retain zero numerical history. They cannot
+            # become a cached physical source for later companion restarts.
+            source_available: bool = True
+            source_phase: str
+            for source_phase in rt.active_ph:
+                if voltage_dict.get(source_phase, None) is None:
+                    source_available = False
+                else:
+                    pass
+                if source_phase == "N":
+                    # Existing neutral current initialization is structurally
+                    # zero because this provider path has no neutral power row.
+                    pass
+                elif sf_array_dict.get(source_phase, None) is None or st_array_dict.get(source_phase, None) is None:
+                    source_available = False
+                else:
+                    pass
+            if source_available:
+                pass
+            else:
+                return
         v_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
         v_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
         i_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
@@ -9127,6 +9256,8 @@ class EmtProblemDae(EmtProblemTemplate):
             sf_array = sf_array_dict[ph]
             st_array = st_array_dict[ph]
 
+            # Phase power uses Sbase/3; restore the conventional current base
+            # before the runtime converts RMS phasors into history samples.
             if sf_array is None or abs(vf_ph) <= 1.0e-12:
                 i_f = 0.0 + 0.0j
             else:
@@ -9149,6 +9280,8 @@ class EmtProblemDae(EmtProblemTemplate):
             system_frequency_hz=float(self.grid.fBase),
         )
 
+        # Constructor dispatch precedes UID indexing. Retain the history seeds
+        # for promotion into runtime values and the final initialization replay.
         phase_index = 0
         while phase_index < rt.m:
             self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
@@ -9219,6 +9352,8 @@ class EmtProblemDae(EmtProblemTemplate):
                         else:
                             raise ValueError(f"Unsupported phase label in JMARTI runtime: {ph}")
 
+                # The phase share of total power uses Sbase/3, so its current
+                # needs the same factor three as the asymmetric PF provider.
                 if abs(vf_ph) <= 1.0e-12:
                     i_f = 0.0 + 0.0j
                 else:
@@ -9243,6 +9378,8 @@ class EmtProblemDae(EmtProblemTemplate):
             system_frequency_hz=float(self.grid.fBase),
         )
 
+        # Preserve pre-index histories through UID promotion and native replay,
+        # using the same seed owner as the other EMT history callers.
         phase_index = 0
         while phase_index < rt.m:
             self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
@@ -9604,33 +9741,66 @@ class EmtProblemDae(EmtProblemTemplate):
 
     def _collect_runtime_mode_parameters(self) -> List[Var]:
         """
-        Collect runtime parameters that must be retained between steps.
+        Collect scheduled modes and numerical history parameters in stable order.
 
-        This includes:
-          - scheduled discrete mode parameters,
-          - Bergeron line history parameters, which are updated explicitly by the runtime.
+        History currents and instantaneous JMARTI voltage offsets are updated
+        from accepted steps. Retaining them prevents continuous event evaluation
+        from replacing their current values with initial placeholders.
+
+        :return: Unique retained parameters, ordered by their existing owner.
         """
-        mode_parameters: List[Var] = list()
-        seen: Set[int] = set()
-
-        # 1) Scheduled mode parameters already registered through mode_dict
-        for parameter in self.get_runtime_mode_parameters():
-            if parameter.uid not in seen:
-                seen.add(parameter.uid)
-                mode_parameters.append(parameter)
-
-        # 2) Bergeron history parameters must also be retained
+        # The family count is known before collection. These are references to
+        # existing parameter arrays, not copied declarations or another owner.
+        group_count: int = 1 + 6 * len(self.history_models)
+        parameter_collections: List[List[Var]] = list((list(),)) * group_count
+        parameter_collections[0] = self.get_runtime_mode_parameters()
+        group_index: int = 1
+        rt: BergeronHistoryRuntime | JMartiHistoryRuntime
         for rt in self.history_models:
-            for parameter in rt.Ih_f:
+            parameter_collections[group_index] = rt.Ih_f
+            parameter_collections[group_index + 1] = rt.Ih_t
+            if isinstance(rt, JMartiHistoryRuntime):
+                parameter_collections[group_index + 2] = rt.incoming_voltage_f_re
+                parameter_collections[group_index + 3] = rt.incoming_voltage_t_re
+                parameter_collections[group_index + 4] = rt.incoming_voltage_f_im
+                parameter_collections[group_index + 5] = rt.incoming_voltage_t_im
+            else:
+                pass
+            group_index += 6
+
+        # Count unique UIDs first so the result never grows after allocation.
+        seen: Set[int] = set()
+        first_parameter: Var | None = None
+        parameter_count: int = 0
+        parameters: List[Var]
+        parameter: Var
+        for parameters in parameter_collections:
+            for parameter in parameters:
                 if parameter.uid not in seen:
                     seen.add(parameter.uid)
-                    mode_parameters.append(parameter)
+                    parameter_count += 1
+                else:
+                    pass
+                if first_parameter is None:
+                    first_parameter = parameter
+                else:
+                    pass
 
-            for parameter in rt.Ih_t:
-                if parameter.uid not in seen:
-                    seen.add(parameter.uid)
-                    mode_parameters.append(parameter)
-
+        mode_parameters: List[Var]
+        if first_parameter is None:
+            mode_parameters = list()
+        else:
+            mode_parameters = list((first_parameter,)) * parameter_count
+            seen.clear()
+            parameter_index: int = 0
+            for parameters in parameter_collections:
+                for parameter in parameters:
+                    if parameter.uid in seen:
+                        pass
+                    else:
+                        seen.add(parameter.uid)
+                        mode_parameters[parameter_index] = parameter
+                        parameter_index += 1
         return mode_parameters
 
     def add_device_var(self, dev: ALL_DEV_TYPES, var: Var)->None:
@@ -9863,6 +10033,57 @@ class EmtProblemDae(EmtProblemTemplate):
         self.step_counter = 0
         self._mode_event_cursor = dict()
         self._initialize_mode_event_state()
+        # An advanced JMARTI runtime has changed rings and four filter stores.
+        # Restore its original source before publishing the next startup seeds.
+        rt: BergeronHistoryRuntime | JMartiHistoryRuntime
+        for rt in self.history_models:
+            if isinstance(rt, JMartiHistoryRuntime) and rt.coupling_block is not None:
+                rt.restore_initial_history()
+                history_from: np.ndarray
+                history_to: np.ndarray
+                if rt.initial_source_available:
+                    voltage_from: np.ndarray = np.sqrt(2.0) * np.imag(rt.initial_source_phasors[0, :])
+                    voltage_to: np.ndarray = np.sqrt(2.0) * np.imag(rt.initial_source_phasors[1, :])
+                    history_from = (
+                        np.sqrt(2.0) * np.imag(rt.initial_source_phasors[2, :])
+                        - rt.direct_yc_phase @ voltage_from
+                        + 2.0 * np.real(rt.phase_current_coupling @ rt.initial_phase_waves[1, :])
+                    )
+                    history_to = (
+                        np.sqrt(2.0) * np.imag(rt.initial_source_phasors[3, :])
+                        - rt.direct_yc_phase @ voltage_to
+                        + 2.0 * np.real(rt.phase_current_coupling @ rt.initial_phase_waves[0, :])
+                    )
+                else:
+                    history_from = np.zeros(rt.m, dtype=np.float64)
+                    history_to = np.zeros(rt.m, dtype=np.float64)
+                phase_index: int = 0
+                while phase_index < rt.m:
+                    self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(history_from[phase_index])), persist_after_native_init=True)
+                    self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(history_to[phase_index])), persist_after_native_init=True)
+                    phase_index += 1
+
+                # Only the coordinate families that exist are populated. All
+                # stores use the canonical UID seed owner and retained partition.
+                offset_groups: tuple[List[Var], ...] = (
+                    rt.incoming_voltage_f_re, rt.incoming_voltage_t_re,
+                    rt.incoming_voltage_f_im, rt.incoming_voltage_t_im,
+                )
+                group_index: int
+                offset_vars: List[Var]
+                offset_var: Var
+                offset_value: complex
+                offset_seed: float
+                for group_index, offset_vars in enumerate(offset_groups):
+                    for phase_index, offset_var in enumerate(offset_vars):
+                        offset_value = complex(rt.initial_voltage_offsets[group_index % 2, phase_index])
+                        if group_index < 2:
+                            offset_seed = float(offset_value.real)
+                        else:
+                            offset_seed = float(offset_value.imag)
+                        self._set_runtime_parameter_seed_by_uid(uid=offset_var.uid, value=offset_seed, persist_after_native_init=True)
+            else:
+                pass
         self._block_boundary_updater = build_boundary_updater_from_block(
             problem=self,
             runtime_session=self._manufacturer_native_runtime_session,

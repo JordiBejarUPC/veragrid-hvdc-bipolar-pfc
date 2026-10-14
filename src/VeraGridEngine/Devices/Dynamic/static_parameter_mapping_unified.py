@@ -44,6 +44,7 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Templates.Emt.line_matrix_conversion import build_physical_line_matrices_from_stored_admittances
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -681,17 +682,19 @@ def get_load_power_phase_values_pu_abc(load: Union[dev.Load|dev.StaticGenerator]
     :param grid: Static network model.
     :return: Pair ``(p_abc_pu, q_abc_pu)``.
     """
+    # Only Load balanced totals use the kW flag; explicit phases remain MW/MVAr.
+    unit_scale: float = 1000.0 if isinstance(load, Load) and load.use_kw else 1.0
     p_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
         phase_a=load.Pa,
         phase_b=load.Pb,
         phase_c=load.Pc,
-        total_value=load.P,
+        total_value=load.P / unit_scale,
     )
     q_mvar_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
         phase_a=load.Qa,
         phase_b=load.Qb,
         phase_c=load.Qc,
-        total_value=load.Q,
+        total_value=load.Q / unit_scale,
     )
     p_pu_abc: np.ndarray = p_mw_abc / float(grid.Sbase)
     q_pu_abc: np.ndarray = q_mvar_abc / float(grid.Sbase)
@@ -1213,7 +1216,12 @@ def _resolve_direct_phase_power_value(
     if explicit_phase_is_meaningful:
         return _get_direct_phase_property_value(device=device, property_name=property_name) / float(grid.Sbase)
     else:
-        return (_get_direct_total_property_value(device=device, total_property_name=str(total_property_name)) / 3.0) / float(grid.Sbase)
+        # Preserve phase MW and other ZIP/device units; normalize only Load P/Q totals.
+        unit_scale: float = 1000.0 if (
+            isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
+        ) else 1.0
+        return _get_direct_total_property_value(
+            device=device, total_property_name=str(total_property_name)) / (3.0 * float(grid.Sbase) * unit_scale)
 
 
 def resolve_direct_dyn_ref_value(
@@ -2589,7 +2597,7 @@ def assign_common_branch_static_api_mapping(
         problem_mapping=problem_mapping,
     )
 
-
+#TODO Generalize unit settings for global
 def assign_load_static_api_mapping(
         grid: MultiCircuit,
         load: dev.Load,
@@ -2603,9 +2611,10 @@ def assign_load_static_api_mapping(
 
     :param grid: Static network model.
     :param load: Load device.
-    :param mdl: Load EMT block.
+    :param mdl: Load RMS/EMT block.
     :param problem_mapping: Dictionary that stores each parameter with their value.
     :param logger: Optional logger.
+    :param direct_assigned_keys: References already supplied by the dispatcher.
     :return: None.
     """
     device_name: str = str(load.name)
@@ -2637,12 +2646,21 @@ def assign_load_static_api_mapping(
         )
     else:
         omega_base: float = 2.0 * np.pi * float(grid.fBase)
+        # Balanced AC references represent generation-positive per-unit power.
+        # Normalize source units without changing the physical Load fields.
+        unit_scale: float = 1000.0 if load.use_kw else 1.0
+        if load.active:
+            ac_p_value: float = -float(load.P) / (sbase * unit_scale)
+            ac_q_value: float = -float(load.Q) / (sbase * unit_scale)
+        else:
+            # This is the initial runtime baseline, not a continuous clamp:
+            # later explicit events may replace these set-points.
+            ac_p_value = 0.0
+            ac_q_value = 0.0
         assign_api_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.Pl0,
-            # RMS network injections use generation-positive signs, whereas
-            # the static Load API stores consumed P/Q as positive values.
-            value=-float(load.P) / sbase,
+            value=ac_p_value,
             logger=logger,
             device_name=device_name,
             problem_mapping=problem_mapping,
@@ -2650,7 +2668,7 @@ def assign_load_static_api_mapping(
         assign_api_mapping_value_if_present(
             mdl=mdl,
             key=ParamPowerFlowReferenceType.Ql0,
-            value=-float(load.Q) / sbase,
+            value=ac_q_value,
             logger=logger,
             device_name=device_name,
             problem_mapping=problem_mapping,

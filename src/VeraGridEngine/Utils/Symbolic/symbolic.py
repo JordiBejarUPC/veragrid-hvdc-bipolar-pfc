@@ -1268,6 +1268,16 @@ def _differentiate_unary_function(op: str, u: Expr, du: Expr) -> Expr:
         return abs_diff(u, du)
     elif op == "heaviside":
         return heaviside_diff(u, du)
+    elif op == "real":
+        # RMS unknowns are real coordinates even when intermediate power and
+        # voltage expressions are complex, so projection commutes with d/dx.
+        return real(du)
+    elif op == "imag":
+        return imag(du)
+    elif op == "conj":
+        # Conjugation commutes with a real-coordinate derivative. This is not
+        # a holomorphic derivative with respect to a complex unknown.
+        return conj(du)
     else:
         raise ValueError(f"No derivative defined for {op}")
 

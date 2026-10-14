@@ -26,28 +26,6 @@ from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 from VeraGridEngine.enumerations import EngineType, PlotSimulationType, SimulationTypes
 
 
-def _model_states_are_steady(values, state_vars, tolerance: float = 1e-4) -> bool:
-    """Compare model states at initialization and the first simulation step.
-
-    Advancing angles are excluded. The comparison assumes no common phase
-    frequency or fundamental cycle.
-    """
-    values = np.asarray(values, dtype=float)
-    if (not np.isfinite(tolerance) or tolerance < 0 or values.ndim != 2 or
-            values.shape[0] < 2 or values.shape[1] < len(state_vars)):
-        return False
-    indices = [i for i, var in enumerate(state_vars)
-               if not var.name.lower().startswith(("theta", "angle", "phi"))]
-    if not indices:
-        return False
-    first = values[0, indices]
-    second = values[1, indices]
-    if not np.all(np.isfinite(first)) or not np.all(np.isfinite(second)):
-        return False
-    scale = np.maximum(1.0, np.maximum(np.abs(first), np.abs(second)))
-    return bool(np.all(np.abs(second - first) / scale <= tolerance))
-
-
 def _collect_emt_group_parameter_values(problem: EmtProblemDae,
                                         grid: MultiCircuit) -> Dict[str, float]:
     """
@@ -324,14 +302,16 @@ class EmtSimulationDriver(DriverTemplate):
 
                 print(f"converged ={converged}")
                 print(f"well_initialized ={well_initialized}")
-                steady_initialization = bool(
-                    well_initialized and _model_states_are_steady(
-                        values=y,
-                        state_vars=problem.get_state_vars(),
+                # Qualification belongs to the existing initialization report.
+                if problem.initialization_report is None:
+                    pass
+                else:
+                    initialization_summary: str = (
+                        f"Initialization status={problem.initialization_report.status.name}: "
+                        f"{problem.initialization_report.message}"
                     )
-                )
-                print(f"steady_state_initialized ={steady_initialization}")
-                self.report_text(f"Steady-state initialized: {steady_initialization}")
+                    print(initialization_summary)
+                    self.report_text(initialization_summary)
 
                 # Persist the solver status in the shared results object so the
                 # GUI post-processing stage reports the actual simulation

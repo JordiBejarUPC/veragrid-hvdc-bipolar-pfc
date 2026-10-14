@@ -37,6 +37,57 @@ from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, Procedura
 # Atomic & basic operations
 # -----------------------------------------------------------------------------
 
+@pytest.mark.parametrize("use_jit", (False, True))
+def test_complex_projection_derivatives_match_real_coordinate_finite_difference(use_jit: bool) -> None:
+    """Compare native projected Jacobians with an independent AC current oracle.
+
+    :param use_jit: Whether to compile the symbolic derivative with numba.
+    :return: None; verify three operating points and every real coordinate.
+    """
+    variables: list[sym.Var] = list(sym.Var(name) for name in ("P", "Q", "Vm", "angle"))
+    current: sym.Expr = sym.conj(variables[0] + 1j * variables[1]) / sym.conj(
+        variables[2] * sym.exp(1j * variables[3]))
+    names: dict[int, str] = dict((var.uid, f"x[{i}]") for i, var in enumerate(variables))
+    aliases: dict[int, str] = dict((var.uid, f"coordinate_{i}") for i, var in enumerate(variables))
+    jacobian: SymbolicJacobian = SymbolicJacobian(
+        eqs=list((sym.real(current), sym.imag(current))), variables=variables,
+        compiler_names_dict=names, alias_names_dict=aliases, VARS_NAME="x",
+        DIFF_NAME="dx", EVENT_PARAMS_NAME="events", PARAMS_NAME="parameters", use_jit=use_jit)
+    empty: np.ndarray = np.zeros(0, dtype=np.float64)
+    sample: tuple[float, float, float, float]
+    for sample in ((0.8, 0.2, 1.0, 0.0), (-0.4, 0.3, 0.73, -0.6), (1.2, -0.5, 1.3, 1.1)):
+        values: np.ndarray = np.asarray(sample, dtype=np.float64)
+        expected: np.ndarray = np.empty((2, 4), dtype=np.float64)
+        index: int
+        for index in range(4):
+            plus: np.ndarray = values.copy()
+            minus: np.ndarray = values.copy()
+            plus[index] += 1e-6
+            minus[index] -= 1e-6
+            # The oracle uses NumPy directly and never symbolic differentiation.
+            plus_current: complex = np.conj(plus[0] + 1j * plus[1]) / np.conj(plus[2] * np.exp(1j * plus[3]))
+            minus_current: complex = np.conj(minus[0] + 1j * minus[1]) / np.conj(minus[2] * np.exp(1j * minus[3]))
+            difference: complex = (plus_current - minus_current) / 2e-6
+            expected[:, index] = (difference.real, difference.imag)
+        observed: np.ndarray = jacobian(values, empty, empty, empty, h=1.0).toarray()
+        np.testing.assert_allclose(observed, expected, atol=1e-8, rtol=1e-7)
+
+
+def test_complex_projection_derivatives_preserve_uid_and_dt() -> None:
+    """Preserve UID identity, nested conjugation and derivative scaling.
+
+    :return: None; distinguish equal display names and propagate the dt chain.
+    """
+    variable: sym.Var = sym.Var("same name")
+    unrelated: sym.Var = sym.Var("same name")
+    expression: sym.Expr = sym.real(sym.conj(sym.conj(variable * variable)))
+    assert expression.diff(unrelated).eval_uid(dict(((variable.uid, 3.0),))) == 0.0
+    assert expression.diff(variable).eval_uid(dict(((variable.uid, 3.0),))) == 6.0
+    derivative: sym.Var = sym.Var("derivative", base_var=variable)
+    projected: sym.Expr = sym.real(sym.conj(derivative * (1.0 + 2.0j)))
+    scaled: sym.Expr = projected.diff(variable, dt=sym.Const(0.25))
+    assert scaled.eval_uid(dict(((derivative.uid, 2.0),))) == 4.0
+
 def test_const_eval() -> None:
     assert sym.Const(42).eval() == 42
 

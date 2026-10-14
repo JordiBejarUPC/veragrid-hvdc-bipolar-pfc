@@ -2800,10 +2800,16 @@ class StructuralCompiledSolver:
         converged: bool = True
         well_initialized: bool = True
 
-        if self._vectorized_ready:
+        bdf2_startup_pending: bool = self._method == DynamicIntegrationMethod.DaeBDF2
+        prepared_method: DynamicIntegrationMethod = (
+            DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else self._method
+        )
+        method_transition_s: float = 0.0
+        # A fresh BDF2 call must reset the complete backend and its factors.
+        if self._vectorized_ready and not bdf2_startup_pending:
             pass
         else:
-            self._build_vectorized_backend(self._method)
+            self._build_vectorized_backend(prepared_method)
 
         if self._residual_assembler is None or self._jacobian_evaluator is None:
             raise RuntimeError("Structural compiled backend was not built correctly")
@@ -2828,6 +2834,20 @@ class StructuralCompiledSolver:
         active_boundary_updater = resolve_solver_boundary_updater(self._problem, boundary_updater, float(self._t0))
 
         x_prev2: Vec = x_prev.copy()
+        # Compiler history is in runtime-variable order, public dy in diff UID order.
+        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
+        diff_base_indices: np.ndarray = np.full(dx_prev.size if bdf2_startup_pending else 0, -1, dtype=np.int64)
+        if bdf2_startup_pending:
+            differential: Var
+            for differential in self._diff_vars:
+                if differential.base_var is not None:
+                    diff_index: int = self._problem.uid2idx_diff[differential.uid]
+                    diff_base_indices[diff_index] = self._uid2idx_vars.get(differential.base_var.uid, -1)
+                else:
+                    pass
+            kernel_derivatives: Vec = base_slopes
+        else:
+            kernel_derivatives = dx_prev
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer
@@ -2883,6 +2903,8 @@ class StructuralCompiledSolver:
             sparse_stats_start: Dict[str, float] = dict()
         else:
             sparse_stats_start = sparse_factor_manager.get_stats()
+        startup_sparse_stats: Dict[str, float] | None = None
+        main_sparse_stats_start: Dict[str, float] | None = None
 
         jacobian_eval_count: int = 0
         dense_factorization_count: int = 0
@@ -2914,8 +2936,8 @@ class StructuralCompiledSolver:
         if self._backend_warmup_done:
             pass
         else:
-            self._residual_assembler.evaluate(x_prev, full_params, x_prev, dx_prev, self._h, x_prev2, self._residual_buffer)
-            self._jacobian_evaluator.evaluate(x_prev, full_params, x_prev, dx_prev, self._h, x_prev2)
+            self._residual_assembler.evaluate(x_prev, full_params, x_prev, kernel_derivatives, self._h, x_prev2, self._residual_buffer)
+            self._jacobian_evaluator.evaluate(x_prev, full_params, x_prev, kernel_derivatives, self._h, x_prev2)
             self._backend_warmup_done = True
 
         # Only completed macro rows are published after a local rejection.
@@ -2971,6 +2993,29 @@ class StructuralCompiledSolver:
                     pass
 
                 h_eff: float = float(t_curr - t_local_prev)
+
+                effective_method: DynamicIntegrationMethod = (
+                    DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else self._method
+                )
+                if prepared_method != effective_method:
+                    # Rebuild residual, Jacobian, argument layouts and factors
+                    # together before Newton sees the new BDF coefficient.
+                    transition_start: float = time.perf_counter()
+                    if sparse_factor_manager is not None:
+                        startup_sparse_stats = sparse_factor_manager.get_stats()
+                    else:
+                        pass
+                    self._build_vectorized_backend(effective_method)
+                    if use_dense_solver:
+                        sparse_factor_manager = None
+                    else:
+                        sparse_factor_manager = self._sparse_factorization_manager
+                        assert sparse_factor_manager is not None
+                        main_sparse_stats_start = sparse_factor_manager.get_stats()
+                    prepared_method = effective_method
+                    method_transition_s += time.perf_counter() - transition_start
+                else:
+                    pass
 
                 # Runtime parameters are refreshed before every Newton solve because events may move them.
                 if self._n_event_parameters > 0:
@@ -3043,7 +3088,7 @@ class StructuralCompiledSolver:
                         x_iter,
                         full_params,
                         x_prev,
-                        dx_prev,
+                        kernel_derivatives,
                         h_eff,
                         x_prev2,
                         self._residual_buffer,
@@ -3074,7 +3119,7 @@ class StructuralCompiledSolver:
                             step_idx=int(step_index),
                             newton_iter=int(newton_index),
                             phase="jit_structural_compiled",
-                            method=str(self._method),
+                            method=str(effective_method),
                         )
                         ctx.res_norm_inf = res_norm
                     else:
@@ -3098,7 +3143,7 @@ class StructuralCompiledSolver:
                             x_iter,
                             full_params,
                             x_prev,
-                            dx_prev,
+                            kernel_derivatives,
                             h_eff,
                             x_prev2,
                         )
@@ -3162,7 +3207,7 @@ class StructuralCompiledSolver:
                             self._residual_assembler,
                             full_params,
                             x_prev,
-                            dx_prev,
+                            kernel_derivatives,
                             h_eff,
                             x_prev2,
                         )
@@ -3224,27 +3269,30 @@ class StructuralCompiledSolver:
                     # continuous interval or its post-event re-solve.
                     self._last_macro_newton_iterations = int(newton_index)
 
-                    if self._method == DynamicIntegrationMethod.DaeTrapezoidal:
+                    if self._method == DynamicIntegrationMethod.DaeBDF2:
+                        # Both histories are still immutable accepted states here.
+                        if bdf2_startup_pending:
+                            base_slopes[:] = (x_iter - x_prev) / h_eff
+                        else:
+                            base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
+                        base_index: int
+                        for diff_index, base_index in enumerate(diff_base_indices):
+                            if base_index >= 0:
+                                dx_prev[diff_index] = base_slopes[base_index]
+                            else:
+                                pass
+                        bdf2_startup_pending = False
+                    elif self._method == DynamicIntegrationMethod.DaeTrapezoidal:
                         dx_prev[:self._n_state] = (
                             (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
                             - dx_prev[:self._n_state]
                         )
-                    elif self._method == DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2[:] = x_prev
-                        dx_prev[:self._n_state] = (
-                            1.5 * x_iter[:self._n_state]
-                            - 2.0 * x_prev[:self._n_state]
-                            + 0.5 * x_prev2[:self._n_state]
-                        ) / h_eff
                     else:
                         dx_prev[:self._n_state] = (
                             x_iter[:self._n_state] - x_prev[:self._n_state]
                         ) / h_eff
 
-                    if self._method == DynamicIntegrationMethod.DaeBDF2:
-                        pass
-                    else:
-                        x_prev2[:] = x_prev
+                    x_prev2[:] = x_prev
 
                     x_prev[:] = x_iter
                     t_local_prev = t_curr
@@ -3262,7 +3310,7 @@ class StructuralCompiledSolver:
             completed_samples += 1
             step_index += 1
 
-        self._last_sim_loop_time = time.perf_counter() - loop_start
+        self._last_sim_loop_time = time.perf_counter() - loop_start - method_transition_s
 
         if self._verbose:
             print(f"-> StructuralCompiled simulation finished in {self._last_sim_loop_time:.4f}s")
@@ -3274,7 +3322,17 @@ class StructuralCompiledSolver:
         else:
             sparse_stats_end = sparse_factor_manager.get_stats()
 
+        if startup_sparse_stats is not None and main_sparse_stats_start is not None:
+            # Sum both numerical phases while excluding each backend's setup.
+            stat_name: str
+            for stat_name in sparse_stats_end:
+                sparse_stats_end[stat_name] += (startup_sparse_stats.get(stat_name, 0.0)
+                                                - main_sparse_stats_start.get(stat_name, 0.0))
+        else:
+            pass
+
         self._last_runtime_stats = {
+            "method_transition_s": method_transition_s,
             "jacobian_evaluations": float(jacobian_eval_count),
             "dense_factorizations": float(dense_factorization_count),
             "factorization_reuse_hits": float(factorization_reuse_hits),
