@@ -399,3 +399,25 @@ def test_kundur_emt_device_pseudotransient_corrects_local_line_state() -> None:
     assert report.pseudo_transient_steps > 0
     assert report.final_residual_inf < problem.options.tolerance
     np.testing.assert_allclose(problem.init_guess[line_state.uid], original, atol=1e-8)
+
+
+def test_kundur_emt_auto_uses_device_ptc_when_explicit_equations_are_missing() -> None:
+    """Auto must use periodic device PTC and verify the assembled EMT orbit."""
+    problem, _, _, _ = _build_kundur_problem(
+        EmtInitializationMethod.Auto,
+        clear_init_eqs=True,
+        null_references=False,
+    )
+
+    report = problem.initialization_report
+    assert report is not None
+    assert report.status == EmtInitializationStatus.RESOLVED
+    assert report.method_requested == EmtInitializationMethod.Auto
+    assert report.method_used == EmtInitializationMethod.PseudoTransient
+    assert report.pseudo_transient_steps > 0
+    assert report.newton_iterations == 0
+    assert report.final_residual_inf <= max(
+        float(problem.options.init_newton_tol),
+        float(problem.options.tolerance),
+    )
+    assert "verified the assembled periodic DAE" in report.message

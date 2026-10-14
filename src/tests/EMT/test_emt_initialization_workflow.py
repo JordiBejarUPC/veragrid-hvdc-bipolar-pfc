@@ -593,7 +593,7 @@ def test_consistent_newton_uses_state_equilibrium_for_unresolved_states() -> Non
     assert abs(dx0[idx_dx] - 0.0) < 1e-9
 
 
-def test_pseudo_transient_method_converges_on_simple_problem() -> None:
+def test_pseudo_transient_formulations_converge_on_simple_problem() -> None:
     """
     Test that the native PseudoTransient helper converges on a simple problem.
 
@@ -601,9 +601,32 @@ def test_pseudo_transient_method_converges_on_simple_problem() -> None:
     pure PseudoTransient skips explicit initialization and avoids Newton are
     covered separately below.
     """
+    reports = list()
+    for use_backward_euler_residual in (False, True):
+        problem, _ = build_unresolved_state_problem()
+        options = EmtOptions(
+            initialization_method=EmtInitializationMethod.PseudoTransient,
+            init_newton_tol=1e-8,
+            init_ptc_max_iter=80,
+            init_ptc_backward_euler_residual=use_backward_euler_residual,
+        )
+
+        report = run_emt_native_initialization(problem, options)
+
+        assert report.status == EmtInitializationStatus.RESOLVED
+        assert report.method_used == EmtInitializationMethod.PseudoTransient
+        assert report.final_residual_inf <= options.init_newton_tol
+        reports.append(report)
+
+    assert reports[0].pseudo_transient_steps < reports[1].pseudo_transient_steps
+
+
+def test_auto_uses_global_pseudo_transient_after_newton_failure() -> None:
+    """Auto must retain the global PTC fallback when its Newton stage cannot run."""
     problem, _ = build_unresolved_state_problem()
     options = EmtOptions(
-        initialization_method=EmtInitializationMethod.PseudoTransient,
+        initialization_method=EmtInitializationMethod.Auto,
+        init_newton_max_iter=0,
         init_newton_tol=1e-8,
         init_ptc_max_iter=80,
     )
@@ -612,7 +635,8 @@ def test_pseudo_transient_method_converges_on_simple_problem() -> None:
 
     assert report.status == EmtInitializationStatus.RESOLVED
     assert report.method_used == EmtInitializationMethod.PseudoTransient
-    assert report.final_residual_inf <= options.init_newton_tol
+    assert report.newton_iterations == 0
+    assert report.pseudo_transient_steps > 0
 
 
 def test_explicit_mode_runs_only_explicit_in_problem_build() -> None:

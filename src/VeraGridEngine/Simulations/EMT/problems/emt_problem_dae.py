@@ -12,6 +12,7 @@ parser for the generic BaseProblem layer. It translates electrical components
 from __future__ import annotations
 
 import time
+from copy import copy
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -2133,6 +2134,44 @@ class EmtProblemDae(EmtProblemTemplate):
             )
             if self.initialization_report.status == EmtInitializationStatus.FAILED:
                 raise ValueError(self.initialization_report.message)
+        elif self.options.initialization_method == EmtInitializationMethod.Auto:
+            incomplete_blocks: List[Block] = [
+                block for block in self._device_models_for_ptc
+                if not self._device_has_complete_explicit_seed(block)
+            ]
+            device_report: EmtInitializationReport | None = None
+            if incomplete_blocks:
+                device_report = run_emt_device_pseudo_transient_initialization(
+                    problem=self,
+                    blocks=incomplete_blocks,
+                    options=self.options,
+                    check_kcl=False,
+                    require_full_coverage=False,
+                )
+                if device_report.status == EmtInitializationStatus.FAILED:
+                    device_report = None
+            if device_report is not None:
+                device_report.method_requested = EmtInitializationMethod.Auto
+                self.initialization_report = validate_emt_periodic_initialization(
+                    problem=self,
+                    blocks=self._device_models_for_ptc,
+                    options=self.options,
+                    report=device_report,
+                )
+                if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                    raise ValueError(self.initialization_report.message)
+                self.initialization_report.message = (
+                    "Auto used device-local periodic pseudo-transient initialization "
+                    "for incomplete devices and verified the assembled periodic DAE."
+                )
+            else:
+                auto_options: EmtOptions = copy(self.options)
+                auto_options.initialization_method = EmtInitializationMethod.Auto
+                self.initialization_report = run_emt_native_initialization(
+                    problem=self,
+                    options=auto_options,
+                )
+                self.initialization_report.method_requested = EmtInitializationMethod.Auto
         else:
             self.initialization_report = run_emt_native_initialization(problem=self, options=self.options)
         self._reapply_vsc_pf_seeds_after_native_initialization()
@@ -2417,6 +2456,35 @@ class EmtProblemDae(EmtProblemTemplate):
                 return True
             else:
                 return False
+
+    def _device_has_complete_explicit_seed(self, mdl: Block) -> bool:
+        """Return whether explicit initialization supplied every owned EMT value."""
+        has_explicit_equations = any(
+            block.init_eqs or block.diff_init_eqs
+            for block in mdl.get_all_blocks()
+        )
+        if not has_explicit_equations:
+            return False
+        for block in mdl.get_all_blocks():
+            for variable in list(block.state_vars) + list(block.algebraic_vars):
+                if variable.uid not in self.uid2idx_vars:
+                    continue
+                value = self.init_guess.get(variable.uid, None)
+                if value is None or not np.isfinite(float(value)):
+                    return False
+            for differential in block.diff_vars:
+                if differential.uid not in self.uid2idx_diff:
+                    continue
+                value = self.diff_init_guess.get(differential.uid, None)
+                if value is None or not np.isfinite(float(value)):
+                    return False
+            for event_var, event_expr in block.event_dict.items():
+                if (isinstance(event_var, Var)
+                        and isinstance(event_expr, Const)
+                        and event_expr.value is None
+                        and event_var.uid not in self.event_params_init_dict):
+                    return False
+        return True
 
     def _register_init_model(self, mdl: Block) -> None:
         """
