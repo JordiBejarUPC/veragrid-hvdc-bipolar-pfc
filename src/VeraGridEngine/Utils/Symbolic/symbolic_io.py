@@ -37,96 +37,75 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, ParamPowerFlowReferenceType
 
 
-def symbolic_objects_to_dict(obj_dict: Dict[int | str, Var | Const | Var | SharedVarReferenceType]) -> List[Dict[str, Any]]:
-    """
-    Save all unique variables, differential variables, and constants.
-    :param obj_dict: Dictionary storing the unique objects
-    :return: List of dictionaries representing each object
-    """
-    lst: List[Dict[str, Any]] = list()
+def symbolic_objects_to_dict(
+        obj_dict: Mapping[int | str, Var | Const | SharedVarReferenceType],
+) -> List[Dict[str, Any]]:
+    """Serialize one symbolic-object registry without modifying its owner.
 
-    for uuid, expr in obj_dict.items():
+    The registry key is intentionally irrelevant to the persisted format: every
+    symbolic object carries its own stable identity. Treating the input as a
+    read-only mapping also prevents serialization from changing a factory while
+    its entries are being traversed.
 
+    :param obj_dict: Symbolic objects indexed by their factory lookup keys.
+    :return: Serialized records in the registry's iteration order.
+    """
+    serialized_objects: List[Dict[str, Any]] = list()
+    expr: Var | Const | SharedVarReferenceType
+
+    # Serialize values only. Registry keys are an in-memory lookup detail and
+    # must never be rewritten as a side effect of saving a model.
+    for expr in obj_dict.values():
         if isinstance(expr, Const):
-
-            # add it to the references dict
-            obj_dict[expr.uid] = expr
-
-            # The const didn't exist, we create it here
             if isinstance(expr.value, complex):
-                lst.append({"type": "Const",
-                            "value": [expr.value.real, expr.value.imag],
-                            "kind": "complex",
-                            "uid": expr.uid})
+                serialized_objects.append({
+                    "type": "Const",
+                    "value": [expr.value.real, expr.value.imag],
+                    "kind": "complex",
+                    "uid": expr.uid,
+                })
             else:
-                lst.append({"type": "Const",
-                            "value": expr.value,
-                            "uid": expr.uid})
-
+                serialized_objects.append({
+                    "type": "Const",
+                    "value": expr.value,
+                    "uid": expr.uid,
+                })
         elif isinstance(expr, Var):
-            shared = expr.shared_ref
+            shared_reference: SharedVarReferenceType | None = expr.shared_ref
+            object_type: str
+            base_var_uid: int | None
             if expr.base_var is not None:
-                if type(expr.ref) == str:
-                    lst.append({
-                        "type": "DiffVar",
-                        "name": expr.name,
-                        "uid": expr.uid,
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "base_var": expr.base_var.non_mutable_uid,
-                        "shared_ref": {"name": shared.name if shared is not None else None,
-                                "uid": shared.uid if shared is not None else None},
-                        "ref": expr.ref.value if expr.ref is not None else None,
-                    })
-                else:
-                    lst.append({
-                        "type": "DiffVar",
-                        "name": expr.name,
-                        "uid": expr.uid,
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "base_var": expr.base_var.non_mutable_uid,
-                        "shared_ref": {"name": shared.name if shared is not None else None,
-                                "uid": shared.uid if shared is not None else None},
-                        "ref": expr.ref.value if expr.ref is not None else None,
-                    })
-
-
-
+                object_type = "DiffVar"
+                base_var_uid = expr.base_var.non_mutable_uid
             else:
-                # it is a normal var
-                if type(expr.ref) == str:
-                    lst.append({"type": "Var",
-                                "name": expr.name,
-                                "uid": expr.uid,
-                                "non_mutable_uid": expr.non_mutable_uid,
-                                "base_var": None,
-                                "shared_ref": {"name": shared.name if shared is not None else None,
-                                                "uid": shared.uid if shared is not None else None},
-                                "ref": expr.ref.value if expr.ref is not None else None,
-                                })
-                else:
-                    lst.append({"type": "Var",
-                                "name": expr.name,
-                                "uid": expr.uid,
-                                "non_mutable_uid": expr.non_mutable_uid,
-                                "base_var": None,
-                                "shared_ref": {"name": shared.name if shared is not None else None,
-                                                "uid": shared.uid if shared is not None else None},
-                                "ref": expr.ref.value if expr.ref is not None else None,
-                                })
+                object_type = "Var"
+                base_var_uid = None
 
-        if isinstance(expr, SharedVarReferenceType):
-            lst.append({"type": "share_reference",
-                        "name": expr.name,
-                        "uid": expr.uid})
+            serialized_objects.append({
+                "type": object_type,
+                "name": expr.name,
+                "uid": expr.uid,
+                "non_mutable_uid": expr.non_mutable_uid,
+                "base_var": base_var_uid,
+                "shared_ref": {
+                    "name": shared_reference.name if shared_reference is not None else None,
+                    "uid": shared_reference.uid if shared_reference is not None else None,
+                },
+                "ref": expr.ref.value if expr.ref is not None else None,
+            })
+        elif isinstance(expr, SharedVarReferenceType):
+            serialized_objects.append({
+                "type": "share_reference",
+                "name": expr.name,
+                "uid": expr.uid,
+            })
+        else:
+            # The closed union above documents every supported persisted object.
+            # This branch keeps the serializer tolerant of an invalid runtime
+            # collection without inventing an unsupported file record.
+            pass
 
-        if isinstance(expr, Connection):
-            lst.append({"type": "Connection",
-                        "non_mutable_uid": expr.non_mutable_uid,
-                        "name": expr.name,
-                        "uid": expr.uid})
-
-
-    return lst
+    return serialized_objects
 
 def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List[Any]]:
 
@@ -1249,7 +1228,7 @@ class BlockParser:
             else:
                 unique_target_uids.add(legacy_target.non_mutable_uid)
 
-        if not mapping_key.is_legacy_governor_dynamic_reference():
+        if mapping_key not in legacy_mapping_keys:
             result: bool = False
         elif persisted_mapping_keys != legacy_mapping_keys:
             result = False
@@ -1789,10 +1768,12 @@ class BlockParser:
 
         # Repair every legacy mapping primarily from its serialized owner role.
         # Sharing and converter-control references remain runtime values.
-        # Obsolete governor mappings are removed after their dynamic values are
-        # restored to event_dict and their recognized limits are promoted to
-        # parameters. Calculated converter-loss mappings likewise remain
-        # model-owned dynamic values without an obsolete API mapping.
+        # Obsolete governor mappings are removed after all serialized governor
+        # values are restored to event_dict. Pmin/Pmax belonged to that same
+        # runtime vector in historical Kundur models, so changing only their
+        # storage role would alter the persisted model contract. Calculated
+        # converter-loss mappings likewise remain model-owned dynamic values
+        # without an obsolete API mapping.
         # Process descendants before their wrappers. A historical composite can
         # expose the same mapping at both levels without declaring the target in
         # ``parameters``. The deepest mapping is the real equation owner, so it
@@ -1821,20 +1802,7 @@ class BlockParser:
                     stable_uid: int = mapping_target.non_mutable_uid
                     target_is_local_runtime: bool = mapping_target in block_item.event_dict
                     target_is_local_constant: bool = mapping_target in block_item.parameters
-                    legacy_governor_signature: bool = self._is_legacy_governor_dynamic_mapping(
-                        block=block_item,
-                        mapping_key=ParamPowerFlowReferenceType.K,
-                    )
-                    mapping_is_known_legacy_static: bool = (
-                        legacy_governor_signature
-                        and mapping_key in (
-                            ParamPowerFlowReferenceType.Pmin,
-                            ParamPowerFlowReferenceType.Pmax,
-                        )
-                    )
-                    if mapping_is_known_legacy_static:
-                        mapping_is_runtime: bool = False
-                    elif target_is_local_runtime:
+                    if target_is_local_runtime:
                         mapping_is_runtime: bool = True
                     elif mapping_key.is_runtime_parameter_reference():
                         # An intermediate compatibility save could move special
@@ -1858,7 +1826,6 @@ class BlockParser:
                             block=block_item,
                             mapping_key=mapping_key,
                         )
-                        and not mapping_is_known_legacy_static
                     )
                     if (not mapping_is_legacy_dynamic
                             and mapping_key == ParamPowerFlowReferenceType.converter_loss_power_0
@@ -1896,26 +1863,6 @@ class BlockParser:
                                     field_name="api_obj_mapping",
                                     missing_uid=stable_uid,
                                 )
-                        elif (mapping_is_known_legacy_static
-                              and mapping_target in block_item.event_dict):
-                            declared_parameter_value: Const = block_item.parameters[mapping_target]
-                            runtime_expression: Expr | Const = block_item.event_dict[mapping_target]
-
-                            # An intermediate compatibility save may contain both
-                            # roles. The complete historical governor signature is
-                            # the only case where legacy evidence unambiguously
-                            # identifies Pmin/Pmax as immutable device parameters.
-                            if (declared_parameter_value.value is None
-                                    and isinstance(runtime_expression, Const)
-                                    and runtime_expression.value is not None):
-                                block_item.parameters[mapping_target] = runtime_expression
-                            else:
-                                pass
-
-                            del block_item.event_dict[mapping_target]
-                            runtime_parameter_uids.discard(stable_uid)
-                            parameter_uids.add(stable_uid)
-                            migrated_parameter_count += 1
                         elif mapping_is_legacy_dynamic:
                             declared_parameter_value: Const = block_item.parameters[mapping_target]
                             runtime_expression = block_item.event_dict.get(mapping_target, None)
@@ -1991,21 +1938,10 @@ class BlockParser:
                             # at runtime and must not be converted to static constants.
                             pass
                         elif mapping_is_static:
-                            if mapping_is_known_legacy_static:
-                                runtime_expression = block_item.event_dict[mapping_target]
-                                if isinstance(runtime_expression, Const):
-                                    del block_item.event_dict[mapping_target]
-                                    block_item.parameters[mapping_target] = runtime_expression
-                                    runtime_parameter_uids.discard(stable_uid)
-                                    parameter_uids.add(stable_uid)
-                                    migrated_parameter_count += 1
-                                else:
-                                    pass
-                            else:
-                                # The serialized event_dict declaration is the
-                                # source of truth. A mapped initial value does not
-                                # make the target immutable, even for Const.
-                                pass
+                            # The serialized event_dict declaration is the
+                            # source of truth. A mapped initial value does not
+                            # make the target immutable, even for Const.
+                            pass
                         else:
                             pass
                     elif stable_uid in parameter_uids:
@@ -2257,16 +2193,6 @@ class BlockParser:
                         else:
                             pass
 
-                    # Old governor files persisted model-owned Pmin/Pmax values
-                    # together with mappings to generator defaults. Preserve the
-                    # promoted immutable values and remove only those obsolete
-                    # mappings so the defaults cannot overwrite -1/12 on load.
-                    if (mapping_is_known_legacy_static
-                            and mapping_key not in mapping_keys_to_remove):
-                        mapping_keys_to_remove.append(mapping_key)
-                    else:
-                        pass
-
             # Mutate the mapping after iteration so every persisted entry is
             # classified exactly once and dictionary traversal stays stable.
             replacement_key: ParamPowerFlowReferenceType
@@ -2351,29 +2277,6 @@ class BlockParser:
 
         return resolved_var
 
-    def _get_var_by_non_mutable_uid(self, non_mutable_uid: int) -> Var:
-        """
-        Recover one algebraic variable using its stable non-mutable UID.
-
-        The symbolic connection system intentionally aliases connected
-        variables by rewriting their runtime ``uid`` values. That aliasing is
-        required by the solver, but block interfaces such as ``in_vars`` and
-        ``out_vars`` must still be reconstructed with the original variable
-        objects so metadata like ``ref`` keeps the semantic meaning assigned by
-        the template author. Looking up ports by the mutable ``uid`` after
-        replaying saved connections can therefore return a different connected
-        variable, such as a bus variable replacing a branch terminal variable.
-
-        :param non_mutable_uid: Stable symbolic variable identity.
-        :return: Matching algebraic variable.
-        :raises KeyError: If the variable is not present in the factory.
-        """
-        var_obj: Var | None = self._var_identity_lookup.get(non_mutable_uid, None)
-        if var_obj is not None:
-            return var_obj
-        else:
-            raise KeyError(f"Var with non_mutable_uid {non_mutable_uid} was not found in VarFactory")
-
     def _find_var_or_diff_var_by_non_mutable_uid(self, non_mutable_uid: int) -> Var | None:
         """
         Recover one symbolic variable or differential variable by stable identity.
@@ -2398,49 +2301,45 @@ class BlockParser:
             else:
                 return None
 
-    def parse_consts(self, data: List[Dict[str, Any]]):
-        """
+    def parse_consts(self, data: List[Dict[str, Any]]) -> None:
+        """Restore constants into this parser's variable factory.
 
-        :param data:
-        :return:
+        :param data: Serialized constant records.
+        :return: None.
         """
         self.var_factory.parse_const_dict(data_list=data)
 
-    def parse_vars(self, data: List[Dict[str, Any]]):
-        """
+    def parse_vars(self, data: List[Dict[str, Any]]) -> None:
+        """Restore algebraic variables and refresh stable-identity lookups.
 
-        :param data:
-        :return:
+        :param data: Serialized algebraic-variable records.
+        :return: None.
         """
         self.var_factory.parse_var_dict(data_list=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_diff_vars(self, data: List[Dict[str, Any]]):
-        """
+    def parse_diff_vars(self, data: List[Dict[str, Any]]) -> None:
+        """Restore differential variables and refresh identity lookups.
 
-        :param data:
-        :return:
+        :param data: Serialized differential-variable records.
+        :return: None.
         """
         self.var_factory.parse_diff_var_dict(data_list=data)
         self._rebuild_persisted_identity_lookups()
 
-    def parse_references(self, data: List[Dict[str, Any]]):
-        """
+    def parse_references(self, data: List[Dict[str, Any]]) -> None:
+        """Restore shared symbolic references into the variable factory.
 
-        :param data:
-        :type data:
-        :return:
-        :rtype:
+        :param data: Serialized shared-reference records.
+        :return: None.
         """
         self.var_factory.parse_references_dict(datalist=data)
 
-    def parse_connections(self, data: Dict[int, List[Any]]):
-        """
+    def parse_connections(self, data: Dict[int, List[Any]]) -> None:
+        """Restore symbolic connection aliases and refresh identity lookups.
 
-        :param data:
-        :type data:
-        :return:
-        :rtype:
+        :param data: Serialized connection records grouped by source identity.
+        :return: None.
         """
         self.var_factory.parse_connections_dict(datalist=data)
         self._rebuild_persisted_identity_lookups()
@@ -4573,13 +4472,6 @@ def compare_blocks(
         remain identical in production and diagnostic callers.
     :return: Whether both blocks produce the same persisted symbolic content.
     """
-    if testing:
-        # Diagnostic callers intentionally exercise the production equality
-        # path, so the flag does not select a weaker comparison algorithm.
-        pass
-    else:
-        pass
-
     # TODO: do not use dictionaries and compare directly using the block information
     saver1 = BlockSaver(var_factory1)
     saver1.save_block(block1, main=False)
