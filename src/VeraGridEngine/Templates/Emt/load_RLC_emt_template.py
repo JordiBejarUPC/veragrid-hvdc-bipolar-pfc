@@ -19,6 +19,32 @@ from VeraGridEngine.enumerations import (BlockType, DeviceType, ParamPowerFlowRe
                                          ShuntConnectionType, VarPowerFlowReferenceType)
 
 
+def _get_power_conversion_voltage_squared(vf: VarFactory, pf_vm_var: Var) -> Expr:
+    """Return the voltage square used to convert shunt power into R/L/C.
+
+    An energized power-flow solution supplies the operating voltage required to
+    preserve the solved shunt power. A deliberately dead island instead reports
+    zero voltage, although the static power fields still describe the component
+    at nominal voltage. In that case, use the nominal one-per-unit voltage so a
+    finite physical component is created before the island is energized.
+
+    :param vf: Variable factory owning the symbolic constants.
+    :param pf_vm_var: Power-flow voltage magnitude in per unit.
+    :return: Squared effective voltage magnitude for the power conversion.
+    """
+    voltage_threshold: Expr = vf.add_const(1.0e-9)
+    nominal_voltage: Expr = vf.add_const(1.0)
+
+    # The comparison is converted to a numerical selector because the symbolic
+    # runtime must evaluate the same expression in interpreted and JIT modes.
+    energized_selector: Expr = (pf_vm_var > voltage_threshold).to_expression()
+    effective_voltage: Expr = (
+        energized_selector * pf_vm_var
+        + (nominal_voltage - energized_selector) * nominal_voltage
+    )
+    return effective_voltage * effective_voltage
+
+
 def _get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
     """Return the enabled phase labels in strict A-B-C order.
 
@@ -1178,6 +1204,10 @@ def get_shunt_r_emt_template(
     # converting scheduled active power into resistance.
     pf_vm_var: Var = vf.add_var("Vm_pf_" + event_name)
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets its own voltage input and electrical parameters.
@@ -1206,7 +1236,10 @@ def get_shunt_r_emt_template(
         # the system Sbase becomes three times larger on the phase V-I base.
         # Without this factor a balanced shunt consumes exactly one third of
         # the P1+P2+P3 power declared by the static Load device.
-        block.event_dict[resistance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * max(pl0_var, 1.0e-9))
+        block.event_dict[resistance_var] = (
+            power_conversion_voltage_squared
+            / (vf.add_const(3.0) * max(pl0_var, 1.0e-9))
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1276,6 +1309,10 @@ def get_shunt_l_emt_template(
     block = Block()
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
     block.parameters[omega_base_var] = vf.add_const(None)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets one terminal input, one current state, and one
@@ -1293,7 +1330,10 @@ def get_shunt_l_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        block.event_dict[inductance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * ql0_var * omega_base_var)
+        block.event_dict[inductance_var] = (
+            power_conversion_voltage_squared
+            / (vf.add_const(3.0) * ql0_var * omega_base_var)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1372,6 +1412,10 @@ def get_shunt_c_emt_template(
     block = Block()
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
     block.parameters[omega_base_var] = vf.add_const(None)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets one bus voltage input, one implicit capacitor
@@ -1394,7 +1438,10 @@ def get_shunt_c_emt_template(
         # EMT capacitor needs a positive physical capacitance for the latter,
         # so negate Ql0_* while converting from the system three-phase Sbase to
         # the phase V-I base.
-        block.event_dict[capacitance_var] = -vf.add_const(3.0) * ql0_var / (pf_vm_var ** 2 * omega_base_var)
+        block.event_dict[capacitance_var] = (
+            -vf.add_const(3.0) * ql0_var
+            / (power_conversion_voltage_squared * omega_base_var)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1719,6 +1766,15 @@ def get_shunt_rlc_combo_emt_template(
     else:
         pass
 
+    power_conversion_voltage_squared: Expr | None = None
+    if pf_vm_var is not None:
+        power_conversion_voltage_squared = _get_power_conversion_voltage_squared(
+            vf=vf,
+            pf_vm_var=pf_vm_var,
+        )
+    else:
+        pass
+
     for phase_label in active_phases:
         total_current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1743,7 +1799,12 @@ def get_shunt_rlc_combo_emt_template(
                     pass
                 # Pl0_* is one-third of total power on the system three-phase
                 # Sbase.  Convert it to the conventional phase-current base.
-                templ.block.event_dict[resistance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * pl0_var)
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC resistor initialization")
+                else:
+                    templ.block.event_dict[resistance_var] = (
+                        power_conversion_voltage_squared / (vf.add_const(3.0) * pl0_var)
+                    )
             else:
                 templ.block.event_dict[resistance_var] = vf.add_const(float(direct_r_value), name=resistance_var.name)
 
@@ -1761,8 +1822,11 @@ def get_shunt_rlc_combo_emt_template(
                     raise ValueError("Missing base variables for EMT RLC inductive initialization")
                 else:
                     pass
-                templ.block.event_dict[inductance_var] = pf_vm_var ** 2 / (
-                    vf.add_const(3.0) * ql0_var * omega_base_var)
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC inductive initialization")
+                else:
+                    templ.block.event_dict[inductance_var] = power_conversion_voltage_squared / (
+                        vf.add_const(3.0) * ql0_var * omega_base_var)
             else:
                 templ.block.event_dict[inductance_var] = vf.add_const(float(direct_l_value), name=inductance_var.name)
 
@@ -1791,9 +1855,12 @@ def get_shunt_rlc_combo_emt_template(
                 # A negative Load Q denotes capacitive behavior. Negating the
                 # mapped Q keeps the physical capacitance positive and lets the
                 # branch equation provide positive reactive injection.
-                templ.block.event_dict[capacitance_var] = (
-                    -vf.add_const(3.0) * ql0_var
-                    / (pf_vm_var ** 2 * omega_base_var))
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC capacitive initialization")
+                else:
+                    templ.block.event_dict[capacitance_var] = (
+                        -vf.add_const(3.0) * ql0_var
+                        / (power_conversion_voltage_squared * omega_base_var))
             else:
                 templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
 

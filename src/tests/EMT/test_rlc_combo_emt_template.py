@@ -194,6 +194,21 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
     assert np.isclose(l_value, 1.0 / (3.0 * 0.25 * 2.0))
     assert np.isclose(c_value, 3.0 * 0.25 / 2.0)
 
+    # A dead island legitimately has Vm=0 in the initialization power flow.
+    # Static P/Q still describes finite components at nominal voltage, so the
+    # derived R/L/C values must remain physical instead of becoming zero or
+    # evaluating a division by zero before the island is energized.
+    r_bindings[r_pf_vm_var.uid] = 0.0
+    l_bindings[l_pf_vm_var.uid] = 0.0
+    c_bindings[c_pf_vm_var.uid] = 0.0
+    dead_bus_r_value: float = float(r_expression.eval_uid(r_bindings))
+    dead_bus_l_value: float = float(l_expression.eval_uid(l_bindings))
+    dead_bus_c_value: float = float(c_expression.eval_uid(c_bindings))
+
+    assert np.isclose(dead_bus_r_value, 1.0 / (3.0 * 0.25))
+    assert np.isclose(dead_bus_l_value, 1.0 / (3.0 * 0.25 * 2.0))
+    assert np.isclose(dead_bus_c_value, 3.0 * 0.25 / 2.0)
+
 
 def test_rlc_combo_capacitance_uses_capacitive_load_sign() -> None:
     """Require negative static Load Q to produce positive capacitance.
