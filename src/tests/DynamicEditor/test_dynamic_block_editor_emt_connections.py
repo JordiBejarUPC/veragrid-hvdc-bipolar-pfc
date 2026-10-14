@@ -2979,6 +2979,7 @@ def test_branch_ac_to_dc_transition_adds_side_current_and_preserves_available_ab
         template=pi_template,
         x_pos=400.0,
         y_pos=180.0,
+        source_var_factory=var_factory,
     )
     assert pi_item is not None
 
@@ -3355,6 +3356,7 @@ def test_manual_pi_branch_ab_wires_survive_abc_expansion_and_relayout() -> None:
         template=pi_template,
         x_pos=400.0,
         y_pos=180.0,
+        source_var_factory=circuit.var_factory,
     )
     assert pi_item is not None
     pi_block_uid: int = pi_item.subsys.uid

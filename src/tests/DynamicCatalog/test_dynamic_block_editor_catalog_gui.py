@@ -11,6 +11,7 @@ import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
+from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     DynamicEditorLibrary,
     LibraryDeviceTemplateSpec,
@@ -20,7 +21,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     is_replaced_legacy_basic_descriptor,
 )
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog import ExactMathematicalBlockDescriptor
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
@@ -1047,6 +1048,110 @@ def test_controls_removed_from_catalogue_remain_in_dynamic_library() -> None:
     vsc_labels: set[str] = set(_collect_leaf_labels(vsc_library.library_model))
     assert "GFL converter" in vsc_labels
     application.processEvents()
+
+
+def test_workspace_rms_device_clone_preserves_internal_symbolic_connections() -> None:
+    """Preserve directed controller wiring when a workspace drops a fresh RMS device.
+
+    A workspace owns a private working ``VarFactory`` in addition to the
+    persistent circuit factory.  Fresh native-device templates must be cloned
+    from the factory that actually built them; otherwise their variables survive
+    while the internal connection graph is silently lost.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    circuit: MultiCircuit = MultiCircuit()
+    persistent_root: Block = Block(name="RMS device root")
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=persistent_root,
+        source_var_factory=circuit.var_factory,
+    )
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        current_block=document.working_root_block,
+        root_block=document.working_root_block,
+        api_object=_ApiStub(device_type=DeviceType.GeneratorDevice),
+        current_theme="Light",
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list(),
+        circuit=circuit,
+        is_root_editor=False,
+        modal=False,
+        document=document,
+    )
+    editor.show()
+    application.processEvents()
+
+    source_index: QtCore.QModelIndex = _find_index_by_label(
+        editor.library.library_model,
+        "Complete generator",
+    )
+    assert source_index.isValid()
+    payload: object = editor.library.library_model.data(source_index, editor.block_role)
+    assert isinstance(payload, LibraryDeviceTemplateSpec)
+
+    block_item: object = editor.create_library_payload_item(
+        payload=payload,
+        x_pos=10.0,
+        y_pos=20.0,
+    )
+    assert isinstance(block_item, graph.GenericBlockItem)
+    assert block_item.subsys is not None
+
+    # Resolve the complete speed-signal fan-out generically from port roles and
+    # the semantic shared-reference identity. Composite wrappers may expose the
+    # same owned variable again at a parent boundary, so stable identities must
+    # be de-duplicated before evaluating the connection graph.
+    omega_output_vars: list[Var] = list()
+    omega_input_vars: list[Var] = list()
+    omega_output_non_mutable_uids: set[int] = set()
+    omega_input_non_mutable_uids: set[int] = set()
+    candidate_block: Block
+    candidate_var: Var
+    for candidate_block in block_item.subsys.get_all_blocks():
+        for candidate_var in candidate_block.out_vars:
+            if (candidate_var.shared_ref is not None
+                    and candidate_var.shared_ref.name == "omega_reference"):
+                if candidate_var.non_mutable_uid not in omega_output_non_mutable_uids:
+                    omega_output_vars.append(candidate_var)
+                    omega_output_non_mutable_uids.add(candidate_var.non_mutable_uid)
+                else:
+                    pass
+            else:
+                pass
+        for candidate_var in candidate_block.in_vars:
+            if (candidate_var.shared_ref is not None
+                    and candidate_var.shared_ref.name == "omega_reference"):
+                if candidate_var.non_mutable_uid not in omega_input_non_mutable_uids:
+                    omega_input_vars.append(candidate_var)
+                    omega_input_non_mutable_uids.add(candidate_var.non_mutable_uid)
+                else:
+                    pass
+            else:
+                pass
+
+    assert len(omega_output_vars) == 1
+    assert len(omega_input_vars) >= 2
+    omega_source: Var = omega_output_vars[0]
+    connection_records: list[Connection] | None = document.working_var_factory.get_connections_dict().get(
+        omega_source.non_mutable_uid,
+        None,
+    )
+    assert connection_records is not None
+    connected_target_uids: set[int] = set()
+    connection_record: Connection
+    for connection_record in connection_records:
+        connected_target_uids.add(connection_record.non_mutable_uid)
+
+    omega_input: Var
+    for omega_input in omega_input_vars:
+        assert omega_input.non_mutable_uid != omega_source.non_mutable_uid
+        assert omega_input.uid == omega_source.uid
+        assert omega_input.non_mutable_uid in connected_target_uids
+
+    editor.has_unapplied_changes = False
+    editor.close()
 
 
 def test_international_standard_library_payload_materializes_canvas_block() -> None:
