@@ -11,6 +11,7 @@ output; there is deliberately no hard-coded S0 closing event.
 """
 
 import csv
+import cProfile as profile
 from pathlib import Path
 from time import perf_counter
 
@@ -996,7 +997,7 @@ def main() -> None:
     :return: None.
     """
     time_step: float = 1.0e-5
-    stop_time: float = 23.0
+    stop_time: float = 10.0
     output_folder: Path = Path(__file__).resolve().parent / "results" / "full_black_start"
     output_folder.mkdir(parents=True, exist_ok=True)
     grid: gce.MultiCircuit
@@ -1017,14 +1018,16 @@ def main() -> None:
     emt_options: EmtOptions = EmtOptions(
         time_step=time_step, simulation_time=stop_time, tolerance=runtime_newton_tolerance,
         solver_type=EmtSolverTypes.Automatic,
-        initialization_method=EmtInitializationMethod.Auto,
+        initialization_method=EmtInitializationMethod.Explicit,
         init_newton_tol=initialization_newton_tolerance,
         integration_method=integration_method,
         newton_enable_fallback=True, verbose=1,
     )
+
     problem: EmtProblemDae = EmtProblemDae(
         grid=grid, options=emt_options, pf_results=power_flow_results, pf_results_3ph=None,
     )
+    print("created problem")
     problem.set_events_group(event_group)
     diagnostics: NewtonDiagnosticsConfig = NewtonDiagnosticsConfig(
         compute_dense_cond=False, enable_fallback=emt_options.newton_enable_fallback,
@@ -1036,6 +1039,7 @@ def main() -> None:
         dense_threshold=100, verbose=True, newton_max_iter=emt_options.init_newton_max_iter,
         newton_diag_config=diagnostics, newton_tolerance=emt_options.tolerance,
     )
+    print("created solver")
     time_values: np.ndarray
     state_values: np.ndarray
     derivative_values: np.ndarray
@@ -1047,6 +1051,8 @@ def main() -> None:
     time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
         boundary_updater=problem,
     )
+
+    print("simulated")
     simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s
     print("Case 4 EMT well initialized: " + str(well_initialized))
     print("Case 4 EMT converged: " + str(converged))
