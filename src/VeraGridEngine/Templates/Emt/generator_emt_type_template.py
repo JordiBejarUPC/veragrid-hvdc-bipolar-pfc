@@ -992,8 +992,7 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
       and entering the network.
     - internal magnetic/electrical equations are written in Milano's physical d-q axes.
     - zero sequence is retained explicitly and represented as a stator-only homopolar
-      branch:
-            psi_0 + x0 * i_0 = 0
+      branch defined by ``psi_0 + x0 * i_0 = 0``.
 
     Angles
     ------

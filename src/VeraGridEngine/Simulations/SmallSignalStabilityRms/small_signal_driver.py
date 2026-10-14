@@ -168,9 +168,7 @@ def compute_participation_factors_generalized(v: np.ndarray,
 
         w_i^T E v_i = 1
 
-    and computes:
-
-        p_ki = |v_ki (w_i^T E)_k|
+    and computes ``p_ki = |v_ki (w_i^T E)_k|``.
 
     The returned participation factors are column-normalized.
     """
