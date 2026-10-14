@@ -12,6 +12,7 @@ are identical to Case 2. The saved model contains only
 
 import csv
 from pathlib import Path
+from time import perf_counter
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -257,6 +258,38 @@ def get_series(problem: EmtProblemDae, values: np.ndarray, variable: Var) -> np.
     raise KeyError("EMT result variable was not retained: " + variable.name)
 
 
+def calculate_three_phase_power(
+        voltage_phases_pu: list[np.ndarray],
+        current_phases_pu: list[np.ndarray],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Calculate instantaneous three-phase active and reactive power.
+
+    The phase voltage and current bases are RMS quantities while the EMT
+    waveforms are instantaneous peak-valued per-unit signals. Dividing the
+    phase sum by three therefore returns power on the common three-phase base.
+
+    :param voltage_phases_pu: Phase-A, B and C terminal voltages in per unit.
+    :param current_phases_pu: Phase-A, B and C injected currents in per unit.
+    :return: Active and reactive power arrays in per unit.
+    """
+    if len(voltage_phases_pu) == 3 and len(current_phases_pu) == 3:
+        pass
+    else:
+        raise ValueError("Three voltage and current phases are required to calculate power")
+
+    active_power_pu: np.ndarray = (
+        voltage_phases_pu[0] * current_phases_pu[0]
+        + voltage_phases_pu[1] * current_phases_pu[1]
+        + voltage_phases_pu[2] * current_phases_pu[2]
+    ) / 3.0
+    reactive_power_pu: np.ndarray = (
+        (voltage_phases_pu[0] - voltage_phases_pu[1]) * current_phases_pu[2]
+        + (voltage_phases_pu[1] - voltage_phases_pu[2]) * current_phases_pu[0]
+        + (voltage_phases_pu[2] - voltage_phases_pu[0]) * current_phases_pu[1]
+    ) / (3.0 * np.sqrt(3.0))
+    return active_power_pu, reactive_power_pu
+
+
 def collect_signals(problem: EmtProblemDae, values: np.ndarray,
                     models: list[Block]) -> list[tuple[str, str, np.ndarray]]:
     """Collect the Case-3 startup and load-disturbance signals.
@@ -268,28 +301,99 @@ def collect_signals(problem: EmtProblemDae, values: np.ndarray,
     """
     signals: list[tuple[str, str, np.ndarray]] = list()
     res_plant: Block = models[0].children[0]
+    res_measurement: Block = models[0].children[3]
     res_transition: Block = models[0].children[6]
     gfm_plant: Block = models[2].children[0]
     gfm_lagfm: Block = models[2].children[4]
+    gfm_measurement: Block = models[2].children[5]
+    resistive_model: Block = models[4]
     rectifier_model: Block = models[6]
     node_balance: Block = rectifier_model.children[-1]
     voltage_base: float = 33000.0 / np.sqrt(3.0)
     current_base: float = 4.0e6 / (3.0 * voltage_base)
     phase_names: list[str] = list(["a", "b", "c"])
+    gfm_voltage_phases_pu: list[np.ndarray] = list()
+    gfm_current_phases_pu: list[np.ndarray] = list()
+    resistive_voltage_phases_pu: list[np.ndarray] = list()
+    resistive_current_phases_pu: list[np.ndarray] = list()
+    rectifier_voltage_phases_pu: list[np.ndarray] = list()
+    rectifier_current_phases_pu: list[np.ndarray] = list()
     phase_index: int
     for phase_index in range(3):
+        gfm_voltage_pu: np.ndarray = get_series(problem, values, gfm_plant.in_vars[phase_index])
+        gfm_current_pu: np.ndarray = get_series(problem, values, gfm_plant.out_vars[phase_index])
+        resistive_voltage_pu: np.ndarray = get_series(problem, values, resistive_model.in_vars[phase_index])
+        resistive_current_pu: np.ndarray = get_series(problem, values, resistive_model.out_vars[phase_index])
+        # Simulink's v_abc_diload sensor is between S5 and the Universal
+        # Bridge, after the three AC reactors.  Export the matching bridge-side
+        # node rather than the rectifier model's grid-side external terminal.
+        rectifier_voltage_pu: np.ndarray = get_series(
+            problem,
+            values,
+            node_balance.out_vars[phase_index],
+        )
+        rectifier_current_pu: np.ndarray = get_series(problem, values, rectifier_model.out_vars[phase_index])
+        gfm_voltage_phases_pu.append(gfm_voltage_pu)
+        gfm_current_phases_pu.append(gfm_current_pu)
+        resistive_voltage_phases_pu.append(resistive_voltage_pu)
+        resistive_current_phases_pu.append(resistive_current_pu)
+        rectifier_voltage_phases_pu.append(rectifier_voltage_pu)
+        rectifier_current_phases_pu.append(rectifier_current_pu)
         signals.append(("pcc_voltage_" + phase_names[phase_index], "V",
                         get_series(problem, values, res_plant.in_vars[phase_index]) * voltage_base))
         signals.append(("res_current_" + phase_names[phase_index], "A",
                         get_series(problem, values, res_plant.out_vars[phase_index]) * current_base))
+        signals.append(("gfm_voltage_" + phase_names[phase_index], "V",
+                        gfm_voltage_pu * voltage_base))
+        signals.append(("gfm_current_" + phase_names[phase_index], "A",
+                        gfm_current_pu * current_base))
+        signals.append(("resistive_voltage_" + phase_names[phase_index], "V",
+                        resistive_voltage_pu * voltage_base))
+        signals.append(("resistive_current_" + phase_names[phase_index], "A",
+                        resistive_current_pu * current_base))
+        signals.append(("rectifier_voltage_" + phase_names[phase_index], "V",
+                        rectifier_voltage_pu * voltage_base))
         signals.append(("rectifier_current_" + phase_names[phase_index], "A",
-                        get_series(problem, values, rectifier_model.out_vars[phase_index]) * current_base))
+                        rectifier_current_pu * current_base))
+
+    # Reconstruct the load reactive powers and both added-load powers from the
+    # same terminal samples exported above. This matches the instantaneous
+    # three-phase power meters used by the Simulink reference model.
+    gfm_calculated_p: np.ndarray
+    gfm_calculated_q: np.ndarray
+    resistive_p: np.ndarray
+    resistive_q: np.ndarray
+    rectifier_p: np.ndarray
+    rectifier_q: np.ndarray
+    gfm_calculated_p, gfm_calculated_q = calculate_three_phase_power(
+        gfm_voltage_phases_pu, gfm_current_phases_pu,
+    )
+    resistive_p, resistive_q = calculate_three_phase_power(
+        resistive_voltage_phases_pu, resistive_current_phases_pu,
+    )
+    rectifier_p, rectifier_q = calculate_three_phase_power(
+        rectifier_voltage_phases_pu, rectifier_current_phases_pu,
+    )
     signals.append(("res_p", "pu", get_series(problem, values, res_plant.out_vars[3])))
     signals.append(("res_q", "pu", get_series(problem, values, res_plant.out_vars[4])))
+    signals.append(("res_v_q", "pu peak", get_series(problem, values, res_measurement.out_vars[0])))
+    signals.append(("res_v_d", "pu peak", get_series(problem, values, res_measurement.out_vars[1])))
+    signals.append(("res_i_q", "pu peak", get_series(problem, values, res_measurement.out_vars[2])))
+    signals.append(("res_i_d", "pu peak", get_series(problem, values, res_measurement.out_vars[3])))
     signals.append(("res_frequency", "Hz", get_series(problem, values, res_transition.out_vars[1]) / (2.0 * np.pi)))
     signals.append(("gfm_p", "pu", get_series(problem, values, gfm_plant.out_vars[3])))
+    signals.append(("gfm_terminal_p", "pu", gfm_calculated_p))
+    signals.append(("gfm_q", "pu", gfm_calculated_q))
     signals.append(("gfm_dc_voltage", "pu", get_series(problem, values, gfm_plant.out_vars[4])))
+    signals.append(("gfm_v_q", "pu peak", get_series(problem, values, gfm_measurement.out_vars[0])))
+    signals.append(("gfm_v_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[1])))
+    signals.append(("gfm_i_q", "pu peak", get_series(problem, values, gfm_measurement.out_vars[2])))
+    signals.append(("gfm_i_d", "pu peak", get_series(problem, values, gfm_measurement.out_vars[3])))
     signals.append(("gfm_frequency", "Hz", get_series(problem, values, gfm_lagfm.out_vars[1]) / (2.0 * np.pi)))
+    signals.append(("resistive_p", "pu", resistive_p))
+    signals.append(("resistive_q", "pu", resistive_q))
+    signals.append(("rectifier_p", "pu", rectifier_p))
+    signals.append(("rectifier_q", "pu", rectifier_q))
     dc_positive: np.ndarray = get_series(problem, values, node_balance.out_vars[3]) * voltage_base
     dc_negative: np.ndarray = get_series(problem, values, node_balance.out_vars[4]) * voltage_base
     signals.append(("rectifier_dc_voltage", "V", dc_positive - dc_negative))
@@ -479,11 +583,16 @@ def main() -> None:
     derivative_values: np.ndarray
     well_initialized: bool
     converged: bool
+    # Time only the numerical simulation. Model construction, power flow,
+    # result export and plot generation are intentionally excluded.
+    simulation_start_time_s: float = perf_counter()
     time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
         boundary_updater=problem,
     )
+    simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s
     print("Case 3 EMT well initialized: " + str(well_initialized))
     print("Case 3 EMT converged: " + str(converged))
+    print("Case 3 EMT simulation elapsed time: " + f"{simulation_elapsed_time_s:.3f}" + " s")
     solver_status_lines: list[str] = list([
         "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
         "runtime_newton_tolerance=" + str(runtime_newton_tolerance),
@@ -495,6 +604,7 @@ def main() -> None:
         "native_newton_iterations=" + str(problem.initialization_report.newton_iterations),
         "well_initialized=" + str(well_initialized),
         "converged=" + str(converged),
+        "simulation_elapsed_seconds=" + str(simulation_elapsed_time_s),
         "results_saved=True",
     ])
     solver_status_path: Path = output_folder / "solver_status.txt"

@@ -5347,6 +5347,12 @@ class VarPowerFlowReferenceType(Enum):
     UR = "UR"
     UI = "UI"
     U = "U"
+    URf = "URf"  # From-terminal RMS voltage real component.
+    URt = "URt"  # To-terminal RMS voltage real component.
+    UIf = "UIf"  # From-terminal RMS voltage imaginary component.
+    UIt = "UIt"  # To-terminal RMS voltage imaginary component.
+    Uf = "Uf"  # From-terminal RMS voltage magnitude.
+    Ut = "Ut"  # To-terminal RMS voltage magnitude.
     U2R = "U2R"
     U2I = "U2I"
     U2 = "U2"
@@ -5370,12 +5376,31 @@ class VarPowerFlowReferenceType(Enum):
     UI_A = "UI_A"
     UI_B = "UI_B"
     UI_C = "UI_C"
+    URf_A = "URf_A"  # From-terminal phase-A voltage real component.
+    URf_B = "URf_B"  # From-terminal phase-B voltage real component.
+    URf_C = "URf_C"  # From-terminal phase-C voltage real component.
+    URt_A = "URt_A"  # To-terminal phase-A voltage real component.
+    URt_B = "URt_B"  # To-terminal phase-B voltage real component.
+    URt_C = "URt_C"  # To-terminal phase-C voltage real component.
+    UIf_A = "UIf_A"  # From-terminal phase-A voltage imaginary component.
+    UIf_B = "UIf_B"  # From-terminal phase-B voltage imaginary component.
+    UIf_C = "UIf_C"  # From-terminal phase-C voltage imaginary component.
+    UIt_A = "UIt_A"  # To-terminal phase-A voltage imaginary component.
+    UIt_B = "UIt_B"  # To-terminal phase-B voltage imaginary component.
+    UIt_C = "UIt_C"  # To-terminal phase-C voltage imaginary component.
     DUR_A = "DUR_A"
     DUR_B = "DUR_B"
     DUR_C = "DUR_C"
     DUI_A = "DUI_A"
     DUI_B = "DUI_B"
     DUI_C = "DUI_C"
+
+    COSPHI = "COSPHI"
+    SINPHI = "SINPHI"
+    COSPHIf = "COSPHIf"  # From-terminal cosine of the measured voltage angle.
+    SINPHIf = "SINPHIf"  # From-terminal sine of the measured voltage angle.
+    COSPHIt = "COSPHIt"  # To-terminal cosine of the measured voltage angle.
+    SINPHIt = "SINPHIt"  # To-terminal sine of the measured voltage angle.
 
     IR = "IR"
     II = "II"
@@ -6427,6 +6452,44 @@ class DynamicDeviceTemplateType(Enum):
             return s
 
 
+class ExactMathematicalBlockOperation(Enum):
+    """Operation performed by a canonical exact mathematical block."""
+
+    CONSTANT = "Constant"
+    GAIN = "Gain"
+
+
+class ExactMathematicalValue(Enum):
+    """Named mathematical values shared by constant sources and fixed gains."""
+
+    E = ("e", 2.718281828459045)
+    PI = ("pi", 3.141592653589793)
+    PI_OVER_TWO = ("pi/2", 1.5707963267948966)
+    TWO_PI = ("2pi", 6.283185307179586)
+    SQRT_TWO = ("sqrt(2)", 1.4142135623730951)
+    SQRT_THREE = ("sqrt(3)", 1.7320508075688772)
+    SQRT_TWO_THIRDS = ("sqrt(2/3)", 0.816496580927726)
+    SQRT_THREE_HALVES = ("sqrt(3/2)", 1.224744871391589)
+    INVERSE_SQRT_TWO = ("1/sqrt(2)", 0.7071067811865476)
+    INVERSE_SQRT_THREE = ("1/sqrt(3)", 0.5773502691896258)
+
+    @property
+    def display_label(self) -> str:
+        """Return the mathematical expression displayed in the Library.
+
+        :return: Human-readable mathematical expression.
+        """
+        return str(self.value[0])
+
+    @property
+    def numerical_value(self) -> float:
+        """Return the floating-point value used by the symbolic equation.
+
+        :return: Numerical value of the named mathematical expression.
+        """
+        return float(self.value[1])
+
+
 class BlockType(Enum):
     """
     this class contains the existing types of blocks
@@ -6491,7 +6554,7 @@ class BlockType(Enum):
     LOOKUP_ARRAY_LINEAR_VARIABLE = "LOOKUP_ARRAY_LINEAR_VARIABLE"
     LOOKUP_ARRAY_OBJECT_LINEAR_NOCLIPPING = "LOOKUP_ARRAY_OBJECT_LINEAR_NOCLIPPING"
     LOOKUP_ARRAY_OBJECT = "LOOKUP_ARRAY_OBJECT"
-    LOOKUP_ARRAY_OBJECT_SPLINE = "LOOKUP_MATRIX_LINEAR"
+    LOOKUP_ARRAY_OBJECT_SPLINE = "LOOKUP_ARRAY_OBJECT_SPLINE"
     LOOKUP_MATRIX_LINEAR = "LOOKUP_MATRIX_LINEAR"
     LOOKUP_MATRIX_SPLINE = "LOOKUP_MATRIX_SPLINE"
     LOOKUP_MATRIX_LINEAR_OBJECT = "LOOKUP_MATRIX_LINEAR_OBJECT"
@@ -7092,6 +7155,31 @@ class EmtInitializationStatus(Enum):
             return EmtInitializationStatus[s]
         except KeyError:
             return s
+
+
+class SelfImplicitSolveStatus(Enum):
+    """Describe how one scalar self-implicit initialization solve ended."""
+
+    CONVERGED = "CONVERGED"
+    INVALID_INITIAL_GUESS = "INVALID_INITIAL_GUESS"
+    NON_FINITE_RESIDUAL = "NON_FINITE_RESIDUAL"
+    NON_FINITE_ITERATE = "NON_FINITE_ITERATE"
+    SINGULAR_SECANT = "SINGULAR_SECANT"
+    MAX_ITERATIONS = "MAX_ITERATIONS"
+
+    def __str__(self) -> str:
+        """Return the enum value as text.
+
+        :return: Status value.
+        """
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation.
+
+        :return: Status representation.
+        """
+        return str(self)
 
 
 class BatteryDispatchMode(Enum):

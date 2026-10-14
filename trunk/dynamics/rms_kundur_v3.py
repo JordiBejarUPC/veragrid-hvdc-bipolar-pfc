@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
-from typing import Any
-
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializationMethod
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
@@ -24,15 +24,17 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 from VeraGridEngine.Utils.Symbolic import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
+from trunk.dynamics.rms_kundur import save_kundur_plots
 import VeraGridEngine.api as gce
 
 
 # pr = profile.Profile()
 # pr.disable()
 
-def find_name_in_block(name: str, block: Block) -> Any | None:
+def find_name_in_block(name: str, block: Block) -> Var | None:
     """
     Search one symbolic block hierarchy for a variable by name.
 
@@ -41,9 +43,9 @@ def find_name_in_block(name: str, block: Block) -> Any | None:
     :param block: Root block to inspect.
     :type block: Block
     :return: Matching symbolic object when found, otherwise ``None``.
-    :rtype: Any | None
+    :rtype: Var | None
     """
-    var: Any
+    var: Var
     for var in block.algebraic_vars + block.state_vars + list(block.event_dict.keys()):
         if name == var.name:
             return var
@@ -52,7 +54,7 @@ def find_name_in_block(name: str, block: Block) -> Any | None:
 
     mdl: Block
     for mdl in block.children:
-        res: Any | None = find_name_in_block(name, mdl)
+        res: Var | None = find_name_in_block(name, mdl)
         if res is not None:
             return res
         else:
@@ -220,7 +222,7 @@ def rms_kundur() -> None:
     grid.add_transformer2w(trafo_G3)
     grid.add_transformer2w(trafo_G4)
 
-    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_static_6_5_37.veragrid")
+    # gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_static_6_5_37.veragrid")
 
 
 
@@ -430,6 +432,11 @@ def rms_kundur() -> None:
     set_rms_model(device=load1, model=load1_mdl, var_factory=grid.var_factory)
     set_rms_model(device=load2, model=load2_mdl, var_factory=grid.var_factory)
 
+    # The driver simulates declared event groups. This base group provides the
+    # result dimension consumed by the shared Kundur plotting functions.
+    base_events_group: RmsEventsGroup = RmsEventsGroup(name="Kundur v3 base case")
+    grid.add_rms_events_group(obj=base_events_group)
+
     # grid.add_line(line0)
     # grid.add_line(line1)
     # grid.add_line(line2)
@@ -457,7 +464,7 @@ def rms_kundur() -> None:
     # grid.add_generator(bus=bus3, api_obj=gen3)
     # grid.add_generator(bus=bus4, api_obj=gen4)
 
-    gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_rms_6_5_37.veragrid")
+    # gce.save_file(grid=grid, filename="../../src/tests/data/dynamic_versions/kundur_rms_6_5_37.veragrid")
 
     pf_options = PowerFlowOptions(
         solver_type=gce.SolverType.NR,
@@ -505,6 +512,32 @@ def rms_kundur() -> None:
     total_simulation_time += time.perf_counter() - t0
     print(f"total simulation time: {total_simulation_time}")
 
+    # Keep v3 output separate from the original runner while using exactly the
+    # same variables, units, convergence checks, and Matplotlib presentation.
+    if driver.results is not None:
+        generators: list[Generator] = list([gen1, gen2, gen3, gen4])
+        buses: list[Bus] = list([bus1, bus2, bus3, bus4, bus5, bus6, bus7, bus8, bus9, bus10, bus11])
+        plot_directory: Path = Path(__file__).resolve().parent / "rms_kundur_v3_plots"
+        saved_plot_paths: list[Path] = save_kundur_plots(
+            results=driver.results,
+            generators=generators,
+            buses=buses,
+            output_directory=plot_directory,
+        )
+        saved_plot_path: Path
+        for saved_plot_path in saved_plot_paths:
+            print(f"Saved Kundur v3 plot: {saved_plot_path}")
+        if len(saved_plot_paths) > 0:
+            pass
+        else:
+            print("The RMS simulation did not converge, so no Kundur v3 plots were saved.")
+            if driver.logger.has_logs():
+                driver.logger.print(title="Kundur v3 RMS driver diagnostics")
+            else:
+                pass
+    else:
+        print("No RMS results were available, so no Kundur v3 plots were saved.")
+
 
 
     # plot
@@ -537,3 +570,5 @@ def rms_kundur() -> None:
 
 if __name__ == '__main__':
     rms_kundur()
+else:
+    pass
