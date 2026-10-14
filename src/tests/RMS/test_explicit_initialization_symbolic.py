@@ -12,7 +12,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     evaluate_explicit_init_equation,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.Utils.procedural_logic import sampled_value
+from VeraGridEngine.Utils.procedural_logic import fixed_sample, flipflop, hard_saturation, sampled_value
 
 
 class DirectAlgebraicProjectionProblem(RmsProblemTemplate):
@@ -127,6 +127,73 @@ def test_sampled_mode_source_selects_explicit_initialization_branch() -> None:
     assert topological_order.index(selected_output) < topological_order.index(sampled_mode)
     assert topological_order.index(sampled_mode) < topological_order.index(controller_state)
     assert init_events[sampled_mode] is selected_output
+
+
+def test_deterministic_procedural_outputs_join_explicit_initialization_graph() -> None:
+    """Resolve sampled, saturation and latch outputs before dependent states.
+
+    :return: None.
+    """
+    measured_value: Var = Var("measured_value")
+    sampled_condition: Var = Var("sampled_condition")
+    saturated_value: Var = Var("saturated_value")
+    latched_condition: Var = Var("latched_condition")
+    controller_state: Var = Var("controller_state")
+    block: Block = Block(
+        state_vars=list((controller_state,)),
+        state_eqs=list((Const(0.0),)),
+        algebraic_vars=list((measured_value,)),
+        algebraic_eqs=list((measured_value - Const(2.0),)),
+        init_eqs=dict(((controller_state, sampled_condition + saturated_value + latched_condition),)),
+        mode_dict=dict((
+            (sampled_condition, Const(0.0)),
+            (saturated_value, Const(0.0)),
+            (latched_condition, Const(0.0)),
+        )),
+        procedural_logic=list((
+            fixed_sample(output=sampled_condition, when=measured_value),
+            hard_saturation(
+                output=saturated_value,
+                u=measured_value,
+                # The runtime implementation accepts inverted limits by sorting
+                # them. Explicit initialization must use the same semantics.
+                u_min=Const(1.0),
+                u_max=Const(-1.0),
+            ),
+            flipflop(
+                boolset=measured_value,
+                boolreset=measured_value < Const(0.0),
+                output=latched_condition,
+            ),
+        )),
+        name="Deterministic procedural initialization",
+    )
+
+    init_vars: dict[Var, Expr | Const]
+    dependencies: dict[Var, list[Var]]
+    topological_order: list[Var]
+    init_events: dict[Var, Expr | Const]
+    init_vars, dependencies, topological_order, init_events = build_explicit_init_graph(mdl=block)
+
+    evaluation_values: dict[int, float] = dict(((measured_value.uid, 2.0),))
+    assert init_vars[sampled_condition].eval_uid(evaluation_values) == 1.0
+    assert init_vars[saturated_value].eval_uid(evaluation_values) == 1.0
+    assert init_vars[latched_condition].eval_uid(evaluation_values) == 1.0
+    below_boolean_threshold_values: dict[int, float] = dict(((measured_value.uid, 0.25),))
+    assert init_vars[sampled_condition].eval_uid(below_boolean_threshold_values) == 0.0
+    assert init_vars[latched_condition].eval_uid(below_boolean_threshold_values) == 0.0
+    assert dependencies[sampled_condition] == list((measured_value,))
+    assert dependencies[saturated_value] == list((measured_value,))
+    assert dependencies[latched_condition] == list((measured_value,))
+    assert topological_order.index(measured_value) < topological_order.index(sampled_condition)
+    assert topological_order.index(measured_value) < topological_order.index(saturated_value)
+    assert topological_order.index(measured_value) < topological_order.index(latched_condition)
+    assert topological_order.index(sampled_condition) < topological_order.index(controller_state)
+    assert topological_order.index(saturated_value) < topological_order.index(controller_state)
+    assert topological_order.index(latched_condition) < topological_order.index(controller_state)
+    assert init_events[sampled_condition] is init_vars[sampled_condition]
+    assert init_events[saturated_value] is init_vars[saturated_value]
+    assert init_events[latched_condition] is init_vars[latched_condition]
 
 
 def test_direct_algebraic_initialization_preserves_external_seed() -> None:

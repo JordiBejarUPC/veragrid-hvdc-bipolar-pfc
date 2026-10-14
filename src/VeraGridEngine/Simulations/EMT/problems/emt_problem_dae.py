@@ -3851,7 +3851,26 @@ class EmtProblemDae(EmtProblemTemplate):
                         or parameter.uid in self._temp_post_init_guess
                         or parameter.uid in self.event_params_init_dict
                     )
-                    is_discrete_parameter: bool = parameter.uid in self._runtime_mode_uids
+                    has_procedural_owner: bool = False
+
+                    # A procedural owner is relevant only for a retained mode
+                    # that still lacks a PF/API seed. Avoid consulting the
+                    # assembled runtime indices for ordinary parameters, which
+                    # also keeps isolated validation fixtures independent from
+                    # the complete numerical-problem construction sequence.
+                    if has_power_flow_seed or parameter.uid not in self._runtime_mode_uids:
+                        pass
+                    else:
+                        runtime_parameter_index: int | None = self.uid2idx_event_params.get(
+                            parameter.uid,
+                            None,
+                        )
+                        has_procedural_owner = (
+                            runtime_parameter_index is not None
+                            and self._block_boundary_updater is not None
+                            and runtime_parameter_index
+                            in self._block_boundary_updater.get_output_parameter_indices()
+                        )
                     is_pseudo_transient_unknown: bool = (
                         self.options.initialization_method == EmtInitializationMethod.PseudoTransient
                         and any(
@@ -3864,7 +3883,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     allow_deferred_initialization: bool = (
                         has_power_flow_seed
                         or is_pseudo_transient_unknown
-                        or is_discrete_parameter
+                        or has_procedural_owner
                     )
                     resolve_runtime_parameter_initial_expression(
                         device=device,

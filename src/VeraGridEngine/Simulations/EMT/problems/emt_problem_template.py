@@ -1138,7 +1138,10 @@ class EmtProblemTemplate(ABC):
                         if idx_var is not None:
                             init_value: float | int | complex | None = self.init_guess.get(expression.uid, None)
                             if init_value is None:
-                                return 0.0
+                                raise ValueError(
+                                    f"EMT runtime variable '{expression.name}' "
+                                    + f"(uid={expression.uid}) has no initialized state value."
+                                )
                             else:
                                 return float(init_value)
                         else:
@@ -1146,11 +1149,17 @@ class EmtProblemTemplate(ABC):
                             if idx_diff is not None:
                                 diff_init_value: float | int | complex | None = self.diff_init_guess.get(expression.uid, None)
                                 if diff_init_value is None:
-                                    return 0.0
+                                    raise ValueError(
+                                        f"EMT runtime variable '{expression.name}' "
+                                        + f"(uid={expression.uid}) has no initialized differential value."
+                                    )
                                 else:
                                     return float(diff_init_value)
                             else:
-                                return 0.0
+                                raise KeyError(
+                                    f"EMT runtime expression variable '{expression.name}' "
+                                    + f"(uid={expression.uid}) is not registered."
+                                )
 
         elif isinstance(expression, Expr):
             uid_bindings: Dict[int, float] = dict()

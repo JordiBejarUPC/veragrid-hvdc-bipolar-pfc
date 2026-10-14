@@ -23,8 +23,28 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, S
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter_initialization
-from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Comparison, Var, Const, Expr, find_vars_order
-from VeraGridEngine.Utils.procedural_logic import SampledValueLogic
+from VeraGridEngine.Utils.Symbolic.symbolic import (
+    BinOp,
+    Comparison,
+    Var,
+    Const,
+    Expr,
+    find_vars_order,
+    hard_sat,
+    heaviside,
+    min as symbolic_minimum,
+    max as symbolic_maximum,
+)
+from VeraGridEngine.Utils.procedural_logic import (
+    AnalogFlipFlopLogic,
+    FixedSampleLogic,
+    FlipFlopLogic,
+    GradientLimiterLogic,
+    HardSaturationLogic,
+    MovingAverageLogic,
+    SampledValueLogic,
+    TimeDelayLogic,
+)
 
 
 def build_uid_bindings(
@@ -439,63 +459,185 @@ def build_init_dict(mdl, init_vars, init_event):
         build_init_dict(blk, init_vars, init_event)
 
 
-def apply_sampled_procedural_initializers(
+def _coerce_procedural_initial_expression(
+        expression: Expr | Comparison | float | int | bool,
+) -> Expr:
+    """Convert one procedural startup source into a symbolic expression.
+
+    :param expression: Procedural expression or scalar startup value.
+    :return: Symbolic expression accepted by the explicit dependency graph.
+    """
+    if isinstance(expression, Comparison):
+        result: Expr = expression.to_expression()
+    elif isinstance(expression, Expr):
+        result = expression
+    else:
+        result = Const(float(expression))
+    return result
+
+
+def _coerce_procedural_boolean_initial_expression(
+        expression: Expr | Comparison | float | int | bool,
+) -> Expr:
+    """Convert one procedural condition into its zero-or-one startup value.
+
+    Procedural runtime conditions use a strict ``> 0.5`` threshold. Explicit
+    initialization must apply the same rule when a model supplies a numeric
+    expression rather than a symbolic comparison.
+
+    :param expression: Procedural condition or scalar startup value.
+    :return: Symbolic zero-or-one expression matching runtime evaluation.
+    """
+    if isinstance(expression, Comparison):
+        result: Expr = expression.to_expression()
+    else:
+        numeric_expression: Expr = _coerce_procedural_initial_expression(expression)
+        result = heaviside(numeric_expression - Const(0.5))
+    return result
+
+
+def _find_procedural_initial_output(
+        init_event: Dict[Var, Union[Expr, Const]],
+        output_var_name: str,
+        output_var_uid: int | None,
+) -> Var | None:
+    """Resolve one procedural output against declared runtime parameters.
+
+    Stable UID is authoritative for current files. Name lookup remains as the
+    legacy fallback and succeeds only when the name is unambiguous.
+
+    :param init_event: Declared runtime initialization equations.
+    :param output_var_name: Persisted output name used by legacy entries.
+    :param output_var_uid: Stable output UID when present in the entry.
+    :return: Matching runtime variable, or ``None`` when it cannot be resolved safely.
+    """
+    output_var: Var | None = None
+    candidate_var: Var
+
+    if output_var_uid is None:
+        for candidate_var in init_event:
+            if candidate_var.name == output_var_name:
+                if output_var is None:
+                    output_var = candidate_var
+                else:
+                    output_var = None
+                    break
+            else:
+                pass
+    else:
+        for candidate_var in init_event:
+            if candidate_var.uid == output_var_uid:
+                output_var = candidate_var
+                break
+            else:
+                pass
+
+    return output_var
+
+
+def apply_procedural_initializers(
         mdl: Block,
         init_event: Dict[Var, Union[Expr, Const]],
 ) -> None:
-    """Use sampled procedural expressions as their startup mode values.
+    """Promote deterministic procedural startup values into the init graph.
 
-    Generated ``select(...)`` and sampled-value blocks keep their outputs in
-    ``mode_dict`` because runtime updates occur outside the Newton residual.
-    Their placeholder mode defaults must not choose the branch used by
-    ``inc(...)``. At startup, the declared sampled source is the authoritative
-    value and participates in the same dependency graph as every other
-    explicit initialization equation.
+    Pure sampling, delay-history, gradient, saturation and startup-deterministic
+    latch entries all have a well-defined first value. Their outputs remain in
+    ``mode_dict`` at runtime, but their first value must participate in the same
+    dependency graph as ordinary initialization equations. Timed relay and
+    switching entries are deliberately excluded because their retained fallback
+    is part of their startup contract and is reconciled by the boundary updater.
 
     :param mdl: Symbolic block whose procedural entries are inspected.
     :param init_event: Runtime initialization equations updated in place.
     :return: None.
     """
-    event_var_by_uid: Dict[int, Var] = dict(
-        (event_var.uid, event_var) for event_var in init_event
-    )
     procedural_entry: object
 
     for procedural_entry in mdl.procedural_logic:
+        source_expression: Expr | None
         if isinstance(procedural_entry, SampledValueLogic):
-            output_var: Optional[Var] = None
-            if procedural_entry.output_var_uid is None:
-                candidate_var: Var
-                for candidate_var in init_event:
-                    if candidate_var.name == procedural_entry.output_var_name:
-                        if output_var is None:
-                            output_var = candidate_var
-                        else:
-                            output_var = None
-                            break
-                    else:
-                        pass
-            else:
-                output_var = event_var_by_uid.get(
-                    procedural_entry.output_var_uid,
-                    None,
-                )
+            output_var_name: str = procedural_entry.output_var_name
+            output_var_uid: int | None = procedural_entry.output_var_uid
+            source_expression = _coerce_procedural_initial_expression(
+                expression=procedural_entry.source_expr,
+            )
+        elif isinstance(procedural_entry, FixedSampleLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_boolean_initial_expression(
+                expression=procedural_entry.condition_expr,
+            )
+        elif isinstance(procedural_entry, HardSaturationLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            saturation_input: Expr = _coerce_procedural_initial_expression(
+                procedural_entry.u_expr,
+            )
+            first_limit: Expr = _coerce_procedural_initial_expression(
+                procedural_entry.u_min_expr,
+            )
+            second_limit: Expr = _coerce_procedural_initial_expression(
+                procedural_entry.u_max_expr,
+            )
+            lower_limit: Expr = symbolic_minimum(first_limit, second_limit)
+            upper_limit: Expr = symbolic_maximum(first_limit, second_limit)
+            source_expression = hard_sat(
+                saturation_input,
+                lower_limit,
+                upper_limit,
+            )
+        elif isinstance(procedural_entry, TimeDelayLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_initial_expression(
+                expression=procedural_entry.source_expr,
+            )
+        elif isinstance(procedural_entry, MovingAverageLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_initial_expression(
+                expression=procedural_entry.source_expr,
+            )
+        elif isinstance(procedural_entry, GradientLimiterLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_initial_expression(
+                expression=procedural_entry.source_expr,
+            )
+        elif isinstance(procedural_entry, FlipFlopLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_boolean_initial_expression(
+                expression=procedural_entry.set_expr,
+            )
+        elif isinstance(procedural_entry, AnalogFlipFlopLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = None
+            source_expression = _coerce_procedural_initial_expression(
+                expression=procedural_entry.input_expr,
+            )
+        else:
+            output_var_name = ""
+            output_var_uid = None
+            source_expression = None
 
+        if output_var_name == "" or source_expression is None:
+            pass
+        else:
+            output_var: Var | None = _find_procedural_initial_output(
+                init_event=init_event,
+                output_var_name=output_var_name,
+                output_var_uid=output_var_uid,
+            )
             if output_var is None:
                 pass
             else:
-                source_expression: Expr
-                if isinstance(procedural_entry.source_expr, Comparison):
-                    source_expression = procedural_entry.source_expr.to_expression()
-                else:
-                    source_expression = procedural_entry.source_expr
                 init_event[output_var] = source_expression
-        else:
-            pass
 
     child_block: Block
     for child_block in mdl.children:
-        apply_sampled_procedural_initializers(
+        apply_procedural_initializers(
             mdl=child_block,
             init_event=init_event,
         )
@@ -708,7 +850,7 @@ def build_explicit_init_graph(
     else:
         preserved_uids = set(preserved_var_uids)
     build_init_dict(mdl, init_vars, init_event)
-    apply_sampled_procedural_initializers(
+    apply_procedural_initializers(
         mdl=mdl,
         init_event=init_event,
     )

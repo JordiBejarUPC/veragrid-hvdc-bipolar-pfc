@@ -1372,6 +1372,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._rebuild_runtime_parameter_partition()
         self._initialize_mode_event_state()
         self._initialize_procedural_logic_updater()
+        self._validate_deferred_mode_parameter_sources()
 
         if self.get_variable_parameter_number() > 0:
             self._variable_parameters_values = np.ones(self.get_variable_parameter_number(), dtype=np.float64)
@@ -1488,7 +1489,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         self._constant_params = np.array([const.value for const in self._parameters_values])
 
-        self._block_boundary_updater = build_boundary_updater_from_block(self)
+        # Initialization, reset and runtime updates must operate on the same
+        # cloned procedural state. A second updater would split latch and timer
+        # history between two independent instances.
+        self._block_boundary_updater = self._procedural_logic_updater
 
         if self.options.verbose > 0:
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
@@ -1666,15 +1670,40 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 return min(native_event_time, t_fmu)
 
     def _initialize_procedural_logic_updater(self) -> None:
-        entries: List = list()
-        for blk in self.sys_block.get_all_blocks():
-            if blk.procedural_logic:
-                entries.extend(blk.procedural_logic)
-        if len(entries) == 0:
-            self._procedural_logic_updater = None
-            return
+        """Build solver-owned procedural state without binding model entries.
 
-        self._procedural_logic_updater = BlockProceduralLogicUpdater(self, entries)
+        :return: None.
+        """
+        self._procedural_logic_updater = build_boundary_updater_from_block(self)
+
+    def _validate_deferred_mode_parameter_sources(self) -> None:
+        """Reject null vectorized RMS modes without an initialization owner.
+
+        :return: None.
+        """
+        parameter_uid: int
+        expression: Expr | Const
+        for parameter_uid, expression in self._mode_runtime_expression_by_uid.items():
+            if isinstance(expression, Const) and expression.value is None:
+                parameter_index: int | None = self._uid2idx_event_params.get(parameter_uid, None)
+                seeded_value: float | int | complex | None = self.event_params_init_dict.get(
+                    parameter_uid,
+                    None,
+                )
+                has_procedural_owner: bool = (
+                    parameter_index is not None
+                    and self._procedural_logic_updater is not None
+                    and parameter_index in self._procedural_logic_updater.get_output_parameter_indices()
+                )
+                if seeded_value is not None or has_procedural_owner:
+                    pass
+                else:
+                    raise ValueError(
+                        "Unresolved RMS mode parameter "
+                        + f"uid={parameter_uid}: Const(None) has no API, explicit or procedural source."
+                    )
+            else:
+                pass
 
     def _register_runtime_event_parameters(self, dev: ALL_DEV_TYPES, mdl: Block) -> None:
         """
@@ -1682,6 +1711,11 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         """
         if not mdl.event_dict and not mdl.mode_dict:
             return
+
+        mode_parameter_uids: set[int] = set()
+        mode_parameter: Var
+        for mode_parameter in mdl.mode_dict:
+            mode_parameter_uids.add(mode_parameter.uid)
 
         for parameter in mdl.event_dict.keys():
             self._event_parameter_device_idtags[parameter.uid] = dev.idtag
@@ -1696,7 +1730,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             # transition into a latched step. The runtime partition therefore uses
             # the initialization expression only as the starting value, while the
             # event_dict parameter itself remains a continuous event target.
-            if parameter.uid in mdl.mode_dict:
+            if parameter.uid in mode_parameter_uids:
                 self._discrete_event_parameter_uids.add(parameter.uid)
             else:
                 self._continuous_event_parameter_uids.add(parameter.uid)
@@ -1904,7 +1938,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             if var_idx is not None:
                 return float(x[var_idx])
 
-            return 0.0
+            raise KeyError(
+                f"RMS runtime expression variable '{expression.name}' "
+                + f"(uid={expression.uid}) is not registered."
+            )
 
         uid_bindings: Dict[int, float] = dict()
 
@@ -1920,9 +1957,13 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         uid_bindings[self._glob_time.uid] = float(t)
 
         try:
-            return float(expression.eval_uid(uid_bindings))
-        except Exception:
-            return 0.0
+            result: float = float(expression.eval_uid(uid_bindings))
+        except (KeyError, TypeError, ValueError) as evaluation_error:
+            raise ValueError(
+                "RMS mode initialization expression could not be evaluated "
+                + f"at t={float(t):g}: {expression}"
+            ) from evaluation_error
+        return result
 
     def _update_dynamic_mode_defaults(self, t: float, x: Vec, params: Vec) -> None:
         for uid, expression in self._mode_runtime_expression_by_uid.items():
@@ -1939,6 +1980,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                     if runtime_idx is None:
                         pass
+                    elif isinstance(expression, Const) and expression.value is None:
+                        self._mode_runtime_initialized_uids.add(uid)
                     else:
                         params[runtime_idx] = self._evaluate_runtime_expression_with_state(expression, params, x, t)
                         self._mode_runtime_initialized_uids.add(uid)
@@ -1966,11 +2009,29 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._mode_runtime_initialized_uids = set()
 
         if self._procedural_logic_updater is not None:
-            for logic in self._procedural_logic_updater.logic_entries:
-                logic.bind(self)
+            self._procedural_logic_updater.reset()
+        else:
+            pass
 
         if self.get_all_vars_number() > 0 and self.get_variable_parameter_number() > 0:
             self._initialize_latched_mode_defaults(t=float(t0), x=self.get_x0())
+        else:
+            pass
+
+        if self._procedural_logic_updater is not None:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
+            else:
+                constant_params = self._constant_params
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            self._procedural_logic_updater.initialize_modes(
+                t=float(t0),
+                x=self.get_x0(),
+                params=full_params,
+            )
+            self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
+        else:
+            pass
 
     def def_event_params_fn(self, ev_param: Vec, t: float) -> Vec:
         """
@@ -2041,20 +2102,33 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._variable_parameters_values = self.def_event_params_fn(self._variable_parameters_values, t)
         self._apply_scheduled_mode_events(scheduled_time, self._variable_parameters_values)
 
+        # Match the scalar RMS contract. Each procedural entry owns its retained
+        # state, while memoryless entries consume every supplied state snapshot.
         if self._block_boundary_updater is not None and x_snapshot is not None:
             if self._constant_params is None:
-                constant_params = np.zeros(0, dtype=float)
+                constant_params: Vec = np.zeros(0, dtype=float)
             else:
                 constant_params = self._constant_params
 
-            full_params = np.concatenate((self._variable_parameters_values.copy(), constant_params))
+            full_params: Vec = np.concatenate((self._variable_parameters_values.copy(), constant_params))
             self._block_boundary_updater.update(float(t), x_snapshot, full_params)
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
+        else:
+            pass
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
+        """Apply one RMS target-boundary update to retained runtime modes.
+
+        :param t: Target solver-boundary time.
+        :param x: Accepted state and algebraic snapshot.
+        :param params: Mutable full parameter vector.
+        :return: None.
+        """
         self._update_dynamic_mode_defaults(t=t, x=x, params=params)
-        if self._procedural_logic_updater is not None:
-            self._procedural_logic_updater.update(t=t, x=x, params=params)
+        if self._block_boundary_updater is not None:
+            self._block_boundary_updater.update(t=t, x=x, params=params)
+        else:
+            pass
         self._variable_parameters_values[:] = params[: len(self._variable_parameters)]
 
     def _register_event_parameter_for_block(

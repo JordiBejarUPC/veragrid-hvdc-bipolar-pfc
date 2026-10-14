@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.EMT.emt_driver import EmtSimulationDriver
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -29,6 +30,7 @@ from VeraGridEngine.enumerations import (
     SolverType,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
@@ -463,6 +465,104 @@ def test_legacy_kundur_governor_limits_keep_runtime_storage() -> None:
             assert runtime_names == limit_names
             assert constant_names == set()
             assert mapping_keys == set()
+
+
+def test_legacy_mode_sibling_owners_are_reported_as_ambiguous() -> None:
+    """Do not choose between same-depth legacy ``mode_dict`` owners.
+
+    :return: None.
+    """
+    stable_uid: int = 91001
+    first_mode: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    second_mode: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    root_block: Block = Block(
+        name="legacy_mode_root",
+        children=list((
+            Block(name="first_mode_owner", mode_dict=dict(((first_mode, Const(0.0)),))),
+            Block(name="second_mode_owner", mode_dict=dict(((second_mode, Const(1.0)),))),
+        )),
+    )
+    logger: Logger = Logger()
+    parser: BlockParser = BlockParser(var_factory=VarFactory(), logger=logger)
+
+    ambiguous_static_uids: set[int]
+    ambiguous_runtime_uids: set[int]
+    ambiguous_static_uids, ambiguous_runtime_uids = parser._get_ambiguous_legacy_parameter_uids(
+        root_block=root_block,
+    )
+
+    assert ambiguous_static_uids == set()
+    assert ambiguous_runtime_uids == set((stable_uid,))
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == "Legacy runtime parameter has multiple equivalent owners; migration was skipped"
+    assert logger.entries[0].device_property == "event_dict/mode_dict"
+
+
+def test_legacy_wrapper_mode_mapping_moves_to_mode_owner() -> None:
+    """Localize an old wrapper API mapping without changing mode storage.
+
+    :return: None.
+    """
+    stable_uid: int = 91002
+    wrapper_target: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    mode_target: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    mode_fallback: Const = Const(0.25)
+    mode_owner: Block = Block(
+        name="legacy_mode_owner",
+        mode_dict=dict(((mode_target, mode_fallback),)),
+    )
+    root_block: Block = Block(
+        name="legacy_mode_wrapper",
+        children=list((mode_owner,)),
+        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, wrapper_target),)),
+    )
+    parser: BlockParser = BlockParser(var_factory=VarFactory(), logger=Logger())
+
+    migrated_count: int = parser._migrate_legacy_static_api_parameters(root_block=root_block)
+
+    assert migrated_count == 1
+    assert ParamPowerFlowReferenceType.Pl0 not in root_block.api_obj_mapping
+    assert mode_owner.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is mode_target
+    assert mode_owner.mode_dict[mode_target] is mode_fallback
+    assert mode_target not in mode_owner.event_dict
+
+
+def test_legacy_wrapper_mode_mapping_uses_deepest_owner_across_uneven_branches() -> None:
+    """Select the deepest runtime owner independently of traversal order.
+
+    :return: None.
+    """
+    stable_uid: int = 91003
+    wrapper_target: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    deep_mode_target: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    shallow_mode_target: Var = Var("legacy_mode", non_mutable_uid=stable_uid)
+    deep_mode_owner: Block = Block(
+        name="deep_mode_owner",
+        mode_dict=dict(((deep_mode_target, Const(0.25)),)),
+    )
+    deep_container: Block = Block(
+        name="deep_container",
+        children=list((deep_mode_owner,)),
+    )
+    shallow_mode_owner: Block = Block(
+        name="shallow_mode_owner",
+        mode_dict=dict(((shallow_mode_target, Const(0.75)),)),
+    )
+    root_block: Block = Block(
+        name="legacy_uneven_wrapper",
+        # Depth-first order places the shallow sibling after the nested owner.
+        # Reversing that list would therefore choose the wrong declaration.
+        children=list((deep_container, shallow_mode_owner)),
+        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, wrapper_target),)),
+    )
+    parser: BlockParser = BlockParser(var_factory=VarFactory(), logger=Logger())
+
+    migrated_count: int = parser._migrate_legacy_static_api_parameters(root_block=root_block)
+
+    assert migrated_count == 1
+    assert ParamPowerFlowReferenceType.Pl0 not in root_block.api_obj_mapping
+    assert deep_mode_owner.api_obj_mapping[ParamPowerFlowReferenceType.Pl0] is deep_mode_target
+    assert ParamPowerFlowReferenceType.Pl0 not in shallow_mode_owner.api_obj_mapping
 
 
 def test_dynamic_versions_run_rms_and_emt_sequentially() -> None:
