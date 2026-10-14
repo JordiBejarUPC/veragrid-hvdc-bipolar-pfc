@@ -91,6 +91,36 @@ def configure_rectifier_for_black_start(rectifier_model: Block) -> None:
     rectifier_model.set_parameter_in_model("initial_dc_voltage_pu_Rectifier_node_balance", 0.0)
 
 
+def set_balanced_shunt_resistance(model: Block, model_name: str,
+                                  total_power_mw: float, system_base_mva: float) -> None:
+    """Fix a balanced shunt resistance from its nominal three-phase power.
+
+    The generic shunt template normally derives resistance from the power-flow
+    voltage. During black start the disconnected load buses correctly have zero
+    voltage, so that operating-point conversion would produce a zero resistance
+    and an undefined ``v / R`` residual. The Simulink resistors are physical,
+    fixed components; their per-unit resistance is therefore ``Sbase / P`` and
+    must not depend on the de-energized initial power flow.
+
+    :param model: Three-phase shunt EMT block to configure.
+    :param model_name: Requested model name before the ``_3ph`` suffix.
+    :param total_power_mw: Balanced three-phase nominal active power in MW.
+    :param system_base_mva: Three-phase network power base in MVA.
+    :return: None.
+    """
+    if total_power_mw > 0.0:
+        resistance_pu: float = system_base_mva / total_power_mw
+    else:
+        # A non-positive nominal power cannot define a physical resistor. Keep
+        # the branch finite and effectively open instead of producing v / 0.
+        resistance_pu = 1.0e12
+
+    phase_label: str
+    for phase_label in ("A", "B", "C"):
+        parameter_name: str = f"R_{phase_label}_{model_name}_3ph"
+        model.set_parameter_in_model(parameter_name, resistance_pu)
+
+
 def connect_grid_synchronizer(grid: gce.MultiCircuit, grid_pll: Block,
                               gfm_model: Block, grid_breaker_model: Block) -> Var:
     """Connect the existing GFM synchronizer to the measured grid and S0.
@@ -309,6 +339,28 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
     transformer_lv_shunt_model: Block = get_shunt_r_emt_template(
         vf=grid.var_factory, name="Transformer_LV_grounded_shunt_EMT",
     ).block
+
+    # These Simulink resistors retain their physical nominal values while their
+    # buses are de-energized. Do not derive R from the zero-voltage black-start
+    # power flow, because that creates an exact division by zero at t=0.
+    set_balanced_shunt_resistance(
+        model=resistive_model,
+        model_name="Resistive_load_EMT",
+        total_power_mw=0.5,
+        system_base_mva=system_base_mva,
+    )
+    set_balanced_shunt_resistance(
+        model=transformer_hv_shunt_model,
+        model_name="Transformer_HV_grounded_shunt_EMT",
+        total_power_mw=0.0001,
+        system_base_mva=system_base_mva,
+    )
+    set_balanced_shunt_resistance(
+        model=transformer_lv_shunt_model,
+        model_name="Transformer_LV_grounded_shunt_EMT",
+        total_power_mw=0.0001,
+        system_base_mva=system_base_mva,
+    )
 
     transformer_model.set_parameter_in_model("xfmr_use_linear_core", 0.0)
     transformer_model.set_parameter_in_model("xfmr_use_piecewise_core", 1.0)
