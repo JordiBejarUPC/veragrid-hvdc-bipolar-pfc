@@ -5,15 +5,16 @@ import numpy as np
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.initialization_emt import (
     EmtInitializationStatus,
-    run_emt_explicit_initialization,
     run_emt_native_initialization,
 )
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import ExplicitInitializationResult
 from VeraGridEngine.enumerations import EmtInitializationMethod
 from trunk.implicit_solver_test_EMT.initialization_workflow_support import (
     build_single_state_single_algebraic_problem,
     build_two_bus_real_emt_case,
     build_unresolved_state_problem,
     evaluate_algebraic_residual_inf,
+    run_common_explicit_initialization,
 )
 
 class TestEmtInitializationWorkflow(unittest.TestCase):
@@ -22,7 +23,7 @@ class TestEmtInitializationWorkflow(unittest.TestCase):
         problem, context = build_single_state_single_algebraic_problem()
         options = EmtOptions(initialization_method=EmtInitializationMethod.ConsistentNewton)
 
-        run_emt_explicit_initialization(problem)
+        explicit_result: ExplicitInitializationResult = run_common_explicit_initialization(problem)
         report = run_emt_native_initialization(problem, options)
 
         idx_x = problem.get_var_idx(context.get_x_var())
@@ -32,6 +33,7 @@ class TestEmtInitializationWorkflow(unittest.TestCase):
         x0 = problem.get_x0()
         dx0 = problem.get_dx0()
 
+        self.assertTrue(explicit_result.converged)
         self.assertEqual(report.status, EmtInitializationStatus.RESOLVED)
         self.assertAlmostEqual(x0[idx_x], 2.0, places=9)
         self.assertAlmostEqual(x0[idx_y], 2.0, places=9)

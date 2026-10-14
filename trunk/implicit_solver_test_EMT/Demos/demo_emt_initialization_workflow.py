@@ -4,13 +4,14 @@ from typing import List
 import matplotlib.pyplot as plt
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
-from VeraGridEngine.Simulations.EMT.initialization_emt import run_emt_explicit_initialization, run_emt_native_initialization
+from VeraGridEngine.Simulations.EMT.initialization_emt import run_emt_native_initialization
 from VeraGridEngine.enumerations import EmtInitializationMethod
 from trunk.implicit_solver_test_EMT.initialization_workflow_support import (
     build_single_state_single_algebraic_problem,
     build_two_bus_real_emt_case,
     build_unresolved_state_problem,
     evaluate_algebraic_residual_inf,
+    run_common_explicit_initialization,
 )
 
 
@@ -124,7 +125,7 @@ def _measure_synthetic_case(case_name: str, method: EmtInitializationMethod) -> 
 
     # First run the explicit layer because it is the deterministic first stage
     # of the EMT-native workflow and reduces the nonlinear work that follows.
-    run_emt_explicit_initialization(problem)
+    run_common_explicit_initialization(problem)
 
     t_start: float = time.perf_counter()
     report = run_emt_native_initialization(problem, options)
