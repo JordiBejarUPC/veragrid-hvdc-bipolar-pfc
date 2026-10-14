@@ -25,9 +25,12 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializa
 from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (init_explicit_common,
-                                                                            build_explicit_external_uid_values,
-                                                                            build_rms_single_equation_compiler)
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    ExplicitInitializationResult,
+    build_explicit_external_uid_values,
+    build_rms_single_equation_compiler,
+    init_explicit_common,
+)
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
@@ -1098,7 +1101,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
 
                         # New init_explicit_common path
-                        self.init_guess, diff_init_guess_common = init_explicit_common(
+                        explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
                             sys_diff_vars=diff_sys_vars,
@@ -1142,6 +1145,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             tol=1e-8,
                             verbose=bool(self.options.verbose > 0),
                         )
+                        if explicit_initialization_result.converged:
+                            self.init_guess = explicit_initialization_result.init_guess
+                            diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                        else:
+                            raise RuntimeError(explicit_initialization_result.message)
 
                 # add model to system block
                 self.sys_block.add(elm.rms_model)
@@ -1312,7 +1320,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         rms_compiler_init)  # function to compile one equation
 
                     # New init_explicit_common path
-                    self.init_guess, diff_init_guess_common = init_explicit_common(
+                    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         sys_diff_vars=diff_sys_vars,
@@ -1333,6 +1341,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         ),
                         verbose=bool(self.options.verbose > 0),
                     )
+                    if explicit_initialization_result.converged:
+                        self.init_guess = explicit_initialization_result.init_guess
+                        diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                    else:
+                        raise RuntimeError(explicit_initialization_result.message)
 
                 elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
@@ -1462,7 +1475,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
 
                     # New init_explicit_common path
-                    self.init_guess, diff_init_guess_common = init_explicit_common(
+                    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         sys_diff_vars=diff_sys_vars,
@@ -1483,6 +1496,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         ),
                         verbose=bool(self.options.verbose > 0),
                     )
+                    if explicit_initialization_result.converged:
+                        self.init_guess = explicit_initialization_result.init_guess
+                        diff_init_guess_common = explicit_initialization_result.diff_init_guess
+                    else:
+                        raise RuntimeError(explicit_initialization_result.message)
                     # initialize variables with no init equation assigned
                     # run_rms_native_initialization(self, self.options)
 

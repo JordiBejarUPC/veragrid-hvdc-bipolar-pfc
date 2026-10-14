@@ -7157,6 +7157,31 @@ class EmtInitializationStatus(Enum):
             return s
 
 
+class SelfImplicitSolveStatus(Enum):
+    """Describe how one scalar self-implicit initialization solve ended."""
+
+    CONVERGED = "CONVERGED"
+    INVALID_INITIAL_GUESS = "INVALID_INITIAL_GUESS"
+    NON_FINITE_RESIDUAL = "NON_FINITE_RESIDUAL"
+    NON_FINITE_ITERATE = "NON_FINITE_ITERATE"
+    SINGULAR_SECANT = "SINGULAR_SECANT"
+    MAX_ITERATIONS = "MAX_ITERATIONS"
+
+    def __str__(self) -> str:
+        """Return the enum value as text.
+
+        :return: Status value.
+        """
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation.
+
+        :return: Status representation.
+        """
+        return str(self)
+
+
 class BatteryDispatchMode(Enum):
     """Enumeration to define the battery dispatch behviour."""
     Grid = "Grid charge and discharge"

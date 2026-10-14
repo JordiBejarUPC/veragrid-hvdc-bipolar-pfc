@@ -1,18 +1,107 @@
 """Tests for the symbolic explicit-initialization workflow used by RMS problems."""
 
 import numpy as np
+import pytest
 import scipy.sparse as sp
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    ExplicitInitializationResult,
+    SelfImplicitSolveResult,
     build_explicit_external_uid_values,
     build_explicit_init_graph,
+    build_symbolic_vector_single_equation_compiler,
     evaluate_explicit_init_equation,
+    init_explicit_common,
+    solve_self_implicit,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import fixed_sample, flipflop, hard_saturation, sampled_value
+from VeraGridEngine.enumerations import SelfImplicitSolveStatus
+
+
+def evaluate_zero_self_implicit_equation(
+        x: np.ndarray,
+        dx: np.ndarray,
+        event_params: np.ndarray,
+        params: np.ndarray,
+) -> float:
+    """Return an exact zero self-implicit solution for black-start coverage.
+
+    :param x: State and algebraic values.
+    :param dx: Differential values.
+    :param event_params: Runtime parameter values.
+    :param params: Constant parameter values.
+    :return: Exact zero equation value.
+    """
+    _unused_x: np.ndarray = x
+    _unused_dx: np.ndarray = dx
+    _unused_event_params: np.ndarray = event_params
+    _unused_params: np.ndarray = params
+    return 0.0
+
+
+def evaluate_singular_self_implicit_equation(
+        x: np.ndarray,
+        dx: np.ndarray,
+        event_params: np.ndarray,
+        params: np.ndarray,
+) -> float:
+    """Return an equation whose fixed-point residual is always one.
+
+    :param x: State and algebraic values.
+    :param dx: Differential values.
+    :param event_params: Runtime parameter values.
+    :param params: Constant parameter values.
+    :return: Current target value plus one.
+    """
+    _unused_dx: np.ndarray = dx
+    _unused_event_params: np.ndarray = event_params
+    _unused_params: np.ndarray = params
+    return float(x[0] + 1.0)
+
+
+def evaluate_non_finite_self_implicit_equation(
+        x: np.ndarray,
+        dx: np.ndarray,
+        event_params: np.ndarray,
+        params: np.ndarray,
+) -> float:
+    """Return a non-finite equation value for failure-path coverage.
+
+    :param x: State and algebraic values.
+    :param dx: Differential values.
+    :param event_params: Runtime parameter values.
+    :param params: Constant parameter values.
+    :return: ``NaN``.
+    """
+    _unused_x: np.ndarray = x
+    _unused_dx: np.ndarray = dx
+    _unused_event_params: np.ndarray = event_params
+    _unused_params: np.ndarray = params
+    return float("nan")
+
+
+def evaluate_quadratic_self_implicit_equation(
+        x: np.ndarray,
+        dx: np.ndarray,
+        event_params: np.ndarray,
+        params: np.ndarray,
+) -> float:
+    """Return a nonlinear equation used to exhaust a one-step secant budget.
+
+    :param x: State and algebraic values.
+    :param dx: Differential values.
+    :param event_params: Runtime parameter values.
+    :param params: Constant parameter values.
+    :return: Square of the current target value.
+    """
+    _unused_dx: np.ndarray = dx
+    _unused_event_params: np.ndarray = event_params
+    _unused_params: np.ndarray = params
+    return float(x[0] * x[0])
 
 
 class DirectAlgebraicProjectionProblem(RmsProblemTemplate):
@@ -331,3 +420,194 @@ def test_initial_algebraic_projection_preserves_states() -> None:
     assert residual_inf <= 1.0e-12
     assert projected_values[0] == 3.0
     assert projected_values[1] == 6.0
+
+
+def test_self_implicit_solver_preserves_exact_black_start_zero() -> None:
+    """Accept an exact zero fixed point without perturbing its black-start seed.
+
+    :return: None.
+    """
+    values: np.ndarray = np.zeros(1, dtype=float)
+    differential_values: np.ndarray = np.zeros(0, dtype=float)
+    event_parameters: np.ndarray = np.zeros(0, dtype=float)
+    constant_parameters: np.ndarray = np.zeros(0, dtype=float)
+    result: SelfImplicitSolveResult = solve_self_implicit(
+        eq_fn=evaluate_zero_self_implicit_equation,
+        x=values,
+        dx=differential_values,
+        target_idx=0,
+        target_array=values,
+        event_params_array=event_parameters,
+        params_array=constant_parameters,
+    )
+
+    assert result.converged
+    assert result.status == SelfImplicitSolveStatus.CONVERGED
+    assert result.value == 0.0
+    assert result.residual == 0.0
+    assert result.iterations == 0
+    assert values[0] == 0.0
+
+
+def test_self_implicit_solver_reports_singular_secant_and_restores_seed() -> None:
+    """Reject a flat fixed-point residual without committing its last candidate.
+
+    :return: None.
+    """
+    original_value: float = 0.25
+    values: np.ndarray = np.array([original_value], dtype=float)
+    result: SelfImplicitSolveResult = solve_self_implicit(
+        eq_fn=evaluate_singular_self_implicit_equation,
+        x=values,
+        dx=np.zeros(0, dtype=float),
+        target_idx=0,
+        target_array=values,
+        event_params_array=np.zeros(0, dtype=float),
+        params_array=np.zeros(0, dtype=float),
+    )
+
+    assert not result.converged
+    assert result.status == SelfImplicitSolveStatus.SINGULAR_SECANT
+    assert result.residual == 1.0
+    assert values[0] == original_value
+
+
+def test_self_implicit_solver_reports_non_finite_residual_and_restores_seed() -> None:
+    """Reject a non-finite residual without corrupting the target array.
+
+    :return: None.
+    """
+    original_value: float = -0.5
+    values: np.ndarray = np.array([original_value], dtype=float)
+    result: SelfImplicitSolveResult = solve_self_implicit(
+        eq_fn=evaluate_non_finite_self_implicit_equation,
+        x=values,
+        dx=np.zeros(0, dtype=float),
+        target_idx=0,
+        target_array=values,
+        event_params_array=np.zeros(0, dtype=float),
+        params_array=np.zeros(0, dtype=float),
+    )
+
+    assert not result.converged
+    assert result.status == SelfImplicitSolveStatus.NON_FINITE_RESIDUAL
+    assert np.isinf(result.residual)
+    assert values[0] == original_value
+
+
+def test_self_implicit_solver_reports_iteration_limit_and_restores_seed() -> None:
+    """Reject a candidate when the configured secant budget is exhausted.
+
+    :return: None.
+    """
+    original_value: float = 0.5
+    values: np.ndarray = np.array([original_value], dtype=float)
+    result: SelfImplicitSolveResult = solve_self_implicit(
+        eq_fn=evaluate_quadratic_self_implicit_equation,
+        x=values,
+        dx=np.zeros(0, dtype=float),
+        target_idx=0,
+        target_array=values,
+        event_params_array=np.zeros(0, dtype=float),
+        params_array=np.zeros(0, dtype=float),
+        max_iter=1,
+    )
+
+    assert not result.converged
+    assert result.status == SelfImplicitSolveStatus.MAX_ITERATIONS
+    assert result.iterations == 1
+    assert values[0] == original_value
+
+
+def test_common_explicit_initialization_is_transactional_on_self_implicit_failure() -> None:
+    """Keep caller-owned guesses unchanged after a failed scalar solve.
+
+    :return: None.
+    """
+    state: Var = Var("self_implicit_state")
+    block: Block = Block(
+        state_vars=list((state,)),
+        state_eqs=list((Const(0.0),)),
+        init_eqs=dict(((state, state + Const(1.0)),)),
+        name="Singular self-implicit initializer",
+    )
+    initial_value: float = 0.25
+    init_guess: dict[int, float | int | complex | None] = dict(((state.uid, initial_value),))
+    diff_init_guess: dict[int, float | int | complex | None] = dict()
+    event_param_init_dict: dict[int, float | int | complex | None] = dict()
+    event_parameter_equations: list[Expr | Const] = list()
+    result: ExplicitInitializationResult = init_explicit_common(
+        mdl=block,
+        sys_vars=dict(((state.uid, state),)),
+        sys_diff_vars=dict(),
+        variable_parameters=list(),
+        event_parameters_eqs=event_parameter_equations,
+        constant_parameters=list(),
+        init_guess=init_guess,
+        event_param_init_dict=event_param_init_dict,
+        diff_init_guess=diff_init_guess,
+        uid2idx_vars=dict(((state.uid, 0),)),
+        uid2idx_diff=dict(),
+        uid2idx_params=dict(),
+        uid2idx_event_params=dict(),
+        params_array=np.zeros(0, dtype=float),
+        compile_single_equation=build_symbolic_vector_single_equation_compiler(
+            compiler_names_dict=dict(((state.uid, "x[0]"),)),
+            alias_names_dict=dict(((state.uid, "x_0"),)),
+            vars_name="x",
+            diff_name="dx",
+            event_params_name="event_params",
+            params_name="params",
+        ),
+    )
+
+    assert not result.converged
+    assert result.failed_variable is state
+    assert result.self_implicit_result is not None
+    assert result.self_implicit_result.status == SelfImplicitSolveStatus.SINGULAR_SECANT
+    assert result.init_guess[state.uid] == initial_value
+    assert init_guess[state.uid] == initial_value
+    assert len(diff_init_guess) == 0
+    assert len(event_param_init_dict) == 0
+    assert len(event_parameter_equations) == 0
+
+
+def test_explicit_initialization_result_preserves_legacy_tuple_unpacking() -> None:
+    """Keep legacy phasor and TensyGrid callers unchanged on successful solves.
+
+    :return: None.
+    """
+    init_guess: dict[int, float | int | complex | None] = dict(((1, 2.0),))
+    diff_init_guess: dict[int, float | int | complex | None] = dict(((3, 4.0),))
+    result: ExplicitInitializationResult = ExplicitInitializationResult(
+        init_guess=init_guess,
+        diff_init_guess=diff_init_guess,
+        converged=True,
+        failed_variable=None,
+        self_implicit_result=None,
+        message="Explicit initialization completed successfully.",
+    )
+    unpacked_init_guess: dict[int, float | int | complex | None]
+    unpacked_diff_init_guess: dict[int, float | int | complex | None]
+    unpacked_init_guess, unpacked_diff_init_guess = result
+
+    assert unpacked_init_guess is init_guess
+    assert unpacked_diff_init_guess is diff_init_guess
+
+
+def test_explicit_initialization_result_rejects_failed_legacy_tuple_unpacking() -> None:
+    """Prevent an unchanged legacy caller from accepting a failed result.
+
+    :return: None.
+    """
+    result: ExplicitInitializationResult = ExplicitInitializationResult(
+        init_guess=dict(),
+        diff_init_guess=dict(),
+        converged=False,
+        failed_variable=None,
+        self_implicit_result=None,
+        message="Expected explicit-initialization failure.",
+    )
+
+    with pytest.raises(RuntimeError, match="Expected explicit-initialization failure"):
+        list(result)

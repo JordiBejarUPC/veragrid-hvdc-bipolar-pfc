@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from typing import Callable, Dict, List, Tuple, Union, Optional
+from typing import Callable, Dict, Iterator, List, Tuple, Union, Optional
 import numpy as np
 import numba as nb
 import math
@@ -18,7 +18,11 @@ import scipy.sparse.linalg as spla
 
 from collections import defaultdict, deque
 
-from VeraGridEngine.enumerations import EmtInitializationMethod, EmtInitializationStatus
+from VeraGridEngine.enumerations import (
+    EmtInitializationMethod,
+    EmtInitializationStatus,
+    SelfImplicitSolveStatus,
+)
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
@@ -45,6 +49,97 @@ from VeraGridEngine.Utils.procedural_logic import (
     SampledValueLogic,
     TimeDelayLogic,
 )
+
+
+class SelfImplicitSolveResult:
+    """Store the outcome of one scalar self-implicit initialization solve."""
+
+    __slots__ = (
+        "value",
+        "converged",
+        "iterations",
+        "residual",
+        "status",
+    )
+
+    def __init__(
+            self,
+            value: float,
+            converged: bool,
+            iterations: int,
+            residual: float,
+            status: SelfImplicitSolveStatus,
+    ) -> None:
+        """Build a scalar self-implicit solve result.
+
+        :param value: Final candidate value. A failed solve does not commit this
+            candidate to the target array.
+        :param converged: Whether the residual satisfied the requested tolerance.
+        :param iterations: Number of secant iterations performed.
+        :param residual: Absolute fixed-point residual of the final candidate.
+        :param status: Exact reason why the solve stopped.
+        :return: None.
+        """
+        self.value: float = value
+        self.converged: bool = converged
+        self.iterations: int = iterations
+        self.residual: float = residual
+        self.status: SelfImplicitSolveStatus = status
+
+
+class ExplicitInitializationResult:
+    """Store the transactional outcome of common explicit initialization."""
+
+    __slots__ = (
+        "init_guess",
+        "diff_init_guess",
+        "converged",
+        "failed_variable",
+        "self_implicit_result",
+        "message",
+    )
+
+    def __init__(
+            self,
+            init_guess: Dict[int, float | int | complex | None],
+            diff_init_guess: Dict[int, float | int | complex | None],
+            converged: bool,
+            failed_variable: Var | None,
+            self_implicit_result: SelfImplicitSolveResult | None,
+            message: str,
+    ) -> None:
+        """Build the result returned by the common explicit initializer.
+
+        :param init_guess: Committed algebraic and state initialization values.
+        :param diff_init_guess: Committed differential initialization values.
+        :param converged: Whether every required explicit equation was resolved.
+        :param failed_variable: Self-implicit variable that failed, if present.
+        :param self_implicit_result: Scalar failure diagnostics, if present.
+        :param message: Human-readable outcome description.
+        :return: None.
+        """
+        self.init_guess: Dict[int, float | int | complex | None] = init_guess
+        self.diff_init_guess: Dict[int, float | int | complex | None] = diff_init_guess
+        self.converged: bool = converged
+        self.failed_variable: Var | None = failed_variable
+        self.self_implicit_result: SelfImplicitSolveResult | None = self_implicit_result
+        self.message: str = message
+
+    def __iter__(self) -> Iterator[Dict[int, float | int | complex | None]]:
+        """Expose the historical two-dictionary result without changing legacy callers.
+
+        A failed result raises before yielding either dictionary, ensuring that
+        tuple-unpacking callers cannot silently continue with unresolved values.
+
+        :return: Iterator over the state/algebraic and differential guess dictionaries.
+        :rtype: Iterator[Dict[int, float | int | complex | None]]
+        :raises RuntimeError: If explicit initialization did not converge.
+        """
+        if self.converged:
+            yield self.init_guess
+            yield self.diff_init_guess
+        else:
+            raise RuntimeError(self.message)
 
 
 def build_uid_bindings(
@@ -1022,7 +1117,7 @@ def solve_self_implicit(
         params_array: np.ndarray,
         tol: float = 1e-8,
         max_iter: int = 50,
-) -> float:
+) -> SelfImplicitSolveResult:
     """
     Solve a scalar self-implicit initialization equation with the shared signature.
 
@@ -1044,37 +1139,135 @@ def solve_self_implicit(
     :type tol: float
     :param max_iter: Maximum secant iterations.
     :type max_iter: int
-    :return: Solved scalar value.
-    :rtype: float
+    :return: Scalar solution candidate and exact convergence diagnostics. Failed
+        candidates are never committed to ``target_array``.
+    :rtype: SelfImplicitSolveResult
     """
-    initial_guess: float = float(target_array[target_idx])
-    if not np.isfinite(initial_guess):
-        initial_guess = 1.0
+    original_value: float = float(target_array[target_idx])
+    if np.isfinite(original_value):
+        pass
     else:
-        initial_guess = initial_guess
+        return SelfImplicitSolveResult(
+            value=original_value,
+            converged=False,
+            iterations=0,
+            residual=float("inf"),
+            status=SelfImplicitSolveStatus.INVALID_INITIAL_GUESS,
+        )
 
-    x0: float = initial_guess if abs(initial_guess) > 1e-12 else 1.0
-    x1: float = x0 + 0.1 if abs(x0) > 1e-12 else 1.1
+    # Preserve an exact zero seed. Dead-network and black-start models use zero
+    # as a physical operating point, so it must be evaluated before introducing
+    # the second secant point.
+    x0: float = original_value
+    x1: float = x0 + 0.1
+    final_candidate: float = x0
+    final_residual: float = float("inf")
+    iteration_index: int = 0
 
-    for _ in range(max_iter):
+    try:
         target_array[target_idx] = x0
-        f0: float = evaluate_single_equation_fn(eq_fn, x, dx, event_params_array, params_array) - x0
-
-        target_array[target_idx] = x1
-        f1: float = evaluate_single_equation_fn(eq_fn, x, dx, event_params_array, params_array) - x1
-
-        if abs(f1) < tol:
-            return x1
+        f0: float = evaluate_single_equation_fn(
+            eq_fn,
+            x,
+            dx,
+            event_params_array,
+            params_array,
+        ) - x0
+        if np.isfinite(f0):
+            final_residual = float(abs(f0))
         else:
-            denominator: float = f1 - f0
-            if abs(denominator) < 1e-12:
-                break
-            else:
-                x2: float = x1 - f1 * (x1 - x0) / denominator
-                x0 = x1
-                x1 = x2
+            target_array[target_idx] = original_value
+            return SelfImplicitSolveResult(
+                value=x0,
+                converged=False,
+                iterations=0,
+                residual=float("inf"),
+                status=SelfImplicitSolveStatus.NON_FINITE_RESIDUAL,
+            )
 
-    return x1
+        if final_residual <= tol:
+            target_array[target_idx] = x0
+            return SelfImplicitSolveResult(
+                value=x0,
+                converged=True,
+                iterations=0,
+                residual=final_residual,
+                status=SelfImplicitSolveStatus.CONVERGED,
+            )
+        else:
+            pass
+
+        for iteration_index in range(1, max_iter + 1):
+            target_array[target_idx] = x1
+            f1: float = evaluate_single_equation_fn(
+                eq_fn,
+                x,
+                dx,
+                event_params_array,
+                params_array,
+            ) - x1
+            final_candidate = x1
+            if np.isfinite(f1):
+                final_residual = float(abs(f1))
+            else:
+                target_array[target_idx] = original_value
+                return SelfImplicitSolveResult(
+                    value=final_candidate,
+                    converged=False,
+                    iterations=iteration_index,
+                    residual=float("inf"),
+                    status=SelfImplicitSolveStatus.NON_FINITE_RESIDUAL,
+                )
+
+            if final_residual <= tol:
+                target_array[target_idx] = final_candidate
+                return SelfImplicitSolveResult(
+                    value=final_candidate,
+                    converged=True,
+                    iterations=iteration_index,
+                    residual=final_residual,
+                    status=SelfImplicitSolveStatus.CONVERGED,
+                )
+            else:
+                denominator: float = f1 - f0
+                if abs(denominator) < 1e-12:
+                    target_array[target_idx] = original_value
+                    return SelfImplicitSolveResult(
+                        value=final_candidate,
+                        converged=False,
+                        iterations=iteration_index,
+                        residual=final_residual,
+                        status=SelfImplicitSolveStatus.SINGULAR_SECANT,
+                    )
+                else:
+                    x2: float = x1 - f1 * (x1 - x0) / denominator
+                    if np.isfinite(x2):
+                        x0 = x1
+                        f0 = f1
+                        x1 = x2
+                    else:
+                        target_array[target_idx] = original_value
+                        return SelfImplicitSolveResult(
+                            value=x2,
+                            converged=False,
+                            iterations=iteration_index,
+                            residual=final_residual,
+                            status=SelfImplicitSolveStatus.NON_FINITE_ITERATE,
+                        )
+    except Exception:
+        # Equation compilation/evaluation errors remain exceptional, but the
+        # numerical workspace must still be restored before propagating them.
+        target_array[target_idx] = original_value
+        raise
+
+    target_array[target_idx] = original_value
+    return SelfImplicitSolveResult(
+        value=final_candidate,
+        converged=False,
+        iterations=iteration_index,
+        residual=final_residual,
+        status=SelfImplicitSolveStatus.MAX_ITERATIONS,
+    )
 
 
 def build_explicit_external_uid_values(
@@ -1150,16 +1343,16 @@ def init_explicit_common(
         external_uid_values: Optional[Dict[int, float]] = None,
         event_params_array_seed: np.ndarray | None = None,
         verbose: bool = False,
-) -> Tuple[Dict[int, float | int | complex | None], Dict[int, float | int | complex | None]]:
+) -> ExplicitInitializationResult:
     """
     Run the universal explicit initialization core shared by RMS and EMT flows.
 
-    :param sys_diff_vars:
-    :type sys_diff_vars:
-    :param sys_vars:
-    :type sys_vars:
     :param mdl: Symbolic model block.
     :type mdl: Block
+    :param sys_vars: System state and algebraic variables keyed by UID.
+    :type sys_vars: Dict[int, Var]
+    :param sys_diff_vars: System differential variables keyed by UID.
+    :type sys_diff_vars: Dict[int, Var]
     :param variable_parameters: Runtime or event parameters.
     :type variable_parameters: List[Var]
     :param event_parameters_eqs: Runtime parameter equations storage.
@@ -1168,7 +1361,8 @@ def init_explicit_common(
     :type constant_parameters: List[Var]
     :param init_guess: Initialization guesses for algebraic or state variables.
     :type init_guess: Dict[int, float]
-    :param event_param_init_dict: Event parameter initialization dictionary.
+    :param event_param_init_dict: Resolved runtime-parameter values keyed by UID.
+    :type event_param_init_dict: Dict[int, float | int | complex | None]
     :param diff_init_guess: Initialization guesses for differential variables.
     :type diff_init_guess: Dict[int, float]
     :param uid2idx_vars: Variable index map.
@@ -1184,12 +1378,24 @@ def init_explicit_common(
     :param compile_single_equation: Backend-specific single-equation compiler wrapper.
     :type compile_single_equation: Union[SymbolicVectorSingleEquationCompiler, RmsSingleEquationCompiler]
     :param external_uid_values: Explicit values for variables owned outside the symbolic block.
+    :type external_uid_values: Optional[Dict[int, float]]
+    :param event_params_array_seed: Optional complete runtime-parameter seed vector.
+    :type event_params_array_seed: np.ndarray | None
     :param verbose: Print initialization progress.
     :type verbose: bool
-    :return: Updated algebraic or state and differential guesses.
-    :rtype: Tuple[Dict[int, float], Dict[int, float]]
+    :return: Transactional explicit-initialization result. The caller-owned
+        dictionaries and runtime-equation list are updated only on success.
+    :rtype: ExplicitInitializationResult
     """
     _ = constant_parameters
+
+    # Resolve the complete block on local stores. A failed self-implicit
+    # equation must not leave earlier variables or runtime parameters partially
+    # committed to the problem.
+    working_init_guess: Dict[int, float | int | complex | None] = dict(init_guess)
+    working_diff_init_guess: Dict[int, float | int | complex | None] = dict(diff_init_guess)
+    working_event_param_init_dict: Dict[int, float | int | complex | None] = dict(event_param_init_dict)
+    working_event_parameters_eqs: List[Union[Expr, Const]] = list(event_parameters_eqs)
 
     # initialize array for model variables
     x: np.ndarray = np.ones(len(sys_vars))
@@ -1203,6 +1409,8 @@ def init_explicit_common(
                 "Explicit initialization runtime seed has shape "
                 f"{event_params_array.shape}; expected {(len(variable_parameters),)}"
             )
+        else:
+            pass
 
     # RMS problem assembly retains Const wrappers so symbolic ownership is not
     # lost before compilation. Explicit evaluation consumes only concrete
@@ -1225,30 +1433,44 @@ def init_explicit_common(
     # Seed the working vectors with the guesses already assembled before the
     # explicit stage. The problem relies on those PF-driven values and on previously
     # resolved block values when evaluating downstream explicit equations.
-    for uid, val in init_guess.items():
+    uid: int
+    val: float | int | complex | None
+    for uid, val in working_init_guess.items():
         if uid in uid2idx_vars:
             x[uid2idx_vars[uid]] = val
+        else:
+            pass
 
-    for uid, val in diff_init_guess.items():
+    for uid, val in working_diff_init_guess.items():
         if uid in uid2idx_diff:
             dx[uid2idx_diff[uid]] = val
+        else:
+            pass
 
-    for uid, val in event_param_init_dict.items():
+    for uid, val in working_event_param_init_dict.items():
         if uid in uid2idx_event_params and val is not None:
             event_params_array[uid2idx_event_params[uid]] = val
+        else:
+            pass
 
 
+    dic_total: Dict[Var, Union[Expr, Const]]
+    dependencies: Dict[Var, List[Var]]
+    topo_order: List[Var]
+    init_event: Dict[Var, Union[Expr, Const]]
     dic_total, dependencies, topo_order, init_event = build_explicit_init_graph(
         mdl=mdl,
-        preserved_var_uids=set(init_guess.keys()),
+        preserved_var_uids=set(working_init_guess.keys()),
     )
 
+    result: float | int | complex | None
+    var: Var
     for var in topo_order:
         eq: Union[Expr, Const] = dic_total[var]
 
         if var in init_event:
-            if var.uid in event_param_init_dict and event_param_init_dict[var.uid] is not None:
-                result = event_param_init_dict[var.uid]
+            if var.uid in working_event_param_init_dict and working_event_param_init_dict[var.uid] is not None:
+                result = working_event_param_init_dict[var.uid]
             else:
                 result = evaluate_explicit_init_equation(
                     eq=eq,
@@ -1260,24 +1482,26 @@ def init_explicit_common(
                     uid2idx_vars=uid2idx_vars,
                     uid2idx_params=uid2idx_params,
                     uid2idx_diff=uid2idx_diff,
-                    init_guess=init_guess,
-                    diff_init_guess=diff_init_guess,
+                    init_guess=working_init_guess,
+                    diff_init_guess=working_diff_init_guess,
                     external_uid_values=external_uid_values,
                 )
             event_params_array[uid2idx_event_params[var.uid]] = result
             store_resolved_event_parameter(
                 event_param=var,
-                event_params_init_dict=event_param_init_dict,
-                event_parameters_eqs=event_parameters_eqs,
+                event_params_init_dict=working_event_param_init_dict,
+                event_parameters_eqs=working_event_parameters_eqs,
                 event_eq_idx=uid2idx_event_params[var.uid],
                 result=result,
             )
 
             if verbose:
                 print(f"event_param:{var.name} initialized with: {result}")
+            else:
+                pass
 
         else:
-            if not var in dependencies[var]:
+            if var not in dependencies[var]:
                 result = evaluate_explicit_init_equation(
                     eq=eq,
                     event_params_array=event_params_array,
@@ -1288,17 +1512,17 @@ def init_explicit_common(
                     uid2idx_vars=uid2idx_vars,
                     uid2idx_params=uid2idx_params,
                     uid2idx_diff=uid2idx_diff,
-                    init_guess=init_guess,
-                    diff_init_guess=diff_init_guess,
+                    init_guess=working_init_guess,
+                    diff_init_guess=working_diff_init_guess,
                     external_uid_values=external_uid_values,
                 )
 
                 if var.uid in uid2idx_vars:
                     x[uid2idx_vars[var.uid]] = result
-                    init_guess[var.uid] = result
+                    working_init_guess[var.uid] = result
                 elif var.uid in uid2idx_diff:
                     dx[uid2idx_diff[var.uid]] = result
-                    diff_init_guess[var.uid] = result
+                    working_diff_init_guess[var.uid] = result
                 else:
                     raise RuntimeError(f"Unable to classify explicit variable {var.name}")
 
@@ -1309,7 +1533,7 @@ def init_explicit_common(
 
                 if var.uid in uid2idx_vars:
                     target_idx: int = uid2idx_vars[var.uid]
-                    result = solve_self_implicit(
+                    self_implicit_result: SelfImplicitSolveResult = solve_self_implicit(
                         eq_fn=eq_fn,
                         x=x,
                         dx=dx,
@@ -1318,11 +1542,28 @@ def init_explicit_common(
                         event_params_array=event_params_array,
                         params_array=numeric_params_array,
                     )
-                    x[target_idx] = result
-                    init_guess[var.uid] = result
+                    if self_implicit_result.converged:
+                        result = self_implicit_result.value
+                        x[target_idx] = result
+                        working_init_guess[var.uid] = result
+                    else:
+                        failure_message: str = (
+                            f"Self-implicit initialization did not converge for '{var.name}': "
+                            f"status={self_implicit_result.status}, "
+                            f"iterations={self_implicit_result.iterations}, "
+                            f"residual={self_implicit_result.residual:.6g}."
+                        )
+                        return ExplicitInitializationResult(
+                            init_guess=dict(init_guess),
+                            diff_init_guess=dict(diff_init_guess),
+                            converged=False,
+                            failed_variable=var,
+                            self_implicit_result=self_implicit_result,
+                            message=failure_message,
+                        )
                 elif var.uid in uid2idx_diff:
                     target_idx = uid2idx_diff[var.uid]
-                    result = solve_self_implicit(
+                    self_implicit_result = solve_self_implicit(
                         eq_fn=eq_fn,
                         x=x,
                         dx=dx,
@@ -1331,13 +1572,51 @@ def init_explicit_common(
                         event_params_array=event_params_array,
                         params_array=numeric_params_array,
                     )
-                    dx[target_idx] = result
-                    diff_init_guess[var.uid] = result
+                    if self_implicit_result.converged:
+                        result = self_implicit_result.value
+                        dx[target_idx] = result
+                        working_diff_init_guess[var.uid] = result
+                    else:
+                        failure_message = (
+                            f"Self-implicit initialization did not converge for '{var.name}': "
+                            f"status={self_implicit_result.status}, "
+                            f"iterations={self_implicit_result.iterations}, "
+                            f"residual={self_implicit_result.residual:.6g}."
+                        )
+                        return ExplicitInitializationResult(
+                            init_guess=dict(init_guess),
+                            diff_init_guess=dict(diff_init_guess),
+                            converged=False,
+                            failed_variable=var,
+                            self_implicit_result=self_implicit_result,
+                            message=failure_message,
+                        )
                 else:
                     raise RuntimeError(f"Unable to classify self-implicit variable {var.name}")
 
             if verbose:
                 print(f"explicit_init:{var.name} = {result}")
+            else:
+                pass
 
 
-    return init_guess, diff_init_guess
+    # Commit all problem-facing stores together only after every explicit
+    # equation has completed successfully.
+    init_guess.clear()
+    init_guess.update(working_init_guess)
+    diff_init_guess.clear()
+    diff_init_guess.update(working_diff_init_guess)
+    event_param_init_dict.clear()
+    event_param_init_dict.update(working_event_param_init_dict)
+    event_equation_index: int
+    for event_equation_index in range(len(event_parameters_eqs)):
+        event_parameters_eqs[event_equation_index] = working_event_parameters_eqs[event_equation_index]
+
+    return ExplicitInitializationResult(
+        init_guess=init_guess,
+        diff_init_guess=diff_init_guess,
+        converged=True,
+        failed_variable=None,
+        self_implicit_result=None,
+        message="Explicit initialization completed successfully.",
+    )

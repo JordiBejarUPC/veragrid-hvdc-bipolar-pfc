@@ -52,7 +52,11 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
     split_slack_bus_quantity_between_generators_and_batteries,
 )
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
-from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import init_explicit_common, build_symbolic_vector_single_equation_compiler
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
+    ExplicitInitializationResult,
+    build_symbolic_vector_single_equation_compiler,
+    init_explicit_common,
+)
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
@@ -2293,13 +2297,13 @@ class EmtProblemDae(EmtProblemTemplate):
 
     def _register_init_model(self, mdl: Block) -> None:
         """
-        Register the init-owning blocks of one device hierarchy.
+        Register one device root when its hierarchy owns initialization data.
 
-        The EMT refactor is moving away from relying on one flattened device root.
-        Explicit initialization should therefore track the natural blocks that
-        actually own ``init_eqs`` / ``diff_init_eqs`` instead of assuming that a
-        previous ``unify_blocks()`` pass already merged the full hierarchy into the
-        root block.
+        ``init_explicit_common()`` builds its graph recursively from the block it
+        receives. Registering both an ancestor and one of its descendants would
+        therefore evaluate the descendant more than once. The complete device
+        root is retained exactly once whenever any block in its hierarchy owns
+        ``init_eqs`` or ``diff_init_eqs``.
 
         :param mdl: Device root block.
         :type mdl: Block
@@ -2308,19 +2312,27 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         candidate_blocks: List[Block] = mdl.get_all_blocks()
         candidate_block: Block
-        has_init_equations: bool
+        hierarchy_has_init_equations: bool = False
 
+        # Inspect the complete hierarchy before registering anything. The
+        # recursive explicit graph will later consume this same hierarchy from
+        # the device root, so descendants must not become independent entries.
         for candidate_block in candidate_blocks:
-            has_init_equations = self._device_block_has_init_equations(candidate_block)
-
-            if has_init_equations:
-                if candidate_block.uid in self._device_models_with_init_eqs_seen:
-                    pass
-                else:
-                    self._device_models_with_init_eqs_seen.add(candidate_block.uid)
-                    self._device_models_with_init_eqs.append(candidate_block)
+            if self._device_block_has_init_equations(candidate_block):
+                hierarchy_has_init_equations = True
             else:
                 pass
+
+        # Register only the root. Repeated visits of the same device are still
+        # harmless, while ancestor-descendant overlap is structurally impossible.
+        if hierarchy_has_init_equations:
+            if mdl.uid in self._device_models_with_init_eqs_seen:
+                pass
+            else:
+                self._device_models_with_init_eqs_seen.add(mdl.uid)
+                self._device_models_with_init_eqs.append(mdl)
+        else:
+            pass
 
     def get_build_report(self) -> Dict[str, float]:
         """
@@ -2522,7 +2534,7 @@ class EmtProblemDae(EmtProblemTemplate):
                             pass
                         event_parameter_index += 1
 
-                    self.init_guess, self.diff_init_guess = init_explicit_common(
+                    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
                         mdl=mdl,
                         sys_vars=sys_vars,
                         sys_diff_vars=sys_diff_vars,
@@ -2541,6 +2553,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         event_params_array_seed=self._event_params_values,
                         verbose=bool(self.options.verbose > 0),
                     )
+                    if explicit_initialization_result.converged:
+                        self.init_guess = explicit_initialization_result.init_guess
+                        self.diff_init_guess = explicit_initialization_result.diff_init_guess
+                    else:
+                        raise RuntimeError(explicit_initialization_result.message)
 
                     # Explicit initialization resolves one PF-consistent local
                     # operating point that must survive the later constructor

@@ -59,6 +59,65 @@ class GenericEmtProblem(EmtProblemTemplate):
     __slots__ = []
 
 
+def test_emt_registers_device_root_once_for_nested_initialization() -> None:
+    """Register one recursive root when both parent and child own init equations.
+
+    :return: None.
+    """
+    parent_state: Var = Var("parent_state")
+    child_state: Var = Var("child_state")
+    child_block: Block = Block(
+        state_vars=list((child_state,)),
+        state_eqs=list((Const(0.0),)),
+        init_eqs=dict(((child_state, Const(2.0)),)),
+        name="Nested initialization child",
+    )
+    parent_block: Block = Block(
+        state_vars=list((parent_state,)),
+        state_eqs=list((Const(0.0),)),
+        init_eqs=dict(((parent_state, Const(1.0)),)),
+        children=list((child_block,)),
+        name="Nested initialization root",
+    )
+    problem: EmtProblemDae = EmtProblemDae.__new__(EmtProblemDae)
+    problem._device_models_with_init_eqs = list()
+    problem._device_models_with_init_eqs_seen = set()
+
+    # Registering the device twice emulates repeated discovery without making
+    # the recursive child an additional explicit-initialization entry.
+    problem._register_init_model(parent_block)
+    problem._register_init_model(parent_block)
+
+    assert problem._device_models_with_init_eqs == [parent_block]
+    assert problem._device_models_with_init_eqs_seen == {parent_block.uid}
+
+
+def test_emt_registers_root_when_only_nested_block_has_initialization() -> None:
+    """Keep the device root when initialization exists only in a descendant.
+
+    :return: None.
+    """
+    child_state: Var = Var("nested_only_state")
+    child_block: Block = Block(
+        state_vars=list((child_state,)),
+        state_eqs=list((Const(0.0),)),
+        init_eqs=dict(((child_state, Const(3.0)),)),
+        name="Only initialized nested block",
+    )
+    parent_block: Block = Block(
+        children=list((child_block,)),
+        name="Root without local initialization",
+    )
+    problem: EmtProblemDae = EmtProblemDae.__new__(EmtProblemDae)
+    problem._device_models_with_init_eqs = list()
+    problem._device_models_with_init_eqs_seen = set()
+
+    problem._register_init_model(parent_block)
+
+    assert problem._device_models_with_init_eqs == [parent_block]
+    assert problem._device_models_with_init_eqs_seen == {parent_block.uid}
+
+
 class SimpleInitializationContext:
     """
     Typed container for the tiny EMT initialization test problems.
