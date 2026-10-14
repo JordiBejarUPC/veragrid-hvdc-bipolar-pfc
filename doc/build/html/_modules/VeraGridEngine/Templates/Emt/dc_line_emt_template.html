@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.dc_line_emt_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.dc_line_emt_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -256,6 +257,7 @@
 <span class="sd">    ``from_node -&gt; shunt_from -&gt; R3L3 -&gt; v1 -&gt; shunt_1 -&gt; R2L2 -&gt; v2 -&gt; shunt_2 -&gt; R1L1 -&gt; shunt_to -&gt; to_node``.</span>
 
 <span class="sd">    The model therefore contains:</span>
+
 <span class="sd">    - four shunt capacitors: one at ``from``, one at ``v1``, one at ``v2``, and one at ``to``,</span>
 <span class="sd">    - three RL branches connected in series: ``R3L3``, ``R2L2``, then ``R1L1``,</span>
 <span class="sd">    - one injected current at ``v1`` and one injected current at ``v2`` derived from ``Pext``</span>
@@ -266,6 +268,7 @@
 <span class="sd">    ``i_n1 = Pext / v1`` and ``i_n2 = Pext / v2``.</span>
 
 <span class="sd">    Important implementation detail:</span>
+
 <span class="sd">    - ``state_vars``, ``state_eqs`` and ``diff_vars`` are kept in exactly the same order.</span>
 <span class="sd">    - ``algebraic_vars`` and ``algebraic_eqs`` are also kept in exactly the same order.</span>
 

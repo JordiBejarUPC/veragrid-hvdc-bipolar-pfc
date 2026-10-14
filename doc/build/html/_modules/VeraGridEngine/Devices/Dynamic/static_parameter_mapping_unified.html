@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -70,6 +70,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -115,14 +116,21 @@
 
 <span class="sd">* Entries in ``Block.api_obj_mapping`` map ``ParamPowerFlowReferenceType``</span>
 <span class="sd">  keys to variables declared by the same block. ``Block.parameters`` declares</span>
-<span class="sd">  immutable values and ``Block.event_dict`` declares event-capable values.</span>
-<span class="sd">  The mapping only selects the initial value source; it does not select the</span>
-<span class="sd">  runtime role.</span>
+<span class="sd">  immutable values, ``Block.event_dict`` declares continuous event-capable</span>
+<span class="sd">  values and ``Block.mode_dict`` declares retained discrete values. The mapping</span>
+<span class="sd">  only selects the initial value source; it does not select the runtime role.</span>
+<span class="sd">* A successfully resolved API-object mapping is authoritative for</span>
+<span class="sd">  initialization. A concrete declaration in ``parameters`` or ``event_dict``</span>
+<span class="sd">  is only a fallback when no mapping is resolved. ``Const(None)`` declares</span>
+<span class="sd">  that the device-backed source is required.</span>
+<span class="sd">* Scheduled events may replace the initialized value of an ``event_dict``</span>
+<span class="sd">  target after initialization. They never change the precedence used to build</span>
+<span class="sd">  the initial problem.</span>
 <span class="sd">* Only values that come from the static grid device, or from static network</span>
 <span class="sd">  bases such as ``Sbase`` and ``fBase``, are assigned here.</span>
-<span class="sd">* Neither ``Block.parameters`` nor ``Block.event_dict`` is written by this</span>
-<span class="sd">  module. Resolved values are stored in the problem-side mapping consumed by</span>
-<span class="sd">  both RMS and EMT assembly.</span>
+<span class="sd">* ``Block.parameters``, ``Block.event_dict`` and ``Block.mode_dict`` are never</span>
+<span class="sd">  written by this module. Resolved values are stored in the problem-side</span>
+<span class="sd">  mapping consumed by both RMS and EMT assembly.</span>
 
 <span class="sd">The unified mapper combines two strategies:</span>
 
@@ -150,11 +158,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transformer2W</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.line_matrix_conversion</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_physical_line_matrices_from_stored_admittances</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.block</span><span class="w"> </span><span class="kn">import</span> <span class="n">Block</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Var</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Var</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ConverterControlType</span><span class="p">,</span>
     <span class="n">DeviceType</span><span class="p">,</span>
+    <span class="n">DynamicSimulationMode</span><span class="p">,</span>
     <span class="n">ExternalGridMode</span><span class="p">,</span>
     <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
     <span class="n">ShuntConnectionType</span><span class="p">,</span>
@@ -166,6 +175,274 @@
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dev</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">ALL_DEV_TYPES</span>
+
+
+<div class="viewcode-block" id="StaticParameterMappingDiagnostics">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingDiagnostics">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">StaticParameterMappingDiagnostics</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Attach one simulation domain to driver-owned mapping diagnostics.</span>
+
+<span class="sd">    This lightweight context never owns log entries. It only forwards mapping</span>
+<span class="sd">    warnings to the logger created by the RMS or EMT driver and supplies the</span>
+<span class="sd">    correct simulation-domain label. A ``None`` logger keeps direct low-level</span>
+<span class="sd">    mapper use functional without manufacturing a problem-local logger.</span>
+
+<span class="sd">    :param logger: Driver-owned logger, or ``None`` for silent low-level use.</span>
+<span class="sd">    :param simulation_mode: Dynamic simulation domain requesting the mapping.</span>
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"_logger"</span><span class="p">,</span>
+        <span class="s2">"_simulation_mode"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">simulation_mode</span><span class="p">:</span> <span class="n">DynamicSimulationMode</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">logger</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_simulation_mode</span><span class="p">:</span> <span class="n">DynamicSimulationMode</span> <span class="o">=</span> <span class="n">simulation_mode</span>
+
+<div class="viewcode-block" id="StaticParameterMappingDiagnostics.add_warning">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingDiagnostics.add_warning">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_warning</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">expected_value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">device_property</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Forward one mapping warning with the correct RMS or EMT label.</span>
+
+<span class="sd">        :param message: Human-readable mapping diagnostic.</span>
+<span class="sd">        :param device_name: Static device associated with the dynamic model.</span>
+<span class="sd">        :param value: Actual mapping state that caused the warning.</span>
+<span class="sd">        :param expected_value: Expected mapping contract.</span>
+<span class="sd">        :param device_property: Dynamic-model property involved in the warning.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Silent utility calls still execute the complete numerical mapping;</span>
+            <span class="c1"># only the unavailable diagnostic sink is omitted.</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
+                <span class="n">msg</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+                <span class="n">device</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
+                <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_simulation_mode</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
+            <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StaticParameterMappingDiagnostics.add_info">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingDiagnostics.add_info">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_info</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">expected_value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+            <span class="n">device_property</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Forward one mapping information entry with its simulation label.</span>
+
+<span class="sd">        Information entries expose intentional source precedence without</span>
+<span class="sd">        turning a valid mapping contract into a warning.</span>
+
+<span class="sd">        :param message: Human-readable mapping diagnostic.</span>
+<span class="sd">        :param device_name: Static device associated with the dynamic model.</span>
+<span class="sd">        :param value: Resolved mapping and overridden declaration.</span>
+<span class="sd">        :param expected_value: Documented source-precedence contract.</span>
+<span class="sd">        :param device_property: Dynamic-model property involved in the entry.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Silent utility calls keep the same numerical result while</span>
+            <span class="c1"># omitting diagnostics that have no driver-owned destination.</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+                <span class="n">msg</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+                <span class="n">device</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
+                <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_simulation_mode</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
+            <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StaticParameterMappingDiagnostics.get_logger">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingDiagnostics.get_logger">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_logger</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the driver-owned logger without transferring ownership.</span>
+
+<span class="sd">        Device helpers that already implement their own diagnostics can use</span>
+<span class="sd">        the same driver logger while the mapping context remains responsible</span>
+<span class="sd">        only for adding the RMS or EMT domain to mapping-specific warnings.</span>
+
+<span class="sd">        :return: Driver-owned logger, or ``None`` for silent utility use.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span></div>
+</div>
+
+
+
+<span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">=</span> <span class="n">Logger</span> <span class="o">|</span> <span class="n">StaticParameterMappingDiagnostics</span>
+
+
+<div class="viewcode-block" id="StaticParameterMappingCandidate">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingCandidate">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">StaticParameterMappingCandidate</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Store the final value proposed by one API reference for one UID.</span>
+
+<span class="sd">    :param parameter: Symbolic target associated with the candidate.</span>
+<span class="sd">    :param source_key: API-object reference that produced the value.</span>
+<span class="sd">    :param value: Latest value resolved for the source reference.</span>
+<span class="sd">    :param block_name: Owner block used in diagnostics.</span>
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"parameter"</span><span class="p">,</span>
+        <span class="s2">"source_key"</span><span class="p">,</span>
+        <span class="s2">"value"</span><span class="p">,</span>
+        <span class="s2">"block_name"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+            <span class="n">source_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
+            <span class="n">value</span><span class="p">:</span> <span class="n">Const</span><span class="p">,</span>
+            <span class="n">block_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">parameter</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">source_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span> <span class="o">=</span> <span class="n">source_key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">block_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">block_name</span></div>
+
+
+
+<div class="viewcode-block" id="StaticParameterMappingValues">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingValues">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">StaticParameterMappingValues</span><span class="p">(</span><span class="nb">dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""Track resolved values and their API reference during one assembly.</span>
+
+<span class="sd">    The numerical mapping remains a normal ``dict`` for all existing device</span>
+<span class="sd">    helpers. The additional source index is problem-local and is never written</span>
+<span class="sd">    to a dynamic model or serialized file.</span>
+
+<span class="sd">    :param initial_values: Existing problem-side values without source metadata.</span>
+<span class="sd">    """</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_candidates"</span><span class="p">,)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">initial_values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">initial_values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_candidates</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span>
+            <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
+            <span class="n">StaticParameterMappingCandidate</span><span class="p">,</span>
+        <span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+<div class="viewcode-block" id="StaticParameterMappingValues.record_candidate">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingValues.record_candidate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">record_candidate</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+            <span class="n">source_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
+            <span class="n">value</span><span class="p">:</span> <span class="n">Const</span><span class="p">,</span>
+            <span class="n">block_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record the latest layered value for one UID and API reference.</span>
+
+<span class="sd">        Repeated assignments from one reference replace only that reference's</span>
+<span class="sd">        intermediate candidate. Values from different references remain</span>
+<span class="sd">        separate until all generic and device-specific layers are complete.</span>
+
+<span class="sd">        :param parameter: Symbolic parameter receiving the candidate.</span>
+<span class="sd">        :param source_key: API-object reference producing the value.</span>
+<span class="sd">        :param value: Latest value resolved by that reference.</span>
+<span class="sd">        :param block_name: Owner block used in conflict diagnostics.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">candidate_id</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="n">source_key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_candidates</span><span class="p">[</span><span class="n">candidate_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">StaticParameterMappingCandidate</span><span class="p">(</span>
+            <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+            <span class="n">source_key</span><span class="o">=</span><span class="n">source_key</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+            <span class="n">block_name</span><span class="o">=</span><span class="n">block_name</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StaticParameterMappingValues.finalize_candidates">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.StaticParameterMappingValues.finalize_candidates">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">finalize_candidates</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Select final UID values and report incompatible API references.</span>
+
+<span class="sd">        The first semantic source for a UID remains authoritative when final</span>
+<span class="sd">        candidates disagree. A single warning is emitted after all layered</span>
+<span class="sd">        assignments have completed, so intermediate generic values never</span>
+<span class="sd">        create false conflicts.</span>
+
+<span class="sd">        :param logger: Optional driver logger or simulation-aware context.</span>
+<span class="sd">        :param device_name: Static device name used in diagnostics.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">selected_candidates_by_uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">StaticParameterMappingCandidate</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">reported_conflicts</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">candidate_id</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span>
+        <span class="n">candidate</span><span class="p">:</span> <span class="n">StaticParameterMappingCandidate</span>
+
+        <span class="k">for</span> <span class="n">candidate_id</span><span class="p">,</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_candidates</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">parameter_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">candidate_id</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">selected_candidate</span><span class="p">:</span> <span class="n">StaticParameterMappingCandidate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">selected_candidates_by_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">parameter_uid</span><span class="p">,</span>
+                <span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">selected_candidate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">selected_candidates_by_uid</span><span class="p">[</span><span class="n">parameter_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">candidate</span>
+            <span class="k">elif</span> <span class="n">selected_candidate</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">candidate</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+                <span class="c1"># Different references with the same final value are</span>
+                <span class="c1"># idempotent and preserve the first target identity.</span>
+                <span class="k">pass</span>
+            <span class="k">elif</span> <span class="n">parameter_uid</span> <span class="ow">in</span> <span class="n">reported_conflicts</span><span class="p">:</span>
+                <span class="c1"># One contextual warning per UID is sufficient even if more</span>
+                <span class="c1"># than two semantic sources disagree.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">add_static_mapping_warning</span><span class="p">(</span>
+                    <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                    <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+                    <span class="n">message</span><span class="o">=</span><span class="s2">"Conflicting API-object initial values target the same symbolic parameter; later value skipped."</span><span class="p">,</span>
+                    <span class="n">value</span><span class="o">=</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"uid=</span><span class="si">{</span><span class="n">parameter_uid</span><span class="si">}</span><span class="s2">; "</span>
+                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"kept=</span><span class="si">{</span><span class="n">selected_candidate</span><span class="o">.</span><span class="n">block_name</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">selected_candidate</span><span class="o">.</span><span class="n">source_key</span><span class="si">}</span><span class="s2">:"</span>
+                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">selected_candidate</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">; "</span>
+                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"skipped=</span><span class="si">{</span><span class="n">candidate</span><span class="o">.</span><span class="n">block_name</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">candidate</span><span class="o">.</span><span class="n">source_key</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">candidate</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="p">),</span>
+                    <span class="n">expected_value</span><span class="o">=</span><span class="s2">"Every mapping source for one symbolic UID must resolve to the same initial value."</span><span class="p">,</span>
+                    <span class="n">device_property</span><span class="o">=</span><span class="s2">"model template api_obj_mapping"</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">reported_conflicts</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">parameter_uid</span><span class="p">)</span>
+
+        <span class="c1"># Replace intermediate last-write values with the selected final value</span>
+        <span class="c1"># for each symbolic identity before RMS or EMT consumes the mapping.</span>
+        <span class="n">final_candidate</span><span class="p">:</span> <span class="n">StaticParameterMappingCandidate</span>
+        <span class="k">for</span> <span class="n">final_candidate</span> <span class="ow">in</span> <span class="n">selected_candidates_by_uid</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="bp">self</span><span class="p">[</span><span class="n">final_candidate</span><span class="o">.</span><span class="n">parameter</span><span class="p">]</span> <span class="o">=</span> <span class="n">final_candidate</span><span class="o">.</span><span class="n">value</span></div>
+</div>
+
 
 <span class="c1"># devices_static_params_mapping: Dict[DeviceType, List[ParamPowerFlowReferenceType]] = {</span>
 <span class="c1">#     DeviceType.LoadDevice: [</span>
@@ -455,7 +732,7 @@
 <div class="viewcode-block" id="add_static_mapping_warning">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.add_static_mapping_warning">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">add_static_mapping_warning</span><span class="p">(</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
@@ -465,7 +742,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Add one diagnostic warning for a static mapping issue.</span>
 
-<span class="sd">    :param logger: Optional EMT logger.</span>
+<span class="sd">    :param logger: Optional driver logger or simulation-aware diagnostic context.</span>
 <span class="sd">    :param device_name: Device name used in diagnostics.</span>
 <span class="sd">    :param message: Warning message.</span>
 <span class="sd">    :param value: Actual problematic value.</span>
@@ -474,16 +751,67 @@
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># The mapper can be used in small unit tests without a full EMT logger.</span>
+        <span class="c1"># The mapper can be used in small unit tests without a driver logger.</span>
         <span class="c1"># In that case, invalid optional mappings are skipped silently.</span>
         <span class="k">pass</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">logger</span><span class="p">,</span> <span class="n">StaticParameterMappingDiagnostics</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
+            <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+            <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
+            <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
             <span class="n">msg</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
             <span class="n">device</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
             <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
             <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
-            <span class="n">device_class</span><span class="o">=</span><span class="s2">"EMT"</span><span class="p">,</span>
+            <span class="n">device_class</span><span class="o">=</span><span class="s2">"Dynamic parameter mapping"</span><span class="p">,</span>
+            <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="add_static_mapping_info">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.add_static_mapping_info">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_static_mapping_info</span><span class="p">(</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">expected_value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">device_property</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Add one information entry describing static-mapping precedence.</span>
+
+<span class="sd">    :param logger: Optional driver logger or simulation-aware diagnostic context.</span>
+<span class="sd">    :param device_name: Device name used in diagnostics.</span>
+<span class="sd">    :param message: Information message.</span>
+<span class="sd">    :param value: Resolved mapping and overridden declaration.</span>
+<span class="sd">    :param expected_value: Documented source-precedence contract.</span>
+<span class="sd">    :param device_property: Device property involved in the information entry.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Low-level mapping remains usable without manufacturing a logger.</span>
+        <span class="k">pass</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">logger</span><span class="p">,</span> <span class="n">StaticParameterMappingDiagnostics</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+            <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+            <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
+            <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span>
+            <span class="n">msg</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+            <span class="n">expected_value</span><span class="o">=</span><span class="n">expected_value</span><span class="p">,</span>
+            <span class="n">device_class</span><span class="o">=</span><span class="s2">"Dynamic parameter mapping"</span><span class="p">,</span>
             <span class="n">device_property</span><span class="o">=</span><span class="n">device_property</span><span class="p">,</span>
         <span class="p">)</span></div>
 
@@ -495,7 +823,7 @@
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
         <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -503,9 +831,14 @@
 <span class="sd">    Assign one API-object initial value to the problem-side mapping if exposed.</span>
 
 <span class="sd">    This function is the only low-level writer used by this module. It never</span>
-<span class="sd">    writes into ``mdl.event_dict`` or ``mdl.parameters``. Those collections</span>
-<span class="sd">    define whether the target is event-capable or immutable; the problem-side</span>
-<span class="sd">    mapping supplies only its initial value.</span>
+<span class="sd">    writes into ``mdl.event_dict``, ``mdl.mode_dict`` or ``mdl.parameters``.</span>
+<span class="sd">    Those collections define whether the target is continuous runtime,</span>
+<span class="sd">    discrete runtime, or immutable; the problem-side mapping supplies only its</span>
+<span class="sd">    initial value. When the target also has a</span>
+<span class="sd">    concrete declaration, the final resolved API-object value is authoritative.</span>
+<span class="sd">    Repeated assignments from the same API reference may refine a generic</span>
+<span class="sd">    value with a device-specific value. Different references targeting one</span>
+<span class="sd">    symbolic UID are accepted only when they resolve to the same value.</span>
 
 <span class="sd">    :param mdl: Symbolic block receiving the parameter initial value.</span>
 <span class="sd">    :param key: API-object reference key.</span>
@@ -516,6 +849,7 @@
 <span class="sd">    :return: ``True`` if the value was assigned, ``False`` otherwise.</span>
 <span class="sd">    """</span>
     <span class="n">assigned</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1">#TODO: is it necessary copy or not?</span>
     <span class="n">api_obj_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">mdl</span><span class="o">.</span><span class="n">api_obj_mapping</span>
 
     <span class="c1"># The mapping is optional: a model receives only the parameter values it</span>
@@ -526,19 +860,28 @@
         <span class="n">assigned</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">target_is_constant</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">parameters</span>
-        <span class="n">target_is_runtime</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span>
+        <span class="n">target_is_continuous_runtime</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span>
+        <span class="n">target_is_discrete_runtime</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span>
+        <span class="n">declaration_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">target_is_constant</span><span class="p">)</span>
+            <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">target_is_continuous_runtime</span><span class="p">)</span>
+            <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">target_is_discrete_runtime</span><span class="p">)</span>
+        <span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">target_is_constant</span> <span class="ow">and</span> <span class="n">target_is_runtime</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">declaration_count</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">add_static_mapping_warning</span><span class="p">(</span>
                 <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
                 <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
-                <span class="n">message</span><span class="o">=</span><span class="s2">"Scripted model-template mapping conflict: API mapping target has both constant and runtime roles; value skipped."</span><span class="p">,</span>
+                <span class="n">message</span><span class="o">=</span><span class="s2">"Scripted model-template mapping conflict: API mapping target has multiple parameter roles; value skipped."</span><span class="p">,</span>
                 <span class="n">value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdl</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="n">expected_value</span><span class="o">=</span><span class="s2">"Declare the mapped variable in exactly one of Block.parameters or Block.event_dict."</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="p">(</span>
+                    <span class="s2">"Declare the mapped variable in exactly one of Block.parameters, "</span>
+                    <span class="o">+</span> <span class="s2">"Block.event_dict or Block.mode_dict."</span>
+                <span class="p">),</span>
                 <span class="n">device_property</span><span class="o">=</span><span class="s2">"model template api_obj_mapping"</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">assigned</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">elif</span> <span class="ow">not</span> <span class="n">target_is_constant</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">target_is_runtime</span><span class="p">:</span>
+        <span class="k">elif</span> <span class="n">declaration_count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="c1"># API mappings are owner-local. A wrapper must not borrow a target</span>
             <span class="c1"># declared by a descendant because recursive discovery visits the</span>
             <span class="c1"># actual owner in both RMS and EMT.</span>
@@ -547,7 +890,10 @@
                 <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
                 <span class="n">message</span><span class="o">=</span><span class="s2">"Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped."</span><span class="p">,</span>
                 <span class="n">value</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdl</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="n">expected_value</span><span class="o">=</span><span class="s2">"Declare the mapped variable in the same block's parameters or event_dict collection."</span><span class="p">,</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="p">(</span>
+                    <span class="s2">"Declare the mapped variable in the same block's parameters, "</span>
+                    <span class="o">+</span> <span class="s2">"event_dict or mode_dict collection."</span>
+                <span class="p">),</span>
                 <span class="n">device_property</span><span class="o">=</span><span class="s2">"model template api_obj_mapping"</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">assigned</span> <span class="o">=</span> <span class="kc">False</span>
@@ -557,10 +903,24 @@
             <span class="c1"># constant parameter or an event-capable runtime parameter.</span>
             <span class="n">resolved_value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="k">else</span> <span class="n">Const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
             <span class="k">if</span> <span class="n">problem_mapping</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># Keep the established mapping current for helpers that inspect</span>
+                <span class="c1"># it during assembly. The tracked form also retains one final</span>
+                <span class="c1"># candidate per semantic source for deferred conflict checks.</span>
                 <span class="n">problem_mapping</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolved_value</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">problem_mapping</span><span class="p">,</span> <span class="n">StaticParameterMappingValues</span><span class="p">):</span>
+                    <span class="n">problem_mapping</span><span class="o">.</span><span class="n">record_candidate</span><span class="p">(</span>
+                        <span class="n">parameter</span><span class="o">=</span><span class="n">target</span><span class="p">,</span>
+                        <span class="n">source_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                        <span class="n">value</span><span class="o">=</span><span class="n">resolved_value</span><span class="p">,</span>
+                        <span class="n">block_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">mdl</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="n">assigned</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-            <span class="n">assigned</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="c1"># Calls without problem storage still validate that the target</span>
+                <span class="c1"># is owner-local, but have no destination to compare or write.</span>
+                <span class="n">assigned</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">return</span> <span class="n">assigned</span></div>
 
@@ -600,6 +960,230 @@
 
 
 
+<div class="viewcode-block" id="get_api_mapping_keys_for_parameter">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.get_api_mapping_keys_for_parameter">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_api_mapping_keys_for_parameter</span><span class="p">(</span>
+        <span class="n">root_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return every API-object reference that targets one symbolic parameter.</span>
+
+<span class="sd">    Dynamic models may expose the authoritative mapping on their wrapper root</span>
+<span class="sd">    or on a nested owner block. Searching the complete hierarchy gives RMS and</span>
+<span class="sd">    EMT the same ownership-aware context when an initial value cannot be</span>
+<span class="sd">    resolved.</span>
+
+<span class="sd">    :param root_block: Complete dynamic model assigned to the static device.</span>
+<span class="sd">    :param parameter: Symbolic parameter whose mapping references are requested.</span>
+<span class="sd">    :return: Mapping keys whose target has the same canonical UID.</span>
+<span class="sd">    """</span>
+    <span class="n">mapping_keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">candidate_block</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="n">mapping_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span>
+    <span class="n">mapping_target</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+
+    <span class="c1"># UID equality is the persistence contract: saved models may reconstruct</span>
+    <span class="c1"># equivalent Var instances which do not share Python object identity.</span>
+    <span class="k">for</span> <span class="n">candidate_block</span> <span class="ow">in</span> <span class="n">root_block</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">mapping_key</span><span class="p">,</span> <span class="n">mapping_target</span> <span class="ow">in</span> <span class="n">candidate_block</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">mapping_target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">mapping_target</span><span class="o">.</span><span class="n">uid</span> <span class="o">==</span> <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span>
+                    <span class="n">mapping_keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+    <span class="k">return</span> <span class="n">mapping_keys</span></div>
+
+
+
+<div class="viewcode-block" id="resolve_parameter_initial_expression">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.resolve_parameter_initial_expression">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_parameter_initial_expression</span><span class="p">(</span>
+        <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+        <span class="n">declared_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Select the authoritative initial expression for one parameter.</span>
+
+<span class="sd">    A resolved static-device mapping is authoritative over the model fallback.</span>
+<span class="sd">    The caller still decides whether the parameter is immutable, continuous</span>
+<span class="sd">    runtime, or discrete from the collection which declares it.</span>
+
+<span class="sd">    :param parameter: Symbolic parameter being initialized.</span>
+<span class="sd">    :param declared_expression: Fallback stored by the declaring block.</span>
+<span class="sd">    :param problem_mapping: Problem-local values resolved from API mappings.</span>
+<span class="sd">    :return: Mapped constant when available, otherwise the declared fallback.</span>
+<span class="sd">    """</span>
+    <span class="n">mapped_expression</span><span class="p">:</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">(</span>
+        <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">mapped_expression</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">resolved_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">declared_expression</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">resolved_expression</span> <span class="o">=</span> <span class="n">mapped_expression</span>
+
+    <span class="k">return</span> <span class="n">resolved_expression</span></div>
+
+
+
+<div class="viewcode-block" id="resolve_constant_parameter_initial_value">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.resolve_constant_parameter_initial_value">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_constant_parameter_initial_value</span><span class="p">(</span>
+        <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
+        <span class="n">simulation_mode</span><span class="p">:</span> <span class="n">DynamicSimulationMode</span><span class="p">,</span>
+        <span class="n">root_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">owner_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+        <span class="n">declared_value</span><span class="p">:</span> <span class="n">Const</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Const</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Resolve and validate one immutable dynamic-model parameter.</span>
+
+<span class="sd">    The same source precedence and contextual error are used for RMS and EMT.</span>
+<span class="sd">    A null immutable fallback is valid only when the problem-local API mapping</span>
+<span class="sd">    has supplied a concrete value.</span>
+
+<span class="sd">    :param device: Static device which owns the dynamic model.</span>
+<span class="sd">    :param simulation_mode: RMS or EMT domain requesting the value.</span>
+<span class="sd">    :param root_block: Complete dynamic model assigned to ``device``.</span>
+<span class="sd">    :param owner_block: Block which declares the immutable parameter.</span>
+<span class="sd">    :param parameter: Symbolic immutable parameter.</span>
+<span class="sd">    :param declared_value: Fallback stored in ``owner_block.parameters``.</span>
+<span class="sd">    :param problem_mapping: Problem-local values resolved from API mappings.</span>
+<span class="sd">    :return: Concrete constant which can be registered numerically.</span>
+<span class="sd">    :raises ValueError: If neither the mapping nor the declaration is concrete.</span>
+<span class="sd">    :raises TypeError: If the immutable declaration resolves to an expression.</span>
+<span class="sd">    """</span>
+    <span class="n">resolved_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_parameter_initial_expression</span><span class="p">(</span>
+        <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+        <span class="n">declared_expression</span><span class="o">=</span><span class="n">declared_value</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolved_expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
+        <span class="n">resolved_value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolved_expression</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Block.parameters is a constant-only contract. Keeping this validation</span>
+        <span class="c1"># here prevents the two simulation domains from accepting different</span>
+        <span class="c1"># representations of the same immutable declaration.</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">simulation_mode</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> immutable parameter '</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) in block '</span><span class="si">{</span><span class="n">owner_block</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' of "</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' must resolve to Const."</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">resolved_value</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mapping_keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_api_mapping_keys_for_parameter</span><span class="p">(</span>
+            <span class="n">root_block</span><span class="o">=</span><span class="n">root_block</span><span class="p">,</span>
+            <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">mapping_names</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">mapping_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span>
+        <span class="k">for</span> <span class="n">mapping_key</span> <span class="ow">in</span> <span class="n">mapping_keys</span><span class="p">:</span>
+            <span class="n">mapping_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">mapping_names</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">mapping_diagnostic</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"the parameter is not targeted by any api_obj_mapping entry"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mapping_diagnostic</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s2">"api_obj_mapping targets it through ["</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">mapping_names</span><span class="p">)</span>
+                <span class="o">+</span> <span class="s2">"], but the problem-local mapper produced no value"</span>
+            <span class="p">)</span>
+
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Unresolved </span><span class="si">{</span><span class="n">simulation_mode</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> constant parameter "</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) in block '</span><span class="si">{</span><span class="n">owner_block</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' of "</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">': </span><span class="si">{</span><span class="n">mapping_diagnostic</span><span class="si">}</span><span class="s2">. "</span>
+            <span class="o">+</span> <span class="s2">"A parameter declared in Block.parameters as Const(None) must be linked "</span>
+            <span class="o">+</span> <span class="s2">"to a supported static-device property through api_obj_mapping."</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="k">return</span> <span class="n">resolved_value</span></div>
+
+
+
+<div class="viewcode-block" id="resolve_runtime_parameter_initial_expression">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.resolve_runtime_parameter_initial_expression">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_runtime_parameter_initial_expression</span><span class="p">(</span>
+        <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
+        <span class="n">simulation_mode</span><span class="p">:</span> <span class="n">DynamicSimulationMode</span><span class="p">,</span>
+        <span class="n">root_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">owner_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+        <span class="n">declared_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+        <span class="n">allow_deferred_initialization</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Resolve and validate one event-capable parameter initial expression.</span>
+
+<span class="sd">    The mapping chooses the initial source only; membership in ``event_dict``</span>
+<span class="sd">    or ``mode_dict`` remains authoritative for mutability. A null result may be</span>
+<span class="sd">    retained only when the caller has an explicit later initialization owner,</span>
+<span class="sd">    such as power-flow seeding, mode logic, or the numerical initializer.</span>
+
+<span class="sd">    :param device: Static device which owns the dynamic model.</span>
+<span class="sd">    :param simulation_mode: RMS or EMT domain requesting the expression.</span>
+<span class="sd">    :param root_block: Complete dynamic model assigned to ``device``.</span>
+<span class="sd">    :param owner_block: Block which declares the runtime parameter.</span>
+<span class="sd">    :param parameter: Symbolic runtime parameter.</span>
+<span class="sd">    :param declared_expression: Fallback stored by the declaring block.</span>
+<span class="sd">    :param problem_mapping: Problem-local values resolved from API mappings.</span>
+<span class="sd">    :param allow_deferred_initialization: Whether a later explicit owner is</span>
+<span class="sd">        guaranteed to replace a null placeholder.</span>
+<span class="sd">    :return: Effective runtime initialization expression.</span>
+<span class="sd">    :raises ValueError: If an ordinary runtime parameter has no usable source.</span>
+<span class="sd">    """</span>
+    <span class="n">effective_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_parameter_initial_expression</span><span class="p">(</span>
+        <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+        <span class="n">declared_expression</span><span class="o">=</span><span class="n">declared_expression</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effective_expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">effective_expression</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">allow_deferred_initialization</span><span class="p">:</span>
+            <span class="c1"># The caller has identified a real later owner. The placeholder is</span>
+            <span class="c1"># retained without changing the parameter's runtime declaration.</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mapping_keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_api_mapping_keys_for_parameter</span><span class="p">(</span>
+                <span class="n">root_block</span><span class="o">=</span><span class="n">root_block</span><span class="p">,</span>
+                <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">mapping_names</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="n">mapping_key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span>
+            <span class="k">for</span> <span class="n">mapping_key</span> <span class="ow">in</span> <span class="n">mapping_keys</span><span class="p">:</span>
+                <span class="n">mapping_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">mapping_names</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">mapping_diagnostic</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"no api_obj_mapping entry targets the parameter"</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">mapping_diagnostic</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"api_obj_mapping references ["</span>
+                    <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">mapping_names</span><span class="p">)</span>
+                    <span class="o">+</span> <span class="s2">"], but no concrete initial value was resolved"</span>
+                <span class="p">)</span>
+
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Unresolved </span><span class="si">{</span><span class="n">simulation_mode</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> dynamic parameter "</span>
+                <span class="o">+</span> <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) in block '</span><span class="si">{</span><span class="n">owner_block</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' of "</span>
+                <span class="o">+</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">': </span><span class="si">{</span><span class="n">mapping_diagnostic</span><span class="si">}</span><span class="s2">. "</span>
+                <span class="o">+</span> <span class="s2">"Provide a numerical or symbolic value in the declaring Block.event_dict or Block.mode_dict, "</span>
+                <span class="o">+</span> <span class="s2">"a supported api_obj_mapping source, or an explicit problem-owned seed."</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="k">return</span> <span class="n">effective_expression</span></div>
+
+
+
 <div class="viewcode-block" id="build_api_parameter_initial_values_by_uid">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.build_api_parameter_initial_values_by_uid">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_api_parameter_initial_values_by_uid</span><span class="p">(</span>
@@ -631,6 +1215,97 @@
             <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">values_by_uid</span></div>
+
+
+
+<div class="viewcode-block" id="report_api_mapping_overrides_for_block">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.report_api_mapping_overrides_for_block">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">report_api_mapping_overrides_for_block</span><span class="p">(</span>
+        <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">reported_uids</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Report concrete declarations replaced by final mapped values.</span>
+
+<span class="sd">    Reporting happens only after all generic and device-specific assignments</span>
+<span class="sd">    for the block have completed. The diagnostic therefore shows the value</span>
+<span class="sd">    that will actually be consumed by RMS or EMT assembly.</span>
+
+<span class="sd">    :param mdl: Owner block whose mapped declarations are inspected.</span>
+<span class="sd">    :param problem_mapping: Final problem-side values for the current device.</span>
+<span class="sd">    :param logger: Optional driver logger or simulation-aware context.</span>
+<span class="sd">    :param device_name: Static device name used in diagnostics.</span>
+<span class="sd">    :param reported_uids: Symbolic identities already reported for the device.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    """</span>
+    <span class="n">key</span><span class="p">:</span> <span class="n">ParamPowerFlowReferenceType</span>
+    <span class="n">target</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">elif</span> <span class="n">target</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">reported_uids</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">reported_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
+            <span class="n">target_is_constant</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">parameters</span>
+            <span class="n">target_is_continuous_runtime</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span>
+            <span class="n">target_is_discrete_runtime</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span>
+            <span class="n">declaration_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">target_is_constant</span><span class="p">)</span>
+                <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">target_is_continuous_runtime</span><span class="p">)</span>
+                <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">target_is_discrete_runtime</span><span class="p">)</span>
+            <span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">declaration_count</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="c1"># Invalid or mapping-only targets are diagnosed by the writer;</span>
+                <span class="c1"># there is no authoritative local fallback to compare here.</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">mapped_value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">(</span>
+                    <span class="n">parameter</span><span class="o">=</span><span class="n">target</span><span class="p">,</span>
+                    <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">declared_value</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span>
+                <span class="k">if</span> <span class="n">target_is_constant</span><span class="p">:</span>
+                    <span class="n">declared_value</span> <span class="o">=</span> <span class="n">mdl</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+                <span class="k">elif</span> <span class="n">target_is_continuous_runtime</span><span class="p">:</span>
+                    <span class="n">declared_value</span> <span class="o">=</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">declared_value</span> <span class="o">=</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+
+                <span class="n">declaration_is_overridden</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="n">mapped_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">declared_value</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">declared_value</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                    <span class="k">elif</span> <span class="n">declared_value</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">mapped_value</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">declaration_is_overridden</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">declaration_is_overridden</span> <span class="o">=</span> <span class="kc">True</span>
+
+                <span class="k">if</span> <span class="n">declaration_is_overridden</span> <span class="ow">and</span> <span class="n">mapped_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">add_static_mapping_info</span><span class="p">(</span>
+                        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                        <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+                        <span class="n">message</span><span class="o">=</span><span class="s2">"API-object initial value overrides the model-template fallback."</span><span class="p">,</span>
+                        <span class="n">value</span><span class="o">=</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mdl</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">; "</span>
+                            <span class="o">+</span> <span class="sa">f</span><span class="s2">"API=</span><span class="si">{</span><span class="n">mapped_value</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">; template=</span><span class="si">{</span><span class="n">declared_value</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="p">),</span>
+                        <span class="n">expected_value</span><span class="o">=</span><span class="p">(</span>
+                            <span class="s2">"api_obj_mapping is authoritative during initialization; "</span>
+                            <span class="o">+</span> <span class="s2">"remove the mapping to use the model-template declaration."</span>
+                        <span class="p">),</span>
+                        <span class="n">device_property</span><span class="o">=</span><span class="s2">"model template api_obj_mapping"</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span></div>
 
 
 
@@ -1597,7 +2272,7 @@
         <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Automatically assign the direct property-backed dynamic references.</span>
@@ -1676,7 +2351,7 @@
         <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Resolve device-backed initial values for a complete block hierarchy.</span>
 
@@ -1689,19 +2364,55 @@
 <span class="sd">    :param device: Static grid device associated with the dynamic model.</span>
 <span class="sd">    :param mdl: Root block of the RMS or EMT model hierarchy.</span>
 <span class="sd">    :param problem_mapping: Destination for resolved initial values.</span>
-<span class="sd">    :param logger: Optional driver logger used for mapping diagnostics.</span>
+<span class="sd">    :param logger: Optional driver logger or simulation-aware diagnostics context.</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
+    <span class="n">destination_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">problem_mapping</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">problem_mapping</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
+        <span class="n">destination_mapping</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">destination_mapping</span> <span class="o">=</span> <span class="n">problem_mapping</span>
+
+    <span class="c1"># Source metadata exists only while this device hierarchy is assembled.</span>
+    <span class="c1"># The caller still receives the established plain Var-to-Const contract.</span>
+    <span class="n">tracked_mapping</span><span class="p">:</span> <span class="n">StaticParameterMappingValues</span> <span class="o">=</span> <span class="n">StaticParameterMappingValues</span><span class="p">(</span>
+        <span class="n">initial_values</span><span class="o">=</span><span class="n">destination_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">model_blocks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="n">mdl</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">()</span>
+    <span class="n">block</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">model_blocks</span><span class="p">:</span>
         <span class="n">_assign_static_api_object_mapping_for_block</span><span class="p">(</span>
             <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
             <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
             <span class="n">mdl</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
-            <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+            <span class="n">problem_mapping</span><span class="o">=</span><span class="n">tracked_mapping</span><span class="p">,</span>
             <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
+
+    <span class="c1"># Compare only the final candidate produced by each API reference. This</span>
+    <span class="c1"># separates legitimate same-reference refinement from true source clashes.</span>
+    <span class="n">tracked_mapping</span><span class="o">.</span><span class="n">finalize_candidates</span><span class="p">(</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+        <span class="n">device_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Diagnostics are emitted after every assignment layer has completed so</span>
+    <span class="c1"># they always display the final effective value consumed by the problem.</span>
+    <span class="n">reported_uids</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">model_blocks</span><span class="p">:</span>
+        <span class="n">report_api_mapping_overrides_for_block</span><span class="p">(</span>
+            <span class="n">mdl</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
+            <span class="n">problem_mapping</span><span class="o">=</span><span class="n">tracked_mapping</span><span class="p">,</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+            <span class="n">reported_uids</span><span class="o">=</span><span class="n">reported_uids</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">problem_mapping</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">problem_mapping</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="n">problem_mapping</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">tracked_mapping</span><span class="p">)</span></div>
 
 
 
@@ -1710,7 +2421,7 @@
         <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Assign API-object parameter initial values for one dynamic-model block.</span>
@@ -1724,7 +2435,7 @@
 <span class="sd">    :param device: Static grid device owning the EMT model.</span>
 <span class="sd">    :param mdl: Owner block requesting device-backed initial values.</span>
 <span class="sd">    :param problem_mapping: Dictionary that stores each parameter with its initial value.</span>
-<span class="sd">    :param logger: Optional logger used for diagnostics.</span>
+<span class="sd">    :param logger: Optional driver logger or simulation-aware diagnostics context.</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
     <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
@@ -2137,7 +2848,7 @@
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">device_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -2379,6 +3090,44 @@
 
 
 
+<div class="viewcode-block" id="get_line_g_keys">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.get_line_g_keys">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_line_g_keys</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Return physical per-terminal shunt-conductance keys in fixed NABC order.</span>
+
+<span class="sd">    :return: Four rows of physical conductance API references, including coupling.</span>
+<span class="sd">    """</span>
+    <span class="n">keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span>
+        <span class="nb">list</span><span class="p">([</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gnn</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gna</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gnb</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gnc</span><span class="p">,</span>
+        <span class="p">]),</span>
+        <span class="nb">list</span><span class="p">([</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gan</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gaa</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gab</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gac</span><span class="p">,</span>
+        <span class="p">]),</span>
+        <span class="nb">list</span><span class="p">([</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gbn</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gba</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gbb</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gbc</span><span class="p">,</span>
+        <span class="p">]),</span>
+        <span class="nb">list</span><span class="p">([</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gcn</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gca</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gcb</span><span class="p">,</span>
+            <span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Gcc</span><span class="p">,</span>
+        <span class="p">]),</span>
+    <span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">keys</span></div>
+
+
+
 <div class="viewcode-block" id="flatten_matrix_keys">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.flatten_matrix_keys">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">flatten_matrix_keys</span><span class="p">(</span>
@@ -2410,7 +3159,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified.get_all_line_matrix_keys">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_all_line_matrix_keys</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Return every line R, Linv and C API-object key.</span>
+<span class="sd">    Return every line R, Linv, C and physical G API-object key.</span>
 
 <span class="sd">    :return: Flat list of all line matrix mapping keys.</span>
 <span class="sd">    """</span>
@@ -2419,6 +3168,7 @@
         <span class="n">get_line_r_keys</span><span class="p">(),</span>
         <span class="n">get_line_linv_keys</span><span class="p">(),</span>
         <span class="n">get_line_c_keys</span><span class="p">(),</span>
+        <span class="n">get_line_g_keys</span><span class="p">(),</span>
     <span class="p">])</span>
     <span class="n">matrix_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
@@ -2475,8 +3225,10 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build uncoupled fallback line matrices.</span>
 
-<span class="sd">    This fallback uses the physical branch quantities directly when no</span>
-<span class="sd">    tower/template matrix is available.</span>
+<span class="sd">    This fallback consumes the line's total positive-sequence ``R``, ``X`` and</span>
+<span class="sd">    ``B`` values, which are already expressed in per unit. It converts the</span>
+<span class="sd">    frequency-domain reactance and susceptance into the time-domain EMT</span>
+<span class="sd">    inductance and half-line capacitance coefficients.</span>
 
 <span class="sd">    :param line: Line-like branch device.</span>
 <span class="sd">    :param omega_base: Base angular frequency.</span>
@@ -2509,13 +3261,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">build_line_static_matrices</span><span class="p">(</span>
         <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
         <span class="n">line</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Line</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Build line R, L and C matrices in EMT per-unit form.</span>
+<span class="sd">    Build line R, L, C and physical G matrices in EMT per-unit form.</span>
 
 <span class="sd">    :param grid: Static network model.</span>
 <span class="sd">    :param line: Line-like branch device.</span>
-<span class="sd">    :return: Tuple ``(R, L, C)`` in reduced active-phase coordinates.</span>
+<span class="sd">    :return: Tuple ``(R, L, C, G)`` in reduced active-phase coordinates. C and</span>
+<span class="sd">        physical G are per-terminal half-shunts; R and L are total series values.</span>
 <span class="sd">    """</span>
     <span class="n">frequency_base</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">fBase</span><span class="p">)</span>
     <span class="n">omega_base</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">frequency_base</span>
@@ -2526,6 +3279,7 @@
     <span class="n">r_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">l_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">c_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">g_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">z_phys</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">y_phys</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -2565,6 +3319,8 @@
         <span class="n">l_full</span> <span class="o">=</span> <span class="n">x_full</span> <span class="o">/</span> <span class="p">(</span><span class="n">omega_base</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">)</span>
         <span class="n">bsh_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">ysh_pu</span><span class="p">)</span>
         <span class="n">c_full</span> <span class="o">=</span> <span class="p">(</span><span class="n">bsh_full</span> <span class="o">/</span> <span class="p">(</span><span class="n">omega_base</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">))</span> <span class="o">/</span> <span class="mf">2.0</span>
+        <span class="c1"># Stored real shunts use the same historical scale as static compilation.</span>
+        <span class="n">g_full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">ysh_pu</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1.0e-6</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">z_pu</span> <span class="o">=</span> <span class="n">z_phys</span> <span class="o">/</span> <span class="n">zbase</span>
         <span class="n">y_pu</span> <span class="o">=</span> <span class="n">y_phys</span> <span class="o">/</span> <span class="n">ybase</span>
@@ -2573,12 +3329,14 @@
         <span class="n">l_full</span> <span class="o">=</span> <span class="n">x_full</span> <span class="o">/</span> <span class="p">(</span><span class="n">omega_base</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">)</span>
         <span class="n">bsh_full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">imag</span><span class="p">(</span><span class="n">y_pu</span><span class="p">)</span>
         <span class="n">c_full</span> <span class="o">=</span> <span class="p">(</span><span class="n">bsh_full</span> <span class="o">/</span> <span class="p">(</span><span class="n">omega_base</span> <span class="o">+</span> <span class="mf">1.0e-20</span><span class="p">))</span> <span class="o">/</span> <span class="mf">2.0</span>
+        <span class="c1"># The canonical conversion already recovered total physical admittance.</span>
+        <span class="n">g_full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">y_pu</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
 
     <span class="n">active_indices</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_line_active_global_indices</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
     <span class="n">matrix_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r_full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
     <span class="k">if</span> <span class="n">matrix_size</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_indices</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span>
+        <span class="k">return</span> <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span><span class="p">,</span> <span class="n">g_full</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -2587,9 +3345,10 @@
         <span class="n">r_reduced</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">r_full</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">reduced_selector</span><span class="p">,</span> <span class="n">reduced_selector</span><span class="p">)]</span>
         <span class="n">l_reduced</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">l_full</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">reduced_selector</span><span class="p">,</span> <span class="n">reduced_selector</span><span class="p">)]</span>
         <span class="n">c_reduced</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">c_full</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">reduced_selector</span><span class="p">,</span> <span class="n">reduced_selector</span><span class="p">)]</span>
-        <span class="k">return</span> <span class="n">r_reduced</span><span class="p">,</span> <span class="n">l_reduced</span><span class="p">,</span> <span class="n">c_reduced</span>
+        <span class="n">g_reduced</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">g_full</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">reduced_selector</span><span class="p">,</span> <span class="n">reduced_selector</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="n">r_reduced</span><span class="p">,</span> <span class="n">l_reduced</span><span class="p">,</span> <span class="n">c_reduced</span><span class="p">,</span> <span class="n">g_reduced</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span></div>
+        <span class="k">return</span> <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span><span class="p">,</span> <span class="n">g_full</span></div>
 
 
 
@@ -2600,8 +3359,9 @@
         <span class="n">r_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">l_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">c_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">g_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">n_active</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Validate reduced line matrix dimensions before assignment.</span>
@@ -2610,6 +3370,7 @@
 <span class="sd">    :param r_full: Reduced resistance matrix.</span>
 <span class="sd">    :param l_full: Reduced inductance matrix.</span>
 <span class="sd">    :param c_full: Reduced capacitance matrix.</span>
+<span class="sd">    :param g_full: Reduced per-terminal physical conductance matrix.</span>
 <span class="sd">    :param n_active: Number of active physical phases.</span>
 <span class="sd">    :param logger: Optional logger.</span>
 <span class="sd">    :return: ``True`` if all matrices match the active-phase shape.</span>
@@ -2657,6 +3418,19 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
+    <span class="k">if</span> <span class="n">g_full</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">expected_shape</span><span class="p">:</span>
+        <span class="n">add_static_mapping_warning</span><span class="p">(</span>
+            <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+            <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+            <span class="n">message</span><span class="o">=</span><span class="s2">"Line physical conductance mapping skipped because G matrix shape is inconsistent."</span><span class="p">,</span>
+            <span class="n">value</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">g_full</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span>
+            <span class="n">expected_value</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">expected_shape</span><span class="p">),</span>
+            <span class="n">device_property</span><span class="o">=</span><span class="s2">"line_static_matrix_shape"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">valid</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
     <span class="k">return</span> <span class="n">valid</span></div>
 
 
@@ -2668,7 +3442,7 @@
         <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Assign static parameters inherited from ``InjectionParent``.</span>
@@ -2703,7 +3477,7 @@
         <span class="n">device</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Assign contract-sensitive static parameters inherited from ``BranchParent``.</span>
@@ -2762,7 +3536,7 @@
         <span class="n">load</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Load</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -2840,7 +3614,7 @@
         <span class="n">static_generator</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">StaticGenerator</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -2956,7 +3730,7 @@
         <span class="n">external_grid</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">ExternalGrid</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -2987,7 +3761,7 @@
         <span class="n">shunt</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Shunt</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3046,7 +3820,7 @@
         <span class="n">controllable_shunt</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">ControllableShunt</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3078,7 +3852,7 @@
         <span class="n">current_injection</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">CurrentInjection</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3104,7 +3878,7 @@
         <span class="n">generator</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Generator</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3339,7 +4113,7 @@
         <span class="n">battery</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Battery</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3435,7 +4209,7 @@
         <span class="n">vsc</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">VSC</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3509,7 +4283,7 @@
         <span class="n">dc_line</span><span class="p">:</span> <span class="n">DcLine</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3525,9 +4299,17 @@
     <span class="n">eps_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-12</span>
     <span class="n">resistance_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dc_line</span><span class="o">.</span><span class="n">R_corrected</span><span class="p">)</span>
     <span class="n">conductance_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">resistance_value</span><span class="p">),</span> <span class="n">eps_value</span><span class="p">)</span>
+    <span class="n">dynamic_values_logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">logger</span><span class="p">,</span> <span class="n">StaticParameterMappingDiagnostics</span><span class="p">):</span>
+        <span class="c1"># The DC-line helper emits its own physical-model warning, therefore</span>
+        <span class="c1"># it receives the original driver logger rather than mapping metadata.</span>
+        <span class="n">dynamic_values_logger</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">get_logger</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">dynamic_values_logger</span> <span class="o">=</span> <span class="n">logger</span>
+
     <span class="n">dynamic_values</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">dc_line</span><span class="o">.</span><span class="n">get_dynamic_values_pu_seconds</span><span class="p">(</span>
         <span class="n">Sbase</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">),</span>
-        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span> <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Logger</span><span class="p">(),</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">dynamic_values_logger</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">assign_common_branch_static_api_mapping</span><span class="p">(</span>
@@ -3595,7 +4377,7 @@
         <span class="n">transformer</span><span class="p">:</span> <span class="n">Transformer2W</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -3608,6 +4390,11 @@
 <span class="sd">    :param problem_mapping:</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    """</span>
+
+    <span class="n">assign_api_mapping_value_if_present</span><span class="p">(</span>
+        <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Sbase</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">),</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span> <span class="n">device_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">transformer</span><span class="o">.</span><span class="n">name</span><span class="p">),</span> <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="n">vtap_f</span><span class="p">,</span> <span class="n">vtap_t</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">get_virtual_taps</span><span class="p">()</span>
 
@@ -4014,7 +4801,7 @@
         <span class="n">line</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Line</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -4088,6 +4875,15 @@
         <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="c1"># Unlike injection G, Line.G is already the total system per-unit shunt.</span>
+    <span class="n">assign_api_mapping_value_if_present</span><span class="p">(</span>
+        <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+        <span class="n">key</span><span class="o">=</span><span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">shunt_g_pu</span><span class="p">,</span>
+        <span class="n">value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">G</span><span class="p">),</span>
+        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+        <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+        <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="n">active_indices</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_line_active_global_indices</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
     <span class="n">n_active</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">active_indices</span><span class="p">)</span>
@@ -4105,7 +4901,8 @@
         <span class="n">r_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
         <span class="n">l_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
         <span class="n">c_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-        <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span> <span class="o">=</span> <span class="n">build_line_static_matrices</span><span class="p">(</span>
+        <span class="n">g_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+        <span class="n">r_full</span><span class="p">,</span> <span class="n">l_full</span><span class="p">,</span> <span class="n">c_full</span><span class="p">,</span> <span class="n">g_full</span> <span class="o">=</span> <span class="n">build_line_static_matrices</span><span class="p">(</span>
             <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
             <span class="n">line</span><span class="o">=</span><span class="n">line</span><span class="p">,</span>
         <span class="p">)</span>
@@ -4115,11 +4912,39 @@
             <span class="n">r_full</span><span class="o">=</span><span class="n">r_full</span><span class="p">,</span>
             <span class="n">l_full</span><span class="o">=</span><span class="n">l_full</span><span class="p">,</span>
             <span class="n">c_full</span><span class="o">=</span><span class="n">c_full</span><span class="p">,</span>
+            <span class="n">g_full</span><span class="o">=</span><span class="n">g_full</span><span class="p">,</span>
             <span class="n">n_active</span><span class="o">=</span><span class="n">n_active</span><span class="p">,</span>
             <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">matrices_are_valid</span><span class="p">:</span>
+            <span class="c1"># Project physical shunts independently of unrequested series inversion.</span>
+            <span class="c1"># Inactive exposed slots remain zero in the fixed NABC contract.</span>
+            <span class="n">g_keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">]]</span> <span class="o">=</span> <span class="n">get_line_g_keys</span><span class="p">()</span>
+            <span class="n">g_nabc</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+            <span class="n">phase_selector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">active_indices</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="n">g_nabc</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">phase_selector</span><span class="p">,</span> <span class="n">phase_selector</span><span class="p">)]</span> <span class="o">=</span> <span class="n">g_full</span>
+            <span class="n">g_row</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="n">g_col</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="k">for</span> <span class="n">g_row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">g_col</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+                    <span class="n">assign_api_mapping_value_if_present</span><span class="p">(</span>
+                        <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+                        <span class="n">key</span><span class="o">=</span><span class="n">g_keys</span><span class="p">[</span><span class="n">g_row</span><span class="p">][</span><span class="n">g_col</span><span class="p">],</span>
+                        <span class="n">value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">g_nabc</span><span class="p">[</span><span class="n">g_row</span><span class="p">,</span> <span class="n">g_col</span><span class="p">]),</span>
+                        <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">,</span>
+                        <span class="n">device_name</span><span class="o">=</span><span class="n">device_name</span><span class="p">,</span>
+                        <span class="n">problem_mapping</span><span class="o">=</span><span class="n">problem_mapping</span><span class="p">,</span>
+                    <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="n">legacy_matrices_requested</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">api_mapping_has_any_key</span><span class="p">(</span><span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="n">flatten_matrix_keys</span><span class="p">(</span><span class="n">get_line_r_keys</span><span class="p">()))</span>
+            <span class="ow">or</span> <span class="n">api_mapping_has_any_key</span><span class="p">(</span><span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="n">flatten_matrix_keys</span><span class="p">(</span><span class="n">get_line_linv_keys</span><span class="p">()))</span>
+            <span class="ow">or</span> <span class="n">api_mapping_has_any_key</span><span class="p">(</span><span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="n">flatten_matrix_keys</span><span class="p">(</span><span class="n">get_line_c_keys</span><span class="p">()))</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">matrices_are_valid</span> <span class="ow">and</span> <span class="n">legacy_matrices_requested</span><span class="p">:</span>
             <span class="n">linv_full</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
 
             <span class="k">try</span><span class="p">:</span>
@@ -4226,7 +5051,7 @@
         <span class="n">hvdc_line</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">HvdcLine</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Intentionally leave HVDC-line static mapping as a no-op.</span>
@@ -4252,7 +5077,7 @@
         <span class="n">series_reactance</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">SeriesReactance</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Intentionally leave series-reactance static mapping as a no-op.</span>
@@ -4279,7 +5104,7 @@
         <span class="n">switch</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">Switch</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">direct_assigned_keys</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -4342,7 +5167,7 @@
         <span class="n">upfc</span><span class="p">:</span> <span class="n">dev</span><span class="o">.</span><span class="n">UPFC</span><span class="p">,</span>
         <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">problem_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
-        <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logger</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnosticSink</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Intentionally leave UPFC static mapping as a no-op.</span>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches package &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Devices.Branches package &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -73,6 +73,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
@@ -678,7 +679,7 @@ or <code class="docutils literal notranslate"><span class="pre">None</span></cod
 
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.dc_line.DcLine.get_dynamic_values_pu_seconds">
-<span class="sig-name descname"><span class="pre">get_dynamic_values_pu_seconds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.basic_structures.Logger" title="VeraGridEngine.basic_structures.Logger"><span class="pre">Logger</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/dc_line.html#DcLine.get_dynamic_values_pu_seconds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.dc_line.DcLine.get_dynamic_values_pu_seconds" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">get_dynamic_values_pu_seconds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.basic_structures.Logger" title="VeraGridEngine.basic_structures.Logger"><span class="pre">Logger</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/dc_line.html#DcLine.get_dynamic_values_pu_seconds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.dc_line.DcLine.get_dynamic_values_pu_seconds" title="Link to this definition"></a></dt>
 <dd><p>Get the physical cable coefficients required by a dynamic simulation.</p>
 <p>A line without a physical cable template remains usable as a purely
 resistive branch. The missing optional dynamics are reported instead
@@ -687,7 +688,7 @@ of stopping the simulation.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>Sbase</strong> – System power base in MVA.</p></li>
-<li><p><strong>logger</strong> – Simulation logger receiving the resistive-fallback warning.</p></li>
+<li><p><strong>logger</strong> – Optional driver logger receiving the resistive-fallback warning.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1306,10 +1307,22 @@ NFPA 70-2005, National Electrical Code, Table 8, footnote #2; and
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.line.Line.change_base">
 <span class="sig-name descname"><span class="pre">change_base</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase_old</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Sbase_new</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/line.html#Line.change_base"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.line.Line.change_base" title="Link to this definition"></a></dt>
-<dd><p>Change the impedance base
-:param Sbase_old: old base (MVA)
-:param Sbase_new: new base (MVA)
-:return: None.</p>
+<dd><p>Refer the same physical line to another system power base.</p>
+<p>Voltage bases stay fixed. Sequence impedances scale with power base,
+while shunts and stored phase admittances scale with its reciprocal.
+Invalid bases leave the line unchanged; ratios and transformed values
+must remain within the representable floating-point range.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Sbase_old</strong> – Existing three-phase system power base in MVA.</p></li>
+<li><p><strong>Sbase_new</strong> – Requested three-phase system power base in MVA.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
@@ -2617,35 +2630,24 @@ err_tol is the error tolerance for the calculation (default = 1e-6)</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_conductance_values">
-<span class="sig-name descname"><span class="pre">get_conductance_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_Vnom</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decimals_rounding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">6</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/sequence_line_type.html#SequenceLineType.get_conductance_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_conductance_values" title="Link to this definition"></a></dt>
-<dd><p>Convert sequence conductance per length to total per-unit values.</p>
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_values">
+<span class="sig-name descname"><span class="pre">get_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">freq</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_Vnom</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.basic_structures.Logger" title="VeraGridEngine.basic_structures.Logger"><span class="pre">Logger</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">&lt;VeraGridEngine.basic_structures.Logger</span> <span class="pre">object&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decimals_rounding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">6</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/sequence_line_type.html#SequenceLineType.get_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_values" title="Link to this definition"></a></dt>
+<dd><p>Get the total per-unit sequence line values.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>Sbase</strong> – System base power in MVA.</p></li>
-<li><p><strong>length</strong> – Physical line length in km.</p></li>
-<li><p><strong>line_Vnom</strong> – Line-to-line nominal voltage in kV.</p></li>
-<li><p><strong>decimals_rounding</strong> – Number of decimal digits retained.</p></li>
+<li><p><strong>Sbase</strong> – Base power (MVA).</p></li>
+<li><p><strong>freq</strong> – Frequency (Hz).</p></li>
+<li><p><strong>length</strong> – Line length (km).</p></li>
+<li><p><strong>line_Vnom</strong> – Line-to-line nominal voltage (kV).</p></li>
+<li><p><strong>logger</strong> – Logger instance.</p></li>
+<li><p><strong>decimals_rounding</strong> – Number of decimal digits to retain.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Positive- and zero-sequence total conductance in p.u.</p>
+<dd class="field-even"><p>R, X, B, G, R0, X0, B0, G0 (p.u.) and rate (MVA).</p>
 </dd>
 </dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_values">
-<span class="sig-name descname"><span class="pre">get_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Sbase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">freq</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line_Vnom</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.basic_structures.Logger" title="VeraGridEngine.basic_structures.Logger"><span class="pre">Logger</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">&lt;VeraGridEngine.basic_structures.Logger</span> <span class="pre">object&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decimals_rounding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">6</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/sequence_line_type.html#SequenceLineType.get_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_values" title="Link to this definition"></a></dt>
-<dd><p>Get the per-unit values
-:param Sbase: Base power (MVA, always use 100MVA)
-:param freq: Frequency (Hz)
-:param length: length in km
-:param line_Vnom: Line nominal voltage
-:param logger: Logger instance
-:param decimals_rounding: Number of decimal digits to display
-:return: R (p.u.), x(p.u.), B(p.u.), Rate (MVA)</p>
 </dd></dl>
 
 <dl class="py method">
@@ -2658,8 +2660,13 @@ err_tol is the error tolerance for the calculation (default = 1e-6)</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_ysh_nabc">
 <span class="sig-name descname"><span class="pre">get_ysh_nabc</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="VeraGridEngine.Devices.html#VeraGridEngine.Devices.admittance_matrix.AdmittanceMatrix" title="VeraGridEngine.Devices.admittance_matrix.AdmittanceMatrix"><span class="pre">AdmittanceMatrix</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Branches/sequence_line_type.html#SequenceLineType.get_ysh_nabc"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Branches.sequence_line_type.SequenceLineType.get_ysh_nabc" title="Link to this definition"></a></dt>
-<dd><p>get the 3x3 shunt admittance matrix from the sequence values
-:return AdmittanceMatrix</p>
+<dd><p>Embed the sequence shunt admittances in the stored NABC matrix.</p>
+<p>The susceptance-input path retains conductance in the same stored units.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Four-terminal admittance matrix with the ABC shunt block.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">

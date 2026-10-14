@@ -28,7 +28,7 @@ class Ui_DynamicEventsPage(object):
         self.actionNewGroup = QAction(DynamicEventsPage)
         self.actionNewGroup.setObjectName(u"actionNewGroup")
         event_group_icon = QIcon()
-        event_group_icon.addFile(u":/Icons/icons/event_group.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        event_group_icon.addFile(u":/Icons/icons/add_event_group.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.actionNewGroup.setIcon(event_group_icon)
         self.actionAddEvent = QAction(DynamicEventsPage)
         self.actionAddEvent.setObjectName(u"actionAddEvent")

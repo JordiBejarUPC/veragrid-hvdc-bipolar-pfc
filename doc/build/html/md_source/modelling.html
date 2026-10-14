@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>📐 Grid Modelling &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>📐 Grid Modelling &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -488,6 +488,7 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
@@ -3148,7 +3149,7 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <p>This device connects to a bus and contributes power, current, or admittance to the solved network model.</p>
 <section id="id11">
 <h3>Registered properties<a class="headerlink" href="#id11" title="Link to this heading"></a></h3>
-<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost</span></code>, <code class="docutils literal notranslate"><span class="pre">shift_key</span></code>, <code class="docutils literal notranslate"><span class="pre">P</span></code>, <code class="docutils literal notranslate"><span class="pre">Pmin</span></code>, <code class="docutils literal notranslate"><span class="pre">Pmax</span></code>, <code class="docutils literal notranslate"><span class="pre">Q</span></code>, <code class="docutils literal notranslate"><span class="pre">Qmin</span></code>, <code class="docutils literal notranslate"><span class="pre">Qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">control_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">Pf</span></code>, <code class="docutils literal notranslate"><span class="pre">Vset</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost2</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost0</span></code>, <code class="docutils literal notranslate"><span class="pre">enabled_dispatch</span></code>, <code class="docutils literal notranslate"><span class="pre">must_run</span></code>, <code class="docutils literal notranslate"><span class="pre">srap_enabled</span></code>.</p>
+<p>Profile-enabled properties: <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost</span></code>, <code class="docutils literal notranslate"><span class="pre">shift_key</span></code>, <code class="docutils literal notranslate"><span class="pre">P</span></code>, <code class="docutils literal notranslate"><span class="pre">Pmin</span></code>, <code class="docutils literal notranslate"><span class="pre">Pmax</span></code>, <code class="docutils literal notranslate"><span class="pre">Q</span></code>, <code class="docutils literal notranslate"><span class="pre">Qmin</span></code>, <code class="docutils literal notranslate"><span class="pre">Qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">control_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">Pf</span></code>, <code class="docutils literal notranslate"><span class="pre">Vset</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost2</span></code>, <code class="docutils literal notranslate"><span class="pre">Cost0</span></code>, <code class="docutils literal notranslate"><span class="pre">enabled_dispatch</span></code>, <code class="docutils literal notranslate"><span class="pre">must_run</span></code>, <code class="docutils literal notranslate"><span class="pre">srap_enabled</span></code>, <code class="docutils literal notranslate"><span class="pre">dispatch_mode</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>name</p></th>
@@ -3988,6 +3989,15 @@ in parallel with the generator’s impedance, as shown in the schematic bellow:<
 <td><p></p></td>
 <td><p></p></td>
 <td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>dispatch_mode</p></td>
+<td><p>enum BatteryDispatchMode</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Battery dispatch behaviour.</p></td>
+<td><p>True</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -11707,7 +11717,7 @@ rating of each winding pair and are converted to the network power base before
 forming the star equivalent. DGS export reconstructs these pairwise tests from
 the winding <code class="docutils literal notranslate"><span class="pre">R0</span></code>/<code class="docutils literal notranslate"><span class="pre">X0</span></code> values. DGS has no independent negative-sequence test here;
 the imported passive model uses <code class="docutils literal notranslate"><span class="pre">Z2</span> <span class="pre">=</span> <span class="pre">Z1</span></code>.</p>
-<p>See <a class="reference internal" href="#../file_operations.md#dgs"><span class="xref myst">DGS conversion assumptions</span></a> for the export workflow.</p>
+<p>See <a class="reference internal" href="file_operations.html#dgs"><span class="std std-ref">DGS conversion assumptions</span></a> for the export workflow.</p>
 </section>
 <section id="id36">
 <h3>Registered properties<a class="headerlink" href="#id36" title="Link to this heading"></a></h3>
@@ -19228,7 +19238,34 @@ with the cable’s actual dimensions and material data for a network study.</p>
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Contingency group</p></td>
+<td><p>Optional contingency scenario associated with this group</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>prev_ra</p></td>
+<td><p>Remedial action Group</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Optional remedial action group that must precede this group</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>monitored_device</p></td>
+<td><p>PhysicalDeviceType</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Physical model element whose result is monitored</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>property_type</p></td>
+<td><p>enum RemedialActionPropertyEnum</p></td>
+<td><p></p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Limit of the monitored device used by the condition</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>

@@ -1632,6 +1632,14 @@
       ]
     },
     {
+      "source": "RemedialActionGroup",
+      "target": "RemedialActionGroup",
+      "kind": "references",
+      "properties": [
+        "prev_ra"
+      ]
+    },
+    {
       "source": "RmsEvent",
       "target": "RmsEventsGroup",
       "kind": "references",
