@@ -13,8 +13,10 @@ from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device
+from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -27,6 +29,7 @@ from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import (
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import (
     RmsProblemDaeFullVec,
 )
@@ -49,6 +52,68 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_express
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
+
+
+def test_rms_shunts_use_network_injection_sign() -> None:
+    """Require fixed and controllable RMS shunts to seed injected power.
+
+    Conductance is active-power consumption and therefore has a negative
+    injection sign. Positive susceptance is capacitive and therefore has a
+    positive reactive-power injection sign.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = Bus(name="Shunt bus")
+    fixed_shunt: Shunt = Shunt(name="Fixed", G=10.0, B=20.0)
+    controllable_shunt: ControllableShunt = ControllableShunt(
+        name="Controlled",
+        number_of_steps=0,
+        G=5.0,
+        B=-15.0,
+    )
+    grid.add_bus(bus)
+    grid.add_shunt(bus=bus, api_obj=fixed_shunt)
+    grid.add_controllable_shunt(bus=bus, api_obj=controllable_shunt)
+
+    # Only the bus voltage participates in the shunt operating-point formula.
+    power_flow_results: PowerFlowResults = PowerFlowResults(
+        n=1,
+        m=0,
+        n_hvdc=0,
+        n_vsc=0,
+        n_gen=0,
+        n_batt=0,
+        n_sh=2,
+        bus_names=np.array((bus.name,), dtype=object),
+        branch_names=np.empty(0, dtype=object),
+        hvdc_names=np.empty(0, dtype=object),
+        vsc_names=np.empty(0, dtype=object),
+        gen_names=np.empty(0, dtype=object),
+        batt_names=np.empty(0, dtype=object),
+        sh_names=np.array(
+            (fixed_shunt.name, controllable_shunt.name),
+            dtype=object,
+        ),
+        bus_types=np.zeros(1, dtype=int),
+    )
+    power_flow_results.voltage[0] = complex(1.0, 0.0)
+    problem: RmsProblemTemplate = RmsProblemTemplate()
+    problem.grid = grid
+    problem.power_flow_results = power_flow_results
+    bus_dict: dict[Bus, int] = dict(((bus, 0),))
+
+    fixed_power: complex = problem.get_shunt_injection_data(
+        elm=fixed_shunt,
+        bus_dict=bus_dict,
+    )
+    controllable_power: complex = problem.get_controllable_shunt_injection_data(
+        elm=controllable_shunt,
+        bus_dict=bus_dict,
+    )
+
+    assert fixed_power == pytest.approx(complex(-0.10, 0.20))
+    assert controllable_power == pytest.approx(complex(-0.05, -0.15))
 
 
 def test_mapped_power_assembly_uses_physical_topology() -> None:

@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 import VeraGridEngine.api as gce
+from VeraGridEngine.Devices.Branches.overhead_line_type import abc_2_seq
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Events.emt_event import EmtEvent
@@ -169,6 +170,26 @@ def _find_name_in_block(name: str, block: Block) -> Any:
             return found
     return None
 
+class _TransposedAbcTower(gce.OverheadLineType):
+    """Ideal transposition for this example's single ABC circuit, without neutral."""
+
+    def compute(self):
+        super().compute()
+        for prefix in ("z", "y"):
+            matrix = getattr(self, f"_{prefix}_nabc")
+            if matrix is None or matrix.shape != (3, 3):
+                raise ValueError("This example requires a single ABC tower without neutral")
+            balanced = sum(
+                np.roll(np.roll(matrix, k, axis=0), k, axis=1)
+                for k in range(3)
+            ) / 3.0
+            # Keep the phase and sequence representations consistent on every
+            # compute(), including recomputation by Line.apply_template().
+            setattr(self, f"_{prefix}_nabc", balanced)
+            setattr(self, f"_{prefix}_abc", balanced.copy())
+            setattr(self, f"_{prefix}_seq", abc_2_seq(balanced))
+
+
 def _build_dc_fed_gfm_island() -> tuple:
     """
     Assemble the small DC-fed GFM island grid with EMT models attached.
@@ -235,7 +256,8 @@ def _build_dc_fed_gfm_island() -> tuple:
         length=10.0,
         rate=2.0,
     )
-    tower = gce.OverheadLineType(name="Tower", Vnom=vnom_ac)
+    # Each phase occupies each conductor position for one-third of the line.
+    tower = _TransposedAbcTower(name="Tower (ideally transposed)", Vnom=vnom_ac)
     wire = gce.Wire(
         name="Panther 30/7 ACSR",
         diameter=21.0,
