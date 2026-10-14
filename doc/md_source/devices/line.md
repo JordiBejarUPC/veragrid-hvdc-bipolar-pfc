@@ -271,6 +271,81 @@ grid.add_line(obj=line_632_671)
 
 #### Definition of a line from the wire configuration
 
+**Physical diameter and specified GMR**
+
+`Wire.diameter` is the physical diameter in mm. The optional `Wire.gmr`
+property is the geometric mean radius in mm, used for series impedance:
+
+- `gmr = 0` (default): derive GMR from the solid or tubular conductor geometry.
+  For a solid conductor, GMR is `(diameter / 2) * exp(-1/4)`.
+- `gmr > 0`: use the specified GMR. Its internal flux contribution is already
+  included, so internal inductance is not added a second time.
+- Capacitance continues to use the physical diameter.
+
+In the GUI, edit **Model → Database → Wire → gmr [mm]**, then reopen the
+tower editor and calculate. Its wire catalogue displays both specified and
+effective GMR. Reapply the tower template to existing lines to update their
+parameters. The GMR is saved in `.veragrid` files and exported wire catalogues.
+Files with diameter but no specified GMR retain automatic calculation.
+Files saved with the previous `gmr_mm` field are read without changing its value;
+the existing property alias mechanism handles this name. New files store `gmr`
+in mm alongside the physical diameter through the standard device serializer.
+No automatic conversion of historical GMR values in metres or inference of
+physical diameter is performed. Such old records require explicit conversion
+to `gmr` in mm and specification of the physical diameter before loading.
+
+**IEEE 4 Node Test Feeder example**
+
+Data: [IEEE test feeder resources](https://cmte.ieee.org/pes-testfeeders/resources/),
+[4-node archive](https://cmte.ieee.org/pes-testfeeders/wp-content/uploads/sites/167/2017/08/feeder4.zip),
+document revised September 19, 2006, pages 2 and 4. The tower below is built
+entirely from conductor properties and coordinates; no impedance matrix is an input.
+
+```python
+import VeraGridEngine.api as gce
+
+phase = gce.Wire(name="336,400 26/7 ACSR", r=0.306 / 1.609344,
+                 diameter=18.3134, gmr=7.43712)
+neutral = gce.Wire(name="4/0 6/1 ACSR", r=0.592 / 1.609344,
+                   diameter=14.3002, gmr=2.481072)
+tower = gce.OverheadLineType(name="IEEE 4 node", Vnom=12.47,
+                             frequency=60, earth_resistivity=100)
+for wire, x, y, phase_number in [
+    (phase,   0.0,    8.5344, 1),
+    (phase,   0.762,  8.5344, 2),
+    (phase,   2.1336, 8.5344, 3),
+    (neutral, 1.2192, 7.3152, 0),
+]:
+    tower.add_wire_relationship(wire, x, y, phase_number)
+tower.compute()
+print(tower.z_abc)  # Ohm/km, ABC after Kron reduction of the neutral
+```
+
+With full Carson, the reduced ABC matrix in Ohm/km is approximately:
+
+```text
+[[0.284065963+0.670505086j, 0.096677078+0.312354324j, 0.095134937+0.239821329j],
+ [0.096677078+0.312354324j, 0.289739985+0.651920571j, 0.097961909+0.263865916j],
+ [0.095134937+0.239821329j, 0.097961909+0.263865916j, 0.286517701+0.662431501j]]
+```
+
+The published IEEE matrices correspond to modified Carson. Full Carson therefore
+does not reproduce every published decimal. For the four-wire configuration the
+maximum entrywise complex relative difference, `abs(Z - Z_IEEE) / abs(Z_IEEE)`,
+is about 0.272%; the maximum differences in R and X are respectively
+0.000441 and 0.001074 Ohm/mile. These differences are distinct from numerical
+error: the IEEE four-wire primitive matrix and its Kron reduction agree with
+independent quadrature of the full Carson integral to within `1e-10` Ohm/km.
+The same checks cover the three-wire configuration in this IEEE document.
+
+The tests are in `src/tests/Devices/test_ieee4_carson_geometry.py`. They also
+reconstruct the published matrices with a test-only modified-Carson expression,
+within `6e-5` Ohm/mile in each component to allow for rounded tabular data.
+The production tower calculation continues to use full Carson. Its series
+recurrence advances through all four terms and uses the matching coefficients.
+The physical validation here is limited to this IEEE feeder at 60 Hz and
+100 Ohm.m earth resistivity.
+
 **Definition of the exercise**
 
 In this tutorial we are going to define a 3-phase line with 4 wires of two different types.
