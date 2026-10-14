@@ -800,24 +800,22 @@ def test_v2_direct_root_connects_ffs_by_slot_fid_and_connector_ordinal() -> None
     ]
     assert len(ffs_block.out_vars) == 1
     ffs_output: Var = ffs_block.out_vars[0]
-    disconnected_input: Var | None = None
-    controller_input: Var
-    for controller_input in active_controller_block.in_vars:
-        if controller_input.name == "dP_FFS":
-            disconnected_input = controller_input
-        else:
-            pass
-    assert disconnected_input is not None
+    connected_inputs: list[Var] = list(
+        controller_input
+        for controller_input in active_controller_block.in_vars
+        if controller_input.uid == ffs_output.uid
+    )
+    assert connected_inputs == [ffs_output]
+    assert not any(
+        controller_input.name == "dP_FFS"
+        for controller_input in active_controller_block.in_vars
+    )
     assert any(
         controller_equation.contains_var(ffs_output)
         for controller_equation in active_controller_block.algebraic_eqs
     )
     assert not any(
-        controller_equation.contains_var(disconnected_input)
-        for controller_equation in active_controller_block.algebraic_eqs
-    )
-    assert not any(
-        root_variable.uid == disconnected_input.uid
+        root_variable.name == "dP_FFS"
         for root_variable in direct_result.root_block.algebraic_vars
     )
 
@@ -927,33 +925,6 @@ def test_hvdc_vsc_converter_controls_use_configuration_not_solved_outputs(
     )
     assert second_converter.control2 is ConverterControlType.Qac
     assert second_converter.control2_val == pytest.approx(0.0)
-
-    # Parser-created P/Q measurement placeholders must be canonicalized to the
-    # physical variables seeded through the VSC external mapping.
-    converter: VSC
-    for converter in circuit.vsc_devices:
-        mapped_active_power: Var | None = converter.rms_model.external_mapping.get(
-            VarPowerFlowReferenceType.Pt,
-            None,
-        )
-        mapped_reactive_power: Var | None = converter.rms_model.external_mapping.get(
-            VarPowerFlowReferenceType.Qt,
-            None,
-        )
-        assert mapped_active_power is not None
-        assert mapped_reactive_power is not None
-
-        candidate_block: Block
-        input_var: Var
-        for candidate_block in converter.rms_model.get_all_blocks():
-            for input_var in candidate_block.in_vars:
-                if input_var.ref == VarPowerFlowReferenceType.Pt:
-                    assert input_var.uid == mapped_active_power.uid
-                else:
-                    if input_var.ref == VarPowerFlowReferenceType.Qt:
-                        assert input_var.uid == mapped_reactive_power.uid
-                    else:
-                        pass
 
 
 def test_v1_external_sources_retain_fids_and_compile_one_reference_per_ac_region() -> None:

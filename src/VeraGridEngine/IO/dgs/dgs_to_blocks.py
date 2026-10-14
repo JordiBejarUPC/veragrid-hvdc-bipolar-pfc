@@ -1437,6 +1437,12 @@ def _connect_direct_root_graphical_signals(
         else:
             entry_by_slot_id[entry.slot_id] = entry
 
+    # Resolve every cable against the original slot interfaces before applying
+    # any substitution. ``Block.connect()`` replaces variables in ``in_vars``
+    # and ``out_vars``; applying one cable while resolving the next one can
+    # therefore create duplicate port names and make connector ordinals
+    # ambiguous even though the DGS slot contract itself is unambiguous.
+    pending_connections: List[Tuple[Block, List[Var], List[Var]]] = list()
     graphical_signal: BlkSig
     for graphical_signal in circuit.blksigs:
         source_slot_id: str = _normalize_dgs_pointer_id(
@@ -1531,10 +1537,24 @@ def _connect_direct_root_graphical_signals(
                         )
                     else:
                         pass
-                    consumer_block.connect(
-                        vars_to_subs=vars_to_subs,
-                        incoming_vars=incoming_vars,
-                    )
+                    pending_connections.append((
+                        consumer_block,
+                        vars_to_subs,
+                        incoming_vars,
+                    ))
+
+    # Apply the already-resolved substitutions only after the complete cable
+    # plan is stable. Stored Var identities remain valid even when an earlier
+    # substitution changes the visible interface lists of the same block.
+    pending_connection: Tuple[Block, List[Var], List[Var]]
+    for pending_connection in pending_connections:
+        pending_consumer_block: Block = pending_connection[0]
+        pending_vars_to_subs: List[Var] = pending_connection[1]
+        pending_incoming_vars: List[Var] = pending_connection[2]
+        pending_consumer_block.connect(
+            vars_to_subs=pending_vars_to_subs,
+            incoming_vars=pending_incoming_vars,
+        )
 
 
 class DgsBlockInstanceSelection:
