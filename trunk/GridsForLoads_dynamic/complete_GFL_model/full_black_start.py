@@ -737,6 +737,46 @@ def find_signal(signals: list[tuple[str, str, np.ndarray]], name_to_find: str) -
     raise KeyError("Result signal was not collected: " + name_to_find)
 
 
+def write_signal_csv(csv_folder: Path, time_values: np.ndarray,
+                     signals: list[tuple[str, str, np.ndarray]]) -> None:
+    """Write comparison channels atomically with bounded working memory.
+
+    :param csv_folder: Destination folder for ``signals.csv``.
+    :param time_values: EMT sample times.
+    :param signals: Named comparison signals.
+    :return: None.
+    """
+    csv_folder.mkdir(parents=True, exist_ok=True)
+    headers: list[str] = list(["time_s"])
+    columns: list[np.ndarray] = list([time_values])
+    name: str
+    unit: str
+    series: np.ndarray
+    for name, unit, series in signals:
+        headers.append(name + " [" + unit + "]")
+        columns.append(series)
+    # Write bounded row blocks instead of materializing the complete exported
+    # table with np.column_stack. The complete 23 s case already retains more
+    # than 6 GiB of solver arrays, so another full-size temporary matrix can
+    # exhaust memory after an otherwise successful five-hour simulation.
+    csv_path: Path = csv_folder / "signals.csv"
+    partial_csv_path: Path = csv_folder / "signals.partial.csv"
+    row_count: int = int(time_values.size)
+    row_chunk_size: int = 100000
+    with partial_csv_path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer: csv.writer = csv.writer(csv_file)
+        writer.writerow(headers)
+        row_start: int
+        for row_start in range(0, row_count, row_chunk_size):
+            row_end: int = min(row_start + row_chunk_size, row_count)
+            chunk_columns: list[np.ndarray] = list()
+            column: np.ndarray
+            for column in columns:
+                chunk_columns.append(column[row_start:row_end])
+            writer.writerows(np.column_stack(chunk_columns))
+    partial_csv_path.replace(csv_path)
+
+
 def save_results(output_folder: Path, time_values: np.ndarray, state_values: np.ndarray,
                  derivative_values: np.ndarray,
                  signals: list[tuple[str, str, np.ndarray]]) -> None:
@@ -753,20 +793,7 @@ def save_results(output_folder: Path, time_values: np.ndarray, state_values: np.
     np.save(output_folder / "time.npy", time_values)
     np.save(output_folder / "state_values.npy", state_values)
     np.save(output_folder / "derivative_values.npy", derivative_values)
-    csv_folder: Path = output_folder / "csv"
-    csv_folder.mkdir(parents=True, exist_ok=True)
-    headers: list[str] = list(["time_s"])
-    columns: list[np.ndarray] = list([time_values])
-    name: str
-    unit: str
-    series: np.ndarray
-    for name, unit, series in signals:
-        headers.append(name + " [" + unit + "]")
-        columns.append(series)
-    with (csv_folder / "signals.csv").open("w", newline="", encoding="utf-8") as csv_file:
-        writer: csv.writer = csv.writer(csv_file)
-        writer.writerow(headers)
-        writer.writerows(np.column_stack(columns))
+    write_signal_csv(output_folder / "csv", time_values, signals)
 
 
 def plot_results(output_folder: Path, time_values: np.ndarray,
@@ -839,6 +866,128 @@ def plot_results(output_folder: Path, time_values: np.ndarray,
     sync_figure.tight_layout()
     sync_figure.savefig(plot_folder / "case_04_grid_synchronization.png", dpi=160)
     plt.close(sync_figure)
+
+
+def recover_saved_signal_csv() -> bool:
+    """Rebuild Case-4 ``signals.csv`` from completed binary solver arrays.
+
+    This recovery path reconstructs the symbolic variable map but never calls
+    the EMT solver. The multi-gigabyte state matrix is memory mapped so a CSV
+    export interrupted by memory pressure can be repaired without repeating
+    the 23-second fixed-step simulation.
+
+    :return: ``True`` when the CSV is rebuilt successfully, otherwise ``False``.
+    """
+    time_step: float = 1.0e-5
+    stop_time: float = 23.0
+    output_folder: Path = Path(__file__).resolve().parent / "results" / "full_black_start"
+    time_path: Path = output_folder / "time.npy"
+    state_path: Path = output_folder / "state_values.npy"
+    if (time_path.is_file() and state_path.is_file()
+            and time_path.stat().st_size > 0 and state_path.stat().st_size > 0):
+        pass
+    else:
+        print("Cannot recover Case 4 CSV because completed binary arrays are missing.")
+        return False
+
+    # Recreate the exact compiled variable ordering used by collect_signals.
+    # This performs model construction and power flow only; no EMT time step is
+    # integrated by the recovery utility.
+    grid: gce.MultiCircuit
+    devices: list[EditableDevice]
+    models: list[Block]
+    source_angle: Var
+    switches: list[gce.Switch]
+    grid, devices, models, source_angle, switches = build_network()
+    power_flow_results: PowerFlowResults = run_initialization_power_flow(grid, switches)
+    event_group: EmtEventsGroup = build_event_group(grid, devices, models)
+    emt_options: EmtOptions = EmtOptions(
+        time_step=time_step,
+        simulation_time=stop_time,
+        tolerance=1.0e-7,
+        solver_type=EmtSolverTypes.Automatic,
+        initialization_method=EmtInitializationMethod.Auto,
+        init_newton_tol=1.0e-11,
+        integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
+        newton_enable_fallback=True,
+        verbose=1,
+    )
+    problem: EmtProblemDae = EmtProblemDae(
+        grid=grid,
+        options=emt_options,
+        pf_results=power_flow_results,
+        pf_results_3ph=None,
+    )
+    problem.set_events_group(event_group)
+
+    # mmap_mode keeps the saved 5.58 GiB state matrix on disk while signal
+    # slices and bounded CSV chunks are produced.
+    time_values: np.ndarray = np.load(time_path, mmap_mode="r")
+    state_values: np.ndarray = np.load(state_path, mmap_mode="r")
+    expected_column_count: int = 0
+    retained_variable: Var
+    for retained_variable in problem.get_state_vars():
+        retained_index: int = problem.get_var_idx(retained_variable)
+        if retained_index + 1 > expected_column_count:
+            expected_column_count = retained_index + 1
+        else:
+            pass
+    for retained_variable in problem.get_algebraic_vars():
+        retained_index = problem.get_var_idx(retained_variable)
+        if retained_index + 1 > expected_column_count:
+            expected_column_count = retained_index + 1
+        else:
+            pass
+    valid_shape: bool = (
+        time_values.ndim == 1
+        and state_values.ndim == 2
+        and state_values.shape[0] == time_values.size
+        and state_values.shape[1] == expected_column_count
+        and time_values.size >= 2
+    )
+    if valid_shape and abs(float(time_values[-1]) - stop_time) <= time_step:
+        pass
+    else:
+        print("Cannot recover Case 4 CSV because the saved arrays are incomplete or incompatible.")
+        return False
+
+    try:
+        signals: list[tuple[str, str, np.ndarray]] = collect_signals(
+            problem,
+            state_values,
+            models,
+            source_angle,
+        )
+    except (IndexError, KeyError, ValueError) as recovery_error:
+        print("Cannot recover Case 4 CSV from the current model mapping: " + str(recovery_error))
+        return False
+    write_signal_csv(output_folder / "csv", time_values, signals)
+
+    # Correct the completion flag only after the atomic CSV replacement.
+    solver_status_path: Path = output_folder / "solver_status.txt"
+    if solver_status_path.is_file():
+        status_lines: list[str] = solver_status_path.read_text(encoding="utf-8").splitlines()
+        updated_status_lines: list[str] = list()
+        results_saved_line_found: bool = False
+        status_line: str
+        for status_line in status_lines:
+            if status_line.startswith("results_saved="):
+                updated_status_lines.append("results_saved=True")
+                results_saved_line_found = True
+            else:
+                updated_status_lines.append(status_line)
+        if results_saved_line_found:
+            pass
+        else:
+            updated_status_lines.append("results_saved=True")
+        solver_status_path.write_text(
+            "\n".join(updated_status_lines) + "\n",
+            encoding="utf-8",
+        )
+    else:
+        pass
+    print("Recovered Case 4 CSV without running the EMT simulation: " + str(output_folder / "csv" / "signals.csv"))
+    return True
 
 
 def main() -> None:
@@ -914,7 +1063,7 @@ def main() -> None:
         "well_initialized=" + str(well_initialized),
         "converged=" + str(converged),
         "simulation_elapsed_seconds=" + str(simulation_elapsed_time_s),
-        "results_saved=True",
+        "results_saved=False",
     ])
     solver_status_path: Path = output_folder / "solver_status.txt"
     solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")
@@ -923,6 +1072,11 @@ def main() -> None:
     )
     save_results(output_folder, time_values, state_values, derivative_values, signals)
     plot_results(output_folder, time_values, signals)
+    # Only advertise complete results after every binary array, CSV and plot
+    # has been written successfully. If exporting is interrupted, the status
+    # remains explicit and the previous complete CSV is not truncated.
+    solver_status_lines[-1] = "results_saved=True"
+    solver_status_path.write_text("\n".join(solver_status_lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

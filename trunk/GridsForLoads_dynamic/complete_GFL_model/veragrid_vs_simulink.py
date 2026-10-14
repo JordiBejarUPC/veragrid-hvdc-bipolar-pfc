@@ -12,6 +12,7 @@ every 10 microsecond sample so timing and phase are never inferred from a
 decimated waveform.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -34,8 +35,8 @@ def main() -> int:
     # ---------------------------------------------------------------------
     # case_name: str = "vsc_startup"
     # case_name: str = "vsc_gfml_startup"
-    # case_name: str = "island_load_tests"
-    case_name: str = "full_black_start"
+    case_name: str = "island_load_tests"
+    # case_name: str = "full_black_start"
 
     # Keep every input and output below the benchmark folder, with a separate
     # destination for the selected case so previous comparisons are preserved.
@@ -353,7 +354,20 @@ def read_initial_time_step(csv_path: Path, time_column: str) -> float | None:
     :param time_column: Name of the CSV time column.
     :return: Fixed time step in seconds, or ``None`` when it cannot be verified.
     """
-    time_frame: pd.DataFrame = pd.read_csv(csv_path, usecols=list([time_column]), nrows=3)
+    if csv_path.stat().st_size > 0:
+        pass
+    else:
+        print("Result CSV is empty; export did not complete: " + str(csv_path))
+        return None
+    try:
+        time_frame: pd.DataFrame = pd.read_csv(
+            csv_path,
+            usecols=list([time_column]),
+            nrows=3,
+        )
+    except pd.errors.EmptyDataError:
+        print("Result CSV became empty while it was being read: " + str(csv_path))
+        return None
     time_values: np.ndarray = pd.to_numeric(
         time_frame[time_column], errors="coerce",
     ).to_numpy(dtype=float)
@@ -432,7 +446,21 @@ def read_sampled_csv(csv_path: Path, columns: list[str], time_column: str,
     sampled_chunks: list[pd.DataFrame] = list()
     last_bin: int = -1
     chunk: pd.DataFrame
-    for chunk in pd.read_csv(csv_path, usecols=columns, chunksize=100000):
+    if csv_path.stat().st_size > 0:
+        pass
+    else:
+        print("Result CSV is empty; export did not complete: " + str(csv_path))
+        return None
+    try:
+        chunk_reader: Iterator[pd.DataFrame] = pd.read_csv(
+            csv_path,
+            usecols=columns,
+            chunksize=100000,
+        )
+    except pd.errors.EmptyDataError:
+        print("Result CSV became empty while it was being read: " + str(csv_path))
+        return None
+    for chunk in chunk_reader:
         column_name: str
         for column_name in columns:
             chunk[column_name] = pd.to_numeric(chunk[column_name], errors="coerce")
@@ -551,7 +579,21 @@ def read_windowed_csv(
     """
     windowed_chunks: list[pd.DataFrame] = list()
     chunk: pd.DataFrame
-    for chunk in pd.read_csv(csv_path, usecols=columns, chunksize=100000):
+    if csv_path.stat().st_size > 0:
+        pass
+    else:
+        print("Result CSV is empty; export did not complete: " + str(csv_path))
+        return None
+    try:
+        chunk_reader: Iterator[pd.DataFrame] = pd.read_csv(
+            csv_path,
+            usecols=columns,
+            chunksize=100000,
+        )
+    except pd.errors.EmptyDataError:
+        print("Result CSV became empty while it was being read: " + str(csv_path))
+        return None
+    for chunk in chunk_reader:
         numeric_time: pd.Series = pd.to_numeric(chunk[time_column], errors="coerce")
         chunk_times: np.ndarray = numeric_time.to_numpy(dtype=float)
         selected_mask: np.ndarray = np.zeros(len(chunk.index), dtype=bool)
@@ -1448,10 +1490,12 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
     # to locate the failing interval and signal.
     if solver_status_path.is_file():
         solver_status: str = solver_status_path.read_text(encoding="utf-8")
-        if "well_initialized=True" in solver_status and "converged=True" in solver_status:
+        if ("well_initialized=True" in solver_status
+                and "converged=True" in solver_status
+                and "results_saved=True" in solver_status):
             pass
         else:
-            print("WARNING: diagnostic VeraGrid trajectory did not meet every Newton threshold: "
+            print("WARNING: VeraGrid simulation or result export is incomplete: "
                   + str(solver_status_path))
     else:
         pass
@@ -1467,6 +1511,21 @@ def compare_case(case_directory: Path, case_name: str, comparison_root: Path) ->
             pass
         else:
             print("VeraGrid result not generated yet for " + case_name + ": " + str(veragrid_path))
+        return False
+    if simulink_path.stat().st_size > 0 and veragrid_path.stat().st_size > 0:
+        pass
+    else:
+        if simulink_path.stat().st_size == 0:
+            print("Simulink result CSV is empty: " + str(simulink_path))
+        else:
+            pass
+        if veragrid_path.stat().st_size == 0:
+            print(
+                "VeraGrid result CSV is empty because result export did not complete: "
+                + str(veragrid_path)
+            )
+        else:
+            pass
         return False
     expected_time_step: float = 1.0e-5
     if validate_discretization(
