@@ -149,24 +149,21 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
 
     # Bind the expressions through their symbolic identities so the numerical
     # convention test remains independent from phase-count naming conventions.
-    r_vnom_var: Var = next(
-        variable for variable in r_block.event_dict if variable.name.startswith("Vnom_")
-    )
+    r_pf_vm_var: Var | None = r_block.external_mapping[VarPowerFlowReferenceType.Vm]
+    assert isinstance(r_pf_vm_var, Var)
     r_power_var: Var = next(
         variable for variable in r_block.parameters if variable.name == "Pl0_A"
     )
-    l_vnom_var: Var = next(
-        variable for variable in l_block.event_dict if variable.name.startswith("Vnom_")
-    )
+    l_pf_vm_var: Var | None = l_block.external_mapping[VarPowerFlowReferenceType.Vm]
+    assert isinstance(l_pf_vm_var, Var)
     l_power_var: Var = next(
         variable for variable in l_block.parameters if variable.name == "Ql0_A"
     )
     l_omega_var: Var = next(
         variable for variable in l_block.parameters if variable.name.startswith("w_base_")
     )
-    c_vnom_var: Var = next(
-        variable for variable in c_block.event_dict if variable.name.startswith("Vnom_")
-    )
+    c_pf_vm_var: Var | None = c_block.external_mapping[VarPowerFlowReferenceType.Vm]
+    assert isinstance(c_pf_vm_var, Var)
     c_power_var: Var = next(
         variable for variable in c_block.parameters if variable.name == "Ql0_A"
     )
@@ -175,14 +172,14 @@ def test_individual_shunts_use_total_three_phase_power_base() -> None:
     )
 
     r_bindings: dict[int, float] = dict()
-    r_bindings[r_vnom_var.uid] = 1.0
+    r_bindings[r_pf_vm_var.uid] = 1.0
     r_bindings[r_power_var.uid] = 0.25
     l_bindings: dict[int, float] = dict()
-    l_bindings[l_vnom_var.uid] = 1.0
+    l_bindings[l_pf_vm_var.uid] = 1.0
     l_bindings[l_power_var.uid] = 0.25
     l_bindings[l_omega_var.uid] = 2.0
     c_bindings: dict[int, float] = dict()
-    c_bindings[c_vnom_var.uid] = 1.0
+    c_bindings[c_pf_vm_var.uid] = 1.0
     c_bindings[c_power_var.uid] = -0.25
     c_bindings[c_omega_var.uid] = 2.0
 
@@ -220,11 +217,8 @@ def test_rlc_combo_capacitance_uses_capacitive_load_sign() -> None:
         for variable, expression in template.block.event_dict.items()
         if variable.name == "C_A"
     )
-    nominal_voltage_var: Var = next(
-        variable
-        for variable in template.block.event_dict
-        if variable.name.startswith("Vnom_")
-    )
+    pf_voltage_magnitude_var: Var | None = template.block.external_mapping[VarPowerFlowReferenceType.Vm]
+    assert isinstance(pf_voltage_magnitude_var, Var)
     reactive_power_var: Var = next(
         variable
         for variable in template.block.parameters
@@ -236,7 +230,7 @@ def test_rlc_combo_capacitance_uses_capacitive_load_sign() -> None:
         if variable.name.startswith("w_base_")
     )
     bindings: dict[int, float] = dict()
-    bindings[nominal_voltage_var.uid] = 1.0
+    bindings[pf_voltage_magnitude_var.uid] = 1.0
     bindings[reactive_power_var.uid] = -0.25
     bindings[omega_var.uid] = 2.0
 
