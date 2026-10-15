@@ -1189,7 +1189,7 @@ class StructuralVectorizedSolver:
         self.uid2idx_vars = {v.uid: i for i, v in enumerate(self.sorted_vars)}
         self._diff_base_var_indices = np.full(self._n_diff, -1, dtype=np.int64)
         for diff_idx, diff_var in enumerate(self._diff_vars):
-            base_var = getattr(diff_var, "base_var", None)
+            base_var = diff_var.base_var
             if base_var is not None:
                 self._diff_base_var_indices[diff_idx] = self.uid2idx_vars.get(base_var.uid, -1)
 
@@ -1201,7 +1201,7 @@ class StructuralVectorizedSolver:
         self.vectorized_ready = False
         self._last_sim_loop_time = 0.0
         self._vectorized_warmup_done = False
-        algebraic_predictor_derivatives = getattr(problem, "algebraic_predictor_derivatives", {})
+        algebraic_predictor_derivatives = problem.algebraic_predictor_derivatives if hasattr(problem, "algebraic_predictor_derivatives") else {}
         algebraic_derivative_by_index: Dict[int, float] = {}
         for var_uid, derivative in algebraic_predictor_derivatives.items():
             var_idx = self.uid2idx_vars.get(var_uid, None)
@@ -1770,7 +1770,7 @@ class StructuralVectorizedSolver:
                             assert sparse_factor_manager is not None
                             delta = sparse_factor_manager.solve(-res_global)
 
-                    max_step_inf = getattr(diag_cfg, "max_newton_step_inf", None)
+                    max_step_inf = diag_cfg.max_newton_step_inf
                     if max_step_inf is not None and max_step_inf > 0.0:
                         step_inf = float(np.max(np.abs(delta))) if delta.size > 0 else 0.0
                         if step_inf > max_step_inf:

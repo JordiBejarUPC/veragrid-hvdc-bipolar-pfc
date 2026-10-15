@@ -4097,7 +4097,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     if has_power_flow_seed:
                         pass
                     elif (
-                        getattr(getattr(self, "options", None), "initialization_method", None)
+                        self.options.initialization_method
                         == EmtInitializationMethod.PseudoTransient
                         and any(
                             dependency.uid == parameter.uid
@@ -6362,7 +6362,7 @@ class EmtProblemDae(EmtProblemTemplate):
             for key, variable in block.api_obj_mapping.items() if variable is not None
         }
         power_keys = {
-            getattr(ParamPowerFlowReferenceType, f"{prefix}_{phase}")
+            ParamPowerFlowReferenceType[f"{prefix}_{phase}"]
             for prefix in ("Pl0", "Ql0") for phase in "ABC"
         }
         if not mapped_keys.intersection(power_keys):
@@ -6373,10 +6373,10 @@ class EmtProblemDae(EmtProblemTemplate):
                 ("Pl0", "active", float(np.real(power)), "MW"),
                 ("Ql0", "reactive", float(np.imag(power)), "MVAr"),
             ):
-                key = getattr(ParamPowerFlowReferenceType, f"{prefix}_{phase}")
+                key = ParamPowerFlowReferenceType[f"{prefix}_{phase}"]
                 if abs(value) > 1.0e-9 and key not in mapped_keys:
                     self.logger.add_warning(
-                        msg=f"EMT load has no {component}-power mapping for nonzero PF demand.",
+                        msg=f"EMT load model cannot provide the {component} power required by the power-flow setpoint.",
                         device=injection.name,
                         value=f"phase {phase}: {abs(value) * self.grid.Sbase:.6g} {unit}",
                         expected_value=f"A load model representing phase-{phase} {component} power",
@@ -7459,9 +7459,10 @@ class EmtProblemDae(EmtProblemTemplate):
         to_powers = np.zeros(4, dtype=np.complex128)
         pf3 = self.power_flow_results_3ph
         if pf3 is not None:
-            for phase_index, phase in enumerate(("A", "B", "C"), start=1):
-                sf = _get_array_entry_if_in_range(getattr(pf3, f"Sf_{phase}"), branch_index)
-                st = _get_array_entry_if_in_range(getattr(pf3, f"St_{phase}"), branch_index)
+            phase_powers = ((pf3.Sf_A, pf3.St_A), (pf3.Sf_B, pf3.St_B), (pf3.Sf_C, pf3.St_C))
+            for phase_index, (from_phase, to_phase) in enumerate(phase_powers, start=1):
+                sf = _get_array_entry_if_in_range(from_phase, branch_index)
+                st = _get_array_entry_if_in_range(to_phase, branch_index)
                 from_powers[phase_index] = np.nan if sf is None else complex(sf / sbase)
                 to_powers[phase_index] = np.nan if st is None else complex(st / sbase)
         else:

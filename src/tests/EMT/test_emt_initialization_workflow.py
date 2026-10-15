@@ -694,10 +694,15 @@ def test_three_phase_line_current_seed_uses_pf_branch_flow() -> None:
     )
     pf = problem.power_flow_results_3ph
     line = context.get_grid().lines[0]
-    for phase in ("A", "B", "C"):
-        current_var = line.emt_model.E(getattr(VarPowerFlowReferenceType, f"if_{phase}"))
-        voltage = getattr(pf, f"voltage_{phase}")[0]
-        power = getattr(pf, f"Sf_{phase}")[0] / context.get_grid().Sbase
+    phase_data = (
+        (VarPowerFlowReferenceType.if_A, pf.voltage_A, pf.Sf_A),
+        (VarPowerFlowReferenceType.if_B, pf.voltage_B, pf.Sf_B),
+        (VarPowerFlowReferenceType.if_C, pf.voltage_C, pf.Sf_C),
+    )
+    for current_ref, voltages, powers in phase_data:
+        current_var = line.emt_model.E(current_ref)
+        voltage = voltages[0]
+        power = powers[0] / context.get_grid().Sbase
         expected = np.sqrt(2.0) * np.imag(3.0 * np.conj(power / voltage))
         assert np.isclose(problem.get_x0()[problem.get_var_idx(current_var)], expected, atol=1e-8)
 

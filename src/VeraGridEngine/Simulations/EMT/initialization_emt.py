@@ -1798,7 +1798,7 @@ def run_emt_device_pseudo_transient_initialization(
                 report.status = InitializationStatus.FAILED
                 report.message = f"Periodic initialization requires an ABC voltage group at bus {bus.name!r}."
                 return report
-            if getattr(problem, "power_flow_results_3ph", None) is not None:
+            if problem.power_flow_results_3ph is not None:
                 voltages = problem._get_bus_voltage_vector_3ph(index)
                 rotation = np.exp(-2j * np.pi / 3.0)
                 balanced = voltages[1] * np.asarray([1.0, rotation, rotation ** 2])
@@ -1811,7 +1811,7 @@ def run_emt_device_pseudo_transient_initialization(
     # Auto may call device PTC after explicit initialization. Terminal anchors
     # must still come from the preserved power-flow snapshot, not from values
     # that explicit model equations may have subsequently rewritten.
-    for uid, value in getattr(problem, "_temp_init_guess", {}).items():
+    for uid, value in problem._temp_init_guess.items():
         if uid in original_bindings and value is not None and np.isfinite(float(value)):
             original_bindings[uid] = float(value)
             bindings[uid] = float(value)
@@ -1850,7 +1850,7 @@ def run_emt_device_pseudo_transient_initialization(
         algebraics = [var for block in children for var in block.algebraic_vars]
         state_eqs = [eq for block in children for eq in block.state_eqs]
         algebraic_eqs = [eq for block in children for eq in block.algebraic_eqs]
-        owner = getattr(problem, "_vars2device", {}).get((states + algebraics)[0].uid)
+        owner = problem._vars2device.get((states + algebraics)[0].uid)
         label = f"{owner.name} / {root.name}" if owner is not None else root.name
         if len(states) != len(state_eqs) or len(algebraics) != len(algebraic_eqs):
             report.status = InitializationStatus.FAILED
@@ -3379,12 +3379,12 @@ def run_emt_native_initialization(problem: EmtProblemTemplate, options: EmtOptio
             phase_t0: float = time.perf_counter()
             fixed_algebraic_uids: Set[int] = set()
             if options.init_fix_pf_bus_voltages:
-                grid = getattr(problem, "grid", None)
-                for bus in getattr(grid, "buses", []):
-                    bus_model = getattr(bus, "emt_model", None)
-                    for bus_var in getattr(bus_model, "algebraic_vars", []):
-                        if isinstance(bus_var, Var):
-                            fixed_algebraic_uids.add(bus_var.uid)
+                if problem.grid is not None:
+                    for bus in problem.grid.buses:
+                        if bus.emt_model is not None:
+                            for bus_var in bus.emt_model.algebraic_vars:
+                                if isinstance(bus_var, Var):
+                                    fixed_algebraic_uids.add(bus_var.uid)
             reduced_problem_payload = _collect_reduced_initialization_problem(
                 problem=problem,
                 allow_state_equilibrium=bool(options.init_allow_state_equilibrium),

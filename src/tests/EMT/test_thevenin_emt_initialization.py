@@ -117,8 +117,8 @@ def test_thevenin_model_initializes_internal_emf_without_problem_specific_seedin
     assert problem.initialization_report.final_residual_inf < problem.options.tolerance
 
     results = problem.power_flow_results_3ph
-    phase_voltages = np.array([getattr(results, f"voltage_{phase}")[0] for phase in "ABC"])
-    phase_powers = np.array([getattr(results, f"Sbus_{phase}")[0] for phase in "ABC"])
+    phase_voltages = np.array([results.voltage_A[0], results.voltage_B[0], results.voltage_C[0]])
+    phase_powers = np.array([results.Sbus_A[0], results.Sbus_B[0], results.Sbus_C[0]])
     phase_currents = 3.0 * np.conj(phase_powers / problem.grid.Sbase / phase_voltages)
     alpha = np.exp(2j * np.pi / 3.0)
     positive_sequence = np.array([1.0, alpha, alpha ** 2]) / 3.0

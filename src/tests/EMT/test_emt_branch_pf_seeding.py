@@ -13,8 +13,8 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 def test_balanced_and_pf3_powers_share_nabc_order_and_base() -> None:
     balanced = SimpleNamespace(Sf=np.array([90 + 30j]), St=np.array([-87 - 24j]))
     pf3 = SimpleNamespace(**{
-        f"{end}_{phase}": getattr(balanced, end) / 3
-        for end in ("Sf", "St") for phase in "ABC"
+        f"{end}_{phase}": power / 3
+        for end, power in (("Sf", balanced.Sf), ("St", balanced.St)) for phase in "ABC"
     })
     context = SimpleNamespace(power_flow_results=balanced, power_flow_results_3ph=None)
     balanced_powers = EmtProblemDae.get_branch_powers(context, 0, 100.0)

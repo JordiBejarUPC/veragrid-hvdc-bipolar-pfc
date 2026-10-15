@@ -41,7 +41,10 @@ def test_load_warns_only_for_unmapped_power(model_type, power, component):
         assert not entries
     else:
         assert len(entries) == 2
-        assert all(component + "-power mapping" in entry.msg for entry in entries)
+        assert all(
+            entry.msg == f"EMT load model cannot provide the {component} power required by the power-flow setpoint."
+            for entry in entries
+        )
         assert all(entry.device == "Test load" for entry in entries)
         assert "phase A:" in entries[0].value
         assert "phase B:" in entries[1].value

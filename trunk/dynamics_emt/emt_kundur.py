@@ -732,7 +732,7 @@ def _validate_three_wire_emt_interfaces() -> None:
                 if mapped_var is None:
                     continue
 
-                ref_name = getattr(ref, "value", str(ref))
+                ref_name = ref.value if isinstance(ref, VarPowerFlowReferenceType) else str(ref)
                 if ref_name in neutral_ref_names:
                     offenders.append(
                         f"{device.name}: {ref_name} -> {mapped_var.name}"
