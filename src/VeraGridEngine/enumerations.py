@@ -7183,10 +7183,12 @@ class SelfImplicitSolveStatus(Enum):
 
 
 class BatteryDispatchMode(Enum):
-    """Enumeration to define the battery dispatch behviour."""
-    Grid = "Grid charge and discharge"
-    PlantChargeGridDischarge = "Plant charge, grid discharge"
-    PlantChargeAndDisCharge = "Plant charge and discharge"
+    """
+    Enumeration to define the battery dispatch behaviour.
+    """
+    Grid = "Grid charge and discharge"  # normal operation with free exchange with the grid
+    PlantChargeGridDischarge = "Plant charge, grid discharge"  # Can only charge from the generatos at the same plant
+    PlantChargeAndDisCharge = "Plant charge and discharge"  # Can only charge / discharge to the devices of the same plant
 
     def __str__(self) -> str:
         """Return the enum value as text."""
