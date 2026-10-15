@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Models &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>Data Models &mdash; VeraGrid 6.7.13 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../_static/documentation_options.js?v=16fbabd8"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -1190,7 +1190,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -3836,7 +3836,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -4583,7 +4583,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -6419,7 +6419,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -8309,7 +8309,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -10865,7 +10865,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -15428,7 +15428,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -15941,7 +15941,7 @@
 <td><p></p></td>
 <td><p>False</p></td>
 <td><p></p></td>
-<td><p>Is the injection scalable?</p></td>
+<td><p>Is the injection scalable? (only for data compatibility)</p></td>
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
@@ -22182,7 +22182,16 @@
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>diameter_internal</p></td>
+<tr class="row-even"><td><p>gmr</p></td>
+<td><p>float</p></td>
+<td><p>mm</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+<td><p>Geometric mean radius in mm for series impedance. 0 = automatic from conductor geometry; positive = specified GMR. The physical diameter still determines capacitance.</p></td>
+<td><p>False</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>diameter_internal</p></td>
 <td><p>float</p></td>
 <td><p>mm</p></td>
 <td><p>False</p></td>
@@ -22191,7 +22200,7 @@
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>is_tube</p></td>
+<tr class="row-even"><td><p>is_tube</p></td>
 <td><p>bool</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -22200,7 +22209,7 @@
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>max_current</p></td>
+<tr class="row-odd"><td><p>max_current</p></td>
 <td><p>float</p></td>
 <td><p>kA</p></td>
 <td><p>False</p></td>
@@ -22209,7 +22218,7 @@
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>stranding</p></td>
+<tr class="row-even"><td><p>stranding</p></td>
 <td><p>str</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
@@ -22218,7 +22227,7 @@
 <td><p>False</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p>material</p></td>
+<tr class="row-odd"><td><p>material</p></td>
 <td><p>str</p></td>
 <td><p></p></td>
 <td><p>False</p></td>
