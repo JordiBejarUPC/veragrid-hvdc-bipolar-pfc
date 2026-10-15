@@ -2,7 +2,7 @@ import os
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI, QApplication
 from VeraGrid.Gui.Diagrams.MapWidget.map_widget import MapWidget
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram2
-from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.cartodb import CartoDbTiles
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.mercator import MercatorTiles
 from VeraGridEngine.IO.file_system import tiles_path
 import VeraGridEngine as vg
 
@@ -18,7 +18,7 @@ def check1():
 
     editor = GridMapWidget(
         gui=gui,
-        tile_src=CartoDbTiles(
+        tile_src=MercatorTiles(
             name='Open Street Map',
             tiles_dir=os.path.join(tiles_path(), 'osm'),
             tile_servers=["https://tile.openstreetmap.org"],
@@ -78,7 +78,7 @@ def check2():
 
     editor = GridMapWidget(
         gui=gui,
-        tile_src=CartoDbTiles(
+        tile_src=MercatorTiles(
             name='Open Street Map',
             tiles_dir=os.path.join(tiles_path(), 'osm'),
             tile_servers=["https://tile.openstreetmap.org"],
@@ -112,7 +112,7 @@ def check3():
 
     editor = GridMapWidget(
         gui=gui,
-        tile_src=CartoDbTiles(
+        tile_src=MercatorTiles(
             name='Open Street Map',
             tiles_dir=os.path.join(tiles_path(), 'osm'),
             tile_servers=["https://tile.openstreetmap.org"],
