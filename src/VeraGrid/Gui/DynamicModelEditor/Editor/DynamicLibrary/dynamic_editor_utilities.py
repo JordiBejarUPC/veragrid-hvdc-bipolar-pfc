@@ -15,6 +15,11 @@ from VeraGridEngine.enumerations import (
     ConverterControlType,
     EmtFaultPlacementSide,
     FaultType,
+    IntegratorBoundSource,
+    IntegratorHoldMode,
+    IntegratorResetMode,
+    IntegratorSaturationMode,
+    IntegratorScalingMode,
     JMartiDataSourceMode,
     ShuntConnectionType,
     VarPowerFlowReferenceType,
@@ -23,6 +28,7 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
 import VeraGridEngine.Templates.BasicBlockCatalog as basic_block_templates
 import VeraGridEngine.Templates as tem
 import VeraGridEngine.Templates.Emt as emt_templates
@@ -187,6 +193,9 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
     """
     return dict(((BlockType.MIN, basic_block_templates.MinimumTemplate),
                  (BlockType.MAX, basic_block_templates.MaximumTemplate),
+                 (BlockType.INTEGRATOR, basic_block_templates.IntegratorTemplate),
+                 (BlockType.STARTUP_FREEZE_INTEGRATOR,
+                  basic_block_templates.StartupFreezeIntegratorTemplate),
                  (BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
                  (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
                  (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
@@ -566,7 +575,12 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         else:
             pass
 
-    if block_type in (BlockType.EMT_JMARTI_LINE, BlockType.GFL_VSC_HVDC_RMS):
+    if block_type in (
+        BlockType.EMT_JMARTI_LINE,
+        BlockType.GFL_VSC_HVDC_RMS,
+        BlockType.INTEGRATOR,
+        BlockType.STARTUP_FREEZE_INTEGRATOR,
+    ):
         stored_configuration: object = block.modal_template_config
         if isinstance(stored_configuration, dict):
             configuration_name: str
@@ -601,6 +615,152 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         input_count_property: TemplateProp | None = builder.params_dict.get("input_count", None)
         if input_count_property is not None:
             input_count_property.value = len(block.in_vars)
+        else:
+            pass
+    else:
+        pass
+
+    if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+        # Recover structural choices from stable internal equations and
+        # parameters. Unlike GUI-only metadata, these survive file persistence
+        # and remain readable after external ports have been connected.
+        scaling_property: TemplateProp | None = builder.params_dict.get("scaling", None)
+        event_variable_names: set[str] = set(variable.name for variable in block.event_dict)
+        if scaling_property is None:
+            pass
+        elif "integrator_gain_K" in event_variable_names:
+            scaling_property.value = IntegratorScalingMode.GAIN
+        elif "integrator_time_constant_T" in event_variable_names:
+            scaling_property.value = IntegratorScalingMode.TIME_CONSTANT
+        else:
+            scaling_property.value = IntegratorScalingMode.UNIT
+
+        hold_property: TemplateProp | None = builder.params_dict.get("hold_input", None)
+        mode_variable_names: set[str] = set(variable.name for variable in block.mode_dict)
+        if hold_property is not None:
+            if "integrator_hold_active" in mode_variable_names:
+                hold_property.value = IntegratorHoldMode.SIGNAL
+            else:
+                hold_property.value = IntegratorHoldMode.NONE
+        else:
+            pass
+
+        reset_property: TemplateProp | None = builder.params_dict.get("reset", None)
+        has_reset_logic: bool = False
+        procedural_entry: object
+        for procedural_entry in block.procedural_logic:
+            if isinstance(procedural_entry, ResetOnRisingEdgeLogic):
+                has_reset_logic = True
+            else:
+                pass
+        initial_variable_names: set[str] = set(variable.name for variable in block.init_eqs)
+        if reset_property is None:
+            pass
+        elif not has_reset_logic:
+            reset_property.value = IntegratorResetMode.NONE
+        elif (
+                "integrator_initial_state" in initial_variable_names
+                or "integrator_initial_state" in mode_variable_names
+        ):
+            reset_property.value = IntegratorResetMode.INITIAL_STATE
+        else:
+            reset_property.value = IntegratorResetMode.SIGNAL
+
+        saturation_property: TemplateProp | None = builder.params_dict.get("output_saturation", None)
+        input_variable_names: set[str] = set(variable.name for variable in block.in_vars)
+        bound_variable_names: set[str] = event_variable_names.union(input_variable_names)
+        stored_integrator_configuration: object = block.modal_template_config
+        has_stored_saturation_selection: bool = False
+        if isinstance(stored_integrator_configuration, dict):
+            stored_saturation_selection: object = stored_integrator_configuration.get(
+                "output_saturation",
+                None,
+            )
+            has_stored_saturation_selection = (
+                isinstance(stored_saturation_selection, str)
+                and stored_saturation_selection in IntegratorSaturationMode.__members__
+            )
+        else:
+            pass
+        if saturation_property is None:
+            pass
+        elif has_stored_saturation_selection:
+            # The metadata path above has already restored the exact enum. It
+            # is authoritative while the edited document remains in memory.
+            pass
+        elif "integrator_saturation_symmetric_selected" in mode_variable_names:
+            saturation_property.value = IntegratorSaturationMode.SYMMETRIC
+        elif "integrator_saturation_both_selected" in mode_variable_names:
+            saturation_property.value = IntegratorSaturationMode.BOTH
+        elif "integrator_saturation_lower_selected" in mode_variable_names:
+            saturation_property.value = IntegratorSaturationMode.LOWER
+        elif "integrator_saturation_upper_selected" in mode_variable_names:
+            saturation_property.value = IntegratorSaturationMode.UPPER
+        elif "integrator_symmetric_bound" in bound_variable_names:
+            saturation_property.value = IntegratorSaturationMode.SYMMETRIC
+        elif (
+                "integrator_lower_bound" in bound_variable_names
+                and "integrator_upper_bound" in bound_variable_names
+        ):
+            saturation_property.value = IntegratorSaturationMode.BOTH
+        elif "integrator_lower_bound" in bound_variable_names:
+            saturation_property.value = IntegratorSaturationMode.LOWER
+        elif "integrator_upper_bound" in bound_variable_names:
+            saturation_property.value = IntegratorSaturationMode.UPPER
+        else:
+            saturation_property.value = IntegratorSaturationMode.NONE
+
+        bound_source_property: TemplateProp | None = builder.params_dict.get("bound_source", None)
+        parameter_bound_names: set[str] = set((
+            "integrator_lower_bound",
+            "integrator_upper_bound",
+            "integrator_symmetric_bound",
+        )).intersection(event_variable_names)
+        if bound_source_property is None:
+            pass
+        elif len(parameter_bound_names) > 0:
+            bound_source_property.value = IntegratorBoundSource.PARAMETER
+        elif saturation_property is not None and saturation_property.value != IntegratorSaturationMode.NONE:
+            bound_source_property.value = IntegratorBoundSource.SIGNAL
+        else:
+            bound_source_property.value = IntegratorBoundSource.PARAMETER
+
+        bound_gain_property: TemplateProp | None = builder.params_dict.get("scale_bounds_by_gain", None)
+        if bound_gain_property is not None:
+            bound_gain_property.value = "integrator_bound_gain_K" in event_variable_names
+        else:
+            pass
+
+        # Once a legacy or reopened integrator has been recovered, attach the
+        # exact builder inputs to the live block. Apply Changes can then match
+        # connected ports by semantic role instead of their mutable names.
+        recovered_scaling: object = builder.get_value("scaling")
+        recovered_hold: object = builder.get_value("hold_input")
+        recovered_reset: object = builder.get_value("reset")
+        recovered_saturation: object = builder.get_value("output_saturation")
+        recovered_bound_source: object = builder.get_value("bound_source")
+        recovered_bound_gain: object = builder.get_value("scale_bounds_by_gain")
+        has_valid_recovered_configuration: bool = (
+            isinstance(recovered_scaling, IntegratorScalingMode)
+            and isinstance(recovered_hold, IntegratorHoldMode)
+            and isinstance(recovered_reset, IntegratorResetMode)
+            and isinstance(recovered_saturation, IntegratorSaturationMode)
+            and isinstance(recovered_bound_source, IntegratorBoundSource)
+            and isinstance(recovered_bound_gain, bool)
+        )
+        if has_valid_recovered_configuration:
+            recovered_configuration: Dict[str, object] = dict()
+            recovered_configuration["scaling"] = recovered_scaling.name
+            recovered_configuration["hold_input"] = recovered_hold.name
+            recovered_configuration["reset"] = recovered_reset.name
+            recovered_configuration["output_saturation"] = recovered_saturation.name
+            recovered_configuration["bound_source"] = recovered_bound_source.name
+            recovered_configuration["scale_bounds_by_gain"] = recovered_bound_gain
+            if block_type == BlockType.STARTUP_FREEZE_INTEGRATOR:
+                block.modal_template_kind = "startup_freeze_integrator"
+            else:
+                block.modal_template_kind = "configurable_integrator"
+            block.modal_template_config = recovered_configuration
         else:
             pass
     else:

@@ -36,6 +36,11 @@ from VeraGridEngine.enumerations import (
     BlockType,
     DynamicDeviceTemplateType,
     ExactMathematicalBlockOperation,
+    IntegratorBoundSource,
+    IntegratorHoldMode,
+    IntegratorResetMode,
+    IntegratorSaturationMode,
+    IntegratorScalingMode,
     InternationalStandardModel,
     ProceduralLogicType,
 )
@@ -73,6 +78,235 @@ class LibraryLeafSpec:
         self.label: str = label
         self.payload: object = payload
         self.search_text: str = search_text
+
+
+class IntegratorPresetDescriptor:
+    """Describe one preconfigured view of the canonical integrator builder."""
+
+    __slots__ = (
+        "_block_type",
+        "_scaling_mode",
+        "_hold_mode",
+        "_reset_mode",
+        "_saturation_mode",
+        "_bound_source",
+        "_scale_bounds_by_gain",
+        "_description",
+    )
+
+    def __init__(
+            self,
+            block_type: BlockType,
+            scaling_mode: IntegratorScalingMode,
+            hold_mode: IntegratorHoldMode,
+            reset_mode: IntegratorResetMode,
+            saturation_mode: IntegratorSaturationMode,
+            bound_source: IntegratorBoundSource,
+            scale_bounds_by_gain: bool,
+            description: str,
+    ) -> None:
+        """Store the structural defaults represented by one Library leaf.
+
+        Every preset materializes the same normal configurable integrator. The
+        descriptor only avoids repetitive clicks for common initial layouts.
+
+        :param block_type: Canonical integrator builder type.
+        :param scaling_mode: Input scaling selected by the preset.
+        :param hold_mode: External hold structure selected by the preset.
+        :param reset_mode: Reset structure selected by the preset.
+        :param saturation_mode: Output saturation selected by the preset.
+        :param bound_source: Source of enabled saturation bounds.
+        :param scale_bounds_by_gain: Whether one parameter scales the bounds.
+        :param description: Human-facing explanation shown in the Library.
+        :return: None.
+        """
+        self._block_type: BlockType = block_type
+        self._scaling_mode: IntegratorScalingMode = scaling_mode
+        self._hold_mode: IntegratorHoldMode = hold_mode
+        self._reset_mode: IntegratorResetMode = reset_mode
+        self._saturation_mode: IntegratorSaturationMode = saturation_mode
+        self._bound_source: IntegratorBoundSource = bound_source
+        self._scale_bounds_by_gain: bool = scale_bounds_by_gain
+        self._description: str = description
+
+    def get_block_type(self) -> BlockType:
+        """Return the canonical builder type.
+
+        :return: Integrator block type used to materialize the preset.
+        """
+        return self._block_type
+
+    def get_scaling_mode(self) -> IntegratorScalingMode:
+        """Return the preset input-scaling mode.
+
+        :return: Configured integrator scaling mode.
+        """
+        return self._scaling_mode
+
+    def get_hold_mode(self) -> IntegratorHoldMode:
+        """Return the preset hold mode.
+
+        :return: Configured integrator hold mode.
+        """
+        return self._hold_mode
+
+    def get_reset_mode(self) -> IntegratorResetMode:
+        """Return the preset reset mode.
+
+        :return: Configured integrator reset mode.
+        """
+        return self._reset_mode
+
+    def get_saturation_mode(self) -> IntegratorSaturationMode:
+        """Return the preset output-saturation mode.
+
+        :return: Configured integrator saturation mode.
+        """
+        return self._saturation_mode
+
+    def get_bound_source(self) -> IntegratorBoundSource:
+        """Return the source of enabled saturation bounds.
+
+        :return: Configured bound source.
+        """
+        return self._bound_source
+
+    def get_scale_bounds_by_gain(self) -> bool:
+        """Return whether the preset scales its bounds by a gain.
+
+        :return: ``True`` when enabled bounds share an extra gain parameter.
+        """
+        return self._scale_bounds_by_gain
+
+    def get_description(self) -> str:
+        """Return the Library explanation of the preset.
+
+        :return: Human-facing preset description.
+        """
+        return self._description
+
+    def apply_to_template_builder(self, builder: TemplateDefinition) -> None:
+        """Apply this preset to a canonical integrator template builder.
+
+        :param builder: Integrator builder whose initial structural values are
+            replaced by this preset.
+        :return: None.
+        """
+        builder.params_dict["scaling"].value = self._scaling_mode
+        builder.params_dict["hold_input"].value = self._hold_mode
+        builder.params_dict["reset"].value = self._reset_mode
+        builder.params_dict["output_saturation"].value = self._saturation_mode
+        builder.params_dict["bound_source"].value = self._bound_source
+        builder.params_dict["scale_bounds_by_gain"].value = self._scale_bounds_by_gain
+
+
+def build_integrator_preset_descriptors() -> tuple[tuple[str, IntegratorPresetDescriptor], ...]:
+    """Build the curated Library views of the configurable integrator.
+
+    The set intentionally covers independent common structures instead of the
+    full Cartesian product. Users can combine every option later in General
+    Structure without multiplying Library entries indefinitely.
+
+    :return: Ordered label and preset-descriptor pairs.
+    """
+    default_bound_source: IntegratorBoundSource = IntegratorBoundSource.PARAMETER
+    presets: tuple[tuple[str, IntegratorPresetDescriptor], ...] = (
+        ("Integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input as y = integral(u dt).",
+        )),
+        ("Gain integrator (K/s)", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.GAIN,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input with a configurable gain K: dy/dt = K u.",
+        )),
+        ("Time-constant integrator (1/(sT))", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.TIME_CONSTANT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input through a configurable time constant T: dy/dt = u/T.",
+        )),
+        ("Upper-limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.UPPER,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and clamps the exposed output at a configurable upper limit.",
+        )),
+        ("Lower-limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.LOWER,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and clamps the exposed output at a configurable lower limit.",
+        )),
+        ("Limited integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.BOTH,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description=(
+                "Integrates the input and clamps the exposed output between configurable lower and upper limits."
+            ),
+        )),
+        ("Holdable integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.SIGNAL,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and freezes its state while the external hold signal is active.",
+        )),
+        ("Resettable integrator", IntegratorPresetDescriptor(
+            block_type=BlockType.INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.INITIAL_STATE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description="Integrates the input and resets the state to its initialized value on a rising reset edge.",
+        )),
+        ("Integrator with startup freeze", IntegratorPresetDescriptor(
+            block_type=BlockType.STARTUP_FREEZE_INTEGRATOR,
+            scaling_mode=IntegratorScalingMode.UNIT,
+            hold_mode=IntegratorHoldMode.NONE,
+            reset_mode=IntegratorResetMode.NONE,
+            saturation_mode=IntegratorSaturationMode.NONE,
+            bound_source=default_bound_source,
+            scale_bounds_by_gain=False,
+            description=(
+                "Keeps the state frozen for a configurable interval after startup and then integrates normally."
+            ),
+        )),
+    )
+    return presets
 
 
 class LibraryDeviceTemplateSpec:
@@ -1894,8 +2128,10 @@ def get_basic_continuous_category_path(descriptor: BasicBlockTemplateDescriptor,
         category_path = ("Continuous dynamics", "Filters")
     elif template_key in derivative_keys:
         category_path = ("Continuous dynamics", "Derivatives")
-    elif template_key in integrator_keys_from_controllers or template_key == "1_2hs":
+    elif template_key in integrator_keys_from_controllers:
         category_path = ("Continuous dynamics", "Integrators")
+    elif template_key == "1_2hs":
+        category_path = ("Mechanical", "Drive train")
     elif source_category in ("Transfer Functions and Filters", "Controllers"):
         # All non-exception records in these two audited legacy families are
         # rational transfer functions or complete continuous controllers.
@@ -2272,7 +2508,9 @@ def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor
         "sqrt_3_2",
         "time_form_a",
     )
-    return descriptor.template_key in replaced_template_keys
+    descriptor_type_id: int = int(descriptor.typ_id)
+    is_legacy_integrator: bool = 206 <= descriptor_type_id <= 292
+    return is_legacy_integrator or descriptor.template_key in replaced_template_keys
 
 
 def build_non_empty_library_branch(branch: Dict[str, object]) -> Dict[str, object]:
@@ -2340,6 +2578,20 @@ def build_basic_library_branch() -> Dict[str, object]:
             leaf=structural_entry[1],
         )
 
+    # Presets are convenient initial views of one canonical configurable
+    # integrator, not separate block implementations. General Structure can
+    # still transform any created instance into every supported combination.
+    integrator_preset_entry: tuple[str, IntegratorPresetDescriptor]
+    for integrator_preset_entry in build_integrator_preset_descriptors():
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=("Continuous dynamics", "Integrators"),
+            leaf=LibraryLeafSpec(
+                label=integrator_preset_entry[0],
+                payload=integrator_preset_entry[1],
+            ),
+        )
+
     # Exact named values are registered as two parallel normal block families:
     # sources under Constants and multipliers under Gain. Imported equivalents
     # remain available for legacy files but their duplicate leaves are hidden.
@@ -2388,11 +2640,15 @@ def build_basic_library_branch() -> Dict[str, object]:
         if is_replaced_legacy_basic_descriptor(descriptor=descriptor):
             pass
         else:
+            if descriptor.template_key == "1_2hs":
+                descriptor_label: str = "Inertia integrator 1/(2Hs)"
+            else:
+                descriptor_label = descriptor.display_label
             insert_library_leaf(
                 branch=basic_branch,
                 category_path=get_basic_library_category_path(descriptor=descriptor),
                 leaf=LibraryLeafSpec(
-                    label=descriptor.display_label,
+                    label=descriptor_label,
                     payload=descriptor,
                     search_text=descriptor.search_text,
                 ),
@@ -2447,7 +2703,9 @@ def is_supported_library_payload(item_data: object) -> bool:
     :param item_data: Candidate payload object.
     :return: ``True`` when the payload can be materialized in the editor.
     """
-    if isinstance(item_data, BlockType):
+    if isinstance(item_data, IntegratorPresetDescriptor):
+        return True
+    elif isinstance(item_data, BlockType):
         return True
     elif isinstance(item_data, ExactMathematicalBlockDescriptor):
         return True
@@ -2496,7 +2754,9 @@ def build_library_item_description(payload: object) -> str:
     :param payload: Typed payload represented by one library leaf.
     :return: Human-readable description derived from existing block metadata.
     """
-    if isinstance(payload, BasicBlockTemplateDescriptor):
+    if isinstance(payload, IntegratorPresetDescriptor):
+        description: str = payload.get_description()
+    elif isinstance(payload, BasicBlockTemplateDescriptor):
         if len(payload.description) > 0:
             description: str = payload.description
         else:
@@ -2690,7 +2950,15 @@ def build_block_type_description(block_type: BlockType) -> str:
     elif block_type == BlockType.ABS:
         description = "Returns the absolute value or magnitude of the input signal"
     elif block_type == BlockType.INTEGRATOR:
-        description = "Integrates the input signal over simulation time"
+        description = (
+            "Integrates the input with configurable scaling, hold, reset, "
+            "and output-saturation structure"
+        )
+    elif block_type == BlockType.STARTUP_FREEZE_INTEGRATOR:
+        description = (
+            "Integrates the input after a configurable startup freeze interval, "
+            "with optional scaling, hold, reset, and output saturation"
+        )
     elif block_type == BlockType.POWER:
         description = "Raises the input signal to a configurable power"
     elif block_type in tuple((BlockType.SIN, BlockType.COS, BlockType.TAN)):
@@ -2781,7 +3049,16 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     :return: None.
     """
 
-    if isinstance(payload, FmuTemplate):
+    if isinstance(payload, IntegratorPresetDescriptor):
+        # Every configurable-integrator preset belongs to the same Library
+        # family, so all variants intentionally share the user-provided base
+        # integrator artwork.
+        integrator_icon: QtGui.QIcon = QtGui.QIcon(":/Icons/icons/integrator.svg")
+        if integrator_icon.isNull():
+            item.setIcon(QtGui.QIcon(":/Icons/icons/dyn_gray.png"))
+        else:
+            item.setIcon(integrator_icon)
+    elif isinstance(payload, FmuTemplate):
         item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.FmuTemplateDevice.value]))
     elif isinstance(payload, RmsModelTemplate):
         item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))

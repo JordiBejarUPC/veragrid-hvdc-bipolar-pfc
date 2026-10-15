@@ -274,6 +274,7 @@
     <file>icons/ss_icon.png</file>
     <file>icons/pf.png</file>
     <file>icons/dyn_gray.png</file>
+    <file>icons/integrator.svg</file>
     <file>icons/short_circuit.png</file>
     <file>icons/stochastic_power_flow.png</file>
     <file>icons/pf_ts.png</file>

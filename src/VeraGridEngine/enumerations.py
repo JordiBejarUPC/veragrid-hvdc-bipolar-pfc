@@ -6490,6 +6490,59 @@ class ExactMathematicalValue(Enum):
         return float(self.value[1])
 
 
+class IntegratorScalingMode(Enum):
+    """Select how an integrator scales its input before integration."""
+
+    UNIT = "Unit (1/s)"
+    GAIN = "Gain (K/s)"
+    TIME_CONSTANT = "Time constant (1/(sT))"
+
+
+class IntegratorHoldMode(Enum):
+    """Select whether an integrator exposes an external hold signal."""
+
+    NONE = "No hold input"
+    SIGNAL = "Hold signal"
+
+
+class IntegratorResetMode(Enum):
+    """Select the state value applied when an integrator reset rises."""
+
+    NONE = "No reset"
+    INITIAL_STATE = "Reset to initial state"
+    SIGNAL = "Reset to external signal"
+
+
+class IntegratorSaturationMode(Enum):
+    """Select the optional output saturation applied to an integrator."""
+
+    NONE = "No output saturation"
+    LOWER = "Lower output bound"
+    UPPER = "Upper output bound"
+    BOTH = "Lower and upper output bounds"
+    SYMMETRIC = "Symmetric output bound"
+
+
+class IntegratorBoundSource(Enum):
+    """Select whether integrator output bounds are parameters or signals."""
+
+    PARAMETER = "Parameter"
+    SIGNAL = "Signal input"
+
+
+class IntegratorPortRole(Enum):
+    """Identify one configurable-integrator port independently of its variable name."""
+
+    INPUT = "Input signal"
+    HOLD = "Hold signal"
+    RESET_VALUE = "Reset value signal"
+    RESET = "Reset trigger signal"
+    LOWER_BOUND = "Lower-bound signal"
+    UPPER_BOUND = "Upper-bound signal"
+    SYMMETRIC_BOUND = "Symmetric-bound signal"
+    OUTPUT = "Output signal"
+
+
 class BlockType(Enum):
     """
     this class contains the existing types of blocks
@@ -6514,6 +6567,7 @@ class BlockType(Enum):
     PRODUCT = "PRODUCT"
     ABS = "Abs"
     INTEGRATOR = "Integrator"
+    STARTUP_FREEZE_INTEGRATOR = "Integrator with startup freeze"
     POWER = "Power"
     SIN = "Sin"
     COS = "Cos"
