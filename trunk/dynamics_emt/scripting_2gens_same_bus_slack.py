@@ -129,6 +129,11 @@ def build_emt_options() -> EmtOptions:
     """
     Build the EMT options used by the example.
 
+    This example validates the exact PF-to-EMT current allocation between
+    parallel generators. Explicit initialization preserves that selected
+    operating point, whereas a subsequent unconstrained native solve may choose
+    another mathematically valid current split between sources on the same bus.
+
     :return: EMT options.
     """
     options: EmtOptions = EmtOptions(
@@ -136,7 +141,7 @@ def build_emt_options() -> EmtOptions:
         simulation_time=0.2,
         tolerance=1e-8,
         solver_type=EmtSolverTypes.Symbolic,
-        initialization_method=EmtInitializationMethod.Auto,
+        initialization_method=EmtInitializationMethod.Explicit,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
         verbose=1,
     )
@@ -177,8 +182,9 @@ def build_two_bus_grid_with_two_slack_generators() -> Tuple[MultiCircuit, Bus, B
     line.apply_template(tower, grid.Sbase, grid.fBase)
     grid.add_line(line)
 
-    # The two generators have different nominal powers. The EMT seed logic should
-    # therefore distribute the slack-bus residual according to the 1:3 ratio.
+    # Keep different nominal powers to demonstrate that Snom does not define the
+    # slack dispatch. Power Flow owns that allocation through its per-device
+    # results, which EMT must preserve exactly.
     generator_1: Generator = Generator(name="SlackGen1", vset=1.0, Snom=1.5, freq=50.0, r1=0.001, x1=1.7)
     generator_2: Generator = Generator(name="SlackGen2", vset=1.0, Snom=4.5, freq=50.0, r1=0.001, x1=1.7)
     grid.add_generator(bus=bus0, api_obj=generator_1)
@@ -256,13 +262,15 @@ def attach_emt_models(
 
     generator_1.emt_model.set_parameter_in_model(var_name="Kp_SlackGen1_SimpleEmt", new_value=0.02)
     generator_1.emt_model.set_parameter_in_model(var_name="Ki_SlackGen1_SimpleEmt", new_value=0.0)
-    generator_1.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen1_SimpleEmt", new_value=0.000)
+    # A non-zero reactive-sharing gain constrains each generator to its assigned
+    # Q reference during native initialization; zero leaves the split indeterminate.
+    generator_1.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen1_SimpleEmt", new_value=0.2)
     generator_1.emt_model.set_parameter_in_model(var_name="D_SlackGen1_SimpleEmt", new_value=10.0)
     # generator_1.emt_model.set_parameter_in_model(var_name="Tg_SlackGen1_SimpleEmt", new_value=0.1)
 
     generator_2.emt_model.set_parameter_in_model(var_name="Kp_SlackGen2_SimpleEmt", new_value=0.06)
     generator_2.emt_model.set_parameter_in_model(var_name="Ki_SlackGen2_SimpleEmt", new_value=0.0)
-    generator_2.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen2_SimpleEmt", new_value=0.00)
+    generator_2.emt_model.set_parameter_in_model(var_name="Kq_share_SlackGen2_SimpleEmt", new_value=0.2)
     generator_2.emt_model.set_parameter_in_model(var_name="D_SlackGen2_SimpleEmt", new_value=10.0)
     # generator_2.emt_model.set_parameter_in_model(var_name="Tg_SlackGen2_SimpleEmt", new_value=0.1)
 
@@ -304,14 +312,20 @@ def compute_expected_balanced_phase_current(power_value: complex, voltage_value:
     """
     Convert one balanced phase power into the EMT instantaneous current initialization.
 
-    :param power_value: Per-phase complex power.
+    The phase power is stored on the total three-phase power base. Therefore,
+    the physical phase-current per-unit value requires restoring the factor of
+    three removed when the balanced bus power was split among phases.
+
+    :param power_value: Per-phase complex power on the three-phase system base.
     :param voltage_value: Per-phase voltage phasor.
     :return: Expected instantaneous current initialization.
     """
     current_value: complex
 
     if abs(voltage_value) > 1.0e-12:
-        current_value = np.conj(power_value / voltage_value)
+        # Convert S3ph/3 on Sbase3ph into phase current on the standard
+        # Ibase=Sbase3ph/(sqrt(3) * VbaseLL) before taking the t=0 sample.
+        current_value = 3.0 * np.conj(power_value / voltage_value)
     else:
         current_value = 0.0 + 0.0j
 
@@ -615,19 +629,19 @@ def export_plots_two_slack_generators_same_bus(
     ))
 
     line_series_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_ser_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_ser_A', y_values),
+        get_state_series(problem, line_block, 'i_ser_B', y_values),
+        get_state_series(problem, line_block, 'i_ser_C', y_values),
     ))
     line_from_shunt_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_cap_f_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_A', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_B', y_values),
+        get_state_series(problem, line_block, 'i_cap_f_C', y_values),
     ))
     line_to_shunt_currents: np.ndarray = np.column_stack((
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_A', y_values),
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_B', y_values),
-        get_state_series(problem, line_block, 'i_cap_t_Line01_Pi_C', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_A', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_B', y_values),
+        get_state_series(problem, line_block, 'i_cap_t_C', y_values),
     ))
 
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -740,7 +754,7 @@ def main() -> None:
 
     The checks that matter are:
     1. each generator receives only its allocated share of the slack-bus residual,
-    2. the 1:3 Snom ratio is visible in the initial phase-A currents,
+    2. each initial phase-A current matches the individual PF dispatch,
     3. the sum of both initialized currents equals the total expected slack current,
     4. the EMT problem still simulates.
 
@@ -761,8 +775,6 @@ def main() -> None:
     load_block: Block
     power_flow_results: Any
     problem: EmtProblemDae
-    slack_bus_power: complex
-    slack_phase_power_total: complex
     slack_phase_power_1: complex
     slack_phase_power_2: complex
     bus_voltage_a: complex
@@ -781,26 +793,32 @@ def main() -> None:
 
     problem = build_emt_problem(grid, power_flow_results)
 
-    # The balanced PF provides one three-phase slack-bus power. The EMT seed logic
-    # must split it between the two generators according to their Snom values.
-    slack_bus_power = complex(power_flow_results.Sbus[0] / grid.Sbase)
-    slack_phase_power_total = slack_bus_power / 3.0
-    slack_phase_power_1 = slack_phase_power_total * (float(generator_1.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
-    slack_phase_power_2 = slack_phase_power_total * (float(generator_2.Snom) / (float(generator_1.Snom) + float(generator_2.Snom)))
+    # PowerFlow owns the per-generator slack dispatch. EMT must consume these
+    # values directly instead of constructing an independent Snom-based split.
+    slack_phase_power_1 = complex(
+        power_flow_results.gen_p[0],
+        power_flow_results.gen_q[0],
+    ) / (3.0 * grid.Sbase)
+    slack_phase_power_2 = complex(
+        power_flow_results.gen_p[1],
+        power_flow_results.gen_q[1],
+    ) / (3.0 * grid.Sbase)
 
     bus_voltage_a = complex(power_flow_results.voltage[0])
     expected_current_1_a = compute_expected_balanced_phase_current(slack_phase_power_1, bus_voltage_a)
     expected_current_2_a = compute_expected_balanced_phase_current(slack_phase_power_2, bus_voltage_a)
 
+    # Each generator block owns a local ``i_A`` variable. The block scope keeps
+    # both generator currents distinct after the EMT variable-name refactor.
     initialized_current_1_a = get_external_init_value(
         problem,
         generator_1_block,
-        "i_A_SlackGen1_SimpleEmt",
+        "i_A",
     )
     initialized_current_2_a = get_external_init_value(
         problem,
         generator_2_block,
-        "i_A_SlackGen2_SimpleEmt",
+        "i_A",
     )
 
     assert_close(
@@ -824,7 +842,7 @@ def main() -> None:
     assert_close(
         label="Slack current sharing ratio",
         value=initialized_current_2_a / initialized_current_1_a,
-        expected=float(generator_2.Snom) / float(generator_1.Snom),
+        expected=expected_current_2_a / expected_current_1_a,
         tolerance=1.0e-8,
     )
 
