@@ -123,6 +123,25 @@ def _get_current_reference(phase_label: str) -> VarPowerFlowReferenceType:
     return reference
 
 
+RESISTANCE_REFERENCES = {
+    "A": VarPowerFlowReferenceType.R_A,
+    "B": VarPowerFlowReferenceType.R_B,
+    "C": VarPowerFlowReferenceType.R_C,
+}
+
+INDUCTANCE_REFERENCES = {
+    "A": VarPowerFlowReferenceType.L_A,
+    "B": VarPowerFlowReferenceType.L_B,
+    "C": VarPowerFlowReferenceType.L_C,
+}
+
+CAPACITANCE_REFERENCES = {
+    "A": VarPowerFlowReferenceType.C_A,
+    "B": VarPowerFlowReferenceType.C_B,
+    "C": VarPowerFlowReferenceType.C_C,
+}
+
+
 def _get_pl0_reference(phase_label: str) -> ParamPowerFlowReferenceType:
     """Return the active-power parameter reference for one phase.
 
@@ -1203,6 +1222,8 @@ def get_shunt_r_emt_template(
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    for phase_label, component_var in resistance_vars.items():
+        block.external_mapping[RESISTANCE_REFERENCES[phase_label]] = component_var
     block.api_obj_mapping = _build_resistor_api_mapping(pl0_vars=pl0_vars)
 
     templ.block.children.append(block)
@@ -1297,6 +1318,8 @@ def get_shunt_l_emt_template(
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    for phase_label, component_var in inductance_vars.items():
+        block.external_mapping[INDUCTANCE_REFERENCES[phase_label]] = component_var
     block.api_obj_mapping = _build_reactive_api_mapping(omega_base_var=omega_base_var, ql0_vars=ql0_vars)
 
     templ.block.children.append(block)
@@ -1403,6 +1426,8 @@ def get_shunt_c_emt_template(
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    for phase_label, component_var in capacitance_vars.items():
+        block.external_mapping[CAPACITANCE_REFERENCES[phase_label]] = component_var
     block.api_obj_mapping = _build_reactive_api_mapping(omega_base_var=omega_base_var, ql0_vars=ql0_vars)
 
     templ.block.children.append(block)
@@ -1540,6 +1565,7 @@ def get_shunt_rlc_combo_emt_template(
     total_current_vars: Dict[str, Var] = dict()
     inductive_current_vars: Dict[str, Var] = dict()
     inductance_vars: Dict[str, Var] = dict()
+    component_vars: Dict[VarPowerFlowReferenceType, Var] = dict()
     in_vars: List[Var] = list()
     out_vars: List[Var] = list()
     algebraic_vars: List[Var] = list()
@@ -1677,6 +1703,7 @@ def get_shunt_rlc_combo_emt_template(
 
         if include_r:
             resistance_var: Var = vf.add_var(f"R_{phase_label}")
+            component_vars[RESISTANCE_REFERENCES[phase_label]] = resistance_var
             if direct_r_value is None:
                 pl0_var: Var = vf.add_var(f"Pl0_{phase_label}")
                 templ.block.api_obj_mapping[_get_pl0_reference(phase_label)] = pl0_var
@@ -1697,6 +1724,7 @@ def get_shunt_rlc_combo_emt_template(
 
         if include_l:
             inductance_var: Var = vf.add_var(f"L_{phase_label}")
+            component_vars[INDUCTANCE_REFERENCES[phase_label]] = inductance_var
             if direct_l_value is None:
                 ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
                 templ.block.api_obj_mapping[_get_ql0_reference(phase_label)] = ql0_var
@@ -1724,6 +1752,7 @@ def get_shunt_rlc_combo_emt_template(
 
         if include_c:
             capacitance_var: Var = vf.add_var(f"C_{phase_label}")
+            component_vars[CAPACITANCE_REFERENCES[phase_label]] = capacitance_var
             if direct_c_value is None:
                 ql0_var = vf.add_var(f"Ql0_{phase_label}")
                 templ.block.api_obj_mapping[_get_ql0_reference(phase_label)] = ql0_var
@@ -1834,6 +1863,7 @@ def get_shunt_rlc_combo_emt_template(
         neutral_voltage_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
         neutral_current_var=neutral_current_var,
     )
+    templ.block.external_mapping.update(component_vars)
     if pf_vm_var is not None:
         templ.block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
     for phase_label, derivative_var in phase_derivative_vars.items():

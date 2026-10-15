@@ -4345,6 +4345,17 @@ class VarPowerFlowReferenceType(Enum):
     """
     VarPowerFlowReferenceType
     """
+    # Physical per-phase components exposed by passive EMT load models.
+    # Publishing any of these declares the model's complete R/L/C interface.
+    R_A = "R_A"
+    R_B = "R_B"
+    R_C = "R_C"
+    L_A = "L_A"
+    L_B = "L_B"
+    L_C = "L_C"
+    C_A = "C_A"
+    C_B = "C_B"
+    C_C = "C_C"
     NOTHING = "nothing"
     Vm = "Vm"  # Bus voltage module in p.u.
     Vm_A = "Vm_A"  # Solved phase-A voltage magnitude in p.u.

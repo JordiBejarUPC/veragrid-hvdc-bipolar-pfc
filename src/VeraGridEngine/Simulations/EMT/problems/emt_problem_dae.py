@@ -6349,39 +6349,86 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return seed_store
 
-    def _warn_unmapped_load_power(self, injection: Any, mdl: Block, phase_power: np.ndarray) -> None:
-        """Warn about PF components omitted by power-parameterized AC loads.
+    def _warn_unsupported_load_power(
+            self,
+            injection: Any,
+            mdl: Block,
+            phase_power: np.ndarray,
+    ) -> None:
+        """Warn when a declared R/L/C load lacks a required component.
 
-        Inspect child mappings as well as the wrapper. Models without any
-        per-phase scheduled-power mapping have an unknown contract here.
+        Models without physical component references are left unclassified.
+        This checks component presence, not sizing or steady-state accuracy.
         """
         if injection.device_type != DeviceType.LoadDevice or self.logger is None:
             return
-        mapped_keys = {
-            key for block in mdl.get_all_blocks()
-            for key, variable in block.api_obj_mapping.items() if variable is not None
-        }
-        power_keys = {
-            ParamPowerFlowReferenceType[f"{prefix}_{phase}"]
-            for prefix in ("Pl0", "Ql0") for phase in "ABC"
-        }
-        if not mapped_keys.intersection(power_keys):
+
+        phase_references = (
+            ("A", VarPowerFlowReferenceType.R_A, VarPowerFlowReferenceType.L_A, VarPowerFlowReferenceType.C_A),
+            ("B", VarPowerFlowReferenceType.R_B, VarPowerFlowReferenceType.L_B, VarPowerFlowReferenceType.C_B),
+            ("C", VarPowerFlowReferenceType.R_C, VarPowerFlowReferenceType.L_C, VarPowerFlowReferenceType.C_C),
+        )
+        physical_references = set()
+        for phase, resistance_ref, inductance_ref, capacitance_ref in phase_references:
+            physical_references.update((resistance_ref, inductance_ref, capacitance_ref))
+
+        available_components = set()
+        for block in mdl.get_all_blocks():
+            for reference, parameter in block.external_mapping.items():
+                if reference in physical_references and parameter is not None:
+                    available_components.add(reference)
+
+        if not available_components:
             return
-        for index, phase in enumerate("ABC", start=1):
-            power = phase_power[index]
-            for prefix, component, value, unit in (
-                ("Pl0", "active", float(np.real(power)), "MW"),
-                ("Ql0", "reactive", float(np.imag(power)), "MVAr"),
-            ):
-                key = ParamPowerFlowReferenceType[f"{prefix}_{phase}"]
-                if abs(value) > 1.0e-9 and key not in mapped_keys:
-                    self.logger.add_warning(
-                        msg=f"EMT load model cannot provide the {component} power required by the power-flow setpoint.",
-                        device=injection.name,
-                        value=f"phase {phase}: {abs(value) * self.grid.Sbase:.6g} {unit}",
-                        expected_value=f"A load model representing phase-{phase} {component} power",
-                        comment="The PF operating point may be inconsistent with the EMT load equations.",
-                    )
+
+        power_tolerance_pu = 1.0e-9
+        for phase_index, references in enumerate(phase_references, start=1):
+            phase, resistance_ref, inductance_ref, capacitance_ref = references
+
+            # Seeds use injection signs: negate them to obtain load consumption.
+            active_power_pu = -float(np.real(phase_power[phase_index]))
+            reactive_power_pu = -float(np.imag(phase_power[phase_index]))
+
+            requires_active_power = abs(active_power_pu) > power_tolerance_pu
+            requires_inductive_power = reactive_power_pu > power_tolerance_pu
+            requires_capacitive_power = reactive_power_pu < -power_tolerance_pu
+
+            if requires_active_power and resistance_ref not in available_components:
+                self._log_unsupported_load_power(
+                    load_name=injection.name, phase=phase,
+                    power_type="active", power_pu=active_power_pu,
+                    unit="MW", required_component="resistor",
+                )
+            if requires_inductive_power and inductance_ref not in available_components:
+                self._log_unsupported_load_power(
+                    load_name=injection.name, phase=phase,
+                    power_type="inductive reactive", power_pu=reactive_power_pu,
+                    unit="MVAr", required_component="inductor",
+                )
+            if requires_capacitive_power and capacitance_ref not in available_components:
+                self._log_unsupported_load_power(
+                    load_name=injection.name, phase=phase,
+                    power_type="capacitive reactive", power_pu=reactive_power_pu,
+                    unit="MVAr", required_component="capacitor",
+                )
+
+    def _log_unsupported_load_power(
+            self,
+            load_name: str,
+            phase: str,
+            power_type: str,
+            power_pu: float,
+            unit: str,
+            required_component: str,
+    ) -> None:
+        """Record one unsupported load setpoint in physical power units."""
+        power_magnitude = abs(power_pu) * self.grid.Sbase
+        self.logger.add_warning(
+            msg=f"EMT load model cannot provide the {power_type} power required by the power-flow setpoint.",
+            device=load_name,
+            value=f"phase {phase}: {power_magnitude:.6g} {unit}",
+            expected_value=f"A load model with a phase-{phase} {required_component}",
+        )
 
     def _apply_injection_seed(
             self,
@@ -6438,7 +6485,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     )
         else:
             phase_power: np.ndarray = seed_store.get_ac_seed(injection_index)
-            self._warn_unmapped_load_power(injection, mdl, phase_power)
+            self._warn_unsupported_load_power(injection, mdl, phase_power)
             phase_current_vector: np.ndarray = np.zeros(4, dtype=np.complex128)
             preserve_generator_current_seed: bool
 
