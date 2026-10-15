@@ -1,0 +1,53 @@
+{
+  "case": "machine_equal_periodic",
+  "init_status": "RESOLVED",
+  "init_message": "Native periodic initialization verified the original DAE at and between cycle samples.",
+  "init_residual": 2.0651214072131552e-10,
+  "initial_equations_satisfied": true,
+  "pf_voltage_sequence_abs": [
+    1.4802973661668753e-16,
+    1.0199999999999998,
+    1.5258555995074125e-16
+  ],
+  "pf_current_sequence_abs": [
+    0.00019638035597800666,
+    0.6337187807804249,
+    0.0004785730920945673
+  ],
+  "initialized": true,
+  "converged": true,
+  "time_step": 1e-05,
+  "first_cycle_error": {
+    "i_A": 1.255081227835575e-08,
+    "i_B": 3.9333892476456356e-08,
+    "i_C": 3.723682107104054e-08,
+    "i_d_": 2.333409365729011e-08,
+    "i_q_": 3.7605353997438584e-08,
+    "i_0_": 2.75802691530316e-10,
+    "psi_d_": 6.4098688579150576e-09,
+    "psi_q_": 2.951533428774411e-08,
+    "psi_0_": 4.137040372886977e-11,
+    "Te": 4.410437359769759e-08,
+    "omega_": 1.24337651286055e-10
+  },
+  "first_cycle_voltage_error": 8.279319629878046e-08,
+  "initialized_periodic": true,
+  "final_cycle_error": {
+    "i_A": 7.974598037474578e-09,
+    "i_B": 7.222297426778823e-09,
+    "i_C": 7.059668405418051e-09,
+    "i_d_": 5.860294582937797e-09,
+    "i_q_": 3.040083629279877e-09,
+    "i_0_": 4.373135100571579e-12,
+    "psi_d_": 7.626315134956485e-10,
+    "psi_q_": 8.101785131664485e-09,
+    "psi_0_": 6.559702630528578e-13,
+    "Te": 5.20102794165922e-09,
+    "omega_": 1.2240675140162693e-10
+  },
+  "emt_final_current_sequence_abs": [
+    0.0001886984067558576,
+    0.6337494333326897,
+    0.0004490833328564514
+  ]
+}

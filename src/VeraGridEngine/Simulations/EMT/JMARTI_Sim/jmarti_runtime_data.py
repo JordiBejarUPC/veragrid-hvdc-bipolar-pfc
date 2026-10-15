@@ -67,10 +67,10 @@ class JMartiModeRuntimeData:
         :param hres_residues: Residues of ``Hres``.
         :param hres_constant_term: Constant term of ``Hres``.
         :param hres_proportional_term: Proportional term of ``Hres``.
-        :param yc_alpha: Exact discrete state-transition multipliers of ``Yc``.
-        :param yc_beta: Exact discrete input gains of ``Yc``.
-        :param hres_alpha: Exact discrete state-transition multipliers of ``Hres``.
-        :param hres_beta: Exact discrete input gains of ``Hres``.
+        :param yc_alpha: Trapezoidal discrete state-transition multipliers of ``Yc``.
+        :param yc_beta: Trapezoidal discrete input gains of ``Yc``.
+        :param hres_alpha: Trapezoidal discrete state-transition multipliers of ``Hres``.
+        :param hres_beta: Trapezoidal discrete input gains of ``Hres``.
         :return: None.
         """
         self._mode_index: int = int(mode_index)
@@ -188,7 +188,7 @@ class JMartiModeRuntimeData:
 
     def get_yc_alpha(self) -> np.ndarray:
         """
-        Return the exact discrete state-transition multipliers of ``Yc``.
+        Return the trapezoidal discrete state-transition multipliers of ``Yc``.
 
         :return: Complex transition multipliers.
         """
@@ -196,7 +196,7 @@ class JMartiModeRuntimeData:
 
     def get_yc_beta(self) -> np.ndarray:
         """
-        Return the exact discrete input gains of ``Yc``.
+        Return the trapezoidal discrete input gains of ``Yc``.
 
         :return: Complex input gains.
         """
@@ -204,7 +204,7 @@ class JMartiModeRuntimeData:
 
     def get_hres_alpha(self) -> np.ndarray:
         """
-        Return the exact discrete state-transition multipliers of ``Hres``.
+        Return the trapezoidal discrete state-transition multipliers of ``Hres``.
 
         :return: Complex transition multipliers.
         """
@@ -212,7 +212,7 @@ class JMartiModeRuntimeData:
 
     def get_hres_beta(self) -> np.ndarray:
         """
-        Return the exact discrete input gains of ``Hres``.
+        Return the trapezoidal discrete input gains of ``Hres``.
 
         :return: Complex input gains.
         """
@@ -327,32 +327,21 @@ class JMartiRuntimeData:
         return int(len(self._mode_data))
 
 
-def _build_exact_discrete_coefficients(poles_s: np.ndarray,
-                                       residues: np.ndarray,
-                                       time_step_s: float) -> tuple[np.ndarray, np.ndarray]:
+def _build_trapezoidal_discrete_coefficients(poles_s: np.ndarray,
+                                            residues: np.ndarray,
+                                            time_step_s: float) -> tuple[np.ndarray, np.ndarray, complex]:
+    """Convert pole-residue filters to a trapezoidal companion realization.
+
+    The runtime stores history states with transfer beta / (z - alpha).
+    Trapezoidal integration also contributes an instantaneous input term;
+    return it separately so it enters the Norton conductance as well as the
+    propagation filter. Omitting this term would introduce a sample lag.
     """
-    Convert one first-order pole-residue family into exact discrete coefficients.
-
-    :param poles_s: Continuous-time poles.
-    :param residues: Continuous-time residues used as input gains.
-    :param time_step_s: EMT time step in seconds.
-    :return: Tuple ``(alpha, beta)``.
-    """
-    alpha: np.ndarray = np.exp(poles_s * time_step_s)
-    beta: np.ndarray = np.zeros(poles_s.size, dtype=np.complex128)
-    non_zero_mask: np.ndarray = np.abs(poles_s) > 1.0e-20
-
-    if np.any(non_zero_mask):
-        beta[non_zero_mask] = residues[non_zero_mask] * (alpha[non_zero_mask] - 1.0) / poles_s[non_zero_mask]
-    else:
-        pass
-
-    if np.any(~non_zero_mask):
-        beta[~non_zero_mask] = residues[~non_zero_mask] * time_step_s
-    else:
-        pass
-
-    return alpha, beta
+    denominator = 1.0 - 0.5 * time_step_s * poles_s
+    alpha = (1.0 + 0.5 * time_step_s * poles_s) / denominator
+    beta = time_step_s * residues / denominator**2
+    direct_term = complex(np.sum(0.5 * time_step_s * residues / denominator))
+    return alpha, beta, direct_term
 
 
 def _build_delay_step_decomposition(tau_s: float, time_step_s: float) -> tuple[int, float]:
@@ -416,12 +405,12 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle,
             tau_s=mode_delay.get_tau_s(),
             time_step_s=sanitized_time_step_s,
         )
-        yc_alpha, yc_beta = _build_exact_discrete_coefficients(
+        yc_alpha, yc_beta, yc_direct = _build_trapezoidal_discrete_coefficients(
             poles_s=yc_fit.get_poles_s(),
             residues=yc_fit.get_residues(),
             time_step_s=sanitized_time_step_s,
         )
-        hres_alpha, hres_beta = _build_exact_discrete_coefficients(
+        hres_alpha, hres_beta, hres_direct = _build_trapezoidal_discrete_coefficients(
             poles_s=hres_fit.get_poles_s(),
             residues=hres_fit.get_residues(),
             time_step_s=sanitized_time_step_s,
@@ -434,11 +423,11 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle,
                 residual_delay_s=residual_delay_s,
                 yc_poles_s=yc_fit.get_poles_s(),
                 yc_residues=yc_fit.get_residues(),
-                yc_constant_term=yc_fit.get_constant_term(),
+                yc_constant_term=yc_fit.get_constant_term() + yc_direct,
                 yc_proportional_term=yc_fit.get_proportional_term(),
                 hres_poles_s=hres_fit.get_poles_s(),
                 hres_residues=hres_fit.get_residues(),
-                hres_constant_term=hres_fit.get_constant_term(),
+                hres_constant_term=hres_fit.get_constant_term() + hres_direct,
                 hres_proportional_term=hres_fit.get_proportional_term(),
                 yc_alpha=yc_alpha,
                 yc_beta=yc_beta,

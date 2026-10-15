@@ -4345,6 +4345,8 @@ class VarPowerFlowReferenceType(Enum):
     """
     VarPowerFlowReferenceType
     """
+    switch_closed_mode = "switch_closed_mode"
+    switch_seed_from_pf = "switch_seed_from_pf"
     # Physical per-phase components exposed by passive EMT load models.
     # Publishing any of these declares the model's complete R/L/C interface.
     R_A = "R_A"

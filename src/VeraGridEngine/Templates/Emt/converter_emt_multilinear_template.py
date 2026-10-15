@@ -84,7 +84,8 @@ def get_emt_ideal_converter_multilinear(
     eps = vf.add_const(1e-10)
     c0 = vf.add_const(0.0)
     c_half = vf.add_const(0.5)
-    c_two_over_three = vf.add_const(2.0 / 3.0)
+    c_two = vf.add_const(2.0)
+    c_third = vf.add_const(1.0 / 3.0)
     c_sqrt3_over_two = vf.add_const(np.sqrt(3.0) / 2.0)
     i_d_cmd: Var = vf.add_var(name=f"i_d_cmd")
     i_q_cmd: Var = vf.add_var(name=f"i_q_cmd")
@@ -108,8 +109,9 @@ def get_emt_ideal_converter_multilinear(
     Q_init_pu = q_ref_expr * regulate_q / (sbase + eps)
     P_dc_init_pu = p_ref_expr / (sbase + eps)
     P_ac_init_pu = P_dc_init_pu + P_loss / (sbase + eps)
-    i_d_init = c_two_over_three * Q_init_pu / (Vpk + eps)
-    i_q_init = c_two_over_three * P_ac_init_pu / (Vpk + eps)
+    # With v = Vpk*sin(theta), positive absorbed Q requires -cos(theta) current.
+    i_d_init = -c_two * Q_init_pu / (Vpk + eps)
+    i_q_init = c_two * P_ac_init_pu / (Vpk + eps)
     i_A_init = i_d_init * sym.cos(phi_v) + i_q_init * sym.sin(phi_v)
     i_B_init = ((-c_half * i_d_init - c_sqrt3_over_two * i_q_init) * sym.cos(phi_v)
                 + ((c_sqrt3_over_two * i_d_init) - c_half * i_q_init) * sym.sin(phi_v))
@@ -140,14 +142,14 @@ def get_emt_ideal_converter_multilinear(
         P_ref - p_ref_expr,
         Q_ref - q_ref_expr,
         Vdc_ref - vdc_ref_expr,
-        i_d_cmd - c_two_over_three * Q_cmd_pu / (Vpk + eps),
-        i_q_cmd - c_two_over_three * P_ac_cmd_pu / (Vpk + eps),
+        i_d_cmd + c_two * Q_cmd_pu / (Vpk + eps),
+        i_q_cmd - c_two * P_ac_cmd_pu / (Vpk + eps),
         i_A - i_A_cmd,
         i_B - i_B_cmd,
         i_C - i_C_cmd,
         v_dc * i_dc + P_dc_cmd_pu,
-        P - (v_A * i_A + v_B * i_B + v_C * i_C),
-        Q - (1 / np.sqrt(3.0)) * ((v_A - v_B) * i_C + (v_B - v_C) * i_A + (v_C - v_A) * i_B),
+        P - c_third * (v_A * i_A + v_B * i_B + v_C * i_C),
+        Q - c_third * (1 / np.sqrt(3.0)) * ((v_A - v_B) * i_C + (v_B - v_C) * i_A + (v_C - v_A) * i_B),
     ]
 
     templ.block.init_eqs = {

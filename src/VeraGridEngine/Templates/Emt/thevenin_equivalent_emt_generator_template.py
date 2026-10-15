@@ -11,7 +11,10 @@ from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DeviceType, ParamPowerFlowReferenceType
-from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_pf_positive_sequence_init_refs
+from VeraGridEngine.Templates.Emt.generator_emt_type_template import (
+    _get_pf_phase_voltage_components,
+    _get_pf_phase_current_components_from_power,
+)
 
 
 def get_thevenin_internal_shared_references() -> tuple[str, str, str, str]:
@@ -31,6 +34,7 @@ def get_thevenin_internal_shared_references() -> tuple[str, str, str, str]:
 def get_generator_thevenin_rl_emt_template_with_ref(
         vf: VarFactory,
         name: str = "emt_thevenin_eq_generator_template",
+        balanced: bool = True,
 ) -> EmtModelTemplate:
     """
     Build the ref-capable three-phase EMT Thevenin generator.
@@ -84,11 +88,12 @@ def get_generator_thevenin_rl_emt_template_with_ref(
 
     * ``theta = phi_v + delta``
 
-    so that the passive Thevenin source starts exactly from the PF operating
-    point used by the legacy EMT examples.
+    This preserves the PF operating point only when the required internal EMF
+    is balanced. The unbalanced variant reconstructs each phase independently.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
+    :param balanced: Preserve balanced internal EMF, or reconstruct each phase independently.
     :return: Configured EMT template.
     """
     templ: EmtModelTemplate = EmtModelTemplate()
@@ -124,6 +129,8 @@ def get_generator_thevenin_rl_emt_template_with_ref(
     i_B = vf.add_var(name=f"i_B", reference=VarPowerFlowReferenceType.i_B)
     i_C = vf.add_var(name=f"i_C", reference=VarPowerFlowReferenceType.i_C)
 
+    if not balanced:
+        theta_internal_reference = "thevenin_unbalanced_theta_internal"
     theta = vf.add_var(name=f"theta", shared_reference=theta_internal_reference)
     # parameter to create a phase jump
     theta_deviation_param = vf.add_var(name=f"theta_deviation_param")
@@ -333,9 +340,53 @@ def get_generator_thevenin_rl_emt_template_with_ref(
         d_theta: theta_speed * w_scale,
     })
 
+    if not balanced:
+        # Freeze each PF-derived EMF phasor during native initialization.
+        # The subsequent waveform rotates at the common electrical frequency.
+        block.init_eqs[theta] = c0
+        for index, (phase, voltage, emf) in enumerate(zip("ABC", inputs, (e_A, e_B, e_C))):
+            voltage_derivative = vf.add_var(name=f"d_v_{phase}_pf")
+            active_power = vf.add_var(name=f"P_{phase}_pf")
+            reactive_power = vf.add_var(name=f"Q_{phase}_pf")
+            emf_real = vf.add_var(name=f"E_real_{phase}")
+            emf_imag = vf.add_var(name=f"E_imag_{phase}")
+            block.external_mapping[getattr(VarPowerFlowReferenceType, f"d_v_{phase}")] = voltage_derivative
+            block.external_mapping[getattr(VarPowerFlowReferenceType, f"P_{phase}")] = active_power
+            block.external_mapping[getattr(VarPowerFlowReferenceType, f"Q_{phase}")] = reactive_power
+            for parameter in (voltage_derivative, active_power, reactive_power, emf_real, emf_imag):
+                block.event_dict[parameter] = vf.add_const(None)
+
+            voltage_real, voltage_imag = _get_pf_phase_voltage_components(
+                voltage, voltage_derivative, omega_base,
+            )
+            # Phase powers are on total three-phase Sbase; currents use Ibase.
+            current_real, current_imag = _get_pf_phase_current_components_from_power(
+                3.0 * active_power, 3.0 * reactive_power, voltage_real, voltage_imag,
+            )
+            block.init_eqs[emf_real] = voltage_real + R_s * current_real - X_s * current_imag
+            block.init_eqs[emf_imag] = voltage_imag + R_s * current_imag + X_s * current_real
+            phase_angle = theta + theta_deviation_param
+            waveform = E_scale * np.sqrt(2.0) * (
+                emf_real * sym.sin(phase_angle) + emf_imag * sym.cos(phase_angle)
+            )
+            block.algebraic_eqs[index] = emf - waveform
+            block.init_eqs[emf] = waveform
+
     templ.block.children.append(block)
     templ.block.external_mapping = block.external_mapping
     templ.block.in_vars = inputs
     templ.block.out_vars = block.out_vars
 
     return templ
+
+
+def get_generator_unbalanced_thevenin_rl_emt_template(
+        vf: VarFactory,
+        name: str = "emt_unbalanced_thevenin_eq_generator_template",
+) -> EmtModelTemplate:
+    """Build a source with independent PF-derived phase EMFs and common frequency.
+
+    Each phase retains E = V + (R + jX)I from initialization. Source impedance,
+    magnitude scaling and frequency/angle events follow the balanced variant.
+    """
+    return get_generator_thevenin_rl_emt_template_with_ref(vf, name=name, balanced=False)

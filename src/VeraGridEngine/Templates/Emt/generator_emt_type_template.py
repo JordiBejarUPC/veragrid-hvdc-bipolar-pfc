@@ -1196,6 +1196,21 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
     )
     ipk_init = 3.0 * ipk_init
 
+    # PF3 phase powers use the total three-phase power base. Reconstruct each
+    # instantaneous current before applying the machine's physical dq0 transform.
+    pf_phase_currents = []
+    for voltage, derivative, active_power, reactive_power in (
+            (v_A, d_v_A, p_A, q_A),
+            (v_B, d_v_B, p_B, q_B),
+            (v_C, d_v_C, p_C, q_C)):
+        voltage_real, voltage_imag = _get_pf_phase_voltage_components(
+            voltage, derivative, omega_b,
+        )
+        _, current_imag = _get_pf_phase_current_components_from_power(
+            3.0 * active_power, 3.0 * reactive_power, voltage_real, voltage_imag,
+        )
+        pf_phase_currents.append(sym.sqrt(2.0) * current_imag)
+
 
     # ------------------------------------------------------------------
     # MODEL EQUATIONS
@@ -1374,23 +1389,43 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
         + ra * ipk_init * sym.sin(phi_i_init)
         + xq * ipk_init * sym.cos(phi_i_init)
     )
+    phase_angles = (
+        theta_abs,
+        theta_abs - two_pi_over_3,
+        theta_abs + two_pi_over_3,
+    )
+    phase_voltages = (v_A, v_B, v_C)
+    pf_i_d = -(2.0 / 3.0) * sum(
+        sym.cos(angle) * current
+        for angle, current in zip(phase_angles, pf_phase_currents)
+    )
+    pf_i_q = (2.0 / 3.0) * sum(
+        sym.sin(angle) * current
+        for angle, current in zip(phase_angles, pf_phase_currents)
+    )
     templ.block.init_eqs = {
 
         omega: omega_s,
 
         theta_abs: sym.atan2(E_im, E_re),
-        # terminal dq0 values in Milano physical axes
-        v_d: vpk_init * sym.sin(theta_abs - phi_v_init),
-        v_q: vpk_init * sym.cos(theta_abs - phi_v_init),
-        v_0: c0,
+        # Match the implemented ABC-to-dq0 equations at the PF3 instant.
+        v_d: -(2.0 / 3.0) * sum(
+            sym.cos(angle) * voltage
+            for angle, voltage in zip(phase_angles, phase_voltages)
+        ),
+        v_q: (2.0 / 3.0) * sum(
+            sym.sin(angle) * voltage
+            for angle, voltage in zip(phase_angles, phase_voltages)
+        ),
+        v_0: (v_A + v_B + v_C) / 3.0,
 
-        i_d: ipk_init * sym.sin(theta_abs - phi_i_init),
-        i_q: ipk_init * sym.cos(theta_abs - phi_i_init),
+        i_d: pf_i_d,
+        i_q: pf_i_q,
+        i_0: sum(pf_phase_currents) / 3.0,
 
-        # PF initialization is typically balanced; keep zero-seq explicit but zero initially
-        i_0: c0,
-
-        # stator steady state from 15.9 with omega = 1 and dpsi/dt = 0
+        # Constant-dq seed with omega = 1 and dpsi/dt = 0. Under unbalance,
+        # these values match only the PF instant, not a periodic machine orbit;
+        # use the assembled periodic initializer to resolve that operating point.
         psi_d: v_q + ra * i_q,
         psi_q: -v_d - ra * i_d,
 
@@ -1404,12 +1439,12 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
         e_dp: (xq - xqp) * i_q,
 
         psi_pp_d: (psi_d + xdpp * i_d - gamma_d1 * e_qp) / (c1 - gamma_d1),
-        psi_pp_q: -(xq - xl) * i_q,
+        psi_pp_q: (psi_q + xqpp * i_q + gamma_q1 * e_dp) / (c1 - gamma_q1),
 
         # abc current injection
-        i_A: i_q * sym.sin(theta_abs) - i_d * sym.cos(theta_abs) + i_0,
-        i_B: i_q * sym.sin(theta_abs - two_pi_over_3) - i_d * sym.cos(theta_abs - two_pi_over_3) + i_0,
-        i_C: i_q * sym.sin(theta_abs + two_pi_over_3) - i_d * sym.cos(theta_abs + two_pi_over_3) + i_0,
+        i_A: pf_phase_currents[0],
+        i_B: pf_phase_currents[1],
+        i_C: pf_phase_currents[2],
 
         IRPu: e_qp + (xd - xdp) * (
                 gamma_d1 * i_d - gamma_d2 * psi_pp_d + gamma_d2 * e_qp
