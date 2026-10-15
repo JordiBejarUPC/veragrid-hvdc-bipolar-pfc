@@ -77,6 +77,49 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 )
 
 
+class _BranchCurrentParameters:
+    """Electrical data used to project balanced PF currents into the EMT line."""
+
+    __slots__ = ("series_impedance", "shunt_susceptance", "shunt_conductance", "damping_conductance")
+
+    def __init__(self,
+                 series_impedance: complex,
+                 shunt_susceptance: float,
+                 shunt_conductance: np.ndarray,
+                 damping_conductance: float) -> None:
+        self.series_impedance = series_impedance
+        self.shunt_susceptance = shunt_susceptance
+        self.shunt_conductance = shunt_conductance
+        self.damping_conductance = damping_conductance
+
+
+def _balanced_pf_line_matrix_mismatch(line: Any) -> float:
+    """Return the positive-sequence mismatch between PF and EMT line data."""
+    if line.ys is None or line.ysh is None:
+        return 0.0
+    if not (line.ys.phA and line.ys.phB and line.ys.phC) or line.ys.phN:
+        return 0.0
+    z1 = complex(float(line.R), float(line.X))
+    if abs(z1) <= 1.0e-15:
+        return 0.0
+
+    a = np.exp(2j * np.pi / 3.0)
+    phase_basis = np.array(
+        [[1.0, 1.0, 1.0], [1.0, a * a, a], [1.0, a, a * a]],
+        dtype=np.complex128,
+    )
+    sequence_basis = np.linalg.inv(phase_basis)
+    positive_phase = phase_basis[:, 1]
+    series = sequence_basis @ np.asarray(line.ys.values[1:4, 1:4]) @ positive_phase
+    shunt = sequence_basis @ np.asarray(line.ysh.values[1:4, 1:4]) @ positive_phase
+    expected_series = np.array([0.0j, 1.0 / z1, 0.0j])
+    # Overhead line storage uses 1e6 for shunt data; PF3 reverses it.
+    expected_shunt = np.array([0.0j, 1.0e6 * complex(line.G, line.B), 0.0j])
+    series_error = np.max(np.abs(series - expected_series)) / max(1.0, abs(expected_series[1]))
+    shunt_error = np.max(np.abs(shunt - expected_shunt)) / max(1.0, abs(expected_shunt[1]))
+    return float(max(series_error, shunt_error))
+
+
 def _get_static_mapping_keys_for_parameter(
         root_block: Block,
         parameter: Var,
@@ -1986,6 +2029,7 @@ class EmtProblemDae(EmtProblemTemplate):
         t_phase_start = _tic()
 
         self._validate_dynamic_emt_interfaces()
+        self._validate_balanced_pf_line_compatibility()
         validate_interfaces_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
@@ -2110,7 +2154,8 @@ class EmtProblemDae(EmtProblemTemplate):
         # 2) Initialization stage selection.
         # PseudoTransient must work for models without initialization equations.
         # Its only starting data is the PF operating point and runtime constants.
-        if self.options.initialization_method != EmtInitializationMethod.PseudoTransient:
+        if (self.options.initialization_method != EmtInitializationMethod.PseudoTransient
+                or self.options.init_periodic_samples):
             self._run_explicit_initialization()
         explicit_init_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
@@ -2118,7 +2163,11 @@ class EmtProblemDae(EmtProblemTemplate):
         # 3) Native initialization stage selection.
         # The native stage builds the reduced consistency system for Newton and
         # Auto. PseudoTransient solves complete devices and their references.
-        if self.options.initialization_method == EmtInitializationMethod.Explicit:
+        if self.options.init_periodic_samples:
+            self.initialization_report = run_emt_native_initialization(problem=self, options=self.options)
+            if self.initialization_report.status == EmtInitializationStatus.FAILED:
+                raise ValueError(self.initialization_report.message)
+        elif self.options.initialization_method == EmtInitializationMethod.Explicit:
             self.initialization_report = EmtInitializationReport(method_requested=EmtInitializationMethod.Explicit)
             self.initialization_report.status = EmtInitializationStatus.RESOLVED
             self.initialization_report.method_used = EmtInitializationMethod.Explicit
@@ -2318,6 +2367,26 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
         _drop_nonfinite_initialization_entries(self)
+        if self.options.initialization_method == EmtInitializationMethod.Explicit:
+            # Explicit initialization only evaluates device seeds. Record the
+            # assembled network error instead of reporting the default zero.
+            algebraic_residual = max(
+                (abs(float(equation.eval_uid(final_bindings)))
+                 for equation in self.get_algebraic_eqs()),
+                default=0.0,
+            )
+            self.initialization_report.initial_residual_inf = algebraic_residual
+            self.initialization_report.final_residual_inf = algebraic_residual
+            self.initialization_report.message = (
+                f"Explicit device initialization completed with algebraic residual "
+                f"{algebraic_residual:.3e}; periodic steady state was not verified."
+            )
+            if algebraic_residual > self.options.tolerance and self.logger is not None:
+                self.logger.add_warning(
+                    msg="EMT explicit initialization exceeds algebraic tolerance.",
+                    value=f"{algebraic_residual:.3e}",
+                    expected_value=f"<= {self.options.tolerance:.3e}",
+                )
         if self.options.initialization_method == EmtInitializationMethod.PseudoTransient:
             self.initialization_report = validate_emt_periodic_initialization(
                 problem=self,
@@ -2467,17 +2536,15 @@ class EmtProblemDae(EmtProblemTemplate):
             return False
         for block in mdl.get_all_blocks():
             for variable in list(block.state_vars) + list(block.algebraic_vars):
-                if variable.uid not in self.uid2idx_vars:
-                    continue
-                value = self.init_guess.get(variable.uid, None)
-                if value is None or not np.isfinite(float(value)):
-                    return False
+                if variable.uid in self.uid2idx_vars:
+                    value = self.init_guess.get(variable.uid, None)
+                    if value is None or not np.isfinite(float(value)):
+                        return False
             for differential in block.diff_vars:
-                if differential.uid not in self.uid2idx_diff:
-                    continue
-                value = self.diff_init_guess.get(differential.uid, None)
-                if value is None or not np.isfinite(float(value)):
-                    return False
+                if differential.uid in self.uid2idx_diff:
+                    value = self.diff_init_guess.get(differential.uid, None)
+                    if value is None or not np.isfinite(float(value)):
+                        return False
             for event_var, event_expr in block.event_dict.items():
                 if (isinstance(event_var, Var)
                         and isinstance(event_expr, Const)
@@ -2858,6 +2925,25 @@ class EmtProblemDae(EmtProblemTemplate):
             raise EmtInterfaceValidationError(error_msg)
         else:
             pass
+
+    def _validate_balanced_pf_line_compatibility(self) -> None:
+        """Require PF3 when a PI line's phase matrices exceed the PF model."""
+        if self.power_flow_results_3ph is not None or self.power_flow_results is None:
+            return
+        for line in self.grid.lines:
+            model = line.emt_model
+            if model is not None:
+                is_pi_line = any(
+                    state.name.startswith("q_f_")
+                    for block in model.get_all_blocks()
+                    for state in block.state_vars
+                )
+                if is_pi_line and _balanced_pf_line_matrix_mismatch(line) > 1.0e-6:
+                    raise ValueError(
+                        f"EMT PI line '{line.name}' has phase matrices incompatible with "
+                        "balanced power flow. Run three-phase power flow and pass "
+                        "its results as pf_results_3ph."
+                    )
 
     def _validate_bus_emt_models_ready(self) -> None:
         """
@@ -4709,30 +4795,16 @@ class EmtProblemDae(EmtProblemTemplate):
 
         rt.bind_terminals(v_f_vars, v_t_vars)
 
-        if self.power_flow_results_3ph is not None:
+        if self.power_flow_results_3ph is not None or self.power_flow_results is not None:
+            if self.power_flow_results_3ph is None and self.options.verbose:
+                model_name = "Bergeron" if is_bergeron else "JMARTI"
+                print(f"Initializing {model_name} line variables assuming a balanced power flow")
             if is_bergeron:
-                self._try_set_bergeron_pf_init(mdl=mdl, rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
+                self._try_set_bergeron_pf_init(rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
             else:
-                self._try_set_jmarti_pf_init(mdl=mdl, rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
-        else:
-            if self.power_flow_results is not None:
-                if self.options.verbose:
-                    if is_bergeron:
-                        print("Initializing bergeron line variables assuming a balanced power flow")
-                    else:
-                        print("Initializing JMARTI line variables assuming a balanced power flow")
-                else:
-                    pass
-
-                if is_bergeron:
-                    self._try_set_bergeron_pf_init_balanced(mdl=mdl, rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
-                else:
-                    self._try_set_jmarti_pf_init_balanced(mdl=mdl, rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
-            else:
-                if self.options.verbose:
-                    print("No Power Flow results given.")
-                else:
-                    pass
+                self._try_set_jmarti_pf_init(rt=rt, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase)
+        elif self.options.verbose:
+            print("No Power Flow results given.")
 
         i_f_exprs: List[Any]
         i_t_exprs: List[Any]
@@ -4814,27 +4886,19 @@ class EmtProblemDae(EmtProblemTemplate):
             br_vt_keys=br_vt_keys,
         )
 
-        if self.power_flow_results_3ph is not None:
+        if self.power_flow_results_3ph is not None or self.power_flow_results is not None:
+            if self.power_flow_results_3ph is None and self.options.verbose:
+                print("Initializing branch variables assuming a balanced power flow")
             if is_vsc and vsc_index >= 0:
                 self._try_set_vsc_branch_pf_init(mdl=mdl, f_bus_idx=f, t_bus_idx=t, sbase=sbase, vsc_index=vsc_index)
             else:
-                self._try_set_branch_pf_init(mdl=mdl, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase, is_vsc=is_vsc, vsc_index=vsc_index)
-        else:
-            if self.power_flow_results is not None:
-                if self.options.verbose:
-                    print("Initializing branch variables assuming a balanced power flow")
-                else:
-                    pass
-
-                if is_vsc and vsc_index >= 0:
-                    self._try_set_vsc_branch_pf_init_balanced(mdl=mdl, f_bus_idx=f, t_bus_idx=t, sbase=sbase, vsc_index=vsc_index)
-                else:
-                    self._try_set_branch_pf_init_balanced(mdl=mdl, branch_index=current_pf_branch_index, f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase, static_parameter_values_mapping=static_parameter_values_mapping, is_vsc=is_vsc, vsc_index=vsc_index)
-            else:
-                if self.options.verbose:
-                    print("No Power Flow results given.")
-                else:
-                    pass
+                self._try_set_branch_pf_init(
+                    mdl=mdl, branch_index=current_pf_branch_index,
+                    f_bus_idx=f, t_bus_idx=t, sbase=grid.Sbase,
+                    static_parameter_values_mapping=static_parameter_values_mapping,
+                )
+        elif self.options.verbose:
+            print("No Power Flow results given.")
 
     def _connect_branch_terminal_voltages(self,
                                           branch: Any,
@@ -5220,21 +5284,12 @@ class EmtProblemDae(EmtProblemTemplate):
             static_parameter_values_mapping=static_parameter_values_mapping,
         )
 
-        if self.power_flow_results_3ph is not None:
+        if self.power_flow_results_3ph is not None or self.power_flow_results is not None:
+            if self.power_flow_results_3ph is None and self.options.verbose:
+                print("Initializing bus variables assuming a balanced power flow")
             self._try_set_bus_pf_init(bus=bus, mdl=mdl, bus_index=bus_index)
-        else:
-            if self.power_flow_results is not None:
-                if self.options.verbose:
-                    print("Initializing bus variables assuming a balanced power flow")
-                else:
-                    pass
-
-                self._try_set_bus_pf_init_balanced(bus=bus, mdl=mdl, bus_index=bus_index)
-            else:
-                if self.options.verbose:
-                    print("No Power Flow results given.")
-                else:
-                    pass
+        elif self.options.verbose:
+            print("No Power Flow results given.")
 
 
     # ---------------------------------------------------------------------
@@ -5368,25 +5423,12 @@ class EmtProblemDae(EmtProblemTemplate):
             )
 
         # seed store to save the different injections in a bus
-        seed_store: Optional[EmtInjectionSeedStore]
-
-        if self.power_flow_results_3ph is not None:
-            seed_store = self._build_injection_seed_store_3ph(
-                grid=grid,
-                bus_dict=bus_dict,
-                injection_devices=injection_devices,
-                sbase=grid.Sbase,
-            )
-        else:
-            if self.power_flow_results is not None:
-                seed_store = self._build_injection_seed_store_balanced(
-                    grid=grid,
-                    bus_dict=bus_dict,
-                    injection_devices=injection_devices,
-                    sbase=grid.Sbase,
-                )
-            else:
-                seed_store = None
+        seed_store: Optional[EmtInjectionSeedStore] = self._build_injection_seed_store(
+            grid=grid,
+            bus_dict=bus_dict,
+            injection_devices=injection_devices,
+            sbase=grid.Sbase,
+        )
 
         for injection_index, inj in enumerate(injection_devices):
             self._build_emt_injection_device(
@@ -5933,6 +5975,12 @@ class EmtProblemDae(EmtProblemTemplate):
     # ---------------------------------------------------------------------
     # PF INIT
     # ---------------------------------------------------------------------
+    def _get_bus_voltage_vector(self, bus_index: int) -> np.ndarray:
+        """Return NABC bus phasors from three-phase PF, or balanced PF otherwise."""
+        if self.power_flow_results_3ph is not None:
+            return self._get_bus_voltage_vector_3ph(bus_index)
+        return self._get_bus_voltage_vector_balanced(bus_index)
+
     def _get_bus_voltage_vector_3ph(self, bus_index: int) -> np.ndarray:
         """
         Return the bus phase-voltage phasors from the three-phase PF result.
@@ -6103,30 +6151,17 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return power_vector
 
-    def _build_injection_seed_store_3ph(
+    def _build_injection_seed_store(
             self,
             grid: MultiCircuit,
             bus_dict: Dict[Any, int],
             injection_devices: List[Any],
             sbase: float,
-    ) -> EmtInjectionSeedStore:
-        """
-        Build the PF seed store for EMT injections using the three-phase PF snapshot.
-
-        The algorithm mirrors the RMS logic:
-        1. loads and shunts contribute fixed known power injections,
-        2. the remaining bus power is treated as residual,
-        3. the residual is distributed among source-like injections on the same bus.
-
-        The result is one per-device seed, which is exactly what the current EMT
-        code is missing when multiple injections share the same bus.
-
-        :param grid: Network model.
-        :param bus_dict: Bus-to-index lookup.
-        :param injection_devices: Fixed injection list used by the EMT builder.
-        :param sbase: System base power.
-        :return: Preallocated seed store.
-        """
+    ) -> Optional[EmtInjectionSeedStore]:
+        """Allocate PF bus-power residuals among EMT injection devices."""
+        use_3ph: bool = self.power_flow_results_3ph is not None
+        if not use_3ph and self.power_flow_results is None:
+            return None
         n_buses: int = len(grid.buses)
         n_injections: int = len(injection_devices)
 
@@ -6157,11 +6192,14 @@ class EmtProblemDae(EmtProblemTemplate):
                     target_dc_power[bus_index] = 0.0
                 else:
                     target_dc_power[bus_index] = float(np.real(self.power_flow_results.Sbus[bus_index] / sbase))
-            else:
+            elif use_3ph:
                 target_ac_power[bus_index, 0] = complex(self.power_flow_results_3ph.Sbus_N[bus_index] / sbase)
                 target_ac_power[bus_index, 1] = complex(self.power_flow_results_3ph.Sbus_A[bus_index] / sbase)
                 target_ac_power[bus_index, 2] = complex(self.power_flow_results_3ph.Sbus_B[bus_index] / sbase)
                 target_ac_power[bus_index, 3] = complex(self.power_flow_results_3ph.Sbus_C[bus_index] / sbase)
+            else:
+                phase_power: complex = complex(self.power_flow_results.Sbus[bus_index] / sbase) / 3.0
+                target_ac_power[bus_index, 1:4] = phase_power
             bus_index += 1
 
         injection_index: int = 0
@@ -6181,12 +6219,18 @@ class EmtProblemDae(EmtProblemTemplate):
                     source_counts_dc[bus_index] += 1
             else:
                 if injection.idtag in load_lookup:
-                    fixed_power_ac: np.ndarray = self._get_load_fixed_power_vector_3ph(injection)
+                    if use_3ph:
+                        fixed_power_ac: np.ndarray = self._get_load_fixed_power_vector_3ph(injection)
+                    else:
+                        fixed_power_ac = self._get_load_fixed_power_vector_balanced(injection, sbase)
                     fixed_ac_power[bus_index, :] += fixed_power_ac
                     seed_store.set_ac_seed(injection_index, fixed_power_ac)
                 else:
                     if injection.idtag in shunt_lookup:
-                        fixed_power_ac = self._get_shunt_fixed_power_vector_3ph(injection, bus_index)
+                        if use_3ph:
+                            fixed_power_ac = self._get_shunt_fixed_power_vector_3ph(injection, bus_index)
+                        else:
+                            fixed_power_ac = self._get_shunt_fixed_power_vector_balanced(injection, bus_index, sbase)
                         fixed_ac_power[bus_index, :] += fixed_power_ac
                         seed_store.set_ac_seed(injection_index, fixed_power_ac)
                     else:
@@ -6195,6 +6239,8 @@ class EmtProblemDae(EmtProblemTemplate):
                         source_counts_ac[bus_index] += 1
             injection_index += 1
 
+        seed_source: str = "3ph" if use_3ph else "balanced"
+        warning_prefix: str = "" if use_3ph else "Balanced "
         bus_index = 0
         while bus_index < n_buses:
             if grid.buses[bus_index].is_dc:
@@ -6205,12 +6251,12 @@ class EmtProblemDae(EmtProblemTemplate):
                     if abs(residual_dc) > 1.0e-9:
                         if self.logger is not None:
                             self.logger.add_warning(
-                                msg="DC EMT injection residual could not be assigned.",
+                                msg=f"{warning_prefix}DC EMT injection residual could not be assigned.",
                                 device="EmtProblemDae",
                                 value=f"bus_index={bus_index}, residual={residual_dc}",
                                 expected_value="At least one source-like DC injection",
                                 device_class="EMT",
-                                device_property="injection_seed_store_3ph",
+                                device_property=f"injection_seed_store_{seed_source}",
                             )
                         else:
                             pass
@@ -6256,12 +6302,12 @@ class EmtProblemDae(EmtProblemTemplate):
                     if np.max(np.abs(residual_ac)) > 1.0e-9:
                         if self.logger is not None:
                             self.logger.add_warning(
-                                msg="AC EMT injection residual could not be assigned.",
+                                msg=f"{warning_prefix}AC EMT injection residual could not be assigned.",
                                 device="EmtProblemDae",
                                 value=f"bus_index={bus_index}, residual={residual_ac}",
                                 expected_value="At least one source-like AC injection",
                                 device_class="EMT",
-                                device_property="injection_seed_store_3ph",
+                                device_property=f"injection_seed_store_{seed_source}",
                             )
                         else:
                             pass
@@ -6303,200 +6349,39 @@ class EmtProblemDae(EmtProblemTemplate):
 
         return seed_store
 
-    def _build_injection_seed_store_balanced(
-            self,
-            grid: MultiCircuit,
-            bus_dict: Dict[Any, int],
-            injection_devices: List[Any],
-            sbase: float,
-    ) -> EmtInjectionSeedStore:
+    def _warn_unmapped_load_power(self, injection: Any, mdl: Block, phase_power: np.ndarray) -> None:
+        """Warn about PF components omitted by power-parameterized AC loads.
+
+        Inspect child mappings as well as the wrapper. Models without any
+        per-phase scheduled-power mapping have an unknown contract here.
         """
-        Build the PF seed store for EMT injections using the balanced PF snapshot.
-
-        The balanced PF gives one three-phase complex bus injection. This function
-        converts it into balanced ABC phase powers and then applies the same
-        residual-allocation logic as the three-phase version.
-
-        :param grid: Network model.
-        :param bus_dict: Bus-to-index lookup.
-        :param injection_devices: Fixed injection list used by the EMT builder.
-        :param sbase: System base power.
-        :return: Preallocated seed store.
-        """
-        n_buses: int = len(grid.buses)
-        n_injections: int = len(injection_devices)
-
-        seed_store: EmtInjectionSeedStore = EmtInjectionSeedStore(n_injections)
-
-        target_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
-        fixed_ac_power: np.ndarray = np.zeros((n_buses, 4), dtype=np.complex128)
-
-        target_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-        fixed_dc_power: np.ndarray = np.zeros(n_buses, dtype=np.float64)
-
-        source_indices_ac: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_ac: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        source_indices_dc: np.ndarray = -np.ones((n_buses, n_injections), dtype=np.int64)
-        source_counts_dc: np.ndarray = np.zeros(n_buses, dtype=np.int64)
-
-        load_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.loads)
-        shunt_lookup: Dict[str, int] = _build_device_idtag_lookup(grid.shunts)
-
-        bus_index: int = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                if self.power_flow_results is None:
-                    target_dc_power[bus_index] = 0.0
-                else:
-                    target_dc_power[bus_index] = float(np.real(self.power_flow_results.Sbus[bus_index] / sbase))
-            else:
-                bus_power: complex = complex(self.power_flow_results.Sbus[bus_index] / sbase)
-                phase_power: complex = bus_power / 3.0
-
-                target_ac_power[bus_index, 0] = 0.0 + 0.0j
-                target_ac_power[bus_index, 1] = phase_power
-                target_ac_power[bus_index, 2] = phase_power
-                target_ac_power[bus_index, 3] = phase_power
-            bus_index += 1
-
-        injection_index: int = 0
-        while injection_index < n_injections:
-            injection: Any = injection_devices[injection_index]
-            bus_index = int(bus_dict[injection.bus])
-
-            if injection.bus.is_dc:
-                if injection.idtag in load_lookup:
-                    fixed_power_dc: float = -float(injection.P) / sbase
-                    fixed_dc_power[bus_index] += fixed_power_dc
-                    seed_store.set_dc_seed(injection_index, fixed_power_dc)
-                else:
-                    row_index_dc: int = int(source_counts_dc[bus_index])
-                    source_indices_dc[bus_index, row_index_dc] = injection_index
-                    source_counts_dc[bus_index] += 1
-            else:
-                if injection.idtag in load_lookup:
-                    fixed_power_ac: np.ndarray = self._get_load_fixed_power_vector_balanced(injection, sbase)
-                    fixed_ac_power[bus_index, :] += fixed_power_ac
-                    seed_store.set_ac_seed(injection_index, fixed_power_ac)
-                else:
-                    if injection.idtag in shunt_lookup:
-                        fixed_power_ac = self._get_shunt_fixed_power_vector_balanced(injection, bus_index, sbase)
-                        fixed_ac_power[bus_index, :] += fixed_power_ac
-                        seed_store.set_ac_seed(injection_index, fixed_power_ac)
-                    else:
-                        row_index_ac: int = int(source_counts_ac[bus_index])
-                        source_indices_ac[bus_index, row_index_ac] = injection_index
-                        source_counts_ac[bus_index] += 1
-            injection_index += 1
-
-        bus_index = 0
-        while bus_index < n_buses:
-            if grid.buses[bus_index].is_dc:
-                residual_dc: float = float(target_dc_power[bus_index] - fixed_dc_power[bus_index])
-                source_count_dc: int = int(source_counts_dc[bus_index])
-
-                if source_count_dc == 0:
-                    if abs(residual_dc) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="Balanced DC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_dc}",
-                                expected_value="At least one source-like DC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_balanced",
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    total_weight_dc: float = 0.0
-                    source_row_index_dc: int = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-                        total_weight_dc += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_dc += 1
-
-                    remaining_weight_dc: float = total_weight_dc
-                    remaining_residual_dc: float = residual_dc
-                    source_row_index_dc = 0
-
-                    while source_row_index_dc < source_count_dc:
-                        injection_index = int(source_indices_dc[bus_index, source_row_index_dc])
-
-                        if source_row_index_dc == source_count_dc - 1:
-                            allocated_dc: float = remaining_residual_dc
-                        else:
-                            weight_dc: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_dc > 0.0:
-                                share_dc: float = weight_dc / remaining_weight_dc
-                            else:
-                                share_dc = 1.0 / float(source_count_dc - source_row_index_dc)
-
-                            allocated_dc = remaining_residual_dc * share_dc
-                            remaining_residual_dc -= allocated_dc
-                            remaining_weight_dc -= weight_dc
-
-                        seed_store.set_dc_seed(injection_index, allocated_dc)
-                        source_row_index_dc += 1
-            else:
-                residual_ac: np.ndarray = target_ac_power[bus_index, :] - fixed_ac_power[bus_index, :]
-                source_count_ac: int = int(source_counts_ac[bus_index])
-
-                if source_count_ac == 0:
-                    if np.max(np.abs(residual_ac)) > 1.0e-9:
-                        if self.logger is not None:
-                            self.logger.add_warning(
-                                msg="Balanced AC EMT injection residual could not be assigned.",
-                                device="EmtProblemDae",
-                                value=f"bus_index={bus_index}, residual={residual_ac}",
-                                expected_value="At least one source-like AC injection",
-                                device_class="EMT",
-                                device_property="injection_seed_store_balanced",
-                            )
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    total_weight_ac: float = 0.0
-                    source_row_index_ac: int = 0
-
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-                        total_weight_ac += _get_source_seed_weight(injection_devices[injection_index])
-                        source_row_index_ac += 1
-
-                    remaining_weight_ac: float = total_weight_ac
-                    remaining_residual_ac: np.ndarray = residual_ac.copy()
-                    source_row_index_ac = 0
-
-                    while source_row_index_ac < source_count_ac:
-                        injection_index = int(source_indices_ac[bus_index, source_row_index_ac])
-
-                        if source_row_index_ac == source_count_ac - 1:
-                            allocated_ac: np.ndarray = remaining_residual_ac.copy()
-                        else:
-                            weight_ac: float = _get_source_seed_weight(injection_devices[injection_index])
-
-                            if remaining_weight_ac > 0.0:
-                                share_ac: float = weight_ac / remaining_weight_ac
-                            else:
-                                share_ac = 1.0 / float(source_count_ac - source_row_index_ac)
-
-                            allocated_ac = remaining_residual_ac * share_ac
-                            remaining_residual_ac = remaining_residual_ac - allocated_ac
-                            remaining_weight_ac -= weight_ac
-
-                        seed_store.set_ac_seed(injection_index, allocated_ac)
-                        source_row_index_ac += 1
-            bus_index += 1
-
-        return seed_store
+        if injection.device_type != DeviceType.LoadDevice or self.logger is None:
+            return
+        mapped_keys = {
+            key for block in mdl.get_all_blocks()
+            for key, variable in block.api_obj_mapping.items() if variable is not None
+        }
+        power_keys = {
+            getattr(ParamPowerFlowReferenceType, f"{prefix}_{phase}")
+            for prefix in ("Pl0", "Ql0") for phase in "ABC"
+        }
+        if not mapped_keys.intersection(power_keys):
+            return
+        for index, phase in enumerate("ABC", start=1):
+            power = phase_power[index]
+            for prefix, component, value, unit in (
+                ("Pl0", "active", float(np.real(power)), "MW"),
+                ("Ql0", "reactive", float(np.imag(power)), "MVAr"),
+            ):
+                key = getattr(ParamPowerFlowReferenceType, f"{prefix}_{phase}")
+                if abs(value) > 1.0e-9 and key not in mapped_keys:
+                    self.logger.add_warning(
+                        msg=f"EMT load has no {component}-power mapping for nonzero PF demand.",
+                        device=injection.name,
+                        value=f"phase {phase}: {abs(value) * self.grid.Sbase:.6g} {unit}",
+                        expected_value=f"A load model representing phase-{phase} {component} power",
+                        comment="The PF operating point may be inconsistent with the EMT load equations.",
+                    )
 
     def _apply_injection_seed(
             self,
@@ -6553,13 +6438,11 @@ class EmtProblemDae(EmtProblemTemplate):
                     )
         else:
             phase_power: np.ndarray = seed_store.get_ac_seed(injection_index)
+            self._warn_unmapped_load_power(injection, mdl, phase_power)
             phase_current_vector: np.ndarray = np.zeros(4, dtype=np.complex128)
             preserve_generator_current_seed: bool
 
-            if self.power_flow_results_3ph is None:
-                voltage_vector: np.ndarray = self._get_bus_voltage_vector_balanced(bus_index)
-            else:
-                voltage_vector = self._get_bus_voltage_vector_3ph(bus_index)
+            voltage_vector: np.ndarray = self._get_bus_voltage_vector(bus_index)
 
             # Impedance-equivalent EMT loads derive R/L/C from scheduled P/Q.
             # Use the actual PF voltage so their t=0 component currents agree
@@ -6570,6 +6453,18 @@ class EmtProblemDae(EmtProblemTemplate):
                 value=float(np.abs(voltage_vector[1])),
                 persist_after_native_init=True,
             )
+            if self.power_flow_results_3ph is not None:
+                for phase_index, magnitude_key in (
+                    (1, VarPowerFlowReferenceType.Vm_A),
+                    (2, VarPowerFlowReferenceType.Vm_B),
+                    (3, VarPowerFlowReferenceType.Vm_C),
+                ):
+                    self.set_if_exists(
+                        mdl=mdl,
+                        key=magnitude_key,
+                        value=float(np.abs(voltage_vector[phase_index])),
+                        persist_after_native_init=True,
+                    )
 
             if injection.device_type == DeviceType.GeneratorDevice and generator_count_same_bus <= 1:
                 preserve_generator_current_seed = False
@@ -6663,7 +6558,13 @@ class EmtProblemDae(EmtProblemTemplate):
                     ia_inst = self._temp_init_guess.get(ia_var.uid, 0.0) if ia_var is not None else 0.0
                     ib_inst = self._temp_init_guess.get(ib_var.uid, 0.0) if ib_var is not None else 0.0
                     ic_inst = self._temp_init_guess.get(ic_var.uid, 0.0) if ic_var is not None else 0.0
-                    neutral_inst = -(ia_inst + ib_inst + ic_inst)
+                    # A grounded-star load returns phase imbalance through its
+                    # internal grounding link, not the external neutral port.
+                    if (injection.device_type == DeviceType.LoadDevice
+                            and has_emt_internal_grounding_link(block=mdl)):
+                        neutral_inst = 0.0
+                    else:
+                        neutral_inst = -(ia_inst + ib_inst + ic_inst)
                     self._temp_init_guess[neutral_var.uid] = float(neutral_inst)
                     self._temp_post_init_guess[neutral_var.uid] = float(neutral_inst)
             else:
@@ -6692,157 +6593,37 @@ class EmtProblemDae(EmtProblemTemplate):
                     pass
                 phase_index += 1
 
-    def _try_set_bus_pf_init(self, bus: Bus,
-                             mdl: Block,
-                             bus_index: int) -> None:
-        """
-        Initialize bus voltage variables from three-phase power-flow results.
-
-        Phasor results are transformed into instantaneous abc-domain values at t = 0.
-        Only variables that exist in the model external mapping are initialized.
-
-        :param bus: Bus device
-        :param mdl: Bus symbolic block.
-        :param bus_index: Bus index in the power-flow results.
-        :return: None
-        """
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-
+    def _try_set_bus_pf_init(self, bus: Bus, mdl: Block, bus_index: int) -> None:
+        """Seed mapped bus voltages from three-phase or balanced PF results."""
         if bus.is_dc:
-
-            if self.power_flow_results is not None:
-                # DC bus: use Vdc (magnitude) -> angle is not applicable for DC
-                self.set_init_guess_and_preserve_post_init(
-                    mdl,
-                    VarPowerFlowReferenceType.Vdc,
-                    float(np.abs(self.power_flow_results.voltage[bus_index]))
-                )
-            else:
-                raise ValueError(f"EMT simulation with DC branches requires the non unbalanced PowerFlow to be calculated.")
-
-        else:
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_N) is not None:
-                V_N = self.power_flow_results_3ph.voltage_N[bus_index]
-                v_N: float = np.sqrt(2.0) * np.imag(V_N)
-                d_v_N: float = omega_base * np.sqrt(2.0) * np.real(V_N)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_N, v_N)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_N, d_v_N)
-            else:
-                pass
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_A) is not None:
-                V_A = self.power_flow_results_3ph.voltage_A[bus_index]
-                v_A: float = np.sqrt(2.0) * np.imag(V_A)
-                d_v_A: float = omega_base * np.sqrt(2.0) * np.real(V_A)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_A, v_A)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_A, d_v_A)
-            else:
-                pass
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_B) is not None:
-                V_B = self.power_flow_results_3ph.voltage_B[bus_index]
-                v_B: float = np.sqrt(2.0) * np.imag(V_B)
-                d_v_B: float = omega_base * np.sqrt(2.0) * np.real(V_B)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_B, v_B)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_B, d_v_B)
-            else:
-                pass
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_C) is not None:
-                V_C = self.power_flow_results_3ph.voltage_C[bus_index]
-                v_C: float = np.sqrt(2.0) * np.imag(V_C)
-                d_v_C: float = omega_base * np.sqrt(2.0) * np.real(V_C)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_C, v_C)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_C, d_v_C)
-            else:
-                pass
-
-    def _try_set_bus_pf_init_balanced(self, bus: Bus,
-                                      mdl: Block,
-                                      bus_index: int) -> None:
-        """
-        Initialize bus voltage variables from balanced power-flow results.
-
-        The balanced power flow provides one complex bus-voltage phasor per AC bus in
-        self.power_flow_results.voltage. This phasor is interpreted as the balanced
-        phase-A phasor, and the remaining phases are reconstructed as:
-
-            V_A = V
-            V_B = V * exp(-j*2*pi/3)
-            V_C = V * exp(+j*2*pi/3)
-            V_N = 0
-
-        Phasor results are transformed into instantaneous abc-domain values at t = 0.
-        Only variables that exist in the model external mapping are initialized.
-
-        :param bus: Bus device
-        :param mdl: Bus symbolic block.
-        :param bus_index: Bus index in the power-flow results.
-        :return: None
-        """
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-
-        if bus.is_dc:
-
-            if self.power_flow_results is not None:
-                # DC bus: use Vdc (magnitude) -> angle is not applicable for DC
-                self.set_init_guess_and_preserve_post_init(
-                    mdl,
-                    VarPowerFlowReferenceType.Vdc,
-                    float(np.abs(self.power_flow_results.voltage[bus_index]))
-                )
-            else:
+            if self.power_flow_results is None:
                 raise ValueError(
                     "EMT simulation with DC branches requires the non unbalanced PowerFlow to be calculated."
                 )
+            self.set_init_guess_and_preserve_post_init(
+                mdl,
+                VarPowerFlowReferenceType.Vdc,
+                float(np.abs(self.power_flow_results.voltage[bus_index])),
+            )
+            return
 
-        else:
-
-            if self.power_flow_results is None:
-                raise ValueError(
-                    "Balanced EMT initialization requires the balanced PowerFlow to be calculated."
+        voltage_vector: np.ndarray = self._get_bus_voltage_vector(bus_index)
+        omega_base: float = 2.0 * np.pi * self.grid.fBase
+        phase_mappings = (
+            (0, VarPowerFlowReferenceType.v_N, VarPowerFlowReferenceType.d_v_N),
+            (1, VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.d_v_A),
+            (2, VarPowerFlowReferenceType.v_B, VarPowerFlowReferenceType.d_v_B),
+            (3, VarPowerFlowReferenceType.v_C, VarPowerFlowReferenceType.d_v_C),
+        )
+        for phase_index, voltage_key, derivative_key in phase_mappings:
+            if _get_external_mapping_var_if_present(mdl=mdl, key=voltage_key) is not None:
+                phasor: complex = complex(voltage_vector[phase_index])
+                self.set_init_guess_and_preserve_post_init(
+                    mdl, voltage_key, float(np.sqrt(2.0) * np.imag(phasor))
                 )
-
-            alpha: float = 2.0 * np.pi / 3.0
-            V_bus: CxVec = self.power_flow_results.voltage[bus_index]
-
-            V_N: complex = 0.0 + 0.0j
-            V_A: CxVec = V_bus
-            V_B: complex = V_bus * np.exp(-1j * alpha)
-            V_C: complex = V_bus * np.exp(+1j * alpha)
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_N) is not None:
-                v_N: float = np.sqrt(2.0) * np.imag(V_N)
-                d_v_N: float = omega_base * np.sqrt(2.0) * np.real(V_N)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_N, v_N)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_N, d_v_N)
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_A) is not None:
-                v_A: float = np.sqrt(2.0) * np.imag(V_A)
-                d_v_A: float = omega_base * np.sqrt(2.0) * np.real(V_A)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_A, v_A)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_A, d_v_A)
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_B) is not None:
-                v_B: float = np.sqrt(2.0) * np.imag(V_B)
-                d_v_B: float = omega_base * np.sqrt(2.0) * np.real(V_B)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_B, v_B)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_B, d_v_B)
-
-            if _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.v_C) is not None:
-                v_C: float = np.sqrt(2.0) * np.imag(V_C)
-                d_v_C: float = omega_base * np.sqrt(2.0) * np.real(V_C)
-
-                self.set_init_guess_and_preserve_post_init(mdl, VarPowerFlowReferenceType.v_C, v_C)
-                self.set_diff_init_guess(mdl, VarPowerFlowReferenceType.d_v_C, d_v_C)
+                self.set_diff_init_guess(
+                    mdl, derivative_key, float(omega_base * np.sqrt(2.0) * np.real(phasor))
+                )
 
     def _get_vsc_terminal_indices(self,
                                   f_bus_idx: int,
@@ -6937,20 +6718,8 @@ class EmtProblemDae(EmtProblemTemplate):
             # family instead of applying it to every VSC exposing ``Pe``/``Qe``.
             p_init_value: float = float(-0.5 * np.sqrt(2.0) * np.abs(V1) * np.sqrt(2.0) * np.abs(I1) * np.cos(phi))
             q_init_value: float = float(0.5 * np.sqrt(2.0) * np.abs(V1) * np.sqrt(2.0) * np.abs(I1) * np.sin(phi))
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Pe", value=p_init_value)
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Qe", value=q_init_value)
-            pe_vars: List[Var] = _find_internal_vars_by_name(mdl, "Pe")
-            qe_vars: List[Var] = _find_internal_vars_by_name(mdl, "Qe")
-            pe_var: Var
-            qe_var: Var
-
-            for pe_var in pe_vars:
-                self._temp_init_guess[pe_var.uid] = float(p_init_value)
-                self._temp_post_init_guess[pe_var.uid] = float(p_init_value)
-
-            for qe_var in qe_vars:
-                self._temp_init_guess[qe_var.uid] = float(q_init_value)
-                self._temp_post_init_guess[qe_var.uid] = float(q_init_value)
+            self.set_if_exists(mdl, VarPowerFlowReferenceType.Pe, p_init_value)
+            self.set_if_exists(mdl, VarPowerFlowReferenceType.Qe, q_init_value)
         else:
             pass
 
@@ -7039,46 +6808,13 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
 
         if _has_vsc_positive_sequence_pf_contract(target_block):
-            pe_vars = _find_internal_vars_by_name(target_block, "Pe")
-            qe_vars = _find_internal_vars_by_name(target_block, "Qe")
-            p_ref_vars: List[Var] = _find_internal_vars_by_name(target_block, "P_ref")
-            q_ref_vars: List[Var] = _find_internal_vars_by_name(target_block, "Q_ref")
             v_ref_vars: List[Var] = _find_internal_vars_by_name(target_block, "V_ref")
-            p_ref_var: Var
-            q_ref_var: Var
             v_ref_var: Var
 
-            self.set_internal_init_if_exists(target_block, "Pe", p_init_value)
-            self.set_internal_init_if_exists(target_block, "Qe", q_init_value)
-            self.set_internal_init_if_exists(mdl, "Pe", p_init_value)
-            self.set_internal_init_if_exists(mdl, "Qe", q_init_value)
-
-            pe_init_var: Optional[Var] = _find_internal_var_for_init(target_block, "Pe")
-            qe_init_var: Optional[Var] = _find_internal_var_for_init(target_block, "Qe")
-            if pe_init_var is None:
-                pass
-            else:
-                self._temp_post_init_guess[pe_init_var.uid] = p_init_value
-            if qe_init_var is None:
-                pass
-            else:
-                self._temp_post_init_guess[qe_init_var.uid] = q_init_value
-
-            for pe_var in pe_vars:
-                self._temp_init_guess[pe_var.uid] = p_init_value
-                self._temp_post_init_guess[pe_var.uid] = p_init_value
-
-            for qe_var in qe_vars:
-                self._temp_init_guess[qe_var.uid] = q_init_value
-                self._temp_post_init_guess[qe_var.uid] = q_init_value
-
-            for p_ref_var in p_ref_vars:
-                self._temp_init_guess[p_ref_var.uid] = p_init_value
-                self._temp_post_init_guess[p_ref_var.uid] = p_init_value
-
-            for q_ref_var in q_ref_vars:
-                self._temp_init_guess[q_ref_var.uid] = q_init_value
-                self._temp_post_init_guess[q_ref_var.uid] = q_init_value
+            self.set_if_exists(target_block, VarPowerFlowReferenceType.Pe, p_init_value)
+            self.set_if_exists(target_block, VarPowerFlowReferenceType.Qe, q_init_value)
+            self.set_if_exists(target_block, VarPowerFlowReferenceType.P, p_init_value)
+            self.set_if_exists(target_block, VarPowerFlowReferenceType.Q, q_init_value)
 
             for v_ref_var in v_ref_vars:
                 self._set_runtime_parameter_seed_by_uid(
@@ -7097,101 +6833,106 @@ class EmtProblemDae(EmtProblemTemplate):
                                     t_bus_idx: int,
                                     sbase: float,
                                     vsc_index: int) -> None:
+        """Seed VSC terminals and controls from balanced or three-phase PF.
+
+        Preserve each PF format's power fallback and positive-sequence contract;
+        use one common mapping stage for terminal values and controller inputs.
         """
-        Initialize a VSC branch from three-phase PF results using the converter
-        external mapping as the source of truth.
-        """
+        pf_results = self.power_flow_results
         pf_results_3ph = self.power_flow_results_3ph
+        if pf_results_3ph is None and pf_results is None:
+            return
         ac_bus_idx, dc_bus_idx, ac_is_from = self._get_vsc_terminal_indices(
-            f_bus_idx=f_bus_idx,
-            t_bus_idx=t_bus_idx,
+            f_bus_idx=f_bus_idx, t_bus_idx=t_bus_idx,
         )
-
         if pf_results_3ph is None:
-            if self.power_flow_results is None:
-                return
+            voltage_vector = self._get_bus_voltage_vector_balanced(ac_bus_idx)
+            VA, VB, VC = voltage_vector[1:4]
+            VN = 0.0 + 0.0j
+
+            if _has_vsc_positive_sequence_pf_contract(mdl):
+                S_ac_total = _get_balanced_vsc_ac_power_for_positive_sequence_seed(pf_results, vsc_index) / sbase
             else:
-                balanced_voltage: complex = self.power_flow_results.voltage[ac_bus_idx]
-                VA = balanced_voltage
-                VB = balanced_voltage * np.exp(-1j * 2.0 * np.pi / 3.0)
-                VC = balanced_voltage * np.exp(+1j * 2.0 * np.pi / 3.0)
-        else:
-            VA = pf_results_3ph.voltage_A[ac_bus_idx]
-            VB = pf_results_3ph.voltage_B[ac_bus_idx]
-            VC = pf_results_3ph.voltage_C[ac_bus_idx]
-        VN = 0.0 + 0.0j
-        alpha = 2.0 * np.pi / 3.0
+                S_ac_total = _get_balanced_vsc_ac_power(pf_results, vsc_index) / sbase
+            S_dc_total = _get_balanced_vsc_dc_power(pf_results, vsc_index) / sbase
 
-        if pf_results_3ph is None:
-            SA = 0.0 + 0.0j
-            SB = 0.0 + 0.0j
-            SC = 0.0 + 0.0j
+            if abs(S_ac_total) <= 1.0e-6 and _has_vsc_positive_sequence_pf_contract(mdl):
+                # GFM-style balanced EMT seeding needs one non-zero AC operating point.
+                # Prefer the balanced PF helper contract first; if that still resolves
+                # to zero, use the connected AC-bus power as the last balanced seed.
+                ac_bus_power: complex = -_get_connected_bus_balanced_power(
+                    pf_results=pf_results,
+                    bus_index=ac_bus_idx,
+                    sbase=sbase,
+                )
+                if abs(ac_bus_power) > 1.0e-12:
+                    S_ac_total = ac_bus_power
+                else:
+                    S_ac_total = _get_balanced_vsc_dc_power(pf_results, vsc_index) / sbase
+
+            SA = S_ac_total / 3.0
+            SB = S_ac_total / 3.0
+            SC = S_ac_total / 3.0
+
+            current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
+            IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
+            IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
+            IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
+
         else:
+            voltage_vector = self._get_bus_voltage_vector(ac_bus_idx)
+            VA, VB, VC = voltage_vector[1:4]
+            # VSC templates currently have no neutral-terminal PF seed.
+            VN = 0.0 + 0.0j
+            alpha = 2.0 * np.pi / 3.0
+
             SA = pf_results_3ph.St_vsc_A[vsc_index] / sbase
             SB = pf_results_3ph.St_vsc_B[vsc_index] / sbase
             SC = pf_results_3ph.St_vsc_C[vsc_index] / sbase
-        balanced_ac_power_fallback: complex = 0.0 + 0.0j
+            balanced_ac_power_fallback: complex = 0.0 + 0.0j
 
-        if abs(SA) + abs(SB) + abs(SC) < 1e-12 and self.power_flow_results is not None:
-            # The 3-ph VSC result container may not populate per-phase converter powers yet.
-            # In that case we fall back to the balanced PF operating point and distribute the
-            # total converter power equally across the three phases for initialization only.
-            balanced_ac_power_fallback = _get_balanced_vsc_ac_power(self.power_flow_results, vsc_index) / sbase
-            SA = balanced_ac_power_fallback / 3.0
-            SB = balanced_ac_power_fallback / 3.0
-            SC = balanced_ac_power_fallback / 3.0
-        else:
-            pass
+            if abs(SA) + abs(SB) + abs(SC) < 1e-12 and self.power_flow_results is not None:
+                # The 3-ph VSC result container may not populate per-phase converter powers yet.
+                # In that case we fall back to the balanced PF operating point and distribute the
+                # total converter power equally across the three phases for initialization only.
+                balanced_ac_power_fallback = _get_balanced_vsc_ac_power(self.power_flow_results, vsc_index) / sbase
+                SA = balanced_ac_power_fallback / 3.0
+                SB = balanced_ac_power_fallback / 3.0
+                SC = balanced_ac_power_fallback / 3.0
 
-        S_ac_total = SA + SB + SC
+            S_ac_total = SA + SB + SC
 
-        current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
-        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
-        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
-        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
+            current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
+            IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
+            IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
+            IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
 
-        # Some balanced PF VSC cases report the AC terminal power correctly while
-        # the reconstructed branch current collapses to zero in the averaged EMT
-        # seed path. Rebuild a balanced current phasor from the total AC power so
-        # positive-sequence references such as ``Ipk_ref`` keep the PF operating
-        # point instead of flattening ``Pe``/``Qe`` to zero.
-        if abs(IA) + abs(IB) + abs(IC) <= 1.0e-12 and abs(VA) > 1.0e-12:
-            I1_balanced: complex = np.conj(S_ac_total / VA)
-            IA = I1_balanced
-            IB = I1_balanced * np.exp(-1j * alpha)
-            IC = I1_balanced * np.exp(+1j * alpha)
+            # Some balanced PF VSC cases report the AC terminal power correctly while
+            # the reconstructed branch current collapses to zero in the averaged EMT
+            # seed path. Rebuild a balanced current phasor from the total AC power so
+            # positive-sequence references such as ``Ipk_ref`` keep the PF operating
+            # point instead of flattening ``Pe``/``Qe`` to zero.
+            if abs(IA) + abs(IB) + abs(IC) <= 1.0e-12 and abs(VA) > 1.0e-12:
+                I1_balanced: complex = np.conj(S_ac_total / VA)
+                IA = I1_balanced
+                IB = I1_balanced * np.exp(-1j * alpha)
+                IC = I1_balanced * np.exp(+1j * alpha)
 
-        if pf_results_3ph is None:
-            pf_results_3ph_pfn_vsc = 0.0
-        else:
-            pf_results_3ph_pfn_vsc = float(pf_results_3ph.Pfp_vsc[vsc_index])
+            pf_results_3ph_pfn_vsc = float(pf_results_3ph.Pfn_vsc[vsc_index])
 
-        if abs(S_ac_total) < 1e-12 and self.power_flow_results is not None:
-            if abs(balanced_ac_power_fallback) > 1.0e-12:
-                S_ac_total = balanced_ac_power_fallback
-                if abs(VA) > 1.0e-12:
-                    I1_balanced: complex = np.conj(S_ac_total / VA)
-                    IA = I1_balanced
-                    IB = I1_balanced * np.exp(-1j * alpha)
-                    IC = I1_balanced * np.exp(+1j * alpha)
-                else:
-                    pass
-            else:
-                pass
+            if abs(S_ac_total) < 1e-12 and self.power_flow_results is not None:
+                if abs(balanced_ac_power_fallback) > 1.0e-12:
+                    S_ac_total = balanced_ac_power_fallback
+                    if abs(VA) > 1.0e-12:
+                        I1_balanced: complex = np.conj(S_ac_total / VA)
+                        IA = I1_balanced
+                        IB = I1_balanced * np.exp(-1j * alpha)
+                        IC = I1_balanced * np.exp(+1j * alpha)
 
-            S_dc_total = _get_balanced_vsc_dc_power(self.power_flow_results, vsc_index) / sbase
-        else:
-            if pf_results_3ph is None:
-                if self.power_flow_results is None:
-                    S_dc_total = 0.0 + 0.0j
-                else:
-                    S_dc_total = _get_balanced_vsc_dc_power(self.power_flow_results, vsc_index) / sbase
+                S_dc_total = _get_balanced_vsc_dc_power(self.power_flow_results, vsc_index) / sbase
             else:
                 S_dc_total = complex(
-                    (
-                        pf_results_3ph.Pfp_vsc[vsc_index]
-                        + pf_results_3ph_pfn_vsc
-                    ) / sbase,
+                    (pf_results_3ph.Pfp_vsc[vsc_index] + pf_results_3ph_pfn_vsc) / sbase,
                     0.0,
                 )
 
@@ -7314,34 +7055,33 @@ class EmtProblemDae(EmtProblemTemplate):
                                    key=st_key,
                                    value=float(np.real(0.0 + 0.0j if ac_is_from else S_ph)))
 
-        self._set_vsc_pf_positive_sequence_balanced(
-            mdl=mdl,
-            V1=complex(VA),
-            S_ac_total=S_ac_total,
-        )
+        if pf_results_3ph is None:
+            self._set_vsc_pf_positive_sequence(
+                mdl=mdl,
+                VA=complex(VA),
+                VB=complex(VB),
+                VC=complex(VC),
+                IA=IA,
+                IB=IB,
+                IC=IC,
+                S_ac_total=S_ac_total,
+            )
 
-        if _has_vsc_positive_sequence_pf_contract(mdl):
-            # Preserve the balanced PF operating point only for positive-sequence
-            # driven GFM-style templates that intentionally initialize from that
-            # PF contract.
-            pe_value_balanced: float = float(np.real(-S_ac_total))
-            qe_value_balanced: float = float(np.imag(-S_ac_total))
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Pe", value=pe_value_balanced)
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Qe", value=qe_value_balanced)
-            pe_vars_balanced: List[Var] = _find_internal_vars_by_name(mdl, "Pe")
-            qe_vars_balanced: List[Var] = _find_internal_vars_by_name(mdl, "Qe")
-            pe_var_balanced: Var
-            qe_var_balanced: Var
-
-            for pe_var_balanced in pe_vars_balanced:
-                self._temp_init_guess[pe_var_balanced.uid] = pe_value_balanced
-                self._temp_post_init_guess[pe_var_balanced.uid] = pe_value_balanced
-
-            for qe_var_balanced in qe_vars_balanced:
-                self._temp_init_guess[qe_var_balanced.uid] = qe_value_balanced
-                self._temp_post_init_guess[qe_var_balanced.uid] = qe_value_balanced
         else:
-            pass
+            self._set_vsc_pf_positive_sequence_balanced(
+                mdl=mdl,
+                V1=complex(VA),
+                S_ac_total=S_ac_total,
+            )
+
+            if _has_vsc_positive_sequence_pf_contract(mdl):
+                # Preserve the balanced PF operating point only for positive-sequence
+                # driven GFM-style templates that intentionally initialize from that
+                # PF contract.
+                pe_value_balanced: float = float(np.real(-S_ac_total))
+                qe_value_balanced: float = float(np.imag(-S_ac_total))
+                self.set_if_exists(mdl, VarPowerFlowReferenceType.Pe, pe_value_balanced)
+                self.set_if_exists(mdl, VarPowerFlowReferenceType.Qe, qe_value_balanced)
 
         if self.power_flow_results is not None:
             v_dc = float(np.abs(self.power_flow_results.voltage[dc_bus_idx]))
@@ -7364,6 +7104,10 @@ class EmtProblemDae(EmtProblemTemplate):
                     persist_after_native_init=True,
                 )
 
+        if pf_results_3ph is None and _has_vsc_positive_sequence_pf_contract(mdl):
+            self.set_if_exists(mdl, VarPowerFlowReferenceType.Pe, float(np.real(-S_ac_total)))
+            self.set_if_exists(mdl, VarPowerFlowReferenceType.Qe, float(np.imag(-S_ac_total)))
+
         # The GFM positive-sequence template defines P/Q references as converter
         # export, opposite to the PF AC-terminal branch-flow sign. Other VSC
         # templates retain the branch-flow convention.
@@ -7374,269 +7118,11 @@ class EmtProblemDae(EmtProblemTemplate):
         # as their controller feedforward operating point.  The API object's P0 is
         # commonly zero in Vm_dc mode, which otherwise initializes i_d/P_f at zero
         # while the DC load is already drawing the full PF power.
-        if _find_internal_vars_by_name(mdl, "P_loss0"):
-            self.set_internal_runtime_if_exists(
-                mdl=mdl,
-                var_name="P0",
-                value=float(-np.real(S_dc_total) * sbase),
-            )
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="sbase", value=float(sbase))
-            vsc_device = self.grid.vsc_devices[vsc_index]
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss0", value=float(vsc_device.alpha1))
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss_i1", value=float(vsc_device.alpha2))
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss_i2", value=float(vsc_device.alpha3))
-
-        S_from = S_ac_total if ac_is_from else S_dc_total
-        S_to = S_dc_total if ac_is_from else S_ac_total
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pf, value=float(np.real(S_from)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qf, value=float(np.imag(S_from)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(S_to)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(S_to)))
-
-    def _try_set_vsc_branch_pf_init_balanced(self,
-                                             mdl: Block,
-                                             f_bus_idx: int,
-                                             t_bus_idx: int,
-                                             sbase: float,
-                                             vsc_index: int) -> None:
-        """
-        Initialize a VSC branch from balanced PF results using the converter
-        external mapping as the source of truth.
-        """
-        pf_results = self.power_flow_results
-        if pf_results is None:
-            return
-
-        ac_bus_idx, dc_bus_idx, ac_is_from = self._get_vsc_terminal_indices(
-            f_bus_idx=f_bus_idx,
-            t_bus_idx=t_bus_idx,
-        )
-
-        alpha = 2.0 * np.pi / 3.0
-        V_bus = pf_results.voltage[ac_bus_idx]
-        VA = V_bus
-        VB = V_bus * np.exp(-1j * alpha)
-        VC = V_bus * np.exp(+1j * alpha)
-        VN = 0.0 + 0.0j
-
-        pf_results_pfn_vsc: float = float(pf_results.Pfn_vsc[vsc_index])
-
-        if _has_vsc_positive_sequence_pf_contract(mdl):
-            S_ac_total = _get_balanced_vsc_ac_power_for_positive_sequence_seed(pf_results, vsc_index) / sbase
-        else:
-            S_ac_total = _get_balanced_vsc_ac_power(pf_results, vsc_index) / sbase
-        S_dc_total = _get_balanced_vsc_dc_power(pf_results, vsc_index) / sbase
-
-        if abs(S_ac_total) <= 1.0e-6 and _has_vsc_positive_sequence_pf_contract(mdl):
-            # GFM-style balanced EMT seeding needs one non-zero AC operating point.
-            # Prefer the balanced PF helper contract first; if that still resolves
-            # to zero, use the connected AC-bus power as the last balanced seed.
-            ac_bus_power: complex = -_get_connected_bus_balanced_power(
-                pf_results=pf_results,
-                bus_index=ac_bus_idx,
-                sbase=sbase,
-            )
-            if abs(ac_bus_power) > 1.0e-12:
-                S_ac_total = ac_bus_power
-            else:
-                S_ac_total = _get_balanced_vsc_dc_power(pf_results, vsc_index) / sbase
-        else:
-            pass
-
-        SA = S_ac_total / 3.0
-        SB = S_ac_total / 3.0
-        SC = S_ac_total / 3.0
-
-        current_scale = 3.0 if _has_vsc_positive_sequence_pf_contract(mdl) else 1.0
-        IA = 0.0 + 0.0j if abs(VA) <= 1e-12 else current_scale * np.conj(SA / VA)
-        IB = 0.0 + 0.0j if abs(VB) <= 1e-12 else current_scale * np.conj(SB / VB)
-        IC = 0.0 + 0.0j if abs(VC) <= 1e-12 else current_scale * np.conj(SC / VC)
-
-        phase_voltage_dict: Dict[str, complex] = {
-            "N": VN,
-            "A": VA,
-            "B": VB,
-            "C": VC,
-        }
-        phase_current_dict: Dict[str, complex] = {
-            "N": 0.0 + 0.0j,
-            "A": IA,
-            "B": IB,
-            "C": IC,
-        }
-        phase_power_dict: Dict[str, complex] = {
-            "N": 0.0 + 0.0j,
-            "A": SA,
-            "B": SB,
-            "C": SC,
-        }
-
-        ac_voltage_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.v_N,
-            "A": VarPowerFlowReferenceType.v_A,
-            "B": VarPowerFlowReferenceType.v_B,
-            "C": VarPowerFlowReferenceType.v_C,
-        }
-        ac_current_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.i_N,
-            "A": VarPowerFlowReferenceType.i_A,
-            "B": VarPowerFlowReferenceType.i_B,
-            "C": VarPowerFlowReferenceType.i_C,
-        }
-        if_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.if_N,
-            "A": VarPowerFlowReferenceType.if_A,
-            "B": VarPowerFlowReferenceType.if_B,
-            "C": VarPowerFlowReferenceType.if_C,
-        }
-        it_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.it_N,
-            "A": VarPowerFlowReferenceType.it_A,
-            "B": VarPowerFlowReferenceType.it_B,
-            "C": VarPowerFlowReferenceType.it_C,
-        }
-        sf_keys: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.Sf_A,
-            "B": VarPowerFlowReferenceType.Sf_B,
-            "C": VarPowerFlowReferenceType.Sf_C,
-        }
-        st_keys: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.St_A,
-            "B": VarPowerFlowReferenceType.St_B,
-            "C": VarPowerFlowReferenceType.St_C,
-        }
-        d_vf_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_f,
-            "A": VarPowerFlowReferenceType.d_v_A_f,
-            "B": VarPowerFlowReferenceType.d_v_B_f,
-            "C": VarPowerFlowReferenceType.d_v_C_f,
-        }
-        d_vt_keys: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_t,
-            "A": VarPowerFlowReferenceType.d_v_A_t,
-            "B": VarPowerFlowReferenceType.d_v_B_t,
-            "C": VarPowerFlowReferenceType.d_v_C_t,
-        }
-
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-
-        for ph in ["N", "A", "B", "C"]:
-            V_ph = phase_voltage_dict[ph]
-            I_ph = phase_current_dict[ph]
-            S_ph = phase_power_dict[ph]
-
-            # ``I_ph = conj(S/V)`` is already in branch convention
-            # Hence no sign change needed
-            i_branch_init: float = float(np.sqrt(2.0) * np.imag(I_ph))
-
-            self.set_if_exists(mdl=mdl,
-                               key=ac_voltage_keys[ph],
-                               value=float(np.sqrt(2.0) * np.imag(V_ph)))
-            self.set_if_exists(mdl=mdl,
-                               key=ac_current_keys[ph],
-                               value=i_branch_init)
-
-            if ac_is_from:
-                self.set_if_exists(mdl=mdl,
-                                   key=if_keys[ph],
-                                   value=i_branch_init)
-                self.set_if_exists(mdl=mdl,
-                                   key=it_keys[ph],
-                                   value=0.0)
-                self.set_external_param(mdl, d_vf_keys[ph], omega_base * np.sqrt(2.0) * np.real(V_ph))
-                self.set_external_param(mdl, d_vt_keys[ph], 0.0)
-            else:
-                self.set_if_exists(mdl=mdl,
-                                   key=if_keys[ph],
-                                   value=0.0)
-                self.set_if_exists(mdl=mdl,
-                                   key=it_keys[ph],
-                                   value=i_branch_init)
-                self.set_external_param(mdl, d_vf_keys[ph], 0.0)
-                self.set_external_param(mdl, d_vt_keys[ph], omega_base * np.sqrt(2.0) * np.real(V_ph))
-
-            sf_key = sf_keys[ph]
-            st_key = st_keys[ph]
-            if sf_key is not None:
-                self.set_if_exists(mdl=mdl,
-                                   key=sf_key,
-                                   value=float(np.real(S_ph if ac_is_from else 0.0 + 0.0j)))
-            if st_key is not None:
-                self.set_if_exists(mdl=mdl,
-                                   key=st_key,
-                                   value=float(np.real(0.0 + 0.0j if ac_is_from else S_ph)))
-
-        self._set_vsc_pf_positive_sequence(
+        self._assign_event_mapping_value_if_present(
             mdl=mdl,
-            VA=complex(VA),
-            VB=complex(VB),
-            VC=complex(VC),
-            IA=IA,
-            IB=IB,
-            IC=IC,
-            S_ac_total=S_ac_total,
+            key=ParamPowerFlowReferenceType.P0,
+            value=float(-np.real(S_dc_total) * sbase),
         )
-
-        v_dc = float(np.abs(pf_results.voltage[dc_bus_idx]))
-        self.set_if_exists(
-            mdl=mdl,
-            key=VarPowerFlowReferenceType.Vdc,
-            value=v_dc,
-            persist_after_native_init=True,
-        )
-        if abs(v_dc) > 1e-12:
-            self.set_if_exists(mdl=mdl,
-                               key=VarPowerFlowReferenceType.If_dc,
-                               value=float(np.real(S_dc_total) / v_dc),
-                               persist_after_native_init=True)
-        else:
-            self.set_if_exists(
-                mdl=mdl,
-                key=VarPowerFlowReferenceType.If_dc,
-                value=0.0,
-                persist_after_native_init=True,
-            )
-
-        if _has_vsc_positive_sequence_pf_contract(mdl):
-            pe_value_balanced: float = float(np.real(-S_ac_total))
-            qe_value_balanced: float = float(np.imag(-S_ac_total))
-            pe_vars_balanced: List[Var] = _find_internal_vars_by_name(mdl, "Pe")
-            qe_vars_balanced: List[Var] = _find_internal_vars_by_name(mdl, "Qe")
-            pe_var_balanced: Var
-            qe_var_balanced: Var
-
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Pe", value=pe_value_balanced)
-            self.set_internal_init_if_exists(mdl=mdl, var_name="Qe", value=qe_value_balanced)
-
-            for pe_var_balanced in pe_vars_balanced:
-                self._temp_init_guess[pe_var_balanced.uid] = pe_value_balanced
-                self._temp_post_init_guess[pe_var_balanced.uid] = pe_value_balanced
-
-            for qe_var_balanced in qe_vars_balanced:
-                self._temp_init_guess[qe_var_balanced.uid] = qe_value_balanced
-                self._temp_post_init_guess[qe_var_balanced.uid] = qe_value_balanced
-        else:
-            pass
-
-        # The GFM positive-sequence template defines P/Q references as converter
-        # export, opposite to the PF AC-terminal branch-flow sign. Other VSC
-        # templates retain the branch-flow convention.
-        reference_power = -S_ac_total if _has_vsc_positive_sequence_pf_contract(mdl) else S_ac_total
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=float(np.real(reference_power)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Q, value=float(np.imag(reference_power)))
-        if _find_internal_vars_by_name(mdl, "P_loss0"):
-            self.set_internal_runtime_if_exists(
-                mdl=mdl,
-                var_name="P0",
-                value=float(-np.real(S_dc_total) * sbase),
-            )
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="sbase", value=float(sbase))
-            vsc_device = self.grid.vsc_devices[vsc_index]
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss0", value=float(vsc_device.alpha1))
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss_i1", value=float(vsc_device.alpha2))
-            self.set_internal_runtime_if_exists(mdl=mdl, var_name="P_loss_i2", value=float(vsc_device.alpha3))
 
         S_from = S_ac_total if ac_is_from else S_dc_total
         S_to = S_dc_total if ac_is_from else S_ac_total
@@ -7804,6 +7290,106 @@ class EmtProblemDae(EmtProblemTemplate):
         self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(s_t)))
         self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(s_t)))
 
+    def _seed_branch_terminal_voltage_derivatives(
+            self,
+            mdl: Block,
+            from_voltages: np.ndarray,
+            to_voltages: np.ndarray,
+    ) -> None:
+        """Seed mapped branch terminal voltage derivatives from NABC phasors."""
+        omega_base: float = 2.0 * np.pi * self.grid.fBase
+        phase_mappings = (
+            (0, VarPowerFlowReferenceType.d_v_N_f, VarPowerFlowReferenceType.d_v_N_t),
+            (1, VarPowerFlowReferenceType.d_v_A_f, VarPowerFlowReferenceType.d_v_A_t),
+            (2, VarPowerFlowReferenceType.d_v_B_f, VarPowerFlowReferenceType.d_v_B_t),
+            (3, VarPowerFlowReferenceType.d_v_C_f, VarPowerFlowReferenceType.d_v_C_t),
+        )
+        for phase_index, from_key, to_key in phase_mappings:
+            if _get_external_mapping_var_if_present(mdl=mdl, key=from_key) is not None:
+                value: float = float(omega_base * np.sqrt(2.0) * np.real(from_voltages[phase_index]))
+                self.set_external_param(mdl, from_key, value)
+            if _get_external_mapping_var_if_present(mdl=mdl, key=to_key) is not None:
+                value = float(omega_base * np.sqrt(2.0) * np.real(to_voltages[phase_index]))
+                self.set_external_param(mdl, to_key, value)
+
+    def _seed_branch_terminal_powers(self, mdl: Block, from_power: complex, to_power: complex) -> None:
+        """Seed mapped aggregate power references at both branch terminals."""
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pf, value=float(np.real(from_power)))
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qf, value=float(np.imag(from_power)))
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(to_power)))
+        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(to_power)))
+
+    def _seed_branch_phase_currents(
+            self,
+            mdl: Block,
+            from_currents: np.ndarray,
+            to_currents: np.ndarray,
+            parameters: Optional[_BranchCurrentParameters],
+    ) -> None:
+        """Apply terminal currents with the PF projection's persistence policy.
+
+        Balanced currents computed from a nonzero line impedance survive native
+        initialization. PF3 and balanced power-derived currents are guesses only.
+        Physical shunt conductance supplies the neutral current; otherwise derive
+        it from the phase sum and leave that neutral seed free to be initialized.
+        """
+        preserve_current_seed = parameters is not None and abs(parameters.series_impedance) > 1e-15
+        has_physical_g = parameters is not None and bool(np.any(parameters.shunt_conductance != 0.0))
+        phase_mappings = (
+            (0, VarPowerFlowReferenceType.if_N, VarPowerFlowReferenceType.it_N),
+            (1, VarPowerFlowReferenceType.if_A, VarPowerFlowReferenceType.it_A),
+            (2, VarPowerFlowReferenceType.if_B, VarPowerFlowReferenceType.it_B),
+            (3, VarPowerFlowReferenceType.if_C, VarPowerFlowReferenceType.it_C),
+        )
+        for phase_index, from_key, to_key in phase_mappings:
+            from_value: float = float(np.sqrt(2.0) * np.imag(from_currents[phase_index]))
+            to_value: float = float(np.sqrt(2.0) * np.imag(to_currents[phase_index]))
+            self.set_if_exists(mdl=mdl, key=from_key, value=from_value,
+                               persist_after_native_init=preserve_current_seed)
+            self.set_if_exists(mdl=mdl, key=to_key, value=to_value,
+                               persist_after_native_init=preserve_current_seed)
+
+        if has_physical_g:
+            return
+        neutral_mappings = (
+            (VarPowerFlowReferenceType.if_N, from_currents),
+            (VarPowerFlowReferenceType.it_N, to_currents),
+        )
+        for neutral_key, phase_currents in neutral_mappings:
+            if _get_external_mapping_var_if_present(mdl=mdl, key=neutral_key) is not None:
+                neutral_current: complex = -sum(
+                    phase_currents[1:4],
+                    0.0 + 0.0j,
+                )
+                neutral_value: float = float(np.sqrt(2.0) * np.imag(neutral_current))
+                self.set_if_exists(mdl=mdl, key=neutral_key, value=neutral_value,
+                                   persist_after_native_init=False)
+
+    def _seed_ac_branch_phase_powers(
+            self,
+            mdl: Block,
+            from_powers: np.ndarray,
+            to_powers: np.ndarray,
+    ) -> Tuple[complex, complex]:
+        """Seed available NABC phase powers and return the mapped terminal totals."""
+        phase_keys = (
+            (1, VarPowerFlowReferenceType.Sf_A, VarPowerFlowReferenceType.St_A),
+            (2, VarPowerFlowReferenceType.Sf_B, VarPowerFlowReferenceType.St_B),
+            (3, VarPowerFlowReferenceType.Sf_C, VarPowerFlowReferenceType.St_C),
+        )
+        from_total = 0.0 + 0.0j
+        to_total = 0.0 + 0.0j
+        for phase_index, from_key, to_key in phase_keys:
+            from_power = from_powers[phase_index]
+            to_power = to_powers[phase_index]
+            if not np.isnan(from_power) and _get_external_mapping_var_if_present(mdl, from_key) is not None:
+                self.set_if_exists(mdl, from_key, float(np.real(from_power)))
+                from_total += from_power
+            if not np.isnan(to_power) and _get_external_mapping_var_if_present(mdl, to_key) is not None:
+                self.set_if_exists(mdl, to_key, float(np.real(to_power)))
+                to_total += to_power
+        return from_total, to_total
+
     def _try_set_branch_pf_init(
             self,
             mdl: Block,
@@ -7811,1140 +7397,279 @@ class EmtProblemDae(EmtProblemTemplate):
             f_bus_idx: int,
             t_bus_idx: int,
             sbase: float,
-            is_vsc: bool = False,
-            vsc_index: int = -1
+            static_parameter_values_mapping: Dict[Var, Const],
     ) -> None:
-        """
-        Initialize branch variables from three-phase power-flow results.
-
-        The method initializes:
-          - per-phase branch powers Sf_* and St_* when available,
-          - aggregated terminal powers Pf/Qf/Pt/Qt,
-          - per-phase instantaneous terminal currents if_* and it_* at t = 0.
-
-        The neutral phase is initialized to zero for currents if the corresponding
-        PF quantities are not available.
-
-        :param mdl: Branch symbolic block.
-        :param branch_index: Branch index in the power-flow results.
-        :param f_bus_idx: From-bus index in the power-flow results.
-        :param t_bus_idx: To-bus index in the power-flow results.
-        :param sbase: Base power of the grid.
-        :return: None
-        """
-
-        if is_vsc and vsc_index >= 0:
-            self._try_set_vsc_branch_pf_init(
-                mdl=mdl,
-                f_bus_idx=f_bus_idx,
-                t_bus_idx=t_bus_idx,
-                sbase=sbase,
-                vsc_index=vsc_index,
-            )
+        """Seed an ordinary branch from three-phase or balanced power flow."""
+        if self.power_flow_results_3ph is None and self.power_flow_results is None:
             return
-
         if self.grid.buses[f_bus_idx].is_dc or self.grid.buses[t_bus_idx].is_dc:
             self._try_set_dc_branch_pf_init(
-                mdl=mdl,
-                branch_index=branch_index,
-                f_bus_idx=f_bus_idx,
-                t_bus_idx=t_bus_idx,
-                sbase=sbase,
+                mdl=mdl, branch_index=branch_index,
+                f_bus_idx=f_bus_idx, t_bus_idx=t_bus_idx, sbase=sbase,
             )
             return
 
-        phases: List[str] = ["N", "A", "B", "C"]
+        from_voltages, to_voltages = self.get_branch_voltages(f_bus_idx, t_bus_idx)
+        current_parameters = None
+        if self.power_flow_results_3ph is None:
+            current_parameters = self._get_branch_current_parameters(
+                mdl, branch_index, static_parameter_values_mapping,
+            )
+        from_currents, to_currents = self.get_branch_currents(
+            branch_index, from_voltages, to_voltages, sbase,
+            parameters=current_parameters,
+        )
+        if self.power_flow_results_3ph is not None:
+            # Models with internal terminal currents need the same PF3 guess as
+            # their external current references.
+            for prefix, currents in (("i_f", from_currents), ("i_t", to_currents)):
+                if find_name_in_block(f"{prefix}_A", mdl) is not None:
+                    for phase_index, phase in enumerate(("A", "B", "C"), start=1):
+                        self.set_internal_init_if_exists(
+                            mdl, f"{prefix}_{phase}",
+                            float(np.sqrt(2.0) * np.imag(currents[phase_index])),
+                        )
+            if find_name_in_block("i_f_A", mdl) is None and find_name_in_block("i_ser_A", mdl) is not None \
+                    and find_name_in_block("q_f_A", mdl) is None:
+                for phase_index, phase in enumerate(("A", "B", "C"), start=1):
+                    self.set_internal_init_if_exists(
+                        mdl, f"i_ser_{phase}",
+                        float(np.sqrt(2.0) * np.imag(from_currents[phase_index])),
+                    )
+        from_powers, to_powers = self.get_branch_powers(branch_index, sbase)
+        from_power, to_power = self._seed_ac_branch_phase_powers(mdl, from_powers, to_powers)
+        self._seed_branch_phase_currents(
+            mdl, from_currents, to_currents,
+            parameters=current_parameters,
+        )
+        self._seed_branch_terminal_voltage_derivatives(mdl, from_voltages, to_voltages)
+        self._seed_branch_terminal_powers(mdl, from_power, to_power)
 
-        sf_key_dict: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.Sf_A,
-            "B": VarPowerFlowReferenceType.Sf_B,
-            "C": VarPowerFlowReferenceType.Sf_C,
-        }
-        st_key_dict: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.St_A,
-            "B": VarPowerFlowReferenceType.St_B,
-            "C": VarPowerFlowReferenceType.St_C,
-        }
+    def get_branch_powers(
+            self, branch_index: int, sbase: float,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Return complex NABC terminal powers on the total three-phase Sbase.
 
-        if_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.if_N,
-            "A": VarPowerFlowReferenceType.if_A,
-            "B": VarPowerFlowReferenceType.if_B,
-            "C": VarPowerFlowReferenceType.if_C,
-        }
-        it_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.it_N,
-            "A": VarPowerFlowReferenceType.it_A,
-            "B": VarPowerFlowReferenceType.it_B,
-            "C": VarPowerFlowReferenceType.it_C,
-        }
-        d_vf_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_f,
-            "A": VarPowerFlowReferenceType.d_v_A_f,
-            "B": VarPowerFlowReferenceType.d_v_B_f,
-            "C": VarPowerFlowReferenceType.d_v_C_f,
-        }
-        d_vt_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_t,
-            "A": VarPowerFlowReferenceType.d_v_A_t,
-            "B": VarPowerFlowReferenceType.d_v_B_t,
-            "C": VarPowerFlowReferenceType.d_v_C_t,
-        }
-
-
-        voltage_from_dict = {
-            "N": self.power_flow_results_3ph.voltage_N,
-            "A": self.power_flow_results_3ph.voltage_A,
-            "B": self.power_flow_results_3ph.voltage_B,
-            "C": self.power_flow_results_3ph.voltage_C,
-        }
-        voltage_to_dict = {
-            "N": self.power_flow_results_3ph.voltage_N,
-            "A": self.power_flow_results_3ph.voltage_A,
-            "B": self.power_flow_results_3ph.voltage_B,
-            "C": self.power_flow_results_3ph.voltage_C,
-        }
-
-        sf_array_dict = {
-            "N": None,
-            "A": self.power_flow_results_3ph.Sf_A,
-            "B": self.power_flow_results_3ph.Sf_B,
-            "C": self.power_flow_results_3ph.Sf_C,
-        }
-        st_array_dict = {
-            "N": None,
-            "A": self.power_flow_results_3ph.St_A,
-            "B": self.power_flow_results_3ph.St_B,
-            "C": self.power_flow_results_3ph.St_C,
-        }
-
-
-        sf_sum: complex = 0.0 + 0.0j
-        st_sum: complex = 0.0 + 0.0j
-        from_phase_currents: Dict[str, complex] = dict()
-        to_phase_currents: Dict[str, complex] = dict()
-        series_phase_currents_inst: Dict[str, float] = dict()
-        series_phase_current_derivatives_inst: Dict[str, float] = dict()
-        from_phase_currents_inst: Dict[str, float] = dict()
-        to_phase_currents_inst: Dict[str, float] = dict()
-
-        for ph in phases:
-            sf_key: Optional[VarPowerFlowReferenceType] = sf_key_dict[ph]
-            st_key: Optional[VarPowerFlowReferenceType] = st_key_dict[ph]
-            sf_array: Optional[np.ndarray] = sf_array_dict[ph]
-            st_array: Optional[np.ndarray] = st_array_dict[ph]
-
-            if sf_key is None:
-                pass
-            else:
-                sf_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=sf_key)
-                if sf_var is not None and sf_array is not None:
-                    pf_idx = vsc_index if is_vsc and vsc_index >= 0 else branch_index
-                    sf_ph_value = _get_array_entry_if_in_range(sf_array, pf_idx)
-                    if sf_ph_value is None:
-                        pass
-                    else:
-                        sf_ph = sf_ph_value / sbase
-                        self.set_if_exists(mdl=mdl, key=sf_key, value=float(np.real(sf_ph)))
-                        sf_sum += sf_ph
-                elif is_vsc:
-                    self.set_if_exists(mdl=mdl, key=sf_key, value=0.0)
-                else:
-                    pass
-
-            if st_key is None:
-                pass
-            else:
-                st_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=st_key)
-                if st_var is not None and st_array is not None:
-                    pf_idx = vsc_index if is_vsc and vsc_index >= 0 else branch_index
-                    st_ph_value = _get_array_entry_if_in_range(st_array, pf_idx)
-                    if st_ph_value is None:
-                        pass
-                    else:
-                        st_ph = st_ph_value / sbase
-                        self.set_if_exists(mdl=mdl, key=st_key, value=float(np.real(st_ph)))
-                        st_sum += st_ph
-                else:
-                    pass
-
-        for ph in phases:
-            if_key: VarPowerFlowReferenceType = if_key_dict[ph]
-            it_key: VarPowerFlowReferenceType = it_key_dict[ph]
-
-            if_key_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=if_key)
-            it_key_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=it_key)
-            uses_currents: bool = if_key_var is not None or it_key_var is not None
-
-            if uses_currents:
-                # Missing optional current mappings are skipped exactly like explicit None entries.
-                sf_array = sf_array_dict[ph]
-                st_array = st_array_dict[ph]
-                voltage_from_array = voltage_from_dict[ph]
-                voltage_to_array = voltage_to_dict[ph]
-
-                pf_idx = vsc_index if is_vsc and vsc_index >= 0 else branch_index
-
-                if sf_array is None or voltage_from_array is None:
-                    i_f = 0.0 + 0.0j
-                else:
-                    sf_ph_value = _get_array_entry_if_in_range(sf_array, pf_idx)
-                    vf_ph = _get_array_entry_if_in_range(voltage_from_array, f_bus_idx)
-                    if sf_ph_value is None or vf_ph is None or abs(vf_ph) <= 1e-12:
-                        i_f = 0.0 + 0.0j
-                    else:
-                        sf_ph = sf_ph_value / sbase
-                        i_f = 3.0 * np.conj(sf_ph / vf_ph)
-
-                if st_array is None or voltage_to_array is None:
-                    i_t = 0.0 + 0.0j
-                else:
-                    st_ph_value = _get_array_entry_if_in_range(st_array, pf_idx)
-                    vt_ph = _get_array_entry_if_in_range(voltage_to_array, t_bus_idx)
-                    if st_ph_value is None or vt_ph is None or abs(vt_ph) <= 1e-12:
-                        i_t = 0.0 + 0.0j
-                    else:
-                        st_ph = st_ph_value / sbase
-                        i_t = 3.0 * np.conj(st_ph / vt_ph)
-
-                i_f0: float = np.sqrt(2.0) * np.imag(i_f)
-                i_t0: float = np.sqrt(2.0) * np.imag(i_t)
-
-                if ph in {"A", "B", "C"}:
-                    from_phase_currents[ph] = complex(i_f)
-                    to_phase_currents[ph] = complex(i_t)
-                    from_phase_currents_inst[ph] = float(i_f0)
-                    to_phase_currents_inst[ph] = float(i_t0)
-                else:
-                    pass
-
-                self.set_if_exists(mdl=mdl, key=if_key, value=float(i_f0), persist_after_native_init=False)
-                self.set_if_exists(mdl=mdl, key=it_key, value=float(i_t0), persist_after_native_init=False)
-            else:
-                pass
-
-        neutral_if_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.if_N)
-        if neutral_if_var is not None:
-            i_f_neutral = -(from_phase_currents.get("A", 0.0 + 0.0j) + from_phase_currents.get("B", 0.0 + 0.0j) + from_phase_currents.get("C", 0.0 + 0.0j))
-            neutral_value = float(np.sqrt(2.0) * np.imag(i_f_neutral))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.if_N, value=neutral_value, persist_after_native_init=False)
+        PF3 supplies each phase separately; balanced PF totals are divided
+        equally among A/B/C. Neutral power is zero. Missing PF3 phase entries
+        are NaN, which the seed setter skips; a present zero is still applied.
+        The caller must provide a PF result.
+        """
+        from_powers = np.zeros(4, dtype=np.complex128)
+        to_powers = np.zeros(4, dtype=np.complex128)
+        pf3 = self.power_flow_results_3ph
+        if pf3 is not None:
+            for phase_index, phase in enumerate(("A", "B", "C"), start=1):
+                sf = _get_array_entry_if_in_range(getattr(pf3, f"Sf_{phase}"), branch_index)
+                st = _get_array_entry_if_in_range(getattr(pf3, f"St_{phase}"), branch_index)
+                from_powers[phase_index] = np.nan if sf is None else complex(sf / sbase)
+                to_powers[phase_index] = np.nan if st is None else complex(st / sbase)
         else:
-            pass
+            pf = self.power_flow_results
+            from_powers[1:4] = complex(pf.Sf[branch_index] / (3.0 * sbase))
+            to_powers[1:4] = complex(pf.St[branch_index] / (3.0 * sbase))
+        return from_powers, to_powers
 
-        neutral_it_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.it_N)
-        if neutral_it_var is not None:
-            i_t_neutral = -(to_phase_currents.get("A", 0.0 + 0.0j) + to_phase_currents.get("B", 0.0 + 0.0j) + to_phase_currents.get("C", 0.0 + 0.0j))
-            neutral_value = float(np.sqrt(2.0) * np.imag(i_t_neutral))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.it_N, value=neutral_value, persist_after_native_init=False)
-        else:
-            pass
+    def get_branch_voltages(self, f_bus_idx: int, t_bus_idx: int) -> Tuple[np.ndarray, np.ndarray]:
+        """Return branch terminal phasors in NABC order from the available PF."""
+        pf3 = self.power_flow_results_3ph
+        if pf3 is not None:
+            arrays = (pf3.voltage_N, pf3.voltage_A, pf3.voltage_B, pf3.voltage_C)
+            def at_bus(index: int) -> np.ndarray:
+                return np.array([
+                    0.0j if array is None or (value := _get_array_entry_if_in_range(array, index)) is None
+                    else value for array in arrays
+                ], dtype=np.complex128)
+            return at_bus(f_bus_idx), at_bus(t_bus_idx)
+        pf = self.power_flow_results
+        rotations = np.array([0.0j, 1.0 + 0.0j, np.exp(-2j * np.pi / 3.0),
+                              np.exp(2j * np.pi / 3.0)])
+        return pf.voltage[f_bus_idx] * rotations, pf.voltage[t_bus_idx] * rotations
 
-        if find_name_in_block("i_f_A", mdl) is not None:
-            self.set_internal_init_if_exists(mdl, "i_f_A", from_phase_currents_inst.get("A", 0.0))
-            self.set_internal_init_if_exists(mdl, "i_f_B", from_phase_currents_inst.get("B", 0.0))
-            self.set_internal_init_if_exists(mdl, "i_f_C", from_phase_currents_inst.get("C", 0.0))
-            self.set_internal_init_if_exists(mdl, "i_t_A", to_phase_currents_inst.get("A", 0.0))
-            self.set_internal_init_if_exists(mdl, "i_t_B", to_phase_currents_inst.get("B", 0.0))
-            self.set_internal_init_if_exists(mdl, "i_t_C", to_phase_currents_inst.get("C", 0.0))
-        else:
-            if find_name_in_block("i_ser_A", mdl) is not None and find_name_in_block("q_f_A", mdl) is None:
-                self.set_internal_init_if_exists(mdl, "i_ser_A", from_phase_currents_inst.get("A", 0.0))
-                self.set_internal_init_if_exists(mdl, "i_ser_B", from_phase_currents_inst.get("B", 0.0))
-                self.set_internal_init_if_exists(mdl, "i_ser_C", from_phase_currents_inst.get("C", 0.0))
+    def get_branch_currents(
+            self, branch_index: int, from_voltages: np.ndarray,
+            to_voltages: np.ndarray, sbase: float,
+            parameters: Optional[_BranchCurrentParameters],
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Return complex NABC terminal currents from the available PF.
+
+        Balanced PF requires the line parameters; PF3 uses its phase powers.
+
+        Currents use the phase current base Sbase / (sqrt(3) * Vbase_LL).
+        PF3 phase powers are on the total three-phase Sbase, hence their
+        current calculation includes a factor of three.
+        """
+        pf3 = self.power_flow_results_3ph
+        phases = ("N", "A", "B", "C")
+        from_currents = np.zeros(4, dtype=np.complex128)
+        to_currents = np.zeros(4, dtype=np.complex128)
+        if pf3 is not None:
+            from_powers, to_powers = self.get_branch_powers(branch_index, sbase)
+            for index in range(1, 4):
+                sf, st = from_powers[index], to_powers[index]
+                vf, vt = from_voltages[index], to_voltages[index]
+                from_currents[index] = 0.0j if np.isnan(sf) or abs(vf) <= 1e-12 else complex(3.0 * np.conj(sf / vf))
+                to_currents[index] = 0.0j if np.isnan(st) or abs(vt) <= 1e-12 else complex(3.0 * np.conj(st / vt))
+            return from_currents, to_currents
+
+        if parameters is None:
+            raise ValueError("Balanced branch currents require line parameters")
+        pf = self.power_flow_results
+        z_series = parameters.series_impedance
+        b_shunt = parameters.shunt_susceptance
+        g_damp = parameters.damping_conductance
+        physical_f = parameters.shunt_conductance @ from_voltages
+        physical_t = parameters.shunt_conductance @ to_voltages
+        for index, phase in enumerate(phases):
+            vf, vt = from_voltages[index], to_voltages[index]
+            if phase == "N":
+                i_f, i_t = physical_f[index], physical_t[index]
+            elif abs(z_series) > 1e-15:
+                i_ser = (vf - vt) / z_series
+                i_f = i_ser + 1j * b_shunt / 2.0 * vf + physical_f[index] + g_damp * vf
+                i_t = -i_ser + 1j * b_shunt / 2.0 * vt + physical_t[index] + g_damp * vt
             else:
-                pass
+                i_f = 0.0j if abs(vf) <= 1e-12 else np.conj(pf.Sf[branch_index] / sbase / vf)
+                i_t = 0.0j if abs(vt) <= 1e-12 else np.conj(pf.St[branch_index] / sbase / vt)
+            from_currents[index], to_currents[index] = complex(i_f), complex(i_t)
+        return from_currents, to_currents
 
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-        for ph in phases:
-            d_vf_key: VarPowerFlowReferenceType = d_vf_key_dict[ph]
-            d_vt_key: VarPowerFlowReferenceType = d_vt_key_dict[ph]
-            voltage_from_array = voltage_from_dict[ph]
-            voltage_to_array = voltage_to_dict[ph]
-            d_vf_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=d_vf_key)
-            if d_vf_var is not None:
-                if voltage_from_array is None:
-                    vf_ph = 0.0 + 0.0j
-                else:
-                    vf_ph = _get_array_entry_if_in_range(voltage_from_array, f_bus_idx)
-                    if vf_ph is None:
-                        vf_ph = 0.0 + 0.0j
-                    else:
-                        pass
-                d_vf: float = omega_base * np.sqrt(2.0) * np.real(vf_ph)
-                self.set_external_param(mdl, d_vf_key, d_vf)
-            else:
-                pass
-            d_vt_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=d_vt_key)
-            if d_vt_var is not None:
-                if voltage_to_array is None:
-                    vt_ph = 0.0 + 0.0j
-                else:
-                    vt_ph = _get_array_entry_if_in_range(voltage_to_array, t_bus_idx)
-                    if vt_ph is None:
-                        vt_ph = 0.0 + 0.0j
-                    else:
-                        pass
-                d_vt: float = omega_base * np.sqrt(2.0) * np.real(vt_ph)
-                self.set_external_param(mdl, d_vt_key, d_vt)
-            else:
-                pass
+    def _get_branch_current_parameters(
+            self, mdl: Block, branch_index: int,
+            static_parameter_values_mapping: Dict[Var, Const],
+    ) -> _BranchCurrentParameters:
+        """Read balanced line data once for current calculation and seed policy."""
+        g_nabc = np.zeros((4, 4), dtype=np.float64)
+        g_keys = get_line_g_keys()
+        for owner in mdl.get_all_blocks():
+            for row in range(4):
+                for col in range(4):
+                    parameter = owner.api_obj_mapping.get(g_keys[row][col])
+                    if parameter is not None:
+                        value = get_api_parameter_initial_value_by_uid(parameter, static_parameter_values_mapping)
+                        if value is None:
+                            value = owner.parameters[parameter]
+                        if value.value is None:
+                            self.logger.add_warning(
+                                msg="Missing optional physical line conductance; using template zero shunt.",
+                                device=mdl.name, value=parameter.name,
+                            )
+                        else:
+                            g_nabc[row, col] = float(value.value)
+        try:
+            line = self.grid.lines[branch_index]
+            z_series = complex(float(line.R), float(line.X))
+            b_shunt = float(line.B)
+        except (IndexError, AttributeError, TypeError, ValueError):
+            z_series = 0.0j
+            b_shunt = 0.0
+        g_damp = 0.0
+        for owner in mdl.get_all_blocks():
+            for parameter, value in owner.parameters.items():
+                if parameter.name == "G_damp":
+                    g_damp = float(value.value)
+        return _BranchCurrentParameters(
+            series_impedance=z_series,
+            shunt_susceptance=b_shunt,
+            shunt_conductance=g_nabc,
+            damping_conductance=g_damp,
+        )
 
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pf, value=float(np.real(sf_sum)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qf, value=float(np.imag(sf_sum)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(st_sum)))
-        self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(st_sum)))
+    def _get_history_line_pf_phasors(
+            self, active_phases: List[str], branch_index: int,
+            f_bus_idx: int, t_bus_idx: int, sbase: float,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Return terminal V/I phasors in a history line's active-phase order.
 
+        Shared PF readers supply per-phase powers on the total system base,
+        so I = 3*conj(S_phase/V) for both balanced and PF3 results. History
+        models use PF terminal powers, not PI-line impedance currents.
+        Retain available neutral voltage and initialize neutral current to zero.
+        """
+        from_voltages, to_voltages = self.get_branch_voltages(f_bus_idx, t_bus_idx)
+        from_powers, to_powers = self.get_branch_powers(branch_index, sbase)
+        phase_order = {"N": 0, "A": 1, "B": 2, "C": 3}
+        try:
+            phase_indices = [phase_order[phase] for phase in active_phases]
+        except KeyError as exc:
+            raise ValueError(f"Unsupported phase labels in history line: {active_phases}") from exc
+        v_f_phasor = from_voltages[phase_indices]
+        v_t_phasor = to_voltages[phase_indices]
+        currents = []
+        for voltages, powers in ((v_f_phasor, from_powers[phase_indices]),
+                                 (v_t_phasor, to_powers[phase_indices])):
+            current = np.zeros(len(active_phases), dtype=np.complex128)
+            for index, phase in enumerate(active_phases):
+                if phase != "N":
+                    voltage = voltages[index]
+                    if not np.isnan(voltage):
+                        if abs(voltage) > 1e-12:
+                            power = powers[index]
+                            if not np.isnan(power):
+                                current[index] = 3.0 * np.conj(power / voltage)
+            currents.append(current)
+        i_f_phasor, i_t_phasor = currents
+        return v_f_phasor, v_t_phasor, i_f_phasor, i_t_phasor
 
-    def _try_set_branch_pf_init_balanced(
+    def _try_set_bergeron_pf_init(
             self,
-            mdl: Block,
+            rt: BergeronHistoryRuntime,
             branch_index: int,
             f_bus_idx: int,
             t_bus_idx: int,
             sbase: float,
-            static_parameter_values_mapping: Dict[Var, Const],
-            is_vsc: bool = False,
-            vsc_index: int = -1
     ) -> None:
-        """
-        Initialize branch variables from balanced power-flow results.
-
-        The balanced PF provides:
-          - one complex bus voltage phasor per bus in self.power_flow_results.voltage
-          - one total three-phase branch power per end in self.power_flow_results.Sf/St
-
-        This method reconstructs balanced phase quantities as:
-          - V_A = V
-          - V_B = V * exp(-j*2*pi/3)
-          - V_C = V * exp(+j*2*pi/3)
-          - V_N = 0
-
-        and distributes total three-phase branch powers equally among phases:
-          - S_phase = S_3ph / 3
-
-        Then:
-          - I_phase = conj(S_phase / V_phase)
-
-        The method initializes:
-          - per-phase branch powers Sf_* and St_*,
-          - aggregated terminal powers Pf/Qf/Pt/Qt,
-          - per-phase instantaneous terminal currents if_* and it_* at t = 0,
-          - per-phase voltage derivatives d_v_* using the same EMT convention as in
-            the original three-phase initializer.
-
-        Neutral voltage is zero. Exposed physical G couplings contribute to
-        terminal current guesses; native equations retain neutral-current authority.
-
-        :param mdl: Device-owned model with external current references.
-        :param branch_index: Balanced power-flow branch index.
-        :param f_bus_idx: From-bus index in the power-flow result.
-        :param t_bus_idx: To-bus index in the power-flow result.
-        :param sbase: System three-phase power base in MVA.
-        :param static_parameter_values_mapping: Owner-resolved constants keyed by Var identity.
-        :param is_vsc: Whether converter-specific initialization applies.
-        :param vsc_index: Converter power-flow index when available.
-        :return: None.
-        """
-        if is_vsc and vsc_index >= 0:
-            self._try_set_vsc_branch_pf_init_balanced(
-                mdl=mdl,
-                f_bus_idx=f_bus_idx,
-                t_bus_idx=t_bus_idx,
-                sbase=sbase,
-                vsc_index=vsc_index,
-            )
-            return
-
-        if self.grid.buses[f_bus_idx].is_dc or self.grid.buses[t_bus_idx].is_dc:
-            self._try_set_dc_branch_pf_init(
-                mdl=mdl,
-                branch_index=branch_index,
-                f_bus_idx=f_bus_idx,
-                t_bus_idx=t_bus_idx,
-                sbase=sbase,
-            )
-            return
-
-        phases: List[str] = ["N", "A", "B", "C"]
-
-        sf_key_dict: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.Sf_A,
-            "B": VarPowerFlowReferenceType.Sf_B,
-            "C": VarPowerFlowReferenceType.Sf_C,
-        }
-        st_key_dict: Dict[str, Optional[VarPowerFlowReferenceType]] = {
-            "N": None,
-            "A": VarPowerFlowReferenceType.St_A,
-            "B": VarPowerFlowReferenceType.St_B,
-            "C": VarPowerFlowReferenceType.St_C,
-        }
-
-        if_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.if_N,
-            "A": VarPowerFlowReferenceType.if_A,
-            "B": VarPowerFlowReferenceType.if_B,
-            "C": VarPowerFlowReferenceType.if_C,
-        }
-        it_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.it_N,
-            "A": VarPowerFlowReferenceType.it_A,
-            "B": VarPowerFlowReferenceType.it_B,
-            "C": VarPowerFlowReferenceType.it_C,
-        }
-        d_vf_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_f,
-            "A": VarPowerFlowReferenceType.d_v_A_f,
-            "B": VarPowerFlowReferenceType.d_v_B_f,
-            "C": VarPowerFlowReferenceType.d_v_C_f,
-        }
-        d_vt_key_dict: Dict[str, VarPowerFlowReferenceType] = {
-            "N": VarPowerFlowReferenceType.d_v_N_t,
-            "A": VarPowerFlowReferenceType.d_v_A_t,
-            "B": VarPowerFlowReferenceType.d_v_B_t,
-            "C": VarPowerFlowReferenceType.d_v_C_t,
-        }
-
-        pf_results = self.power_flow_results
-        if pf_results is None:
-            return
-
-        alpha = 2.0 * np.pi / 3.0
-
-        v_f_bus: CxVec = pf_results.voltage[f_bus_idx]
-        v_t_bus: CxVec = pf_results.voltage[t_bus_idx]
-
-        if is_vsc and vsc_index >= 0:
-            pf_results_pfn_vsc: float = float(pf_results.Pfn_vsc[vsc_index])
-
-            sf_total = complex(
-                (
-                    pf_results.Pfp_vsc[vsc_index]
-                    + pf_results_pfn_vsc
-                ) / sbase,
-                0.0,
-            )
-            st_total = pf_results.St_vsc[vsc_index] / sbase
-
-            voltage_dict: Dict[str, complex] = {
-                "N": 0.0 + 0.0j,
-                "A": 0.0 + 0.0j,
-                "B": 0.0 + 0.0j,
-                "C": 0.0 + 0.0j,
-            }
-            voltage_to_dict: Dict[str, CxVec] = {
-                "N": 0.0 + 0.0j,
-                "A": v_t_bus,
-                "B": v_t_bus * np.exp(-1j * alpha),
-                "C": v_t_bus * np.exp(+1j * alpha),
-            }
-        else:
-            sf_total = pf_results.Sf[branch_index] / sbase
-            st_total = pf_results.St[branch_index] / sbase
-
-            voltage_dict = {
-                "N": 0.0 + 0.0j,
-                "A": v_f_bus,
-                "B": v_f_bus * np.exp(-1j * alpha),
-                "C": v_f_bus * np.exp(+1j * alpha),
-            }
-            voltage_to_dict = {
-                "N": 0.0 + 0.0j,
-                "A": v_t_bus,
-                "B": v_t_bus * np.exp(-1j * alpha),
-                "C": v_t_bus * np.exp(+1j * alpha),
-            }
-
-        # Consume the same owner-local constants as the compiled equations.
-        # Fixed NABC storage retains coupling without keeping a second model graph.
-        g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
-        g_nabc: np.ndarray = np.zeros((4, 4), dtype=np.float64)
-        parameter_owner: Block
-        g_row: int
-        g_col: int
-        for parameter_owner in mdl.get_all_blocks():
-            for g_row in range(4):
-                for g_col in range(4):
-                    g_parameter: Var | None = parameter_owner.api_obj_mapping.get(g_keys[g_row][g_col], None)
-                    if g_parameter is None:
-                        pass
-                    else:
-                        g_value: Const | None = get_api_parameter_initial_value_by_uid(
-                            parameter=g_parameter,
-                            problem_mapping=static_parameter_values_mapping,
-                        )
-                        if g_value is None:
-                            g_value = parameter_owner.parameters[g_parameter]
-                        else:
-                            pass
-                        if g_value.value is None:
-                            self.logger.add_warning(
-                                msg="Missing optional physical line conductance; using template zero shunt.",
-                                device=mdl.name,
-                                value=g_parameter.name,
-                            )
-                        else:
-                            g_nabc[g_row, g_col] = float(g_value.value)
-
-        voltage_f_nabc: np.ndarray = np.zeros(4, dtype=np.complex128)
-        voltage_t_nabc: np.ndarray = np.zeros(4, dtype=np.complex128)
-        phase_index: int
-        phase_label: str
-        for phase_index, phase_label in enumerate(phases):
-            voltage_f_nabc[phase_index] = voltage_dict[phase_label]
-            voltage_t_nabc[phase_index] = voltage_to_dict[phase_label]
-        physical_current_f: np.ndarray = g_nabc @ voltage_f_nabc
-        physical_current_t: np.ndarray = g_nabc @ voltage_t_nabc
-        has_physical_g: bool = bool(np.any(g_nabc != 0.0))
-
-        sf_phase_total = sf_total / 3.0
-        st_phase_total = st_total / 3.0
-
-        sf_sum: complex = 0.0 + 0.0j
-        st_sum: complex = 0.0 + 0.0j
-        from_phase_currents: Dict[str, complex] = dict()
-        to_phase_currents: Dict[str, complex] = dict()
-        series_phase_currents_inst: Dict[str, float] = dict()
-        series_phase_current_derivatives_inst: Dict[str, float] = dict()
-        z_series: complex = 0.0 + 0.0j
-        b_shunt: float = 0.0
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-
-        if not is_vsc:
-            try:
-                line_device = self.grid.lines[branch_index]
-                z_series = complex(float(line_device.R), float(line_device.X))
-                b_shunt = float(line_device.B)
-            except Exception:
-                z_series = 0.0 + 0.0j
-                b_shunt = 0.0
-        else:
-            pass
-
-        for ph in phases:
-            sf_key: Optional[VarPowerFlowReferenceType] = sf_key_dict[ph]
-            st_key: Optional[VarPowerFlowReferenceType] = st_key_dict[ph]
-
-            if ph == "N":
-                sf_ph = 0.0 + 0.0j
-                st_ph = 0.0 + 0.0j
-            elif is_vsc:
-                sf_ph = 0.0 + 0.0j
-                st_ph = st_phase_total
-            else:
-                sf_ph = sf_phase_total
-                st_ph = st_phase_total
-
-            if sf_key is not None:
-                sf_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=sf_key)
-                if sf_var is not None:
-                    self.set_if_exists(mdl=mdl, key=sf_key, value=float(np.real(sf_ph)))
-                    sf_sum += sf_ph
-                else:
-                    pass
-            else:
-                pass
-
-            if st_key is not None:
-                st_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=st_key)
-                if st_var is not None:
-                    self.set_if_exists(mdl=mdl, key=st_key, value=float(np.real(st_ph)))
-                    st_sum += st_ph
-                else:
-                    pass
-            else:
-                pass
-
-        for phase_index, ph in enumerate(phases):
-            if_key: VarPowerFlowReferenceType = if_key_dict[ph]
-            it_key: VarPowerFlowReferenceType = it_key_dict[ph]
-
-            if_key_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=if_key)
-            it_key_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=it_key)
-            uses_currents: bool = if_key_var is not None or it_key_var is not None
-
-            if uses_currents:
-                # Missing optional current mappings are skipped exactly like explicit None entries.
-                vf_ph = voltage_dict[ph]
-                vt_ph = voltage_to_dict[ph]
-
-                if ph == "N":
-                    i_f = complex(physical_current_f[phase_index])
-                    i_t = complex(physical_current_t[phase_index])
-                elif is_vsc:
-                    i_f = 0.0 + 0.0j
-                    if abs(vt_ph) <= 1e-12:
-                        i_t = 0.0 + 0.0j
-                    else:
-                        i_t = 3.0 * np.conj(st_phase_total / vt_ph)
-                else:
-                    if abs(z_series) > 1.0e-15:
-                        i_ser = (vf_ph - vt_ph) / z_series
-                        i_cap_f = 1j * (b_shunt / 2.0) * vf_ph
-                        i_cap_t = 1j * (b_shunt / 2.0) * vt_ph
-                        g_damp = 0.0
-                        parameter_owner_block: Block
-                        parameter_var: Var
-                        parameter_value: Const
-                        for parameter_owner_block in mdl.get_all_blocks():
-                            for parameter_var, parameter_value in parameter_owner_block.parameters.items():
-                                if parameter_var.name == "G_damp":
-                                    g_damp = float(parameter_value.value)
-                                else:
-                                    pass
-                        i_f = i_ser + i_cap_f + physical_current_f[phase_index] + g_damp * vf_ph
-                        i_t = -i_ser + i_cap_t + physical_current_t[phase_index] + g_damp * vt_ph
-                    else:
-                        if abs(vf_ph) <= 1e-12:
-                            i_f = 0.0 + 0.0j
-                        else:
-                            i_f = 3.0 * np.conj(sf_phase_total / vf_ph)
-
-                        if abs(vt_ph) <= 1e-12:
-                            i_t = 0.0 + 0.0j
-                        else:
-                            i_t = 3.0 * np.conj(st_phase_total / vt_ph)
-
-                i_f0: float = np.sqrt(2.0) * np.imag(i_f)
-                i_t0: float = np.sqrt(2.0) * np.imag(i_t)
-
-                if ph in {"A", "B", "C"}:
-                    from_phase_currents[ph] = complex(i_f)
-                    to_phase_currents[ph] = complex(i_t)
-                    if not is_vsc and abs(z_series) > 1.0e-15:
-                        i_ser = (vf_ph - vt_ph) / z_series
-                        series_phase_currents_inst[ph] = float(np.sqrt(2.0) * np.imag(i_ser))
-                        series_phase_current_derivatives_inst[ph] = float(omega_base * np.sqrt(2.0) * np.real(i_ser))
-                    else:
-                        pass
-                else:
-                    pass
-
-                preserve_current_seed = bool((not is_vsc) and abs(z_series) > 1.0e-15)
-                self.set_if_exists(mdl=mdl, key=if_key, value=float(i_f0), persist_after_native_init=preserve_current_seed)
-                self.set_if_exists(mdl=mdl, key=it_key, value=float(i_t0), persist_after_native_init=preserve_current_seed)
-            else:
-                pass
-
-        neutral_if_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.if_N)
-        # A grounded physical shunt need not satisfy the legacy sum-of-phase heuristic.
-        if neutral_if_var is not None and not has_physical_g:
-            i_f_neutral = -(from_phase_currents.get("A", 0.0 + 0.0j) + from_phase_currents.get("B", 0.0 + 0.0j) + from_phase_currents.get("C", 0.0 + 0.0j))
-            neutral_value = float(np.sqrt(2.0) * np.imag(i_f_neutral))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.if_N, value=neutral_value, persist_after_native_init=False)
-        else:
-            pass
-
-        neutral_it_var = _get_external_mapping_var_if_present(mdl=mdl, key=VarPowerFlowReferenceType.it_N)
-        if neutral_it_var is not None and not has_physical_g:
-            i_t_neutral = -(to_phase_currents.get("A", 0.0 + 0.0j) + to_phase_currents.get("B", 0.0 + 0.0j) + to_phase_currents.get("C", 0.0 + 0.0j))
-            neutral_value = float(np.sqrt(2.0) * np.imag(i_t_neutral))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.it_N, value=neutral_value, persist_after_native_init=False)
-        else:
-            pass
-
-        omega_base: float = 2.0 * np.pi * self.grid.fBase
-        for ph in phases:
-            d_vf_key: VarPowerFlowReferenceType = d_vf_key_dict[ph]
-            d_vt_key: VarPowerFlowReferenceType = d_vt_key_dict[ph]
-
-            vf_ph = voltage_dict[ph]
-            vt_ph = voltage_to_dict[ph]
-
-            d_vf_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=d_vf_key)
-            if d_vf_var is not None:
-                d_vf: float = omega_base * np.sqrt(2.0) * np.real(vf_ph)
-                self.set_external_param(mdl, d_vf_key, d_vf)
-            else:
-                pass
-
-            d_vt_var: Optional[Any] = _get_external_mapping_var_if_present(mdl=mdl, key=d_vt_key)
-            if d_vt_var is not None:
-                d_vt: float = omega_base * np.sqrt(2.0) * np.real(vt_ph)
-                self.set_external_param(mdl, d_vt_key, d_vt)
-            else:
-                pass
-
-        if is_vsc and vsc_index >= 0:
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pf, value=float(np.real(sf_total)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qf, value=float(np.imag(sf_total)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(st_total)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(st_total)))
-        else:
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pf, value=float(np.real(sf_sum)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qf, value=float(np.imag(sf_sum)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Pt, value=float(np.real(st_sum)))
-            self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.Qt, value=float(np.imag(st_sum)))
-
-            for phase_name in ("A", "B", "C"):
-                i_ser_var: Optional[Var] = _find_internal_var_by_prefix(mdl, f"i_ser_")
-                if i_ser_var is None:
-                    pass
-                else:
-                    # Locate the phase-specific PI-line series state. The cloned
-                    # block name is not guaranteed to match the variable suffix.
-                    for candidate_list in (mdl.state_vars, mdl.algebraic_vars):
-                        for candidate_var in candidate_list:
-                            if candidate_var.name.startswith("i_ser_") and candidate_var.name.endswith(f"_{phase_name}"):
-                                value_float: float = float(series_phase_currents_inst.get(phase_name, 0.0))
-                                self._temp_init_guess[candidate_var.uid] = value_float
-                                self._temp_post_init_guess[candidate_var.uid] = value_float
-                                if candidate_var.diff_var is not None:
-                                    diff_value_float: float = float(series_phase_current_derivatives_inst.get(phase_name, 0.0))
-                                    self._temp_diff_init_guess[candidate_var.diff_var.uid] = diff_value_float
-                                    self._temp_post_diff_init_guess[candidate_var.diff_var.uid] = diff_value_float
-                                else:
-                                    pass
-                            else:
-                                pass
-
-        if is_vsc and vsc_index >= 0:
-            if self.power_flow_results is not None:
-                P_vsc = -float(np.real(_get_balanced_vsc_ac_power(self.power_flow_results, vsc_index)))
-                self.set_if_exists(mdl=mdl, key=VarPowerFlowReferenceType.P, value=P_vsc)
-
-    def _try_set_bergeron_pf_init(
-            self,
-            mdl: Block,
-            rt: BergeronHistoryRuntime,
-            branch_index: int,
-            f_bus_idx: int,
-            t_bus_idx: int,
-            sbase: float
-    ) -> None:
-        """
-        Initialize Bergeron history terms from three-phase power-flow results.
-
-        The history sources are initialized so that, at t = 0:
-            i_f(0) = Gc * v_f(0) + Ih_f(0)
-            i_t(0) = Gc * v_t(0) + Ih_t(0)
-
-        Hence:
-            Ih_f(0) = i_f(0) - Gc * v_f(0)
-            Ih_t(0) = i_t(0) - Gc * v_t(0)
-
-        Only active phases in the Bergeron runtime are considered.
-        """
-        voltage_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": self.power_flow_results_3ph.voltage_N,
-            "A": self.power_flow_results_3ph.voltage_A,
-            "B": self.power_flow_results_3ph.voltage_B,
-            "C": self.power_flow_results_3ph.voltage_C,
-        }
-
-        sf_array_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": None,
-            "A": self.power_flow_results_3ph.Sf_A,
-            "B": self.power_flow_results_3ph.Sf_B,
-            "C": self.power_flow_results_3ph.Sf_C,
-        }
-
-        st_array_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": None,
-            "A": self.power_flow_results_3ph.St_A,
-            "B": self.power_flow_results_3ph.St_B,
-            "C": self.power_flow_results_3ph.St_C,
-        }
-
-        v_f0_red = np.zeros(rt.m, dtype=np.float64)
-        v_t0_red = np.zeros(rt.m, dtype=np.float64)
-        i_f0_red = np.zeros(rt.m, dtype=np.float64)
-        i_t0_red = np.zeros(rt.m, dtype=np.float64)
-        v_f_phasor = np.zeros(rt.m, dtype=np.complex128)
-        v_t_phasor = np.zeros(rt.m, dtype=np.complex128)
-        i_f_phasor = np.zeros(rt.m, dtype=np.complex128)
-        i_t_phasor = np.zeros(rt.m, dtype=np.complex128)
-
-        for k, ph in enumerate(rt.active_ph):
-            voltage_array = voltage_dict[ph]
-
-            if voltage_array is None:
-                vf_ph = 0.0 + 0.0j
-                vt_ph = 0.0 + 0.0j
-            else:
-                vf_ph = voltage_array[f_bus_idx]
-                vt_ph = voltage_array[t_bus_idx]
-            v_f_phasor[k] = vf_ph
-            v_t_phasor[k] = vt_ph
-
-            # Instantaneous voltage at t = 0 with your EMT convention
-            v_f0_red[k] = float(np.sqrt(2.0) * np.imag(vf_ph))
-            v_t0_red[k] = float(np.sqrt(2.0) * np.imag(vt_ph))
-
-            sf_array = sf_array_dict[ph]
-            st_array = st_array_dict[ph]
-
-            if sf_array is None or abs(vf_ph) <= 1e-12:
-                i_f = 0.0 + 0.0j
-            else:
-                sf_ph = sf_array[branch_index] / sbase
-                i_f = 3.0 * np.conj(sf_ph / vf_ph)
-
-            if st_array is None or abs(vt_ph) <= 1e-12:
-                i_t = 0.0 + 0.0j
-            else:
-                st_ph = st_array[branch_index] / sbase
-                i_t = 3.0 * np.conj(st_ph / vt_ph)
-
-            # Instantaneous current at t = 0 with your EMT convention
-            i_f0_red[k] = float(np.sqrt(2.0) * np.imag(i_f))
-            i_t0_red[k] = float(np.sqrt(2.0) * np.imag(i_t))
-            i_f_phasor[k] = i_f
-            i_t_phasor[k] = i_t
-
-        Ih_f0_red = i_f0_red - rt.Gc_red @ v_f0_red
-        Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
-
-        for k in range(rt.m):
-            # PF projection runs before the runtime UID index exists. Preserve
-            # the history source in the temporary seed stores so it reaches the
-            # compiled runtime vector and survives the final init replay.
-            self._set_runtime_parameter_seed_by_uid(
-                uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]), persist_after_native_init=True,
-            )
-            self._set_runtime_parameter_seed_by_uid(
-                uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
-            )
-
-        rt.initialize_buffers_from_phasors(
-            v_f=v_f_phasor,
-            v_t=v_t_phasor,
-            i_f=i_f_phasor,
-            i_t=i_t_phasor,
-            frequency_hz=self.grid.fBase,
+        """Seed Bergeron history sources and delay buffers from PF phasors."""
+        v_f_phasor, v_t_phasor, i_f_phasor, i_t_phasor = self._get_history_line_pf_phasors(
+            rt.active_ph, branch_index, f_bus_idx, t_bus_idx, sbase,
         )
-
-    def _try_set_bergeron_pf_init_balanced(
-            self,
-            mdl: Block,
-            rt: BergeronHistoryRuntime,
-            branch_index: int,
-            f_bus_idx: int,
-            t_bus_idx: int,
-            sbase: float
-    ) -> None:
-        """
-        Initialize Bergeron history terms from balanced power-flow results.
-
-        Assumptions
-        -----------
-        - self.power_flow_results.voltage contains one complex bus-voltage phasor per bus
-          (balanced positive-sequence representation).
-        - self.power_flow_results.Sf and self.power_flow_results.St contain the total
-          three-phase complex power at each branch end.
-        - The balanced abc phase voltages are reconstructed from the bus phasor as:
-                V_A = V1
-                V_B = V1 * exp(-j*2*pi/3)
-                V_C = V1 * exp(+j*2*pi/3)
-        - Per-phase power is:
-                S_phase = S_3ph / 3
-        - Per-phase current on the system three-phase current base is:
-                I_phase = 3 * conj(S_phase / V_phase)
-
-        EMT initialization convention kept identical to the existing 3-phase version:
-                x(0) = sqrt(2) * imag(X_phasor)
-
-        Neutral phase, if present, is initialized to zero.
-        """
-        pf_results = self.power_flow_results
-
-        alpha = 2.0 * np.pi / 3.0
-
-        v_f_bus = pf_results.voltage[f_bus_idx]
-        v_t_bus = pf_results.voltage[t_bus_idx]
-
-        s_f_3ph = pf_results.Sf[branch_index] / sbase
-        s_t_3ph = pf_results.St[branch_index] / sbase
-
-        s_f_phase = s_f_3ph / 3.0
-        s_t_phase = s_t_3ph / 3.0
-
-        v_f0_red = np.zeros(rt.m, dtype=np.float64)
-        v_t0_red = np.zeros(rt.m, dtype=np.float64)
-        i_f0_red = np.zeros(rt.m, dtype=np.float64)
-        i_t0_red = np.zeros(rt.m, dtype=np.float64)
-        v_f_phasor = np.zeros(rt.m, dtype=np.complex128)
-        v_t_phasor = np.zeros(rt.m, dtype=np.complex128)
-        i_f_phasor = np.zeros(rt.m, dtype=np.complex128)
-        i_t_phasor = np.zeros(rt.m, dtype=np.complex128)
-
-        for k, ph in enumerate(rt.active_ph):
-
-            if ph == "N":
-                vf_ph = 0.0 + 0.0j
-                vt_ph = 0.0 + 0.0j
-                i_f = 0.0 + 0.0j
-                i_t = 0.0 + 0.0j
-
-            elif ph == "A":
-                vf_ph = v_f_bus
-                vt_ph = v_t_bus
-
-                if abs(vf_ph) <= 1e-12:
-                    i_f = 0.0 + 0.0j
-                else:
-                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
-
-                if abs(vt_ph) <= 1e-12:
-                    i_t = 0.0 + 0.0j
-                else:
-                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
-
-            elif ph == "B":
-                vf_ph = v_f_bus * np.exp(-1j * alpha)
-                vt_ph = v_t_bus * np.exp(-1j * alpha)
-
-                if abs(vf_ph) <= 1e-12:
-                    i_f = 0.0 + 0.0j
-                else:
-                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
-
-                if abs(vt_ph) <= 1e-12:
-                    i_t = 0.0 + 0.0j
-                else:
-                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
-
-            elif ph == "C":
-                vf_ph = v_f_bus * np.exp(+1j * alpha)
-                vt_ph = v_t_bus * np.exp(+1j * alpha)
-
-                if abs(vf_ph) <= 1e-12:
-                    i_f = 0.0 + 0.0j
-                else:
-                    i_f = 3.0 * np.conj(s_f_phase / vf_ph)
-
-                if abs(vt_ph) <= 1e-12:
-                    i_t = 0.0 + 0.0j
-                else:
-                    i_t = 3.0 * np.conj(s_t_phase / vt_ph)
-
-            else:
-                raise ValueError(f"Unsupported phase label in Bergeron runtime: {ph}")
-
-            # Instantaneous values at t = 0 using the same EMT convention as the original code
-            v_f0_red[k] = float(np.sqrt(2.0) * np.imag(vf_ph))
-            v_t0_red[k] = float(np.sqrt(2.0) * np.imag(vt_ph))
-            i_f0_red[k] = float(np.sqrt(2.0) * np.imag(i_f))
-            i_t0_red[k] = float(np.sqrt(2.0) * np.imag(i_t))
-            v_f_phasor[k] = vf_ph
-            v_t_phasor[k] = vt_ph
-            i_f_phasor[k] = i_f
-            i_t_phasor[k] = i_t
-
-        Ih_f0_red = i_f0_red - rt.Gc_red @ v_f0_red
-        Ih_t0_red = i_t0_red - rt.Gc_red @ v_t0_red
+        Ih_f0_red = np.sqrt(2.0) * (i_f_phasor.imag - rt.Gc_red @ v_f_phasor.imag)
+        Ih_t0_red = np.sqrt(2.0) * (i_t_phasor.imag - rt.Gc_red @ v_t_phasor.imag)
 
         for k in range(rt.m):
-            # PF projection runs before the runtime UID index exists. Preserve
-            # the history source in the temporary seed stores so it reaches the
-            # compiled runtime vector and survives the final init replay.
+            # PF projection precedes runtime UID indexing. Preserve these seeds
+            # through runtime-vector construction and the final init replay.
             self._set_runtime_parameter_seed_by_uid(
                 uid=rt.Ih_f[k].uid, value=float(Ih_f0_red[k]), persist_after_native_init=True,
             )
             self._set_runtime_parameter_seed_by_uid(
                 uid=rt.Ih_t[k].uid, value=float(Ih_t0_red[k]), persist_after_native_init=True,
             )
-
         rt.initialize_buffers_from_phasors(
-            v_f=v_f_phasor,
-            v_t=v_t_phasor,
-            i_f=i_f_phasor,
-            i_t=i_t_phasor,
+            v_f=v_f_phasor, v_t=v_t_phasor, i_f=i_f_phasor, i_t=i_t_phasor,
             frequency_hz=self.grid.fBase,
         )
 
     def _try_set_jmarti_pf_init(
             self,
-            mdl: Block,
             rt: JMartiHistoryRuntime,
             branch_index: int,
             f_bus_idx: int,
             t_bus_idx: int,
-            sbase: float
+            sbase: float,
     ) -> None:
-        """
-        Initialize JMARTI history terms from three-phase power-flow results.
-
-        :param mdl: JMARTI symbolic block.
-        :param rt: JMARTI runtime companion.
-        :param branch_index: Branch index in the power-flow results.
-        :param f_bus_idx: From-side bus index.
-        :param t_bus_idx: To-side bus index.
-        :param sbase: System base power in MVA.
-        :return: None.
-        """
-        voltage_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": self.power_flow_results_3ph.voltage_N,
-            "A": self.power_flow_results_3ph.voltage_A,
-            "B": self.power_flow_results_3ph.voltage_B,
-            "C": self.power_flow_results_3ph.voltage_C,
-        }
-        sf_array_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": None,
-            "A": self.power_flow_results_3ph.Sf_A,
-            "B": self.power_flow_results_3ph.Sf_B,
-            "C": self.power_flow_results_3ph.Sf_C,
-        }
-        st_array_dict: Dict[str, Optional[np.ndarray]] = {
-            "N": None,
-            "A": self.power_flow_results_3ph.St_A,
-            "B": self.power_flow_results_3ph.St_B,
-            "C": self.power_flow_results_3ph.St_C,
-        }
-        v_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        v_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        i_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        i_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        phase_index: int = 0
-        ph: str
-        voltage_array: Optional[np.ndarray]
-        sf_array: Optional[np.ndarray]
-        st_array: Optional[np.ndarray]
-        vf_ph: complex
-        vt_ph: complex
-        i_f: complex
-        i_t: complex
-
-        while phase_index < rt.m:
-            ph = rt.active_ph[phase_index]
-            voltage_array = voltage_dict[ph]
-
-            if voltage_array is None:
-                vf_ph = 0.0 + 0.0j
-                vt_ph = 0.0 + 0.0j
-            else:
-                vf_ph = complex(voltage_array[f_bus_idx])
-                vt_ph = complex(voltage_array[t_bus_idx])
-
-            v_f0_phasor_red[phase_index] = vf_ph
-            v_t0_phasor_red[phase_index] = vt_ph
-            sf_array = sf_array_dict[ph]
-            st_array = st_array_dict[ph]
-
-            if sf_array is None or abs(vf_ph) <= 1.0e-12:
-                i_f = 0.0 + 0.0j
-            else:
-                i_f = np.conj(3.0 * complex(sf_array[branch_index]) / sbase / vf_ph)
-
-            if st_array is None or abs(vt_ph) <= 1.0e-12:
-                i_t = 0.0 + 0.0j
-            else:
-                i_t = np.conj(3.0 * complex(st_array[branch_index]) / sbase / vt_ph)
-
-            i_f0_phasor_red[phase_index] = i_f
-            i_t0_phasor_red[phase_index] = i_t
-            phase_index += 1
-
+        """Initialize JMarti filters and delay histories from balanced or PF3 data."""
+        v_f, v_t, i_f, i_t = self._get_history_line_pf_phasors(
+            rt.active_ph, branch_index, f_bus_idx, t_bus_idx, sbase,
+        )
         ih_f_phase, ih_t_phase = rt.initialize_from_fundamental_phasors(
-            v_f0_phasor_red=v_f0_phasor_red,
-            v_t0_phasor_red=v_t0_phasor_red,
-            i_f0_phasor_red=i_f0_phasor_red,
-            i_t0_phasor_red=i_t0_phasor_red,
+            v_f0_phasor_red=v_f,
+            v_t0_phasor_red=v_t,
+            i_f0_phasor_red=i_f,
+            i_t0_phasor_red=i_t,
             system_frequency_hz=float(self.grid.fBase),
         )
-
-        phase_index = 0
-        while phase_index < rt.m:
-            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
-            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])), persist_after_native_init=True)
-            phase_index += 1
-
-    def _try_set_jmarti_pf_init_balanced(
-            self,
-            mdl: Block,
-            rt: JMartiHistoryRuntime,
-            branch_index: int,
-            f_bus_idx: int,
-            t_bus_idx: int,
-            sbase: float
-    ) -> None:
-        """
-        Initialize JMARTI history terms from balanced power-flow results.
-
-        :param mdl: JMARTI symbolic block.
-        :param rt: JMARTI runtime companion.
-        :param branch_index: Branch index in the power-flow results.
-        :param f_bus_idx: From-side bus index.
-        :param t_bus_idx: To-side bus index.
-        :param sbase: System base power in MVA.
-        :return: None.
-        """
-        pf_results = self.power_flow_results
-        alpha: float = 2.0 * np.pi / 3.0
-        v_f_bus: complex = complex(pf_results.voltage[f_bus_idx])
-        v_t_bus: complex = complex(pf_results.voltage[t_bus_idx])
-        s_f_3ph: complex = complex(pf_results.Sf[branch_index]) / sbase
-        s_t_3ph: complex = complex(pf_results.St[branch_index]) / sbase
-        # On the system three-phase current base, balanced per-unit S/V
-        # already gives per-phase current pu; do not divide the power by three.
-        s_f_pu: complex = s_f_3ph
-        s_t_pu: complex = s_t_3ph
-        v_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        v_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        i_f0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        i_t0_phasor_red: np.ndarray = np.zeros(rt.m, dtype=np.complex128)
-        phase_index: int = 0
-        ph: str
-        vf_ph: complex
-        vt_ph: complex
-        i_f: complex
-        i_t: complex
-
-        while phase_index < rt.m:
-            ph = rt.active_ph[phase_index]
-
-            if ph == "N":
-                vf_ph = 0.0 + 0.0j
-                vt_ph = 0.0 + 0.0j
-                i_f = 0.0 + 0.0j
-                i_t = 0.0 + 0.0j
-            else:
-                if ph == "A":
-                    vf_ph = v_f_bus
-                    vt_ph = v_t_bus
-                else:
-                    if ph == "B":
-                        vf_ph = v_f_bus * np.exp(-1j * alpha)
-                        vt_ph = v_t_bus * np.exp(-1j * alpha)
-                    else:
-                        if ph == "C":
-                            vf_ph = v_f_bus * np.exp(+1j * alpha)
-                            vt_ph = v_t_bus * np.exp(+1j * alpha)
-                        else:
-                            raise ValueError(f"Unsupported phase label in JMARTI runtime: {ph}")
-
-                if abs(vf_ph) <= 1.0e-12:
-                    i_f = 0.0 + 0.0j
-                else:
-                    i_f = np.conj(s_f_pu / vf_ph)
-
-                if abs(vt_ph) <= 1.0e-12:
-                    i_t = 0.0 + 0.0j
-                else:
-                    i_t = np.conj(s_t_pu / vt_ph)
-
-            v_f0_phasor_red[phase_index] = vf_ph
-            v_t0_phasor_red[phase_index] = vt_ph
-            i_f0_phasor_red[phase_index] = i_f
-            i_t0_phasor_red[phase_index] = i_t
-            phase_index += 1
-
-        ih_f_phase, ih_t_phase = rt.initialize_from_fundamental_phasors(
-            v_f0_phasor_red=v_f0_phasor_red,
-            v_t0_phasor_red=v_t0_phasor_red,
-            i_f0_phasor_red=i_f0_phasor_red,
-            i_t0_phasor_red=i_t0_phasor_red,
-            system_frequency_hz=float(self.grid.fBase),
-        )
-
-        phase_index = 0
-        while phase_index < rt.m:
-            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_f[phase_index].uid, value=float(np.real(ih_f_phase[phase_index])), persist_after_native_init=True)
-            self._set_runtime_parameter_seed_by_uid(uid=rt.Ih_t[phase_index].uid, value=float(np.real(ih_t_phase[phase_index])), persist_after_native_init=True)
-            phase_index += 1
-
+        for phase_index in range(rt.m):
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_f[phase_index].uid,
+                value=float(np.real(ih_f_phase[phase_index])),
+                persist_after_native_init=True,
+            )
+            self._set_runtime_parameter_seed_by_uid(
+                uid=rt.Ih_t[phase_index].uid,
+                value=float(np.real(ih_t_phase[phase_index])),
+                persist_after_native_init=True,
+            )
 
     # ---------------------------------------------------------------------
     # UTILS
@@ -9143,6 +7868,17 @@ class EmtProblemDae(EmtProblemTemplate):
         if runtime_idx is not None:
             self._event_params_values[runtime_idx] = float(value)
             self._event_parameters_eqs[runtime_idx] = Const(float(value))
+            # The runtime evaluator reads the partitioned equation lists, not
+            # _event_parameters_eqs. Keep its source in sync with a PF seed so
+            # the first refresh cannot restore a template default (for example
+            # a load's Vm=1.0 after seeding its solved bus voltage).
+            continuous_slice: slice = self._runtime_continuous_slice
+            if continuous_slice.start <= runtime_idx < continuous_slice.stop:
+                self._runtime_continuous_eqs[runtime_idx - continuous_slice.start] = Const(float(value))
+            else:
+                mode_index: int = runtime_idx - self._runtime_mode_slice.start
+                if 0 <= mode_index < len(self._runtime_mode_eqs):
+                    self._runtime_mode_eqs[mode_index] = Const(float(value))
             runtime_eqs0: Any = self._runtime_parameter_eqs0
             if isinstance(runtime_eqs0, list) and runtime_idx < len(runtime_eqs0):
                 runtime_eqs0[runtime_idx] = Const(float(value))
@@ -9194,22 +7930,13 @@ class EmtProblemDae(EmtProblemTemplate):
         for vsc_index, vsc in enumerate(self.grid.vsc_devices):
             f_bus_idx = bus_indices[vsc.bus_from]
             t_bus_idx = bus_indices[vsc.bus_to]
-            if self.power_flow_results_3ph is not None:
-                self._try_set_vsc_branch_pf_init(
-                    mdl=vsc.emt_model,
-                    f_bus_idx=f_bus_idx,
-                    t_bus_idx=t_bus_idx,
-                    sbase=self.grid.Sbase,
-                    vsc_index=vsc_index,
-                )
-            else:
-                self._try_set_vsc_branch_pf_init_balanced(
-                    mdl=vsc.emt_model,
-                    f_bus_idx=f_bus_idx,
-                    t_bus_idx=t_bus_idx,
-                    sbase=self.grid.Sbase,
-                    vsc_index=vsc_index,
-                )
+            self._try_set_vsc_branch_pf_init(
+                mdl=vsc.emt_model,
+                f_bus_idx=f_bus_idx,
+                t_bus_idx=t_bus_idx,
+                sbase=self.grid.Sbase,
+                vsc_index=vsc_index,
+            )
 
     def _seed_all_switch_models(self) -> None:
         """

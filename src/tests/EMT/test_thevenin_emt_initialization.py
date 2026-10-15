@@ -22,13 +22,13 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
-from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
-from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template
+from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
     get_generator_thevenin_rl_emt_template_with_ref,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
@@ -69,6 +69,11 @@ def _build_thevenin_case() -> tuple[EmtProblemDae, gce.Generator]:
 
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
+    # The grounded RL load exposes a neutral port, grounded by its own model.
+    demand.emt_model = BusEmtTemplate(
+        vf=grid.var_factory, mask=np.array([True, True, True, True]),
+        is_dc=False, name="Demand_emt",
+    ).block
     set_emt_model(generator, get_generator_thevenin_rl_emt_template_with_ref(grid.var_factory).block, grid.var_factory)
     set_emt_model(
         line,
@@ -77,11 +82,14 @@ def _build_thevenin_case() -> tuple[EmtProblemDae, gce.Generator]:
     )
     set_emt_model(
         load,
-        get_shunt_r_emt_template(grid.var_factory, phA=True, phB=True, phC=True).block,
+        get_shunt_rlc_combo_emt_template(
+            grid.var_factory, include_r=True, include_l=True, include_c=False,
+            phA=True, phB=True, phC=True,
+        ).block,
         grid.var_factory,
     )
 
-    power_flow = PowerFlowDriver(grid, gce.PowerFlowOptions(
+    power_flow = PowerFlowDriver3Ph(grid, gce.PowerFlowOptions(
         solver_type=gce.SolverType.NR, retry_with_other_methods=False,
         tolerance=1e-10, max_iter=50, control_q=False,
     ))
@@ -97,7 +105,7 @@ def _build_thevenin_case() -> tuple[EmtProblemDae, gce.Generator]:
             initialization_method=EmtInitializationMethod.Explicit,
             verbose=0,
         ),
-        pf_results=power_flow.results,
+        pf_results_3ph=power_flow.results,
     )
     return problem, generator
 
@@ -106,10 +114,16 @@ def test_thevenin_model_initializes_internal_emf_without_problem_specific_seedin
     problem, generator = _build_thevenin_case()
     assert problem.initialization_report is not None
     assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+    assert problem.initialization_report.final_residual_inf < problem.options.tolerance
 
-    voltage = complex(problem.power_flow_results.voltage[0])
-    power = complex(problem.power_flow_results.Sbus[0]) / problem.grid.Sbase
-    current = np.conj(power / voltage)
+    results = problem.power_flow_results_3ph
+    phase_voltages = np.array([getattr(results, f"voltage_{phase}")[0] for phase in "ABC"])
+    phase_powers = np.array([getattr(results, f"Sbus_{phase}")[0] for phase in "ABC"])
+    phase_currents = 3.0 * np.conj(phase_powers / problem.grid.Sbase / phase_voltages)
+    alpha = np.exp(2j * np.pi / 3.0)
+    positive_sequence = np.array([1.0, alpha, alpha ** 2]) / 3.0
+    voltage = positive_sequence @ phase_voltages
+    current = positive_sequence @ phase_currents
     voltage_peak = np.sqrt(2.0) * abs(voltage)
     current_peak = np.sqrt(2.0) * abs(current)
     phi_v = np.angle(voltage)
@@ -117,8 +131,6 @@ def test_thevenin_model_initializes_internal_emf_without_problem_specific_seedin
     e_relative = voltage_peak + complex(generator.R1, generator.X1) * current_peak * np.exp(1j * phi)
     theta_expected = phi_v + np.angle(e_relative)
     emf_peak = abs(e_relative)
-    alpha = np.exp(2j * np.pi / 3.0)
-    phase_currents = (current, current / alpha, current * alpha)
 
     expected_values = {
         "i_A": np.sqrt(2.0) * np.imag(phase_currents[0]),
@@ -135,10 +147,17 @@ def test_thevenin_model_initializes_internal_emf_without_problem_specific_seedin
         np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-9)
 
     omega_base = 2.0 * np.pi * problem.grid.fBase
-    for name, phase_current in zip(("d_i_A", "d_i_B", "d_i_C"), phase_currents):
+    # PF3 phase currents can be unbalanced, while the internal source stays
+    # balanced. Derivatives must satisfy the source RL equations at t=0.
+    for phase, phase_voltage, phase_current in zip("ABC", phase_voltages, phase_currents):
+        name = f"d_i_{phase}"
         var = _find_var(generator, name)
         actual = problem.get_dx0()[problem.get_diff_var_idx(var)]
-        expected = omega_base * np.sqrt(2.0) * np.real(phase_current)
+        expected = omega_base / generator.X1 * (
+            expected_values[f"e_{phase}"]
+            - generator.R1 * np.sqrt(2.0) * np.imag(phase_current)
+            - np.sqrt(2.0) * np.imag(phase_voltage)
+        )
         np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-7)
 
     solver = JitSymbolicSolver(

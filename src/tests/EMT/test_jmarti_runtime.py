@@ -252,7 +252,8 @@ def test_jmarti_runtime_fundamental_phasor_initialization_reproduces_initial_cur
 
 
 @pytest.mark.parametrize("delay_steps", [1, 3, 8])
-def test_jmarti_periodic_history_matches_telegrapher_terminal_currents_after_wraparound(delay_steps):
+@pytest.mark.parametrize("three_phase", [False, True])
+def test_jmarti_periodic_history_matches_telegrapher_terminal_currents_after_wraparound(delay_steps, three_phase):
     """Check an entire periodic orbit, not only the supplied initial sample."""
     rt, _, params, _ = _build_jmarti_runtime_fixture()
     from types import SimpleNamespace
@@ -280,6 +281,9 @@ def test_jmarti_periodic_history_matches_telegrapher_terminal_currents_after_wra
     advance = np.exp(2j * np.pi * frequency * rt.h)
     vf = np.array([1.0 - .2j, .95 - .1j])
     vt = np.array([.98 - .18j, .92 - .09j])
+    if not three_phase:
+        rotation_b = np.exp(-2j * np.pi / 3)
+        vf[1], vt[1] = vf[0] * rotation_b, vt[0] * rotation_b
     transform = rt.runtime_data.get_modal_transform()
     inverse = rt.runtime_data.get_modal_transform_inv()
     vfm, vtm = inverse @ vf, inverse @ vt
@@ -293,8 +297,31 @@ def test_jmarti_periodic_history_matches_telegrapher_terminal_currents_after_wra
         ifm[k] = yc * ((1 + h*h)*vfm[k] - 2*h*vtm[k]) / (1 - h*h)
         itm[k] = yc * ((1 + h*h)*vtm[k] - 2*h*vfm[k]) / (1 - h*h)
     current_f, current_t = transform @ ifm, transform @ itm
-    hf, ht = rt.initialize_from_fundamental_phasors(vf, vt, current_f, current_t, frequency)
-    params[:] = np.r_[hf.real, ht.real]
+    # Exercise PF projection and persistent history seeding through the merged
+    # initializer, then verify the physical terminal currents across wraparound.
+    from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+    base = 100.
+    sf = base / 3 * vf * np.conj(current_f)
+    st = base / 3 * vt * np.conj(current_t)
+    balanced = SimpleNamespace(voltage=np.array([vf[0], vt[0]]),
+                               Sf=np.array([3 * sf[0]]), St=np.array([3 * st[0]]))
+    pf3 = SimpleNamespace(voltage_N=None, voltage_C=None, Sf_C=None, St_C=None)
+    for k, phase in enumerate(rt.active_ph):
+        setattr(pf3, f"voltage_{phase}", np.array([vf[k], vt[k]]))
+        setattr(pf3, f"Sf_{phase}", np.array([sf[k]]))
+        setattr(pf3, f"St_{phase}", np.array([st[k]]))
+    context = SimpleNamespace(power_flow_results=balanced,
+                              power_flow_results_3ph=pf3 if three_phase else None,
+                              grid=SimpleNamespace(fBase=frequency))
+    context.get_branch_voltages = lambda f, t: EmtProblemDae.get_branch_voltages(context, f, t)
+    context.get_branch_powers = lambda index, sbase: EmtProblemDae.get_branch_powers(context, index, sbase)
+    context._get_history_line_pf_phasors = lambda *args: EmtProblemDae._get_history_line_pf_phasors(context, *args)
+    history_indices = {var.uid: k for k, var in enumerate(rt.Ih_f + rt.Ih_t)}
+    def set_history_seed(uid, value, persist_after_native_init):
+        assert persist_after_native_init
+        params[history_indices[uid]] = value
+    context._set_runtime_parameter_seed_by_uid = set_history_seed
+    EmtProblemDae._try_set_jmarti_pf_init(context, rt, 0, 0, 1, base)
     for step in range(3 * rt.buffer_size):
         previous_rotation = advance ** max(0, step - 1)
         previous_state = np.sqrt(2) * np.imag(np.r_[vf, vt] * previous_rotation)

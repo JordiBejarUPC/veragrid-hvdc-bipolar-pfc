@@ -4347,6 +4347,9 @@ class VarPowerFlowReferenceType(Enum):
     """
     NOTHING = "nothing"
     Vm = "Vm"  # Bus voltage module in p.u.
+    Vm_A = "Vm_A"  # Solved phase-A voltage magnitude in p.u.
+    Vm_B = "Vm_B"  # Solved phase-B voltage magnitude in p.u.
+    Vm_C = "Vm_C"  # Solved phase-C voltage magnitude in p.u.
     Va = "Va"  # Bus voltage angle in rad
     Vmf = "Vmf"  # Bus voltage module in p.u.
     Vaf = "Vaf"  # Bus voltage angle in rad
@@ -4354,6 +4357,8 @@ class VarPowerFlowReferenceType(Enum):
     Vat = "Vat"  # Bus voltage angle in rad
     P = "P"  # Bus active power in p.u.
     Q = "Q"  # Bus reactive power in p.u.
+    Pe = "Pe"  # EMT converter measured active power in p.u.
+    Qe = "Qe"  # EMT converter measured reactive power in p.u.
     Pf = "Pf"  # Branch active power from in p.u.
     Qf = "Qf"  # Branch reactive power from in p.u.
     Pt = "Pt"  # Branch active power to in p.u.

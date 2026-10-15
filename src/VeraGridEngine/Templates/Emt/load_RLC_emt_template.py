@@ -696,6 +696,12 @@ def wrap_ground_referenced_load_emt_template(
             pass
 
         algebraic_eqs.append(neutral_kcl)
+        if grounding_link_block is not None:
+            grounding_link_block.init_eqs[ground_current_var] = -(
+                neutral_current_var + sum(total_current_vars.values(), vf.add_const(0.0))
+            )
+            ground_block = grounding_link_block.children[0]
+            ground_block.init_eqs[ground_block.out_vars[0]] = -ground_current_var
     else:
         neutral_kcl = vf.add_const(0.0)
         for phase_label in active_phases:
@@ -1529,6 +1535,8 @@ def get_shunt_rlc_combo_emt_template(
     """
     active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_voltage_vars: Dict[str, Var] = dict()
+    phase_derivative_vars: Dict[str, Var] = dict()
+    phase_vm_vars: Dict[str, Var] = dict()
     total_current_vars: Dict[str, Var] = dict()
     inductive_current_vars: Dict[str, Var] = dict()
     inductance_vars: Dict[str, Var] = dict()
@@ -1622,6 +1630,10 @@ def get_shunt_rlc_combo_emt_template(
         )
         phase_voltage_vars[phase_label] = voltage_var
         in_vars.append(voltage_var)
+        if include_l and direct_l_value is None and connection_type == ShuntConnectionType.GroundedStar:
+            derivative_var = vf.add_var(name=f"d_v_{phase_label}")
+            phase_derivative_vars[phase_label] = derivative_var
+            templ.block.event_dict[derivative_var] = vf.add_const(0.0)
 
     pf_vm_var: Var | None = None
     omega_base_var: Var | None = None
@@ -1644,6 +1656,12 @@ def get_shunt_rlc_combo_emt_template(
     else:
         pass
 
+    if connection_type == ShuntConnectionType.GroundedStar and pf_vm_var is not None:
+        for phase_label in active_phases:
+            phase_vm_var = vf.add_var(f"Vm_pf_{phase_label}_{name}")
+            phase_vm_vars[phase_label] = phase_vm_var
+            templ.block.event_dict[phase_vm_var] = vf.add_const(1.0)
+
     for phase_label in active_phases:
         total_current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1654,6 +1672,7 @@ def get_shunt_rlc_combo_emt_template(
         out_vars.append(total_current_var)
 
         voltage_drop: Expr = phase_voltage_vars[phase_label] - neutral_voltage_var
+        phase_vm_var = phase_vm_vars.get(phase_label, pf_vm_var)
         phase_current_expr: Expr = total_current_var
 
         if include_r:
@@ -1668,7 +1687,7 @@ def get_shunt_rlc_combo_emt_template(
                     pass
                 # Pl0_* is one-third of total power on the system three-phase
                 # Sbase.  Convert it to the conventional phase-current base.
-                templ.block.event_dict[resistance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * pl0_var)
+                templ.block.event_dict[resistance_var] = phase_vm_var ** 2 / (vf.add_const(3.0) * pl0_var)
             else:
                 templ.block.event_dict[resistance_var] = vf.add_const(float(direct_r_value), name=resistance_var.name)
 
@@ -1686,7 +1705,7 @@ def get_shunt_rlc_combo_emt_template(
                     raise ValueError("Missing base variables for EMT RLC inductive initialization")
                 else:
                     pass
-                templ.block.event_dict[inductance_var] = pf_vm_var ** 2 / (
+                templ.block.event_dict[inductance_var] = phase_vm_var ** 2 / (
                     vf.add_const(3.0) * ql0_var * omega_base_var)
             else:
                 templ.block.event_dict[inductance_var] = vf.add_const(float(direct_l_value), name=inductance_var.name)
@@ -1715,7 +1734,7 @@ def get_shunt_rlc_combo_emt_template(
                     pass
                 templ.block.event_dict[capacitance_var] = (
                     -vf.add_const(3.0) * ql0_var
-                    / (pf_vm_var ** 2 * omega_base_var))
+                    / (phase_vm_var ** 2 * omega_base_var))
             else:
                 templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
 
@@ -1742,6 +1761,7 @@ def get_shunt_rlc_combo_emt_template(
             include_l
             and set(active_phases) == {"A", "B", "C"}
             and omega_base_var is not None
+            and connection_type != ShuntConnectionType.GroundedStar
     ):
         sqrt_three = vf.add_const(np.sqrt(3.0))
         rotating_voltage = {
@@ -1756,7 +1776,13 @@ def get_shunt_rlc_combo_emt_template(
             )
     elif include_l:
         for phase_label in active_phases:
-            templ.block.init_eqs[inductive_current_vars[phase_label]] = vf.add_const(0.0)
+            if phase_label in phase_derivative_vars:
+                templ.block.init_eqs[inductive_current_vars[phase_label]] = (
+                    phase_derivative_vars[phase_label]
+                    / (omega_base_var ** 2 * inductance_vars[phase_label])
+                )
+            else:
+                templ.block.init_eqs[inductive_current_vars[phase_label]] = vf.add_const(0.0)
 
     if connection_type == ShuntConnectionType.FloatingStar:
         neutral_kcl: Expr = vf.add_const(0.0)
@@ -1778,6 +1804,12 @@ def get_shunt_rlc_combo_emt_template(
             pass
 
         algebraic_eqs.append(neutral_kcl)
+        if grounding_link_block is not None:
+            grounding_link_block.init_eqs[ground_current_var] = -(
+                neutral_current_var + sum(total_current_vars.values(), vf.add_const(0.0))
+            )
+            ground_block = grounding_link_block.children[0]
+            ground_block.init_eqs[ground_block.out_vars[0]] = -ground_current_var
     else:
         if ground_current_var is None:
             raise ValueError("Grounded-star EMT RLC block requires one internal ground subblock")
@@ -1804,6 +1836,10 @@ def get_shunt_rlc_combo_emt_template(
     )
     if pf_vm_var is not None:
         templ.block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    for phase_label, derivative_var in phase_derivative_vars.items():
+        templ.block.external_mapping[VarPowerFlowReferenceType[f"d_v_{phase_label}"]] = derivative_var
+    for phase_label, phase_vm_var in phase_vm_vars.items():
+        templ.block.external_mapping[VarPowerFlowReferenceType[f"Vm_{phase_label}"]] = phase_vm_var
     _attach_combo_editor_diagram(
         root_block=templ.block,
         input_vars=in_vars,

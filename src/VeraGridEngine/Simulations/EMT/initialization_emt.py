@@ -1792,21 +1792,20 @@ def run_emt_device_pseudo_transient_initialization(
         report.message = "Periodic initialization requires a positive grid frequency."
         return report
     for index, bus in enumerate(problem.grid.buses):
-        if bus.is_dc:
-            continue
-        bus_vars = [var for block in bus.emt_model.get_all_blocks() for var in block.algebraic_vars]
-        if not _emt_phase_groups(bus_vars):
-            report.status = InitializationStatus.FAILED
-            report.message = f"Periodic initialization requires an ABC voltage group at bus {bus.name!r}."
-            return report
-        if getattr(problem, "power_flow_results_3ph", None) is not None:
-            voltages = problem._get_bus_voltage_vector_3ph(index)
-            rotation = np.exp(-2j * np.pi / 3.0)
-            balanced = voltages[1] * np.asarray([1.0, rotation, rotation ** 2])
-            if not np.allclose(voltages[1:], balanced, rtol=0.0, atol=float(options.tolerance)):
+        if not bus.is_dc:
+            bus_vars = [var for block in bus.emt_model.get_all_blocks() for var in block.algebraic_vars]
+            if not _emt_phase_groups(bus_vars):
                 report.status = InitializationStatus.FAILED
-                report.message = "Device-local periodic PTC currently requires a balanced power-flow operating point."
+                report.message = f"Periodic initialization requires an ABC voltage group at bus {bus.name!r}."
                 return report
+            if getattr(problem, "power_flow_results_3ph", None) is not None:
+                voltages = problem._get_bus_voltage_vector_3ph(index)
+                rotation = np.exp(-2j * np.pi / 3.0)
+                balanced = voltages[1] * np.asarray([1.0, rotation, rotation ** 2])
+                if not np.allclose(voltages[1:], balanced, rtol=0.0, atol=float(options.tolerance)):
+                    report.status = InitializationStatus.FAILED
+                    report.message = "Device-local periodic PTC currently requires a balanced power-flow operating point."
+                    return report
     bindings = _emt_initialization_bindings(problem)
     original_bindings = dict(bindings)
     # Auto may call device PTC after explicit initialization. Terminal anchors
@@ -1838,17 +1837,19 @@ def run_emt_device_pseudo_transient_initialization(
     covered_uids: Set[int] = set()
     seen_roots: Set[int] = set()
 
+    device_roots = []
     for root in blocks:
-        if root.uid in seen_roots:
-            continue
-        seen_roots.add(root.uid)
+        if root.uid not in seen_roots:
+            seen_roots.add(root.uid)
+            if any(block.state_vars or block.algebraic_vars for block in root.get_all_blocks()):
+                device_roots.append(root)
+
+    for root in device_roots:
         children = root.get_all_blocks()
         states = [var for block in children for var in block.state_vars]
         algebraics = [var for block in children for var in block.algebraic_vars]
         state_eqs = [eq for block in children for eq in block.state_eqs]
         algebraic_eqs = [eq for block in children for eq in block.algebraic_eqs]
-        if not states and not algebraics:
-            continue
         owner = getattr(problem, "_vars2device", {}).get((states + algebraics)[0].uid)
         label = f"{owner.name} / {root.name}" if owner is not None else root.name
         if len(states) != len(state_eqs) or len(algebraics) != len(algebraic_eqs):
@@ -1871,29 +1872,24 @@ def run_emt_device_pseudo_transient_initialization(
         inferred_references: Dict[int, Expr] = {}
         event_sources = {var: expression for block in children for var, expression in block.event_dict.items()}
         for var, expression in event_sources.items():
-            if var.uid not in problem.uid2idx_event_params or var.uid in problem.event_params_init_dict:
-                continue
-            if isinstance(expression, Const):
-                if expression.value is not None:
-                    continue
-                # As in RMS, a null event parameter is a reference to solve,
-                # not a zero-valued fixed input. The dynamic/PF equations own it.
-                if not any(var.uid in {v.uid for v in eq.get_vars()} for eq in residual_eqs):
-                    report.status = InitializationStatus.FAILED
-                    report.message = f"Reference {var.name!r} has no dynamic equation in {label!r}."
-                    break
-                # Reuse RMS's affine isolation, applied to the periodic
-                # residual rather than assuming every physical derivative is zero.
-                inferred = next((update for eq in residual_eqs
-                                 if (update := _build_reference_update_from_residual(eq, var)) is not None), None)
-                if inferred is not None:
-                    inferred_references[var.uid] = inferred
-                    continue
-            elif any(v.uid in problem.uid2idx_vars for v in expression.get_vars()):
-                residual_eqs.append(var - expression)
-            else:
-                continue  # Runtime expressions depending only on PF/constants are already resolved.
-            references.append(var)
+            if var.uid in problem.uid2idx_event_params and var.uid not in problem.event_params_init_dict:
+                if isinstance(expression, Const):
+                    if expression.value is None:
+                        # Null references are solved from the dynamic/PF equations.
+                        if not any(var.uid in {v.uid for v in eq.get_vars()} for eq in residual_eqs):
+                            report.status = InitializationStatus.FAILED
+                            report.message = f"Reference {var.name!r} has no dynamic equation in {label!r}."
+                            break
+                        inferred = next((update for eq in residual_eqs
+                                         if (update := _build_reference_update_from_residual(eq, var)) is not None), None)
+                        if inferred is not None:
+                            inferred_references[var.uid] = inferred
+                        else:
+                            references.append(var)
+                elif any(v.uid in problem.uid2idx_vars for v in expression.get_vars()):
+                    residual_eqs.append(var - expression)
+                    references.append(var)
+                # Expressions using only PF values/constants are already resolved.
         if report.status == InitializationStatus.FAILED:
             break
 
@@ -1999,16 +1995,15 @@ def run_emt_device_pseudo_transient_initialization(
             evaluate(current)
             pf_value_tolerance = max(tolerance, float(options.tolerance))
             for pf_ref, pf_var in mapping.items():
-                if (pf_ref not in voltage_refs | current_refs
-                        or not isinstance(pf_var, Var)
-                        or pf_var.uid not in original_bindings):
-                    continue
-                pf_error = abs(float(bindings[pf_var.uid]) - float(original_bindings[pf_var.uid]))
-                if pf_error > pf_value_tolerance:
-                    raise ValueError(
-                        f"PF terminal value {pf_ref.value!r} changed by {pf_error:.3g} "
-                        f"in {label!r}"
-                    )
+                if (pf_ref in voltage_refs | current_refs
+                        and isinstance(pf_var, Var)
+                        and pf_var.uid in original_bindings):
+                    pf_error = abs(float(bindings[pf_var.uid]) - float(original_bindings[pf_var.uid]))
+                    if pf_error > pf_value_tolerance:
+                        raise ValueError(
+                            f"PF terminal value {pf_ref.value!r} changed by {pf_error:.3g} "
+                            f"in {label!r}"
+                        )
             solved_references.update({uid: bindings[uid] for uid in inferred_references})
             for var, value in zip(local_vars, current):
                 if var.uid in problem.uid2idx_event_params:
@@ -2184,19 +2179,23 @@ def _scatter_unknown_vector(problem: EmtProblemTemplate, unknown_vars: List[Var]
 def _build_reduced_initialization_system(
         problem: EmtProblemTemplate,
         allow_state_equilibrium: bool,
+        fix_seeded_states: bool = True,
 ) -> ReducedInitializationSystem | None:
     """
     Build the reduced initialization system for unresolved EMT variables.
 
     The reduced system always enforces all algebraic equations. In addition, any
-    state variable still missing after the explicit stage receives one extra
-    consistency equation, either from `init_eqs` or from a steady-state residual.
+    unresolved or released state variable receives one extra consistency equation,
+    either from `init_eqs` or from a steady-state residual.
 
     :param problem: EMT problem being initialized.
     :param allow_state_equilibrium: Whether unresolved states may use f(x,z,p)=0.
+    :param fix_seeded_states: Whether seeded differential states remain fixed.
     :return: Reduced initialization system or None if nothing remains to solve.
     """
-    reduced_problem = _collect_reduced_initialization_problem(problem, allow_state_equilibrium)
+    reduced_problem = _collect_reduced_initialization_problem(
+        problem, allow_state_equilibrium, fix_seeded_states=fix_seeded_states,
+    )
 
     if reduced_problem is None:
         return None
@@ -2601,6 +2600,7 @@ def _collect_reduced_initialization_problem(
         problem: EmtProblemTemplate,
         allow_state_equilibrium: bool,
         fixed_algebraic_uids: Optional[Set[int]] = None,
+        fix_seeded_states: bool = True,
 ) -> Tuple[List[Var], List[Expr], np.ndarray] | None:
     """
     Collect the reduced initialization unknowns and residual equations without compiling them.
@@ -2609,6 +2609,7 @@ def _collect_reduced_initialization_problem(
     :type problem: EmtProblemTemplate
     :param allow_state_equilibrium: Whether unresolved states may use ``f(x,z,p)=0``.
     :type allow_state_equilibrium: bool
+    :param fix_seeded_states: Whether seeded differential states remain fixed.
     :return: Tuple ``(unknown_vars, residual_eqs, state_unknown_mask)`` or ``None``.
     :rtype: Tuple[List[Var], List[Expr], np.ndarray] | None
     """
@@ -2632,9 +2633,7 @@ def _collect_reduced_initialization_problem(
         alg_idx += 1
 
     for state_var in problem.get_state_vars():
-        if state_var.uid in problem.init_guess:
-            state_var = state_var
-        else:
+        if not fix_seeded_states or state_var.uid not in problem.init_guess:
             state_unknown_vars.append(state_var)
 
             if state_var in init_eq_lookup:
@@ -3298,6 +3297,7 @@ def _build_initialization_system_if_needed(
     reduced_system: ReducedInitializationSystem | None = _build_reduced_initialization_system(
         problem=problem,
         allow_state_equilibrium=bool(options.init_allow_state_equilibrium),
+        fix_seeded_states=bool(options.init_fix_seeded_states),
     )
     if reduced_system is None:
         report.unknown_var_count = 0
@@ -3312,12 +3312,17 @@ def run_emt_native_initialization(problem: EmtProblemTemplate, options: EmtOptio
     """
     Run the EMT-native initialization stages after power-flow variable projection.
 
-    The workflow keeps the current seed intact, then solves only the unresolved
-    subset with the native initialization algorithm requested by
+    The workflow uses the current seed as its initial guess and holds seeded
+    states fixed unless ``options.init_fix_seeded_states`` is false. It solves
+    the selected unknowns with the native initialization algorithm requested by
     ``options.initialization_method``. The concrete EMT build uses device-local
     periodic pseudo-transient initialization directly from PF seeds for
     ``PseudoTransient``; this native dispatcher remains available for direct
     helper calls and the other initialization methods.
+    With ``init_periodic_samples > 0``, solve the original assembled DAE over a
+    cycle instead. All states become unknown waveforms; seed assignments are
+    not reused as residual equations. This mode currently targets smooth,
+    autonomous models and uses the seeded rotor angles as phase references.
     Missing differential initial values are computed automatically from the state
     equations.
 
@@ -3327,6 +3332,32 @@ def run_emt_native_initialization(problem: EmtProblemTemplate, options: EmtOptio
     """
     report = EmtInitializationReport(method_requested=options.initialization_method)
     start_time: float = time.perf_counter()
+    if options.init_periodic_samples:
+        if options.initialization_method == EmtInitializationMethod.Explicit:
+            raise ValueError("Periodic constraints require ConsistentNewton, PseudoTransient or Auto")
+        from VeraGridEngine.Simulations.EMT.periodic_initialization_emt import solve_periodic_initialization
+
+        # Seed assignments are not equations in this formulation. The original
+        # DAE and cycle differentiation supply independent state constraints.
+        try:
+            result = solve_periodic_initialization(problem, options)
+            report.status = InitializationStatus.RESOLVED
+            report.method_used = (EmtInitializationMethod.PseudoTransient
+                                  if options.initialization_method == EmtInitializationMethod.PseudoTransient
+                                  else EmtInitializationMethod.ConsistentNewton)
+            report.initial_residual_inf = result["initial_residual"]
+            report.final_residual_inf = result["final_residual"]
+            report.unknown_var_count = result["unknowns"]
+            if report.method_used == EmtInitializationMethod.PseudoTransient:
+                report.pseudo_transient_steps = result["iterations"]
+            else:
+                report.newton_iterations = result["iterations"]
+            report.message = "Native periodic initialization verified the original DAE at and between cycle samples."
+        except (ValueError, RuntimeError, FloatingPointError, spla.MatrixRankWarning) as exc:
+            report.status = InitializationStatus.FAILED
+            report.message = str(exc)
+        report.elapsed_s = time.perf_counter() - start_time
+        return report
     x: np.ndarray = problem.get_x0()
     x_seed: np.ndarray = x.copy()
     dx: np.ndarray = problem.get_dx0()
@@ -3358,6 +3389,7 @@ def run_emt_native_initialization(problem: EmtProblemTemplate, options: EmtOptio
                 problem=problem,
                 allow_state_equilibrium=bool(options.init_allow_state_equilibrium),
                 fixed_algebraic_uids=fixed_algebraic_uids,
+                fix_seeded_states=bool(options.init_fix_seeded_states),
             )
 
             if reduced_problem_payload is None:

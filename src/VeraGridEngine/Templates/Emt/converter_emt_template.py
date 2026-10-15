@@ -581,6 +581,7 @@ def _build_pseudo_emt_converter_vsc_block(
     )
     block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
+        ParamPowerFlowReferenceType.P0: P0_sched,
         ParamPowerFlowReferenceType.alpha1: P_loss0,
         ParamPowerFlowReferenceType.alpha2: P_loss_i1,
         ParamPowerFlowReferenceType.alpha3: P_loss_i2,

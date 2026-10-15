@@ -252,6 +252,8 @@ def get_gfm_emt_template(vf: VarFactory, name: str = "VSC_GridForming") -> EmtMo
         VarPowerFlowReferenceType.phi: phi_ref,
         VarPowerFlowReferenceType.P: P_ref,
         VarPowerFlowReferenceType.Q: Q_ref,
+        VarPowerFlowReferenceType.Pe: Pe,
+        VarPowerFlowReferenceType.Qe: Qe,
     }
 
     # API-object mapping.

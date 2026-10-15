@@ -13,10 +13,11 @@ Workflow
    preserving the original Kundur positive-sequence R/X/B exactly.
 3. Use PF3-compatible transformer winding connections for the static
    three-phase power flow.
-4. Attach three-wire EMT transformer/load models because the original Kundur
-   benchmark does not define a neutral or zero-sequence grounding network.
-5. Run the balanced positive-sequence power flow.
-6. Build EmtProblemDae from the converged balanced operating point.
+4. Attach three-wire EMT transformers. Balanced mode uses floating-star loads;
+   the unbalanced entry point gives each load a local grounded neutral.
+5. Run the balanced positive-sequence power flow. The unbalanced entry point
+   also runs a three-phase power flow with grounded, phase-dependent loads.
+6. Build EmtProblemDae from the selected converged operating point.
 7. Run the selected EMT solver.
 8. Plot representative bus voltages, generator speeds, and tie-line currents.
 """
@@ -48,6 +49,7 @@ from VeraGridEngine.enumerations import (
     EmtSolverTypes,
     GeneratorControlMode,
     ShuntConnectionType,
+    VarPowerFlowReferenceType,
     WindingType,
 )
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -57,6 +59,7 @@ from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbol
 from VeraGridEngine.Simulations.EMT.solvers.solver_AD import JitAdSolver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
+from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
     get_generator_thevenin_rl_emt_template_with_ref,
@@ -70,7 +73,7 @@ from VeraGridEngine.Templates.Emt.pv_emt_template import (
 from VeraGridEngine.Templates.Emt.transformer_emt_template import get_series_transformer_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
+from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
@@ -79,6 +82,7 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_mod
 # ==============================================================================
 
 CHOSEN_SOLVER = "SYMBOLIC"  # "SYMBOLIC", "AD", "VECTORIZED", "COMPILED"
+RUN_UNBALANCED = os.environ.get("VERAGRID_KUNDUR_EMT_UNBALANCED", "0") == "1"
 TIME_STEP = float(os.environ.get("VERAGRID_KUNDUR_EMT_TIME_STEP", "5e-6"))
 SIMULATION_TIME = float(os.environ.get("VERAGRID_KUNDUR_EMT_SIMULATION_TIME", "1.2"))
 INITIALIZATION_METHOD_NAME = os.environ.get(
@@ -125,6 +129,18 @@ PV_GENERATOR_INDICES = {
 USE_THEVENIN_FOR_REMAINING_GENERATORS = os.environ.get(
     "VERAGRID_KUNDUR_THEVENIN_REMAINING", "0"
 ) == "1"
+
+# Unbalanced machine steady state includes within-cycle ripple. Select native
+# cycle constraints by default; explicitly selecting Explicit keeps seed-only
+# initialization available for diagnostics.
+UNBALANCED_MACHINES = RUN_UNBALANCED and not USE_THEVENIN_FOR_REMAINING_GENERATORS and not PV_GENERATOR_INDICES
+if UNBALANCED_MACHINES and "VERAGRID_KUNDUR_EMT_INITIALIZATION_METHOD" not in os.environ:
+    INITIALIZATION_METHOD = EmtInitializationMethod.ConsistentNewton
+    INITIALIZATION_METHOD_NAME = INITIALIZATION_METHOD.name
+PERIODIC_SAMPLES = int(os.environ.get(
+    "VERAGRID_KUNDUR_EMT_PERIODIC_SAMPLES",
+    "17" if UNBALANCED_MACHINES and INITIALIZATION_METHOD != EmtInitializationMethod.Explicit else "0",
+))
 
 SOLVER_TYPE_MAP = {
     "SYMBOLIC": EmtSolverTypes.Symbolic,
@@ -538,31 +554,34 @@ for transformer in transformers:
 
 load_p = float(os.environ.get("VERAGRID_KUNDUR_LOAD_P", "9.999999"))
 load_q = float(os.environ.get("VERAGRID_KUNDUR_LOAD_Q", "0.999999"))
+load1_shares = (0.40, 0.35, 0.25) if RUN_UNBALANCED else (1.0 / 3.0,) * 3
+load2_shares = (0.25, 0.35, 0.40) if RUN_UNBALANCED else (1.0 / 3.0,) * 3
+load_connection = ShuntConnectionType.GroundedStar if RUN_UNBALANCED else ShuntConnectionType.FloatingStar
 
 load1 = gce.Load(
     name="load1",
     P=load_p,
     Q=load_q,
-    P1=load_p / 3.0,
-    P2=load_p / 3.0,
-    P3=load_p / 3.0,
-    Q1=load_q / 3.0,
-    Q2=load_q / 3.0,
-    Q3=load_q / 3.0,
+    P1=load1_shares[0] * load_p,
+    P2=load1_shares[1] * load_p,
+    P3=load1_shares[2] * load_p,
+    Q1=load1_shares[0] * load_q,
+    Q2=load1_shares[1] * load_q,
+    Q3=load1_shares[2] * load_q,
 )
 load2 = gce.Load(
     name="load2",
     P=load_p,
     Q=load_q,
-    P1=load_p / 3.0,
-    P2=load_p / 3.0,
-    P3=load_p / 3.0,
-    Q1=load_q / 3.0,
-    Q2=load_q / 3.0,
-    Q3=load_q / 3.0,
+    P1=load2_shares[0] * load_p,
+    P2=load2_shares[1] * load_p,
+    P3=load2_shares[2] * load_p,
+    Q1=load2_shares[0] * load_q,
+    Q2=load2_shares[1] * load_q,
+    Q3=load2_shares[2] * load_q,
 )
-load1.conn = ShuntConnectionType.FloatingStar
-load2.conn = ShuntConnectionType.FloatingStar
+load1.conn = load_connection
+load2.conn = load_connection
 
 xd = 0.3 * grid.Sbase / KUNDUR_TRANSFORMER_SN_MVA
 
@@ -571,8 +590,22 @@ gen2 = gce.Generator(name="Gen2", P=10.0, vset=1.01, Snom=900.0, x1=xd, r1=0.0, 
 gen3 = gce.Generator(name="Gen3", P=10.0, vset=1.03, Snom=900.0, x1=xd, r1=0.0, freq=60.0)
 gen4 = gce.Generator(name="Gen4", P=10.0, vset=1.01, Snom=900.0, x1=xd, r1=0.0, freq=60.0)
 
+# Gen3 is the slack source and absorbs power in this low-load operating point.
+# Its governor must be able to match that negative electrical torque at t=0.
+gen3.Pmin = -grid.Sbase
+
 generators = [gen1, gen2, gen3, gen4]
 loads = [load1, load2]
+
+if RUN_UNBALANCED:
+    # PF3 needs finite zero- and negative-sequence source impedances.
+    # The positive-sequence Kundur case does not specify them, so use xd
+    # explicitly for this three-phase realization.
+    for generator in generators:
+        generator.R0 = 0.0
+        generator.X0 = xd
+        generator.R2 = 0.0
+        generator.X2 = xd
 
 grid.add_load(bus=bus7, api_obj=load1)
 grid.add_load(bus=bus9, api_obj=load2)
@@ -584,7 +617,14 @@ grid.add_generator(bus=bus4, api_obj=gen4)
 
 # EMT bus models must be present before device EMT wiring is created.
 for bus in grid.buses:
-    get_bus_emt_template(grid, bus)
+    if RUN_UNBALANCED and bus in (bus7, bus9):
+        bus.emt_model = BusEmtTemplate(
+            vf=grid.var_factory,
+            mask=[True, True, True, True],
+            name=f"{bus.name}_emt",
+        ).block
+    else:
+        get_bus_emt_template(grid, bus)
 
 print(
     "Kundur network built: "
@@ -657,7 +697,7 @@ for load in loads:
         phA=True,
         phB=True,
         phC=True,
-        connection_type=ShuntConnectionType.FloatingStar,
+        connection_type=load_connection,
         name=f"{load.name}_RL_emt",
     ).block
     set_emt_model(device=load, model=load_emt_model, var_factory=grid.var_factory)
@@ -665,11 +705,10 @@ for load in loads:
 
 def _validate_three_wire_emt_interfaces() -> None:
     """
-    Verify that the Kundur EMT network exposes only A/B/C terminals externally.
+    Verify branch ABC interfaces and the selected load-neutral topology.
 
-    The source Kundur benchmark contains positive-sequence data only. Its
-    phase-domain realization therefore uses a three-wire ABC external network;
-    floating star points remain internal to transformer/load models.
+    Branches remain three-wire in both cases. The unbalanced case also exposes
+    grounded load neutrals on the two load bus shells.
     """
     neutral_ref_names = {
         "v_N", "i_N",
@@ -678,7 +717,9 @@ def _validate_three_wire_emt_interfaces() -> None:
     }
     offenders: list[str] = []
 
-    devices = list(transformers) + list(loads) + list(transmission_lines) + list(generators)
+    devices = list(transformers) + list(transmission_lines) + list(generators)
+    if not RUN_UNBALANCED:
+        devices += list(loads)
 
     for device in devices:
         model = device.emt_model
@@ -703,14 +744,27 @@ def _validate_three_wire_emt_interfaces() -> None:
             + "\n  - ".join(offenders)
         )
 
-    print("Kundur EMT interface check: three-wire ABC, no external neutral ports.")
+    if RUN_UNBALANCED:
+        for load in loads:
+            load_mapping = load.emt_model.external_mapping
+            bus_mapping = load.bus.emt_model.external_mapping
+            if (
+                load_mapping.get(VarPowerFlowReferenceType.v_N) is None
+                or load_mapping.get(VarPowerFlowReferenceType.i_N) is None
+                or bus_mapping.get(VarPowerFlowReferenceType.v_N) is None
+            ):
+                raise RuntimeError(f"{load.name} lacks a grounded EMT neutral connection")
+        print("Kundur EMT interface check: ABC branches and grounded load neutrals.")
+    else:
+        print("Kundur EMT interface check: three-wire ABC, no external neutral ports.")
 
 
 _validate_three_wire_emt_interfaces()
 
 
 
-gce.save_file(grid=grid, filename="kundur_emt_upc_28_9.veragrid")
+grid_filename = "kundur_emt_unbalanced.veragrid" if RUN_UNBALANCED else "kundur_emt_upc_28_9.veragrid"
+gce.save_file(grid=grid, filename=grid_filename)
 # ==============================================================================
 # THREE-PHASE POWER FLOW
 # ==============================================================================
@@ -745,6 +799,32 @@ if not bool(pf_results.converged):
     raise RuntimeError("Kundur balanced power flow did not converge")
 print("Balanced PF converged: True")
 
+pf_results_3ph = None
+if RUN_UNBALANCED:
+    pf_options_3ph = gce.PowerFlowOptions(
+        solver_type=gce.SolverType.NR,
+        retry_with_other_methods=True,
+        tolerance=1e-6,
+        max_iter=50,
+        control_q=False,
+        initialize_with_existing_solution=True,
+        generate_report=False,
+    )
+    power_flow_3ph = PowerFlowDriver3Ph(grid, pf_options_3ph)
+    power_flow_3ph.run()
+    pf_results_3ph = power_flow_3ph.results
+    print(f"Three-phase PF converged: {pf_results_3ph.converged}; error: {pf_results_3ph.error:.3e}")
+    if not bool(pf_results_3ph.converged):
+        raise RuntimeError(f"Kundur three-phase power flow did not converge: {pf_results_3ph.error:.3e}")
+    for load_bus in (bus7, bus9):
+        bus_index = grid.buses.index(load_bus)
+        magnitudes = (
+            float(abs(pf_results_3ph.voltage_A[bus_index])),
+            float(abs(pf_results_3ph.voltage_B[bus_index])),
+            float(abs(pf_results_3ph.voltage_C[bus_index])),
+        )
+        print(f"{load_bus.name} PF phase voltage magnitudes: {magnitudes}")
+
 
 # ==============================================================================
 # EMT PROBLEM
@@ -757,19 +837,28 @@ emt_options = EmtOptions(
     solver_type=SOLVER_TYPE_MAP[CHOSEN_SOLVER],
     integration_method=INTEGRATION_METHOD,
     initialization_method=INITIALIZATION_METHOD,
+    init_periodic_samples=PERIODIC_SAMPLES,
     init_fix_pf_bus_voltages=FIX_PF_BUS_VOLTAGES_DURING_INITIALIZATION,
     verbose=int(SOLVER_VERBOSE),
 )
 
 
 def create_problem() -> EmtProblemDae:
-    """Build the balanced Kundur EMT DAE from its positive-sequence PF."""
-    return EmtProblemDae(
+    """Build and initialize the DAE through the selected native formulation."""
+    problem = EmtProblemDae(
         grid=grid,
         options=emt_options,
-        pf_results_3ph=None,
+        pf_results_3ph=pf_results_3ph,
         pf_results=pf_results,
     )
+    if PERIODIC_SAMPLES:
+        report = problem.initialization_report
+        print(
+            f"Native periodic initialization: {report.method_used}, "
+            f"iterations={report.newton_iterations + report.pseudo_transient_steps}, "
+            f"residual={report.final_residual_inf:.3e}"
+        )
+    return problem
 
 
 def create_solver(solver_key: str, problem: EmtProblemDae) -> Any:
@@ -919,6 +1008,7 @@ if RESULT_SNAPSHOT_PATH:
         well_initialized=np.asarray(well_initialized),
         converged=np.asarray(converged),
         frequency_hz=np.asarray(grid.fBase),
+        unbalanced=np.asarray(RUN_UNBALANCED),
     )
 
 print("\nEMT simulation finished")
@@ -988,7 +1078,8 @@ for generator in generators:
 
 omega_base = 2.0 * np.pi * grid.fBase
 rotating_residuals = []
-for device in list(transmission_lines) + list(transformers) + list(loads):
+audit_devices = [] if RUN_UNBALANCED else list(transmission_lines) + list(transformers) + list(loads)
+for device in audit_devices:
     if device in loads:
         phase_names = ("iL_A", "iL_B", "iL_C")
     else:
@@ -1026,13 +1117,16 @@ for device in list(transmission_lines) + list(transformers) + list(loads):
             float(derivatives[phase_index]),
             float(expected[phase_index]),
         ))
-rotating_residuals.sort(reverse=True)
-print("  Largest rotating-ABC derivative residuals:")
-for residual, device_name, state_name, derivative, expected in rotating_residuals[:12]:
-    print(
-        f"    {device_name}.{state_name}: residual={residual:.12e}, "
-        f"stored={derivative:+.12e}, expected={expected:+.12e}"
-    )
+if RUN_UNBALANCED:
+    print("  Rotating-ABC audit skipped: its phase-shift identity assumes a balanced positive sequence.")
+else:
+    rotating_residuals.sort(reverse=True)
+    print("  Largest rotating-ABC derivative residuals:")
+    for residual, device_name, state_name, derivative, expected in rotating_residuals[:12]:
+        print(
+            f"    {device_name}.{state_name}: residual={residual:.12e}, "
+            f"stored={derivative:+.12e}, expected={expected:+.12e}"
+        )
 
 if not ENABLE_PLOTS:
     raise SystemExit(0)

@@ -265,6 +265,16 @@ def test_kundur_emt_initialization_and_short_trajectory_match_reference() -> Non
         assert np.isfinite(runtime)
         np.testing.assert_allclose(runtime, float(initialized), rtol=0.0, atol=1e-12)
 
+    # A runtime refresh must preserve the PF voltage used to derive the load
+    # impedances. Restoring the template's Vm=1 would disturb the first cycle.
+    refreshed_params = problem.def_event_params_fn(problem.event_params_values.copy(), 0.0)
+    for load in problem.grid.loads:
+        vm_var = next(var for var in load.emt_model.event_dict if var.name.startswith("Vm_pf_"))
+        vm_index = problem.uid2idx_event_params[vm_var.uid]
+        bus_index = problem.grid.buses.index(load.bus)
+        expected_vm = abs(problem.power_flow_results.voltage[bus_index])
+        np.testing.assert_allclose(refreshed_params[vm_index], expected_vm, rtol=0.0, atol=1e-12)
+
     exciter_derivatives = [
         var for var in problem.get_diff_vars()
         if var.name in {"d_y_exciter2", "d_y_exciter3", "d_Vf"}
@@ -318,6 +328,7 @@ def test_kundur_emt_initialization_and_short_trajectory_match_reference() -> Non
 
     assert actual.shape == expected.shape
     np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=3e-7)
+
 
 
 @pytest.mark.parametrize("clear_init_eqs,null_references", [(False, False), (True, False), (True, True)])

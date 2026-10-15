@@ -198,6 +198,36 @@ def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> No
                 assert target_is_constant != target_is_runtime
 
 
+def test_soft_switched_converter_maps_all_vsc_loss_coefficients() -> None:
+    """Seed all three loss terms from the device rather than template defaults."""
+    grid = _make_grid()
+    dc_bus = Bus(name="dc", Vnom=2.0, is_dc=True)
+    ac_bus = Bus(name="ac", Vnom=20.0)
+    vsc = VSC(name="vsc", bus_from=dc_bus, bus_to=ac_bus)
+    vsc.alpha1 = 0.004
+    vsc.alpha2 = 0.02
+    vsc.alpha3 = 0.03
+    model = get_soft_switched_emt_converter(vf=VarFactory()).block
+    values: dict[Var, Const] = {}
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid, device=vsc, mdl=model, problem_mapping=values, logger=None
+    )
+
+    owner = next(
+        block for block in model.get_all_blocks()
+        if ParamPowerFlowReferenceType.alpha1 in block.api_obj_mapping
+    )
+    for key, expected in (
+        (ParamPowerFlowReferenceType.alpha1, vsc.alpha1),
+        (ParamPowerFlowReferenceType.alpha2, vsc.alpha2),
+        (ParamPowerFlowReferenceType.alpha3, vsc.alpha3),
+    ):
+        target = owner.api_obj_mapping[key]
+        assert target is not None
+        assert np.isclose(float(values[target].value), expected)
+
+
 def test_load_subset_mapping_assigns_only_requested_keys() -> None:
     """A model exposing a subset of load keys must receive only that subset."""
     grid: SimpleNamespace = _make_grid()
