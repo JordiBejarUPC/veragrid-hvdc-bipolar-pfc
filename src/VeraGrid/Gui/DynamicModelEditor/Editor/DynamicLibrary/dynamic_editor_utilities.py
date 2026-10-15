@@ -13,6 +13,9 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.enumerations import (
     BlockType,
     ConverterControlType,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativeScalingMode,
     EmtFaultPlacementSide,
     FaultType,
     IntegratorBoundSource,
@@ -196,6 +199,7 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
                  (BlockType.INTEGRATOR, basic_block_templates.IntegratorTemplate),
                  (BlockType.STARTUP_FREEZE_INTEGRATOR,
                   basic_block_templates.StartupFreezeIntegratorTemplate),
+                 (BlockType.DERIVATIVE, basic_block_templates.DerivativeTemplate),
                  (BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
                  (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
                  (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
@@ -580,6 +584,7 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         BlockType.GFL_VSC_HVDC_RMS,
         BlockType.INTEGRATOR,
         BlockType.STARTUP_FREEZE_INTEGRATOR,
+        BlockType.DERIVATIVE,
     ):
         stored_configuration: object = block.modal_template_config
         if isinstance(stored_configuration, dict):
@@ -761,6 +766,80 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
             else:
                 block.modal_template_kind = "configurable_integrator"
             block.modal_template_config = recovered_configuration
+        else:
+            pass
+    else:
+        pass
+
+    if block_type == BlockType.DERIVATIVE:
+        # Selection markers are persisted with the symbolic model and remain
+        # unambiguous even when two structures use the same numeric parameters.
+        derivative_mode_names: set[str] = set(variable.name for variable in block.mode_dict)
+        derivative_event_names: set[str] = set(variable.name for variable in block.event_dict)
+
+        order_property: TemplateProp | None = builder.params_dict.get("order", None)
+        if order_property is None:
+            pass
+        elif "derivative_order_second_selected" in derivative_mode_names:
+            order_property.value = DerivativeOrder.SECOND
+        elif "derivative_order_first_selected" in derivative_mode_names:
+            order_property.value = DerivativeOrder.FIRST
+        elif len(block.state_vars) >= 2:
+            order_property.value = DerivativeOrder.SECOND
+        else:
+            order_property.value = DerivativeOrder.FIRST
+
+        scaling_property: TemplateProp | None = builder.params_dict.get("scaling", None)
+        if scaling_property is None:
+            pass
+        elif "derivative_scaling_gain_derivative_time_selected" in derivative_mode_names:
+            scaling_property.value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+        elif "derivative_scaling_gain_time_constant_selected" in derivative_mode_names:
+            scaling_property.value = DerivativeScalingMode.GAIN_TIME_CONSTANT
+        elif "derivative_scaling_time_constant_selected" in derivative_mode_names:
+            scaling_property.value = DerivativeScalingMode.TIME_CONSTANT
+        elif "derivative_scaling_gain_selected" in derivative_mode_names:
+            scaling_property.value = DerivativeScalingMode.GAIN
+        elif "derivative_scaling_unit_selected" in derivative_mode_names:
+            scaling_property.value = DerivativeScalingMode.UNIT
+        elif "derivative_time_Td" in derivative_event_names:
+            scaling_property.value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+        elif "derivative_gain_K" in derivative_event_names:
+            scaling_property.value = DerivativeScalingMode.GAIN
+        else:
+            scaling_property.value = DerivativeScalingMode.UNIT
+
+        inactive_property: TemplateProp | None = builder.params_dict.get("non_positive_time", None)
+        if inactive_property is None:
+            pass
+        elif "derivative_inactive_fallback_time_selected" in derivative_mode_names:
+            inactive_property.value = DerivativeInactiveBehavior.FALLBACK_TIME
+        elif "derivative_inactive_bypass_input_selected" in derivative_mode_names:
+            inactive_property.value = DerivativeInactiveBehavior.BYPASS_INPUT
+        elif "derivative_inactive_zero_output_selected" in derivative_mode_names:
+            inactive_property.value = DerivativeInactiveBehavior.ZERO_OUTPUT
+        elif "derivative_inactive_strict_selected" in derivative_mode_names:
+            inactive_property.value = DerivativeInactiveBehavior.STRICT
+        elif "derivative_fallback_time" in derivative_event_names:
+            inactive_property.value = DerivativeInactiveBehavior.FALLBACK_TIME
+        else:
+            inactive_property.value = DerivativeInactiveBehavior.STRICT
+
+        derivative_recovered_order: object = builder.get_value("order")
+        derivative_recovered_scaling: object = builder.get_value("scaling")
+        derivative_recovered_inactive_behavior: object = builder.get_value("non_positive_time")
+        has_valid_derivative_configuration: bool = (
+            isinstance(derivative_recovered_order, DerivativeOrder)
+            and isinstance(derivative_recovered_scaling, DerivativeScalingMode)
+            and isinstance(derivative_recovered_inactive_behavior, DerivativeInactiveBehavior)
+        )
+        if has_valid_derivative_configuration:
+            derivative_configuration: Dict[str, object] = dict()
+            derivative_configuration["order"] = derivative_recovered_order.name
+            derivative_configuration["scaling"] = derivative_recovered_scaling.name
+            derivative_configuration["non_positive_time"] = derivative_recovered_inactive_behavior.name
+            block.modal_template_kind = "configurable_derivative"
+            block.modal_template_config = derivative_configuration
         else:
             pass
     else:

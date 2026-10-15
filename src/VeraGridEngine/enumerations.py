@@ -6543,6 +6543,39 @@ class IntegratorPortRole(Enum):
     OUTPUT = "Output signal"
 
 
+class DerivativeOrder(Enum):
+    """Select the order of a configurable filtered derivative."""
+
+    FIRST = "First order"
+    SECOND = "Second order"
+
+
+class DerivativeScalingMode(Enum):
+    """Select the numerator scaling of a configurable filtered derivative."""
+
+    UNIT = "Unit (s)"
+    GAIN = "Gain (K s)"
+    TIME_CONSTANT = "Washout (T s)"
+    GAIN_TIME_CONSTANT = "Gain washout (K T s)"
+    GAIN_DERIVATIVE_TIME = "Independent derivative time (K Td s)"
+
+
+class DerivativeInactiveBehavior(Enum):
+    """Select how a filtered derivative handles a non-positive denominator time."""
+
+    STRICT = "Use T directly"
+    ZERO_OUTPUT = "Freeze state and output zero"
+    BYPASS_INPUT = "Freeze state and bypass input"
+    FALLBACK_TIME = "Use fallback time constant"
+
+
+class DerivativePortRole(Enum):
+    """Identify a configurable-derivative port independently of its variable name."""
+
+    INPUT = "Input signal"
+    OUTPUT = "Output signal"
+
+
 class BlockType(Enum):
     """
     this class contains the existing types of blocks
@@ -6568,6 +6601,7 @@ class BlockType(Enum):
     ABS = "Abs"
     INTEGRATOR = "Integrator"
     STARTUP_FREEZE_INTEGRATOR = "Integrator with startup freeze"
+    DERIVATIVE = "Derivative"
     POWER = "Power"
     SIN = "Sin"
     COS = "Cos"

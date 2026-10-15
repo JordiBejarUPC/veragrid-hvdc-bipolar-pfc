@@ -25,6 +25,9 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDia
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import (
     BlockType,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativeScalingMode,
     IntegratorBoundSource,
     IntegratorHoldMode,
     IntegratorResetMode,
@@ -3943,6 +3946,262 @@ class IntegratorItem(BlockItem):
         self._draw_input_annotations(painter=painter)
 
 
+class DerivativeItem(BlockItem):
+    """Dynamic graphics item for every configurable filtered derivative."""
+
+    __slots__ = (
+        "_derivative_order",
+        "_scaling_mode",
+        "_inactive_behavior",
+    )
+
+    WIDTH: float = 82.0
+    HEIGHT: float = 48.0
+    RADIUS: float = 4.0
+
+    def __init__(
+            self,
+            editor: DynamicBlockEditorGUI,
+            var_factory: VarFactory,
+            subsys: Block,
+            api_object: ALL_DEV_TYPES,
+            mode: DynamicSimulationMode,
+            name: str,
+            position_changed_callback: BlockPositionChangedCallback | None = None,
+    ) -> None:
+        """Create one derivative whose drawing follows its symbolic structure.
+
+        :param editor: Owning dynamic editor.
+        :param var_factory: Factory that owns symbolic variables.
+        :param subsys: Configurable derivative block represented by the item.
+        :param api_object: Static network device associated with the model.
+        :param mode: Dynamic simulation mode.
+        :param name: Persistent block name.
+        :param position_changed_callback: Callback used to persist movement.
+        :return: None.
+        """
+        BlockItem.__init__(
+            self,
+            var_factory=var_factory,
+            name=name,
+            editor=editor,
+            mode=mode,
+            api_object=api_object,
+            position_changed_callback=position_changed_callback,
+        )
+        self._derivative_order: DerivativeOrder = DerivativeOrder.FIRST
+        self._scaling_mode: DerivativeScalingMode = DerivativeScalingMode.UNIT
+        self._inactive_behavior: DerivativeInactiveBehavior = DerivativeInactiveBehavior.STRICT
+        self.subsys = subsys
+        self.name_item.setVisible(False)
+        self.refresh_derivative_structure()
+        self.build_item()
+
+    def refresh_derivative_structure(self) -> None:
+        """Recover visual selections from metadata and persistent markers.
+
+        :return: None.
+        """
+        if self.subsys is None:
+            return
+        else:
+            block_model: Block = self.subsys
+
+        mode_variable_names: set[str] = set(variable.name for variable in block_model.mode_dict)
+        if "derivative_order_second_selected" in mode_variable_names:
+            self._derivative_order = DerivativeOrder.SECOND
+        elif "derivative_order_first_selected" in mode_variable_names:
+            self._derivative_order = DerivativeOrder.FIRST
+        elif len(block_model.state_vars) >= 2:
+            self._derivative_order = DerivativeOrder.SECOND
+        else:
+            self._derivative_order = DerivativeOrder.FIRST
+
+        if "derivative_scaling_gain_derivative_time_selected" in mode_variable_names:
+            self._scaling_mode = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+        elif "derivative_scaling_gain_time_constant_selected" in mode_variable_names:
+            self._scaling_mode = DerivativeScalingMode.GAIN_TIME_CONSTANT
+        elif "derivative_scaling_time_constant_selected" in mode_variable_names:
+            self._scaling_mode = DerivativeScalingMode.TIME_CONSTANT
+        elif "derivative_scaling_gain_selected" in mode_variable_names:
+            self._scaling_mode = DerivativeScalingMode.GAIN
+        else:
+            self._scaling_mode = DerivativeScalingMode.UNIT
+
+        if "derivative_inactive_fallback_time_selected" in mode_variable_names:
+            self._inactive_behavior = DerivativeInactiveBehavior.FALLBACK_TIME
+        elif "derivative_inactive_bypass_input_selected" in mode_variable_names:
+            self._inactive_behavior = DerivativeInactiveBehavior.BYPASS_INPUT
+        elif "derivative_inactive_zero_output_selected" in mode_variable_names:
+            self._inactive_behavior = DerivativeInactiveBehavior.ZERO_OUTPUT
+        else:
+            self._inactive_behavior = DerivativeInactiveBehavior.STRICT
+
+        # Live metadata is authoritative when a future compatible structure
+        # cannot be distinguished by the currently known marker set.
+        stored_configuration: object = block_model.modal_template_config
+        if isinstance(stored_configuration, dict):
+            stored_order: object = stored_configuration.get("order", None)
+            stored_scaling: object = stored_configuration.get("scaling", None)
+            stored_inactive_behavior: object = stored_configuration.get("non_positive_time", None)
+            if isinstance(stored_order, str) and stored_order in DerivativeOrder.__members__:
+                self._derivative_order = DerivativeOrder[stored_order]
+            else:
+                pass
+            if isinstance(stored_scaling, str) and stored_scaling in DerivativeScalingMode.__members__:
+                self._scaling_mode = DerivativeScalingMode[stored_scaling]
+            else:
+                pass
+            if (
+                    isinstance(stored_inactive_behavior, str)
+                    and stored_inactive_behavior in DerivativeInactiveBehavior.__members__
+            ):
+                self._inactive_behavior = DerivativeInactiveBehavior[stored_inactive_behavior]
+            else:
+                pass
+        else:
+            pass
+
+    def get_derivative_order(self) -> DerivativeOrder:
+        """Return the derivative order represented by the drawing.
+
+        :return: First- or second-order derivative selection.
+        """
+        return self._derivative_order
+
+    def get_scaling_mode(self) -> DerivativeScalingMode:
+        """Return the numerator scaling represented by the drawing.
+
+        :return: Current derivative scaling mode.
+        """
+        return self._scaling_mode
+
+    def get_inactive_behavior(self) -> DerivativeInactiveBehavior:
+        """Return the non-positive-time behavior represented by the drawing.
+
+        :return: Current derivative inactive behavior.
+        """
+        return self._inactive_behavior
+
+    def get_minimum_block_size(self) -> tuple[float, float]:
+        """Return the compact fixed dimensions of the derivative symbol.
+
+        :return: Width and height of the derivative block.
+        """
+        return self.WIDTH, self.HEIGHT
+
+    def _get_transfer_function_text(self) -> tuple[str, str]:
+        """Build the numerator and denominator displayed on the canvas.
+
+        :return: Numerator and denominator text for the selected structure.
+        """
+        if self._derivative_order == DerivativeOrder.SECOND:
+            derivative_term: str = "s²"
+            denominator: str = "(1+Ts)²"
+        else:
+            derivative_term = "s"
+            denominator = "1+Ts"
+
+        if self._scaling_mode == DerivativeScalingMode.GAIN:
+            numerator: str = f"K{derivative_term}"
+        elif self._scaling_mode == DerivativeScalingMode.TIME_CONSTANT:
+            numerator = f"T{derivative_term}"
+        elif self._scaling_mode == DerivativeScalingMode.GAIN_TIME_CONSTANT:
+            numerator = f"KT{derivative_term}"
+        elif self._scaling_mode == DerivativeScalingMode.GAIN_DERIVATIVE_TIME:
+            numerator = f"KTd{derivative_term}"
+        else:
+            numerator = derivative_term
+        return numerator, denominator
+
+    def _draw_derivative_symbol(self, painter: QPainter, body_rect: QtCore.QRectF) -> None:
+        """Draw the selected transfer function and inactive-mode marker.
+
+        :param painter: Painter supplied by Qt.
+        :param body_rect: Interior body rectangle.
+        :return: None.
+        """
+        numerator: str
+        denominator: str
+        numerator, denominator = self._get_transfer_function_text()
+        painter.setPen(QPen(self.editor.colors_palet.BLOCK_TITLE, 1.2))
+        transfer_font: QtGui.QFont = painter.font()
+        transfer_font.setPointSizeF(8.5)
+        painter.setFont(transfer_font)
+
+        fraction_width: float = 52.0
+        fraction_left: float = body_rect.center().x() - fraction_width / 2.0
+        fraction_top: float = body_rect.center().y() - 16.0
+        numerator_rect: QtCore.QRectF = QtCore.QRectF(
+            fraction_left,
+            fraction_top,
+            fraction_width,
+            14.0,
+        )
+        denominator_rect: QtCore.QRectF = QtCore.QRectF(
+            fraction_left,
+            fraction_top + 16.0,
+            fraction_width,
+            14.0,
+        )
+        painter.drawText(numerator_rect, Qt.AlignmentFlag.AlignCenter, numerator)
+        painter.drawLine(
+            QtCore.QPointF(fraction_left + 2.0, fraction_top + 15.0),
+            QtCore.QPointF(fraction_left + fraction_width - 2.0, fraction_top + 15.0),
+        )
+        painter.drawText(denominator_rect, Qt.AlignmentFlag.AlignCenter, denominator)
+
+        marker_text: str
+        if self._inactive_behavior == DerivativeInactiveBehavior.ZERO_OUTPUT:
+            marker_text = "0"
+        elif self._inactive_behavior == DerivativeInactiveBehavior.BYPASS_INPUT:
+            marker_text = "B"
+        elif self._inactive_behavior == DerivativeInactiveBehavior.FALLBACK_TIME:
+            marker_text = "Tf"
+        else:
+            marker_text = ""
+        if len(marker_text) > 0:
+            marker_font: QtGui.QFont = painter.font()
+            marker_font.setPointSizeF(6.5)
+            painter.setFont(marker_font)
+            painter.drawText(
+                QtCore.QPointF(body_rect.right() - 15.0, body_rect.bottom() - 4.0),
+                marker_text,
+            )
+        else:
+            pass
+
+    def paint(
+            self,
+            painter: QPainter,
+            option: QtWidgets.QStyleOptionGraphicsItem,
+            widget: Optional[QWidget] = None,
+    ) -> None:
+        """Paint the dynamic derivative body and selected transfer function.
+
+        :param painter: Painter supplied by Qt.
+        :param option: Qt style options for the item.
+        :param widget: Optional target widget.
+        :return: None.
+        """
+        rect: QtCore.QRectF = self.rect()
+        body_rect: QtCore.QRectF = rect.adjusted(2.0, 2.0, -2.0, -2.0)
+        if self._validation_highlighted:
+            border_color: QColor = EditorGraphicsCommonFeatures.VALIDATION_HICHLIGHTED_BORDER
+        else:
+            border_color = (
+                EditorGraphicsCommonFeatures.BLOCK_BORDER_SELECTED
+                if self.isSelected()
+                else self.pen().color()
+            )
+
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setBrush(self.brush())
+        painter.setPen(QPen(border_color, 1.6))
+        painter.drawRoundedRect(body_rect, self.RADIUS, self.RADIUS)
+        self._draw_derivative_symbol(painter=painter, body_rect=body_rect)
+
+
 class UnOpItem(BlockItem):
     """Compact graphics item for one unary symbolic operation."""
 
@@ -5606,6 +5865,7 @@ DynamicBlockGraphicsItem: TypeAlias = (
         | RoundBaseArithmeticOpItem
         | RectBaseArithmeticOpItem
         | IntegratorItem
+        | DerivativeItem
         | UnOpItem
         | PairedItem
         | MeasurementsItem

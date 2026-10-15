@@ -34,6 +34,9 @@ from VeraGridEngine.Templates.InternationalStandardsCatalog import (
 )
 from VeraGridEngine.enumerations import (
     BlockType,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativeScalingMode,
     DynamicDeviceTemplateType,
     ExactMathematicalBlockOperation,
     IntegratorBoundSource,
@@ -200,6 +203,82 @@ class IntegratorPresetDescriptor:
         builder.params_dict["scale_bounds_by_gain"].value = self._scale_bounds_by_gain
 
 
+class DerivativePresetDescriptor:
+    """Describe one preconfigured view of the canonical derivative builder."""
+
+    __slots__ = (
+        "_derivative_order",
+        "_scaling_mode",
+        "_inactive_behavior",
+        "_description",
+    )
+
+    def __init__(
+            self,
+            derivative_order: DerivativeOrder,
+            scaling_mode: DerivativeScalingMode,
+            inactive_behavior: DerivativeInactiveBehavior,
+            description: str,
+    ) -> None:
+        """Store the structural defaults represented by one Library leaf.
+
+        :param derivative_order: First- or second-order filtered derivative.
+        :param scaling_mode: Numerator scaling selected by the preset.
+        :param inactive_behavior: Response to a non-positive denominator time.
+        :param description: Human-facing explanation shown in the Library.
+        :return: None.
+        """
+        self._derivative_order: DerivativeOrder = derivative_order
+        self._scaling_mode: DerivativeScalingMode = scaling_mode
+        self._inactive_behavior: DerivativeInactiveBehavior = inactive_behavior
+        self._description: str = description
+
+    def get_block_type(self) -> BlockType:
+        """Return the canonical builder type.
+
+        :return: Derivative block type used to materialize the preset.
+        """
+        return BlockType.DERIVATIVE
+
+    def get_derivative_order(self) -> DerivativeOrder:
+        """Return the preset derivative order.
+
+        :return: Configured first- or second-order selection.
+        """
+        return self._derivative_order
+
+    def get_scaling_mode(self) -> DerivativeScalingMode:
+        """Return the preset numerator-scaling mode.
+
+        :return: Configured derivative scaling mode.
+        """
+        return self._scaling_mode
+
+    def get_inactive_behavior(self) -> DerivativeInactiveBehavior:
+        """Return the preset non-positive-time behavior.
+
+        :return: Configured derivative inactive behavior.
+        """
+        return self._inactive_behavior
+
+    def get_description(self) -> str:
+        """Return the Library explanation of the preset.
+
+        :return: Human-facing preset description.
+        """
+        return self._description
+
+    def apply_to_template_builder(self, builder: TemplateDefinition) -> None:
+        """Apply this preset to a canonical derivative template builder.
+
+        :param builder: Derivative builder receiving the initial selections.
+        :return: None.
+        """
+        builder.params_dict["order"].value = self._derivative_order
+        builder.params_dict["scaling"].value = self._scaling_mode
+        builder.params_dict["non_positive_time"].value = self._inactive_behavior
+
+
 def build_integrator_preset_descriptors() -> tuple[tuple[str, IntegratorPresetDescriptor], ...]:
     """Build the curated Library views of the configurable integrator.
 
@@ -304,6 +383,57 @@ def build_integrator_preset_descriptors() -> tuple[tuple[str, IntegratorPresetDe
             description=(
                 "Keeps the state frozen for a configurable interval after startup and then integrates normally."
             ),
+        )),
+    )
+    return presets
+
+
+def build_derivative_preset_descriptors() -> tuple[tuple[str, DerivativePresetDescriptor], ...]:
+    """Build the curated Library views of the configurable derivative.
+
+    The presets cover common transfer functions without exposing the full
+    Cartesian product. Every created block remains completely configurable in
+    General Structure.
+
+    :return: Ordered label and preset-descriptor pairs.
+    """
+    strict_behavior: DerivativeInactiveBehavior = DerivativeInactiveBehavior.STRICT
+    presets: tuple[tuple[str, DerivativePresetDescriptor], ...] = (
+        ("Filtered derivative s/(1+Ts)", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.UNIT,
+            inactive_behavior=strict_behavior,
+            description="Applies the first-order filtered derivative s/(1 + T s).",
+        )),
+        ("Gain filtered derivative", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.GAIN,
+            inactive_behavior=strict_behavior,
+            description="Applies the gain-scaled filtered derivative K s/(1 + T s).",
+        )),
+        ("Washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.TIME_CONSTANT,
+            inactive_behavior=strict_behavior,
+            description="Applies the washout transfer function T s/(1 + T s).",
+        )),
+        ("Gain washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.GAIN_TIME_CONSTANT,
+            inactive_behavior=strict_behavior,
+            description="Applies the gain-scaled washout K T s/(1 + T s).",
+        )),
+        ("Bypassable washout", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.FIRST,
+            scaling_mode=DerivativeScalingMode.TIME_CONSTANT,
+            inactive_behavior=DerivativeInactiveBehavior.BYPASS_INPUT,
+            description="Applies T s/(1 + T s), or passes the input through when T is non-positive.",
+        )),
+        ("Second-order filtered derivative", DerivativePresetDescriptor(
+            derivative_order=DerivativeOrder.SECOND,
+            scaling_mode=DerivativeScalingMode.GAIN,
+            inactive_behavior=strict_behavior,
+            description="Applies the second-order filtered derivative K s²/(1 + T s)².",
         )),
     )
     return presets
@@ -2079,12 +2209,13 @@ def get_basic_continuous_category_path(descriptor: BasicBlockTemplateDescriptor,
         "e_st_bypass_incforward", "e_st_incbackward", "e_st_incforward",
     )
     derivative_keys: tuple[str, ...] = (
-        "s_1_st", "s_w0_2_s_2", "st_1_st_bypass_form_a", "st_1_st",
+        "s_1_st", "st_1_st_bypass_form_a", "st_1_st",
         "st_1_st_bypass_form_b", "skt_1_st", "sktd_1_st",
         "stb_1_sta_fb", "stld_1_stlg_fb", "sk_1_0_01s",
         "sk_1_st_fb", "sk_1_st", "s_2k_1_st_2",
     )
     filter_keys: tuple[str, ...] = (
+        "s_w0_2_s_2",
         "h0w0_q_s_w0_2_sw0_q_s_2", "butterworth_2nd_order",
         "butterworth_3rd_order", "butterworth_2nd_order_rst_hold",
         "butterworth_3rd_order_rst_hold",
@@ -2112,7 +2243,12 @@ def get_basic_continuous_category_path(descriptor: BasicBlockTemplateDescriptor,
         else:
             raise ValueError(f"Unclassified delay or memory template '{template_key}'")
     elif source_category == "Integrators and Derivatives":
-        if template_key in derivative_keys:
+        if template_key in filter_keys:
+            # The legacy catalogue stored the undamped resonator beside
+            # integrators and derivatives, but its transfer function is a
+            # resonant filter and must be classified by behavior.
+            category_path = ("Continuous dynamics", "Filters")
+        elif template_key in derivative_keys:
             category_path = ("Continuous dynamics", "Derivatives")
         else:
             # The remaining audited source records implement 1/s or 1/(sT)
@@ -2506,6 +2642,19 @@ def is_replaced_legacy_basic_descriptor(descriptor: BasicBlockTemplateDescriptor
         "sqrt3",
         "sqrt_2_3",
         "sqrt_3_2",
+        "s_1_st",
+        "s_2k_1_st_2",
+        "sk_1_0_01s",
+        "sk_1_st",
+        "sk_1_st_fb",
+        "skt_1_st",
+        "sktd_1_st",
+        "st_1_st",
+        "st_1_st_bypass_form_a",
+        "st_1_st_bypass_form_b",
+        "st_1_st_enable",
+        "stb_1_sta_fb",
+        "stld_1_stlg_fb",
         "time_form_a",
     )
     descriptor_type_id: int = int(descriptor.typ_id)
@@ -2589,6 +2738,20 @@ def build_basic_library_branch() -> Dict[str, object]:
             leaf=LibraryLeafSpec(
                 label=integrator_preset_entry[0],
                 payload=integrator_preset_entry[1],
+            ),
+        )
+
+    # Derivative presets are common starting configurations of one canonical
+    # builder. Less common combinations remain available through General
+    # Structure without expanding the Library with legacy duplicates.
+    derivative_preset_entry: tuple[str, DerivativePresetDescriptor]
+    for derivative_preset_entry in build_derivative_preset_descriptors():
+        insert_library_leaf(
+            branch=basic_branch,
+            category_path=("Continuous dynamics", "Derivatives"),
+            leaf=LibraryLeafSpec(
+                label=derivative_preset_entry[0],
+                payload=derivative_preset_entry[1],
             ),
         )
 
@@ -2703,7 +2866,7 @@ def is_supported_library_payload(item_data: object) -> bool:
     :param item_data: Candidate payload object.
     :return: ``True`` when the payload can be materialized in the editor.
     """
-    if isinstance(item_data, IntegratorPresetDescriptor):
+    if isinstance(item_data, (IntegratorPresetDescriptor, DerivativePresetDescriptor)):
         return True
     elif isinstance(item_data, BlockType):
         return True
@@ -2756,6 +2919,8 @@ def build_library_item_description(payload: object) -> str:
     """
     if isinstance(payload, IntegratorPresetDescriptor):
         description: str = payload.get_description()
+    elif isinstance(payload, DerivativePresetDescriptor):
+        description = payload.get_description()
     elif isinstance(payload, BasicBlockTemplateDescriptor):
         if len(payload.description) > 0:
             description: str = payload.description
@@ -2959,6 +3124,11 @@ def build_block_type_description(block_type: BlockType) -> str:
             "Integrates the input after a configurable startup freeze interval, "
             "with optional scaling, hold, reset, and output saturation"
         )
+    elif block_type == BlockType.DERIVATIVE:
+        description = (
+            "Applies a configurable first- or second-order filtered derivative "
+            "with selectable numerator scaling and non-positive-time behavior"
+        )
     elif block_type == BlockType.POWER:
         description = "Raises the input signal to a configurable power"
     elif block_type in tuple((BlockType.SIN, BlockType.COS, BlockType.TAN)):
@@ -3058,6 +3228,15 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
             item.setIcon(QtGui.QIcon(":/Icons/icons/dyn_gray.png"))
         else:
             item.setIcon(integrator_icon)
+    elif isinstance(payload, DerivativePresetDescriptor):
+        # All derivative presets intentionally share one family icon, just as
+        # the integrator presets do. The generic dynamic-block icon remains a
+        # defensive fallback if the compiled Qt resource is unavailable.
+        derivative_icon: QtGui.QIcon = QtGui.QIcon(":/Icons/icons/derivative.svg")
+        if derivative_icon.isNull():
+            item.setIcon(QtGui.QIcon(":/Icons/icons/dyn_gray.png"))
+        else:
+            item.setIcon(derivative_icon)
     elif isinstance(payload, FmuTemplate):
         item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.FmuTemplateDevice.value]))
     elif isinstance(payload, RmsModelTemplate):

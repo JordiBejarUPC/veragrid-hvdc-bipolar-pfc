@@ -14,6 +14,7 @@ import pytest
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import (
+    build_derivative_port_keys,
     build_integrator_port_keys,
     DynamicBlockEditorGUI,
 )
@@ -83,6 +84,10 @@ from VeraGridEngine.enumerations import (
     BlockSymbolCategory,
     DeviceType,
     DynamicSimulationMode,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativePortRole,
+    DerivativeScalingMode,
     EmtFaultPlacementSide,
     IeeeCigreDllDataType,
     EquationExportSection,
@@ -125,8 +130,10 @@ from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     build_procedural_block_catalog_template,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    DerivativePresetDescriptor,
     IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
+    build_derivative_preset_descriptors,
     build_integrator_preset_descriptors,
     build_dynamic_library_device_template,
     get_dynamic_library_device_specs,
@@ -2098,6 +2105,106 @@ def test_configurable_integrators_use_the_dynamic_integrator_canvas_item() -> No
     assert BlockType.INTEGRATOR not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
     assert BlockType.STARTUP_FREEZE_INTEGRATOR not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
     assert issubclass(graph.IntegratorItem, graph.BlockItem)
+
+
+def test_configurable_derivatives_use_the_dynamic_derivative_canvas_item() -> None:
+    """Every derivative structure must use the dedicated dynamic item.
+
+    :return: None.
+    """
+    assert BlockType.DERIVATIVE not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
+    assert issubclass(graph.DerivativeItem, graph.BlockItem)
+
+
+def test_derivative_library_presets_share_the_canonical_builder() -> None:
+    """Derivative Library shortcuts must configure one normal block type.
+
+    :return: None.
+    """
+    presets: tuple[tuple[str, DerivativePresetDescriptor], ...] = build_derivative_preset_descriptors()
+    assert len(presets) == 6
+    assert set(preset.get_block_type() for _, preset in presets) == set((BlockType.DERIVATIVE,))
+
+    preset_label: str
+    preset: DerivativePresetDescriptor
+    for preset_label, preset in presets:
+        builder: TemplateDefinition | None = create_default_template_builder(
+            VarFactory(),
+            preset.get_block_type(),
+            preset_label,
+        )
+        assert builder is not None
+        preset.apply_to_template_builder(builder=builder)
+        template: EmtModelTemplate = builder.eval()
+        assert template.block.modal_template_config is not None
+        assert template.block.modal_template_config["order"] == preset.get_derivative_order().name
+        assert template.block.modal_template_config["scaling"] == preset.get_scaling_mode().name
+        assert (
+            template.block.modal_template_config["non_positive_time"]
+            == preset.get_inactive_behavior().name
+        )
+
+
+def test_configurable_derivative_builds_and_recovers_general_structure() -> None:
+    """The canonical derivative must retain every structural selection.
+
+    :return: None.
+    """
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.DERIVATIVE,
+        "derivative",
+    )
+    assert builder is not None
+    builder.params_dict["order"].value = DerivativeOrder.SECOND
+    builder.params_dict["scaling"].value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+    builder.params_dict["non_positive_time"].value = DerivativeInactiveBehavior.FALLBACK_TIME
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    event_names: set[str] = set(variable.name for variable in block.event_dict)
+    mode_names: set[str] = set(variable.name for variable in block.mode_dict)
+
+    assert len(block.state_vars) == 2
+    assert len(block.state_eqs) == 2
+    assert len(block.in_vars) == 1
+    assert len(block.out_vars) == 1
+    assert "derivative_gain_K" in event_names
+    assert "derivative_time_Td" in event_names
+    assert "derivative_fallback_time" in event_names
+    assert "derivative_order_second_selected" in mode_names
+    assert "derivative_scaling_gain_derivative_time_selected" in mode_names
+    assert "derivative_inactive_fallback_time_selected" in mode_names
+
+    block.modal_template_config = None
+    recovered_builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.DERIVATIVE,
+        "derivative",
+    )
+    assert recovered_builder is not None
+    initialize_template_builder_from_block(
+        builder=recovered_builder,
+        block=block,
+        block_type=BlockType.DERIVATIVE,
+    )
+    assert recovered_builder.get_value("order") == DerivativeOrder.SECOND
+    assert recovered_builder.get_value("scaling") == DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+    assert (
+        recovered_builder.get_value("non_positive_time")
+        == DerivativeInactiveBehavior.FALLBACK_TIME
+    )
+
+
+def test_derivative_port_keys_do_not_depend_on_variable_names() -> None:
+    """Derivative regeneration must preserve its one input and output wire.
+
+    :return: None.
+    """
+    input_keys: list[tuple[str, str]] = build_derivative_port_keys(is_input=True)
+    output_keys: list[tuple[str, str]] = build_derivative_port_keys(is_input=False)
+    assert input_keys == list((("derivative_role", DerivativePortRole.INPUT.name),))
+    assert output_keys == list((("derivative_role", DerivativePortRole.OUTPUT.name),))
 
 
 def test_integrator_library_presets_share_the_canonical_builders() -> None:

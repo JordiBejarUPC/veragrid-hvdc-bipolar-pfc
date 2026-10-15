@@ -13,6 +13,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicB
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    DerivativePresetDescriptor,
     DynamicEditorLibrary,
     IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
@@ -636,9 +637,17 @@ def test_emt_editor_exposes_flat_categorized_basic_block_catalog() -> None:
             "Inertia integrator 1/(2Hs)",
         ),
     ).isValid()
-    assert _find_index_by_path(
+    assert not _find_index_by_path(
         source_model,
         ("Basic", "Continuous dynamics", "Derivatives", "sT/(1+sT) (enable)"),
+    ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Continuous dynamics", "Derivatives", "Bypassable washout"),
+    ).isValid()
+    assert _find_index_by_path(
+        source_model,
+        ("Basic", "Continuous dynamics", "Filters", "s/(w0^2+s^2)"),
     ).isValid()
     assert _find_index_by_path(
         source_model,
@@ -897,6 +906,44 @@ def test_proxy_drag_payload_materializes_integrator_preset() -> None:
     )
 
     assert isinstance(block_item, graph.IntegratorItem)
+    assert len(editor.main_block.children) == children_before + 1
+    assert block_item.subsys is editor.main_block.children[-1]
+
+    editor.has_unapplied_changes = False
+    editor.close()
+
+
+def test_proxy_drag_payload_materializes_derivative_preset() -> None:
+    """Derivative presets must decode and create their dedicated canvas item.
+
+    :return: None.
+    """
+    editor: DynamicBlockEditorGUI = _build_editor(DynamicSimulationMode.EMT)
+    source_index: QtCore.QModelIndex = _find_index_by_path(
+        editor.library.library_model,
+        (
+            "Basic",
+            "Continuous dynamics",
+            "Derivatives",
+            "Filtered derivative s/(1+Ts)",
+        ),
+    )
+    assert source_index.isValid()
+
+    proxy_index: QtCore.QModelIndex = editor.library_proxy_model.mapFromSource(source_index)
+    assert proxy_index.isValid()
+    mime_data: QtCore.QMimeData = editor.library_proxy_model.mimeData(list((proxy_index,)))
+    payload: object = editor.get_library_payload_from_mime_data(mime_data)
+
+    assert isinstance(payload, DerivativePresetDescriptor)
+    children_before: int = len(editor.main_block.children)
+    block_item: object = editor.create_library_payload_item(
+        payload=payload,
+        x_pos=10.0,
+        y_pos=20.0,
+    )
+
+    assert isinstance(block_item, graph.DerivativeItem)
     assert len(editor.main_block.children) == children_before + 1
     assert block_item.subsys is editor.main_block.children[-1]
 

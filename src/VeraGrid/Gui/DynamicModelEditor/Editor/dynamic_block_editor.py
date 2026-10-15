@@ -31,6 +31,7 @@ from VeraGridEngine.enumerations import (
     DynamicPlotEntryRole,
     DynamicSimulationMode,
     DynEditorGraphicsModes,
+    DerivativePortRole,
     IntegratorBoundSource,
     IntegratorHoldMode,
     IntegratorPortRole,
@@ -79,6 +80,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.block_editor import Ui_BlockEditorWi
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import DynamicEditorEntry
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    DerivativePresetDescriptor,
     DynamicEditorLibrary,
     IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
@@ -235,6 +237,7 @@ class SignalPairOutputClipboardEntry:
 CanvasClipboardEntry: TypeAlias = BlockClipboardEntry | SignalPairOutputClipboardEntry
 DynamicLibraryPayload: TypeAlias = (
     BlockType
+    | DerivativePresetDescriptor
     | IntegratorPresetDescriptor
     | ExactMathematicalBlockDescriptor
     | BasicBlockTemplateDescriptor
@@ -384,6 +387,23 @@ def build_integrator_port_keys(block: Block, is_input: bool) -> List[tuple[str, 
     return keys
 
 
+def build_derivative_port_keys(is_input: bool) -> List[tuple[str, str]]:
+    """Build stable semantic keys for configurable-derivative ports.
+
+    Every derivative structure owns exactly one input and one output. Semantic
+    keys preserve their connections when General Structure regenerates the
+    symbolic variables with their canonical internal names.
+
+    :param is_input: ``True`` for the input port and ``False`` for the output.
+    :return: One semantic key for the selected port direction.
+    """
+    if is_input:
+        keys: List[tuple[str, str]] = list((("derivative_role", DerivativePortRole.INPUT.name),))
+    else:
+        keys = list((("derivative_role", DerivativePortRole.OUTPUT.name),))
+    return keys
+
+
 def build_rebuild_port_keys(
         block: Block,
         block_type: BlockType,
@@ -391,8 +411,9 @@ def build_rebuild_port_keys(
 ) -> List[tuple[str, str]]:
     """Build port keys for one General Structure regeneration.
 
-    All non-integrator blocks retain the established generic key algorithm.
-    Only configurable integrators use their structural port-role contract.
+    Blocks without a dedicated structural interface retain the established
+    generic key algorithm. Configurable integrators and derivatives use stable
+    semantic port roles instead.
 
     :param block: Existing or newly generated block.
     :param block_type: Builder type used for the regeneration.
@@ -408,6 +429,8 @@ def build_rebuild_port_keys(
 
     if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
         keys = build_integrator_port_keys(block=block, is_input=is_input)
+    elif block_type == BlockType.DERIVATIVE:
+        keys = build_derivative_port_keys(is_input=is_input)
     else:
         variable: Var
         for variable in variables:
@@ -4094,7 +4117,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def create_item_using_blocktype_wizard(self,
                                            blocktype: BlockType,
                                            x_pos: float,
-                                           y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | None:
+                                           y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | \
+                                                           graph.DerivativeItem | None:
         """
         Materialize one builder-backed payload with its verified defaults.
 
@@ -4157,7 +4181,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # block remains fully editable through the normal General Structure
             # workflow and persists as the canonical integrator BlockType.
             preset.apply_to_template_builder(builder=template_builder)
-            created_item: graph.GenericBlockItem | graph.IntegratorItem | None = \
+            created_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = \
                 self.create_item_using_template_builder(
                     blocktype=blocktype,
                     template_builder=template_builder,
@@ -4171,6 +4195,46 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 return None
 
+    def create_item_using_derivative_preset(
+            self,
+            preset: DerivativePresetDescriptor,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.DerivativeItem | None:
+        """Materialize one derivative preset through the canonical builder.
+
+        :param preset: Structural defaults selected in the Library.
+        :param x_pos: Scene x coordinate.
+        :param y_pos: Scene y coordinate.
+        :return: Configured derivative graphics item, or ``None`` on failure.
+        """
+        blocktype: BlockType = preset.get_block_type()
+        count: int = self.block_counters.get(blocktype, 0) + 1
+        item_name: str = f"{blocktype.name}_{count}"
+        template_builder: TemplateDefinition | None = create_default_template_builder(
+            var_factory=self.var_factory,
+            block_type=blocktype,
+            item_name=item_name,
+            api_object=self.api_object,
+        )
+        if template_builder is None:
+            return None
+        else:
+            preset.apply_to_template_builder(builder=template_builder)
+            created_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = \
+                self.create_item_using_template_builder(
+                    blocktype=blocktype,
+                    template_builder=template_builder,
+                    item_name=item_name,
+                    count=count,
+                    x_pos=x_pos,
+                    y_pos=y_pos,
+                )
+            if isinstance(created_item, graph.DerivativeItem):
+                return created_item
+            else:
+                return None
+
     def create_item_using_template_builder(
             self,
             blocktype: BlockType,
@@ -4179,7 +4243,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             count: int,
             x_pos: float,
             y_pos: float,
-    ) -> graph.GenericBlockItem | graph.IntegratorItem:
+    ) -> graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem:
         """Evaluate, register, and draw one configured builder result.
 
         :param blocktype: Persistent block type associated with the builder.
@@ -4201,6 +4265,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 BlockType.MAX,
                 BlockType.INTEGRATOR,
                 BlockType.STARTUP_FREEZE_INTEGRATOR,
+                BlockType.DERIVATIVE,
             ):
                 # Canonical Basic builders use structural names internally;
                 # each dropped instance still receives its unique diagram name.
@@ -4209,13 +4274,23 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         if blocktype in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
-            block_item: graph.GenericBlockItem | graph.IntegratorItem = graph.IntegratorItem(
+            block_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = graph.IntegratorItem(
                 editor=self,
                 var_factory=self.var_factory,
                 subsys=block_model,
                 api_object=self.api_object,
                 mode=self.mode,
                 block_type=blocktype,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+        elif blocktype == BlockType.DERIVATIVE:
+            block_item = graph.DerivativeItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
                 name=item_name,
                 position_changed_callback=self.build_position_changed_callback(block_model.uid),
             )
@@ -4231,9 +4306,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             )
 
         self.block_counters[blocktype] = count
-        # Both graphics classes build their Qt children atomically in their
-        # constructors. Rebuilding them here would leave duplicate ports and
-        # resize handles owned by the same graphics item.
+        # The generated graphics classes build their Qt children atomically in
+        # their constructors. Rebuilding them here would leave duplicate ports
+        # and resize handles owned by the same graphics item.
         self.main_block.add(block_model)
         self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
         block_item.setPos(QtCore.QPointF(x_pos, y_pos))
@@ -4378,7 +4453,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return None
 
     def create_block_item_from_blocktype(self, block_type: BlockType, x_pos: float,
-                                         y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | None:
+                                         y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | \
+                                                         graph.DerivativeItem | None:
         """
         Create and place a block item in the canvas scene.
 
@@ -4404,13 +4480,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if block_model is not None:
             self.main_block.add(block_model)
             if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
-                item: graph.GenericBlockItem | graph.IntegratorItem | graph.UnOpItem = graph.IntegratorItem(
+                item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem | \
+                      graph.UnOpItem = graph.IntegratorItem(
                     editor=self,
                     var_factory=self.var_factory,
                     subsys=block_model,
                     api_object=self.api_object,
                     mode=self.mode,
                     block_type=block_type,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
+            elif block_type == BlockType.DERIVATIVE:
+                item = graph.DerivativeItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
                     name=block_model.name,
                     position_changed_callback=self.build_position_changed_callback(block_model.uid),
                 )
@@ -4614,7 +4701,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                       x_pos: float,
                                       y_pos: float) -> graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | \
                                                        graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
-                                                       graph.IntegratorItem:
+                                                       graph.IntegratorItem | graph.DerivativeItem:
         """
         Create and place a block item in the canvas scene.
 
@@ -4637,7 +4724,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             count: int = self.block_counters.get(block_type, 0) + 1
 
             item: graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
-                  graph.IntegratorItem | graph.GenericBlockItem
+                  graph.IntegratorItem | graph.DerivativeItem | graph.GenericBlockItem
 
             if len(block_model.in_vars) <= 3:
                 item = graph.RoundBaseArithmeticOpItem(
@@ -4674,6 +4761,23 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 api_object=self.api_object,
                 mode=self.mode,
                 block_type=block_type,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+            self.diagram.add_node(
+                name=item_name,
+                x=x_pos,
+                y=y_pos,
+                tpe=block_type.name,
+                device_uid=block_model.uid,
+            )
+        elif block_type == BlockType.DERIVATIVE:
+            item = graph.DerivativeItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
                 name=item_name,
                 position_changed_callback=self.build_position_changed_callback(block_model.uid),
             )
@@ -5910,6 +6014,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         if isinstance(payload, IntegratorPresetDescriptor):
             return self.create_item_using_integrator_preset(
+                preset=payload,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
+        elif isinstance(payload, DerivativePresetDescriptor):
+            return self.create_item_using_derivative_preset(
                 preset=payload,
                 x_pos=x_pos,
                 y_pos=y_pos,
@@ -12084,7 +12194,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if not has_valid_port_contract:
             request.set_result(
                 False,
-                "The integrator port structure does not match its General Structure configuration.",
+                "The block port structure does not match its General Structure configuration.",
             )
             return
         else:
@@ -13150,7 +13260,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             item: graph.PairedItem | graph.RoundBaseArithmeticOpItem | \
                   graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
-                  graph.IntegratorItem | graph.GenericBlockItem | None = None
+                  graph.IntegratorItem | graph.DerivativeItem | graph.GenericBlockItem | None = None
 
             if block_type in [BlockType.INPUT_CONN,
                               BlockType.OUTPUT_CONN,
@@ -13310,6 +13420,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     api_object=self.api_object,
                     mode=self.mode,
                     block_type=block_type,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
+                item.recolour()
+            elif block_type == BlockType.DERIVATIVE:
+                item = graph.DerivativeItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
                     name=block_model.name,
                     position_changed_callback=self.build_position_changed_callback(block_model.uid),
                 )

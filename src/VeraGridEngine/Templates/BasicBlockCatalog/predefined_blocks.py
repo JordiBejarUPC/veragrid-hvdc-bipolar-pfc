@@ -13,6 +13,9 @@ from VeraGridEngine.Templates.template_definition import TemplateDefinition, Tem
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (
     BlockType,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativeScalingMode,
     DeviceType,
     IntegratorBoundSource,
     IntegratorHoldMode,
@@ -22,7 +25,7 @@ from VeraGridEngine.enumerations import (
 )
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.procedural_logic import reset, sampled_value
+from VeraGridEngine.Utils.procedural_logic import reset, sampled_value, selfix
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicEntryContract
 
 
@@ -651,6 +654,288 @@ def build_configurable_integrator_block(
         block.modal_template_kind = "startup_freeze_integrator"
     else:
         block.modal_template_kind = "configurable_integrator"
+    block.modal_template_config = configuration
+    return block
+
+
+def build_derivative_structural_properties() -> list[TemplateProp]:
+    """Create the General Structure settings for a filtered derivative.
+
+    The derivative is deliberately filtered because an ideal differentiator
+    is improper and cannot be represented by the ordinary state-space block
+    contract. Numeric gains and time constants remain normal block parameters.
+
+    :return: Fresh structural property definitions for one derivative builder.
+    """
+    return list((
+        TemplateProp(
+            name="order",
+            units="",
+            descr="Order of the filtered derivative denominator.",
+            tpe=DerivativeOrder,
+            value=DerivativeOrder.FIRST,
+        ),
+        TemplateProp(
+            name="scaling",
+            units="",
+            descr="Numerator scaling: s, K s, T s, K T s, or K Td s.",
+            tpe=DerivativeScalingMode,
+            value=DerivativeScalingMode.UNIT,
+        ),
+        TemplateProp(
+            name="non_positive_time",
+            units="",
+            descr="Behavior used when the denominator time constant T is zero or negative.",
+            tpe=DerivativeInactiveBehavior,
+            value=DerivativeInactiveBehavior.STRICT,
+        ),
+    ))
+
+
+class DerivativeTemplate(TemplateDefinition):
+    """Structural definition of the canonical configurable derivative."""
+
+    __slots__ = ()
+
+    def __init__(self, vf: VarFactory) -> None:
+        """Create a first-order unit filtered derivative by default.
+
+        :param vf: Variable factory receiving the generated block variables.
+        :return: None.
+        """
+        TemplateDefinition.__init__(self, vf, build_derivative_structural_properties())
+
+    def eval(self) -> EmtModelTemplate:
+        """Build a derivative from the selected structural options.
+
+        :return: EMT template containing the configurable derivative block.
+        """
+        derivative_order: DerivativeOrder = self.get_value("order")
+        scaling_mode: DerivativeScalingMode = self.get_value("scaling")
+        inactive_behavior: DerivativeInactiveBehavior = self.get_value("non_positive_time")
+        return build_configurable_derivative_template(
+            var_factory=self.vf,
+            derivative_order=derivative_order,
+            scaling_mode=scaling_mode,
+            inactive_behavior=inactive_behavior,
+        )
+
+
+def build_configurable_derivative_template(
+        var_factory: VarFactory,
+        derivative_order: DerivativeOrder,
+        scaling_mode: DerivativeScalingMode,
+        inactive_behavior: DerivativeInactiveBehavior,
+) -> EmtModelTemplate:
+    """Wrap one canonical configurable derivative in the builder contract.
+
+    :param var_factory: Variable factory receiving the generated variables.
+    :param derivative_order: First- or second-order filtered derivative.
+    :param scaling_mode: Numerator scaling applied to the derivative signal.
+    :param inactive_behavior: Response to a non-positive denominator time.
+    :return: EMT template containing the requested derivative structure.
+    """
+    block: Block = build_configurable_derivative_block(
+        var_factory=var_factory,
+        derivative_order=derivative_order,
+        scaling_mode=scaling_mode,
+        inactive_behavior=inactive_behavior,
+    )
+    template: EmtModelTemplate = EmtModelTemplate(name=block.name)
+    template.tpe = DeviceType.NoDevice
+    template.block = block
+    return template
+
+
+def build_configurable_derivative_block(
+        var_factory: VarFactory,
+        derivative_order: DerivativeOrder,
+        scaling_mode: DerivativeScalingMode,
+        inactive_behavior: DerivativeInactiveBehavior,
+) -> Block:
+    """Build a proper filtered derivative covering the useful legacy variants.
+
+    A first-order block implements ``A*s/(1 + T*s)``. A second-order block
+    implements ``A*s^2/(1 + T*s)^2``. ``A`` is selected by the scaling mode.
+    Non-strict modes sample whether ``T`` is positive during initialization,
+    matching the behavior of the legacy ``selfix``-based templates.
+
+    :param var_factory: Variable factory receiving the generated variables.
+    :param derivative_order: Number of cascaded filtered derivative stages.
+    :param scaling_mode: Rule used to construct the numerator coefficient.
+    :param inactive_behavior: Response used when ``T`` is non-positive.
+    :return: Configured ordinary symbolic block.
+    """
+    # Stable external names let General Structure rebuild the block without
+    # changing the semantic identity of its input and output ports.
+    input_signal: sym.Var = var_factory.add_var("derivative_input")
+    output_signal: sym.Var = var_factory.add_var("derivative_output")
+    time_constant: sym.Var = var_factory.add_var("derivative_time_constant_T")
+
+    input_variables: List[sym.Var] = list((input_signal,))
+    state_variables: List[sym.Var] = list()
+    state_equations: List[sym.Expr] = list()
+    differential_variables: List[sym.Var] = list()
+    event_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
+    mode_parameters: dict[sym.Var, sym.Expr | sym.Const] = dict()
+    procedural_logic_entries: list[ProceduralLogicEntryContract[sym.Expr]] = list()
+    event_parameters[time_constant] = var_factory.add_const(1.0, name="T")
+
+    # The numerator coefficient is independent of the state realization. This
+    # keeps first- and second-order variants inside one consistent builder.
+    gain_parameter: sym.Var | None = None
+    if scaling_mode == DerivativeScalingMode.UNIT:
+        numerator_coefficient: sym.Expr = sym.Const(1.0)
+    elif scaling_mode == DerivativeScalingMode.GAIN:
+        gain_parameter = var_factory.add_var("derivative_gain_K")
+        event_parameters[gain_parameter] = var_factory.add_const(1.0, name="K")
+        numerator_coefficient = gain_parameter
+    elif scaling_mode == DerivativeScalingMode.TIME_CONSTANT:
+        numerator_coefficient = time_constant
+    elif scaling_mode == DerivativeScalingMode.GAIN_TIME_CONSTANT:
+        gain_parameter = var_factory.add_var("derivative_gain_K")
+        event_parameters[gain_parameter] = var_factory.add_const(1.0, name="K")
+        numerator_coefficient = gain_parameter * time_constant
+    elif scaling_mode == DerivativeScalingMode.GAIN_DERIVATIVE_TIME:
+        gain_parameter = var_factory.add_var("derivative_gain_K")
+        derivative_time: sym.Var = var_factory.add_var("derivative_time_Td")
+        event_parameters[gain_parameter] = var_factory.add_const(1.0, name="K")
+        event_parameters[derivative_time] = var_factory.add_const(1.0, name="Td")
+        numerator_coefficient = gain_parameter * derivative_time
+    else:
+        raise ValueError("Unsupported derivative scaling mode")
+
+    # Strict mode exposes invalid T values directly. Protected modes construct
+    # a non-zero effective denominator before applying their selected output
+    # behavior, so T=0 never survives inside an inactive division branch.
+    active_mode: sym.Var | None = None
+    state_activity: sym.Expr = sym.Const(1.0)
+    if inactive_behavior == DerivativeInactiveBehavior.STRICT:
+        effective_time: sym.Expr = time_constant
+    elif inactive_behavior in (
+            DerivativeInactiveBehavior.ZERO_OUTPUT,
+            DerivativeInactiveBehavior.BYPASS_INPUT,
+    ):
+        active_mode = var_factory.add_var("derivative_time_active")
+        mode_parameters[active_mode] = var_factory.add_const(0.0)
+        procedural_logic_entries.append(selfix(
+            sym.Comparison(lhs=time_constant, op=sym.CmpOp.GT, rhs=0.0),
+            output=active_mode,
+        ))
+        state_activity = active_mode
+        effective_time = active_mode * time_constant + (sym.Const(1.0) - active_mode)
+    elif inactive_behavior == DerivativeInactiveBehavior.FALLBACK_TIME:
+        active_mode = var_factory.add_var("derivative_time_active")
+        fallback_time: sym.Var = var_factory.add_var("derivative_fallback_time")
+        mode_parameters[active_mode] = var_factory.add_const(0.0)
+        event_parameters[fallback_time] = var_factory.add_const(0.01, name="fallback_T")
+        procedural_logic_entries.append(selfix(
+            sym.Comparison(lhs=time_constant, op=sym.CmpOp.GT, rhs=0.0),
+            output=active_mode,
+        ))
+        effective_time = active_mode * time_constant + (sym.Const(1.0) - active_mode) * fallback_time
+    else:
+        raise ValueError("Unsupported derivative non-positive-time behavior")
+
+    # A fallback washout must use the same effective time in its numerator and
+    # denominator. Otherwise T=0 would silently turn a protected washout into
+    # a zero-gain block instead of substituting the configured fallback time.
+    if (
+            inactive_behavior == DerivativeInactiveBehavior.FALLBACK_TIME
+            and scaling_mode == DerivativeScalingMode.TIME_CONSTANT
+    ):
+        numerator_coefficient = effective_time
+    elif (
+            inactive_behavior == DerivativeInactiveBehavior.FALLBACK_TIME
+            and scaling_mode == DerivativeScalingMode.GAIN_TIME_CONSTANT
+    ):
+        if gain_parameter is not None:
+            numerator_coefficient = gain_parameter * effective_time
+        else:
+            raise ValueError("Gain washout requires a gain parameter")
+    else:
+        pass
+
+    # Each stage is one stable first-order lag. Exposing its difference term as
+    # the derivative signal gives exactly s/(1+Ts), then cascades naturally for
+    # the second-order form without introducing an improper ideal derivative.
+    first_state: sym.Var = var_factory.add_var("derivative_state_1")
+    first_state_derivative: sym.Var = var_factory.add_diff_var(
+        "d_derivative_state_1",
+        base_var=first_state,
+    )
+    first_derivative_signal: sym.Expr = (input_signal - first_state) / effective_time
+    state_variables.append(first_state)
+    state_equations.append(state_activity * first_derivative_signal)
+    differential_variables.append(first_state_derivative)
+
+    if derivative_order == DerivativeOrder.FIRST:
+        derivative_signal: sym.Expr = first_derivative_signal
+    elif derivative_order == DerivativeOrder.SECOND:
+        second_state: sym.Var = var_factory.add_var("derivative_state_2")
+        second_state_derivative: sym.Var = var_factory.add_diff_var(
+            "d_derivative_state_2",
+            base_var=second_state,
+        )
+        second_derivative_signal: sym.Expr = (first_derivative_signal - second_state) / effective_time
+        state_variables.append(second_state)
+        state_equations.append(state_activity * second_derivative_signal)
+        differential_variables.append(second_state_derivative)
+        derivative_signal = second_derivative_signal
+    else:
+        raise ValueError("Unsupported derivative order")
+
+    active_output: sym.Expr = numerator_coefficient * derivative_signal
+    if inactive_behavior == DerivativeInactiveBehavior.ZERO_OUTPUT:
+        if active_mode is not None:
+            output_expression: sym.Expr = active_mode * active_output
+        else:
+            raise ValueError("Zero-output derivative requires an active-time mode")
+    elif inactive_behavior == DerivativeInactiveBehavior.BYPASS_INPUT:
+        if active_mode is not None:
+            output_expression = active_mode * active_output + (sym.Const(1.0) - active_mode) * input_signal
+        else:
+            raise ValueError("Bypass derivative requires an active-time mode")
+    else:
+        output_expression = active_output
+
+    # Explicit markers make every General Structure choice recoverable after
+    # save/reopen, including pairs that otherwise share the same parameters.
+    order_marker: sym.Var = var_factory.add_var(
+        f"derivative_order_{derivative_order.name.lower()}_selected"
+    )
+    scaling_marker: sym.Var = var_factory.add_var(
+        f"derivative_scaling_{scaling_mode.name.lower()}_selected"
+    )
+    inactive_marker: sym.Var = var_factory.add_var(
+        f"derivative_inactive_{inactive_behavior.name.lower()}_selected"
+    )
+    mode_parameters[order_marker] = var_factory.add_const(1.0)
+    mode_parameters[scaling_marker] = var_factory.add_const(1.0)
+    mode_parameters[inactive_marker] = var_factory.add_const(1.0)
+
+    block: Block = Block(
+        state_vars=state_variables,
+        state_eqs=state_equations,
+        algebraic_vars=list((output_signal,)),
+        algebraic_eqs=list((output_signal - output_expression,)),
+        diff_vars=differential_variables,
+        in_vars=input_variables,
+        out_vars=list((output_signal,)),
+        event_dict=event_parameters,
+        mode_dict=mode_parameters,
+        procedural_logic=procedural_logic_entries,
+        name="derivative",
+        is_decomposable=False,
+    )
+
+    # Keep exact selections available to the properties dialog and canvas item
+    # while stable symbolic names provide the save/reopen recovery fallback.
+    configuration: dict[str, object] = dict()
+    configuration["order"] = derivative_order.name
+    configuration["scaling"] = scaling_mode.name
+    configuration["non_positive_time"] = inactive_behavior.name
+    block.modal_template_kind = "configurable_derivative"
     block.modal_template_config = configuration
     return block
 
