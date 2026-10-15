@@ -9,7 +9,7 @@ import json
 import warnings
 import numpy as np
 import pandas as pd
-from typing import List, Dict, Tuple, Union, Any, Set, Generator, Sequence
+from typing import List, Dict, Tuple, Union, Any, Set, Generator, Sequence, Optional
 import datetime as dateslib
 
 from VeraGridEngine.basic_structures import IntVec, StrVec, Vec, Mat, ObjVec, BoolVec
@@ -8825,6 +8825,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.SwitchDevice:
             self.add_switch(obj=obj)
+
+        elif obj.device_type == DeviceType.ShortCircuitEvent:
+            self.add_short_circuit_event(obj=obj)
         else:
             raise Exception('Element type not understood ' + str(obj.device_type))
 
@@ -9595,6 +9598,9 @@ class Assets:
 
         elif elm_type == DeviceType.ShortCircuitEvent:
             elm = dev.ShortCircuitEvent()
+
+        elif elm_type == DeviceType.ManufacturerNativeModelDevice:
+            elm = dev.ManufacturerNativeModel()
 
         elif elm_type == DeviceType.RemedialActionDevice:
             elm = dev.RemedialAction()

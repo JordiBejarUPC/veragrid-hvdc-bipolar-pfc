@@ -42,7 +42,8 @@ def parse_backends_argument(backend_str: str) -> List[str]:
 def start_web_gateway(host: str = "0.0.0.0",
                       port: int = 3000,
                       backends: str = "http://127.0.0.1:8000",
-                      timeout: float = 60.0) -> None:
+                      timeout: float = 60.0,
+                      server_api_key: str = "") -> None:
     """
     Configure and launch the VeraGridWeb gateway application.
 
@@ -50,6 +51,7 @@ def start_web_gateway(host: str = "0.0.0.0",
     :param port: TCP port for the web interface.
     :param backends: Comma-separated VeraGridServer backend URLs.
     :param timeout: Forwarding HTTP timeout in seconds.
+    :param server_api_key: Private VeraGridServer API key.
     :return: None.
     """
     settings: WebGatewaySettings = WebGatewaySettingsRegistry.get_settings()
@@ -58,9 +60,8 @@ def start_web_gateway(host: str = "0.0.0.0",
     settings.set_host(host=host)
     settings.set_port(port=port)
     settings.set_timeout(timeout=timeout)
-
-    for b in backend_list:
-        settings.add_backend(backend_url=b)
+    settings.server_api_key = server_api_key
+    settings.set_backends(backends=backend_list)
 
     display_host: str = "127.0.0.1" if host == "0.0.0.0" else host
     backends_display: str = ", ".join(settings.get_backends())
@@ -114,6 +115,8 @@ def main() -> None:
         help="Proxy request timeout in seconds (default 60.0)",
     )
 
+    parser.add_argument("--server-api-key", default="", help="VeraGridServer API key")
+
     args: argparse.Namespace = parser.parse_args()
 
     start_web_gateway(
@@ -121,6 +124,7 @@ def main() -> None:
         port=args.port,
         backends=args.backends,
         timeout=args.timeout,
+        server_api_key=args.server_api_key,
     )
 
 

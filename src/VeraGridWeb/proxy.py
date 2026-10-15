@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from typing import Dict, List, Optional, Any
 from fastapi import Request, Response, WebSocket, WebSocketDisconnect
@@ -126,7 +127,7 @@ def extract_session_id_from_path(path: str) -> Optional[str]:
         else:
             pass
 
-    reserved_endpoints: set[str] = set(["upload", "new", "demo"])
+    reserved_endpoints: set[str] = set(["upload", "new", "demo", "database"])
 
     # Pattern: /api/circuits/{session_id}/...
     if len(parts) >= 3 and parts[0] == "api" and parts[1] == "circuits":
@@ -152,6 +153,12 @@ def resolve_target_backend(path: str) -> str:
     :param path: Subpath of the incoming request.
     :return: Target backend root URL string.
     """
+    # Interactive models live on the primary server; load balancing a read would
+    # otherwise silently select a server that does not own the MultiCircuit.
+    if path.strip("/").split("/")[:2] in (["api", "circuits"], ["api", "calculations"], ["api", "db"], ["ws", "telemetry"]):
+        return WebGatewaySettingsRegistry.get_settings().model_server_url
+    else:
+        pass
     router: SessionRouter = SessionRouterRegistry.get_router()
     session_id: Optional[str] = extract_session_id_from_path(path=path)
 
@@ -176,6 +183,7 @@ def build_filtered_headers(request_headers: Any) -> Dict[str, str]:
     """
     excluded_headers: set[str] = set([
         "host",
+        "api-key",
         "content-length",
         "connection",
         "upgrade",
@@ -212,6 +220,11 @@ async def forward_http_request(request: Request,
     # Read incoming request body
     body_content: bytes = await request.body()
     forwarded_headers: Dict[str, str] = build_filtered_headers(request.headers)
+    gateway_settings: WebGatewaySettings = WebGatewaySettingsRegistry.get_settings()
+    if backend_url == gateway_settings.model_server_url:
+        forwarded_headers["API-Key"] = gateway_settings.server_api_key
+    else:
+        pass
 
     try:
         backend_response = await http_client.request(
@@ -223,7 +236,9 @@ async def forward_http_request(request: Request,
         )
     except Exception as exc:
         return Response(
-            content=f'{{"detail": "Backend unavailable ({target_url}): {exc}"}}'.encode("utf-8"),
+            content=json.dumps(dict(detail=f"Backend unavailable ({backend_url}). "
+                                    "Start VeraGridServer and check --server-url and --server-api-key. "
+                                    f"Connection error: {exc}")),
             status_code=502,
             media_type="application/json",
         )
@@ -235,7 +250,8 @@ async def forward_http_request(request: Request,
     if backend_response.status_code == 200 and "application/json" in content_type:
         try:
             payload: Dict[str, Any] = backend_response.json()
-            if isinstance(payload, dict) and "session_id" in payload:
+            creates_session: bool = subpath.rstrip("/") in ("api/circuits/new", "api/circuits/upload") or subpath.startswith(("api/circuits/demo/", "api/circuits/database/"))
+            if creates_session and isinstance(payload, dict) and "session_id" in payload:
                 new_session_id: str = payload["session_id"]
                 router: SessionRouter = SessionRouterRegistry.get_router()
                 router.register_session(session_id=new_session_id, backend_url=backend_url)
@@ -253,7 +269,7 @@ async def forward_http_request(request: Request,
         pass
 
     # If this was a deletion request, unregister affinity
-    if request.method == "DELETE":
+    if request.method == "DELETE" and backend_response.is_success and len(subpath.strip("/").split("/")) == 3:
         session_id_to_del: Optional[str] = extract_session_id_from_path(path=subpath)
         if session_id_to_del is not None:
             router = SessionRouterRegistry.get_router()
@@ -355,8 +371,14 @@ async def forward_websocket_connection(client_ws: WebSocket, subpath: str) -> No
     backend_authority: str = backend_url.split("://", 1)[-1]
     backend_ws_target: str = f"{ws_scheme}://{backend_authority}/{subpath.lstrip('/')}"
 
+    gateway_settings: WebGatewaySettings = WebGatewaySettingsRegistry.get_settings()
+    backend_headers: Dict[str, str] = dict()
+    if backend_url == gateway_settings.model_server_url:
+        backend_headers["API-Key"] = gateway_settings.server_api_key
+    else:
+        pass
     try:
-        async with websockets.connect(backend_ws_target) as backend_ws:
+        async with websockets.connect(backend_ws_target, additional_headers=backend_headers) as backend_ws:
             client_task = asyncio.create_task(pipe_client_to_backend(client_ws=client_ws, backend_ws=backend_ws))
             backend_task = asyncio.create_task(pipe_backend_to_client(backend_ws=backend_ws, client_ws=client_ws))
 
