@@ -882,6 +882,11 @@ def get_frames_from_zip(file_name_zip: str,
                 if name.lower() == "config":
                     df = pd.read_csv(file_pointer, index_col=0)
                     data[name] = parse_config_df(df, data)
+                elif extension == '.json':
+                    # GUI preferences are saved at the archive root, outside the scenario tree.
+                    json_files[name] = load_json_from_file_pointer(file_pointer)
+                else:
+                    pass
 
         zip_file_pointer.close()
         return data, json_files, has_multiverse_data
