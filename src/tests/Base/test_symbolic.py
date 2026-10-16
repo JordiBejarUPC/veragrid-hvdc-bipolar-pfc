@@ -951,11 +951,16 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
             reactive_power_reference=VarPowerFlowReferenceType.Qt,
         ),
     ))
+    block.modal_template_kind = "configurable_integrator"
+    block.modal_template_config = dict((
+        ("scaling", "GAIN"),
+        ("scale_bounds_by_gain", True),
+    ))
 
     persisted_data: dict[str, object] = block.to_dict()
     contract_data = persisted_data["dynamic_model_contract"]
     assert isinstance(contract_data, dict)
-    assert contract_data["version"] == 6
+    assert contract_data["version"] == 7
     assert "rms_terminal_power_contributions" not in contract_data
     restored: Block = Block.parse(data=persisted_data)
     copied: Block = copy.deepcopy(block)
@@ -969,6 +974,12 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         blocks_data=saver.get_blocks(),
         main_block_uid=block.uid,
     )
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == block.modal_template_config
+    assert copied.modal_template_kind == "configurable_integrator"
+    assert copied.modal_template_config == block.modal_template_config
+    assert symbolic_io_restored.modal_template_kind == "configurable_integrator"
+    assert symbolic_io_restored.modal_template_config == block.modal_template_config
 
     assert "rms_terminal_power_contributions" not in DynamicModelContract.__slots__
 
@@ -980,6 +991,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     legacy_contract.pop("emt_terminal_current_contributions")
     legacy_contract.pop("emt_internal_grounding_link")
     legacy_contract.pop("rms_physical_measurement_point")
+    legacy_contract.pop("modal_template_kind")
+    legacy_contract.pop("modal_template_config")
     legacy_restored: Block = Block.parse(data=legacy_data)
     assert (
         legacy_restored.dynamic_model_contract.emt_terminal_current_contributions
@@ -997,6 +1010,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     version_two_contract.pop("emt_terminal_current_contributions")
     version_two_contract.pop("emt_internal_grounding_link")
     version_two_contract.pop("rms_physical_measurement_point")
+    version_two_contract.pop("modal_template_kind")
+    version_two_contract.pop("modal_template_config")
     version_two_restored: Block = Block.parse(data=version_two_data)
     assert (
         version_two_restored.dynamic_model_contract.emt_terminal_current_contributions
@@ -1013,6 +1028,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     ]
     version_three_contract.pop("emt_internal_grounding_link")
     version_three_contract.pop("rms_physical_measurement_point")
+    version_three_contract.pop("modal_template_kind")
+    version_three_contract.pop("modal_template_config")
     version_three_restored: Block = Block.parse(data=version_three_data)
     assert not version_three_restored.dynamic_model_contract.emt_internal_grounding_link
 
@@ -1025,8 +1042,21 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         contribution.to_data() for contribution in legacy_contributions
     ]
     version_four_contract.pop("rms_physical_measurement_point")
+    version_four_contract.pop("modal_template_kind")
+    version_four_contract.pop("modal_template_config")
     version_four_restored: Block = Block.parse(data=version_four_data)
     assert version_four_restored.dynamic_model_contract.rms_physical_measurement_point is None
+
+    # Version 6 is the immediately previous contract and has no modal fields.
+    version_six_data: dict[str, object] = block.to_dict()
+    version_six_contract: object = version_six_data["dynamic_model_contract"]
+    assert isinstance(version_six_contract, dict)
+    version_six_contract["version"] = 6
+    version_six_contract.pop("modal_template_kind")
+    version_six_contract.pop("modal_template_config")
+    version_six_restored: Block = Block.parse(data=version_six_data)
+    assert version_six_restored.modal_template_kind is None
+    assert version_six_restored.modal_template_config is None
 
     malformed_data: dict[str, object] = block.to_dict()
     malformed_contract: object = malformed_data["dynamic_model_contract"]
@@ -1035,6 +1065,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     malformed_contract["rms_terminal_power_contributions"] = [
         contribution.to_data() for contribution in legacy_contributions
     ]
+    malformed_contract.pop("modal_template_kind")
+    malformed_contract.pop("modal_template_config")
     malformed_contributions: object = malformed_contract[
         "rms_terminal_power_contributions"
     ]

@@ -109,7 +109,11 @@ from VeraGridEngine.enumerations import (
     ProceduralLogicType,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Utils.Symbolic.block import Block, normalize_event_parameter_initialization
+from VeraGridEngine.Utils.Symbolic.block import (
+    Block,
+    dynamic_model_contract_from_data,
+    normalize_event_parameter_initialization,
+)
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, get_expression_vars, symbolic_to_string
 from VeraGridEngine.Utils.procedural_logic import (
     HardSaturationLogic,
@@ -2170,7 +2174,6 @@ def test_configurable_derivative_builds_and_recovers_general_structure() -> None
     template: EmtModelTemplate = builder.eval()
     block: Block = template.block
     event_names: set[str] = set(variable.name for variable in block.event_dict)
-    mode_names: set[str] = set(variable.name for variable in block.mode_dict)
 
     assert len(block.state_vars) == 2
     assert len(block.state_eqs) == 2
@@ -2179,11 +2182,23 @@ def test_configurable_derivative_builds_and_recovers_general_structure() -> None
     assert "derivative_gain_K" in event_names
     assert "derivative_time_Td" in event_names
     assert "derivative_fallback_time" in event_names
-    assert "derivative_order_second_selected" in mode_names
-    assert "derivative_scaling_gain_derivative_time_selected" in mode_names
-    assert "derivative_inactive_fallback_time_selected" in mode_names
 
-    block.modal_template_config = None
+    # Simulate the contract round trip performed by normal file persistence,
+    # then rename structural variables to prove recovery does not inspect them.
+    block.dynamic_model_contract = dynamic_model_contract_from_data(
+        block.dynamic_model_contract.to_data()
+    )
+    variable_index: int
+    event_variable: Var
+    for variable_index, event_variable in enumerate(block.event_dict):
+        event_variable.name = f"renamed_derivative_parameter_{variable_index}"
+    else:
+        pass
+    mode_variable: Var
+    for variable_index, mode_variable in enumerate(block.mode_dict):
+        mode_variable.name = f"renamed_derivative_mode_{variable_index}"
+    else:
+        pass
     recovered_builder: TemplateDefinition | None = create_default_template_builder(
         VarFactory(),
         BlockType.DERIVATIVE,
@@ -2281,9 +2296,22 @@ def test_configurable_integrator_builds_and_recovers_general_structure() -> None
     assert block.modal_template_config is not None
     assert block.modal_template_config["output_saturation"] == IntegratorSaturationMode.BOTH.name
 
-    # Clear transient editor metadata to exercise the same recovery path used
-    # after loading a persisted block from disk.
-    block.modal_template_config = None
+    # Simulate persistence and rename all structural parameters. General
+    # Structure must be recovered only from the persisted modal contract.
+    block.dynamic_model_contract = dynamic_model_contract_from_data(
+        block.dynamic_model_contract.to_data()
+    )
+    variable_index: int
+    event_variable: Var
+    for variable_index, event_variable in enumerate(block.event_dict):
+        event_variable.name = f"renamed_integrator_parameter_{variable_index}"
+    else:
+        pass
+    mode_variable: Var
+    for variable_index, mode_variable in enumerate(block.mode_dict):
+        mode_variable.name = f"renamed_integrator_mode_{variable_index}"
+    else:
+        pass
     recovered_builder: TemplateDefinition | None = create_default_template_builder(
         VarFactory(),
         BlockType.INTEGRATOR,
@@ -2390,7 +2418,7 @@ def test_integrator_port_keys_do_not_depend_on_connected_variable_names() -> Non
 
 
 def test_connected_signal_bound_structure_recovers_without_port_names() -> None:
-    """A reopened integrator must recover signal-bound roles from its internal marker."""
+    """A reopened integrator must recover signal-bound roles from its contract."""
     builder: TemplateDefinition | None = create_default_template_builder(
         VarFactory(),
         BlockType.INTEGRATOR,
@@ -2403,7 +2431,9 @@ def test_connected_signal_bound_structure_recovers_without_port_names() -> None:
     template: EmtModelTemplate = builder.eval()
     block: Block = template.block
     block.in_vars[1].name = "connected_external_upper_limit"
-    block.modal_template_config = None
+    block.dynamic_model_contract = dynamic_model_contract_from_data(
+        block.dynamic_model_contract.to_data()
+    )
 
     recovered_builder: TemplateDefinition | None = create_default_template_builder(
         VarFactory(),

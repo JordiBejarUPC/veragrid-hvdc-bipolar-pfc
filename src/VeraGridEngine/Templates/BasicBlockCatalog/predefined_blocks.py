@@ -555,16 +555,6 @@ def build_configurable_integrator_block(
     # Bounds are created only when they participate in the selected output
     # equation, avoiding fake large limits and unused ports or parameters.
     output_expression: sym.Expr = state
-    if saturation_mode != IntegratorSaturationMode.NONE:
-        # A hidden mode marker preserves the exact structural selection after
-        # save/reopen even when a connected bound input adopts an external
-        # signal name. It does not participate in the numerical equations.
-        saturation_marker: sym.Var = var_factory.add_var(
-            f"integrator_saturation_{saturation_mode.name.lower()}_selected"
-        )
-        mode_parameters[saturation_marker] = var_factory.add_const(1.0)
-    else:
-        pass
     if saturation_mode != IntegratorSaturationMode.NONE and scale_bounds_by_gain:
         bound_gain_parameter: sym.Var = var_factory.add_var("integrator_bound_gain_K")
         event_parameters[bound_gain_parameter] = var_factory.add_const(1.0, name="bound_gain_K")
@@ -640,9 +630,9 @@ def build_configurable_integrator_block(
         is_decomposable=False,
     )
 
-    # Retain the user's exact structural choices while the document remains
-    # open. Block Properties can therefore restore the selected enum values
-    # directly instead of reverse-engineering expanded symbolic equations.
+    # Persist the user's exact structural choices in the block contract.
+    # Block Properties can restore them after reopening the file without
+    # reverse-engineering expanded symbolic equations or variable names.
     configuration: dict[str, object] = dict()
     configuration["scaling"] = scaling_mode.name
     configuration["hold_input"] = hold_mode.name
@@ -899,21 +889,6 @@ def build_configurable_derivative_block(
     else:
         output_expression = active_output
 
-    # Explicit markers make every General Structure choice recoverable after
-    # save/reopen, including pairs that otherwise share the same parameters.
-    order_marker: sym.Var = var_factory.add_var(
-        f"derivative_order_{derivative_order.name.lower()}_selected"
-    )
-    scaling_marker: sym.Var = var_factory.add_var(
-        f"derivative_scaling_{scaling_mode.name.lower()}_selected"
-    )
-    inactive_marker: sym.Var = var_factory.add_var(
-        f"derivative_inactive_{inactive_behavior.name.lower()}_selected"
-    )
-    mode_parameters[order_marker] = var_factory.add_const(1.0)
-    mode_parameters[scaling_marker] = var_factory.add_const(1.0)
-    mode_parameters[inactive_marker] = var_factory.add_const(1.0)
-
     block: Block = Block(
         state_vars=state_variables,
         state_eqs=state_equations,
@@ -929,8 +904,8 @@ def build_configurable_derivative_block(
         is_decomposable=False,
     )
 
-    # Keep exact selections available to the properties dialog and canvas item
-    # while stable symbolic names provide the save/reopen recovery fallback.
+    # Persist exact selections for both the properties dialog and canvas item;
+    # neither consumer needs to inspect mutable symbolic variable names.
     configuration: dict[str, object] = dict()
     configuration["order"] = derivative_order.name
     configuration["scaling"] = scaling_mode.name
