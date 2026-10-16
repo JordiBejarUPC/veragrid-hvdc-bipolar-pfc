@@ -5,11 +5,17 @@
 import hashlib
 import json
 import zipfile
+from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
+
+# JSON acceleration is optional; stale exports or binary failures must retain the stdlib reader.
 try:
     import msgspec  # optional, faster alternative to read json files
+    from msgspec.json import decode
+    from msgspec import ValidationError
     _HAS_MSGSPEC = True
-except ImportError:
+except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
     _HAS_MSGSPEC = False
+    optional_dependency_failure("msgspec", error)
 
 from io import StringIO, TextIOWrapper, BytesIO, BufferedReader
 import os
