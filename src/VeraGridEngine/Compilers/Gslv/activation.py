@@ -22,9 +22,11 @@ from VeraGridEngine.enumerations import (
     BuildStatus,
     BranchGroupTypes,
     ConverterControlType,
-    GeneratorControlMode
+    GeneratorControlMode,
+    BatteryDispatchMode,
+    RemedialActionPropertyEnum,
 )
-GSLV_RECOMMENDED_VERSION: str = "0.9.3"
+GSLV_RECOMMENDED_VERSION: str = "1.0.0"
 GSLV_VERSION: str = ''
 GSLV_AVAILABLE: bool = False
 
@@ -80,6 +82,19 @@ try:
         GeneratorControlMode.Q: pg.GeneratorControlMode.Q,
         GeneratorControlMode.V: pg.GeneratorControlMode.V,
         GeneratorControlMode.QVDroop: pg.GeneratorControlMode.QVDroop,
+    }
+
+    battery_dispatch_mode_dict: dict[BatteryDispatchMode, pg.BatteryDispatchMode] = {
+        BatteryDispatchMode.Grid: pg.BatteryDispatchMode.Grid,
+        BatteryDispatchMode.PlantChargeGridDischarge: pg.BatteryDispatchMode.PlantChargeGridDischarge,
+        BatteryDispatchMode.PlantChargeAndDisCharge: pg.BatteryDispatchMode.PlantChargeAndDisCharge,
+    }
+
+    remedial_action_property_dict: dict[RemedialActionPropertyEnum, pg.RemedialActionPropertyEnum] = {
+        RemedialActionPropertyEnum.Vmin: pg.RemedialActionPropertyEnum.Vmin,
+        RemedialActionPropertyEnum.Vmax: pg.RemedialActionPropertyEnum.Vmax,
+        RemedialActionPropertyEnum.Loading: pg.RemedialActionPropertyEnum.Loading,
+        RemedialActionPropertyEnum.ContingencyLoading: pg.RemedialActionPropertyEnum.ContingencyLoading,
     }
 
     hvdc_control_mode_dict = {
@@ -162,6 +177,8 @@ except ImportError:
     tap_module_control_mode_dict = dict()
     tap_phase_control_mode_dict = dict()
     generator_control_mode_dict = dict()
+    battery_dispatch_mode_dict = dict()
+    remedial_action_property_dict = dict()
     hvdc_control_mode_dict = dict()
     group_type_dict = dict()
     contingency_ops_type_dict = dict()
