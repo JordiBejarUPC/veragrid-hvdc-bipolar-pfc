@@ -1130,7 +1130,7 @@ class DiagramsMain(CompiledArraysMain):
                     cmap=cmap,
                 )
 
-        if method == MethodShortCircuit.sequences:
+        if method in (MethodShortCircuit.sequences, MethodShortCircuit.sequences_vsc):
             return diagram_widget.colour_results(Sbus=results.Sbus1[:, sc_index],
                                                  bus_active=bus_active,
                                                  Sf=results.Sf1[:, sc_index],
