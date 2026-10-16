@@ -15,7 +15,34 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic import max
-from VeraGridEngine.enumerations import BlockType, DeviceType, ParamPowerFlowReferenceType, ShuntConnectionType, VarPowerFlowReferenceType, WindingType
+from VeraGridEngine.enumerations import (BlockType, DeviceType, ParamPowerFlowReferenceType,
+                                         ShuntConnectionType, VarPowerFlowReferenceType)
+
+
+def _get_power_conversion_voltage_squared(vf: VarFactory, pf_vm_var: Var) -> Expr:
+    """Return the voltage square used to convert shunt power into R/L/C.
+
+    An energized power-flow solution supplies the operating voltage required to
+    preserve the solved shunt power. A deliberately dead island instead reports
+    zero voltage, although the static power fields still describe the component
+    at nominal voltage. In that case, use the nominal one-per-unit voltage so a
+    finite physical component is created before the island is energized.
+
+    :param vf: Variable factory owning the symbolic constants.
+    :param pf_vm_var: Power-flow voltage magnitude in per unit.
+    :return: Squared effective voltage magnitude for the power conversion.
+    """
+    voltage_threshold: Expr = vf.add_const(1.0e-9)
+    nominal_voltage: Expr = vf.add_const(1.0)
+
+    # The comparison is converted to a numerical selector because the symbolic
+    # runtime must evaluate the same expression in interpreted and JIT modes.
+    energized_selector: Expr = (pf_vm_var > voltage_threshold).to_expression()
+    effective_voltage: Expr = (
+        energized_selector * pf_vm_var
+        + (nominal_voltage - energized_selector) * nominal_voltage
+    )
+    return effective_voltage * effective_voltage
 
 
 def _get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
@@ -610,14 +637,21 @@ def wrap_ground_referenced_load_emt_template(
     ground_current_var: Var | None = None
     grounding_link_block: Block | None = None
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # Only NeutralStar owns a public neutral conductor. GroundedStar closes its
+    # star point through the internal grounding link below, while FloatingStar
+    # keeps the same point internal without grounding it. Keeping the grounded
+    # neutral out of ``in_vars`` is essential on three-wire ABC buses: there is
+    # no bus-side ``v_N`` variable to which such a terminal could be connected.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_voltage_var = vf.add_var(name=f"v_N", reference=VarPowerFlowReferenceType.v_N)
         in_vars.append(neutral_voltage_var)
         neutral_voltage_derivative_var = vf.add_var(name=f"d_v_N")
         wrapped_template.block.event_dict[neutral_voltage_derivative_var] = vf.add_const(None)
-    else:
+    elif connection_type in {ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar}:
         neutral_voltage_var = vf.add_var(name=f"v_N_internal")
         algebraic_vars.append(neutral_voltage_var)
+    else:
+        raise ValueError("This EMT load topology wrapper supports only star-connected variants")
 
     if connection_type == ShuntConnectionType.GroundedStar:
         grounding_link_template: EmtModelTemplate = get_grounding_link_emt_template(
@@ -681,7 +715,12 @@ def wrap_ground_referenced_load_emt_template(
     for phase_index, phase_label in enumerate(active_phases):
         algebraic_eqs.append(total_current_vars[phase_label] - child_block.out_vars[phase_index])
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # NeutralStar exchanges neutral current with the external conductor. A
+    # grounded star instead closes KCL exclusively through its internal ground
+    # branch, and a floating star closes KCL without either external or ground
+    # current. These are different electrical topologies and must not share the
+    # same public ``v_N``/``i_N`` interface.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
@@ -690,17 +729,25 @@ def wrap_ground_referenced_load_emt_template(
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
 
-        if ground_current_var is not None:
-            neutral_kcl = neutral_kcl + ground_current_var
+        algebraic_eqs.append(neutral_kcl)
+    elif connection_type == ShuntConnectionType.GroundedStar:
+        if ground_current_var is None:
+            raise ValueError("Grounded-star EMT load requires one internal ground subblock")
         else:
             pass
 
+        neutral_kcl = ground_current_var
+        for phase_label in active_phases:
+            neutral_kcl = neutral_kcl + total_current_vars[phase_label]
+
         algebraic_eqs.append(neutral_kcl)
-    else:
+    elif connection_type == ShuntConnectionType.FloatingStar:
         neutral_kcl = vf.add_const(0.0)
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
         algebraic_eqs.append(neutral_kcl)
+    else:
+        raise ValueError("This EMT load topology wrapper supports only star-connected variants")
 
     wrapped_template.block.in_vars = in_vars
     wrapped_template.block.out_vars = out_vars
@@ -709,7 +756,7 @@ def wrap_ground_referenced_load_emt_template(
     wrapped_template.block.external_mapping = _build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
-        neutral_voltage_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         neutral_current_var=neutral_current_var,
         voltage_derivative_vars=phase_voltage_derivative_vars,
         neutral_voltage_derivative_var=neutral_voltage_derivative_var,
@@ -736,7 +783,7 @@ def wrap_ground_referenced_load_emt_template(
         root_block=wrapped_template.block,
         input_vars=in_vars,
         output_vars=out_vars,
-        neutral_input_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_input_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         grounding_link_block=grounding_link_block,
     )
     return wrapped_template
@@ -1157,6 +1204,10 @@ def get_shunt_r_emt_template(
     # declared nominal remains available when a zero operating point is supplied.
     pf_vm_var: Var = vf.add_var("Vm_pf_" + event_name)
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets its own voltage input and electrical parameters.
@@ -1180,7 +1231,15 @@ def get_shunt_r_emt_template(
         # this shunt-R template, which can leave ``Pl0`` at zero until one later
         # explicit override or scheduled event writes the intended resistance.
         # Clamp the denominator so the runtime parameter vector stays finite.
-        block.event_dict[resistance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * max(pl0_var, 1.0e-9))
+        # AC phase voltage and current use RMS phase-voltage and Sbase/3
+        # current bases. Therefore one physical per-phase power expressed on
+        # the system Sbase becomes three times larger on the phase V-I base.
+        # Without this factor a balanced shunt consumes exactly one third of
+        # the P1+P2+P3 power declared by the static Load device.
+        block.event_dict[resistance_var] = (
+            power_conversion_voltage_squared
+            / (vf.add_const(3.0) * max(pl0_var, 1.0e-9))
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1250,6 +1309,10 @@ def get_shunt_l_emt_template(
     block = Block()
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
     block.parameters[omega_base_var] = vf.add_const(None)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets one terminal input, one current state, and one
@@ -1267,7 +1330,10 @@ def get_shunt_l_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        block.event_dict[inductance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * ql0_var * omega_base_var)
+        block.event_dict[inductance_var] = (
+            power_conversion_voltage_squared
+            / (vf.add_const(3.0) * ql0_var * omega_base_var)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1346,6 +1412,10 @@ def get_shunt_c_emt_template(
     block = Block()
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
     block.parameters[omega_base_var] = vf.add_const(None)
+    power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
+        vf=vf,
+        pf_vm_var=pf_vm_var,
+    )
 
     for phase_label in active_phases:
         # Each active phase gets one bus voltage input, one implicit capacitor
@@ -1363,7 +1433,15 @@ def get_shunt_c_emt_template(
         ql0_var: Var = vf.add_var(f"Ql0_{phase_label}")
         ql0_vars[phase_label] = ql0_var
         block.parameters[ql0_var] = vf.add_const(None)
-        block.event_dict[capacitance_var] = -vf.add_const(3.0) * ql0_var / (pf_vm_var ** 2 * omega_base_var)
+        # Ql0_* follows the static Load convention: positive reactive power is
+        # inductive consumption and negative reactive power is capacitive. The
+        # EMT capacitor needs a positive physical capacitance for the latter,
+        # so negate Ql0_* while converting from the system three-phase Sbase to
+        # the phase V-I base.
+        block.event_dict[capacitance_var] = (
+            -vf.add_const(3.0) * ql0_var
+            / (power_conversion_voltage_squared * omega_base_var)
+        )
 
         current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1411,49 +1489,74 @@ def get_shunt_c_emt_template(
 class ShuntRComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective resistive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
-                TemplateProp(name="direct_l_value", units="H", descr="Direct inductance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
+                TemplateProp(name="direct_r_value", units="ohm", descr="Direct resistance value.",
+                             tpe=float, value=None),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="R_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured resistive EMT shunt.
+
+        :return: Resistive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
         connection_type: ShuntConnectionType | None = self.get_value("connection_type")
-        direct_r_value: float | None = self.get_value("direct_l_value")
+        direct_r_value: float | None = self.get_value("direct_r_value")
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=True, include_l=False, include_c=False, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=direct_r_value, direct_l_value=None, direct_c_value=None, name=name,
         )
+
 
 class ShuntLComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective inductive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
                 TemplateProp(name="direct_l_value", units="H", descr="Direct inductance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="L_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured inductive EMT shunt.
+
+        :return: Inductive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
@@ -1462,27 +1565,40 @@ class ShuntLComboEmtTemplate(TemplateDefinition):
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=False, include_l=True, include_c=False, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=None, direct_l_value=direct_l_value, direct_c_value=None, name=name,
         )
+
 
 class ShuntCComboEmtTemplate(TemplateDefinition):
     __slots__ = ()
 
-    def __init__(self, vf):
+    def __init__(self, vf: VarFactory) -> None:
+        """Configure a phase-selective capacitive EMT shunt builder.
+
+        :param vf: Variable factory used to allocate the symbolic model variables.
+        :return: None.
+        """
         super().__init__(
             vf,
             params=[
                 TemplateProp(name="phA", units="", descr="Whether phase A is active.", tpe=bool, value=True),
                 TemplateProp(name="phB", units="", descr="Whether phase B is active.", tpe=bool, value=True),
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
-                TemplateProp(name="connection_type", units="", descr="Star connection topology.", tpe=WindingType, value=WindingType.GroundedStar),
+                TemplateProp(name="connection_type", units="", descr="Shunt connection topology.",
+                             tpe=ShuntConnectionType, value=ShuntConnectionType.GroundedStar),
                 TemplateProp(name="direct_c_value", units="F", descr="Direct capacitance value.", tpe=float, value=None),
-                TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str, value="C_combo_emt"),
+                TemplateProp(name="name", units="", descr="Name of the EMT model.",
+                             tpe=str, value="C_combo_emt"),
             ]
         )
 
     def eval(self) -> EmtModelTemplate:
+        """Build the configured capacitive EMT shunt.
+
+        :return: Capacitive EMT shunt template for the selected phases.
+        """
         phA: bool = self.get_value("phA")
         phB: bool = self.get_value("phB")
         phC: bool = self.get_value("phC")
@@ -1491,7 +1607,8 @@ class ShuntCComboEmtTemplate(TemplateDefinition):
         name: str = self.get_value("name")
 
         return get_shunt_rlc_combo_emt_template(
-            self.vf, include_r=True, include_l=False, include_c=False, phA=phA, phB=phB, phC=phC, connection_type=connection_type,
+            self.vf, include_r=False, include_l=False, include_c=True, phA=phA, phB=phB, phC=phC,
+            connection_type=connection_type,
             direct_r_value=None, direct_l_value=None, direct_c_value=direct_c_value, name=name,
         )
 
@@ -1591,12 +1708,17 @@ def get_shunt_rlc_combo_emt_template(
     ground_block: Block | None = None
     grounding_link_block: Block | None = None
 
-    if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    # A grounded star point belongs to the device and is clamped by the
+    # grounding-link child. It is not a fourth public terminal. NeutralStar is
+    # the only topology that exposes the neutral conductor to the network.
+    if connection_type == ShuntConnectionType.NeutralStar:
         neutral_voltage_var = vf.add_var(name=f"v_N", reference=VarPowerFlowReferenceType.v_N)
         in_vars.append(neutral_voltage_var)
-    else:
+    elif connection_type in {ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar}:
         neutral_voltage_var = vf.add_var(name=f"v_N_internal")
         algebraic_vars.append(neutral_voltage_var)
+    else:
+        raise ValueError("The EMT combined RLC implementation supports only star-connected or delta variants")
 
     if connection_type == ShuntConnectionType.GroundedStar:
         grounding_link_template: EmtModelTemplate = get_grounding_link_emt_template(
@@ -1644,6 +1766,15 @@ def get_shunt_rlc_combo_emt_template(
     else:
         pass
 
+    power_conversion_voltage_squared: Expr | None = None
+    if pf_vm_var is not None:
+        power_conversion_voltage_squared = _get_power_conversion_voltage_squared(
+            vf=vf,
+            pf_vm_var=pf_vm_var,
+        )
+    else:
+        pass
+
     for phase_label in active_phases:
         total_current_var: Var = vf.add_var(
             name=f"i_{phase_label}",
@@ -1668,7 +1799,12 @@ def get_shunt_rlc_combo_emt_template(
                     pass
                 # Pl0_* is one-third of total power on the system three-phase
                 # Sbase.  Convert it to the conventional phase-current base.
-                templ.block.event_dict[resistance_var] = pf_vm_var ** 2 / (vf.add_const(3.0) * pl0_var)
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC resistor initialization")
+                else:
+                    templ.block.event_dict[resistance_var] = (
+                        power_conversion_voltage_squared / (vf.add_const(3.0) * pl0_var)
+                    )
             else:
                 templ.block.event_dict[resistance_var] = vf.add_const(float(direct_r_value), name=resistance_var.name)
 
@@ -1686,8 +1822,11 @@ def get_shunt_rlc_combo_emt_template(
                     raise ValueError("Missing base variables for EMT RLC inductive initialization")
                 else:
                     pass
-                templ.block.event_dict[inductance_var] = pf_vm_var ** 2 / (
-                    vf.add_const(3.0) * ql0_var * omega_base_var)
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC inductive initialization")
+                else:
+                    templ.block.event_dict[inductance_var] = power_conversion_voltage_squared / (
+                        vf.add_const(3.0) * ql0_var * omega_base_var)
             else:
                 templ.block.event_dict[inductance_var] = vf.add_const(float(direct_l_value), name=inductance_var.name)
 
@@ -1713,9 +1852,15 @@ def get_shunt_rlc_combo_emt_template(
                     raise ValueError("Missing base variables for EMT RLC capacitive initialization")
                 else:
                     pass
-                templ.block.event_dict[capacitance_var] = (
-                    -vf.add_const(3.0) * ql0_var
-                    / (pf_vm_var ** 2 * omega_base_var))
+                # A negative Load Q denotes capacitive behavior. Negating the
+                # mapped Q keeps the physical capacitance positive and lets the
+                # branch equation provide positive reactive injection.
+                if power_conversion_voltage_squared is None:
+                    raise ValueError("Missing voltage conversion expression for EMT RLC capacitive initialization")
+                else:
+                    templ.block.event_dict[capacitance_var] = (
+                        -vf.add_const(3.0) * ql0_var
+                        / (power_conversion_voltage_squared * omega_base_var))
             else:
                 templ.block.event_dict[capacitance_var] = vf.add_const(float(direct_c_value), name=capacitance_var.name)
 
@@ -1758,12 +1903,15 @@ def get_shunt_rlc_combo_emt_template(
         for phase_label in active_phases:
             templ.block.init_eqs[inductive_current_vars[phase_label]] = vf.add_const(0.0)
 
+    # Close the star-point KCL according to the selected physical connection.
+    # Only NeutralStar exchanges a neutral current with the bus; GroundedStar
+    # uses the current supplied by its internal grounding link.
     if connection_type == ShuntConnectionType.FloatingStar:
         neutral_kcl: Expr = vf.add_const(0.0)
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
         algebraic_eqs.append(neutral_kcl)
-    elif connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar}:
+    elif connection_type == ShuntConnectionType.NeutralStar:
         neutral_current_var = vf.add_var(name=f"i_N", reference=VarPowerFlowReferenceType.i_N)
         algebraic_vars.append(neutral_current_var)
         out_vars.insert(0, neutral_current_var)
@@ -1772,13 +1920,8 @@ def get_shunt_rlc_combo_emt_template(
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
 
-        if ground_current_var is not None:
-            neutral_kcl = neutral_kcl + ground_current_var
-        else:
-            pass
-
         algebraic_eqs.append(neutral_kcl)
-    else:
+    elif connection_type == ShuntConnectionType.GroundedStar:
         if ground_current_var is None:
             raise ValueError("Grounded-star EMT RLC block requires one internal ground subblock")
         else:
@@ -1787,7 +1930,10 @@ def get_shunt_rlc_combo_emt_template(
         neutral_kcl = ground_current_var
         for phase_label in active_phases:
             neutral_kcl = neutral_kcl + total_current_vars[phase_label]
+
         algebraic_eqs.append(neutral_kcl)
+    else:
+        raise ValueError("The EMT combined RLC implementation supports only star-connected or delta variants")
 
     templ.block.in_vars = in_vars
     templ.block.out_vars = out_vars
@@ -1799,7 +1945,7 @@ def get_shunt_rlc_combo_emt_template(
     templ.block.external_mapping = _build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
-        neutral_voltage_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         neutral_current_var=neutral_current_var,
     )
     if pf_vm_var is not None:
@@ -1809,7 +1955,7 @@ def get_shunt_rlc_combo_emt_template(
         input_vars=in_vars,
         output_vars=out_vars,
         ground_block=ground_block,
-        neutral_input_var=neutral_voltage_var if connection_type in {ShuntConnectionType.NeutralStar, ShuntConnectionType.GroundedStar} else None,
+        neutral_input_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
         grounding_link_block=grounding_link_block,
     )
     return templ

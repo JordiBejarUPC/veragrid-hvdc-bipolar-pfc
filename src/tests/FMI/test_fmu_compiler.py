@@ -18,6 +18,7 @@ from VeraGridEngine.IO.fmu.compiler import (
     fmu_compiler_available,
 )
 from tests.FMI.fmi_test_support import build_test_fmi_compiler
+from VeraGridEngine.IO.fmu.config import detect_target_platform, library_suffix
 
 
 def test_required_symbols_are_interface_specific() -> None:

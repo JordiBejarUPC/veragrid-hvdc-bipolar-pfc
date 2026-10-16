@@ -29,24 +29,24 @@ from typing import Tuple, List
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 
 
-class CartoDbTiles(Tiles):
+class MercatorTiles(Tiles):
     """
     An object to source server tiles for pySlipQt.
     """
 
-    def __init__(self, tiles_dir='open_street_map_tiles',
-                 http_proxy=None,
+    def __init__(self, tiles_dir: str = 'open_street_map_tiles',
+                 http_proxy: str | None = None,
                  tile_servers: List[str] | None = None,
-                 url_path='/{Z}/{X}/{Y}.png',
-                 name: str = 'Carto positron',
-                 tile_set_short_name='CartoDb Dark Matter',
-                 tile_set_version='1.0',
-                 attribution="© CARTO, © OpenStreetMap contributors",
+                 url_path: str = '/{Z}/{X}/{Y}.png',
+                 name: str = 'Open Street Map',
+                 tile_set_short_name: str = 'OpenStreetMap',
+                 tile_set_version: str = '1.0',
+                 attribution: str = "© OpenStreetMap contributors",
                  min_zoom: int = 0,
                  max_zoom: int = 22,
-                 tile_width=256,
-                 tile_height=256,
-                 start_workers: bool = True):
+                 tile_width: int = 256,
+                 tile_height: int = 256,
+                 start_workers: bool = True) -> None:
         """
         Override the base class for these tiles.
         Basically, just fill in the BaseTiles class with values from above
@@ -69,11 +69,11 @@ class CartoDbTiles(Tiles):
         super().__init__(tile_set_name=name,
                          tile_set_short_name=tile_set_short_name,
                          tile_set_version=tile_set_version,
-                         levels=[z for z in range(min_zoom, max_zoom)],
+                         levels=list(range(min_zoom, max_zoom)),
                          tile_width=tile_width,
                          tile_height=tile_height,
                          tiles_dir=tiles_dir,
-                         servers=["https://basemaps.cartocdn.com/dark_all/"] if tile_servers is None else tile_servers,
+                         servers=list(("https://tile.openstreetmap.org",)) if tile_servers is None else tile_servers,
                          url_path=url_path,
                          max_server_requests=2,
                          max_lru=10000,
@@ -85,12 +85,12 @@ class CartoDbTiles(Tiles):
         self.level = min(self.levels)
         self.num_tiles_x, self.num_tiles_y, self.ppd_x, self.ppd_y = self.GetInfo(self.level)
 
-    def copy(self) -> "CartoDbTiles":
+    def copy(self) -> "MercatorTiles":
         """
         Copy of this object
-        :return: CartoDbTiles
+        :return: MercatorTiles
         """
-        cpy = CartoDbTiles(tiles_dir=self.tiles_dir,
+        cpy: MercatorTiles = MercatorTiles(tiles_dir=self.tiles_dir,
                            http_proxy=self.http_proxy,
                            tile_servers=self.servers.copy(),
                            url_path=self.url_path,

@@ -11,7 +11,9 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (ConverterControlType, WindingType, V_I_CurveSequenceType,
                                          WaveformSequenceType, X_Y_SequenceType, X_Y_Z_Matrix,
-                                         TheveninSourceVoltageMode)
+                                         IntegratorScalingMode, IntegratorHoldMode,
+                                         IntegratorResetMode, IntegratorSaturationMode,
+                                         IntegratorBoundSource, TheveninSourceVoltageMode)
 
 
 
@@ -28,6 +30,11 @@ TEMPLATEPROP_TYPES = Union[
     Type[WaveformSequenceType],
     Type[X_Y_SequenceType],
     Type[X_Y_Z_Matrix],
+    Type[IntegratorScalingMode],
+    Type[IntegratorHoldMode],
+    Type[IntegratorResetMode],
+    Type[IntegratorSaturationMode],
+    Type[IntegratorBoundSource],
     Type[TheveninSourceVoltageMode]
 
 ]

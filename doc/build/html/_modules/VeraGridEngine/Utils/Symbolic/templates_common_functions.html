@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Utils.Symbolic.templates_common_functions &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Utils.Symbolic.templates_common_functions &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -817,6 +818,79 @@
     <span class="n">_normalize_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_restore_legacy_saved_branch_interface_references</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Restore missing root-IO references from a legacy external mapping.</span>
+
+<span class="sd">    Historical symbolic archives stored the semantic terminal reference only</span>
+<span class="sd">    in ``Block.external_mapping``. Their root ``in_vars`` and ``out_vars`` can</span>
+<span class="sd">    therefore contain the correct equation variables with ``ref=None``. The</span>
+<span class="sd">    topology reconciliation must recover those references before clearing the</span>
+<span class="sd">    saved mapping; otherwise it creates replacement terminal variables which</span>
+<span class="sd">    are disconnected from the archived equations.</span>
+
+<span class="sd">    Only variables already owned by the matching root-IO list are repaired.</span>
+<span class="sd">    Stale mappings to other variables are deliberately ignored so a topology</span>
+<span class="sd">    change cannot import an unrelated symbolic variable into the live contract.</span>
+
+<span class="sd">    :param device: Branch-like device whose legacy root references are repaired.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    """</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
+    <span class="n">mapping_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
+    <span class="n">mapping_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">io_var</span><span class="p">:</span> <span class="n">Var</span>
+
+    <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="k">for</span> <span class="n">mapping_ref</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">([</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vf_N</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vf_A</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vf_B</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vf_C</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vf_dc</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vt_N</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vt_A</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vt_B</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">vt_C</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vt_dc</span><span class="p">,</span>
+    <span class="p">]):</span>
+        <span class="n">mapping_var</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">mapping_ref</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mapping_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">io_var</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">in_vars</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">io_var</span> <span class="ow">is</span> <span class="n">mapping_var</span> <span class="ow">and</span> <span class="n">io_var</span><span class="o">.</span><span class="n">ref</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">io_var</span><span class="o">.</span><span class="n">ref</span> <span class="o">=</span> <span class="n">mapping_ref</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+    <span class="k">for</span> <span class="n">mapping_ref</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">([</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">if_N</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">if_A</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">if_B</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">if_C</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">If_dc</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">it_N</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">it_A</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">it_B</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">it_C</span><span class="p">,</span>
+        <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">It_dc</span><span class="p">,</span>
+    <span class="p">]):</span>
+        <span class="n">mapping_var</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">mapping_ref</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mapping_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">io_var</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">out_vars</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">io_var</span> <span class="ow">is</span> <span class="n">mapping_var</span> <span class="ow">and</span> <span class="n">io_var</span><span class="o">.</span><span class="n">ref</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">io_var</span><span class="o">.</span><span class="n">ref</span> <span class="o">=</span> <span class="n">mapping_ref</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_clear_saved_branch_root_external_mapping</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Clear every branch root external-mapping entry before rebuilding the live contract.</span>
@@ -1319,6 +1393,10 @@
                                                 <span class="n">device_to_skip</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
+        <span class="c1"># Legacy archives keep terminal semantics in external_mapping only.</span>
+        <span class="c1"># Recover them before the mapping is cleared and rebuilt from live bus</span>
+        <span class="c1"># phases, so the original equation variables remain authoritative.</span>
+        <span class="n">_restore_legacy_saved_branch_interface_references</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">_clear_saved_branch_root_external_mapping</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">_rebuild_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
                                                             <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>

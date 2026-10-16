@@ -1,10 +1,16 @@
 from __future__ import annotations
-
 import numpy as np
 import pytest
-
-from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case, build_current_balance_load_case
+from tests.RMS.test_rms_terminal_power_assembly import (
+    build_supported_vectorized_ac_load_case,
+    build_current_balance_load_case,
+)
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Templates.Rms.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
+from VeraGridEngine.api import power_flow
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import BusRmsTemplate
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -19,13 +25,21 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProb
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.initialization import _select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
-    project_initial_algebraic_state, run_rms_consistent_initialization,
+    project_initial_algebraic_state,
+    run_rms_consistent_initialization,
     _collect_fixed_pf_bus_voltage_uids,
 )
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, Expr
-from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, ParamPowerFlowReferenceType, DynamicEventTransitionType, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (
+    RmsInitializationMethod,
+    RmsProblemTypes,
+    ParamPowerFlowReferenceType,
+    DynamicEventTransitionType,
+    VarPowerFlowReferenceType,
+)
+from VeraGridEngine.basic_structures import Logger
 
 
 class _ScalarRmsInitializationProblem(RmsProblemTemplate):
@@ -194,6 +208,7 @@ def test_consistent_newton_solves_initialized_algebraic_variables(
     :return: None; every success closes original g and every failure preserves guesses.
     """
     problem: _ScalarRmsInitializationProblem = _ScalarRmsInitializationProblem()
+    logger: Logger = Logger()
     problem.options.initialization_method = method
     problem.options.tolerance = tolerance
     problem.init_guess[problem.y.uid] = initial_value
@@ -207,15 +222,16 @@ def test_consistent_newton_solves_initialized_algebraic_variables(
     before: dict[int, float | int | complex | None] = problem.init_guess.copy()
     if not np.isfinite(initial_value) or impossible_constraint:
         if method == RmsInitializationMethod.Auto:
-            assert not run_rms_consistent_initialization(problem, problem.options)
+            assert not run_rms_consistent_initialization(problem, problem.options, logger=logger)
         else:
             with pytest.raises(RuntimeError):
-                run_rms_consistent_initialization(problem, problem.options)
+                run_rms_consistent_initialization(problem, problem.options, logger=logger)
         np.testing.assert_equal(before, problem.init_guess)
     else:
-        assert run_rms_consistent_initialization(problem, problem.options)
+        assert run_rms_consistent_initialization(problem, problem.options, logger=logger)
         assert abs(problem.init_guess[problem.y.uid] - 2.0) <= tolerance
         assert np.max(np.abs(problem.rhs_algebraic(problem.get_x0(), problem.get_dx0()))) <= tolerance
+        assert len(logger.entries) == 0
 
 
 @pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient))
@@ -247,17 +263,23 @@ def test_consistent_newton_uses_equilibrium_for_state_without_init_eq(
         assert problem.get_x0()[0] == pytest.approx(3.0 if seed is None else seed, abs=1e-10)
 
 
-@pytest.mark.parametrize("formulation", (
-    RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized,
-    RmsProblemTypes.PowerBalanceFullVectorized, RmsProblemTypes.CurrentBalance, RmsProblemTypes.Multilinear))
+@pytest.mark.parametrize("formulation,use_transformer", (
+    (RmsProblemTypes.PowerBalance, False),
+    (RmsProblemTypes.PowerBalanceVectorized, False),
+    (RmsProblemTypes.PowerBalanceFullVectorized, False),
+    (RmsProblemTypes.CurrentBalance, False),
+    (RmsProblemTypes.Multilinear, False),
+    pytest.param(RmsProblemTypes.PowerBalanceFullVectorized, True, id="transformer-full-vectorized"),
+))
 @pytest.mark.parametrize("method", (
     RmsInitializationMethod.Explicit, RmsInitializationMethod.Auto,
     RmsInitializationMethod.PseudoTransient, RmsInitializationMethod.ConsistentNewton))
 def test_native_rms_initialization_selection_and_residuals(
-        formulation: RmsProblemTypes, method: RmsInitializationMethod) -> None:
+        formulation: RmsProblemTypes, use_transformer: bool, method: RmsInitializationMethod) -> None:
     """Exercise every supported native selection on a fresh converged PF grid.
 
     :param formulation: Existing RMS factory formulation to assemble.
+    :param use_transformer: Exercise recursive transformer initialization instead of the fixture line.
     :param method: Existing startup selection to execute.
     :return: None; verify finite startup and independently evaluated global rows.
     """
@@ -267,6 +289,33 @@ def test_native_rms_initialization_selection_and_residuals(
         grid, pf = build_current_balance_load_case(((0.2, 0.04),), 2.0, 0.97)
     else:
         grid, pf = build_supported_vectorized_ac_load_case()
+    if use_transformer:
+        # Keep the established two-bus operating-point fixture and replace only
+        # its branch family so the actual transformer startup paths are covered.
+        line: Line = grid.lines[0]
+        transformer: Transformer2W = Transformer2W(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="Initialization transformer",
+            HV=10.0,
+            LV=10.0,
+            nominal_power=grid.Sbase,
+            r=line.R,
+            x=line.X,
+            g=0.0,
+            b=0.0,
+            rate=line.rate,
+        )
+        grid.delete_line(obj=line)
+        grid.add_transformer2w(obj=transformer)
+        set_rms_model(
+            device=transformer,
+            model=get_transformer2w_rms(vf=grid.var_factory).block,
+            var_factory=grid.var_factory,
+        )
+        pf = power_flow(grid=grid)
+    else:
+        pass
     options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=method, tolerance=1e-6)
     problem: RmsProblemTemplate = build_rms_problem(grid=grid, options=options, pf_results=pf)
     assert isinstance(problem, (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec, RmsProblemPhasor))
@@ -745,3 +794,67 @@ def test_consistent_newton_fixes_only_declared_pf_voltage_coordinates() -> None:
     assert voltage_variable is bus.rms_model.state_vars[0]
     assert power_variable.uid not in fixed_uids
     assert len(fixed_uids) == 0
+
+
+class _NonConvergingRmsInitializationProblem(_ScalarRmsInitializationProblem):
+    """Scalar initialization problem with an unsatisfiable residual."""
+
+    __slots__ = ()
+
+    def __init__(self) -> None:
+        """
+        Replace the solvable residual with a non-zero constant equation.
+
+        :return: None.
+        """
+        super().__init__()
+
+        # A constant non-zero residual cannot be reduced by changing the only
+        # unknown, so it provides a deterministic non-convergence scenario.
+        self.algebraic_eqs = [Const(1.0)]
+
+
+def test_auto_non_convergence_adds_one_warning() -> None:
+    """
+    Report one warning when Auto keeps a non-converged initialization candidate.
+
+    :return: None.
+    """
+    problem: _NonConvergingRmsInitializationProblem = _NonConvergingRmsInitializationProblem()
+    problem.options.initialization_method = RmsInitializationMethod.Auto
+    logger: Logger = Logger()
+
+    converged: bool = run_rms_consistent_initialization(
+        problem=problem,
+        options=problem.options,
+        logger=logger,
+    )
+
+    assert converged is False
+    assert logger.warning_count() == 1
+    assert logger.error_count() == 0
+    assert logger.entries[0].device_class == "RMS"
+    assert logger.entries[0].device_property == "initialization"
+    assert "Auto mode is continuing" in logger.entries[0].msg
+
+
+def test_consistent_newton_non_convergence_logs_error_before_raising() -> None:
+    """
+    Record one error before strict consistent initialization stops construction.
+
+    :return: None.
+    """
+    problem: _NonConvergingRmsInitializationProblem = _NonConvergingRmsInitializationProblem()
+    logger: Logger = Logger()
+
+    with pytest.raises(RuntimeError, match="simulation construction is stopping"):
+        run_rms_consistent_initialization(
+            problem=problem,
+            options=problem.options,
+            logger=logger,
+        )
+
+    assert logger.warning_count() == 0
+    assert logger.error_count() == 1
+    assert logger.entries[0].device_class == "RMS"
+    assert logger.entries[0].device_property == "initialization"

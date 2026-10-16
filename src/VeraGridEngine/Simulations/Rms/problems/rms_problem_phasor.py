@@ -625,8 +625,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
                 else:
                     raise ValueError("Not implemented initialization method")
-                # add model to system block
-                self.sys_block.add(elm.rms_model)
+                # PF seeding already registered this canonical VSC model.
+                # Initialization must not add a second procedural owner.
 
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
@@ -690,6 +690,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                                       device=elm.name)
             else:
                 bus_index = bus_dict[elm.bus]
+                Sdev: complex = injection_init_data[elm.idtag]
 
                 if elm.device_type == DeviceType.ShuntDevice:
                     elm.rms_model.parameters[elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.g]] = Const(float(elm.G) / grid.Sbase)
@@ -732,12 +733,11 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
                 if elm.bus.is_dc:
                     # DC buses: use power directly if supported, otherwise skip
-                    Sbus_dc = self.power_flow_results.Sbus[bus_index]
                     if VarPowerFlowReferenceType.P in elm.rms_model.external_mapping:
-                        self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P, np.real(Sbus_dc))
+                        self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.P, Sdev.real)
                     if VarPowerFlowReferenceType.Ir in elm.rms_model.external_mapping:
                         # Approximate: I = P/V (assuming V ≈ 1)
-                        self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Ir, np.real(Sbus_dc))
+                        self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Ir, Sdev.real)
                 else:
                     # Phasor formulation: convert per-device power injection to current
                     Vbus = self.power_flow_results.voltage[bus_index]
@@ -1043,7 +1043,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         # Replay and its complete UID snapshot precede global consistency.
         if self.options.initialization_method in (
                 RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
             if consistency_converged:
                 pass
             else:
@@ -1810,7 +1810,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         # its compiled algebraic rows against this exact prepared snapshot.
         if self.options.initialization_method in (
                 RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options)
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
             if consistency_converged:
                 pass
             else:

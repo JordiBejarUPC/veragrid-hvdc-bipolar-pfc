@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.load_zip_emt_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.load_zip_emt_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -373,8 +374,10 @@
         <span class="n">q0_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Q0_</span><span class="si">{</span><span class="n">phase_label</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
         <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">voltage_derivative_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
-        <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">p0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
-        <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">q0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="c1"># Device P/Q values establish the baseline, but load-power references</span>
+        <span class="c1"># remain event targets throughout the EMT simulation.</span>
+        <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">p0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">q0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
 
         <span class="n">voltage_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span> <span class="o">=</span> <span class="n">voltage_var</span>
         <span class="n">voltage_derivative_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span> <span class="o">=</span> <span class="n">voltage_derivative_var</span>
@@ -491,7 +494,15 @@
         <span class="n">diff_init_eqs</span><span class="o">=</span><span class="n">diff_init_eqs</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">resolved_name</span>
-    <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span>
+    <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="c1"># Move only device-backed runtime parameters to the physical child that</span>
+    <span class="c1"># owns their API mappings. ZIP coefficients and numerical controls remain</span>
+    <span class="c1"># exposed by the root without being duplicated in the child.</span>
+    <span class="k">for</span> <span class="n">phase_label</span> <span class="ow">in</span> <span class="n">active_phases</span><span class="p">:</span>
+        <span class="n">p0_var</span> <span class="o">=</span> <span class="n">p0_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span>
+        <span class="n">q0_var</span> <span class="o">=</span> <span class="n">q0_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span>
+        <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">p0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">p0_var</span><span class="p">)</span>
+        <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">q0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">q0_var</span><span class="p">)</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span>
     <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">omega</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>

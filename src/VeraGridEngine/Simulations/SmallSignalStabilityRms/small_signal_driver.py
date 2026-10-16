@@ -168,9 +168,7 @@ def compute_participation_factors_generalized(v: np.ndarray,
 
         w_i^T E v_i = 1
 
-    and computes:
-
-        p_ki = |v_ki (w_i^T E)_k|
+    and computes ``p_ki = |v_ki (w_i^T E)_k|``.
 
     The returned participation factors are column-normalized.
     """
@@ -717,7 +715,8 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
 
         self.problem = RmsProblemDae(grid=grid,
                                      options=self.rms_options,
-                                     pf_results=pf_results)
+                                     pf_results=pf_results,
+                                     logger=self.logger)
 
         self.problem.set_events_group(events_group)
 

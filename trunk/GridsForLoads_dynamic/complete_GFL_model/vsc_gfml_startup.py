@@ -13,6 +13,7 @@ Only the Case-2 event group is simulated. Results are written below
 
 import csv
 from pathlib import Path
+from time import perf_counter
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -647,11 +648,16 @@ def main() -> None:
     derivative_values: np.ndarray
     well_initialized: bool
     converged: bool
+    # Time only the numerical simulation. Model construction, power flow,
+    # result export and plot generation are intentionally excluded.
+    simulation_start_time_s: float = perf_counter()
     time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
         boundary_updater=problem,
     )
+    simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s
     print("Case 2 EMT well initialized: " + str(well_initialized))
     print("Case 2 EMT converged: " + str(converged))
+    print("Case 2 EMT simulation elapsed time: " + f"{simulation_elapsed_time_s:.3f}" + " s")
     solver_status_lines: list[str] = list([
         "initialization_newton_tolerance=" + str(initialization_newton_tolerance),
         "runtime_newton_tolerance=" + str(runtime_newton_tolerance),
@@ -663,6 +669,7 @@ def main() -> None:
         "native_newton_iterations=" + str(problem.initialization_report.newton_iterations),
         "well_initialized=" + str(well_initialized),
         "converged=" + str(converged),
+        "simulation_elapsed_seconds=" + str(simulation_elapsed_time_s),
         "results_saved=True",
     ])
     solver_status_path: Path = output_folder / "solver_status.txt"

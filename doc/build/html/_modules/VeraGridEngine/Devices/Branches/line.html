@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Devices.Branches.line &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Devices.Branches.line &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -820,10 +821,15 @@
 <div class="viewcode-block" id="Line.change_base">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Branches.html#VeraGridEngine.Devices.Branches.line.Line.change_base">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">change_base</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Sbase_old</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Sbase_new</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Change the impedance base</span>
-<span class="sd">        :param Sbase_old: old base (MVA)</span>
-<span class="sd">        :param Sbase_new: new base (MVA)</span>
+<span class="w">        </span><span class="sd">"""Refer the same physical line to another system power base.</span>
+
+<span class="sd">        Voltage bases stay fixed. Sequence impedances scale with power base,</span>
+<span class="sd">        while shunts and stored phase admittances scale with its reciprocal.</span>
+<span class="sd">        Invalid bases leave the line unchanged; ratios and transformed values</span>
+<span class="sd">        must remain within the representable floating-point range.</span>
+
+<span class="sd">        :param Sbase_old: Existing three-phase system power base in MVA.</span>
+<span class="sd">        :param Sbase_new: Requested three-phase system power base in MVA.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="n">has_valid_base_change</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
@@ -833,13 +839,28 @@
             <span class="ow">and</span> <span class="n">Sbase_new</span> <span class="o">&gt;</span> <span class="mf">0.0</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">has_valid_base_change</span><span class="p">:</span>
-            <span class="n">b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Sbase_new</span> <span class="o">/</span> <span class="n">Sbase_old</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">*=</span> <span class="n">b</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">X</span> <span class="o">*=</span> <span class="n">b</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">*=</span> <span class="n">b</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">*=</span> <span class="n">b</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">*=</span> <span class="n">b</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">G2</span> <span class="o">*=</span> <span class="n">b</span>
+            <span class="n">impedance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Sbase_new</span> <span class="o">/</span> <span class="n">Sbase_old</span>
+            <span class="n">admittance_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Sbase_old</span> <span class="o">/</span> <span class="n">Sbase_new</span>
+
+            <span class="c1"># Preserve ohmic impedances independently in all stored sequences.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">R</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">X</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">R0</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">X0</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">R2</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">X2</span> <span class="o">*=</span> <span class="n">impedance_ratio</span>
+
+            <span class="c1"># Physical shunts use the reciprocal ratio, without sequence fallbacks.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">B0</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">B2</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">G2</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+
+            <span class="c1"># Avoid lazy getters: rebuilding would discard custom phase coupling.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ys</span><span class="o">.</span><span class="n">values</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ysh</span><span class="o">.</span><span class="n">values</span> <span class="o">*=</span> <span class="n">admittance_ratio</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span></div>
 
@@ -935,8 +956,8 @@
                 <span class="n">device_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">SequenceLineType</span><span class="p">):</span>
-            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">,</span>
-             <span class="bp">self</span><span class="o">.</span><span class="n">R0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B0</span><span class="p">,</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">G</span><span class="p">,</span>
+             <span class="bp">self</span><span class="o">.</span><span class="n">R0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">X0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">B0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">G0</span><span class="p">,</span>
              <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_values</span><span class="p">(</span><span class="n">Sbase</span><span class="o">=</span><span class="n">Sbase</span><span class="p">,</span>
                                          <span class="n">freq</span><span class="o">=</span><span class="n">freq</span><span class="p">,</span>
                                          <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
@@ -1164,7 +1185,8 @@
 
         <span class="c1"># Line impedances are already in p.u.; the compiler converts stored shunts by 1e-6.</span>
         <span class="n">obj</span><span class="p">:</span> <span class="n">SequenceLineType</span> <span class="o">=</span> <span class="n">SequenceLineType</span><span class="p">(</span><span class="n">R</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">R</span><span class="p">,</span> <span class="n">R0</span><span class="o">=</span><span class="n">r0</span><span class="p">,</span> <span class="n">X</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">X</span><span class="p">,</span> <span class="n">X0</span><span class="o">=</span><span class="n">x0</span><span class="p">,</span>
-                                                 <span class="n">B</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">B0</span><span class="o">=</span><span class="n">b0</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">)</span>
+                                                 <span class="n">B</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">B0</span><span class="o">=</span><span class="n">b0</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">,</span>
+                                                 <span class="n">G</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">G</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">G0</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">G0</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">)</span>
         <span class="n">stored</span><span class="p">:</span> <span class="n">AdmittanceMatrix</span>
         <span class="n">rebuilt</span><span class="p">:</span> <span class="n">AdmittanceMatrix</span>
         <span class="k">for</span> <span class="n">stored</span><span class="p">,</span> <span class="n">rebuilt</span> <span class="ow">in</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_ys</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ys_nabc</span><span class="p">()),</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ysh</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_ysh_nabc</span><span class="p">())):</span>

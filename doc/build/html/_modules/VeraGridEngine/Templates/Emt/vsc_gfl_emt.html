@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.vsc_gfl_emt &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.vsc_gfl_emt &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -282,17 +283,13 @@
 <span class="sd">    Build power control loop model for Grid Following Converter for EMT simulation.</span>
 <span class="sd">    Supports multiple control modes via ConverterControlType.</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        inputs: [vc_A, vc_B, vc_C, vg_A, vg_B, vg_C, i_A, i_B, i_C, Vdc,</span>
-<span class="sd">                 Pt_vsc, Qt_vsc, Vpk_ref, phi_v_ref]</span>
-<span class="sd">        control1: First control mode (typically active power or DC voltage related)</span>
-<span class="sd">        control2: Second control mode (typically reactive power or AC voltage related)</span>
-<span class="sd">        multilinear: Use multilinearization for Park transforms</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        gfl_block: The complete converter block</span>
-<span class="sd">        i_a_inj, i_b_inj, i_c_inj: Three-phase bus injection currents</span>
-<span class="sd">        P, Q: Active and reactive power measurements</span>
+<span class="sd">    :param vfactory: Variable factory used to construct the symbolic model.</span>
+<span class="sd">    :param inputs: Converter voltages, currents, references, and initial power values.</span>
+<span class="sd">    :param control1: First control mode, typically related to active power or DC voltage.</span>
+<span class="sd">    :param control2: Second control mode, typically related to reactive power or AC voltage.</span>
+<span class="sd">    :param multilinear: Whether to use multilinearized Park transforms.</span>
+<span class="sd">    :param frozen_voltage_source: Whether to keep the converter voltage source fixed.</span>
+<span class="sd">    :return: Converter block together with its active and reactive power measurements.</span>
 <span class="sd">    """</span>
     <span class="n">vc_a</span>   <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">vc_b</span>   <span class="o">=</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>

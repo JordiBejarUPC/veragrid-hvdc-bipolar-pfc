@@ -38,13 +38,13 @@ def find_name_in_block(name: str, block: Block):
         if res is not None:
             return res
 
-def test_simulation_with_event_emt():
+def test_simulation_with_event_emt() -> None:
     """
     Compare the complete historical EMT resistance-event trajectory.
 
-    The reference describes initial phase resistances of 6 pu, changed to 3 pu
-    and then restored to 6 pu. This fixture declares those component values;
-    it does not validate automatic sizing or a consistent PF operating point.
+    The reference starts with automatically sized phase resistances, followed
+    by events setting them to 3 pu and then 6 pu. Preserve the initial power
+    flow sizing so the complete trajectory remains comparable to the CSV.
 
     :return: None; compare every state and derivative with the historical CSV.
     """
@@ -90,6 +90,18 @@ def test_simulation_with_event_emt():
 
     line0.apply_template(tower, grid.Sbase, grid.fBase)
 
+    # This historical trajectory uses the series admittance captured from
+    # commit 5b0d2880, before the Carson recurrence correction. Keep this
+    # fixed electrical input alongside its unchanged CSV; current geometry
+    # calculations are qualified separately in test_tower_composition. The
+    # tower still supplies the original shunt, phase flags and scalar data.
+    line0.ys.values = np.array((
+        (0j, 0j, 0j, 0j),
+        (0j, (2.11829967585837-7.715352274730636j), (-0.8001554761387333+2.202880489170484j), (-0.41376229732908826+1.5830005862616043j)),
+        (0j, (-0.8001554761387336+2.202880489170485j), (2.3231673299054307-8.01497736623718j), (-0.8001554761387333+2.2028804891704845j)),
+        (0j, (-0.41376229732908837+1.5830005862616041j), (-0.8001554761387331+2.202880489170484j), (2.1182996758583688-7.715352274730635j)),
+    ), dtype=complex)
+
     R_ph = 100  # ohm
     v_ph = vnom / (3 ** 0.5)
     P_ph = (v_ph ** 2) / R_ph  # kv*kv/ohm = MW
@@ -120,14 +132,6 @@ def test_simulation_with_event_emt():
 
     # load
     load_mdl = get_shunt_r_emt_template(vf=grid.var_factory, phA=True, phB=True, phC=True).block
-
-    # Declare the original circuit before model assignment; the established
-    # setter replaces derived sizing while preserving event parameter identity.
-    phase: str
-    for phase in ("A", "B", "C"):
-        resistance: Var | None = find_name_in_block(f"R_{phase}_Shunt_R_3ph", load_mdl)
-        assert isinstance(resistance, Var)
-        load_mdl.set_parameter_in_model(var_name=resistance.name, new_value=6.0)
 
     ######################################################################################################
     # Add models to devices
@@ -187,6 +191,9 @@ def test_simulation_with_event_emt():
     power_flow.run()
     res = power_flow.results
 
+    # A reference trajectory is only valid when its steady-state seed converged.
+    assert bool(res.converged)
+
     print(f"Converged: {res.converged}")
     print(res.get_bus_df())
     print(res.get_branch_df())
@@ -215,13 +222,18 @@ def test_simulation_with_event_emt():
                                  verbose = True)
 
     boundary_updater = cast(Any, problem)
-    t, y, dy, _, _ = solver.simulate(boundary_updater=boundary_updater)
+    t, y, dy, well_initialized, converged = solver.simulate(boundary_updater=boundary_updater)
+
+    # Never accept a golden trajectory from an invalid EMT initialization or run.
+    assert well_initialized
+    assert converged
 
     res = np.concatenate((y, dy), axis=1)
 
     cols_y = [f"y{i}" for i in range(y.shape[1])]
     cols_dy = [f"dy{i}" for i in range(dy.shape[1])]
     cols = cols_y + cols_dy
+
     results_df = pd.DataFrame(res, index=t, columns=cols)
     results_df.index.name = "time_s"
 

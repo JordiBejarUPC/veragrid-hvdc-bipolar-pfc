@@ -19,7 +19,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType
@@ -570,6 +570,7 @@ def _apply_solution(problem: Any, x: np.ndarray) -> None:
 def run_rms_consistent_initialization(
         problem: RmsInitializationProblem,
         options: RmsOptions,
+        logger: Logger | None = None,
 ) -> bool:
     """Accept RMS consistency only against the original finite prepared snapshot.
 
@@ -580,6 +581,7 @@ def run_rms_consistent_initialization(
     :param problem: Assembled native problem after its startup parameter replay.
     :param options: Selected ConsistentNewton/Auto/PTC mode and required tolerance.
         PTC retains its existing PF anchors and finite seeded states.
+    :param logger: Optional caller-owned diagnostics for rejected initialization.
     :return: True for a finite accepted candidate; False for Auto failure without writeback.
     :raises RuntimeError: If strict consistency or initial finiteness fails.
     :raises ValueError: If the selected method is unsupported.
@@ -641,7 +643,32 @@ def run_rms_consistent_initialization(
         _apply_solution(problem, x)
         return True
     elif options.initialization_method == RmsInitializationMethod.Auto:
-        # A rejected least-squares candidate must never become the startup state.
+        # Keep the prepared state on rejection; report the retained upstream diagnostic.
+        if logger is None:
+            pass
+        else:
+            logger.add_warning(
+                msg=("RMS consistent initialization did not converge; "
+                     "Auto mode is continuing with the prepared initialization state."),
+                device_class="RMS",
+                device_property="initialization",
+                value=options.initialization_method,
+                expected_value=f"Residual <= {options.tolerance:g}",
+            )
         return False
     else:
-        raise RuntimeError("RMS consistent Newton initialization did not converge")
+        error_message: str = (
+            "RMS consistent Newton initialization did not converge; "
+            "simulation construction is stopping."
+        )
+        if logger is None:
+            pass
+        else:
+            logger.add_error(
+                msg=error_message,
+                device_class="RMS",
+                device_property="initialization",
+                value=options.initialization_method,
+                expected_value=f"Residual <= {options.tolerance:g}",
+            )
+        raise RuntimeError(error_message)

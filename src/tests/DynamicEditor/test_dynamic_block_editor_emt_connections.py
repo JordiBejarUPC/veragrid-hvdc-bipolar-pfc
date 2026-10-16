@@ -2975,10 +2975,11 @@ def test_branch_ac_to_dc_transition_adds_side_current_and_preserves_available_ab
                                                               phB=True,
                                                               phC=True,
                                                               name="PiMixedTopology")
-    pi_item: graph.GenericBlockItem | None = editor.create_template_block_item(
+    pi_item: graph.GenericBlockItem | None = editor.create_materialized_template_block_item(
         template=pi_template,
         x_pos=400.0,
         y_pos=180.0,
+        source_var_factory=var_factory,
     )
     assert pi_item is not None
 
@@ -3351,10 +3352,11 @@ def test_manual_pi_branch_ab_wires_survive_abc_expansion_and_relayout() -> None:
         phC=True,
         name="Pi",
     )
-    pi_item: graph.GenericBlockItem | None = editor.create_template_block_item(
+    pi_item: graph.GenericBlockItem | None = editor.create_materialized_template_block_item(
         template=pi_template,
         x_pos=400.0,
         y_pos=180.0,
+        source_var_factory=circuit.var_factory,
     )
     assert pi_item is not None
     pi_block_uid: int = pi_item.subsys.uid

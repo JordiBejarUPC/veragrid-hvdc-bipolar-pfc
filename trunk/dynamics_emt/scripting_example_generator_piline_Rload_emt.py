@@ -5,6 +5,7 @@
 import cProfile
 import pstats
 import numpy as np
+from pathlib import Path
 from time import perf_counter
 from typing import Any, cast
 
@@ -21,10 +22,12 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.block import Block, build_name_to_vars_lookup
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
@@ -54,15 +57,87 @@ import VeraGridEngine.api as gce
 profiler = cProfile.Profile()
 profiler.enable()
 
-def find_name_in_block(name: str, block: Block):
-    for var in block.algebraic_vars + block.state_vars + list(block.event_dict.keys()) + block.diff_vars:
-        if name == var.name:
-            return var
+def find_name_in_block(name: str, block: Block) -> Var:
+    """Resolve one uniquely named variable from a complete block hierarchy.
 
-    for mdl in block.children:
-        res = find_name_in_block(name, mdl)
-        if res is not None:
-            return res
+    The symbolic templates can expose variables only through an input/output
+    interface or an equation, and generated child names can end in an
+    underscore when their instance suffix is empty. The canonical lookup
+    covers every block interface and expression; the normalized fallback lets
+    plotting code request the stable semantic name without depending on that
+    empty suffix.
+
+    :param name: Exact or underscore-normalized symbolic variable name.
+    :param block: Root block whose complete hierarchy must be searched.
+    :return: The unique symbolic variable matching the requested name.
+    :raises ValueError: If the name is absent or identifies multiple variables.
+    """
+    variables_by_name: dict[str, list[Var]] = build_name_to_vars_lookup(block=block)
+    exact_matches: list[Var] | None = variables_by_name.get(name, None)
+
+    if exact_matches is not None:
+        matching_variables: list[Var] = list(exact_matches)
+    else:
+        # An empty template instance name produces symbols such as ``i_d_``.
+        # Ignore only trailing separators so meaningful internal underscores
+        # remain part of the variable identity.
+        normalized_name: str = name.rstrip("_")
+        matching_variables = list()
+        matching_uids: set[int] = set()
+        stored_name: str
+        stored_variables: list[Var]
+        for stored_name, stored_variables in variables_by_name.items():
+            if stored_name.rstrip("_") == normalized_name:
+                stored_variable: Var
+                for stored_variable in stored_variables:
+                    if stored_variable.uid in matching_uids:
+                        pass
+                    else:
+                        matching_variables.append(stored_variable)
+                        matching_uids.add(stored_variable.uid)
+            else:
+                pass
+
+    if len(matching_variables) == 1:
+        variable: Var = matching_variables[0]
+    elif len(matching_variables) == 0:
+        available_names: str = ", ".join(sorted(variables_by_name.keys()))
+        raise ValueError(
+            f"Variable '{name}' was not found in block '{block.name}'. "
+            f"Available names: {available_names}"
+        )
+    else:
+        matching_names: str = ", ".join(variable.name for variable in matching_variables)
+        raise ValueError(
+            f"Variable name '{name}' is ambiguous in block '{block.name}': "
+            f"{matching_names}"
+        )
+
+    return variable
+
+
+def save_plot(figure: Figure, file_name: str) -> Path:
+    """Save one demo figure in the script-specific results directory.
+
+    The output directory is derived from this script's location, so plot files
+    are written to the same repository location regardless of the process
+    working directory used to launch the example.
+
+    :param figure: Matplotlib figure to save.
+    :param file_name: Descriptive PNG file name for the figure.
+    :return: Absolute path of the saved PNG file.
+    """
+    # Keep all figures from this example together under the existing EMT
+    # results tree, independently of the caller's current working directory.
+    output_directory: Path = Path(__file__).resolve().parent / "plot_results" / Path(__file__).stem
+    output_directory.mkdir(parents=True, exist_ok=True)
+    output_path: Path = output_directory / file_name
+
+    # Persist the figure before the existing non-blocking display call so the
+    # diagnostic remains available even after the plot window is closed.
+    figure.savefig(output_path, dpi=150)
+    print(f"Saved EMT plot to: {output_path}")
+    return output_path
 
 grid = gce.MultiCircuit(Sbase=2.0, fbase=50.0)
 
@@ -251,7 +326,7 @@ if CHOSEN_SOLVER not in SOLVER_TYPE_MAP:
     raise ValueError(f"Solver '{CHOSEN_SOLVER}' no reconocido. Usa SYMBOLIC, AD, VECTORIZED o COMPILED.")
 
 options = EmtOptions(time_step = 5e-6, # 5e-7,
-                     simulation_time =  0.001,  #5, # s
+                     simulation_time =  0.01,  #5, # s
                      tolerance = 1e-6,
                      solver_type = SOLVER_TYPE_MAP[CHOSEN_SOLVER],
                      integration_method = DynamicIntegrationMethod.DaeTrapezoidal,
@@ -500,7 +575,7 @@ v_A_1_plt = y[:, problem.get_var_idx(v_A_1)]
 v_B_1_plt = y[:, problem.get_var_idx(v_B_1)]
 v_C_1_plt = y[:, problem.get_var_idx(v_C_1)]
 
-plt.figure(figsize=(12, 8))
+bus_voltage_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 1, 1)
 plt.plot(tme, v_A_0_plt[:len(tme)], label='Voltage phase A bus 0', color='blue')
@@ -522,35 +597,37 @@ plt.ylabel("Voltage [p.u.]")
 plt.legend(loc='upper left')
 plt.grid(True)
 
-plt.tight_layout()
-print("Generating plots...")
+bus_voltage_figure.tight_layout()
+save_plot(figure=bus_voltage_figure, file_name="bus_voltages.png")
 plt.show(block=False)
 
-theta = find_name_in_block("theta", gen_mdl)
-omega_gen = find_name_in_block("omega", gen_mdl)
-# theta_plt = y[:, problem.get_var_idx(theta)]
-# omega_plt = y[:, problem.get_var_idx(omega_gen)]
+# The Sauer-Pai machine names its absolute electrical angle ``theta_abs_``;
+# the resolver normalizes the empty instance suffix on both rotor variables.
+theta: Var = find_name_in_block("theta_abs", gen_mdl)
+omega_gen: Var = find_name_in_block("omega", gen_mdl)
+theta_plt: np.ndarray = y[:, problem.get_var_idx(theta)]
+omega_plt: np.ndarray = y[:, problem.get_var_idx(omega_gen)]
 
-plt.figure(figsize=(12, 8))
+generator_speed_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 1, 1)
-# plt.plot(tme, theta_plt[:len(tme)], label='Theta generator [rad]', color='blue')
+plt.plot(tme, theta_plt[:len(tme)], label='Theta generator [rad]', color='blue')
 plt.title("Theta generator")
 plt.xlabel("Time")
-plt.ylabel("Theta generator")
+plt.ylabel("Theta generator [rad]")
 plt.legend(loc='upper left')
 plt.grid(True)
 #
 plt.subplot(2, 1, 2)
-# plt.plot(tme, omega_plt[:len(tme)], label='Speed generator [rad/s]', color='blue')
+plt.plot(tme, omega_plt[:len(tme)], label='Speed generator [p.u.]', color='blue')
 plt.title("Omega generator")
 plt.xlabel("Time")
-plt.ylabel("Omega generator [rad/s]")
+plt.ylabel("Omega generator [p.u.]")
 plt.legend(loc='upper left')
 plt.grid(True)
 
-plt.tight_layout()
-print("Generating plots...")
+generator_speed_figure.tight_layout()
+save_plot(figure=generator_speed_figure, file_name="generator_angle_and_speed.png")
 plt.show(block=False)
 
 i_A_gen = find_name_in_block("i_A", gen_mdl)
@@ -570,7 +647,7 @@ i_A_load_plt = y[:, problem.get_var_idx(i_A_load)]
 i_B_load_plt = y[:, problem.get_var_idx(i_B_load)]
 i_C_load_plt = y[:, problem.get_var_idx(i_C_load)]
 
-plt.figure(figsize=(12, 8))
+injection_current_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 2, 1)
 plt.plot(tme, i_A_gen_plt[:len(tme)], label='Current phase A from generator', color='blue')
@@ -594,8 +671,8 @@ plt.ylabel("Current load")
 plt.legend(loc='upper left')
 plt.grid(True)
 
-plt.tight_layout()
-print("Generating plots...")
+injection_current_figure.tight_layout()
+save_plot(figure=injection_current_figure, file_name="generator_and_load_currents.png")
 plt.show(block=False)
 
 # P_A_load = find_name_in_block("P_A_ZIP_Load_EMT_3ph", load_mdl)
@@ -657,7 +734,7 @@ Tm_gen_plt = y[:, problem.get_var_idx(Tm_gen)]
 Te_gen_plt = y[:, problem.get_var_idx(Te_gen)]
 # et_gen_plt = y[:, problem.get_var_idx(et_gen)]
 
-plt.figure(figsize=(12, 8))
+generator_power_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 2, 1)
 # plt.plot(tme, Pm_gen_plt[:len(tme)], label='Mechanical power Pm from generator', color='blue')
@@ -687,8 +764,8 @@ plt.grid(True)
 # plt.grid(True)
 # plt.legend()
 
-plt.tight_layout()
-print("Generating plots...")
+generator_power_figure.tight_layout()
+save_plot(figure=generator_power_figure, file_name="generator_power_and_torque.png")
 plt.show(block=False)
 
 i_d_gen = find_name_in_block("i_d", gen_mdl)
@@ -708,7 +785,7 @@ v_q_gen_plt = y[:, problem.get_var_idx(v_q_gen)]
 v_0_gen_plt = y[:, problem.get_var_idx(v_0_gen)]
 v_f_gen_plt = y[:, problem.get_var_idx(v_f_gen)]
 
-plt.figure(figsize=(12, 8))
+generator_dq0_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 2, 1)
 plt.plot(tme, i_d_gen_plt[:len(tme)], label='Current in the d axis generator', color='blue')
@@ -746,27 +823,30 @@ plt.ylabel("Field voltage")
 plt.legend(loc='upper left')
 plt.grid(True)
 
-plt.tight_layout()
-print("Generating plots...")
+generator_dq0_figure.tight_layout()
+save_plot(figure=generator_dq0_figure, file_name="generator_dq0_and_field_variables.png")
 plt.show(block=False)
 
 
 
-i_f_A_line = find_name_in_block("if_Pi_A", line0.emt_model)
-i_f_B_line = find_name_in_block("if_Pi_B", line0.emt_model)
-i_f_C_line = find_name_in_block("if_Pi_C", line0.emt_model)
+# The current pi-line template exposes terminal currents as ``if_*`` and
+# ``it_*``. The former ``if_Pi_*``/``it_Pi_*`` names belonged to an older
+# template and therefore could never be resolved in the current block.
+i_f_A_line: Var = find_name_in_block("if_A", line0.emt_model)
+i_f_B_line: Var = find_name_in_block("if_B", line0.emt_model)
+i_f_C_line: Var = find_name_in_block("if_C", line0.emt_model)
 i_f_A_line_plt = y[:, problem.get_var_idx(i_f_A_line)]
 i_f_B_line_plt = y[:, problem.get_var_idx(i_f_B_line)]
 i_f_C_line_plt = y[:, problem.get_var_idx(i_f_C_line)]
 
-i_t_A_line = find_name_in_block("it_Pi_A", line0.emt_model)
-i_t_B_line = find_name_in_block("it_Pi_B", line0.emt_model)
-i_t_C_line = find_name_in_block("it_Pi_C", line0.emt_model)
+i_t_A_line: Var = find_name_in_block("it_A", line0.emt_model)
+i_t_B_line: Var = find_name_in_block("it_B", line0.emt_model)
+i_t_C_line: Var = find_name_in_block("it_C", line0.emt_model)
 i_t_A_line_plt = y[:, problem.get_var_idx(i_t_A_line)]
 i_t_B_line_plt = y[:, problem.get_var_idx(i_t_B_line)]
 i_t_C_line_plt = y[:, problem.get_var_idx(i_t_C_line)]
 
-plt.figure(figsize=(12, 8))
+terminal_current_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 2, 1)
 plt.plot(tme, i_A_gen_plt[:len(tme)], label='Current phase A from generator', color='blue')
@@ -813,8 +893,8 @@ plt.legend(loc='upper left')
 plt.grid(True)
 plt.legend()
 
-plt.tight_layout()
-print("Generating plots...")
+terminal_current_figure.tight_layout()
+save_plot(figure=terminal_current_figure, file_name="device_and_line_terminal_currents.png")
 plt.show(block=False)
 
 i_ser_A = find_name_in_block("i_ser_A", line0.emt_model)
@@ -838,7 +918,7 @@ i_t_cap_A_plt = y[:, problem.get_var_idx(i_t_cap_A)]
 i_t_cap_B_plt = y[:, problem.get_var_idx(i_t_cap_B)]
 i_t_cap_C_plt = y[:, problem.get_var_idx(i_t_cap_C)]
 
-plt.figure(figsize=(12, 8))
+line_current_figure: Figure = plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 2, 1)
 plt.plot(tme, i_ser_A_plt[:len(tme)], label='Phase A series current line', color='blue')
@@ -873,6 +953,6 @@ plt.legend(loc='upper left')
 plt.grid(True)
 plt.legend()
 
-plt.tight_layout()
-print("Generating plots...")
+line_current_figure.tight_layout()
+save_plot(figure=line_current_figure, file_name="line_series_and_shunt_currents.png")
 plt.show(block=False)

@@ -5,19 +5,22 @@
 
 from __future__ import annotations
 import copy
-from typing import Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
+from typing import cast, Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
 from PySide6 import QtWidgets, QtGui, QtCore
 from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButtonBox, QLineEdit)
 from PySide6.QtGui import (QDropEvent, QDragEnterEvent, QDragMoveEvent)
 from PySide6.QtCore import Qt, QPointF, Signal
 
+from VeraGridEngine import BlockType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict,
+                                                                      find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
+                                                                      build_rms_pll_measurements,
                                                                       build_rms_voltage_meter_outputs_from_dc,
                                                                       build_rms_current_meter_outputs_from_pq,
                                                                       build_rms_current_meter_outputs_from_dc)
@@ -28,6 +31,12 @@ from VeraGridEngine.enumerations import (
     DynamicPlotEntryRole,
     DynamicSimulationMode,
     DynEditorGraphicsModes,
+    DerivativePortRole,
+    IntegratorBoundSource,
+    IntegratorHoldMode,
+    IntegratorPortRole,
+    IntegratorResetMode,
+    IntegratorSaturationMode,
     ParamPowerFlowReferenceType,
     PlotSimulationType,
     VarPowerFlowReferenceType,
@@ -40,9 +49,12 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import signal_pair
-from VeraGridEngine.Templates.BasicBlockCatalog import BasicBlockTemplateDescriptor
-
-from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
+from VeraGridEngine.Templates.BasicBlockCatalog import (
+    BasicBlockTemplateDescriptor,
+    ExactMathematicalBlockDescriptor,
+    build_exact_mathematical_block_template,
+    load_basic_block_catalog_template,
+)
 from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
@@ -68,10 +80,13 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.block_editor import Ui_BlockEditorWi
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import DynamicEditorEntry
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    DerivativePresetDescriptor,
     DynamicEditorLibrary,
+    IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
     LibraryTreeFilterProxyModel,
     build_dynamic_library_device_template,
+    is_supported_library_payload,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
     is_measurement_reference_input,
@@ -222,6 +237,9 @@ class SignalPairOutputClipboardEntry:
 CanvasClipboardEntry: TypeAlias = BlockClipboardEntry | SignalPairOutputClipboardEntry
 DynamicLibraryPayload: TypeAlias = (
     BlockType
+    | DerivativePresetDescriptor
+    | IntegratorPresetDescriptor
+    | ExactMathematicalBlockDescriptor
     | BasicBlockTemplateDescriptor
     | ProceduralBlockTemplateDescriptor
     | InternationalStandardTemplateDescriptor
@@ -284,6 +302,142 @@ def build_port_index_by_key(variables: List[Var]) -> Dict[tuple[str, str], int]:
     for port_index, variable in enumerate(variables):
         result[get_structural_port_key(variable)] = port_index
     return result
+
+
+def build_integrator_port_keys(block: Block, is_input: bool) -> List[tuple[str, str]]:
+    """Build stable keys for the ports of one configurable integrator.
+
+    Integrator input variables adopt the upstream signal name when connected.
+    Their persisted structural configuration therefore supplies the semantic
+    role used during an editor-side regeneration instead of the mutable name.
+
+    :param block: Configurable integrator block being inspected.
+    :param is_input: ``True`` for input ports and ``False`` for output ports.
+    :return: Ordered semantic keys matching the builder's port order.
+    """
+    keys: List[tuple[str, str]] = list()
+    if not is_input:
+        keys.append(("integrator_role", IntegratorPortRole.OUTPUT.name))
+        return keys
+    else:
+        keys.append(("integrator_role", IntegratorPortRole.INPUT.name))
+
+    hold_mode: IntegratorHoldMode = IntegratorHoldMode.NONE
+    reset_mode: IntegratorResetMode = IntegratorResetMode.NONE
+    saturation_mode: IntegratorSaturationMode = IntegratorSaturationMode.NONE
+    bound_source: IntegratorBoundSource = IntegratorBoundSource.PARAMETER
+    configuration: Dict[str, object] | None = block.modal_template_config
+    if configuration is None:
+        pass
+    else:
+        hold_name: object = configuration.get("hold_input", None)
+        reset_name: object = configuration.get("reset", None)
+        saturation_name: object = configuration.get("output_saturation", None)
+        bound_source_name: object = configuration.get("bound_source", None)
+        if isinstance(hold_name, str) and hold_name in IntegratorHoldMode.__members__:
+            hold_mode = IntegratorHoldMode[hold_name]
+        else:
+            pass
+        if isinstance(reset_name, str) and reset_name in IntegratorResetMode.__members__:
+            reset_mode = IntegratorResetMode[reset_name]
+        else:
+            pass
+        if (
+                isinstance(saturation_name, str)
+                and saturation_name in IntegratorSaturationMode.__members__
+        ):
+            saturation_mode = IntegratorSaturationMode[saturation_name]
+        else:
+            pass
+        if (
+                isinstance(bound_source_name, str)
+                and bound_source_name in IntegratorBoundSource.__members__
+        ):
+            bound_source = IntegratorBoundSource[bound_source_name]
+        else:
+            pass
+
+    # This order is the exact append order in the integrator template. Stable
+    # roles allow ports after an inserted option to retain their connection.
+    if hold_mode == IntegratorHoldMode.SIGNAL:
+        keys.append(("integrator_role", IntegratorPortRole.HOLD.name))
+    else:
+        pass
+    if reset_mode == IntegratorResetMode.INITIAL_STATE:
+        keys.append(("integrator_role", IntegratorPortRole.RESET.name))
+    elif reset_mode == IntegratorResetMode.SIGNAL:
+        keys.append(("integrator_role", IntegratorPortRole.RESET_VALUE.name))
+        keys.append(("integrator_role", IntegratorPortRole.RESET.name))
+    else:
+        pass
+    if bound_source == IntegratorBoundSource.SIGNAL:
+        if saturation_mode == IntegratorSaturationMode.LOWER:
+            keys.append(("integrator_role", IntegratorPortRole.LOWER_BOUND.name))
+        elif saturation_mode == IntegratorSaturationMode.UPPER:
+            keys.append(("integrator_role", IntegratorPortRole.UPPER_BOUND.name))
+        elif saturation_mode == IntegratorSaturationMode.BOTH:
+            keys.append(("integrator_role", IntegratorPortRole.LOWER_BOUND.name))
+            keys.append(("integrator_role", IntegratorPortRole.UPPER_BOUND.name))
+        elif saturation_mode == IntegratorSaturationMode.SYMMETRIC:
+            keys.append(("integrator_role", IntegratorPortRole.SYMMETRIC_BOUND.name))
+        else:
+            pass
+    else:
+        pass
+    return keys
+
+
+def build_derivative_port_keys(is_input: bool) -> List[tuple[str, str]]:
+    """Build stable semantic keys for configurable-derivative ports.
+
+    Every derivative structure owns exactly one input and one output. Semantic
+    keys preserve their connections when General Structure regenerates the
+    symbolic variables with their canonical internal names.
+
+    :param is_input: ``True`` for the input port and ``False`` for the output.
+    :return: One semantic key for the selected port direction.
+    """
+    if is_input:
+        keys: List[tuple[str, str]] = list((("derivative_role", DerivativePortRole.INPUT.name),))
+    else:
+        keys = list((("derivative_role", DerivativePortRole.OUTPUT.name),))
+    return keys
+
+
+def build_rebuild_port_keys(
+        block: Block,
+        block_type: BlockType,
+        is_input: bool,
+) -> List[tuple[str, str]]:
+    """Build port keys for one General Structure regeneration.
+
+    Blocks without a dedicated structural interface retain the established
+    generic key algorithm. Configurable integrators and derivatives use stable
+    semantic port roles instead.
+
+    :param block: Existing or newly generated block.
+    :param block_type: Builder type used for the regeneration.
+    :param is_input: ``True`` for inputs and ``False`` for outputs.
+    :return: Ordered keys for the selected port direction.
+    """
+    keys: List[tuple[str, str]] = list()
+    variables: List[Var]
+    if is_input:
+        variables = block.in_vars
+    else:
+        variables = block.out_vars
+
+    if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+        keys = build_integrator_port_keys(block=block, is_input=is_input)
+    elif block_type == BlockType.DERIVATIVE:
+        keys = build_derivative_port_keys(is_input=is_input)
+    else:
+        variable: Var
+        for variable in variables:
+            keys.append(get_structural_port_key(variable))
+        else:
+            pass
+    return keys
 
 
 def append_sugiyama_edges_from_reference_maps(
@@ -1668,7 +1822,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     dynamicPlotDefinitionsChanged = Signal(object, object)
 
     UNARY_MATH_BLOCK_TYPES: set[BlockType] = set(
-        (BlockType.CONST, BlockType.GAIN, BlockType.ABS, BlockType.INTEGRATOR, BlockType.POWER, BlockType.SIN,
+        (BlockType.CONST, BlockType.GAIN, BlockType.ABS, BlockType.POWER, BlockType.SIN,
          BlockType.COS, BlockType.TAN, BlockType.EXP, BlockType.LOG, BlockType.LOG10, BlockType.SQRT, BlockType.ASIN,
          BlockType.ACOS, BlockType.ATAN, BlockType.SINH, BlockType.COSH, BlockType.TANH, BlockType.REAL, BlockType.IMAG,
          BlockType.CONJ, BlockType.ANGLE,))
@@ -2662,6 +2816,28 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             dialog_reference = VarPowerFlowReferenceType.P
         elif reference == VarPowerFlowReferenceType.Qf or reference == VarPowerFlowReferenceType.Qt:
             dialog_reference = VarPowerFlowReferenceType.Q
+        elif reference == VarPowerFlowReferenceType.Uf or reference == VarPowerFlowReferenceType.Ut:
+            dialog_reference = VarPowerFlowReferenceType.U
+        elif reference == VarPowerFlowReferenceType.URf or reference == VarPowerFlowReferenceType.URt:
+            dialog_reference = VarPowerFlowReferenceType.UR
+        elif reference == VarPowerFlowReferenceType.UIf or reference == VarPowerFlowReferenceType.UIt:
+            dialog_reference = VarPowerFlowReferenceType.UI
+        elif reference == VarPowerFlowReferenceType.URf_A or reference == VarPowerFlowReferenceType.URt_A:
+            dialog_reference = VarPowerFlowReferenceType.UR_A
+        elif reference == VarPowerFlowReferenceType.URf_B or reference == VarPowerFlowReferenceType.URt_B:
+            dialog_reference = VarPowerFlowReferenceType.UR_B
+        elif reference == VarPowerFlowReferenceType.URf_C or reference == VarPowerFlowReferenceType.URt_C:
+            dialog_reference = VarPowerFlowReferenceType.UR_C
+        elif reference == VarPowerFlowReferenceType.UIf_A or reference == VarPowerFlowReferenceType.UIt_A:
+            dialog_reference = VarPowerFlowReferenceType.UI_A
+        elif reference == VarPowerFlowReferenceType.UIf_B or reference == VarPowerFlowReferenceType.UIt_B:
+            dialog_reference = VarPowerFlowReferenceType.UI_B
+        elif reference == VarPowerFlowReferenceType.UIf_C or reference == VarPowerFlowReferenceType.UIt_C:
+            dialog_reference = VarPowerFlowReferenceType.UI_C
+        elif reference == VarPowerFlowReferenceType.COSPHIf or reference == VarPowerFlowReferenceType.COSPHIt:
+            dialog_reference = VarPowerFlowReferenceType.COSPHI
+        elif reference == VarPowerFlowReferenceType.SINPHIf or reference == VarPowerFlowReferenceType.SINPHIt:
+            dialog_reference = VarPowerFlowReferenceType.SINPHI
         else:
             dialog_reference = reference
         return dialog_reference
@@ -3578,16 +3754,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         Restore the default expansion state for the library tree.
 
-        The first two levels remain visible for the established Library
-        branches. Procedural logic and International standards are exceptions:
-        their named groups provide enough context while collapsed and otherwise
-        expose every model at once, making the tree unnecessarily long.
+        The top-level Library branches remain open so their categories are
+        visible, while those categories start collapsed. Procedural logic and
+        International standards retain their explicit folding rules in case
+        their surrounding branch is expanded programmatically.
 
         :return: None.
         """
 
         self.ui.libraryTreeView.collapseAll()
-        self.ui.libraryTreeView.expandToDepth(1)
+        self.ui.libraryTreeView.expandToDepth(0)
 
         # International standards now live below Devices and individual
         # control families. Fold every occurrence recursively while leaving
@@ -3706,24 +3882,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 source_index,
                 self.library.block_role,
             )
-            if isinstance(
-                    payload_data,
-                    (
-                        BlockType,
-                        BasicBlockTemplateDescriptor,
-                        ProceduralBlockTemplateDescriptor,
-                        InternationalStandardTemplateDescriptor,
-                        LibraryDeviceTemplateSpec,
-                        RmsModelTemplate,
-                        EmtModelTemplate,
-                        FmuTemplate,
-                    ),
-            ):
+            if is_supported_library_payload(payload_data):
                 viewport_center: QtCore.QPoint = self.view.viewport().rect().center()
                 scene_position: QtCore.QPointF = self.view.mapToScene(viewport_center)
                 block_item: graph.DynamicBlockGraphicsItem | graph.MeasurementsItem | None = \
                     self.create_library_payload_item(
-                    payload=payload_data,
+                        payload=cast(DynamicLibraryPayload, payload_data),
                     x_pos=scene_position.x(),
                     y_pos=scene_position.y(),
                 )
@@ -3751,12 +3915,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             drag_token = bytes(mime_data.data(self.mime_type)).decode("utf-8")
             payload = self.library.library_model.get_drag_payload(drag_token)
 
-            if isinstance(payload,
-                          (BlockType, BasicBlockTemplateDescriptor, ProceduralBlockTemplateDescriptor,
-                           InternationalStandardTemplateDescriptor,
-                           LibraryDeviceTemplateSpec,
-                           RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
-                return payload
+            if is_supported_library_payload(payload):
+                return cast(DynamicLibraryPayload, payload)
             else:
                 return None
         else:
@@ -3957,7 +4117,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def create_item_using_blocktype_wizard(self,
                                            blocktype: BlockType,
                                            x_pos: float,
-                                           y_pos: float) -> graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | None:
+                                           y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | \
+                                                           graph.DerivativeItem | None:
         """
         Materialize one builder-backed payload with its verified defaults.
 
@@ -3982,23 +4143,172 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if template_builder is None:
             return None
         else:
-            template: EmtModelTemplate | RmsModelTemplate = template_builder.eval()
-            block_model: Block = template.block
+            return self.create_item_using_template_builder(
+                blocktype=blocktype,
+                template_builder=template_builder,
+                item_name=item_name,
+                count=count,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
 
-        block_item: graph.GenericBlockItem = graph.GenericBlockItem(
-            editor=self,
+    def create_item_using_integrator_preset(
+            self,
+            preset: IntegratorPresetDescriptor,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.IntegratorItem | None:
+        """Materialize one Library preset through the canonical builder.
+
+        :param preset: Structural defaults selected in the Library.
+        :param x_pos: Scene x coordinate.
+        :param y_pos: Scene y coordinate.
+        :return: Configured integrator graphics item, or ``None`` on failure.
+        """
+        blocktype: BlockType = preset.get_block_type()
+        count: int = self.block_counters.get(blocktype, 0) + 1
+        item_name: str = f"{blocktype.name}_{count}"
+        template_builder: TemplateDefinition | None = create_default_template_builder(
             var_factory=self.var_factory,
-            subsys=block_model,
+            block_type=blocktype,
+            item_name=item_name,
             api_object=self.api_object,
-            mode=self.mode,
-            name=item_name,
-            position_changed_callback=self.build_position_changed_callback(block_model.uid)
         )
+        if template_builder is None:
+            return None
+        else:
+            # A preset changes only initial property values. The resulting
+            # block remains fully editable through the normal General Structure
+            # workflow and persists as the canonical integrator BlockType.
+            preset.apply_to_template_builder(builder=template_builder)
+            created_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = \
+                self.create_item_using_template_builder(
+                    blocktype=blocktype,
+                    template_builder=template_builder,
+                    item_name=item_name,
+                    count=count,
+                    x_pos=x_pos,
+                    y_pos=y_pos,
+                )
+            if isinstance(created_item, graph.IntegratorItem):
+                return created_item
+            else:
+                return None
+
+    def create_item_using_derivative_preset(
+            self,
+            preset: DerivativePresetDescriptor,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.DerivativeItem | None:
+        """Materialize one derivative preset through the canonical builder.
+
+        :param preset: Structural defaults selected in the Library.
+        :param x_pos: Scene x coordinate.
+        :param y_pos: Scene y coordinate.
+        :return: Configured derivative graphics item, or ``None`` on failure.
+        """
+        blocktype: BlockType = preset.get_block_type()
+        count: int = self.block_counters.get(blocktype, 0) + 1
+        item_name: str = f"{blocktype.name}_{count}"
+        template_builder: TemplateDefinition | None = create_default_template_builder(
+            var_factory=self.var_factory,
+            block_type=blocktype,
+            item_name=item_name,
+            api_object=self.api_object,
+        )
+        if template_builder is None:
+            return None
+        else:
+            preset.apply_to_template_builder(builder=template_builder)
+            created_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = \
+                self.create_item_using_template_builder(
+                    blocktype=blocktype,
+                    template_builder=template_builder,
+                    item_name=item_name,
+                    count=count,
+                    x_pos=x_pos,
+                    y_pos=y_pos,
+                )
+            if isinstance(created_item, graph.DerivativeItem):
+                return created_item
+            else:
+                return None
+
+    def create_item_using_template_builder(
+            self,
+            blocktype: BlockType,
+            template_builder: TemplateDefinition,
+            item_name: str,
+            count: int,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem:
+        """Evaluate, register, and draw one configured builder result.
+
+        :param blocktype: Persistent block type associated with the builder.
+        :param template_builder: Builder whose values are ready for evaluation.
+        :param item_name: Unique diagram name assigned to the new block.
+        :param count: Updated per-type block counter.
+        :param x_pos: Scene x coordinate.
+        :param y_pos: Scene y coordinate.
+        :return: Registered graphics item representing the generated block.
+        """
+        template: Block | EmtModelTemplate | RmsModelTemplate = template_builder.eval()
+        if isinstance(template, Block):
+            block_model: Block = template
+            block_model.name = item_name
+        else:
+            block_model = template.block
+            if blocktype in (
+                BlockType.MIN,
+                BlockType.MAX,
+                BlockType.INTEGRATOR,
+                BlockType.STARTUP_FREEZE_INTEGRATOR,
+                BlockType.DERIVATIVE,
+            ):
+                # Canonical Basic builders use structural names internally;
+                # each dropped instance still receives its unique diagram name.
+                block_model.name = item_name
+            else:
+                pass
+
+        if blocktype in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+            block_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = graph.IntegratorItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
+                block_type=blocktype,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+        elif blocktype == BlockType.DERIVATIVE:
+            block_item = graph.DerivativeItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+        else:
+            block_item = graph.GenericBlockItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
 
         self.block_counters[blocktype] = count
-        block_item.set_subsystem(block_model)
-        block_item.position_changed_callback = self.build_position_changed_callback(block_model.uid)
-        block_item.build_item()
+        # The generated graphics classes build their Qt children atomically in
+        # their constructors. Rebuilding them here would leave duplicate ports
+        # and resize handles owned by the same graphics item.
         self.main_block.add(block_model)
         self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
         block_item.setPos(QtCore.QPointF(x_pos, y_pos))
@@ -4143,7 +4453,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return None
 
     def create_block_item_from_blocktype(self, block_type: BlockType, x_pos: float,
-                                         y_pos: float) -> graph.GenericBlockItem | None:
+                                         y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | \
+                                                         graph.DerivativeItem | None:
         """
         Create and place a block item in the canvas scene.
 
@@ -4168,7 +4479,29 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # no we have the name and the block
         if block_model is not None:
             self.main_block.add(block_model)
-            if block_type in self.UNARY_MATH_BLOCK_TYPES:
+            if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+                item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem | \
+                      graph.UnOpItem = graph.IntegratorItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    block_type=block_type,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
+            elif block_type == BlockType.DERIVATIVE:
+                item = graph.DerivativeItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
+            elif block_type in self.UNARY_MATH_BLOCK_TYPES:
                 item = graph.UnOpItem(
                     editor=self,
                     var_factory=self.var_factory,
@@ -4366,7 +4699,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def generate_block_item_for_block(self, block_model: Block,
                                       x_pos: float,
-                                      y_pos: float) -> graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem:
+                                      y_pos: float) -> graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | \
+                                                       graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
+                                                       graph.IntegratorItem | graph.DerivativeItem:
         """
         Create and place a block item in the canvas scene.
 
@@ -4388,7 +4723,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             count: int = self.block_counters.get(block_type, 0) + 1
 
-            item: graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem | graph.GenericBlockItem
+            item: graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
+                  graph.IntegratorItem | graph.DerivativeItem | graph.GenericBlockItem
 
             if len(block_model.in_vars) <= 3:
                 item = graph.RoundBaseArithmeticOpItem(
@@ -4417,6 +4753,41 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 device_uid=block_model.uid,
             )
 
+        elif block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+            item = graph.IntegratorItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
+                block_type=block_type,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+            self.diagram.add_node(
+                name=item_name,
+                x=x_pos,
+                y=y_pos,
+                tpe=block_type.name,
+                device_uid=block_model.uid,
+            )
+        elif block_type == BlockType.DERIVATIVE:
+            item = graph.DerivativeItem(
+                editor=self,
+                var_factory=self.var_factory,
+                subsys=block_model,
+                api_object=self.api_object,
+                mode=self.mode,
+                name=item_name,
+                position_changed_callback=self.build_position_changed_callback(block_model.uid),
+            )
+            self.diagram.add_node(
+                name=item_name,
+                x=x_pos,
+                y=y_pos,
+                tpe=block_type.name,
+                device_uid=block_model.uid,
+            )
         elif block_type in self.UNARY_MATH_BLOCK_TYPES:
             assert block_type is not None
             unary_block_type: BlockType = block_type
@@ -4795,9 +5166,58 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         var: Var
         if block_type == BlockType.INPUT_CONN:
             if self.main_block.in_vars:
-                for var in self.main_block.in_vars:
-                    block_model.out_vars.append(var)
-                input_output_blocks.append(block_model)
+                # here we have to distinguish between injections and branches
+                if self.api_object.device_type in [DeviceType.BranchDevice,
+                                            DeviceType.LineDevice,
+                                            DeviceType.Transformer2WDevice,
+                                            DeviceType.Transformer3WDevice,
+                                            DeviceType.HVDCLineDevice,
+                                            DeviceType.SwitchDevice,
+                                            DeviceType.SeriesReactanceDevice,
+                                            DeviceType.UpfcDevice]:
+
+                    # find inputs for from bus
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from,
+                                                                                             self.main_block.in_vars)
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
+
+                        # for var in self.main_block.in_vars:
+                        #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
+
+                    # find inputs for to bus
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_to,
+                                                                                            self.main_block.in_vars)
+
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_to)
+                        # for var in self.main_block.in_vars:
+                        #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
+
+                elif self.api_object.device_type == DeviceType.VscDevice:
+
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from, self.main_block.in_vars)
+
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
+                    # for var in self.main_block.in_vars:
+                    #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
+
+                else:
+                    # here we have to select the kind of measurements block do add
+                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus, self.main_block.in_vars)
+
+                    for measurements_type in measurements_types:
+                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus)
+                    # for var in self.main_block.in_vars:
+                    #     block_model.out_vars.append(var)
+                        input_output_blocks.append(block_model)
             else:
                 pass
 
@@ -4974,6 +5394,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
             block, vars_list = build_rms_voltage_meter_outputs_from_polar(self.var_factory, bus_vars[0], bus_vars[1],
                                                                           nominal_frequency, nominal_frequency)
+        if block_type == BlockType.MEASUREMENTS_PLL:
+            block, vars_list = build_rms_pll_measurements(self.var_factory, bus_vars[1])
 
         elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
             block, vars_list = build_rms_voltage_meter_outputs_from_dc(self.var_factory, bus_vars[0],
@@ -5034,6 +5456,58 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block.out_vars.append(var)
             else:
                 pass
+
+        block.name = block_type.name
+        return block
+
+    def create_one_measurements_block(self, block_type: BlockType, bus: ALL_DEV_TYPES):
+        """
+        create measurements block from type
+        :param block_type:
+        :type block_type:
+        :return:
+        :rtype:
+        """
+        block: Block = Block()
+        vars_list: List[Var] = list()
+        nominal_frequency = Const(self.circuit.fBase)
+        if block_type == BlockType.INPUT_CONN:
+            vars_list = self.main_block.in_vars
+            block.algebraic_vars = vars_list
+            block.out_vars = vars_list
+
+        if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
+            block, vars_list = build_rms_voltage_meter_outputs_from_polar(self.var_factory, self.main_block.in_vars[0], self.main_block.in_vars[1],
+                                                                          nominal_frequency, nominal_frequency)
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
+            block, vars_list = build_rms_voltage_meter_outputs_from_dc(self.var_factory, self.main_block.in_vars[0],
+                                                                       nominal_frequency)
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_PQ:
+            pq_vars = self.get_p_q_vars(bus)
+            block, vars_list = build_rms_current_meter_outputs_from_pq(self.var_factory, self.main_block.in_vars[0], self.main_block.in_vars[1],
+                                                                       pq_vars[0], pq_vars[1])
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_DC:
+            pq_vars = self.get_p_q_vars(bus)
+            block, vars_list = build_rms_current_meter_outputs_from_dc(self.var_factory, self.main_block.in_vars[0],
+                                                                       pq_vars[0])
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
+
+            vars_list = self.main_block.in_vars
+            block.out_vars = vars_list
+
+        elif block_type == BlockType.MEASUREMENTS_P_Q:
+            pq_vars = self.get_p_q_vars(bus)
+            vars_list = pq_vars
+            block.algebraic_vars = vars_list
+            block.out_vars = vars_list
 
         block.name = block_type.name
         return block
@@ -5220,34 +5694,28 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def create_template_block_item(self,
-                                   template: RmsModelTemplate | EmtModelTemplate | FmuTemplate,
-                                   x_pos: float,
-                                   y_pos: float,
-                                   block_type: BlockType | None = None,
-                                   ) -> graph.BlockItem | graph.GenericBlockItem | None:
+    def create_owned_block_item(self,
+                                block_model: Block,
+                                item_name: str,
+                                x_pos: float,
+                                y_pos: float,
+                                block_type: BlockType | None = None,
+                                ) -> graph.BlockItem | graph.GenericBlockItem | None:
         """
-        Create and place a copied template block in the canvas scene.
+        Add a block already owned by the editor factory to the canvas scene.
 
-        :param template:
-        :param x_pos:
-        :param y_pos:
+        Fresh library builders allocate their complete symbolic graph directly
+        in the working factory.  Reusing that block avoids creating an unused
+        second occurrence and keeps its connection records in their original
+        owning factory.
+
+        :param block_model: Block already allocated in ``self.var_factory``.
+        :param item_name: User-facing name shown by the graphics item.
+        :param x_pos: Horizontal scene position for the new graphics item.
+        :param y_pos: Vertical scene position for the new graphics item.
         :param block_type: Optional persistent native type for specialized templates.
-        :return:
+        :return: Created graphics item, or ``None`` when no item can be created.
         """
-        item_name: str = template.name
-        block_model: Block
-        if self._document is not None:
-            block_model = duplicate_block_across_factories(
-                block=template.block,
-                source_var_factory=self._document.source_var_factory,
-                target_var_factory=self.var_factory,
-            )
-        else:
-            block_model = duplicate_block(
-                block=template.block,
-                var_factory=self.var_factory,
-            )
         if block_type is not None:
             self._block2blocktype[block_model.uid] = block_type
         else:
@@ -5285,6 +5753,48 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.mark_unapplied_changes()
 
         return item
+
+    def create_materialized_template_block_item(
+            self,
+            template: RmsModelTemplate | EmtModelTemplate | FmuTemplate,
+            source_var_factory: VarFactory,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.BlockItem | graph.GenericBlockItem | None:
+        """Create an independent editor occurrence from an existing template.
+
+        A materialized template remains owned by its source catalogue.  The
+        complete symbolic graph must therefore be duplicated before the new
+        occurrence is attached to the editable document.
+
+        :param template: Existing dynamic template to duplicate.
+        :param source_var_factory: Factory owning the template and its connections.
+        :param x_pos: Horizontal scene position for the new graphics item.
+        :param y_pos: Vertical scene position for the new graphics item.
+        :return: Created graphics item, or ``None`` when no item can be created.
+        """
+        duplicated_block: Block
+
+        # Standalone editors use one shared factory, whereas workspace editors
+        # copy persistent templates into their private working factory.
+        if source_var_factory is self.var_factory:
+            duplicated_block = duplicate_block(
+                block=template.block,
+                var_factory=self.var_factory,
+            )
+        else:
+            duplicated_block = duplicate_block_across_factories(
+                block=template.block,
+                source_var_factory=source_var_factory,
+                target_var_factory=self.var_factory,
+            )
+
+        return self.create_owned_block_item(
+            block_model=duplicated_block,
+            item_name=template.name,
+            x_pos=x_pos,
+            y_pos=y_pos,
+        )
 
     @QtCore.Slot()
     def copy_selected_blocks(self) -> None:
@@ -5525,7 +6035,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: Target scene y coordinate.
         :return: Diagram item created from the library payload, or ``None`` when unsupported.
         """
-        if isinstance(payload, BlockType) and payload in self.blocktype2templatebuilder:
+        if isinstance(payload, IntegratorPresetDescriptor):
+            return self.create_item_using_integrator_preset(
+                preset=payload,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
+        elif isinstance(payload, DerivativePresetDescriptor):
+            return self.create_item_using_derivative_preset(
+                preset=payload,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
+        elif isinstance(payload, BlockType) and payload in self.blocktype2templatebuilder:
             return self.create_item_using_blocktype_wizard(payload, x_pos, y_pos)
 
         # this ones cannot be included above because they are represented by a different item in the scene
@@ -5544,13 +6066,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     y_pos=y_pos,
                 )
             else:
+                # A descriptor materializes a fresh occurrence, so its symbolic
+                # graph can be allocated directly in the editor-owned factory.
                 device_template: RmsModelTemplate | EmtModelTemplate | None = build_dynamic_library_device_template(
                     spec=payload,
                     var_factory=self.var_factory,
                 )
                 if device_template is not None:
-                    return self.create_template_block_item(
-                        template=device_template,
+                    return self.create_owned_block_item(
+                        block_model=device_template.block,
+                        item_name=device_template.name,
                         x_pos=x_pos,
                         y_pos=y_pos,
                     )
@@ -5572,17 +6097,38 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         elif isinstance(payload, BlockType):
             return self.create_block_item_from_blocktype(block_type=payload, x_pos=x_pos, y_pos=y_pos)
 
+        elif isinstance(payload, ExactMathematicalBlockDescriptor):
+            exact_template: EmtModelTemplate = build_exact_mathematical_block_template(
+                descriptor=payload,
+                var_factory=self.var_factory,
+            )
+            return self.create_owned_block_item(
+                block_model=exact_template.block,
+                item_name=exact_template.name,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
+
         elif isinstance(payload, BasicBlockTemplateDescriptor):
-            template: EmtModelTemplate = load_basic_block_catalog_template(payload, self.var_factory)
-            return self.create_template_block_item(template=template, x_pos=x_pos, y_pos=y_pos)
+            template: EmtModelTemplate = load_basic_block_catalog_template(
+                payload,
+                self.var_factory,
+            )
+            return self.create_owned_block_item(
+                block_model=template.block,
+                item_name=template.name,
+                x_pos=x_pos,
+                y_pos=y_pos,
+            )
 
         elif isinstance(payload, ProceduralBlockTemplateDescriptor):
             procedural_template: EmtModelTemplate = build_procedural_block_catalog_template(
                 descriptor=payload,
                 var_factory=self.var_factory,
             )
-            return self.create_template_block_item(
-                template=procedural_template,
+            return self.create_owned_block_item(
+                block_model=procedural_template.block,
+                item_name=procedural_template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
                 block_type=BlockType.PROCEDURAL_LOGIC,
@@ -5593,14 +6139,30 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 descriptor=payload,
                 var_factory=self.var_factory,
             )
-            return self.create_template_block_item(
-                template=international_standard_template,
+            return self.create_owned_block_item(
+                block_model=international_standard_template.block,
+                item_name=international_standard_template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
             )
 
         elif isinstance(payload, (RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
-            return self.create_template_block_item(template=payload, x_pos=x_pos, y_pos=y_pos)
+            persistent_source_var_factory: VarFactory
+            if self._document is not None:
+                # Materialized templates exposed by a workspace library belong
+                # to the persistent circuit catalogue, not to the private editor
+                # document that receives their duplicated occurrence.
+                persistent_source_var_factory = self._document.source_var_factory
+            else:
+                # Legacy standalone editors receive templates and variables from
+                # their single shared factory.
+                persistent_source_var_factory = self.var_factory
+            return self.create_materialized_template_block_item(
+                template=payload,
+                x_pos=x_pos,
+                y_pos=y_pos,
+                source_var_factory=persistent_source_var_factory,
+            )
         else:
             return None
 
@@ -9416,6 +9978,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         reference: VarPowerFlowReferenceType
         root_var: Var
         mapping_key: VarPowerFlowReferenceType
+        has_unpersisted_template_terminal_child: bool = False
+        child_block: Block
+        child_input: Var
+        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
+            for child_block in self.main_block.children:
+                for child_input in child_block.in_vars:
+                    if child_input.ref in (
+                            VarPowerFlowReferenceType.vf_N,
+                            VarPowerFlowReferenceType.vf_A,
+                            VarPowerFlowReferenceType.vf_B,
+                            VarPowerFlowReferenceType.vf_C,
+                            VarPowerFlowReferenceType.Vf_dc,
+                            VarPowerFlowReferenceType.vt_N,
+                            VarPowerFlowReferenceType.vt_A,
+                            VarPowerFlowReferenceType.vt_B,
+                            VarPowerFlowReferenceType.vt_C,
+                            VarPowerFlowReferenceType.Vt_dc,
+                    ):
+                        has_unpersisted_template_terminal_child = True
+                    else:
+                        pass
+        else:
+            pass
+        is_template_backed_branch: bool = (
+                isinstance(self.api_object, BranchParent)
+                and (
+                        self.api_object.emt_template is not None
+                        or has_unpersisted_template_terminal_child
+                )
+        )
 
         expected_inputs_by_ref, expected_outputs_by_ref = build_expected_root_emt_interface_for_device(self.api_object)
 
@@ -9460,7 +10052,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        self.main_block.in_vars = [expected_inputs_by_ref[reference] for reference in expected_inputs_by_ref.keys()]
+        rebuilt_input_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
+        if is_template_backed_branch:
+            rebuilt_inputs: list[Var] = list()
+            for reference, authoritative_bus_input in expected_inputs_by_ref.items():
+                existing_input: Var | None = current_input_by_ref.get(reference, None)
+                if existing_input is None:
+                    rebuilt_input: Var = self.var_factory.add_var(
+                        name=reference.name,
+                        reference=reference,
+                    )
+                    changed = True
+                else:
+                    rebuilt_input = existing_input
+
+                # A template-backed branch owns distinct vf/vt endpoints. The
+                # bus v_* variable remains the physical source for each one.
+                self.var_factory.add_connections(
+                    vars_to_subs=list((rebuilt_input,)),
+                    incoming_vars=list((authoritative_bus_input,)),
+                )
+                rebuilt_inputs.append(rebuilt_input)
+                rebuilt_input_by_ref[reference] = rebuilt_input
+            self.main_block.in_vars = rebuilt_inputs
+        else:
+            self.main_block.in_vars = [
+                expected_inputs_by_ref[reference]
+                for reference in expected_inputs_by_ref.keys()
+            ]
+            for reference, authoritative_input in expected_inputs_by_ref.items():
+                rebuilt_input_by_ref[reference] = authoritative_input
 
         rebuilt_outputs: list[Var] = list()
         for reference in expected_outputs_by_ref.keys():
@@ -9481,8 +10102,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        for reference, authoritative_input in expected_inputs_by_ref.items():
-            self.main_block.external_mapping[reference] = authoritative_input
+        for reference, rebuilt_input in rebuilt_input_by_ref.items():
+            self.main_block.external_mapping[reference] = rebuilt_input
 
         for root_var in self.main_block.out_vars:
             if root_var.ref is not None:
@@ -9490,12 +10111,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        for reference, authoritative_input in expected_inputs_by_ref.items():
+        for reference, rebuilt_input in rebuilt_input_by_ref.items():
             wrapper_block = interface_input_wrappers.get(reference, None)
             if wrapper_block is not None:
-                wrapper_block.out_vars = list((authoritative_input,))
+                wrapper_block.out_vars = list((rebuilt_input,))
                 wrapper_block.in_vars = list()
-                wrapper_block.set_name(authoritative_input.name)
+                wrapper_block.set_name(rebuilt_input.name)
             else:
                 pass
 
@@ -9601,6 +10222,36 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         created_initial_authoritative_interface: bool = False
         root_var: Var
         reference: VarPowerFlowReferenceType
+        has_unpersisted_template_terminal_child: bool = False
+        child_block: Block
+        child_input: Var
+        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
+            for child_block in self.main_block.children:
+                for child_input in child_block.in_vars:
+                    if child_input.ref in (
+                            VarPowerFlowReferenceType.vf_N,
+                            VarPowerFlowReferenceType.vf_A,
+                            VarPowerFlowReferenceType.vf_B,
+                            VarPowerFlowReferenceType.vf_C,
+                            VarPowerFlowReferenceType.Vf_dc,
+                            VarPowerFlowReferenceType.vt_N,
+                            VarPowerFlowReferenceType.vt_A,
+                            VarPowerFlowReferenceType.vt_B,
+                            VarPowerFlowReferenceType.vt_C,
+                            VarPowerFlowReferenceType.Vt_dc,
+                    ):
+                        has_unpersisted_template_terminal_child = True
+                    else:
+                        pass
+        else:
+            pass
+        is_template_backed_branch: bool = (
+                isinstance(self.api_object, BranchParent)
+                and (
+                        self.api_object.emt_template is not None
+                        or has_unpersisted_template_terminal_child
+                )
+        )
 
         if not self.is_root_editor or self.mode != DynamicSimulationMode.EMT:
             return False
@@ -9683,35 +10334,65 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         for reference, authoritative_input in expected_inputs_by_ref.items():
             existing_input: Var | None = current_input_by_ref.get(reference, None)
-            if existing_input is None:
-                self.main_block.in_vars.append(authoritative_input)
-                self.main_block.external_mapping[reference] = authoritative_input
-                if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
-                                                                                                None) is None:
-                    wrapper_block = Block(name=authoritative_input.name)
-                    wrapper_block.out_vars = list((authoritative_input,))
-                    self.main_block.add(wrapper_block)
-                    interface_input_wrappers[reference] = wrapper_block
-                else:
-                    pass
-                changed = True
-            else:
-                if existing_input is authoritative_input:
-                    pass
-                else:
-                    if reference in missing_input_wrapper_refs:
-                        self.main_block.update_model(existing_input, authoritative_input)
-                        rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
-                        changed = True
+            if is_template_backed_branch:
+                if existing_input is None:
+                    root_input: Var = self.var_factory.add_var(
+                        name=reference.name,
+                        reference=reference,
+                    )
+                    self.main_block.in_vars.append(root_input)
+                    self.main_block.external_mapping[reference] = root_input
+                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
+                                                                                                    None) is None:
+                        wrapper_block = Block(name=root_input.name)
+                        wrapper_block.out_vars = list((root_input,))
+                        self.main_block.add(wrapper_block)
+                        interface_input_wrappers[reference] = wrapper_block
                     else:
                         pass
-                self.main_block.external_mapping[reference] = authoritative_input
+                    changed = True
+                else:
+                    root_input = existing_input
+                    self.main_block.external_mapping[reference] = root_input
+
+                # Only direct branch templates expose side-specific vf/vt root
+                # variables that must remain separate from the bus identity.
+                self.var_factory.add_connections(
+                    vars_to_subs=list((root_input,)),
+                    incoming_vars=list((authoritative_input,)),
+                )
+            else:
+                if existing_input is None:
+                    root_input = authoritative_input
+                    self.main_block.in_vars.append(root_input)
+                    self.main_block.external_mapping[reference] = root_input
+                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
+                                                                                                    None) is None:
+                        wrapper_block = Block(name=root_input.name)
+                        wrapper_block.out_vars = list((root_input,))
+                        self.main_block.add(wrapper_block)
+                        interface_input_wrappers[reference] = wrapper_block
+                    else:
+                        pass
+                    changed = True
+                else:
+                    if existing_input is authoritative_input:
+                        pass
+                    else:
+                        if reference in missing_input_wrapper_refs:
+                            self.main_block.update_model(existing_input, authoritative_input)
+                            rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
+                            changed = True
+                        else:
+                            pass
+                    root_input = authoritative_input
+                    self.main_block.external_mapping[reference] = root_input
 
             wrapper_block = interface_input_wrappers.get(reference, None)
             if wrapper_block is not None:
-                wrapper_block.out_vars = list((authoritative_input,))
+                wrapper_block.out_vars = list((root_input,))
                 wrapper_block.in_vars = list()
-                wrapper_block.set_name(authoritative_input.name)
+                wrapper_block.set_name(root_input.name)
             else:
                 pass
 
@@ -11497,32 +12178,86 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return
 
         candidate_block.name = target_block.name
+        rebuild_block_type: BlockType = request.get_block_type()
         old_inputs: List[Var] = list(target_block.in_vars)
         old_outputs: List[Var] = list(target_block.out_vars)
-        new_input_indexes: Dict[tuple[str, str], int] = build_port_index_by_key(candidate_block.in_vars)
-        new_output_indexes: Dict[tuple[str, str], int] = build_port_index_by_key(candidate_block.out_vars)
-        old_input_by_key: Dict[tuple[str, str], Var] = dict(
-            (get_structural_port_key(variable), variable) for variable in old_inputs
+        old_input_keys: List[tuple[str, str]] = build_rebuild_port_keys(
+            block=target_block,
+            block_type=rebuild_block_type,
+            is_input=True,
         )
-        old_output_by_key: Dict[tuple[str, str], Var] = dict(
-            (get_structural_port_key(variable), variable) for variable in old_outputs
+        old_output_keys: List[tuple[str, str]] = build_rebuild_port_keys(
+            block=target_block,
+            block_type=rebuild_block_type,
+            is_input=False,
         )
+        new_input_keys: List[tuple[str, str]] = build_rebuild_port_keys(
+            block=candidate_block,
+            block_type=rebuild_block_type,
+            is_input=True,
+        )
+        new_output_keys: List[tuple[str, str]] = build_rebuild_port_keys(
+            block=candidate_block,
+            block_type=rebuild_block_type,
+            is_input=False,
+        )
+        has_valid_port_contract: bool = (
+            len(old_input_keys) == len(old_inputs)
+            and len(old_output_keys) == len(old_outputs)
+            and len(new_input_keys) == len(candidate_block.in_vars)
+            and len(new_output_keys) == len(candidate_block.out_vars)
+        )
+        if not has_valid_port_contract:
+            request.set_result(
+                False,
+                "The block port structure does not match its General Structure configuration.",
+            )
+            return
+        else:
+            pass
+
+        new_input_indexes: Dict[tuple[str, str], int] = dict()
+        new_output_indexes: Dict[tuple[str, str], int] = dict()
+        old_input_by_key: Dict[tuple[str, str], Var] = dict()
+        old_output_by_key: Dict[tuple[str, str], Var] = dict()
+        port_index: int
+        port_key: tuple[str, str]
+        for port_index, port_key in enumerate(new_input_keys):
+            new_input_indexes[port_key] = port_index
+        else:
+            pass
+        for port_index, port_key in enumerate(new_output_keys):
+            new_output_indexes[port_key] = port_index
+        else:
+            pass
+        for port_index, port_key in enumerate(old_input_keys):
+            old_input_by_key[port_key] = old_inputs[port_index]
+        else:
+            pass
+        for port_index, port_key in enumerate(old_output_keys):
+            old_output_by_key[port_key] = old_outputs[port_index]
+        else:
+            pass
 
         # Preserve the exact Var objects for every semantic port that survives.
         replacements: Dict[Var, Var] = dict()
         candidate_var: Var
-        for candidate_var in candidate_block.in_vars:
-            surviving_input: Var | None = old_input_by_key.get(get_structural_port_key(candidate_var), None)
+        for port_index, candidate_var in enumerate(candidate_block.in_vars):
+            surviving_input: Var | None = old_input_by_key.get(new_input_keys[port_index], None)
             if surviving_input is not None:
                 replacements[candidate_var] = surviving_input
             else:
                 pass
-        for candidate_var in candidate_block.out_vars:
-            surviving_output: Var | None = old_output_by_key.get(get_structural_port_key(candidate_var), None)
+        else:
+            pass
+        for port_index, candidate_var in enumerate(candidate_block.out_vars):
+            surviving_output: Var | None = old_output_by_key.get(new_output_keys[port_index], None)
             if surviving_output is not None:
                 replacements[candidate_var] = surviving_output
             else:
                 pass
+        else:
+            pass
 
         # Migrate diagram port indexes by semantics and explicitly disconnect
         # wires whose phase or generated port no longer exists.
@@ -11533,7 +12268,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             keep_connection: bool = True
             if connection.to_uid == target_block.uid:
                 if 0 <= connection.port_number_to < len(old_inputs):
-                    input_key: tuple[str, str] = get_structural_port_key(old_inputs[connection.port_number_to])
+                    input_key: tuple[str, str] = old_input_keys[connection.port_number_to]
                     new_input_index: int | None = new_input_indexes.get(input_key, None)
                     if new_input_index is not None:
                         connection.port_number_to = new_input_index
@@ -11545,7 +12280,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
             if connection.from_uid == target_block.uid and keep_connection:
                 if 0 <= connection.port_number_from < len(old_outputs):
-                    output_key: tuple[str, str] = get_structural_port_key(old_outputs[connection.port_number_from])
+                    output_key: tuple[str, str] = old_output_keys[connection.port_number_from]
                     new_output_index: int | None = new_output_indexes.get(output_key, None)
                     if new_output_index is not None:
                         connection.port_number_from = new_output_index
@@ -12541,9 +13276,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             item: graph.PairedItem | graph.RoundBaseArithmeticOpItem | \
                   graph.RectBaseArithmeticOpItem | graph.UnOpItem | \
-                  graph.GenericBlockItem | None = None
+                  graph.IntegratorItem | graph.DerivativeItem | graph.GenericBlockItem | None = None
 
-            if block_type == BlockType.INPUT_CONN or block_type == BlockType.OUTPUT_CONN:
+            if block_type in [BlockType.INPUT_CONN,
+                              BlockType.OUTPUT_CONN,
+                              BlockType.MEASUREMENTS_CURRENT_FROM_DC,
+                              BlockType.MEASUREMENTS_CURRENT_FROM_PQ,
+                              BlockType.MEASUREMENTS_P_Q,
+                              BlockType.MEASUREMENTS_VOLTAGE_ANGLE,
+                              BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
+                              BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
+                              BlockType.MEASUREMENTS_PLL]:
                 if self.mode == DynamicSimulationMode.EMT:
                     # EMT interface nodes are individual protected views over
                     # one authoritative root variable. Repair legacy identity
@@ -12684,6 +13427,29 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
 
                 self.block_counters[block_type] = count
+                item.recolour()
+            elif block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+                item = graph.IntegratorItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    block_type=block_type,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
+                item.recolour()
+            elif block_type == BlockType.DERIVATIVE:
+                item = graph.DerivativeItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                )
                 item.recolour()
             elif block_type in self.UNARY_MATH_BLOCK_TYPES:
                 if block_type is not None:

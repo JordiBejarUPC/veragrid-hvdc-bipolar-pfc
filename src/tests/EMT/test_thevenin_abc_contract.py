@@ -12,15 +12,15 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_bl
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     assign_thevenin_source_static_api_mapping, assign_static_api_object_mapping_for_device,
+    resolve_constant_parameter_initial_value,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
-    EmtProblemDae, EmtInjectionSeedStore, _resolve_emt_constant_parameter_value,
-)
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.EMT.injection_operating_point import EmtInjectionOperatingPoint
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -41,6 +41,7 @@ from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod, EmtInitializationMethod, EmtInitializationStatus,
     EmtSolverTypes, ParamPowerFlowReferenceType, ShuntConnectionType, TheveninSourceVoltageMode,
     GeneratorControlMode, VarPowerFlowReferenceType, EmtTerminalSide, EmtTerminalConductor,
+    DynamicSimulationMode,
 )
 
 
@@ -508,7 +509,7 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
     mapping: dict[Var, Const] = dict()
     for generator in (first, second):
         assign_static_api_object_mapping_for_device(grid, generator, generator.emt_model, mapping, Logger())
-    scratch: EmtInjectionSeedStore = EmtInjectionSeedStore(len(injections))
+    scratch: EmtInjectionOperatingPoint = EmtInjectionOperatingPoint(len(injections))
     sentinel: np.ndarray = np.full((len(injections), 4), 0.3 + 0.2j)
     for index in range(len(injections)):
         scratch.set_ac_seed(index, sentinel[index])
@@ -673,7 +674,15 @@ def test_source_rejects_known_incompatible_family(
     assert source.conn == connection
     parameter: Var = block.api_obj_mapping[ParamPowerFlowReferenceType.thevenin_source_r0_pu]
     with pytest.raises(ValueError, match="thevenin_source_r0_pu"):
-        _resolve_emt_constant_parameter_value(source, block, block, parameter, block.parameters[parameter], mapping)
+        resolve_constant_parameter_initial_value(
+            device=source,
+            simulation_mode=DynamicSimulationMode.EMT,
+            root_block=block,
+            owner_block=block,
+            parameter=parameter,
+            declared_value=block.parameters[parameter],
+            problem_mapping=mapping,
+        )
 
 
 @pytest.mark.parametrize("mode", (TheveninSourceVoltageMode.Balanced, TheveninSourceVoltageMode.Phase))

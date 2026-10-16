@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.EMT.problems.emt_problem_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Simulations.EMT.problems.emt_problem_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -70,6 +70,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
@@ -119,7 +120,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">build_api_parameter_initial_values_by_uid</span><span class="p">,</span>
-    <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">,</span>
+    <span class="n">resolve_parameter_initial_expression</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicEventTransitionType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span>
 
@@ -666,9 +667,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_mode_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
-        <span class="c1"># The API-object mapping provides initial values only. Block.parameters</span>
-        <span class="c1"># and Block.event_dict remain authoritative for immutable and runtime</span>
-        <span class="c1"># roles respectively, matching the RMS registration contract.</span>
+        <span class="c1"># The API-object mapping provides initial values only. Block.parameters,</span>
+        <span class="c1"># Block.event_dict and Block.mode_dict remain authoritative for immutable,</span>
+        <span class="c1"># continuous-runtime and discrete-runtime roles, matching RMS.</span>
         <span class="k">for</span> <span class="n">block_item</span> <span class="ow">in</span> <span class="n">block_sequence</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_state_vars</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">block_item</span><span class="o">.</span><span class="n">state_vars</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_algebraic_vars</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">block_item</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">)</span>
@@ -685,31 +686,38 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">registered_parameter_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">const_var</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
 
-                    <span class="n">mapped_const_expr</span><span class="p">:</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">(</span>
+                    <span class="n">resolved_const_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_parameter_initial_expression</span><span class="p">(</span>
                         <span class="n">parameter</span><span class="o">=</span><span class="n">const_var</span><span class="p">,</span>
+                        <span class="n">declared_expression</span><span class="o">=</span><span class="n">const_expr</span><span class="p">,</span>
                         <span class="n">problem_mapping</span><span class="o">=</span><span class="n">static_parameter_values_mapping</span><span class="p">,</span>
                     <span class="p">)</span>
-                    <span class="k">if</span> <span class="n">mapped_const_expr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_values</span><span class="p">[</span><span class="n">const_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">const_expr</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolved_const_expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_values</span><span class="p">[</span><span class="n">const_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolved_const_expression</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_values</span><span class="p">[</span><span class="n">const_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_const_expr</span>
+                        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"EMT immutable parameter '</span><span class="si">{</span><span class="n">const_var</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">const_var</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) "</span>
+                            <span class="o">+</span> <span class="sa">f</span><span class="s2">"in block '</span><span class="si">{</span><span class="n">block_item</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' must resolve to Const."</span>
+                        <span class="p">)</span>
 
             <span class="k">for</span> <span class="n">runtime_var</span><span class="p">,</span> <span class="n">runtime_expr</span> <span class="ow">in</span> <span class="n">block_item</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_var</span><span class="p">)</span>
-                <span class="n">mapped_runtime_expr</span><span class="p">:</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">(</span>
+                <span class="n">resolved_runtime_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_parameter_initial_expression</span><span class="p">(</span>
                     <span class="n">parameter</span><span class="o">=</span><span class="n">runtime_var</span><span class="p">,</span>
+                    <span class="n">declared_expression</span><span class="o">=</span><span class="n">runtime_expr</span><span class="p">,</span>
                     <span class="n">problem_mapping</span><span class="o">=</span><span class="n">static_parameter_values_mapping</span><span class="p">,</span>
                 <span class="p">)</span>
-                <span class="k">if</span> <span class="n">mapped_runtime_expr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_expr</span><span class="p">)</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># The block keeps the runtime declaration while the problem</span>
-                    <span class="c1"># uses the static-device value as its event baseline.</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapped_runtime_expr</span><span class="p">)</span>
+                <span class="c1"># The block keeps its runtime declaration while the problem</span>
+                <span class="c1"># stores the authoritative mapped value as the initial baseline.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved_runtime_expression</span><span class="p">)</span>
 
             <span class="k">for</span> <span class="n">runtime_var</span><span class="p">,</span> <span class="n">runtime_expr</span> <span class="ow">in</span> <span class="n">block_item</span><span class="o">.</span><span class="n">mode_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_var</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_expr</span><span class="p">)</span>
+                <span class="n">resolved_mode_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_parameter_initial_expression</span><span class="p">(</span>
+                    <span class="n">parameter</span><span class="o">=</span><span class="n">runtime_var</span><span class="p">,</span>
+                    <span class="n">declared_expression</span><span class="o">=</span><span class="n">runtime_expr</span><span class="p">,</span>
+                    <span class="n">problem_mapping</span><span class="o">=</span><span class="n">static_parameter_values_mapping</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved_mode_expression</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_mode_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">runtime_var</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_values</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
@@ -1294,7 +1302,10 @@
                         <span class="k">if</span> <span class="n">idx_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                             <span class="n">init_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                             <span class="k">if</span> <span class="n">init_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="k">return</span> <span class="mf">0.0</span>
+                                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                    <span class="sa">f</span><span class="s2">"EMT runtime variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+                                    <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) has no initialized state value."</span>
+                                <span class="p">)</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">init_value</span><span class="p">)</span>
                         <span class="k">else</span><span class="p">:</span>
@@ -1302,11 +1313,17 @@
                             <span class="k">if</span> <span class="n">idx_diff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                                 <span class="n">diff_init_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_guess</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                                 <span class="k">if</span> <span class="n">diff_init_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                    <span class="k">return</span> <span class="mf">0.0</span>
+                                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                                        <span class="sa">f</span><span class="s2">"EMT runtime variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+                                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) has no initialized differential value."</span>
+                                    <span class="p">)</span>
                                 <span class="k">else</span><span class="p">:</span>
                                     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">diff_init_value</span><span class="p">)</span>
                             <span class="k">else</span><span class="p">:</span>
-                                <span class="k">return</span> <span class="mf">0.0</span>
+                                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+                                    <span class="sa">f</span><span class="s2">"EMT runtime expression variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+                                    <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is not registered."</span>
+                                <span class="p">)</span>
 
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
             <span class="n">uid_bindings</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>

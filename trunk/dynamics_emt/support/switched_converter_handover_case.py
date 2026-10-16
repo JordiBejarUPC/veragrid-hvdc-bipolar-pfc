@@ -190,7 +190,9 @@ class SwitchedConverterHandoverTrace:
     :param i_b_arr: Converter phase-B current trace.
     :param i_c_arr: Converter phase-C current trace.
     :param v_conv_a_arr: Applied phase-A converter voltage seen by the plant.
-    :param switching_blend_arr: Continuous averaged-to-switched ownership factor.
+    :param switching_blend_arr: Averaged-to-switched ownership factor. The procedural converter
+        exposes its continuous blend state, while the soft converter uses its equivalent 0/1
+        retained-mode transition.
     :param v_ref_a_raw_arr: Raw phase-A voltage reference before common-mode injection.
     :param v_ref_common_inj_arr: Common-mode injection signal applied by the switched bridge modulator.
     :param v_ref_a_arr: Averaged phase-A reference voltage from the bridge modulator.
@@ -885,9 +887,9 @@ def build_emt_options(
         solver_type=solver_type,
         integration_method=integration_method,
         initialization_method=initialization_method,
+        init_newton_max_iter=int(newton_max_iter),
         verbose=0,
     )
-    options.newton_max_iter = int(newton_max_iter)
     return options
 
 
@@ -1212,14 +1214,14 @@ def build_switched_converter_trace(
     i_a_var: Var = require_problem_var(problem=problem, var_name=f"i_A_{model_name}")
     i_b_var: Var = require_problem_var(problem=problem, var_name=f"i_B_{model_name}")
     i_c_var: Var = require_problem_var(problem=problem, var_name=f"i_C_{model_name}")
-    switching_blend_var: Var = require_problem_var(problem=problem, var_name="switching_blend")
+    switching_blend_var: Var | None = find_name_in_block(name="switching_blend", block=problem.sys_block)
     v_ref_a_raw_var: Var = require_problem_var(problem=problem, var_name=f"v_ref_a_raw_{model_name}_plant_bridge")
     v_ref_common_inj_var: Var = require_problem_var(problem=problem, var_name=f"v_ref_common_inj_{model_name}_plant_bridge")
     v_ref_a_var: Var = require_problem_var(problem=problem, var_name=f"v_ref_a_{model_name}_plant_bridge")
     bridge_v_conv_a_var: Var = require_problem_var(problem=problem, var_name=f"v_conv_a_{model_name}_plant_bridge")
     i_dc_var: Var = require_problem_var(problem=problem, var_name=f"i_dc_{model_name}")
     i_dc_conv_eff_var: Var = require_problem_var(problem=problem, var_name=f"i_dc_conv_{model_name}")
-    k_v_conv_var: Var = require_problem_var(problem=problem, var_name=f"k_v_conv_{model_name}")
+    k_v_conv_var: Var
     i_d_var: Var = require_problem_var(problem=problem, var_name=f"i_d_{model_name}_plant")
     i_q_var: Var = require_problem_var(problem=problem, var_name=f"i_q_{model_name}_plant")
     i_d_ref_var: Var = require_problem_var(problem=problem, var_name=f"i_d_ref_{model_name}")
@@ -1264,6 +1266,25 @@ def build_switched_converter_trace(
     switching_blend_arr: np.ndarray
     v_ref_a_raw_arr: np.ndarray
     bridge_v_conv_a_arr: np.ndarray
+    applied_v_conv_a_arr: np.ndarray
+    t_enable_s: float = float(problem.event_params_values[t_enable_idx])
+
+    # Each bridge must use the voltage-scaling variable that actually enters its DC-current
+    # power balance. The procedural model exposes the controller scale, while the soft model
+    # deliberately retains the nominal scale used by its compatible PWM bridge.
+    if switching_blend_var is not None:
+        k_v_conv_var = require_problem_var(problem=problem, var_name=f"k_v_conv_{model_name}")
+    else:
+        k_v_conv_nom_var: Var | None = find_name_in_block(
+            name=f"k_v_conv_nom_{model_name}",
+            block=problem.sys_block,
+        )
+        if k_v_conv_nom_var is None:
+            k_v_conv_nom_var = find_name_in_block(name="k_v_conv_nom", block=problem.sys_block)
+        else:
+            pass
+        assert k_v_conv_nom_var is not None
+        k_v_conv_var = k_v_conv_nom_var
 
     failed_substep_times_s_arr = np.asarray(runtime_stats.get("failed_substep_times_s", list()), dtype=float)
 
@@ -1290,9 +1311,32 @@ def build_switched_converter_trace(
         i_c_arr=i_c_arr,
         k_v_conv_arr=np.array(state_traj[:, problem.get_var_idx(k_v_conv_var)], copy=True),
     )
-    switching_blend_arr = np.array(state_traj[:, problem.get_var_idx(switching_blend_var)], copy=True)
     v_ref_a_raw_arr = np.array(state_traj[:, problem.get_var_idx(v_ref_a_raw_var)], copy=True)
     bridge_v_conv_a_arr = np.array(state_traj[:, problem.get_var_idx(bridge_v_conv_a_var)], copy=True)
+
+    # The production procedural bridge transfers ownership through a continuous state, whereas
+    # the comparison-only soft bridge changes ownership directly with its retained startup mode.
+    # Preserve the real continuous trace when it exists; otherwise expose the equivalent hard
+    # 0/1 ownership trace and read the soft converter's applied parent voltage directly.
+    if switching_blend_var is not None:
+        switching_blend_arr = np.array(
+            state_traj[:, problem.get_var_idx(switching_blend_var)],
+            copy=True,
+        )
+        applied_v_conv_a_arr = (
+            (1.0 - switching_blend_arr) * v_ref_a_raw_arr
+            + switching_blend_arr * bridge_v_conv_a_arr
+        )
+    else:
+        applied_v_conv_a_var: Var = require_problem_var(
+            problem=problem,
+            var_name=f"v_conv_a_{model_name}",
+        )
+        switching_blend_arr = np.where(time_arr >= t_enable_s, 1.0, 0.0)
+        applied_v_conv_a_arr = np.array(
+            state_traj[:, problem.get_var_idx(applied_v_conv_a_var)],
+            copy=True,
+        )
 
     def _optional_signal(var_name: str) -> np.ndarray:
         variable_opt: Var | None = find_name_in_block(name=var_name, block=problem.sys_block)
@@ -1319,7 +1363,7 @@ def build_switched_converter_trace(
         t_arr=np.array(time_arr, copy=True),
         mode_t_arr=tracing_updater.get_time_trace(),
         mode_arr=tracing_updater.get_mode_trace(),
-        t_enable_s=float(problem.event_params_values[t_enable_idx]),
+        t_enable_s=t_enable_s,
         v_bus_a_arr=np.array(state_traj[:, problem.get_var_idx(v_bus_a_var)], copy=True),
         v_bus_b_arr=np.array(state_traj[:, problem.get_var_idx(v_bus_b_var)], copy=True),
         v_bus_c_arr=np.array(state_traj[:, problem.get_var_idx(v_bus_c_var)], copy=True),
@@ -1327,9 +1371,9 @@ def build_switched_converter_trace(
         i_a_arr=i_a_arr,
         i_b_arr=i_b_arr,
         i_c_arr=i_c_arr,
-        # The bridge variable is always the raw PWM pole voltage.  The RL filter sees this
-        # explicit convex combination during the smooth ownership transfer.
-        v_conv_a_arr=(1.0 - switching_blend_arr) * v_ref_a_raw_arr + switching_blend_arr * bridge_v_conv_a_arr,
+        # The procedural converter reconstructs its smooth blend, while the soft converter
+        # reports the parent voltage selected by its retained startup mode.
+        v_conv_a_arr=applied_v_conv_a_arr,
         switching_blend_arr=switching_blend_arr,
         v_ref_a_raw_arr=v_ref_a_raw_arr,
         v_ref_common_inj_arr=np.array(state_traj[:, problem.get_var_idx(v_ref_common_inj_var)], copy=True),
@@ -2370,3 +2414,40 @@ def run_switched_converter_handover_case(
         pass
 
     return trace
+
+
+def main() -> None:
+    """
+    Execute and validate the shared switched-converter EMT handover example.
+
+    The support module can be launched directly during manual validation. The
+    detailed diagnostic summary is produced by the shared workflow, while the
+    final line provides an unambiguous pass result with the essential solver
+    outcome.
+
+    :return: None.
+    """
+    # Run the same validated workflow used by the public scripting examples,
+    # without opening or saving figures during this command-line smoke check.
+    trace: SwitchedConverterHandoverTrace = run_switched_converter_handover_case(
+        enable_plot_window=False,
+        save_plot=False,
+        open_saved_plot=False,
+        plot_file_name="switched_converter_handover_support.png",
+    )
+
+    # Reaching this point means that the physical and procedural validation
+    # checks completed successfully; report the core numerical outcome clearly.
+    print(
+        "Switched-converter EMT validation PASSED: "
+        f"well_initialized={trace.well_initialized}, "
+        f"converged={trace.converged}, "
+        f"samples={trace.t_arr.size}, "
+        f"final_time={float(trace.t_arr[-1]):.6e} s."
+    )
+
+
+if __name__ == "__main__":
+    main()
+else:
+    pass
