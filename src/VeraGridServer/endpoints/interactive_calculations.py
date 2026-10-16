@@ -9,10 +9,9 @@ from fastapi import APIRouter, HTTPException, Request
 
 from VeraGridEngine.enumerations import SimulationTypes
 from VeraGridEngine.Simulations.types import RESULTS_OBJECTS
-from VeraGridWeb.session.web_session import (
+from VeraGridServer.interactive import (
     WebSession,
     WebSessionManager,
-    WebSessionRegistry,
     WebSimulationWorker,
     SimulationStatus,
 )
@@ -53,7 +52,7 @@ async def start_simulation(session_id: str, request: Request) -> Dict[str, Any]:
     :param request: Simulation execution options.
     :return: Execution initiation status dictionary.
     """
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
+    manager: WebSessionManager = request.app.state.circuit_sessions
     session: Optional[WebSession] = manager.get_session(session_id=session_id)
 
     if session is None:
@@ -82,14 +81,14 @@ async def start_simulation(session_id: str, request: Request) -> Dict[str, Any]:
 
 
 @router.get("/{session_id}/status")
-def get_simulation_status(session_id: str) -> Dict[str, Any]:
+def get_simulation_status(session_id: str, request: Request) -> Dict[str, Any]:
     """
     Get the current execution status, progress percentage, and messages.
 
     :param session_id: Target session identifier.
     :return: Status payload dictionary.
     """
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
+    manager: WebSessionManager = request.app.state.circuit_sessions
     session: Optional[WebSession] = manager.get_session(session_id=session_id)
 
     if session is None:
@@ -123,14 +122,14 @@ def get_simulation_status(session_id: str) -> Dict[str, Any]:
 
 
 @router.post("/{session_id}/cancel")
-def cancel_simulation(session_id: str) -> Dict[str, Any]:
+def cancel_simulation(session_id: str, request: Request) -> Dict[str, Any]:
     """
     Cancel an active simulation running on the session.
 
     :param session_id: Target session identifier.
     :return: Cancellation confirmation dictionary.
     """
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
+    manager: WebSessionManager = request.app.state.circuit_sessions
     session: Optional[WebSession] = manager.get_session(session_id=session_id)
 
     if session is None:
@@ -147,14 +146,14 @@ def cancel_simulation(session_id: str) -> Dict[str, Any]:
 
 
 @router.get("/{session_id}/results")
-def get_simulation_results(session_id: str) -> Dict[str, Any]:
+def get_simulation_results(session_id: str, request: Request) -> Dict[str, Any]:
     """
     Get structured numerical results from the most recent simulation.
 
     :param session_id: Target session identifier.
     :return: Results payload dictionary.
     """
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
+    manager: WebSessionManager = request.app.state.circuit_sessions
     session: Optional[WebSession] = manager.get_session(session_id=session_id)
 
     if session is None:

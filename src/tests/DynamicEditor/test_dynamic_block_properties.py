@@ -13,7 +13,11 @@ from PySide6.QtTest import QTest
 import pytest
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
-from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import (
+    build_derivative_port_keys,
+    build_integrator_port_keys,
+    DynamicBlockEditorGUI,
+)
 from VeraGridEngine.enumerations import BlockSymbolKind
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     BlockParameterDraftModel,
@@ -80,10 +84,20 @@ from VeraGridEngine.enumerations import (
     BlockSymbolCategory,
     DeviceType,
     DynamicSimulationMode,
+    DerivativeInactiveBehavior,
+    DerivativeOrder,
+    DerivativePortRole,
+    DerivativeScalingMode,
     EmtFaultPlacementSide,
     IeeeCigreDllDataType,
     EquationExportSection,
     FaultType,
+    IntegratorBoundSource,
+    IntegratorHoldMode,
+    IntegratorPortRole,
+    IntegratorResetMode,
+    IntegratorSaturationMode,
+    IntegratorScalingMode,
     ParamPowerFlowReferenceType,
     ProceduralLogicType,
     VarPowerFlowReferenceType,
@@ -116,7 +130,11 @@ from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     build_procedural_block_catalog_template,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
+    DerivativePresetDescriptor,
+    IntegratorPresetDescriptor,
     LibraryDeviceTemplateSpec,
+    build_derivative_preset_descriptors,
+    build_integrator_preset_descriptors,
     build_dynamic_library_device_template,
     get_dynamic_library_device_specs,
     get_dynamic_library_procedural_descriptors,
@@ -2074,8 +2092,331 @@ def test_every_builder_backed_library_block_has_a_valid_default() -> None:
             block_type.name,
         )
         assert builder is not None
+        template: Block | EmtModelTemplate | RmsModelTemplate = builder.eval()
+        if isinstance(template, Block):
+            built_block: Block = template
+        else:
+            built_block = template.block
+        assert isinstance(built_block, Block)
+
+
+def test_configurable_integrators_use_the_dynamic_integrator_canvas_item() -> None:
+    """Every integrator structure must use the dedicated dynamic item."""
+    assert BlockType.INTEGRATOR not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
+    assert BlockType.STARTUP_FREEZE_INTEGRATOR not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
+    assert issubclass(graph.IntegratorItem, graph.BlockItem)
+
+
+def test_configurable_derivatives_use_the_dynamic_derivative_canvas_item() -> None:
+    """Every derivative structure must use the dedicated dynamic item.
+
+    :return: None.
+    """
+    assert BlockType.DERIVATIVE not in DynamicBlockEditorGUI.UNARY_MATH_BLOCK_TYPES
+    assert issubclass(graph.DerivativeItem, graph.BlockItem)
+
+
+def test_derivative_library_presets_share_the_canonical_builder() -> None:
+    """Derivative Library shortcuts must configure one normal block type.
+
+    :return: None.
+    """
+    presets: tuple[tuple[str, DerivativePresetDescriptor], ...] = build_derivative_preset_descriptors()
+    assert len(presets) == 6
+    assert set(preset.get_block_type() for _, preset in presets) == set((BlockType.DERIVATIVE,))
+
+    preset_label: str
+    preset: DerivativePresetDescriptor
+    for preset_label, preset in presets:
+        builder: TemplateDefinition | None = create_default_template_builder(
+            VarFactory(),
+            preset.get_block_type(),
+            preset_label,
+        )
+        assert builder is not None
+        preset.apply_to_template_builder(builder=builder)
         template: EmtModelTemplate = builder.eval()
-        assert isinstance(template.block, Block)
+        assert template.block.modal_template_config is not None
+        assert template.block.modal_template_config["order"] == preset.get_derivative_order().name
+        assert template.block.modal_template_config["scaling"] == preset.get_scaling_mode().name
+        assert (
+            template.block.modal_template_config["non_positive_time"]
+            == preset.get_inactive_behavior().name
+        )
+
+
+def test_configurable_derivative_builds_and_recovers_general_structure() -> None:
+    """The canonical derivative must retain every structural selection.
+
+    :return: None.
+    """
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.DERIVATIVE,
+        "derivative",
+    )
+    assert builder is not None
+    builder.params_dict["order"].value = DerivativeOrder.SECOND
+    builder.params_dict["scaling"].value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+    builder.params_dict["non_positive_time"].value = DerivativeInactiveBehavior.FALLBACK_TIME
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    event_names: set[str] = set(variable.name for variable in block.event_dict)
+    mode_names: set[str] = set(variable.name for variable in block.mode_dict)
+
+    assert len(block.state_vars) == 2
+    assert len(block.state_eqs) == 2
+    assert len(block.in_vars) == 1
+    assert len(block.out_vars) == 1
+    assert "derivative_gain_K" in event_names
+    assert "derivative_time_Td" in event_names
+    assert "derivative_fallback_time" in event_names
+    assert "derivative_order_second_selected" in mode_names
+    assert "derivative_scaling_gain_derivative_time_selected" in mode_names
+    assert "derivative_inactive_fallback_time_selected" in mode_names
+
+    block.modal_template_config = None
+    recovered_builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.DERIVATIVE,
+        "derivative",
+    )
+    assert recovered_builder is not None
+    initialize_template_builder_from_block(
+        builder=recovered_builder,
+        block=block,
+        block_type=BlockType.DERIVATIVE,
+    )
+    assert recovered_builder.get_value("order") == DerivativeOrder.SECOND
+    assert recovered_builder.get_value("scaling") == DerivativeScalingMode.GAIN_DERIVATIVE_TIME
+    assert (
+        recovered_builder.get_value("non_positive_time")
+        == DerivativeInactiveBehavior.FALLBACK_TIME
+    )
+
+
+def test_derivative_port_keys_do_not_depend_on_variable_names() -> None:
+    """Derivative regeneration must preserve its one input and output wire.
+
+    :return: None.
+    """
+    input_keys: list[tuple[str, str]] = build_derivative_port_keys(is_input=True)
+    output_keys: list[tuple[str, str]] = build_derivative_port_keys(is_input=False)
+    assert input_keys == list((("derivative_role", DerivativePortRole.INPUT.name),))
+    assert output_keys == list((("derivative_role", DerivativePortRole.OUTPUT.name),))
+
+
+def test_integrator_library_presets_share_the_canonical_builders() -> None:
+    """Library shortcuts must remain configurations, not duplicate blocks."""
+    presets: tuple[tuple[str, IntegratorPresetDescriptor], ...] = build_integrator_preset_descriptors()
+    assert len(presets) == 9
+    assert set(preset.get_block_type() for _, preset in presets) == set((
+        BlockType.INTEGRATOR,
+        BlockType.STARTUP_FREEZE_INTEGRATOR,
+    ))
+
+    preset_label: str
+    preset: IntegratorPresetDescriptor
+    for preset_label, preset in presets:
+        builder: TemplateDefinition | None = create_default_template_builder(
+            VarFactory(),
+            preset.get_block_type(),
+            preset_label,
+        )
+        assert builder is not None
+        preset.apply_to_template_builder(builder=builder)
+        template: EmtModelTemplate = builder.eval()
+        assert template.block.modal_template_config is not None
+        assert template.block.modal_template_config["scaling"] == preset.get_scaling_mode().name
+        assert template.block.modal_template_config["hold_input"] == preset.get_hold_mode().name
+        assert template.block.modal_template_config["reset"] == preset.get_reset_mode().name
+        assert (
+            template.block.modal_template_config["output_saturation"]
+            == preset.get_saturation_mode().name
+        )
+
+
+def test_configurable_integrator_builds_and_recovers_general_structure() -> None:
+    """One canonical integrator must replace the legacy structural variants."""
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "integrator",
+    )
+    assert builder is not None
+    builder.params_dict["scaling"].value = IntegratorScalingMode.GAIN
+    builder.params_dict["hold_input"].value = IntegratorHoldMode.SIGNAL
+    builder.params_dict["reset"].value = IntegratorResetMode.SIGNAL
+    builder.params_dict["output_saturation"].value = IntegratorSaturationMode.BOTH
+    builder.params_dict["bound_source"].value = IntegratorBoundSource.PARAMETER
+    builder.params_dict["scale_bounds_by_gain"].value = True
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    input_names: list[str] = list(variable.name for variable in block.in_vars)
+    event_names: set[str] = set(variable.name for variable in block.event_dict)
+
+    assert input_names == list((
+        "integrator_input",
+        "integrator_hold",
+        "integrator_reset_value",
+        "integrator_reset",
+    ))
+    assert "integrator_gain_K" in event_names
+    assert "integrator_bound_gain_K" in event_names
+    assert "integrator_lower_bound" in event_names
+    assert "integrator_upper_bound" in event_names
+    assert len(block.state_vars) == 1
+    assert len(block.state_eqs) == 1
+    assert len(block.out_vars) == 1
+    assert block.modal_template_kind == "configurable_integrator"
+    assert block.modal_template_config is not None
+    assert block.modal_template_config["output_saturation"] == IntegratorSaturationMode.BOTH.name
+
+    # Clear transient editor metadata to exercise the same recovery path used
+    # after loading a persisted block from disk.
+    block.modal_template_config = None
+    recovered_builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "integrator",
+    )
+    assert recovered_builder is not None
+    initialize_template_builder_from_block(
+        builder=recovered_builder,
+        block=block,
+        block_type=BlockType.INTEGRATOR,
+    )
+    assert recovered_builder.get_value("scaling") == IntegratorScalingMode.GAIN
+    assert recovered_builder.get_value("hold_input") == IntegratorHoldMode.SIGNAL
+    assert recovered_builder.get_value("reset") == IntegratorResetMode.SIGNAL
+    assert recovered_builder.get_value("output_saturation") == IntegratorSaturationMode.BOTH
+    assert recovered_builder.get_value("bound_source") == IntegratorBoundSource.PARAMETER
+    assert recovered_builder.get_value("scale_bounds_by_gain") is True
+
+
+def test_startup_freeze_integrator_uses_global_time_and_duration_parameter() -> None:
+    """The dedicated startup variant must expose timing without a duplicate family."""
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.STARTUP_FREEZE_INTEGRATOR,
+        "startup_integrator",
+    )
+    assert builder is not None
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    event_names: set[str] = set(variable.name for variable in block.event_dict)
+    mode_names: set[str] = set(variable.name for variable in block.mode_dict)
+    startup_time: Var | None = None
+    mode_variable: Var
+    for mode_variable in block.mode_dict:
+        if mode_variable.name == "integrator_startup_time":
+            startup_time = mode_variable
+        else:
+            pass
+
+    assert "integrator_freeze_duration" in event_names
+    assert "integrator_startup_time" in mode_names
+    assert startup_time is not None
+    startup_expression: Expr | Const = block.mode_dict[startup_time]
+    assert isinstance(startup_expression, Var)
+    assert startup_expression.name == "glob_time"
+    assert "integrator_startup_time" not in set(variable.name for variable in block.init_eqs)
+    assert len(block.procedural_logic) == 1
+
+
+def test_reset_to_initial_state_uses_a_runtime_mode_snapshot() -> None:
+    """Reset-to-initial-state must not create an unclassified init-equation target."""
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "resettable_integrator",
+    )
+    assert builder is not None
+    builder.params_dict["reset"].value = IntegratorResetMode.INITIAL_STATE
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    mode_names: set[str] = set(variable.name for variable in block.mode_dict)
+    init_names: set[str] = set(variable.name for variable in block.init_eqs)
+
+    assert "integrator_initial_state" in mode_names
+    assert "integrator_initial_state" not in init_names
+
+
+def test_integrator_port_keys_do_not_depend_on_connected_variable_names() -> None:
+    """Every configurable port must retain its semantic role after connection renaming."""
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "connected_integrator",
+    )
+    assert builder is not None
+    builder.params_dict["hold_input"].value = IntegratorHoldMode.SIGNAL
+    builder.params_dict["reset"].value = IntegratorResetMode.SIGNAL
+    builder.params_dict["output_saturation"].value = IntegratorSaturationMode.BOTH
+    builder.params_dict["bound_source"].value = IntegratorBoundSource.SIGNAL
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    input_index: int
+    input_variable: Var
+    for input_index, input_variable in enumerate(block.in_vars):
+        input_variable.name = f"external_signal_{input_index}"
+    else:
+        pass
+
+    input_keys: list[tuple[str, str]] = build_integrator_port_keys(
+        block=block,
+        is_input=True,
+    )
+    assert input_keys == list((
+        ("integrator_role", IntegratorPortRole.INPUT.name),
+        ("integrator_role", IntegratorPortRole.HOLD.name),
+        ("integrator_role", IntegratorPortRole.RESET_VALUE.name),
+        ("integrator_role", IntegratorPortRole.RESET.name),
+        ("integrator_role", IntegratorPortRole.LOWER_BOUND.name),
+        ("integrator_role", IntegratorPortRole.UPPER_BOUND.name),
+    ))
+
+
+def test_connected_signal_bound_structure_recovers_without_port_names() -> None:
+    """A reopened integrator must recover signal-bound roles from its internal marker."""
+    builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "upper_limited_integrator",
+    )
+    assert builder is not None
+    builder.params_dict["output_saturation"].value = IntegratorSaturationMode.UPPER
+    builder.params_dict["bound_source"].value = IntegratorBoundSource.SIGNAL
+
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    block.in_vars[1].name = "connected_external_upper_limit"
+    block.modal_template_config = None
+
+    recovered_builder: TemplateDefinition | None = create_default_template_builder(
+        VarFactory(),
+        BlockType.INTEGRATOR,
+        "upper_limited_integrator",
+    )
+    assert recovered_builder is not None
+    initialize_template_builder_from_block(
+        builder=recovered_builder,
+        block=block,
+        block_type=BlockType.INTEGRATOR,
+    )
+
+    assert recovered_builder.get_value("output_saturation") == IntegratorSaturationMode.UPPER
+    assert recovered_builder.get_value("bound_source") == IntegratorBoundSource.SIGNAL
+    assert block.modal_template_config is not None
+    assert build_integrator_port_keys(block=block, is_input=True) == list((
+        ("integrator_role", IntegratorPortRole.INPUT.name),
+        ("integrator_role", IntegratorPortRole.UPPER_BOUND.name),
+    ))
 
 
 def test_every_phase_selective_builder_defaults_to_abc_without_neutral() -> None:

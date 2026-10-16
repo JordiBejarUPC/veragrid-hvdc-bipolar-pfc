@@ -390,11 +390,15 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         b=0.0, rate=system_base_mva,
     )
 
-    # The static injection describes the complete operating point used by the
-    # power flow. The EMT model separately overrides its initial active and
-    # reactive powers to zero before the voltage-reference ramp starts.
+    # The black-start power flow must seed the disconnected RES at zero power.
+    # A nonzero static P is replayed into the EMT P output after the explicit
+    # device initializer, even though the electrical states correctly start at
+    # zero. That inconsistent replay produced a single artificial 0.5 pu sample
+    # at t=0 before the first DAE step restored the physical v*i measurement.
+    # The later 0.5 pu GFL order is owned by the converter control template and
+    # therefore does not depend on this static initialization value.
     res_generator: gce.Generator = gce.Generator(
-        name="RES black-start converter", P=2.0, Q=0.0, vset=1.0,
+        name="RES black-start converter", P=0.0, Q=0.0, vset=1.0,
         control_mode=GeneratorControlMode.Q, Snom=system_base_mva,
         freq=frequency_hz, Pmin=0.0, Pmax=system_base_mva,
     )
@@ -410,9 +414,12 @@ def build_static_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list
         name="S5 diode-rectifier breaker", bus_from=bus_pcc, bus_to=bus_rectifier,
         r=0.01 / lv_impedance_base_ohm, x=0.0, active=False,
     )
+    # S3 is open at t=0 and the dynamic DC-load command starts from zero. Keep
+    # the static load seed at the same black-start operating point so the PF
+    # replay cannot inject an isolated -0.5 pu sample into the GFM P output.
     gfm_load: gce.Load = gce.Load(
-        name="2 MW grid-forming load", P=2.0, Q=0.0,
-        P1=2.0 / 3.0, P2=2.0 / 3.0, P3=2.0 / 3.0,
+        name="2 MW grid-forming load", P=0.0, Q=0.0,
+        P1=0.0, P2=0.0, P3=0.0,
         Q1=0.0, Q2=0.0, Q3=0.0,
     )
     resistive_load: gce.Load = gce.Load(

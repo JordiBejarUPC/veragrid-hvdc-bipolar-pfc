@@ -437,6 +437,7 @@ class WebSession:
         "_last_accessed",
         "_worker",
         "_lock",
+        "revision",
     )
 
     def __init__(self,
@@ -452,6 +453,7 @@ class WebSession:
         :return: None.
         """
         self._session_id: str = session_id
+        self.revision: int = 0
         if circuit is not None:
             self._circuit: MultiCircuit = circuit
         else:
@@ -462,7 +464,26 @@ class WebSession:
         self._created_at: str = current_time_str
         self._last_accessed: str = current_time_str
         self._worker: Optional[WebSimulationWorker] = None
-        self._lock: threading.Lock = threading.Lock()
+        self._lock: threading.RLock = threading.RLock()
+
+    def get_model_lock(self) -> threading.RLock:
+        """
+        Expose the lock shared by model edits and simulation startup.
+
+        :return: Session model lock.
+        """
+        return self._lock
+
+    def invalidate_results(self) -> None:
+        """
+        Discard completed results after an electrical model edit.
+
+        The caller holds the model lock and has checked that no study is running.
+
+        :return: None.
+        """
+        self._worker = None
+        self.revision += 1
 
     def get_session_id(self) -> str:
         """
@@ -688,32 +709,3 @@ class WebSessionManager:
             for session in self._sessions.values():
                 session.cancel_simulation()
             self._sessions.clear()
-
-
-class WebSessionRegistry:
-    """
-    Light container ensuring a single process-wide WebSessionManager instance.
-    """
-
-    __slots__ = ()
-
-    _instance: Optional[WebSessionManager] = None
-    _init_lock: threading.Lock = threading.Lock()
-
-    @classmethod
-    def get_manager(cls) -> WebSessionManager:
-        """
-        Get or initialize the shared WebSessionManager instance.
-
-        :return: WebSessionManager instance.
-        """
-        if cls._instance is None:
-            with cls._init_lock:
-                if cls._instance is None:
-                    cls._instance = WebSessionManager()
-                else:
-                    pass
-        else:
-            pass
-
-        return cls._instance
