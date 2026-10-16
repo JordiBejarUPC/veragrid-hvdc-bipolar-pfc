@@ -41,6 +41,13 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.add_symbol_dialog im
     AddSymbolDialog,
     AddSymbolSelection,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.SpecialConfigTabs.lookup_1d_config_tab import (
+    Lookup1DConfigTab,
+    Lookup1DTableModel,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.SpecialConfigTabs.table_configuration_data import (
+    generate_curve_points_from_expression,
+)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     EquationExportEntry,
     build_equation_pdf_suggested_name,
@@ -3936,47 +3943,291 @@ def test_genqec_equations_render_as_literal_text_and_wrap_long_roots() -> None:
         assert wrapped_line.get_size().width() <= 520
 
 
-def test_lookup_and_jmarti_builders_expose_conditional_special_settings() -> None:
-    """Structured lookup data and JMarti options belong in the optional second tab."""
+def test_lookup_1d_properties_owns_only_generated_table_parameters() -> None:
+    """Show the dedicated lookup tab while retaining ordinary parameters.
+
+    :return: None.
+    """
     application: QtWidgets.QApplication = get_qt_application()
     _unused_application: QtWidgets.QApplication = application
-    block_type: BlockType
-    for block_type in (
-        BlockType.LOOKUP_ARRAY_LINEAR,
-        BlockType.EMT_JMARTI_LINE,
-    ):
-        var_factory: VarFactory = VarFactory()
-        builder: TemplateDefinition | None = create_default_template_builder(
-            var_factory,
-            block_type,
-            block_type.name,
-        )
-        assert builder is not None
-        template: EmtModelTemplate = builder.eval()
-        block: Block = template.block
-        initialize_template_builder_from_block(builder, block, block_type)
-        dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
-            block,
-            block_type.name,
-            var_factory,
-            structural_block_type=block_type,
-            structural_builder=builder,
-        )
-        tab_names: list[str] = list()
-        tab_index: int
-        for tab_index in range(dialogue.ui.tab_widget.count()):
-            tab_names.append(dialogue.ui.tab_widget.tabText(tab_index))
-        assert tab_names == list((
-            "General options",
-            "DAE model",
-            "LaTeX rendering",
-            "Special configuration",
-        ))
-        if block_type == BlockType.EMT_JMARTI_LINE:
-            assert dialogue._special_structural_model.rowCount() > 20
+    var_factory: VarFactory = VarFactory()
+    builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=var_factory,
+        block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+        item_name="lookup_visibility",
+    )
+    assert builder is not None
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    initialize_template_builder_from_block(
+        builder=builder,
+        block=block,
+        block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+    )
+
+    # Add one unrelated event parameter to prove the filter is based on exact
+    # structured ownership rather than hiding the complete parameter category.
+    ordinary_variable: Var = var_factory.add_var("ordinary_lookup_parameter")
+    block.event_dict[ordinary_variable] = var_factory.add_const(
+        value=3.0,
+        name="ordinary_lookup_parameter",
+    )
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block=block,
+        block_type_name=BlockType.LOOKUP_ARRAY_LINEAR.name,
+        var_factory=var_factory,
+        structural_block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+        structural_builder=builder,
+    )
+
+    tab_names: list[str] = list()
+    tab_index: int
+    for tab_index in range(dialogue.ui.tab_widget.count()):
+        tab_names.append(dialogue.ui.tab_widget.tabText(tab_index))
+    assert tab_names == list((
+        "General options",
+        "DAE model",
+        "LaTeX rendering",
+        "Table configuration",
+    ))
+    assert isinstance(dialogue._special_config_tab, Lookup1DConfigTab)
+    assert dialogue._special_config_tab.ui.plotter._title == "Lookup curve"
+    assert dialogue._special_config_tab.ui.plotter.axis_x.get_title() == "x"
+    assert dialogue._special_config_tab.ui.plotter.axis_y.get_title() == "y"
+    assert not dialogue._special_config_tab.ui.sort_button.isCheckable()
+
+    generated_variables: list[Var] = list()
+    event_variable: Var
+    for event_variable in block.event_dict:
+        if event_variable.name.startswith("arr_x") or event_variable.name.startswith("arr_y"):
+            generated_variables.append(event_variable)
         else:
-            assert dialogue._special_structural_model.rowCount() > 0
-        dialogue.close()
+            pass
+    assert len(generated_variables) == 6
+    for event_variable in generated_variables:
+        assert not find_property_index(dialogue, event_variable.name, block).isValid()
+        assert not dialogue._parameter_model.find_value_index(block, event_variable).isValid()
+
+    # The symbols remain in the backing model and DAE namespace; only their
+    # duplicate visual rows and generic value drafts are removed.
+    symbol_names: set[str] = set()
+    row_index: int
+    for row_index in range(dialogue._symbol_model.rowCount()):
+        symbol_row: BlockSymbolDraftRow | None = dialogue._symbol_model.get_row(row_index)
+        if symbol_row is not None:
+            symbol_names.add(symbol_row.get_name())
+        else:
+            pass
+    for event_variable in generated_variables:
+        assert event_variable.name in symbol_names
+        assert event_variable.name in dialogue._namespace
+
+    assert find_property_index(dialogue, ordinary_variable.name, block).isValid()
+    assert dialogue._parameter_model.find_value_index(block, ordinary_variable).isValid()
+    close_dirty_block_property_dialogue(dialogue)
+
+
+def test_lookup_1d_table_edit_survives_builder_recovery() -> None:
+    """Persist an edited table through rebuild data and builder recovery.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    _unused_application: QtWidgets.QApplication = application
+    var_factory: VarFactory = VarFactory()
+    builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=var_factory,
+        block_type=BlockType.LOOKUP_ARRAY_SPLINE,
+        item_name="lookup_persistence",
+    )
+    assert builder is not None
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    initialize_template_builder_from_block(
+        builder=builder,
+        block=block,
+        block_type=BlockType.LOOKUP_ARRAY_SPLINE,
+    )
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block=block,
+        block_type_name=BlockType.LOOKUP_ARRAY_SPLINE.name,
+        var_factory=var_factory,
+        structural_block_type=BlockType.LOOKUP_ARRAY_SPLINE,
+        structural_builder=builder,
+    )
+    assert isinstance(dialogue._special_config_tab, Lookup1DConfigTab)
+    table_model: Lookup1DTableModel = dialogue._special_config_tab._table_model
+    changed_index: QtCore.QModelIndex = table_model.index(1, 1)
+    assert table_model.setData(
+        changed_index,
+        2.5,
+        int(QtCore.Qt.ItemDataRole.EditRole),
+    )
+    assert dialogue._special_config_tab.has_changes()
+    assert dialogue._special_config_tab.get_validation_error() is None
+    dialogue._special_config_tab.apply_draft_to_builder()
+    assert builder.params_dict["points"].value == (
+        (0.0, 0.0),
+        (0.02, 2.5),
+        (0.04, 0.0),
+    )
+
+    rebuilt_template: EmtModelTemplate = builder.eval()
+    restored_builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=VarFactory(),
+        block_type=BlockType.LOOKUP_ARRAY_SPLINE,
+        item_name="lookup_persistence",
+    )
+    assert restored_builder is not None
+    initialize_template_builder_from_block(
+        builder=restored_builder,
+        block=rebuilt_template.block,
+        block_type=BlockType.LOOKUP_ARRAY_SPLINE,
+    )
+    assert restored_builder.params_dict["points"].value == (
+        (0.0, 0.0),
+        (0.02, 2.5),
+        (0.04, 0.0),
+    )
+    close_dirty_block_property_dialogue(dialogue)
+
+
+def test_lookup_1d_function_generator_uses_restricted_symbolic_expression() -> None:
+    """Generate finite evenly spaced points without evaluating Python code.
+
+    :return: None.
+    """
+    generated_result: tuple[
+        tuple[tuple[float, float], ...],
+        str | None,
+    ] = generate_curve_points_from_expression(
+        expression_text="x**2 + 1",
+        x_minimum=-1.0,
+        x_maximum=1.0,
+        point_count=5,
+    )
+    generated_points: tuple[tuple[float, float], ...] = generated_result[0]
+    validation_error: str | None = generated_result[1]
+    assert validation_error is None
+    assert generated_points == (
+        (-1.0, 2.0),
+        (-0.5, 1.25),
+        (0.0, 1.0),
+        (0.5, 1.25),
+        (1.0, 2.0),
+    )
+
+    rejected_result: tuple[
+        tuple[tuple[float, float], ...],
+        str | None,
+    ] = generate_curve_points_from_expression(
+        expression_text="open('lookup.txt')",
+        x_minimum=0.0,
+        x_maximum=1.0,
+        point_count=3,
+    )
+    assert rejected_result[0] == tuple()
+    assert rejected_result[1] is not None
+    assert "Invalid f(x) expression" in rejected_result[1]
+
+
+def test_lookup_1d_function_generator_replaces_only_valid_table_draft() -> None:
+    """Keep the existing table on errors and stage valid generated samples.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    _unused_application: QtWidgets.QApplication = application
+    var_factory: VarFactory = VarFactory()
+    builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=var_factory,
+        block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+        item_name="lookup_function_generator",
+    )
+    assert builder is not None
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    initialize_template_builder_from_block(
+        builder=builder,
+        block=block,
+        block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+    )
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block=block,
+        block_type_name=BlockType.LOOKUP_ARRAY_LINEAR.name,
+        var_factory=var_factory,
+        structural_block_type=BlockType.LOOKUP_ARRAY_LINEAR,
+        structural_builder=builder,
+    )
+    assert isinstance(dialogue._special_config_tab, Lookup1DConfigTab)
+    lookup_tab: Lookup1DConfigTab = dialogue._special_config_tab
+    original_points: tuple[tuple[float, float], ...] = (
+        lookup_tab._table_model.get_points()
+    )
+
+    lookup_tab.ui.function_expression_line_edit.setText("unknown_function(x)")
+    lookup_tab.generate_function_points()
+    assert lookup_tab._table_model.get_points() == original_points
+    assert lookup_tab.ui.function_error_label.text() != ""
+
+    lookup_tab.ui.function_expression_line_edit.setText("x**2")
+    lookup_tab.ui.function_x_minimum_spin_box.setValue(-1.0)
+    lookup_tab.ui.function_x_maximum_spin_box.setValue(1.0)
+    lookup_tab.ui.function_point_count_spin_box.setValue(3)
+    lookup_tab.generate_function_points()
+    assert lookup_tab.ui.function_error_label.text() == ""
+    assert lookup_tab._table_model.get_points() == (
+        (-1.0, 1.0),
+        (0.0, 0.0),
+        (1.0, 1.0),
+    )
+    assert lookup_tab.has_changes()
+    assert lookup_tab.get_validation_error() is None
+    lookup_tab.apply_draft_to_builder()
+    assert builder.params_dict["points"].value == (
+        (-1.0, 1.0),
+        (0.0, 0.0),
+        (1.0, 1.0),
+    )
+    close_dirty_block_property_dialogue(dialogue)
+
+
+def test_unimplemented_lookup_matrix_keeps_generic_parameter_editing() -> None:
+    """Keep generated values visible until Lookup 2D has its own editor.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    _unused_application: QtWidgets.QApplication = application
+    var_factory: VarFactory = VarFactory()
+    builder: TemplateDefinition | None = create_default_template_builder(
+        var_factory=var_factory,
+        block_type=BlockType.LOOKUP_MATRIX_LINEAR,
+        item_name="matrix_fallback",
+    )
+    assert builder is not None
+    template: EmtModelTemplate = builder.eval()
+    block: Block = template.block
+    initialize_template_builder_from_block(
+        builder=builder,
+        block=block,
+        block_type=BlockType.LOOKUP_MATRIX_LINEAR,
+    )
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
+        block=block,
+        block_type_name=BlockType.LOOKUP_MATRIX_LINEAR.name,
+        var_factory=var_factory,
+        structural_block_type=BlockType.LOOKUP_MATRIX_LINEAR,
+        structural_builder=builder,
+    )
+    assert dialogue._special_config_tab is None
+
+    first_parameter: Var = next(iter(block.event_dict))
+    assert first_parameter.name.startswith("arr_")
+    assert find_property_index(dialogue, first_parameter.name, block).isValid()
+    assert dialogue._parameter_model.find_value_index(block, first_parameter).isValid()
+    dialogue.prepare_to_delete()
+    dialogue.close()
 
 
 def test_dynamic_lookup_builder_recovers_point_count_and_boundary_rule() -> None:

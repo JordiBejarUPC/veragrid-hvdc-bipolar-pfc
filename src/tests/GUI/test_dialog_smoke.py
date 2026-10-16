@@ -46,8 +46,6 @@ import VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget as schematic_widge
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import DynamicEventsGroupsDialog
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import SwitchSequenceDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.jmarti_line_emt_dialog import JMartiLineEmtDialog
-from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.lookup_table_dialog import LookupArrayLinearDialog
-from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.lookup_table_dialog import LookupMatrixLinearDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import MeasurementsDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.detachable_editor_tabs_widget import DynamicEditorPickerDialog
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -170,8 +168,6 @@ class DialogSmokeTarget(Enum):
     SWITCH_SEQUENCE = "SwitchSequenceDialog"
     DYNAMIC_EVENTS_GROUPS = "DynamicEventsGroupsDialog"
     JMARTI_LINE_EMT = "JMartiLineEmtDialog"
-    LOOKUP_ARRAY_LINEAR = "LookupArrayLinearDialog"
-    LOOKUP_MATRIX_LINEAR = "LookupMatrixLinearDialog"
     MEASUREMENTS = "MeasurementsDialog"
     DYNAMIC_BLOCK_EDITOR = "DynamicBlockEditorGUI"
     DYNAMIC_BLOCK_PROPERTIES = "DynamicBlockPropertiesDialog"
@@ -1011,13 +1007,6 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
         dialog = DynamicEventsGroupsDialog(mode=DynamicSimulationMode.RMS)
     elif target == DialogSmokeTarget.JMARTI_LINE_EMT:
         dialog = JMartiLineEmtDialog()
-    elif target == DialogSmokeTarget.LOOKUP_ARRAY_LINEAR:
-        dialog = LookupArrayLinearDialog(
-            block_label="Lookup",
-            preview_enabled=True,
-        )
-    elif target == DialogSmokeTarget.LOOKUP_MATRIX_LINEAR:
-        dialog = LookupMatrixLinearDialog(block_label="Lookup")
     elif target == DialogSmokeTarget.MEASUREMENTS:
         measurements: Dict[str, Dict[BlockType, List[VarPowerFlowReferenceType]]] = dict()
         ac_measurements: Dict[BlockType, List[VarPowerFlowReferenceType]] = dict()
@@ -1325,9 +1314,6 @@ def exercise_chart_window_operation_for_smoke(target: DialogSmokeTarget,
     elif target == DialogSmokeTarget.WIND_FARM_WIZARD and isinstance(dialog, WindFarmWizard):
         dialog.plot()
         assert len(dialog._open_plot_dialogs) == 1
-    elif target == DialogSmokeTarget.LOOKUP_ARRAY_LINEAR and isinstance(dialog, LookupArrayLinearDialog):
-        dialog.show_plot_preview()
-        assert dialog._preview_dialogue is not None
     elif target == DialogSmokeTarget.RMS_PLOT and isinstance(dialog, RmsPlotDialog):
         dialog.add_variable()
         dialog.show_external_plot()
@@ -1477,7 +1463,6 @@ def run_dialog_smoke_suite_in_child(message_queue: Any) -> None:
     chart_targets.add(DialogSmokeTarget.GRID_GENERATOR)
     chart_targets.add(DialogSmokeTarget.PROCEDURAL_GRID)
     chart_targets.add(DialogSmokeTarget.SIGMA_ANALYSIS)
-    chart_targets.add(DialogSmokeTarget.LOOKUP_ARRAY_LINEAR)
     chart_targets.add(DialogSmokeTarget.RMS_PLOT)
     chart_targets.add(DialogSmokeTarget.PROFILE_INPUT)
     chart_targets.add(DialogSmokeTarget.TEMPLATE_DEVICE_EDITOR)
