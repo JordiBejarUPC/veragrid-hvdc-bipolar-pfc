@@ -5917,6 +5917,13 @@ class EmtProblemDae(EmtProblemTemplate):
                 dtype=np.float64,
             )
 
+        # Continuous event expressions are now final for the selected group.
+        # Replace the previously generated kernel while keeping the compiled
+        # path disabled until problem initialization has fully completed.
+        self._runtime_parameter_kernel = None
+        self._runtime_parameter_kernel_enabled = False
+        self._build_runtime_parameter_kernel()
+
     # ---------------------------------------------------------------------
     # MAPPINGS
     # ---------------------------------------------------------------------

@@ -1076,6 +1076,10 @@ def main() -> None:
         newton_enable_fallback=True, verbose=1,
     )
 
+    pr = profile.Profile()
+    pr.disable()
+    pr.enable()
+
     problem: EmtProblemDae = EmtProblemDae(
         grid=grid, options=emt_options, pf_results=power_flow_results, pf_results_3ph=None,
     )
@@ -1103,6 +1107,8 @@ def main() -> None:
     time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
         boundary_updater=problem,
     )
+    pr.disable()
+    pr.dump_stats("profile_grid_for_loads_all_workflow_0_1_seconds_v2.pstat")
 
     print("simulated")
     simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s

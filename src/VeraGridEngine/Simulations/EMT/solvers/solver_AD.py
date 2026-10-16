@@ -681,7 +681,7 @@ class JitAdSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer',
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time', '_cancel_checker', '_progress_signal',
-        '_newton_tolerance'
+        '_newton_tolerance', '_use_compiled_runtime_parameters'
     ]
     def __init__(self,
                  problem: EmtProblemTemplate,
@@ -696,7 +696,8 @@ class JitAdSolver:
                  newton_diag_config: NewtonDiagnosticsConfig | None = None,
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
-                 newton_tolerance: float = 1.0e-6)-> None:
+                 newton_tolerance: float = 1.0e-6,
+                 use_compiled_runtime_parameters: bool = True)-> None:
         """
         Initializes the JIT AD Solver.
 
@@ -722,6 +723,9 @@ class JitAdSolver:
         :type newton_tolerance: float
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
+        :param use_compiled_runtime_parameters: Use the compiled runtime-parameter evaluator. Disable only for
+            numerical equivalence validation against the legacy interpreted evaluator.
+        :type use_compiled_runtime_parameters: bool
         """
         self.problem = problem
         self.t0 = t0
@@ -732,6 +736,7 @@ class JitAdSolver:
         self.verbose = verbose
         self.newton_max_iter: int = int(newton_max_iter)
         self._newton_tolerance: float = float(newton_tolerance)
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
             raise ValueError("newton_tolerance must be finite and greater than zero.")
         self.t_end = t_end
@@ -903,6 +908,14 @@ class JitAdSolver:
 
         if method not in self.jit_kernels_ad:
             self.build_jit_ad()
+        else:
+            pass
+
+        # Problem construction, initialization, and event-group selection are
+        # complete before the solver starts. Activate the finalized compiled
+        # runtime equations so every time-step update avoids symbolic traversal.
+        if self._use_compiled_runtime_parameters:
+            self.problem.enable_compiled_runtime_parameter_evaluator()
         else:
             pass
 

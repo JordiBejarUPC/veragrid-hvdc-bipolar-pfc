@@ -37,7 +37,7 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
-from numba import types
+from numba import njit, types
 from typing import Dict, List, Callable, Tuple, Set, Any
 import os
 from pathlib import Path
@@ -1433,6 +1433,138 @@ class SymbolicToPythonVisitor:
             return f"np.abs({arg})"
 
         return f"np.{op}({arg})"
+
+
+class RuntimeParameterToPythonVisitor(SymbolicToPythonVisitor):
+    """Emit expressions for an ordered runtime-parameter update kernel."""
+
+    __slots__ = ["runtime_map", "fixed_map", "time_uids"]
+
+    def __init__(
+            self,
+            runtime_map: Dict[int, int],
+            fixed_map: Dict[int, int],
+            time_uids: Set[int],
+    ) -> None:
+        """Initialize the runtime expression visitor.
+
+        :param runtime_map: Runtime-vector indices keyed by variable UID.
+        :param fixed_map: Frozen-binding indices keyed by variable UID.
+        :param time_uids: Variable UIDs that represent simulation time.
+        :return: None.
+        """
+        super().__init__(
+            var_map=dict(),
+            param_map=dict(),
+            method=ContinuousMethod(),
+            diff_var_map=dict(),
+        )
+        self.runtime_map: Dict[int, int] = runtime_map
+        self.fixed_map: Dict[int, int] = fixed_map
+        self.time_uids: Set[int] = time_uids
+
+    def visit_var(self, node: Var, prec: int) -> str:
+        """Return the direct array access for one runtime expression variable.
+
+        Unknown variables preserve the interpreted evaluator's zero fallback.
+
+        :param node: Symbolic variable to translate.
+        :param prec: Parent expression precedence.
+        :return: Python source fragment for the variable value.
+        """
+        runtime_idx: int | None
+        fixed_idx: int | None
+
+        if node.uid in self.time_uids or node.name in {"time", "glob_time"}:
+            return "tm"
+        else:
+            pass
+
+        runtime_idx = self.runtime_map.get(node.uid, None)
+        if runtime_idx is not None:
+            return f"runtime_values[{runtime_idx}]"
+        else:
+            pass
+
+        fixed_idx = self.fixed_map.get(node.uid, None)
+        if fixed_idx is not None:
+            return f"fixed_values[{fixed_idx}]"
+        else:
+            return "0.0"
+
+
+class RuntimeParameterCompiler:
+    """Compile sequential runtime-parameter expressions into one eager kernel."""
+
+    __slots__ = ["_visitor"]
+
+    def __init__(
+            self,
+            runtime_map: Dict[int, int],
+            fixed_map: Dict[int, int],
+            time_uids: Set[int],
+    ) -> None:
+        """Initialize the runtime parameter compiler.
+
+        :param runtime_map: Runtime-vector indices keyed by variable UID.
+        :param fixed_map: Frozen-binding indices keyed by variable UID.
+        :param time_uids: Variable UIDs that represent simulation time.
+        :return: None.
+        """
+        self._visitor: RuntimeParameterToPythonVisitor = RuntimeParameterToPythonVisitor(
+            runtime_map=runtime_map,
+            fixed_map=fixed_map,
+            time_uids=time_uids,
+        )
+
+    def compile(self, equations: List[Any], output_offset: int = 0) -> Callable:
+        """Compile ordered expressions into an eagerly specialized Numba kernel.
+
+        Each assignment is emitted in declaration order. Consequently, an
+        expression that reads an earlier runtime parameter observes its value
+        from the current update sweep, while later and self references retain
+        their incoming value.
+
+        :param equations: Ordered continuous runtime equations.
+        :param output_offset: First runtime-vector index written by the kernel.
+        :return: Eagerly compiled in-place runtime update function.
+        """
+        source_lines: List[str] = list()
+        equation_index: int
+        expression: Any
+        expression_code: str
+        full_source: str
+        python_function: Callable
+        signature_tpe: object
+
+        source_lines.append("def runtime_parameter_update(runtime_values, fixed_values, tm):")
+        for equation_index, expression in enumerate(equations):
+            # CSE is deliberately local to one expression so generated reads
+            # cannot move ahead of preceding runtime-vector writes.
+            self._visitor._str_cache = dict()
+            if isinstance(expression, Const) and expression.value is None:
+                expression_code = "0.0"
+            elif isinstance(expression, Expr):
+                expression_code = self._visitor.visit(expression)
+            else:
+                expression_code = repr(float(expression))
+            source_lines.append(
+                f"    runtime_values[{output_offset + equation_index}] = {expression_code}"
+            )
+
+        if len(equations) == 0:
+            source_lines.append("    pass")
+        else:
+            pass
+
+        full_source = "\n".join(source_lines)
+        python_function = _compile_to_file(full_source, "runtime_parameter_update")
+        signature_tpe = types.void(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+        )
+        return njit(signature_tpe, cache=True, fastmath=True)(python_function)
 
 # =============================================================================================
 # 4. Solution for large-scale algebraic frameworks, based on differential automatic composition
