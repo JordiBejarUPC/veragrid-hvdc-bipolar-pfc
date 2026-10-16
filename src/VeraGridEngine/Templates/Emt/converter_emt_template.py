@@ -238,8 +238,8 @@ def get_emt_ideal_converter(
     Q_cmd_pu = Q_cmd / sbase_eff
     P_ac_cmd_pu = P_dc_cmd_pu + P_loss / sbase_eff
 
-    i_d_cmd = -c_two * Q_cmd_pu / (Vpk + eps)
-    i_q_cmd = c_two * P_ac_cmd_pu / (Vpk + eps)
+    i_d_cmd = -c_two * Q_cmd_pu / sym.max(Vpk, eps)
+    i_q_cmd = c_two * P_ac_cmd_pu / sym.max(Vpk, eps)
 
     i_A_cmd = i_d_cmd * sym.cos(theta) + i_q_cmd * sym.sin(theta)
     i_B_cmd = ((-c_half * i_d_cmd - c_sqrt3_over_two * i_q_cmd) * sym.cos(theta)
@@ -251,8 +251,8 @@ def get_emt_ideal_converter(
     P_dc_init_pu = P_ref / sbase_eff
     P_ac_init_pu = P_dc_init_pu + P_loss / sbase_eff
     # With v = Vpk*sin(theta), positive absorbed Q requires -cos(theta) current.
-    i_d_init = -c_two * Q_init_pu / (Vpk + eps)
-    i_q_init = c_two * P_ac_init_pu / (Vpk + eps)
+    i_d_init = -c_two * Q_init_pu / sym.max(Vpk, eps)
+    i_q_init = c_two * P_ac_init_pu / sym.max(Vpk, eps)
     i_A_init = i_d_init * sym.cos(phi_v) + i_q_init * sym.sin(phi_v)
     i_B_init = ((-c_half * i_d_init - c_sqrt3_over_two * i_q_init) * sym.cos(phi_v)
                 + ((c_sqrt3_over_two * i_d_init) - c_half * i_q_init) * sym.sin(phi_v))
@@ -288,7 +288,7 @@ def get_emt_ideal_converter(
         i_A: i_A_init,
         i_B: i_B_init,
         i_C: i_C_init,
-        i_dc: -P_dc_init_pu / (Vdc_ref + eps),
+        i_dc: -P_dc_init_pu / sym.max(Vdc_ref, eps),
         P: P_ac_init_pu,
         Q: Q_init_pu,
         theta: phi_v,
@@ -315,6 +315,8 @@ def get_emt_ideal_converter(
     )
     converter_block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
+        # Voltage control starts from the active transfer solved by power flow.
+        ParamPowerFlowReferenceType.P0: P0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
         ParamPowerFlowReferenceType.converter_control_mode_1: control1,
         ParamPowerFlowReferenceType.converter_control_mode_2: control2,

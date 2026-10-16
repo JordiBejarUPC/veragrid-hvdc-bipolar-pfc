@@ -202,7 +202,9 @@ def test_simulation_with_event_emt():
                                  verbose = True)
 
     boundary_updater = cast(Any, problem)
-    t, y, dy, _, _ = solver.simulate(boundary_updater=boundary_updater)
+    t, y, dy, initialized, converged = solver.simulate(boundary_updater=boundary_updater)
+    assert initialized
+    assert converged
 
     res = np.concatenate((y, dy), axis=1)
 

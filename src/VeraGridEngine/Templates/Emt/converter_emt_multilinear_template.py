@@ -110,8 +110,8 @@ def get_emt_ideal_converter_multilinear(
     P_dc_init_pu = p_ref_expr / (sbase + eps)
     P_ac_init_pu = P_dc_init_pu + P_loss / (sbase + eps)
     # With v = Vpk*sin(theta), positive absorbed Q requires -cos(theta) current.
-    i_d_init = -c_two * Q_init_pu / (Vpk + eps)
-    i_q_init = c_two * P_ac_init_pu / (Vpk + eps)
+    i_d_init = -c_two * Q_init_pu / sym.max(Vpk, eps)
+    i_q_init = c_two * P_ac_init_pu / sym.max(Vpk, eps)
     i_A_init = i_d_init * sym.cos(phi_v) + i_q_init * sym.sin(phi_v)
     i_B_init = ((-c_half * i_d_init - c_sqrt3_over_two * i_q_init) * sym.cos(phi_v)
                 + ((c_sqrt3_over_two * i_d_init) - c_half * i_q_init) * sym.sin(phi_v))
@@ -142,8 +142,8 @@ def get_emt_ideal_converter_multilinear(
         P_ref - p_ref_expr,
         Q_ref - q_ref_expr,
         Vdc_ref - vdc_ref_expr,
-        i_d_cmd + c_two * Q_cmd_pu / (Vpk + eps),
-        i_q_cmd - c_two * P_ac_cmd_pu / (Vpk + eps),
+        i_d_cmd + c_two * Q_cmd_pu / sym.max(Vpk, eps),
+        i_q_cmd - c_two * P_ac_cmd_pu / sym.max(Vpk, eps),
         i_A - i_A_cmd,
         i_B - i_B_cmd,
         i_C - i_C_cmd,
@@ -161,7 +161,7 @@ def get_emt_ideal_converter_multilinear(
         u_sin: sym.sin(phi_v),
         i_d_cmd: i_d_init,
         i_q_cmd: i_q_init,
-        i_dc: -P_dc_init_pu / (Vdc_ref + eps),
+        i_dc: -P_dc_init_pu / sym.max(Vdc_ref, eps),
         P_ref: p_ref_expr,
         Q_ref: q_ref_expr,
         Vdc_ref: vdc_ref_expr,
@@ -196,6 +196,15 @@ def get_emt_ideal_converter_multilinear(
         VarPowerFlowReferenceType.v_B: v_B,
         VarPowerFlowReferenceType.v_C: v_C,
         VarPowerFlowReferenceType.Vdc: v_dc,
+        # VSC branches connect the DC from-terminal to the AC to-terminal.
+        VarPowerFlowReferenceType.Vf_dc: v_dc,
+        VarPowerFlowReferenceType.vt_A: v_A,
+        VarPowerFlowReferenceType.vt_B: v_B,
+        VarPowerFlowReferenceType.vt_C: v_C,
+        VarPowerFlowReferenceType.If_dc: i_dc,
+        VarPowerFlowReferenceType.it_A: i_A,
+        VarPowerFlowReferenceType.it_B: i_B,
+        VarPowerFlowReferenceType.it_C: i_C,
         VarPowerFlowReferenceType.i_A: i_A,
         VarPowerFlowReferenceType.i_B: i_B,
         VarPowerFlowReferenceType.i_C: i_C,
@@ -208,6 +217,8 @@ def get_emt_ideal_converter_multilinear(
 
     templ.block.api_obj_mapping = {
         ParamPowerFlowReferenceType.Sbase: sbase,
+        # Voltage control starts from the active transfer solved by power flow.
+        ParamPowerFlowReferenceType.P0: P0,
         ParamPowerFlowReferenceType.omega_base: omega_base,
         ParamPowerFlowReferenceType.converter_control_mode_1: control1,
         ParamPowerFlowReferenceType.converter_control_mode_2: control2,
