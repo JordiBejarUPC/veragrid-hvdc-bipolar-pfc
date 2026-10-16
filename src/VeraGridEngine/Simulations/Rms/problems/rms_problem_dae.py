@@ -116,11 +116,12 @@ def _resolve_rms_constant_parameter_value(
 ) -> Const:
     """Resolve one RMS constant before registering it in the DAE problem.
 
-    Numerical template constants are self-contained. A ``Const(None)`` is a
-    required static-device placeholder and is valid only when
-    ``api_obj_mapping`` has supplied a concrete value. Failing during problem
-    assembly keeps the null constant out of the numerical compiler and reports
-    the exact device and block contract that must be corrected.
+    This check applies only to constants declared in ``block.parameters``.
+    Each must have a numerical value before DAE assembly, supplied either by
+    the template or by ``api_obj_mapping`` for a ``Const(None)`` placeholder.
+    Runtime parameters in ``event_dict``, including control references, are
+    resolved separately and may obtain their values from power-flow seeding
+    or model initialization expressions. They are not checked here.
 
     :param device: Static device that owns the RMS model.
     :param root_block: Complete RMS model assigned to ``device``.
@@ -169,8 +170,10 @@ def _resolve_rms_constant_parameter_value(
             "Unresolved RMS constant parameter "
             + f"'{parameter.name}' in block '{owner_block.name}' of "
             + f"{device.device_type.value} '{device.name}': {mapping_diagnostic}. "
-            + "A parameter declared as Const(None) must be linked to a supported "
-            + "static device property through the RMS root api_obj_mapping."
+            + "This Const(None) entry in block.parameters requires a numerical "
+            + "template value or a value supplied through api_obj_mapping before "
+            + "DAE assembly. Runtime control references in event_dict are "
+            + "resolved separately during initialization."
         )
     else:
         pass

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -55,32 +56,30 @@ def test_pf3_currents_use_phase_base_and_handle_missing_power_and_zero_voltage()
     vf = np.array([0.0j, 1.0 + 0.0j, -0.5 - 0.8j, 0.0j])
     vt = np.array([0.0j, 0.98 - 0.02j, -0.5 - 0.8j, -0.5 + 0.8j])
     currents_f, currents_t = EmtProblemDae.get_branch_currents(
-        context, 0, vf, vt, 100.0, None,
+        context, 0, vf, vt, 100.0, Line(),
     )
     np.testing.assert_allclose(currents_f, [0.0j, 0.9 - 0.3j, 0.0j, 0.0j])
     np.testing.assert_allclose(currents_t, [0.0j, 3 * np.conj((-29 - 8j) / 100 / vt[1]), 0.0j, 0.0j])
 
 
 def test_current_seed_policy_preserves_balanced_impedance_and_physical_neutral() -> None:
-    from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import _BranchCurrentParameters
-
     model = Block()
     model.external_mapping = {key: Var(key.name) for key in (Ref.if_N, Ref.it_N)}
     from_currents = np.array([2j, 1j, 2j, 3j])
     to_currents = -from_currents
     # PF3, balanced power fallback, impedance projection, and physical neutral.
-    for parameters, expected_neutral, persist_phase, persist_neutral in (
-        (None, -6.0, False, False),
-        (_BranchCurrentParameters(0j, 0.0, np.zeros((4, 4)), 0.0), -6.0, False, False),
-        (_BranchCurrentParameters(1j, 0.0, np.zeros((4, 4)), 0.0), -6.0, True, False),
-        (_BranchCurrentParameters(1j, 0.0, np.eye(4), 0.0), 2.0, True, True),
+    for preserve_current_seed, has_physical_g, expected_neutral, persist_phase, persist_neutral in (
+        (False, False, -6.0, False, False),
+        (False, False, -6.0, False, False),
+        (True, False, -6.0, True, False),
+        (True, True, 2.0, True, True),
     ):
         seeded = {}
         def set_seed(mdl, key, value, persist_after_native_init):
             seeded[key] = (value, persist_after_native_init)
         context = SimpleNamespace(set_if_exists=set_seed)
         EmtProblemDae._seed_branch_phase_currents(
-            context, model, from_currents, to_currents, parameters,
+            context, model, from_currents, to_currents, preserve_current_seed, has_physical_g,
         )
         np.testing.assert_allclose(seeded[Ref.if_N][0], np.sqrt(2) * expected_neutral)
         np.testing.assert_allclose(seeded[Ref.it_N][0], -np.sqrt(2) * expected_neutral)

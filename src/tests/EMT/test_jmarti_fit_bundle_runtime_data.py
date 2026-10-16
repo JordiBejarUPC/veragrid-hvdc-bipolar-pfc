@@ -158,12 +158,28 @@ def test_jmarti_fit_bundle_keeps_mode_alignment_and_optional_passivity_report() 
     assert fit_bundle.get_hres_fits()[1].get_mode_index() == 1
 
 
-def test_jmarti_runtime_data_builds_exact_discrete_coefficients_and_delay_split() -> None:
+def test_jmarti_runtime_data_preserves_trapezoidal_response_and_delay_split() -> None:
+    """Check filter response, including the direct term, against the continuous fit."""
     fit_bundle, runtime_data = _build_diagonal_modal_bundle()
     mode_data = runtime_data.get_mode_data()[0]
-    expected_alpha = np.exp(fit_bundle.get_yc_fits()[0].get_poles_s() * runtime_data.get_time_step_s())
+    time_step: float = runtime_data.get_time_step_s()
+    frequency_hz: np.ndarray = np.array([10.0, 50.0, 640.0])
+    z_values: np.ndarray = np.exp(2j * np.pi * frequency_hz * time_step)
+    s_values: np.ndarray = (2.0 / time_step) * (z_values - 1.0) / (z_values + 1.0)
 
     assert runtime_data.get_mode_count() == 2
     assert mode_data.get_delay_step_count() >= 0
     assert mode_data.get_residual_delay_s() >= 0.0
-    assert np.allclose(mode_data.get_yc_alpha(), expected_alpha, atol=1.0e-12)
+    for fit, alpha, beta, direct, proportional in (
+        (fit_bundle.get_yc_fits()[0], mode_data.get_yc_alpha(), mode_data.get_yc_beta(),
+         mode_data.get_yc_constant_term(), mode_data.get_yc_proportional_term()),
+        (fit_bundle.get_hres_fits()[0], mode_data.get_hres_alpha(), mode_data.get_hres_beta(),
+         mode_data.get_hres_constant_term(), mode_data.get_hres_proportional_term()),
+    ):
+        expected_response: np.ndarray = fit.get_constant_term() + fit.get_proportional_term() * s_values
+        discrete_response: np.ndarray = direct + proportional * s_values
+        for pole, residue in zip(fit.get_poles_s(), fit.get_residues()):
+            expected_response += residue / (s_values - pole)
+        for transition, gain in zip(alpha, beta):
+            discrete_response += gain / (z_values - transition)
+        np.testing.assert_allclose(discrete_response, expected_response, rtol=1.0e-10, atol=1.0e-12)

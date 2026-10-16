@@ -900,29 +900,6 @@ def test_pf3_explicit_tower_seed_reports_its_actual_algebraic_residual() -> None
     assert "algebraic residual" in damped.initialization_report.message
 
 
-def test_untransposed_tower_warns_and_uses_balanced_pf_line() -> None:
-    """Balanced PF selects matching EMT matrices without changing the tower."""
-    problem, context = build_two_bus_real_emt_case(
-        zip_load=False,
-        initialization_method=EmtInitializationMethod.Auto,
-        balanced_pf=True,
-    )
-    line = context.get_grid().lines[0]
-    fallback = problem._balanced_pf_line_fallbacks[line.idtag]
-    assert any("using scalar R/X/G/B" in entry.msg for entry in problem.logger.entries)
-    assert not np.allclose(line.ys.values, fallback.ys.values)
-    assert fallback.ys is not line.ys
-    assert fallback.ysh is not line.ysh
-    r, l, c, g = build_line_static_matrices(context.get_grid(), fallback)
-    omega = 2.0 * np.pi * context.get_grid().fBase
-    np.testing.assert_allclose(r, np.eye(3) * line.R, atol=1e-12)
-    np.testing.assert_allclose(l, np.eye(3) * line.X / omega, atol=1e-12)
-    np.testing.assert_allclose(c, np.eye(3) * line.B / (2 * omega), atol=1e-12)
-    np.testing.assert_allclose(g, np.eye(3) * line.G / 2, atol=1e-12)
-    assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
-    assert evaluate_algebraic_residual_inf(problem) < 1e-8
-
-
 def test_pi_line_matrix_parameters_receive_compiler_names() -> None:
     """
     Ensure pi-line static matrix parameters are visible to EMT compilation.

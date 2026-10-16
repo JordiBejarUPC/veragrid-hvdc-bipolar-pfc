@@ -57,6 +57,22 @@ def power_flow(grid: gce.MultiCircuit):
     return result
 
 
+def run_line_admittance_validation() -> None:
+    """Compare static PF and EMT line admittances and save matrices and plots.
+
+    The companion script accepts --steps, --tolerance and --output through its
+    command-line interface. This entry point uses that same interface.
+    """
+    from trunk.dynamics.pseudotransient.validate_line_admittances import main
+    main()
+
+
+def run_branch_model_validation() -> None:
+    """Audit transformer admittances and ideal-converter PF consistency."""
+    from trunk.dynamics.pseudotransient.validate_branch_models import main
+    main()
+
+
 def run_rms_model_wise() -> None:
     """Run the established per-model RMS pseudo-transient path."""
     grid, _ = build_rms_grid(set())

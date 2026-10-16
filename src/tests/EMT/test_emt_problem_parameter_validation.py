@@ -8,6 +8,7 @@ import pytest
 
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import (
     EmtProblemDae,
     _resolve_emt_constant_parameter_value,
@@ -20,7 +21,7 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, EmtInitializationMethod
 
 
 def _assert_mapping_target_is_required_runtime_parameter(
@@ -269,6 +270,7 @@ def test_unresolved_emt_runtime_parameter_reports_required_source() -> None:
     )
 
     problem: EmtProblemDae = EmtProblemDae.__new__(EmtProblemDae)
+    problem.options = EmtOptions(initialization_method=EmtInitializationMethod.Explicit)
     problem._variable_parameters = list((parameter,))
     problem._event_parameters_eqs = list((Const(None),))
     problem._init_eqs_flat = dict()
