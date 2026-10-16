@@ -776,7 +776,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                             dtau0=1.0,
                             max_iter=max(500, int(self.options.max_iter)),
-                            tol=1e-8,
+                            tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
                         )
 
@@ -969,7 +969,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         dtau0=1e-4,
                         max_iter=max(500, int(self.options.max_iter)),
-                        tol=1e-8,
+                        tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
@@ -1082,7 +1082,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         max_iter=100,
-                        tol=1e-5,
+                        tol=min(1e-5, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
@@ -1498,7 +1498,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         # we mark the problem as ready for simulation
         if self.options.initialization_method in (
-                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
+                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto,
+                RmsInitializationMethod.PseudoTransient):
             # Record the completed replay/latch snapshot in its existing UID owner.
             initial_parameter: Var
             for initial_parameter in self._variable_parameters:

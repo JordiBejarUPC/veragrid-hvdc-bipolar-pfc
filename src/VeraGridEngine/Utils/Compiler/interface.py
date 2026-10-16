@@ -8,12 +8,16 @@ from __future__ import annotations
 
 import os
 import platform
+from pathlib import Path
 import shutil
 import subprocess
 from abc import ABC, abstractmethod
 from typing import Any
+from VeraGridEngine.Utils.Compiler.library_inspection import (
+    CompilerInspectionTool, resolve_compiler_inspector, build_export_inspection_command, parse_compiler_exports,
+)
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import CompilerName, OperatingSystem
+from VeraGridEngine.enumerations import CompilerName, NativeCompilerFramework, OperatingSystem
 
 
 def ensure_output_directory(output_dir: str, logger: Logger | None = None) -> bool:
@@ -94,6 +98,11 @@ class CompilerInterface(ABC):
         """
         self.logger: Logger = logger if logger is not None else Logger()
         self.executable_path: str = executable_path if executable_path is not None else compiler_name
+        self._inspection_driver: CompilerName | None
+        try:
+            self._inspection_driver = CompilerName(compiler_name)
+        except ValueError:
+            self._inspection_driver = None
         self.setup_valid: bool = self._is_setup_valid()
         if self.setup_valid:
             return
@@ -105,13 +114,33 @@ class CompilerInterface(ABC):
         """Run a compiler command and log all process failures.
 
         :param command: Executable and command-line arguments.
-        :param cwd: Working directory.
+        :param cwd: Requested working directory; Windows GCC-compatible tools
+            use their compiler directory to resolve installed runtime DLLs.
         :return: Completed subprocess result with captured text output.
         """
+        execution_directory: str = cwd
+        execution_command: list[str] = command
+        if platform.system() == "Windows" and self._inspection_driver in (CompilerName.GCC, CompilerName.CLANG):
+            compiler_executable: str | None = shutil.which(self.executable_path)
+            if compiler_executable is not None:
+                # MSYS2 child tools need the selected compiler's runtime DLLs in
+                # their working directory; this changes no parent or environment state.
+                execution_directory = str(Path(compiler_executable).resolve().parent)
+                command_executable: str | None = shutil.which(command[0]) if command else None
+                if command_executable is not None:
+                    # Preserve executable paths relative to the caller before selecting child cwd.
+                    execution_command = list(command)
+                    execution_command[0] = str(Path(command_executable).resolve())
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
         # Capture both streams so compiler diagnostics remain available in Logger after failure.
         try:
             result: subprocess.CompletedProcess[str] = subprocess.run(
-                command, cwd=cwd, check=False, capture_output=True, text=True
+                execution_command, cwd=execution_directory, check=False, capture_output=True, text=True, errors="replace"
             )
         except OSError as error:
             self.logger.add_error(f"Compiler executable failed: {' '.join(command)}; {error}")
@@ -152,15 +181,46 @@ class CompilerInterface(ABC):
         """
         pass
 
-    @abstractmethod
-    def _execute_command(self, command: list[str], cwd: str) -> subprocess.CompletedProcess[Any]:
-        """Execute a compiler command.
+    def _get_export_inspector(self) -> tuple[CompilerInspectionTool, Path] | None:
+        """Resolve this executable compiler's existing static inspection tool.
 
-        :param command: Executable and arguments.
-        :param cwd: Working directory.
-        :return: Completed subprocess result.
+        :return: Available command protocol and executable, or None.
         """
-        pass
+        return resolve_compiler_inspector(self.executable_path, self._inspection_driver)
+
+    def supports_export_inspection(self) -> bool:
+        """Check static inspection capability before creating build artifacts.
+
+        :return: True when this configured handler can inspect exports.
+        """
+        return self.setup_valid and self._get_export_inspector() is not None
+
+    def get_exported_symbols(self, library_path: str) -> tuple[str, ...]:
+        """Inspect named exports using this handler's installed tool.
+
+        :param library_path: Shared library to inspect without loading it.
+        :return: Normalized source-level exported names.
+        :raises RuntimeError: When inspection is unavailable or fails.
+        """
+        inspector: tuple[CompilerInspectionTool, Path] | None = self._get_export_inspector()
+        if inspector is None:
+            raise RuntimeError("The selected compiler does not support static export inspection")
+        else:
+            library: Path = Path(library_path).resolve(strict=True)
+            command: list[str] = build_export_inspection_command(inspector[0], inspector[1], library)
+            # Reuse process diagnostics; inspection never acquires a loader reference.
+            result: subprocess.CompletedProcess[str] = self._run_command(command, str(library.parent))
+            if result.returncode != 0:
+                raise RuntimeError("Compiler could not inspect shared-library exports: " + result.stderr.strip())
+            else:
+                return parse_compiler_exports(result.stdout, inspector[0])
+
+    def get_native_framework(self) -> NativeCompilerFramework | None:
+        """Identify an explicitly selected native provider.
+
+        :return: Native framework, or None for a generic executable handler.
+        """
+        return None
 
     @abstractmethod
     def _is_setup_valid(self) -> bool:
@@ -231,17 +291,19 @@ class GCCHandler(CompilerInterface):
         include_flags: list[str] = list()
         if include_directories is not None:
             for include_directory in include_directories:
-                include_flags.extend(["-I", include_directory])
+                include_flags.extend(["-I", os.path.abspath(include_directory)])
         else:
             pass
         for source_file in source_files:
             object_file: str = os.path.join(
                 output_dir, f"{os.path.splitext(os.path.basename(source_file))[0]}.o"
             )
-            # Keep object files in the build directory; they are temporary inputs to the linker.
-            object_files.append(object_file)
+            # Resolve caller-relative paths before Windows child tools use the
+            # compiler directory to locate their existing runtime DLLs.
+            object_files.append(os.path.abspath(object_file))
             compile_result: subprocess.CompletedProcess[Any] = self._execute_command(
-                [self.executable_path, "-c", "-fPIC"] + include_flags + [source_file, "-o", object_file], os.getcwd()
+                [self.executable_path, "-c", "-fPIC"] + include_flags
+                + [os.path.abspath(source_file), "-o", os.path.abspath(object_file)], os.getcwd()
             )
             if not self._command_succeeded(compile_result):
                 return ""
@@ -249,7 +311,7 @@ class GCCHandler(CompilerInterface):
                 pass
         # Link only after every source has produced a successful object file.
         link_result: subprocess.CompletedProcess[Any] = self._execute_command(
-            [self.executable_path, "-shared"] + object_files + ["-o", library_path], os.getcwd()
+            [self.executable_path, "-shared"] + object_files + ["-o", os.path.abspath(library_path)], os.getcwd()
         )
         if not self._command_succeeded(link_result):
             return ""
@@ -488,6 +550,7 @@ class Compiler:
             logger: Logger | None = None,
             compiler_paths: dict[CompilerName, str] | None = None,
             compiler_directory: str | None = None,
+            compiler_handler: CompilerInterface | None = None,
     ) -> None:
         """Initialize the compiler coordinator.
 
@@ -496,6 +559,7 @@ class Compiler:
         :param logger: Optional logger to retain and share with the handler.
         :param compiler_paths: Optional explicit executable paths by compiler.
         :param compiler_directory: Optional directory searched for compiler executables.
+        :param compiler_handler: Explicit provider; bypasses unrelated discovery and setup.
         :return: None.
         """
         # Store the logger first because detection and handler validation can fail during construction.
@@ -504,17 +568,45 @@ class Compiler:
         # Detect the platform once so every later decision uses the same snapshot.
         self._operating_system: str = self.detect_os()
         # Resolve paths before probing; probes and handlers must use identical executables.
-        self._compiler_paths: dict[CompilerName, str | None] = self._resolve_compiler_paths(
-            compiler_paths, compiler_directory
-        )
-        # Probe all candidates before selecting one so a failed request can fall back safely.
-        self._compiler_status: dict[CompilerName, dict[str, Any]] = self.check_compiler_availability()
-        # Requested selection is preferred, but availability determines whether fallback is needed.
-        self._handler: CompilerInterface | None = self._select_handler(compiler_name)
+        self._compiler_paths: dict[CompilerName, str | None]
+        self._compiler_status: dict[CompilerName, dict[str, Any]]
+        self._handler: CompilerInterface | None
+        if compiler_handler is None:
+            self._compiler_paths = self._resolve_compiler_paths(compiler_paths, compiler_directory)
+            # Preserve the existing generic discovery and fallback behavior.
+            self._compiler_status = self.check_compiler_availability()
+            self._handler = self._select_handler(compiler_name)
+        else:
+            # Package providers have no executable probes; empty reports mean unperformed discovery.
+            self._compiler_paths = dict()
+            self._compiler_status = dict()
+            self._handler = compiler_handler if compiler_handler.setup_valid else None
         self._selected_compiler: CompilerName | None = self._identify_handler(self._handler)
         self._compiled_library_path: str | None = None
         # Detection is observable through Logger; no aggregate report object is required.
-        self._log_detection_info()
+        if compiler_handler is None:
+            self._log_detection_info()
+        else:
+            self.logger.add_info("Explicit compiler provider selected", value=str(compiler_handler.get_native_framework()))
+
+    def supports_export_inspection(self) -> bool:
+        """Expose the selected handler's static inspection capability.
+
+        :return: True when a usable handler supplies export inspection.
+        """
+        return self._handler is not None and self._handler.supports_export_inspection()
+
+    def get_exported_symbols(self, library_path: str) -> tuple[str, ...]:
+        """Delegate static export inspection to the selected provider.
+
+        :param library_path: Shared library to inspect without acquiring a loader reference.
+        :return: Normalized named exports.
+        :raises RuntimeError: When no compiler provider is available.
+        """
+        if self._handler is None:
+            raise RuntimeError("No compiler provider is available for static inspection")
+        else:
+            return self._handler.get_exported_symbols(library_path)
 
     def _log_detection_info(self) -> None:
         """Write the complete detection state to the coordinator logger.
@@ -771,7 +863,7 @@ class Compiler:
             # A successful version/help command proves that this exact executable is invocable.
             try:
                 completed_process: subprocess.CompletedProcess[str] = subprocess.run(
-                    command, capture_output=True, text=True, check=True
+                    command, capture_output=True, text=True, errors="replace", check=True
                 )
                 result["available"] = True
                 result["stdout"] = completed_process.stdout.strip()

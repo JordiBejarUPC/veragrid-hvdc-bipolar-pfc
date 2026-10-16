@@ -974,6 +974,11 @@ class BlockSymbolDraftRow:
             # runtime references from misplaced parent/child static mappings.
             self._external_reference: VarPowerFlowReferenceType | None = None
             self._static_reference: ParamPowerFlowReferenceType | None = static_reference
+        elif kind == BlockSymbolKind.EVENT_PARAMETER and external_reference is not None:
+            # Preserve the model's declared PF source even when this editor does
+            # not allow authoring a new runtime-reference mapping for the row.
+            self._external_reference = external_reference
+            self._static_reference = None
         elif self.supports_external_reference():
             self._external_reference = external_reference
             self._static_reference = None
@@ -1346,9 +1351,11 @@ def get_ordered_block_symbols(block: Block) -> List[Var]:
         else:
             pass
 
-    mapped_parameter: Var
+    # Unassigned static references carry no symbol to display, just as an
+    # unassigned external initialization reference carries no visible identity.
+    mapped_parameter: Var | None
     for mapped_parameter in block.api_obj_mapping.values():
-        if mapped_parameter not in result:
+        if isinstance(mapped_parameter, Var) and mapped_parameter not in result:
             result.append(mapped_parameter)
         else:
             pass
@@ -1367,7 +1374,9 @@ def get_variable_external_reference(block: Block,
     reference: VarPowerFlowReferenceType
     mapped_variable: Var | None
     for reference, mapped_variable in block.external_mapping.items():
-        if mapped_variable is variable and result is None:
+        if (mapped_variable is not None
+                and (mapped_variable is variable or mapped_variable.uid == variable.uid)
+                and result is None):
             result = reference
         else:
             pass
@@ -1384,9 +1393,11 @@ def get_variable_static_reference(block: Block,
     """
     result: ParamPowerFlowReferenceType | None = None
     reference: ParamPowerFlowReferenceType
-    mapped_variable: Var
+    mapped_variable: Var | None
     for reference, mapped_variable in block.api_obj_mapping.items():
-        if mapped_variable is variable and result is None:
+        if (mapped_variable is not None
+                and (mapped_variable is variable or mapped_variable.uid == variable.uid)
+                and result is None):
             result = reference
         else:
             pass
@@ -2301,7 +2312,8 @@ def apply_symbol_mapping(block: Block,
     external_key: VarPowerFlowReferenceType
     mapped_external_variable: Var | None
     for external_key, mapped_external_variable in block.external_mapping.items():
-        if mapped_external_variable is variable:
+        if (mapped_external_variable is not None
+                and (mapped_external_variable is variable or mapped_external_variable.uid == variable.uid)):
             external_keys_to_remove.append(external_key)
         else:
             pass
@@ -2323,9 +2335,10 @@ def apply_symbol_mapping(block: Block,
     if manages_static_mapping:
         static_keys_to_remove: List[ParamPowerFlowReferenceType] = list()
         static_key: ParamPowerFlowReferenceType
-        mapped_static_variable: Var
+        mapped_static_variable: Var | None
         for static_key, mapped_static_variable in block.api_obj_mapping.items():
-            if mapped_static_variable is variable:
+            if (mapped_static_variable is not None
+                    and (mapped_static_variable is variable or mapped_static_variable.uid == variable.uid)):
                 static_keys_to_remove.append(static_key)
             else:
                 pass

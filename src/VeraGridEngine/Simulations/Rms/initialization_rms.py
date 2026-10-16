@@ -578,14 +578,16 @@ def run_rms_consistent_initialization(
     The gauge-conditioned solve cannot replace acceptance of original nodal rows.
 
     :param problem: Assembled native problem after its startup parameter replay.
-    :param options: Selected ConsistentNewton/Auto mode and required tolerance.
+    :param options: Selected ConsistentNewton/Auto/PTC mode and required tolerance.
+        PTC retains its existing PF anchors and finite seeded states.
     :return: True for a finite accepted candidate; False for Auto failure without writeback.
     :raises RuntimeError: If strict consistency or initial finiteness fails.
     :raises ValueError: If the selected method is unsupported.
     """
     if options.initialization_method not in (
-            RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
-        raise ValueError("run_rms_consistent_initialization requires ConsistentNewton or Auto")
+            RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto,
+            RmsInitializationMethod.PseudoTransient):
+        raise ValueError("run_rms_consistent_initialization requires ConsistentNewton, Auto or PseudoTransient")
     else:
         pass
 
@@ -609,8 +611,14 @@ def run_rms_consistent_initialization(
     else:
         raise RuntimeError("RMS consistent initialization requires finite initial values")
 
+    # PTC already freezes PF anchors while solving device copies. Global
+    # acceptance must preserve those anchors and seeded differential states;
+    # the existing collector still owns which algebraic coordinates are voltage.
+    fix_pf_bus_voltages: bool = (
+        options.initialization_method == RmsInitializationMethod.PseudoTransient
+        or bool(options.init_fix_pf_bus_voltages))
     payload: Tuple[List[Var], List[Expr]] | None = _collect_initialization_problem(
-        problem=problem, fix_pf_bus_voltages=bool(options.init_fix_pf_bus_voltages))
+        problem=problem, fix_pf_bus_voltages=fix_pf_bus_voltages)
     converged: bool
     if payload is None:
         converged = True

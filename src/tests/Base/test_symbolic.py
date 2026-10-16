@@ -7,8 +7,9 @@ import math
 import numpy as np
 from typing import Any, Callable, Dict
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
-from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
+from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.Symbolic.jit_compiler import SubexpressionAnalyzer
+from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import DAGNode, structural_hash, to_dag
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     DynamicModelContract,
@@ -44,7 +45,7 @@ def test_complex_projection_derivatives_match_real_coordinate_finite_difference(
     :param use_jit: Whether to compile the symbolic derivative with numba.
     :return: None; verify three operating points and every real coordinate.
     """
-    variables: list[sym.Var] = list(sym.Var(name) for name in ("P", "Q", "Vm", "angle"))
+    variables: list[sym.Var] = list(sym.Var(name) for name in ("P", "Q", "Vm", "angle", "P"))
     current: sym.Expr = sym.conj(variables[0] + 1j * variables[1]) / sym.conj(
         variables[2] * sym.exp(1j * variables[3]))
     names: dict[int, str] = dict((var.uid, f"x[{i}]") for i, var in enumerate(variables))
@@ -54,12 +55,15 @@ def test_complex_projection_derivatives_match_real_coordinate_finite_difference(
         compiler_names_dict=names, alias_names_dict=aliases, VARS_NAME="x",
         DIFF_NAME="dx", EVENT_PARAMS_NAME="events", PARAMS_NAME="parameters", use_jit=use_jit)
     empty: np.ndarray = np.zeros(0, dtype=np.float64)
-    sample: tuple[float, float, float, float]
-    for sample in ((0.8, 0.2, 1.0, 0.0), (-0.4, 0.3, 0.73, -0.6), (1.2, -0.5, 1.3, 1.1)):
+    # The final coordinate shares a display name with P but has a different UID;
+    # it must contribute neither numerical values nor sparse Jacobian storage.
+    assert jacobian.J.indptr[-1] == jacobian.J.indptr[-2]
+    sample: tuple[float, float, float, float, float]
+    for sample in ((0.8, 0.2, 1.0, 0.0, 0.7), (-0.4, 0.3, 0.73, -0.6, -1.4), (1.2, -0.5, 1.3, 1.1, 3.0)):
         values: np.ndarray = np.asarray(sample, dtype=np.float64)
-        expected: np.ndarray = np.empty((2, 4), dtype=np.float64)
+        expected: np.ndarray = np.empty((2, 5), dtype=np.float64)
         index: int
-        for index in range(4):
+        for index in range(5):
             plus: np.ndarray = values.copy()
             minus: np.ndarray = values.copy()
             plus[index] += 1e-6
@@ -87,6 +91,18 @@ def test_complex_projection_derivatives_preserve_uid_and_dt() -> None:
     projected: sym.Expr = sym.real(sym.conj(derivative * (1.0 + 2.0j)))
     scaled: sym.Expr = projected.diff(variable, dt=sym.Const(0.25))
     assert scaled.eval_uid(dict(((derivative.uid, 2.0),))) == 4.0
+    # Dependency selection must retain the base coordinate of a derivative
+    # occurrence, so the existing timestep scaling survives sparse compilation.
+    names: dict[int, str] = dict(((variable.uid, "x[0]"), (unrelated.uid, "x[1]"), (derivative.uid, "dx[0]")))
+    aliases: dict[int, str] = dict(((variable.uid, "coordinate_0"), (unrelated.uid, "coordinate_1"), (derivative.uid, "derivative_0")))
+    jacobian: SymbolicJacobian = SymbolicJacobian(
+        eqs=list((projected,)), variables=list((variable, unrelated)),
+        compiler_names_dict=names, alias_names_dict=aliases, VARS_NAME="x",
+        DIFF_NAME="dx", EVENT_PARAMS_NAME="events", PARAMS_NAME="parameters", use_jit=False)
+    empty: np.ndarray = np.zeros(0, dtype=np.float64)
+    observed: np.ndarray = jacobian(np.asarray((3.0, 7.0)), np.asarray((2.0,)), empty, empty, h=0.25).toarray()
+    np.testing.assert_array_equal(observed, np.asarray(((4.0, 0.0),)))
+    assert jacobian.J.nnz == 1
 
 def test_const_eval() -> None:
     assert sym.Const(42).eval() == 42
@@ -1480,3 +1496,135 @@ def test_block_parser_only_warns_for_broken_optional_mapping_references() -> Non
 #     c = sym.Const(1)
 #     with pytest.raises(AttributeError):
 #         c.value = 2  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("use_jit", [False, True])
+@pytest.mark.parametrize("point", [(0.7, 1.2), (-0.7, 1.2), (0.7, -1.2), (-0.7, -1.2)])
+def test_generated_values_and_jacobian_preserve_ordered_operations(use_jit: bool,
+                                                                  point: tuple[float, float]) -> None:
+    """Check emitted angle, powers and negation against independent formulas.
+
+    :param use_jit: Whether the same expression is executed through Numba.
+    :param point: Nonsymmetric point away from the atan2 singularity/branch cut.
+    :return: None; value, analytic slope and finite-difference evidence must agree.
+    """
+    x: sym.Var = sym.Var("x")
+    y: sym.Var = sym.Var("y")
+    expressions: list[sym.Expr] = list((sym.atan2(x, y), (x ** 2) ** 3,
+                                        x ** (sym.Const(2) ** 3), (-x) ** 2,
+                                        -(x ** 2), (-x) * y, x - (y - x)))
+    names: Dict[int, str] = dict(((x.uid, "values[0]"), (y.uid, "values[1]")))
+    aliases: Dict[int, str] = dict(((x.uid, "x0"), (y.uid, "y0")))
+    values: np.ndarray = np.array(point, dtype=float)
+    empty: np.ndarray = np.zeros(0, dtype=float)
+    vector: SymbolicVector = SymbolicVector(expressions, names, aliases,
+                                           "values", "diff", "events", "params", use_jit=use_jit)
+    jacobian: SymbolicJacobian = SymbolicJacobian(expressions, list((x, y)), names, aliases,
+                                                 "values", "diff", "events", "params", use_jit=use_jit)
+    xv: float = point[0]
+    yv: float = point[1]
+    expected: np.ndarray = np.array((np.arctan2(xv, yv), xv ** 6, xv ** 8,
+                                      xv ** 2, -xv ** 2, -xv * yv, 2 * xv - yv))
+    expected_jacobian: np.ndarray = np.array(((yv / (xv*xv + yv*yv), -xv / (xv*xv + yv*yv)),
+                                               (6*xv**5, 0), (8*xv**7, 0), (2*xv, 0),
+                                               (-2*xv, 0), (-yv, -xv), (2, -1)))
+    np.testing.assert_allclose(vector(values, empty, empty, empty), expected, rtol=2e-12, atol=2e-12)
+    np.testing.assert_allclose(jacobian(values, empty, empty, empty, 0.01).toarray(),
+                               expected_jacobian, rtol=2e-12, atol=2e-12)
+    numerical: np.ndarray = np.zeros((len(expressions), 2))
+    index: int
+    for index in range(2):
+        upper: np.ndarray = values.copy()
+        lower: np.ndarray = values.copy()
+        upper[index] += 1e-6
+        lower[index] -= 1e-6
+        upper_result: np.ndarray = vector(upper, empty, empty, empty).copy()
+        lower_result: np.ndarray = vector(lower, empty, empty, empty).copy()
+        numerical[:, index] = (upper_result - lower_result) / 2e-6
+    np.testing.assert_allclose(numerical, expected_jacobian, rtol=2e-7, atol=2e-7)
+    # A negative constant base with a variable exponent must keep its grouping;
+    # integer-valued runtime exponents provide an independent real-valued oracle.
+    negative_base: SymbolicVector = SymbolicVector(list((sym.Const(-2.0) ** x,)),
+        names, aliases, "values", "diff", "events", "params", use_jit=use_jit)
+    assert negative_base(np.array((2.0, 0.0)), empty, empty, empty)[0] == 4.0
+    assert negative_base(np.array((4.0, 0.0)), empty, empty, empty)[0] == 16.0
+
+    # Native initialization binds finite boundary values with repr(value).
+    # A compound binding exercises the same inline fallback without alias reuse.
+    binding: str
+    binding_value: float
+    expression: sym.Expr
+    target: float
+    for binding, binding_value in (("-2.0", -2.0), ("values[0] - values[1]", xv - yv)):
+        boundary_names: Dict[int, str] = dict(((x.uid, binding), (y.uid, "values[1]")))
+        for expression, target in ((x ** 2, binding_value * binding_value), (-x, -binding_value), (x * 3, binding_value * 3)):
+            boundary_vector: SymbolicVector = SymbolicVector(list((expression,)), boundary_names, aliases,
+                "values", "diff", "events", "params", use_jit=use_jit)
+            assert boundary_vector(values, empty, empty, empty)[0] == pytest.approx(target, rel=2e-12, abs=2e-12)
+
+
+def test_binary_structural_identity_keeps_atan2_order() -> None:
+    """Retain ordered angle operands without losing minimum/maximum symmetry.
+
+    :return: None; swapped angles must have distinct structural/DAG identity.
+    """
+    x: sym.Var = sym.Var("x")
+    y: sym.Var = sym.Var("y")
+    memo: Dict[str, DAGNode] = dict()
+    assert structural_hash(sym.atan2(x, y)) != structural_hash(sym.atan2(y, x))
+    assert to_dag(sym.atan2(x, y), memo) is not to_dag(sym.atan2(y, x), memo)
+    assert structural_hash(sym.Func2("min", x, y)) == structural_hash(sym.Func2("min", y, x))
+    assert structural_hash(sym.Func2("max", x, y)) == structural_hash(sym.Func2("max", y, x))
+
+
+@pytest.mark.parametrize("use_jit", [False, True])
+def test_ordered_emission_preserves_uid_randomness_and_output_aliasing(use_jit: bool) -> None:
+    """Exercise compiler boundaries that algebraic or global CSE can violate.
+
+    :param use_jit: Execute the alias-collision controls through Python or Numba.
+    :return: None; distinct UIDs, stochastic calls and output ordering survive.
+    """
+    x: sym.Var = sym.Var("same")
+    y: sym.Var = sym.Var("same")
+    analyzer: SubexpressionAnalyzer = SubexpressionAnalyzer()
+    names: Dict[int, str] = dict(((x.uid, "values[0]"), (y.uid, "values[1]")))
+    aliases: Dict[int, str] = dict(((x.uid, "a0"), (y.uid, "a1")))
+    empty: np.ndarray = np.zeros(0)
+    vector: SymbolicVector = SymbolicVector(list(((x + 1) * (y + 1),)), names, aliases,
+                                           "values", "diff", "events", "params", use_jit=False)
+    assert vector(np.array((2.0, 4.0)), empty, empty, empty)[0] == 15.0
+    # The alias is used only by later roots, but is assigned before the entire
+    # batch. A first-root temporary must reserve it even when that root reads x.
+    late_aliases: Dict[int, str] = dict(((x.uid, "a0"), (y.uid, "_vg_shared_0")))
+    late_alias_vector: SymbolicVector = SymbolicVector(list((x + 1, y + 1, 2 * y)), names,
+        late_aliases, "values", "diff", "events", "params", use_jit=use_jit)
+    np.testing.assert_array_equal(late_alias_vector(np.array((2.0, 4.0)), empty, empty, empty),
+                                   np.array((3.0, 5.0, 8.0)))
+    late_alias_jacobian: SymbolicJacobian = SymbolicJacobian(list((x*x, y*y, y*y*y)),
+        list((x, y)), names, late_aliases, "values", "diff", "events", "params", use_jit=use_jit)
+    np.testing.assert_array_equal(late_alias_jacobian(np.array((2.0, 4.0)), empty, empty,
+        empty, 0.01).toarray(), np.array(((4.0, 0.0), (0.0, 8.0), (0.0, 48.0))))
+    stochastic: sym.Expr = sym.Func(sym.Const(0), "rand")
+    assignments: list[str]
+    replacements: Dict[int, str]
+    assignments, replacements = analyzer.emit_ordered_assignments(stochastic + stochastic, names)
+    assert assignments == list() and replacements == dict()
+    stochastic_source: str = sym.expression2numba(stochastic + stochastic, names, 0, replacements)
+    assert stochastic_source.count("np.random.rand()") == 2
+    assignments, replacements = analyzer.emit_ordered_assignments(x * x, dict(((x.uid, "np.random.rand()"),)))
+    assert assignments == list() and replacements == dict()
+    # Two different UIDs can intentionally read the same slot. A first output
+    # write must be visible to the next equation when the original inline path
+    # would read that slot again. Sharing must stop at the output boundary.
+    shared_slot_names: Dict[int, str] = dict(((x.uid, "values[0]"), (y.uid, "values[0]")))
+    aliased: SymbolicVector = SymbolicVector(list((x + 1, 2 * y)), shared_slot_names, aliases,
+                                            "values", "diff", "events", "params", use_jit=False)
+    values: np.ndarray = np.array((2.0, 0.0))
+    assert aliased.func is not None
+    aliased.func(values, empty, empty, empty, values)
+    np.testing.assert_array_equal(values, np.array((3.0, 6.0)))
+    # Exact singular-domain behavior remains owned by the original emitter and
+    # simplification path; a zero-slope floor derivative stays canonical zero.
+    singular: sym.Expr = sym.Func(sym.BinOp(sym.Const(0), "**", sym.Const(0)), "floor")
+    derivative: sym.Expr = singular.diff(x)
+    assert isinstance(derivative, sym.Const) and derivative.value == 0

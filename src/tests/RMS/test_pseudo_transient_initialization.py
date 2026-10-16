@@ -5,7 +5,11 @@ import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
+from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
 from VeraGridEngine.Simulations.Rms.initialization import PseudoTransientInitProblem, init_pseudo_transient
 from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const, log
@@ -19,7 +23,7 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, VarPowerFlowReferenceType
 
 
 @pytest.mark.parametrize("seed,bistable,invalid_rhs,invalid_update", (
@@ -360,22 +364,42 @@ def test_external_boundary_seed_availability_is_not_array_finiteness() -> None:
         assert seeds[unknown.uid] == solved[unknown.uid]
 
 
-def test_native_rms_pseudo_transient_preserves_pf_operating_point() -> None:
+@pytest.mark.parametrize("startup_q_error", (0.0, 3e-6))
+@pytest.mark.parametrize("formulation", (RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized, RmsProblemTypes.PowerBalanceFullVectorized))
+def test_native_rms_pseudo_transient_preserves_pf_operating_point(
+        startup_q_error: float, formulation: RmsProblemTypes) -> None:
     """Validate native PTC against the original converged network boundaries.
 
-    :return: None; verify terminal voltages, source data and assembled residuals.
+    :param startup_q_error: Bounded reactive runtime-guess mismatch before global acceptance.
+    :param formulation: Existing native power-balance assembly owning the compiled equations.
+    :return: None; verify terminal voltages, fixed states, source data and original residuals.
     """
     grid: gce.MultiCircuit
     pf: gce.PowerFlowResults
     grid, pf = build_supported_vectorized_ac_load_case()
     powers: np.ndarray = np.asarray((grid.loads[0].P, grid.loads[0].Q))
-    problem: RmsProblemDae = RmsProblemDae(
-        grid=grid, options=gce.RmsOptions(initialization_method=RmsInitializationMethod.PseudoTransient), pf_results=pf)
+    problem: RmsProblemTemplate = build_rms_problem(
+        grid=grid, options=gce.RmsOptions(problem_type=formulation,
+        initialization_method=RmsInitializationMethod.PseudoTransient), pf_results=pf)
+    initial_states: np.ndarray = problem.get_x0()[:problem.get_states_number()].copy()
+    pf_voltage: np.ndarray = pf.voltage.copy()
+    reactive_power: Var = grid.generators[0].rms_model.E(VarPowerFlowReferenceType.Q)
+    # Perturb only a runtime algebraic guess. The global owner must close the
+    # original assembled equations without inventing physical data or moving PF.
+    problem.init_guess[reactive_power.uid] += startup_q_error
     problem.set_events_group(gce.RmsEventsGroup(name="PF preservation"))
     values: np.ndarray = problem.get_x0()
     problem.update_variable_params(t=0.0, x_snapshot=values)
     assert np.max(np.abs(problem.rhs_algebraic(values, problem.get_dx0()))) <= 1e-6
-    assert np.max(np.abs(problem.rhs_state(values, problem.get_dx0()))) <= 1e-6
+    # Each existing formulation owns a different state-residual interface.
+    state_residual: np.ndarray
+    if isinstance(problem, (RmsProblemDaeVec, RmsProblemDaeFullVec)):
+        problem.update_input_matrices_by_model(values, problem.get_dx0())
+        state_residual = problem.rhs_state_vec()
+    else:
+        assert isinstance(problem, RmsProblemDae)
+        state_residual = problem.rhs_state(values, problem.get_dx0())
+    assert np.max(np.abs(state_residual)) <= 1e-6
     index: int
     bus: gce.Bus
     for index, bus in enumerate(grid.buses):
@@ -384,6 +408,9 @@ def test_native_rms_pseudo_transient_preserves_pf_operating_point() -> None:
         assert values[problem.uid2idx_vars[magnitude.uid]] == pytest.approx(abs(pf.voltage[index]), abs=1e-6)
         assert values[problem.uid2idx_vars[angle.uid]] == pytest.approx(np.angle(pf.voltage[index]), abs=1e-6)
     np.testing.assert_array_equal(powers, np.asarray((grid.loads[0].P, grid.loads[0].Q)))
+
+    np.testing.assert_array_equal(initial_states, values[:problem.get_states_number()])
+    np.testing.assert_array_equal(pf_voltage, pf.voltage)
 
 
 def _build_complete_generator_grid_without_init_equations() -> gce.MultiCircuit:
@@ -452,7 +479,8 @@ def _build_complete_generator_grid_without_init_equations() -> gce.MultiCircuit:
     return grid
 
 
-def test_pseudo_transient_initializes_complete_generator_without_init_equations() -> None:
+@pytest.mark.parametrize("repetition", (0, 1, 2, 3))
+def test_pseudo_transient_initializes_complete_generator_without_init_equations(repetition: int) -> None:
     """
     Test pseudo-transient initialization on the complete-generator RMS script model.
 
@@ -461,6 +489,7 @@ def test_pseudo_transient_initializes_complete_generator_without_init_equations(
     intended pseudo-transient fallback path without relying on symbolic explicit
     initialization equations.
 
+    :param repetition: Independent native initialization without RNG reseeding.
     :return: None.
     """
     grid: gce.MultiCircuit = _build_complete_generator_grid_without_init_equations()

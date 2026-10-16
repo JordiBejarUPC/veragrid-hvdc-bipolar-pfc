@@ -730,6 +730,7 @@ class NativeCompilerFramework(Enum):
     """Native compiler providers supported by VeraGrid build consumers."""
 
     LOCAL_LLVM = "local_llvm"
+    PYGSLV = "pygslv"
 
     def __str__(self) -> str:
         """Return the stable provider identifier.
@@ -4347,6 +4348,7 @@ class VarPowerFlowReferenceType(Enum):
     """
     NOTHING = "nothing"
     Vm = "Vm"  # Bus voltage module in p.u.
+    VmSizing = "VmSizing"  # EMT component sizing: positive PF or declared nominal at zero; initialization only.
     Va = "Va"  # Bus voltage angle in rad
     Vmf = "Vmf"  # Bus voltage module in p.u.
     Vaf = "Vaf"  # Bus voltage angle in rad

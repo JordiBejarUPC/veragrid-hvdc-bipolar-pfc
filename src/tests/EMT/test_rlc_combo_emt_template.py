@@ -47,8 +47,8 @@ def test_standalone_shunts_preserve_pf_phase_power(mask: int, vm: float, resisti
     assign_static_api_object_mapping_for_device(grid, load, standalone.block, mapped, None)
     bindings: dict[int, float] = dict((variable.uid, float(value.value)) for variable, value in mapped.items())
     owner: Block = standalone.block.children[0]
-    vnom: Var = standalone.block.external_mapping[VarPowerFlowReferenceType.Vm]
-    assert owner.external_mapping[VarPowerFlowReferenceType.Vm].uid == vnom.uid
+    vnom: Var = standalone.block.external_mapping[VarPowerFlowReferenceType.VmSizing]
+    assert owner.external_mapping[VarPowerFlowReferenceType.VmSizing].uid == vnom.uid
     bindings[vnom.uid] = vm
     parameter: Var
     equation: Expr
@@ -89,7 +89,7 @@ def test_standalone_shunts_preserve_pf_phase_power(mask: int, vm: float, resisti
         combo_mapped: dict[Var, Const] = dict()
         assign_static_api_object_mapping_for_device(grid, load, combined.block, combo_mapped, None)
         combo_bindings: dict[int, float] = dict((variable.uid, float(value.value)) for variable, value in combo_mapped.items())
-        combo_bindings[combined.block.external_mapping[VarPowerFlowReferenceType.Vm].uid] = vm
+        combo_bindings[combined.block.external_mapping[VarPowerFlowReferenceType.VmSizing].uid] = vm
         component_values: np.ndarray = np.empty(phase_count)
         combo_values: np.ndarray = np.empty(phase_count)
         component_values[:] = tuple(bindings[variable.uid] for variable in owner.event_dict if variable is not vnom)
@@ -132,7 +132,7 @@ def test_mapped_capacitor_preserves_signed_reactive_power(mask: int, vm: float, 
     mapped: dict[Var, Const] = dict()
     assign_static_api_object_mapping_for_device(grid, load, template.block, mapped, None)
     bindings: dict[int, float] = dict((variable.uid, float(value.value)) for variable, value in mapped.items())
-    bindings[template.block.external_mapping[VarPowerFlowReferenceType.Vm].uid] = vm
+    bindings[template.block.external_mapping[VarPowerFlowReferenceType.VmSizing].uid] = vm
     omega: float = 2.0 * np.pi * grid.fBase
     variable: Var
     expression: Expr
@@ -215,10 +215,10 @@ def test_corrected_shunt_block_roundtrip_preserves_physical_contract(resistive: 
         template = get_shunt_l_emt_template(vf, True, True, True)
     restored: Block = Block.parse(template.block.to_dict())
     assert restored.to_dict() == template.block.to_dict()
-    vnom: Var = restored.external_mapping[VarPowerFlowReferenceType.Vm]
-    assert vnom.uid == template.block.external_mapping[VarPowerFlowReferenceType.Vm].uid
+    vnom: Var = restored.external_mapping[VarPowerFlowReferenceType.VmSizing]
+    assert vnom.uid == template.block.external_mapping[VarPowerFlowReferenceType.VmSizing].uid
     owner: Block = restored if combined else restored.children[0]
-    assert owner.external_mapping[VarPowerFlowReferenceType.Vm].uid == vnom.uid
+    assert owner.external_mapping[VarPowerFlowReferenceType.VmSizing].uid == vnom.uid
     bindings: dict[int, float] = dict()
     bindings[vnom.uid] = 1.03
     parameter: Var
@@ -236,7 +236,7 @@ def test_corrected_shunt_block_roundtrip_preserves_physical_contract(resistive: 
             assert np.isclose(value, expected, rtol=1e-12)
     # Persistence retains a declared legacy expression; parsing never regenerates it.
     legacy_owner: Block = template.block if combined else template.block.children[0]
-    legacy_vnom: Var = template.block.external_mapping[VarPowerFlowReferenceType.Vm]
+    legacy_vnom: Var = template.block.external_mapping[VarPowerFlowReferenceType.VmSizing]
     legacy_parameter: Var = next(variable for variable in legacy_owner.parameters if not variable.name.startswith("w_base_"))
     for component in tuple(legacy_owner.event_dict):
         if component.uid == legacy_vnom.uid:
@@ -254,6 +254,68 @@ def test_corrected_shunt_block_roundtrip_preserves_physical_contract(resistive: 
                 legacy_owner.event_dict[component] = legacy_vnom ** 2 / (legacy_parameter * frequency)
     legacy: Block = Block.parse(template.block.to_dict())
     assert legacy.to_dict() == template.block.to_dict()
+
+
+def test_sizing_reference_preserves_legacy_roundtrip() -> None:
+    """Preserve a legacy Vm declaration without reinterpreting its saved equations.
+
+    :return: None; source/reference/default identity must survive declarative parsing.
+    """
+    factory: VarFactory = VarFactory()
+    template: EmtModelTemplate = get_shunt_rlc_combo_emt_template(
+        factory, include_r=True, include_l=True, include_c=False,
+    )
+    block: Block = template.block
+    sizing: Var = block.external_mapping.pop(VarPowerFlowReferenceType.VmSizing)
+    # This fixture deliberately declares the old contract; parsing must retain
+    # it rather than migrating by variable name, device type or component formula.
+    block.external_mapping[VarPowerFlowReferenceType.Vm] = sizing
+    block.set_parameter_in_model(sizing.name, 1.17)
+    restored: Block = Block.parse(block.to_dict())
+    assert restored.to_dict() == block.to_dict()
+    assert VarPowerFlowReferenceType.VmSizing not in restored.external_mapping
+    assert restored.external_mapping[VarPowerFlowReferenceType.Vm].uid == sizing.uid
+    variable: Var
+    expression: Expr
+    for variable, expression in restored.event_dict.items():
+        if variable.uid == sizing.uid:
+            assert isinstance(expression, Const) and expression.value == 1.17
+        else:
+            pass
+
+
+def test_sizing_reference_copy_rebind_default() -> None:
+    """Keep the sizing role connected to the copied/rebound current nominal owner.
+
+    :return: None; edits to a copy must not alter its source default or lose the role.
+    """
+    factory: VarFactory = VarFactory()
+    template: EmtModelTemplate = get_shunt_rlc_combo_emt_template(
+        factory, include_r=True, include_l=True, include_c=False,
+    )
+    original: Block = template.block
+    sizing: Var = original.external_mapping[VarPowerFlowReferenceType.VmSizing]
+    copied: Block = original.copy()
+    copied.set_parameter_in_model(sizing.name, 1.21)
+    rebound: Var = Var(sizing.name)
+    # Use the canonical bulk update so formulas and the explicit reference follow
+    # the same identity after rebinding; no parallel lookup state is retained.
+    copied.update_model_bulk(dict(((sizing, rebound),)))
+    assert copied.external_mapping[VarPowerFlowReferenceType.VmSizing].uid == rebound.uid
+    restored: Block = Block.parse(copied.to_dict())
+    assert restored.to_dict() == copied.to_dict()
+    assert isinstance(original.event_dict[sizing], Const)
+    assert original.event_dict[sizing].value == 1.0
+    parameter: Var
+    expression: Expr
+    found: bool = False
+    for parameter, expression in restored.event_dict.items():
+        if parameter.uid == rebound.uid:
+            assert isinstance(expression, Const) and expression.value == 1.21
+            found = True
+        else:
+            pass
+    assert found
 
 
 def test_rlc_combo_emt_template_builds_r_plus_l_star_case() -> None:

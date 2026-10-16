@@ -97,6 +97,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ProceduralLogicCodec,
 )
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_governor_emt
+from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_r_emt_template, get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 import get_genqec_rms
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
@@ -3216,6 +3217,78 @@ def test_symbol_mapping_column_applies_power_flow_and_device_references() -> Non
 
     assert block.external_mapping == {VarPowerFlowReferenceType.Q: state_variable}
     assert block.api_obj_mapping == {ParamPowerFlowReferenceType.Ql0: parameter_variable}
+    dialogue.close()
+
+
+@pytest.mark.parametrize("combined", (False, True))
+def test_declared_event_sizing_mapping_survives_property_apply(combined: bool) -> None:
+    """Retain declared RLC sizing while applying an ordinary nominal edit.
+
+    :param combined: Cover the direct owner and the standalone wrapper hierarchy.
+    :return: None; mapping loss, source mutation before Apply or stale default fails.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    factory: VarFactory = VarFactory()
+    template: EmtModelTemplate
+    if combined:
+        template = get_shunt_rlc_combo_emt_template(factory, include_r=True, include_l=False, include_c=False)
+    else:
+        template = get_shunt_r_emt_template(factory)
+    block: Block = template.block
+    sizing: Var = block.external_mapping[VarPowerFlowReferenceType.VmSizing]
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(block, "GENERIC", factory)
+    row_index: int
+    edited: bool = False
+    for row_index in range(dialogue._parameter_model.rowCount()):
+        name_index: QtCore.QModelIndex = dialogue._parameter_model.index(row_index, 1)
+        if name_index.data() == sizing.name:
+            assert dialogue._parameter_model.setData(dialogue._parameter_model.index(row_index, 2), "1.13")
+            edited = True
+        else:
+            pass
+    assert edited
+    dialogue.apply_changes()
+    assert block.external_mapping[VarPowerFlowReferenceType.VmSizing].uid == sizing.uid
+    owner: Block = block if combined else block.children[0]
+    parameter: Var
+    expression: Expr
+    found: bool = False
+    for parameter, expression in owner.event_dict.items():
+        if parameter.uid == sizing.uid:
+            assert isinstance(expression, Const) and expression.value == 1.13
+            found = True
+        else:
+            pass
+    assert found and QtWidgets.QApplication.instance() is application
+    dialogue.close()
+
+
+@pytest.mark.parametrize("reference", (VarPowerFlowReferenceType.VmSizing, VarPowerFlowReferenceType.Vm, VarPowerFlowReferenceType.Vpk))
+def test_runtime_reference_mapping_survives_uid_roundtrip(reference: VarPowerFlowReferenceType) -> None:
+    """Recognize persisted owner-local identities and preserve readonly PF sources.
+
+    :param reference: New sizing, legacy operating magnitude or source amplitude role.
+    :return: None; external/static references must bind their declared UID after Apply.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    runtime: Var = Var("nominal")
+    static: Var = Var("scheduled_power")
+    original: Block = Block(
+        name="parsed_runtime_reference",
+        event_dict=dict(((runtime, Const(1.1)),)),
+        parameters=dict(((static, Const(None)),)),
+        external_mapping=dict(((reference, runtime), (VarPowerFlowReferenceType.NOTHING, None))),
+        api_obj_mapping=dict(((ParamPowerFlowReferenceType.Pl0, static), (ParamPowerFlowReferenceType.Ql0, None))),
+    )
+    restored: Block = Block.parse(original.to_dict())
+    dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(restored, "GENERIC", VarFactory())
+    dialogue.apply_changes()
+    assert restored.external_mapping[reference].uid == runtime.uid
+    assert restored.api_obj_mapping[ParamPowerFlowReferenceType.Pl0].uid == static.uid
+    assert len(restored.external_mapping) == 2 and len(restored.api_obj_mapping) == 2
+    assert restored.external_mapping[VarPowerFlowReferenceType.NOTHING] is None
+    assert restored.api_obj_mapping[ParamPowerFlowReferenceType.Ql0] is None
+    assert QtWidgets.QApplication.instance() is application
     dialogue.close()
 
 

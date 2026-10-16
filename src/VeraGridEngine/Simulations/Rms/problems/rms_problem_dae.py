@@ -77,36 +77,6 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 
 
-def _get_static_mapping_keys_for_parameter(
-        root_block: Block,
-        parameter: Var,
-) -> List[ParamPowerFlowReferenceType]:
-    """Return the static mapping keys that target one RMS parameter.
-
-    Saved RMS models synchronize their authoritative static mappings at the
-    root, while legacy models may still contain a mapping on a child block.
-    Traversing the complete hierarchy keeps unresolved-parameter diagnostics
-    useful for both representations.
-
-    :param root_block: Complete RMS model assigned to the static device.
-    :param parameter: Constant symbolic parameter being diagnosed.
-    :return: Static mapping keys whose target has the same immutable UID.
-    """
-    mapping_keys: List[ParamPowerFlowReferenceType] = list()
-    candidate_block: Block
-    mapping_key: ParamPowerFlowReferenceType
-    mapping_target: Var
-
-    for candidate_block in root_block.get_all_blocks():
-        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
-            if mapping_target.uid == parameter.uid:
-                mapping_keys.append(mapping_key)
-            else:
-                pass
-
-    return mapping_keys
-
-
 def _resolve_rms_constant_parameter_value(
         device: ALL_DEV_TYPES,
         root_block: Block,
@@ -145,10 +115,7 @@ def _resolve_rms_constant_parameter_value(
         resolved_value = mapped_value
 
     if resolved_value.value is None:
-        mapping_keys: List[ParamPowerFlowReferenceType] = _get_static_mapping_keys_for_parameter(
-            root_block=root_block,
-            parameter=parameter,
-        )
+        mapping_keys: List[ParamPowerFlowReferenceType] = root_block.get_static_mapping_keys_for_parameter(parameter=parameter)
         mapping_names: List[str] = list()
         mapping_key: ParamPowerFlowReferenceType
 
@@ -622,70 +589,6 @@ def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
         Q[k] += val
 
 
-def _block_has_complete_explicit_initialization(mdl: Block,
-                                                init_guess: Dict[int, float | int | complex | None],
-                                                uid2idx_vars: Dict[int, int]) -> bool:
-    """Return whether every local variable has an explicit initialization source."""
-    explicit_eq_uids: Set[int] = set()
-    for blk in mdl.get_all_blocks():
-        explicit_eq_uids.update(
-            var.uid for var in blk.init_eqs if isinstance(var, Var)
-        )
-        explicit_eq_uids.update(
-            var.uid for var in blk.diff_init_eqs if isinstance(var, Var)
-        )
-
-    for blk in mdl.get_all_blocks():
-        for event_var, event_value in blk.event_dict.items():
-            if (isinstance(event_var, Var)
-                    and isinstance(event_value, Const)
-                    and event_value.value is None
-                    and event_var.uid not in explicit_eq_uids):
-                return False
-
-        for var in list(blk.state_vars) + list(blk.algebraic_vars):
-            if not isinstance(var, Var) or var.uid not in uid2idx_vars:
-                continue
-            if var.uid in init_guess and init_guess[var.uid] is not None:
-                continue
-            if var.uid in explicit_eq_uids:
-                continue
-            return False
-    return True
-
-
-def _select_rms_initialization_method(configured_method: RmsInitializationMethod,
-                                      mdl: Block,
-                                      init_guess: Dict[int, float | int | complex | None],
-                                      uid2idx_vars: Dict[int, int]) -> RmsInitializationMethod:
-    """
-    Select the concrete initialization method for one RMS block.
-
-    :param configured_method: User-selected initialization method.
-    :param mdl: RMS symbolic block to initialize.
-    :param init_guess: Initial values already seeded from power flow or previous blocks.
-    :param uid2idx_vars: Global system variable index map.
-    :return: Concrete initialization method to execute.
-    """
-    if configured_method == RmsInitializationMethod.Auto:
-        selected_method = (
-            RmsInitializationMethod.Explicit
-            if _block_has_complete_explicit_initialization(
-                mdl=mdl,
-                init_guess=init_guess,
-                uid2idx_vars=uid2idx_vars,
-            )
-            else RmsInitializationMethod.PseudoTransient
-        )
-    elif configured_method == RmsInitializationMethod.ConsistentNewton:
-        # Explicit equations provide the seed for the global consistency solve.
-        selected_method = RmsInitializationMethod.Explicit
-    else:
-        selected_method = configured_method
-
-    return selected_method
-
-
 def _run_rms_model_pseudo_transient(*,
                                     auto_fallback: bool,
                                     **kwargs) -> Dict[int, float]:
@@ -1098,7 +1001,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                             dtau0=1.0,
                             max_iter=max(500, int(self.options.max_iter)),
-                            tol=1e-8,
+                            tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
                         )
                     else:
@@ -1328,7 +1231,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         dtau0=1e-4,
                         max_iter=max(500, int(self.options.max_iter)),
-                        tol=1e-8,
+                        tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
@@ -1492,7 +1395,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         max_iter=100,
-                        tol=1e-5,
+                        tol=min(1e-5, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
@@ -2000,7 +1903,10 @@ class RmsProblemDae(RmsProblemTemplate):
 
         # we mark the problem as ready for simulation
         if self.options.initialization_method in (
-                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto):
+                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto,
+                RmsInitializationMethod.PseudoTransient):
+            # Local PTC success does not certify the assembled network. Reuse
+            # the global owner only after the final replay/latch snapshot.
             # Record the completed replay/latch snapshot in its existing UID owner.
             initial_parameter: Var
             for initial_parameter in self._variable_parameters:

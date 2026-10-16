@@ -33,7 +33,15 @@ def _block_has_complete_explicit_initialization(mdl: Block,
     :return: ``True`` when every local state/algebraic variable has an explicit value source.
     """
     explicit_eq_uids: Set[int] = set()
+    blk: Block
+    init_var: Var
+    event_var: Var
+    event_value: Expr | Const
+    local_vars: List[Var]
+    var: Var
 
+    # Collect equation targets before checking seeds, since child blocks can
+    # initialize variables referenced by their parent.
     for blk in mdl.get_all_blocks():
         for init_var in blk.init_eqs.keys():
             if isinstance(init_var, Var):
@@ -47,10 +55,7 @@ def _block_has_complete_explicit_initialization(mdl: Block,
                 pass
 
     for blk in mdl.get_all_blocks():
-        local_vars: List[Var] = list()
-        local_vars.extend(blk.state_vars)
-        local_vars.extend(blk.algebraic_vars)
-
+        # An event parameter without a supplied value also needs an equation.
         for event_var, event_value in blk.event_dict.items():
             if isinstance(event_var, Var) and isinstance(event_value, Const) and event_value.value is None:
                 if event_var.uid in explicit_eq_uids:
@@ -60,17 +65,20 @@ def _block_has_complete_explicit_initialization(mdl: Block,
             else:
                 pass
 
-        for var in local_vars:
-            if not isinstance(var, Var):
-                pass
-            elif var.uid not in uid2idx_vars:
-                pass
-            elif var.uid in init_guess and init_guess[var.uid] is not None:
-                pass
-            elif var.uid in explicit_eq_uids:
-                pass
-            else:
-                return False
+        # Inspect both owned collections directly; no combined copy is needed
+        # to decide whether all local unknowns have explicit value sources.
+        for local_vars in (blk.state_vars, blk.algebraic_vars):
+            for var in local_vars:
+                if not isinstance(var, Var):
+                    pass
+                elif var.uid not in uid2idx_vars:
+                    pass
+                elif var.uid in init_guess and init_guess[var.uid] is not None:
+                    pass
+                elif var.uid in explicit_eq_uids:
+                    pass
+                else:
+                    return False
 
     return True
 
@@ -1661,7 +1669,9 @@ def init_pseudo_transient(mdl: Block,
             # supplied physical datum; the solver must still determine it.
             pass
 
-    residual_tol = max(float(tol), 1e-6)
+    # The caller owns required accuracy; an undocumented floor can accept
+    # recovered states that the assembled network cannot keep fixed consistently.
+    residual_tol: float = float(tol)
     max_attempts: int = 50
     best_x_solution: Vec | None = None
     best_residual_inf: float = np.inf
@@ -1711,7 +1721,9 @@ def init_pseudo_transient(mdl: Block,
         x_nr = np.array(x_attempt, dtype=float, copy=True)
 
         newton_max_iter = 25
-        newton_tol = max(float(tol), 1e-8)
+        # Polish to the requested local accuracy before recovered states become
+        # fixed seeds for the existing assembled consistency owner.
+        newton_tol: float = float(tol)
         for it in range(newton_max_iter):
             if dx_newton.size > 0:
                 dx_newton = np.array(problem.get_dx(x_nr, x_nr, dx_newton, h=1.0), dtype=float, copy=True)

@@ -973,8 +973,8 @@ def test_structural_signatures_preserve_binding_semantics(compiled: bool) -> Non
         Const(1.0000000000000002), Const(-0.0), Const(9007199254740993), x - k0, y - x,
         UnOp("-", Func(dx + x, "sin")), dx * x,
     )
-    contexts: Tuple[Tuple[Dict[str, int] | None, Dict[int, int] | None], ...] = (
-        (None, None), (None, dict(((x.uid, 1),))), (dict(((x.name, 0), (y.name, 1))), None),
+    contexts: Tuple[Tuple[Dict[int, int] | None, Dict[int, int] | None], ...] = (
+        (None, None), (None, dict(((x.uid, 1),))), (dict(((x.uid, 0), (y.uid, 1))), None),
     )
     expected_fingerprints: Tuple[Tuple[str, ...], ...] = (
         ("C[1.0000000000000002]", "C[-0.0]", "C[9007199254740993]", "B[-|S0|P0]",
@@ -990,7 +990,7 @@ def test_structural_signatures_preserve_binding_semantics(compiled: bool) -> Non
     var_map: Dict[int, int] = dict(((x.uid, 0), (y.uid, 1)))
     param_map: Dict[int, int] = dict(((k0.uid, 0),))
     context_index: int
-    col_map: Dict[str, int] | None
+    col_map: Dict[int, int] | None
     diff_map: Dict[int, int] | None
     for context_index, (col_map, diff_map) in enumerate(contexts):
         for index, expression in enumerate(default_expressions):

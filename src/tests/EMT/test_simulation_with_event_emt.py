@@ -10,6 +10,7 @@ from pandas.testing import assert_frame_equal
 import os
 
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -39,9 +40,13 @@ def find_name_in_block(name: str, block: Block):
 
 def test_simulation_with_event_emt():
     """
-    This test creates a grid, adds rms models and events and rens simulation. Then it compares results with reference.
-    :return:
-    :rtype:
+    Compare the complete historical EMT resistance-event trajectory.
+
+    The reference describes initial phase resistances of 6 pu, changed to 3 pu
+    and then restored to 6 pu. This fixture declares those component values;
+    it does not validate automatic sizing or a consistent PF operating point.
+
+    :return: None; compare every state and derivative with the historical CSV.
     """
 
     #########
@@ -115,6 +120,14 @@ def test_simulation_with_event_emt():
 
     # load
     load_mdl = get_shunt_r_emt_template(vf=grid.var_factory, phA=True, phB=True, phC=True).block
+
+    # Declare the original circuit before model assignment; the established
+    # setter replaces derived sizing while preserving event parameter identity.
+    phase: str
+    for phase in ("A", "B", "C"):
+        resistance: Var | None = find_name_in_block(f"R_{phase}_Shunt_R_3ph", load_mdl)
+        assert isinstance(resistance, Var)
+        load_mdl.set_parameter_in_model(var_name=resistance.name, new_value=6.0)
 
     ######################################################################################################
     # Add models to devices

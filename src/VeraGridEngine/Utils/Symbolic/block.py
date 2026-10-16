@@ -3502,6 +3502,29 @@ class Block:
 
         return flat
 
+    def get_static_mapping_keys_for_parameter(self,
+                                              parameter: Var) -> List[ParamPowerFlowReferenceType]:
+        """Find declared static mappings targeting a parameter across this model.
+
+        Mapping targets may be absent; those entries are ignored. Matching uses
+        the current symbolic ``uid``. Repeated matching keys are retained across
+        the existing depth-first block traversal.
+
+        :param parameter: Symbolic parameter whose source mappings are requested.
+        :return: Matching mapping keys in existing depth-first model order.
+        """
+        mapping_keys: List[ParamPowerFlowReferenceType] = list()
+        candidate_block: Block
+        mapping_key: ParamPowerFlowReferenceType
+        mapping_target: Var | None
+        for candidate_block in self.get_all_blocks():
+            for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
+                if isinstance(mapping_target, Var) and mapping_target.uid == parameter.uid:
+                    mapping_keys.append(mapping_key)
+                else:
+                    pass
+        return mapping_keys
+
     def merge_incoming_block(self, block: Block):
         block.unify_blocks()
         self.algebraic_vars.extend(block.algebraic_vars)

@@ -16,6 +16,8 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.fmu.Elements.bindings import FmuImportConfig
 from VeraGridEngine.IO.fmu.fmu_device_integration import CompositeEmtBoundaryUpdater
 from VeraGridEngine.IO.fmu.model_exchange import (
+    RmsFmuMeDeviceAdapter,
+    EmtFmuMeDeviceAdapter,
     FmuMeDomain,
     FmuMeDeviceAdapter,
     FmuMeSolverPolicy,
@@ -1960,6 +1962,41 @@ def test_backward_euler_state_and_shared_evaluation_bounds() -> None:
     assert owner_budget.get_consumed_count() == 100000
 
 
+@pytest.mark.parametrize("event_time", (None, 0.5))
+def test_me_device_retry_restores_adapter_owned_state(event_time: float | None) -> None:
+    """Restore local outputs and EMT clock using the same runtime call budget.
+
+    :param event_time: Event arming request for a source or another device.
+    :return: None; reevaluation, extra calls or stale clock/output state fail.
+    """
+    budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(23)
+    restored: dict[VarPowerFlowReferenceType, float] = dict(((VarPowerFlowReferenceType.P, 4.0),))
+    rms: RmsFmuMeDeviceAdapter = object.__new__(RmsFmuMeDeviceAdapter)
+    emt: EmtFmuMeDeviceAdapter = object.__new__(EmtFmuMeDeviceAdapter)
+    adapter: RmsFmuMeDeviceAdapter | EmtFmuMeDeviceAdapter
+    for adapter in (rms, emt):
+        runtime: Mock = Mock(spec=FmuMeDeviceAdapter)
+        runtime.prepare_state_event_retry.return_value = (4.0,)
+        runtime.map_bound_output_values.return_value = restored
+        adapter.runtime_adapter = runtime
+        adapter.last_outputs = dict(((VarPowerFlowReferenceType.P, -99.0),))
+        if isinstance(adapter, EmtFmuMeDeviceAdapter):
+            adapter.last_time = 1.0
+            adapter.pending_previous_time = 0.0
+        else:
+            pass
+        assert adapter.prepare_state_event_retry(event_time, budget) == restored
+        assert adapter.last_outputs == restored and adapter.last_outputs is not restored
+        runtime.prepare_state_event_retry.assert_called_once_with(event_time=event_time, evaluation_budget=budget)
+        runtime.map_bound_output_values.assert_called_once_with((4.0,))
+        assert len(runtime.mock_calls) == 2
+        if isinstance(adapter, EmtFmuMeDeviceAdapter):
+            assert adapter.last_time == 0.0 and adapter.pending_previous_time is None
+        else:
+            pass
+    assert budget.get_consumed_count() == 0
+
+
 def test_fmi_me_budget_survives_localized_retry_rms() -> None:
     """Share one RMS budget across localization and coordinated rollback.
 
@@ -1967,7 +2004,7 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
     """
 
     localized_times: tuple[float, float, float] = (0.5, 0.5000000001, 0.75)
-    wrappers: list[SimpleNamespace] = [SimpleNamespace()] * 3
+    wrappers: list[Mock] = [Mock()] * 3
     wrapper_index: int
     for wrapper_index in range(3):
         runtime_adapter: Mock = Mock()
@@ -1977,12 +2014,9 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
         runtime_adapter.prepare_state_event_retry.return_value = (1.0,)
         mapped_outputs: dict[VarPowerFlowReferenceType, float] = dict()
         mapped_outputs[VarPowerFlowReferenceType.P] = 1.0
-        runtime_adapter._map_bound_output_values.return_value = mapped_outputs
-        wrappers[wrapper_index] = SimpleNamespace(
-            runtime_adapter=runtime_adapter,
-            last_outputs=dict(),
-            apply_outputs=Mock(),
-        )
+        wrappers[wrapper_index] = Mock(spec=RmsFmuMeDeviceAdapter)
+        wrappers[wrapper_index].runtime_adapter = runtime_adapter
+        wrappers[wrapper_index].prepare_state_event_retry.return_value = mapped_outputs
     shared_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(100000)
     problem: SimpleNamespace = SimpleNamespace(
         _fmu_me_adapters=wrappers,
@@ -1999,13 +2033,10 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
 
     assert retry_time == pytest.approx(0.5)
     expected_event_times: tuple[float | None, ...] = (0.5, 0.5, None)
-    wrapper: SimpleNamespace
+    wrapper: Mock
     for wrapper_index in range(3):
         wrapper = wrappers[wrapper_index]
-        wrapper.runtime_adapter.prepare_state_event_retry.assert_called_once_with(
-            event_time=expected_event_times[wrapper_index],
-            evaluation_budget=shared_budget,
-        )
+        wrapper.prepare_state_event_retry.assert_called_once_with(expected_event_times[wrapper_index], shared_budget)
         wrapper.apply_outputs.assert_called_once()
 
 
@@ -2034,11 +2065,12 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
     me_runtime_adapter: Mock = Mock()
     me_runtime_adapter.get_pending_state_event_time.return_value = 0.5
     me_runtime_adapter.prepare_state_event_retry.return_value = (1.0,)
-    me_runtime_adapter._map_bound_output_values.return_value = me_outputs
+    me_runtime_adapter.map_bound_output_values.return_value = me_outputs
     me_adapter: Mock = Mock()
     me_adapter.last_time = 0.0
     me_adapter.pending_previous_time = 0.0
     me_adapter.runtime_adapter = me_runtime_adapter
+    me_adapter.prepare_state_event_retry.return_value = me_outputs
     me_adapter.advance.return_value = me_outputs
     updater: CompositeEmtBoundaryUpdater = CompositeEmtBoundaryUpdater(
         problem=problem,
@@ -2056,10 +2088,7 @@ def test_fmi_me_budget_survives_localized_retry_emt() -> None:
     assert retry_time == pytest.approx(0.5)
     me_adapter.advance.assert_called_once()
     cs_adapter.advance.assert_not_called()
-    me_runtime_adapter.prepare_state_event_retry.assert_called_once_with(
-        event_time=0.5,
-        evaluation_budget=updater.me_evaluation_budget,
-    )
+    me_adapter.prepare_state_event_retry.assert_called_once_with(0.5, updater.me_evaluation_budget)
     problem.commit_boundary.assert_not_called()
     updater.resolve_step(accepted=False, params=params)
     problem.commit_boundary.assert_not_called()

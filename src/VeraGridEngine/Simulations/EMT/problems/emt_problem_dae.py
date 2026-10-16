@@ -83,35 +83,6 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 )
 
 
-def _get_static_mapping_keys_for_parameter(
-        root_block: Block,
-        parameter: Var,
-) -> List[ParamPowerFlowReferenceType]:
-    """Return the static API mapping keys that target one EMT parameter.
-
-    EMT models can expose the authoritative mapping either on their wrapper
-    root or on a nested equation block. Traversing the complete hierarchy keeps
-    the diagnostic valid for both representations.
-
-    :param root_block: Complete EMT model assigned to the static device.
-    :param parameter: Constant symbolic parameter being diagnosed.
-    :return: Mapping keys whose target has the same immutable UID.
-    """
-    mapping_keys: List[ParamPowerFlowReferenceType] = list()
-    candidate_block: Block
-    mapping_key: ParamPowerFlowReferenceType
-    mapping_target: Var
-
-    for candidate_block in root_block.get_all_blocks():
-        for mapping_key, mapping_target in candidate_block.api_obj_mapping.items():
-            if mapping_target.uid == parameter.uid:
-                mapping_keys.append(mapping_key)
-            else:
-                pass
-
-    return mapping_keys
-
-
 def _resolve_emt_constant_parameter_value(
         device: ALL_DEV_TYPES,
         root_block: Block,
@@ -148,10 +119,7 @@ def _resolve_emt_constant_parameter_value(
         resolved_value = mapped_value
 
     if resolved_value.value is None:
-        mapping_keys: List[ParamPowerFlowReferenceType] = _get_static_mapping_keys_for_parameter(
-            root_block=root_block,
-            parameter=parameter,
-        )
+        mapping_keys: List[ParamPowerFlowReferenceType] = root_block.get_static_mapping_keys_for_parameter(parameter=parameter)
         mapping_names: List[str] = list()
         mapping_key: ParamPowerFlowReferenceType
 
@@ -1918,7 +1886,9 @@ class EmtProblemDae(EmtProblemTemplate):
         :param progress_text: progress_text
         :param logger: Logger
         """
-        self.logger = logger
+        # Structural collection can emit diagnostics before the base problem is
+        # constructed. Keep the supplied owner or create one for default callers.
+        self.logger: Logger = Logger() if logger is None else logger
         self.grid = grid
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
@@ -6920,15 +6890,91 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 voltage_vector = self._get_bus_voltage_vector_3ph(bus_index)
 
-            # Impedance-equivalent EMT loads derive R/L/C from scheduled P/Q.
-            # Use the actual PF voltage so their t=0 component currents agree
-            # with the terminal-current seed.
+            # Ordinary Vm always represents the operating state, including zero.
+            # Component dimensioning opts into a separate declared reference.
+            operating_vm: float = float(np.abs(voltage_vector[1]))
             self.set_if_exists(
                 mdl=mdl,
                 key=VarPowerFlowReferenceType.Vm,
-                value=float(np.abs(voltage_vector[1])),
+                value=operating_vm,
                 persist_after_native_init=True,
             )
+
+            sizing_mapping: Dict[VarPowerFlowReferenceType, Var | None] | None = _get_external_mapping_local(self, mdl)
+            sizing_var: Var | None = None
+            if sizing_mapping is None:
+                pass
+            else:
+                sizing_var = sizing_mapping.get(VarPowerFlowReferenceType.VmSizing, None)
+            if sizing_var is None:
+                pass
+            else:
+                # This runs before super/finalization, so resolve the current
+                # declaration in its owner instead of reading later flat values.
+                sizing_owner: Block | None = _find_event_var_owner(mdl, sizing_var)
+                sizing_error: str
+                if sizing_owner is None:
+                    sizing_error = (
+                        f"EMT sizing reference '{sizing_var.name}' on '{injection.name}' "
+                        "must be declared as a runtime parameter"
+                    )
+                    self.logger.add_error(sizing_error, device=injection.name)
+                    raise ValueError(sizing_error)
+                else:
+                    pass
+                sizing_vm: float
+                if np.isfinite(operating_vm) and operating_vm > 0.0:
+                    sizing_vm = operating_vm
+                elif operating_vm == 0.0:
+                    declared_nominal: Expr | None = None
+                    owner_var: Var
+                    owner_expression: Expr
+                    for owner_var, owner_expression in sizing_owner.event_dict.items():
+                        if owner_var.uid == sizing_var.uid:
+                            declared_nominal = owner_expression
+                        else:
+                            pass
+                    nominal_vm: float | None = None
+                    if (
+                            isinstance(declared_nominal, Const)
+                            and isinstance(declared_nominal.value, (int, float, np.integer, np.floating))
+                            and not isinstance(declared_nominal.value, (bool, np.bool_))
+                    ):
+                        nominal_vm = float(declared_nominal.value)
+                    else:
+                        pass
+                    if nominal_vm is not None and np.isfinite(nominal_vm) and nominal_vm > 0.0:
+                        sizing_vm = nominal_vm
+                        self.logger.add_warning(
+                            "EMT impedance sizing uses declared nominal at zero PF voltage",
+                            device=injection.name,
+                            value=operating_vm,
+                            expected_value=nominal_vm,
+                            comment=sizing_var.name,
+                        )
+                    else:
+                        sizing_error = (
+                            f"EMT sizing reference '{sizing_var.name}' on '{injection.name}' "
+                            f"in block '{sizing_owner.name}' requires a finite positive "
+                            "declared nominal at zero PF voltage"
+                        )
+                        self.logger.add_error(sizing_error, device=injection.name)
+                        raise ValueError(sizing_error)
+                else:
+                    sizing_error = (
+                        f"EMT sizing reference '{sizing_var.name}' on '{injection.name}' "
+                        "requires a finite operating PF voltage magnitude"
+                    )
+                    self.logger.add_error(sizing_error, device=injection.name)
+                    raise ValueError(sizing_error)
+                # Reuse the synchronized temporary/native replay stores. Neither
+                # the operating seeds nor the persisted nominal is overwritten.
+                self.set_if_exists(
+                    mdl=mdl,
+                    key=VarPowerFlowReferenceType.VmSizing,
+                    value=sizing_vm,
+                    persist_after_native_init=True,
+                )
 
             if injection.device_type == DeviceType.GeneratorDevice and generator_count_same_bus <= 1:
                 preserve_generator_current_seed = False

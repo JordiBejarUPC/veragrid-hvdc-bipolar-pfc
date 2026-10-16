@@ -7,13 +7,11 @@
 from __future__ import annotations
 from VeraGridEngine.enumerations import FmuBinaryInterface
 
-import ctypes
 from pathlib import Path
 import platform
 
 from VeraGridEngine.Utils.Compiler.interface import Compiler
-
-
+from VeraGridEngine.IO.native_compiler.selected_interface import resolve_native_compiler
 
 
 def fmu_compiler_available(compiler: Compiler | None = None) -> bool:
@@ -23,8 +21,11 @@ def fmu_compiler_available(compiler: Compiler | None = None) -> bool:
     :return: ``True`` when a compiler handler is available.
     """
 
-    selected_compiler: Compiler = compiler if compiler is not None else Compiler()
-    return selected_compiler.get_handler() is not None
+    selected_compiler: Compiler | None = compiler if compiler is not None else resolve_native_compiler()
+    if selected_compiler is None:
+        return False
+    else:
+        return selected_compiler.supports_export_inspection()
 
 
 def _required_fmi_symbols(
@@ -116,57 +117,6 @@ def _required_fmi_symbols(
     raise RuntimeError("The FMI binary interface is unsupported")
 
 
-def _missing_exported_symbols(
-    symbol_text: str,
-    interface: FmuBinaryInterface,
-    package_platform: str,
-    model_identifier: str | None = None,
-) -> tuple[str, ...]:
-    """Return required symbols absent from a native symbol inventory.
-
-    :param symbol_text: Whitespace-separated native symbol inventory.
-    :param interface: FMI binary interface being packaged.
-    :param package_platform: Native package platform.
-    :param model_identifier: Explicit FMI 1 symbol prefix.
-    :return: Missing required symbols.
-    """
-
-    exported_symbols: set[str] = set()
-    for output_line in symbol_text.splitlines():
-        fields: list[str] = output_line.split()
-        if len(fields) > 0:
-            symbol_name: str = fields[0]
-            if package_platform == "darwin" and symbol_name.startswith("_"):
-                symbol_name = symbol_name[1:]
-            exported_symbols.add(symbol_name)
-        else:
-            pass
-    return tuple(
-        symbol
-        for symbol in _required_fmi_symbols(interface, model_identifier)
-        if symbol not in exported_symbols
-    )
-
-
-def _binary_header_matches(header_text: str, package_platform: str, package_arch: str) -> bool:
-    """Return whether native inspection text matches the requested platform.
-
-    :param header_text: Native binary inspection output.
-    :param package_platform: Normalized platform name.
-    :param package_arch: Normalized architecture name.
-    :return: ``True`` when the format and architecture match.
-    """
-
-    normalized_text: str = header_text.lower()
-    if package_platform == "linux":
-        return "elf64-x86-64" in normalized_text and package_arch == "x86_64"
-    if package_platform == "win":
-        return "coff-x86-64" in normalized_text and package_arch in ("x86_64", "mingw-x86_64")
-    if package_platform == "darwin":
-        return package_arch in normalized_text and "mach-o" in normalized_text
-    return False
-
-
 def _native_library_suffix() -> str:
     """Return the shared-library suffix for the current host.
 
@@ -179,32 +129,6 @@ def _native_library_suffix() -> str:
     if system_name == "Darwin":
         return ".dylib"
     return ".so"
-
-
-def _validate_loaded_symbols(
-    library_path: Path,
-    interface: FmuBinaryInterface,
-    model_identifier: str | None,
-) -> None:
-    """Validate required FMI symbols through the native loader.
-
-    :param library_path: Compiled shared-library path.
-    :param interface: FMI interface being validated.
-    :param model_identifier: Explicit FMI 1 symbol prefix.
-    :return: None.
-    """
-
-    native_library: ctypes.CDLL = ctypes.CDLL(str(library_path))
-    missing_symbols: list[str] = list()
-    for symbol in _required_fmi_symbols(interface, model_identifier):
-        try:
-            native_library[symbol]
-        except (AttributeError, KeyError):
-            missing_symbols.append(symbol)
-    if len(missing_symbols) == 0:
-        pass
-    else:
-        raise RuntimeError("The FMU binary is missing required symbols: " + ", ".join(missing_symbols))
 
 
 def compile_fmu_shared_library(
@@ -242,7 +166,16 @@ def compile_fmu_shared_library(
             raise FileNotFoundError(str(include_directory))
     if output_path.suffix.lower() != _native_library_suffix():
         raise ValueError("The requested FMU binary suffix does not match the host")
-    selected_compiler: Compiler = compiler if compiler is not None else Compiler()
+    selected_compiler: Compiler | None = compiler if compiler is not None else resolve_native_compiler()
+    if selected_compiler is None:
+        raise RuntimeError("No selected native compiler is available for FMU compilation")
+    else:
+        pass
+    # Require behavior from the interface, independently of the compiler provider.
+    if not selected_compiler.supports_export_inspection():
+        raise RuntimeError("The selected compiler does not support static export inspection")
+    else:
+        pass
     build_directory: Path = output_path.parent / "compiler_build"
     compile_succeeded: bool = selected_compiler.compile(
         [str(source_file) for source_file in source_files],
@@ -260,5 +193,27 @@ def compile_fmu_shared_library(
         pass
     else:
         raise FileNotFoundError(str(output_path))
-    _validate_loaded_symbols(output_path, interface, model_identifier)
+    missing_symbols: tuple[str, ...] = _missing_exported_symbols(
+        selected_compiler.get_exported_symbols(str(output_path)), interface, model_identifier,
+    )
+    if missing_symbols:
+        raise RuntimeError("The FMU binary is missing required symbols: " + ", ".join(missing_symbols))
+    else:
+        pass
     return output_path
+
+
+def _missing_exported_symbols(
+    exported_symbols: tuple[str, ...],
+    interface: FmuBinaryInterface,
+    model_identifier: str | None = None,
+) -> tuple[str, ...]:
+    """Compare provider-normalized exports with this FMI interface's contract.
+
+    :param exported_symbols: Actual named exports in source-level spelling.
+    :param interface: FMI binary interface being packaged.
+    :param model_identifier: Explicit symbol prefix required by FMI 1.
+    :return: Missing FMI names, preserving the existing diagnostic order.
+    """
+    names: set[str] = set(exported_symbols)
+    return tuple(symbol for symbol in _required_fmi_symbols(interface, model_identifier) if symbol not in names)

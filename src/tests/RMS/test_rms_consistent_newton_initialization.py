@@ -49,6 +49,7 @@ class _ScalarRmsInitializationProblem(RmsProblemTemplate):
         :return: None.
         """
         super().__init__()
+        self.grid: MultiCircuit | None = None
         self.y = Var("y")
         self.options = RmsOptions(
             initialization_method=RmsInitializationMethod.ConsistentNewton,
@@ -173,7 +174,7 @@ def test_consistent_newton_is_an_rms_initialization_option() -> None:
     assert "ConsistentNewton" in RmsInitializationMethod.list()
 
 
-@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto))
+@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient))
 @pytest.mark.parametrize("initial_value,tolerance,zero_constraint,impossible_constraint", (
     (9.0, 1e-10, False, False),
     (2.0 + 5e-11, 1e-14, False, False),
@@ -217,7 +218,7 @@ def test_consistent_newton_solves_initialized_algebraic_variables(
         assert np.max(np.abs(problem.rhs_algebraic(problem.get_x0(), problem.get_dx0()))) <= tolerance
 
 
-@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto))
+@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient))
 @pytest.mark.parametrize("seed", (None, 0.0, np.nan))
 def test_consistent_newton_uses_equilibrium_for_state_without_init_eq(
         method: RmsInitializationMethod, seed: float | None) -> None:
@@ -680,7 +681,7 @@ def test_power_balance_initialization_step_refinement(formulation: RmsProblemTyp
     assert drifts[1] <= drifts[0] + 1e-6
 
 
-@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto))
+@pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient))
 @pytest.mark.parametrize("previous_ready", (False, True))
 def test_consistent_newton_rejects_original_gauge_row_mismatch(method: RmsInitializationMethod, previous_ready: bool) -> None:
     """Reject an incompatible physical row compiled before consistency certification.
