@@ -8,7 +8,7 @@ import numpy as np
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.jit_compiler import RuntimeParameterCompiler
+from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler, RuntimeParameterCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, hard_sat, heaviside, piecewise, get_expression_vars
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -447,6 +447,8 @@ class EmtProblemTemplate(ABC):
         "_runtime_parameter_kernel_enabled",
         "_runtime_fixed_uid2idx",
         "_runtime_fixed_values",
+        "_procedural_expression_compiler",
+        "_compiled_procedural_expressions_enabled",
         "_vars_glob_name2uid",
         "init_guess",
         "event_params_init_dict",
@@ -629,6 +631,14 @@ class EmtProblemTemplate(ABC):
         # self._vars_info: Dict[Any, List[Var]] = dict()
 
         self._finalize_order_and_maps()
+        self._procedural_expression_compiler: ProceduralExpressionCompiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
+        self._compiled_procedural_expressions_enabled: bool = True
         self._event_params_values: Vec = np.zeros(0, dtype=np.float64)
         self._constant_params_values: Vec = np.zeros(0, dtype=np.float64)
         self._build_runtime_param_vectors()
@@ -644,6 +654,44 @@ class EmtProblemTemplate(ABC):
         :return: Global time symbolic variable.
         """
         return self._glob_time
+
+    def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
+        """Return the problem-local eager procedural expression compiler.
+
+        :return: Compiler shared by all bound procedural logic entries.
+        """
+        return self._procedural_expression_compiler
+
+    def use_compiled_procedural_expressions(self) -> bool:
+        """Return whether procedural expressions use compiled evaluators.
+
+        :return: ``True`` when the compiled procedural path is enabled.
+        """
+        return self._compiled_procedural_expressions_enabled
+
+    def _rebuild_procedural_expression_compiler(self) -> None:
+        """Rebuild the compiler after canonical parameter indexes change.
+
+        :return: None.
+        """
+        self._procedural_expression_compiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
+
+    def set_compiled_procedural_expressions_enabled(self, enabled: bool) -> None:
+        """Select the compiled or interpreted procedural expression path.
+
+        This switch is intended for numerical equivalence validation and must
+        be configured before procedural logic is bound to the problem.
+
+        :param enabled: Enable eager compiled procedural evaluators.
+        :return: None.
+        """
+        self._compiled_procedural_expressions_enabled = bool(enabled)
 
     @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:
@@ -1173,6 +1221,7 @@ class EmtProblemTemplate(ABC):
         self._runtime_mode_uids = selected_mode_uids
         self._rebuild_runtime_parameter_partition()
         self._finalize_order_and_maps()
+        self._rebuild_procedural_expression_compiler()
         self._build_runtime_param_vectors()
 
     def _initialize_runtime_parameter_values(self, tm: float, seed_values: Optional[Vec] = None) -> Vec:

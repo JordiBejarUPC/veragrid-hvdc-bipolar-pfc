@@ -1566,6 +1566,119 @@ class RuntimeParameterCompiler:
         )
         return njit(signature_tpe, cache=True, fastmath=True)(python_function)
 
+
+class ProceduralExpressionCompiler:
+    """Compile and cache procedural expressions for one finalized problem."""
+
+    __slots__ = [
+        "_state_map",
+        "_runtime_map",
+        "_constant_map",
+        "_global_time_uid",
+        "_fixed_values",
+        "_kernel_cache",
+    ]
+
+    def __init__(
+            self,
+            state_map: Dict[int, int],
+            runtime_map: Dict[int, int],
+            constant_map: Dict[int, int],
+            constant_values: List[Const],
+            global_time_uid: int,
+    ) -> None:
+        """Initialize one problem-local procedural expression compiler.
+
+        :param state_map: State and algebraic indexes keyed by variable UID.
+        :param runtime_map: Mutable runtime-parameter indexes keyed by UID.
+        :param constant_map: Constant-parameter indexes keyed by UID.
+        :param constant_values: Constant values in problem order.
+        :param global_time_uid: Canonical target-boundary time UID.
+        :return: None.
+        """
+        self._state_map: Dict[int, int] = dict(state_map)
+        self._runtime_map: Dict[int, int] = dict(runtime_map)
+        self._constant_map: Dict[int, int] = dict(constant_map)
+        self._global_time_uid: int = int(global_time_uid)
+        self._fixed_values: np.ndarray = np.asarray(
+            [float(constant.value) for constant in constant_values],
+            dtype=np.float64,
+        )
+        self._kernel_cache: Dict[str, Callable[..., float]] = dict()
+
+    @property
+    def fixed_values(self) -> np.ndarray:
+        """Return the immutable constant vector used by compiled kernels.
+
+        :return: Problem-local constant values.
+        """
+        return self._fixed_values
+
+    def compile(self, expression: Expr) -> Callable[..., float]:
+        """Compile one expression with accepted-state boundary semantics.
+
+        Structurally identical generated expressions share one eager Numba
+        dispatcher inside the problem, including across different logic entries.
+
+        :param expression: Normalized procedural expression.
+        :return: Eagerly compiled scalar evaluator.
+        """
+        compiler_names: Dict[int, str] = dict()
+        expression_var: Var
+
+        for expression_var in expression.get_vars():
+            if expression_var.name == "glob_time" or expression_var.uid == self._global_time_uid:
+                compiler_names[expression_var.uid] = "target_time"
+            elif expression_var.name == "time":
+                compiler_names[expression_var.uid] = "sample_time"
+            elif expression_var.uid in self._state_map:
+                compiler_names[expression_var.uid] = f"states[{self._state_map[expression_var.uid]}]"
+            elif expression_var.uid in self._runtime_map:
+                compiler_names[expression_var.uid] = f"runtime_values[{self._runtime_map[expression_var.uid]}]"
+            elif expression_var.uid in self._constant_map:
+                compiler_names[expression_var.uid] = f"fixed_values[{self._constant_map[expression_var.uid]}]"
+            else:
+                raise KeyError(
+                    f"Unknown procedural variable '{expression_var.name}' "
+                    + f"(uid={expression_var.uid})."
+                )
+
+        expression_code: str = expression2numba(
+            expr=expression,
+            compiler_names_dict=compiler_names,
+        )
+        cached_kernel: Callable[..., float] | None = self._kernel_cache.get(
+            expression_code,
+            None,
+        )
+        if cached_kernel is not None:
+            return cached_kernel
+        else:
+            pass
+
+        function_source: str = (
+            "def procedural_expression(states, runtime_values, fixed_values, sample_time, target_time):\n"
+            + f"    return float({expression_code})"
+        )
+        python_function: Callable[..., float] = _compile_to_file(
+            function_source,
+            "procedural_expression",
+        )
+        signature_tpe: object = types.float64(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+            types.float64,
+        )
+        compiled_kernel: Callable[..., float] = njit(
+            signature_tpe,
+            cache=True,
+            fastmath=False,
+        )(python_function)
+        self._kernel_cache[expression_code] = compiled_kernel
+        return compiled_kernel
+
 # =============================================================================================
 # 4. Solution for large-scale algebraic frameworks, based on differential automatic composition
 # =============================================================================================

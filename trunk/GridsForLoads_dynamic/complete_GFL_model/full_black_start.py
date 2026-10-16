@@ -1049,7 +1049,7 @@ def main() -> None:
     :return: None.
     """
     time_step: float = 1.0e-5
-    stop_time: float = 10.0
+    stop_time: float = 1.0
     output_folder: Path = Path(__file__).resolve().parent / "results" / "full_black_start"
     output_folder.mkdir(parents=True, exist_ok=True)
     grid: gce.MultiCircuit

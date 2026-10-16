@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from typing import Dict, Iterable, List, Optional, Protocol, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 import numpy as np
 
@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.procedural_logic_contract import (
     ManufacturerNativeRuntimeSessionProtocol,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import ProceduralLogicType
@@ -176,6 +177,14 @@ class ProceduralProblem(Protocol):
         :param variable: Symbolic variable whose solver-vector index is needed.
         :return: Zero-based index in the compiled solver vector.
         """
+        ...
+
+    def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
+        """Return the shared problem-local expression compiler."""
+        ...
+
+    def use_compiled_procedural_expressions(self) -> bool:
+        """Return whether bound procedural expressions must use compiled kernels."""
         ...
 
 
@@ -608,6 +617,8 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         "_expr_plan_cache",
         "_comparison_expr_cache",
         "_expr_binding_cache",
+        "_compiled_expr_cache",
+        "_compiled_expressions_enabled",
         "_output_parameter_indices",
     ]
     logic_tpe = ProceduralLogicType.Base
@@ -619,6 +630,8 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         self._expr_plan_cache: Dict[int, List[Tuple[int, int, int]]] = dict()
         self._comparison_expr_cache: Dict[int, Expr] = dict()
         self._expr_binding_cache: Dict[int, Dict[int, float]] = dict()
+        self._compiled_expr_cache: Dict[int, Callable[..., float]] = dict()
+        self._compiled_expressions_enabled: bool = True
         self._output_parameter_indices: List[int] = list()
 
     def bind(self, problem: ProceduralProblem) -> None:
@@ -633,6 +646,8 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         self._expr_plan_cache = dict()
         self._comparison_expr_cache = dict()
         self._expr_binding_cache = dict()
+        self._compiled_expr_cache = dict()
+        self._compiled_expressions_enabled = problem.use_compiled_procedural_expressions()
         self._output_parameter_indices = list()
 
     def _register_output_parameter_index(self, parameter_index: int) -> None:
@@ -733,6 +748,29 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         plan = self._build_expr_plan(expr_eval, problem)
         self._expr_plan_cache[key] = plan
         return plan
+
+    def _prepare_numeric_expression(
+            self,
+            expr: Expr | Comparison | float | int | bool,
+    ) -> None:
+        """Eagerly compile one compound expression during logic binding.
+
+        Scalars, constants, and single variables retain their cheaper direct
+        access paths. Compound expressions and comparisons are compiled once
+        before the first boundary update.
+
+        :param expr: Declarative expression used by this logic entry.
+        :return: None.
+        """
+        if not self._compiled_expressions_enabled or isinstance(expr, (float, int)):
+            pass
+        else:
+            expr_eval: Expr = self._get_normalized_expr(expr)
+            if isinstance(expr_eval, (Const, Var)):
+                pass
+            else:
+                compiler: ProceduralExpressionCompiler = self._get_problem().get_procedural_expression_compiler()
+                self._compiled_expr_cache[id(expr_eval)] = compiler.compile(expr_eval)
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -869,6 +907,28 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
 
             raise KeyError(f"Unknown procedural variable '{expr_eval.name}'")
 
+        if self._compiled_expressions_enabled:
+            compiled_kernel: Callable[..., float] | None = self._compiled_expr_cache.get(
+                id(expr_eval),
+                None,
+            )
+            if compiled_kernel is None:
+                raise RuntimeError(
+                    "Procedural expression was not compiled during bind: "
+                    + repr(expr_eval)
+                )
+            else:
+                compiler: ProceduralExpressionCompiler = problem.get_procedural_expression_compiler()
+                return float(compiled_kernel(
+                    x,
+                    params,
+                    compiler.fixed_values,
+                    sample_time,
+                    float(t),
+                ))
+        else:
+            pass
+
         plan: List[Tuple[int, int, int]] = self._get_expr_plan(
             expr_eval=expr_eval,
             problem=problem,
@@ -939,6 +999,7 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         :return: Evaluator bound to this procedural state machine.
         """
         self._get_problem()
+        self._prepare_numeric_expression(expr)
         return ProceduralNumericEvaluator(logic=self, expression=expr)
 
 
@@ -1073,6 +1134,9 @@ class DelayedSwitchEventLogic(ProceduralLogicBase):
         output_var: Var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.guard_expr)
+        self._prepare_numeric_expression(self.trigger_expr)
+        self._prepare_numeric_expression(self.delay_expr)
         self.state = 1.0 if self.initial_closed else 0.0
         self.initialized = False
         self.trigger_was_high = False
@@ -1177,6 +1241,7 @@ class FixedSampleLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.condition_expr)
         self.initialized = False
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
@@ -1409,6 +1474,8 @@ class TimeDelayLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.source_expr)
+        self._prepare_numeric_expression(self.delay_expr)
         self.history = list()
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
@@ -1473,6 +1540,9 @@ class MovingAverageLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.source_expr)
+        self._prepare_numeric_expression(self.delay_expr)
+        self._prepare_numeric_expression(self.window_expr)
         self.history = list()
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
@@ -1550,6 +1620,9 @@ class GradientLimiterLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.source_expr)
+        self._prepare_numeric_expression(self.lower_rate_expr)
+        self._prepare_numeric_expression(self.upper_rate_expr)
         self.last_time = None
         self.held_value = 0.0
         self.initialized = False
@@ -1622,6 +1695,8 @@ class FlipFlopLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.set_expr)
+        self._prepare_numeric_expression(self.reset_expr)
         self.state = 0.0
         self.initialized = False
 
@@ -1716,6 +1791,9 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.input_expr)
+        self._prepare_numeric_expression(self.set_expr)
+        self._prepare_numeric_expression(self.reset_expr)
         self.state = 0.0
         self.initialized = False
         self.held_value = 0.0
@@ -1849,6 +1927,9 @@ class PickupDropoffLogic(ProceduralLogicBase):
                 output_var = output_var_optional
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
+        self._prepare_numeric_expression(self.bool_expr)
+        self._prepare_numeric_expression(self.pickup_delay_expr)
+        self._prepare_numeric_expression(self.drop_delay_expr)
         self.state = 0.0
         self.initialized = False
         self.pickup_started_at = None
@@ -2013,6 +2094,8 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         target_var = _find_var_by_name(problem.sys_block, self.target_var_name)
         self.target_state_idx = int(problem.uid2idx_vars.get(target_var.uid, -1))
         self.target_param_idx = int(problem.uid2idx_event_params.get(target_var.uid, -1))
+        self._prepare_numeric_expression(self.reset_expr)
+        self._prepare_numeric_expression(self.value_expr)
 
         if self.target_state_idx < 0 and self.target_param_idx < 0:
             raise KeyError(f"Reset target '{self.target_var_name}' is not a state/algebraic variable nor a runtime parameter")

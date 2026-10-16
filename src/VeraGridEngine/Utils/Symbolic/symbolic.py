@@ -1307,7 +1307,10 @@ def _binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
     :return: NumPy-compatible Python expression source.
     """
     if name == "atan2":
-        source: str = f"np.arctan2({arg2}, {arg1})"
+        # Preserve the public symbolic convention ``atan2(imaginary, real)``.
+        # Interpreted evaluation already forwards both operands in this order,
+        # so generated kernels must do the same to remain numerically equal.
+        source: str = f"np.arctan2({arg1}, {arg2})"
     elif name == "min":
         source = f"np.minimum({arg1}, {arg2})"
     elif name == "max":
