@@ -1899,6 +1899,13 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
         corrective_addons_mw=corrective_addons_mw,
     )
 
+    # The compact states and their coordinator reference each other through a numpy object
+    # array, which the garbage collector cannot traverse
+    if controlled_states is not None:
+        controlled_states.states.fill(None)
+    else:
+        pass  # no compact contingency states to release
+
     # fill the power shift
     vars_v.power_shift = vars_v.bus_vars.delta_p[:, bus_a1_idx]
 

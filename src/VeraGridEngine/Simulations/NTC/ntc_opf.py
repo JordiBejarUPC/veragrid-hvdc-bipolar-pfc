@@ -3422,6 +3422,11 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         logger.add_warning("Infeasible with hard branch limits, retrying with all "
                            "monitored limits slacked",
                            value=lp_model.status2string(status))
+        # this attempt is discarded, so release its compact states (see the end of this function)
+        if controlled_states is not None:
+            controlled_states.states.fill(None)
+        else:
+            pass  # no compact contingency states to release
         return run_linear_ntc_opf(grid=grid, t=t, solver_type=solver_type,
                                   zonal_grouping=zonal_grouping,
                                   skip_generation_limits=skip_generation_limits,
@@ -3512,6 +3517,14 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         solved_flows=solved_flows,
         corrective_addons_mw=corrective_addons_mw,
     )
+
+    # The compact states and their coordinator reference each other through a numpy object
+    # array, which the garbage collector cannot traverse: without this release every hour
+    # leaked its whole LP (~470 MB per hour on the 6000 h national grid)
+    if controlled_states is not None:
+        controlled_states.states.fill(None)
+    else:
+        pass  # no compact contingency states to release
 
     # fill the power shift
     vars_v.power_shift = vars_v.bus_vars.delta_p[:, bus_a1_idx]
