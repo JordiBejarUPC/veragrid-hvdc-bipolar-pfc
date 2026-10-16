@@ -821,6 +821,18 @@ class JitAdSolver:
         # --- PART 1: RESIDUALS (Batched) ---
         if not only_jacobian and self.method not in self.jit_kernels_ad:
             compiler = EquationCompiler(variables=sorted_vars, parameters=all_params, method=self.method)
+            # Fix the in-place residual contract before integration starts so
+            # Numba compiles every generated batch during backend construction
+            # instead of lazily compiling it in the first Newton iteration.
+            residual_signature: Any = nb.void(
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64,
+                nb.float64[:],
+                nb.float64[:],
+            )
             BATCH_SIZE = 100
             n_eqs = len(equations)
             batched_kernels: List[Callable] = list()
@@ -833,7 +845,12 @@ class JitAdSolver:
                 chunk = equations[i: i + BATCH_SIZE]
                 fname = f"jit_step_{self.method}_ad_part_{i}"
                 py_func = compiler.compile(chunk, func_name=fname, use_cse=True, offset=i, inplace=True)
-                jit_func = _safe_njit(py_func, cache=True, fastmath=True)
+                jit_func = _safe_njit(
+                    py_func=py_func,
+                    cache=True,
+                    fastmath=True,
+                    signature=residual_signature,
+                )
                 batched_kernels.append(jit_func)
 
             if self.verbose:
