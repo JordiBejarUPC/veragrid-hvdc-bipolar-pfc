@@ -187,6 +187,14 @@ class ProceduralProblem(Protocol):
         """Return whether bound procedural expressions must use compiled kernels."""
         ...
 
+    def set_compiled_procedural_expressions_enabled(self, enabled: bool) -> None:
+        """Select compiled or interpreted procedural expression binding.
+
+        :param enabled: ``True`` to compile standalone expression evaluators.
+        :return: None.
+        """
+        ...
+
 
 def _expr_like_to_dict(expr: Expr | Comparison | float | int | bool) -> ProceduralLogicData:
     """
@@ -4278,6 +4286,413 @@ class ManufacturerNativeControllerLogic(ProceduralLogicBase):
             name=self.name,
         )
 
+class CompiledProceduralBoundaryPlan:
+    """Own one fused procedural kernel and its fixed-size retained state."""
+
+    __slots__ = [
+        "_kernel",
+        "_fixed_values",
+        "_initial_memory",
+        "_memory",
+        "_pickup_pending_offsets",
+        "_sample_time",
+        "_logic_error_names",
+    ]
+
+    def __init__(
+            self,
+            kernel: Callable[..., int],
+            fixed_values: np.ndarray,
+            initial_memory: np.ndarray,
+            pickup_pending_offsets: Tuple[Tuple[int, int], ...],
+            logic_error_names: Tuple[str, ...],
+    ) -> None:
+        """Store a compiled model-specific update plan.
+
+        :param kernel: Eagerly compiled fused update function.
+        :param fixed_values: Problem-local immutable parameter values.
+        :param initial_memory: Initial retained state for every compiled entry.
+        :param pickup_pending_offsets: Memory slots containing pending relay times.
+        :param logic_error_names: User-facing names keyed by source logic order.
+        :return: None.
+        """
+        self._kernel: Callable[..., int] = kernel
+        self._fixed_values: np.ndarray = fixed_values
+        self._initial_memory: np.ndarray = initial_memory
+        self._memory: np.ndarray = initial_memory.copy()
+        self._pickup_pending_offsets: Tuple[Tuple[int, int], ...] = pickup_pending_offsets
+        self._sample_time: float | None = None
+        self._logic_error_names: Tuple[str, ...] = logic_error_names
+
+    def reset(self) -> None:
+        """Restore the retained state used at the beginning of a simulation.
+
+        :return: None.
+        """
+        self._memory[:] = self._initial_memory
+        self._sample_time = None
+
+    def update(self, target_time: float, states: Vec, runtime_values: Vec) -> None:
+        """Execute the entire ordered procedural update with one Python call.
+
+        :param target_time: Current solver boundary time.
+        :param states: Accepted state and algebraic vector.
+        :param runtime_values: Mutable runtime-parameter vector.
+        :return: None.
+        """
+        if self._sample_time is None:
+            sample_time: float = target_time
+        else:
+            sample_time = self._sample_time
+
+        error_index: int = int(self._kernel(
+            states,
+            runtime_values,
+            self._fixed_values,
+            sample_time,
+            target_time,
+            self._memory,
+        ))
+        if error_index > 0:
+            logic_name: str = self._logic_error_names[error_index - 1]
+            raise ValueError(
+                f"flipflop '{logic_name}' cannot initialize with set=1 and reset=1"
+            )
+        else:
+            pass
+
+    def get_next_forced_event_time(self, t_prev: float, t_target: float) -> float | None:
+        """Return the earliest compiled relay event inside one solver step.
+
+        :param t_prev: Previous accepted solver time.
+        :param t_target: Nominal target solver time.
+        :return: Earliest pending relay event, if any.
+        """
+        # Procedural timers arm from the previous accepted boundary.
+        self._sample_time = float(t_prev)
+        next_time: float | None = None
+        pickup_offset: int
+        drop_offset: int
+        for pickup_offset, drop_offset in self._pickup_pending_offsets:
+            pickup_time: float = float(self._memory[pickup_offset])
+            drop_time: float = float(self._memory[drop_offset])
+            if not np.isnan(pickup_time) and t_prev < pickup_time <= t_target:
+                if next_time is None or pickup_time < next_time:
+                    next_time = pickup_time
+                else:
+                    pass
+            else:
+                pass
+            if not np.isnan(drop_time) and t_prev < drop_time <= t_target:
+                if next_time is None or drop_time < next_time:
+                    next_time = drop_time
+                else:
+                    pass
+            else:
+                pass
+        return next_time
+
+
+def _append_gradient_limiter_source(
+        source_lines: List[str],
+        logic: GradientLimiterLogic,
+        logic_index: int,
+        memory_offset: int,
+        compiler: ProceduralExpressionCompiler,
+) -> int:
+    """Append one gradient-limiter operation to a fused kernel.
+
+    :param source_lines: Generated source accumulated in execution order.
+    :param logic: Bound gradient limiter.
+    :param logic_index: Stable source-logic ordinal.
+    :param memory_offset: First free retained-memory slot.
+    :param compiler: Problem-local symbolic renderer.
+    :return: First free retained-memory slot after this operation.
+    """
+    suffix: str = str(logic_index)
+    source_lines.extend([
+        f"    source_{suffix} = float({compiler.render(_value_expr(logic.source_expr))})",
+        f"    lower_rate_{suffix} = float({compiler.render(_value_expr(logic.lower_rate_expr))})",
+        f"    upper_rate_{suffix} = float({compiler.render(_value_expr(logic.upper_rate_expr))})",
+        f"    if memory[{memory_offset}] < 0.5:",
+        f"        memory[{memory_offset + 1}] = sample_time",
+        f"        memory[{memory_offset + 2}] = source_{suffix}",
+        f"        memory[{memory_offset}] = 1.0",
+        "    else:",
+        f"        dt_{suffix} = max(0.0, sample_time - memory[{memory_offset + 1}])",
+        f"        lower_bound_{suffix} = memory[{memory_offset + 2}] + lower_rate_{suffix} * dt_{suffix}",
+        f"        upper_bound_{suffix} = memory[{memory_offset + 2}] + upper_rate_{suffix} * dt_{suffix}",
+        f"        if lower_bound_{suffix} > upper_bound_{suffix}:",
+        f"            swap_{suffix} = lower_bound_{suffix}",
+        f"            lower_bound_{suffix} = upper_bound_{suffix}",
+        f"            upper_bound_{suffix} = swap_{suffix}",
+        f"        memory[{memory_offset + 2}] = min(max(source_{suffix}, lower_bound_{suffix}), upper_bound_{suffix})",
+        f"        memory[{memory_offset + 1}] = sample_time",
+        f"    runtime_values[{logic.output_idx}] = memory[{memory_offset + 2}]",
+    ])
+    return memory_offset + 3
+
+
+def _append_flip_flop_source(
+        source_lines: List[str],
+        logic: FlipFlopLogic,
+        logic_index: int,
+        memory_offset: int,
+        compiler: ProceduralExpressionCompiler,
+) -> int:
+    """Append one set/reset latch to a fused kernel.
+
+    :param source_lines: Generated source accumulated in execution order.
+    :param logic: Bound set/reset latch.
+    :param logic_index: Stable source-logic ordinal and error code basis.
+    :param memory_offset: First free retained-memory slot.
+    :param compiler: Problem-local symbolic renderer.
+    :return: First free retained-memory slot after this operation.
+    """
+    suffix: str = str(logic_index)
+    source_lines.extend([
+        f"    set_on_{suffix} = float({compiler.render(_bool_expr(logic.set_expr))}) > 0.5",
+        f"    reset_on_{suffix} = float({compiler.render(_bool_expr(logic.reset_expr))}) > 0.5",
+        f"    if memory[{memory_offset}] < 0.5:",
+        f"        if set_on_{suffix} and reset_on_{suffix}:",
+        f"            return {logic_index + 1}",
+        f"        memory[{memory_offset + 1}] = 1.0 if set_on_{suffix} else 0.0",
+        f"        memory[{memory_offset}] = 1.0",
+        f"    elif set_on_{suffix} and not reset_on_{suffix}:",
+        f"        memory[{memory_offset + 1}] = 1.0",
+        f"    elif not set_on_{suffix} and reset_on_{suffix}:",
+        f"        memory[{memory_offset + 1}] = 0.0",
+        "    else:",
+        "        pass",
+        f"    runtime_values[{logic.output_idx}] = memory[{memory_offset + 1}]",
+    ])
+    return memory_offset + 2
+
+
+def _append_pickup_dropoff_source(
+        source_lines: List[str],
+        logic: PickupDropoffLogic,
+        logic_index: int,
+        memory_offset: int,
+        compiler: ProceduralExpressionCompiler,
+) -> int:
+    """Append one delayed relay state machine to a fused kernel.
+
+    :param source_lines: Generated source accumulated in execution order.
+    :param logic: Bound delayed pickup/dropoff relay.
+    :param logic_index: Stable source-logic ordinal.
+    :param memory_offset: First free retained-memory slot.
+    :param compiler: Problem-local symbolic renderer.
+    :return: First free retained-memory slot after this operation.
+    """
+    suffix: str = str(logic_index)
+    initialized: int = memory_offset
+    state: int = memory_offset + 1
+    pickup_started: int = memory_offset + 2
+    drop_started: int = memory_offset + 3
+    pending_pickup: int = memory_offset + 4
+    pending_drop: int = memory_offset + 5
+    pickup_delay_code: str = compiler.render(_value_expr(logic.pickup_delay_expr))
+    drop_delay_code: str = compiler.render(_value_expr(logic.drop_delay_expr))
+    source_lines.extend([
+        f"    bool_on_{suffix} = float({compiler.render(_bool_expr(logic.bool_expr))}) > 0.5",
+        f"    if memory[{initialized}] < 0.5:",
+        f"        memory[{initialized}] = 1.0",
+        f"        if bool_on_{suffix}:",
+        f"            pickup_delay_{suffix} = max(0.0, float({pickup_delay_code}))",
+        f"            if pickup_delay_{suffix} <= 1.0e-15:",
+        f"                memory[{state}] = 1.0",
+        "            else:",
+        f"                memory[{pickup_started}] = sample_time",
+        f"                memory[{pending_pickup}] = sample_time + pickup_delay_{suffix}",
+        "        else:",
+        "            pass",
+        "    else:",
+        "        pass",
+        f"    if memory[{state}] < 0.5:",
+        f"        memory[{drop_started}] = np.nan",
+        f"        memory[{pending_drop}] = np.nan",
+        f"        if bool_on_{suffix}:",
+        f"            if np.isnan(memory[{pickup_started}]):",
+        f"                memory[{pickup_started}] = sample_time",
+        "            else:",
+        "                pass",
+        f"            memory[{pending_pickup}] = memory[{pickup_started}] + max(0.0, float({pickup_delay_code}))",
+        "        else:",
+        f"            memory[{pickup_started}] = np.nan",
+        f"            memory[{pending_pickup}] = np.nan",
+        f"        if not np.isnan(memory[{pending_pickup}]) and target_time >= memory[{pending_pickup}] - 1.0e-15:",
+        f"            memory[{state}] = 1.0",
+        f"            memory[{pickup_started}] = np.nan",
+        f"            memory[{pending_pickup}] = np.nan",
+        "        else:",
+        "            pass",
+        "    else:",
+        f"        memory[{pickup_started}] = np.nan",
+        f"        memory[{pending_pickup}] = np.nan",
+        f"        if not bool_on_{suffix}:",
+        f"            if np.isnan(memory[{drop_started}]):",
+        f"                memory[{drop_started}] = sample_time",
+        "            else:",
+        "                pass",
+        f"            memory[{pending_drop}] = memory[{drop_started}] + max(0.0, float({drop_delay_code}))",
+        "        else:",
+        f"            memory[{drop_started}] = np.nan",
+        f"            memory[{pending_drop}] = np.nan",
+        f"        if not np.isnan(memory[{pending_drop}]) and target_time >= memory[{pending_drop}] - 1.0e-15:",
+        f"            memory[{state}] = 0.0",
+        f"            memory[{drop_started}] = np.nan",
+        f"            memory[{pending_drop}] = np.nan",
+        "        else:",
+        "            pass",
+        f"    runtime_values[{logic.output_idx}] = memory[{state}]",
+    ])
+    return memory_offset + 6
+
+
+def _append_valve_state_source(
+        source_lines: List[str],
+        logic: ValveStateLogic,
+        logic_index: int,
+) -> None:
+    """Append one retained EMT valve transition to a fused kernel.
+
+    :param source_lines: Generated source accumulated in execution order.
+    :param logic: Bound valve-state entry.
+    :param logic_index: Stable source-logic ordinal.
+    :return: None.
+    """
+    suffix: str = str(logic_index)
+    source_lines.extend([
+        f"    raw_mode_{suffix} = runtime_values[{logic.mode_idx}]",
+        f"    old_mode_{suffix} = 1.0 if raw_mode_{suffix} > 0.5 else (-1.0 if raw_mode_{suffix} < -0.5 else 0.0)",
+        f"    valve_type_{suffix} = runtime_values[{logic.valve_type_idx}]",
+        f"    gate_{suffix} = runtime_values[{logic.gate_idx}] > 0.5",
+        f"    antiparallel_{suffix} = runtime_values[{logic.antiparallel_idx}] > 0.5",
+        f"    voltage_eps_{suffix} = abs(runtime_values[{logic.voltage_eps_idx}])",
+        f"    current_eps_{suffix} = abs(runtime_values[{logic.current_eps_idx}])",
+        f"    voltage_{suffix} = states[{logic.valve_voltage_idx}]",
+        f"    current_{suffix} = states[{logic.valve_current_idx}]",
+        f"    new_mode_{suffix} = 0.0",
+        f"    if valve_type_{suffix} < 0.5:",
+        f"        if voltage_{suffix} > voltage_eps_{suffix} or (old_mode_{suffix} > 0.5 and current_{suffix} > -current_eps_{suffix}):",
+        f"            new_mode_{suffix} = 1.0",
+        f"        elif antiparallel_{suffix} and (voltage_{suffix} < -voltage_eps_{suffix} or (old_mode_{suffix} < -0.5 and current_{suffix} < current_eps_{suffix})):",
+        f"            new_mode_{suffix} = -1.0",
+        "        else:",
+        "            pass",
+        f"    elif valve_type_{suffix} < 1.5:",
+        f"        if gate_{suffix} and (voltage_{suffix} > -voltage_eps_{suffix} or (old_mode_{suffix} > 0.5 and current_{suffix} > -current_eps_{suffix})):",
+        f"            new_mode_{suffix} = 1.0",
+        f"        elif antiparallel_{suffix} and (voltage_{suffix} < -voltage_eps_{suffix} or (old_mode_{suffix} < -0.5 and current_{suffix} < current_eps_{suffix})):",
+        f"            new_mode_{suffix} = -1.0",
+        "        else:",
+        "            pass",
+        "    else:",
+        f"        if (old_mode_{suffix} > 0.5 and current_{suffix} > current_eps_{suffix} and voltage_{suffix} > -voltage_eps_{suffix}) or (gate_{suffix} and voltage_{suffix} > -voltage_eps_{suffix}):",
+        f"            new_mode_{suffix} = 1.0",
+        f"        elif antiparallel_{suffix} and (voltage_{suffix} < -voltage_eps_{suffix} or (old_mode_{suffix} < -0.5 and current_{suffix} < current_eps_{suffix})):",
+        f"            new_mode_{suffix} = -1.0",
+        "        else:",
+        "            pass",
+        f"    runtime_values[{logic.mode_idx}] = new_mode_{suffix}",
+    ])
+
+
+def build_compiled_procedural_boundary_plan(
+        problem: ProceduralProblem,
+        logic_entries: List[ProceduralLogicBase],
+) -> CompiledProceduralBoundaryPlan | None:
+    """Build one model-specific kernel when every entry has fused support.
+
+    The all-or-nothing fallback preserves declaration order: a mixed model never
+    runs some entries in a compiled batch and others through Python around it.
+
+    :param problem: Bound runtime problem.
+    :param logic_entries: Bound procedural declarations in execution order.
+    :return: Compiled plan, or ``None`` when the model requires the fallback path.
+    """
+    if not problem.use_compiled_procedural_expressions() or len(logic_entries) == 0:
+        return None
+    else:
+        pass
+
+    logic: ProceduralLogicBase
+    for logic in logic_entries:
+        if isinstance(logic, (SampledValueLogic, GradientLimiterLogic, FlipFlopLogic, PickupDropoffLogic, ValveStateLogic)):
+            pass
+        else:
+            return None
+
+    compiler: ProceduralExpressionCompiler = problem.get_procedural_expression_compiler()
+    source_lines: List[str] = [
+        "def procedural_boundary_update(states, runtime_values, fixed_values, sample_time, target_time, memory):"
+    ]
+    initial_memory_values: List[float] = list()
+    pickup_pending_offsets: List[Tuple[int, int]] = list()
+    logic_error_names: List[str] = list()
+    memory_offset: int = 0
+    logic_index: int
+
+    # Emit operations in declaration order because later entries may read earlier outputs.
+    for logic_index, logic in enumerate(logic_entries):
+        if isinstance(logic, FlipFlopLogic) and len(logic.name) == 0:
+            logic_error_names.append(logic.output_var_name)
+        else:
+            logic_error_names.append(logic.name)
+        if isinstance(logic, SampledValueLogic):
+            source_lines.append(
+                f"    runtime_values[{logic.output_idx}] = float({compiler.render(_value_expr(logic.source_expr))})"
+            )
+        elif isinstance(logic, GradientLimiterLogic):
+            initial_memory_values.extend([0.0, np.nan, 0.0])
+            memory_offset = _append_gradient_limiter_source(
+                source_lines=source_lines,
+                logic=logic,
+                logic_index=logic_index,
+                memory_offset=memory_offset,
+                compiler=compiler,
+            )
+        elif isinstance(logic, FlipFlopLogic):
+            initial_memory_values.extend([0.0, 0.0])
+            memory_offset = _append_flip_flop_source(
+                source_lines=source_lines,
+                logic=logic,
+                logic_index=logic_index,
+                memory_offset=memory_offset,
+                compiler=compiler,
+            )
+        elif isinstance(logic, PickupDropoffLogic):
+            initial_memory_values.extend([0.0, 0.0, np.nan, np.nan, np.nan, np.nan])
+            pickup_pending_offsets.append((memory_offset + 4, memory_offset + 5))
+            memory_offset = _append_pickup_dropoff_source(
+                source_lines=source_lines,
+                logic=logic,
+                logic_index=logic_index,
+                memory_offset=memory_offset,
+                compiler=compiler,
+            )
+        elif isinstance(logic, ValveStateLogic):
+            _append_valve_state_source(
+                source_lines=source_lines,
+                logic=logic,
+                logic_index=logic_index,
+            )
+        else:
+            return None
+
+    source_lines.append("    return 0")
+    kernel: Callable[..., int] = compiler.compile_boundary_kernel("\n".join(source_lines))
+    initial_memory: np.ndarray = np.asarray(initial_memory_values, dtype=np.float64)
+    return CompiledProceduralBoundaryPlan(
+        kernel=kernel,
+        fixed_values=compiler.fixed_values,
+        initial_memory=initial_memory,
+        pickup_pending_offsets=tuple(pickup_pending_offsets),
+        logic_error_names=tuple(logic_error_names),
+    )
+
+
 class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
     """
     Boundary updater that delegates runtime decisions to block-attached procedural logic entries.
@@ -4290,6 +4705,7 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         "model_mode",
         "runtime_initialized",
         "_output_parameter_indices",
+        "_compiled_plan",
     ]
 
     def __init__(self,
@@ -4319,10 +4735,42 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
                 self.runtime_session.preflight(problem, self.logic_entries, self.model_mode)
         else:
             pass
+
+        fused_candidate: bool = self.runtime_session is None and len(self.logic_entries) > 0
+        logic: ProceduralLogicBase
         for logic in self.logic_entries:
-            logic.bind(problem)
+            if isinstance(logic, (SampledValueLogic, GradientLimiterLogic, FlipFlopLogic, PickupDropoffLogic, ValveStateLogic)):
+                pass
+            else:
+                fused_candidate = False
+
+        compiled_expressions_enabled: bool = problem.use_compiled_procedural_expressions()
+        if fused_candidate and compiled_expressions_enabled:
+            # Binding still resolves output/state indexes, but interpreted
+            # evaluators avoid eagerly compiling kernels that the fused plan
+            # will never call.
+            problem.set_compiled_procedural_expressions_enabled(False)
+        else:
+            pass
+        try:
+            for logic in self.logic_entries:
+                logic.bind(problem)
+        finally:
+            if fused_candidate and compiled_expressions_enabled:
+                problem.set_compiled_procedural_expressions_enabled(True)
+            else:
+                pass
 
         self._refresh_output_parameter_indices()
+        if self.runtime_session is None:
+            self._compiled_plan: CompiledProceduralBoundaryPlan | None = build_compiled_procedural_boundary_plan(
+                problem=self.problem,
+                logic_entries=self.logic_entries,
+            )
+        else:
+            # Native sessions keep their mixed Python dispatcher until their
+            # commit ordering is represented by the generated-kernel contract.
+            self._compiled_plan = None
 
     def _refresh_output_parameter_indices(self) -> None:
         """Collect and validate every runtime slot owned by procedural logic.
@@ -4392,11 +4840,15 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         """
         self.runtime_initialized = False
 
-        logic: ProceduralLogicBase
-        for logic in self.logic_entries:
-            logic.bind(self.problem)
-
-        self._refresh_output_parameter_indices()
+        if self._compiled_plan is not None:
+            # All retained state belongs to the fixed-size kernel memory; the
+            # bound indexes and ownership set remain valid for the same problem.
+            self._compiled_plan.reset()
+        else:
+            logic: ProceduralLogicBase
+            for logic in self.logic_entries:
+                logic.bind(self.problem)
+            self._refresh_output_parameter_indices()
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -4408,16 +4860,23 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         :return: None
         """
         update_time: float = float(t)
-        logic: ProceduralLogicBase
-        for logic in self.logic_entries:
-            if isinstance(logic, ManufacturerNativeControllerLogic):
-                pass
-            else:
-                # Repeated calls at one timestamp can contain a newer nonlinear
-                # iterate or accepted state. Each procedural entry owns its own
-                # retention semantics, so the dispatcher must not discard that
-                # updated snapshot globally.
-                logic.update(update_time, x, params)
+        if self._compiled_plan is not None:
+            self._compiled_plan.update(
+                target_time=update_time,
+                states=x,
+                runtime_values=params,
+            )
+        else:
+            logic: ProceduralLogicBase
+            for logic in self.logic_entries:
+                if isinstance(logic, ManufacturerNativeControllerLogic):
+                    pass
+                else:
+                    # Repeated calls at one timestamp can contain a newer nonlinear
+                    # iterate or accepted state. Each procedural entry owns its own
+                    # retention semantics, so the dispatcher must not discard that
+                    # updated snapshot globally.
+                    logic.update(update_time, x, params)
         if self.runtime_session is not None and not self.runtime_initialized:
             if abs(update_time) <= 1e-12:
                 self.runtime_session.initialize(update_time, x, params)
@@ -4460,10 +4919,23 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         :return: Earliest event in the interval, if any.
         """
         candidates: List[float] = list()
-        for logic in self.logic_entries:
-            candidate = logic.get_next_forced_event_time(t_prev, t_target)
-            if candidate is not None:
-                candidates.append(candidate)
+        if self._compiled_plan is not None:
+            compiled_candidate: float | None = self._compiled_plan.get_next_forced_event_time(
+                t_prev=t_prev,
+                t_target=t_target,
+            )
+            if compiled_candidate is not None:
+                candidates.append(compiled_candidate)
+            else:
+                pass
+        else:
+            logic: ProceduralLogicBase
+            for logic in self.logic_entries:
+                candidate: float | None = logic.get_next_forced_event_time(t_prev, t_target)
+                if candidate is not None:
+                    candidates.append(candidate)
+                else:
+                    pass
         if self.runtime_session is not None:
             native_candidate: float | None = self.runtime_session.get_next_sample_time(t_prev, t_target)
             if native_candidate is not None:

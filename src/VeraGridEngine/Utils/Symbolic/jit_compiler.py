@@ -1623,30 +1623,7 @@ class ProceduralExpressionCompiler:
         :param expression: Normalized procedural expression.
         :return: Eagerly compiled scalar evaluator.
         """
-        compiler_names: Dict[int, str] = dict()
-        expression_var: Var
-
-        for expression_var in expression.get_vars():
-            if expression_var.name == "glob_time" or expression_var.uid == self._global_time_uid:
-                compiler_names[expression_var.uid] = "target_time"
-            elif expression_var.name == "time":
-                compiler_names[expression_var.uid] = "sample_time"
-            elif expression_var.uid in self._state_map:
-                compiler_names[expression_var.uid] = f"states[{self._state_map[expression_var.uid]}]"
-            elif expression_var.uid in self._runtime_map:
-                compiler_names[expression_var.uid] = f"runtime_values[{self._runtime_map[expression_var.uid]}]"
-            elif expression_var.uid in self._constant_map:
-                compiler_names[expression_var.uid] = f"fixed_values[{self._constant_map[expression_var.uid]}]"
-            else:
-                raise KeyError(
-                    f"Unknown procedural variable '{expression_var.name}' "
-                    + f"(uid={expression_var.uid})."
-                )
-
-        expression_code: str = expression2numba(
-            expr=expression,
-            compiler_names_dict=compiler_names,
-        )
+        expression_code: str = self.render(expression)
         cached_kernel: Callable[..., float] | None = self._kernel_cache.get(
             expression_code,
             None,
@@ -1678,6 +1655,67 @@ class ProceduralExpressionCompiler:
         )(python_function)
         self._kernel_cache[expression_code] = compiled_kernel
         return compiled_kernel
+
+    def render(self, expression: Expr) -> str:
+        """Render one expression for inclusion in a fused procedural kernel.
+
+        The generated source uses the same state, runtime, constant and time
+        mapping as the standalone procedural-expression kernels.  Keeping one
+        mapping implementation prevents the fused and fallback paths from
+        assigning different numerical meanings to the same symbolic variable.
+
+        :param expression: Normalized procedural expression.
+        :return: Numba-compatible scalar Python expression.
+        """
+        compiler_names: Dict[int, str] = dict()
+        expression_var: Var
+
+        # Resolve every symbolic leaf to the arrays owned by the runtime problem.
+        for expression_var in expression.get_vars():
+            if expression_var.name == "glob_time" or expression_var.uid == self._global_time_uid:
+                compiler_names[expression_var.uid] = "target_time"
+            elif expression_var.name == "time":
+                compiler_names[expression_var.uid] = "sample_time"
+            elif expression_var.uid in self._state_map:
+                compiler_names[expression_var.uid] = f"states[{self._state_map[expression_var.uid]}]"
+            elif expression_var.uid in self._runtime_map:
+                compiler_names[expression_var.uid] = f"runtime_values[{self._runtime_map[expression_var.uid]}]"
+            elif expression_var.uid in self._constant_map:
+                compiler_names[expression_var.uid] = f"fixed_values[{self._constant_map[expression_var.uid]}]"
+            else:
+                raise KeyError(
+                    f"Unknown procedural variable '{expression_var.name}' "
+                    + f"(uid={expression_var.uid})."
+                )
+
+        return expression2numba(
+            expr=expression,
+            compiler_names_dict=compiler_names,
+        )
+
+    def compile_boundary_kernel(self, function_source: str) -> Callable[..., int]:
+        """Compile one model-specific procedural boundary-update function eagerly.
+
+        :param function_source: Complete source defining ``procedural_boundary_update``.
+        :return: Eager Numba kernel returning zero or a one-based logic error index.
+        """
+        python_function: Callable[..., int] = _compile_to_file(
+            function_source,
+            "procedural_boundary_update",
+        )
+        signature_tpe: object = types.int64(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+            types.float64,
+            types.float64[::1],
+        )
+        return njit(
+            signature_tpe,
+            cache=True,
+            fastmath=False,
+        )(python_function)
 
 # =============================================================================================
 # 4. Solution for large-scale algebraic frameworks, based on differential automatic composition
