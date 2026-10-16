@@ -43,7 +43,9 @@ GSLV_UNAVAILABLE_REASON: str = ""
 
 try:
     import pygslv as pg
-    # Reject old APIs before activation or accessing any version-dependent symbols.
+    # Optional pygslv is not necessarily upgraded with VeraGrid; an old licensed version
+    # can still lack required enums (for example BatteryDispatchMode in 0.9.4).
+    # Check the minimum before activation or touching those symbols so GUI startup survives.
     GSLV_VERSION = pg.get_version()
     if pkg.parse(GSLV_VERSION) < pkg.parse(GSLV_MINIMUM_VERSION):
         GSLV_UNAVAILABLE_REASON = (
