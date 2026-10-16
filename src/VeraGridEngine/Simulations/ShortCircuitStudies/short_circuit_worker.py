@@ -659,7 +659,6 @@ def short_circuit_abc(nc: NumericalCircuit,
     S = (Spf / (nc.Sbase / 3)) - Vpf * np.conj(Yloads_expanded * Vpf)
 
     idx4 = np.array([1, 2, 3])
-    idx3 = np.array([0, 1, 2])
 
     gen_idx = nc.generator_data.bus_idx
     n_buses = len(nc.generator_data.bus_idx)
@@ -667,12 +666,13 @@ def short_circuit_abc(nc: NumericalCircuit,
     Inorton = np.zeros(shape=len(Vpf_masked), dtype=complex)
 
     for i in range(n_buses):
-        U = Vpf[gen_idx[i] + idx4]
-        Y = Ygen[np.ix_(gen_idx[i] + idx4, gen_idx[i] + idx4)]
-        I = np.conj(S[np.ix_(gen_idx[i] + idx4)] / U)
+        phase_idx = 4 * gen_idx[i] + idx4
+        U = Vpf[phase_idx]
+        Y = Ygen[np.ix_(phase_idx, phase_idx)]
+        I = np.conj(S[phase_idx] / U)
         E = U + spsolve(Y, I)
         Inorton_i = Y @ E
-        Inorton[np.ix_(gen_idx[i] + idx3)] = Inorton_i
+        Inorton[bus_lookup[phase_idx]] = Inorton_i
 
     # -----------------------------------------------------------------------------------------------------------------
     # Short-circuit voltage
