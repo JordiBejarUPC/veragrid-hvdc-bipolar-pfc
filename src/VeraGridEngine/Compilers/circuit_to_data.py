@@ -440,16 +440,18 @@ def get_load_data(data: LoadData,
             data.mttf[ii] = elm.mttf
             data.mttr[ii] = elm.mttr
             data.scalable[ii] = elm.scalable
+            data.grounds_neutral[ii] = elm.phN and elm.conn == ShuntConnectionType.GroundedStar
+
+            data.S[ii] = elm.get_S_at(t_idx)
+            # Use phase totals only when both P and Q are zero.
+            if data.S[ii] == 0j:
+                data.S[ii] = elm.get_Sa_at(t_idx) + elm.get_Sb_at(t_idx) + elm.get_Sc_at(t_idx)
 
             if opf_results is not None:
                 if opf_results.load_shedding.ndim == 1:
-                    data.S[ii] = elm.get_S_at(t_idx) - opf_results.load_shedding[ii]
+                    data.S[ii] -= opf_results.load_shedding[ii]
                 elif opf_results.load_shedding.ndim == 2:
-                    data.S[ii] = elm.get_S_at(t_idx) - opf_results.load_shedding[t_idx, ii]
-                else:
-                    data.S[ii] = elm.get_S_at(t_idx)  # ???
-            else:
-                data.S[ii] = elm.get_S_at(t_idx)
+                    data.S[ii] -= opf_results.load_shedding[t_idx, ii]
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
