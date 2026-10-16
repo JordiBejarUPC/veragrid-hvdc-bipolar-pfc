@@ -5694,47 +5694,28 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def create_template_block_item(self,
-                                   template: RmsModelTemplate | EmtModelTemplate | FmuTemplate,
-                                   x_pos: float,
-                                   y_pos: float,
-                                   source_var_factory: VarFactory,
-                                   block_type: BlockType | None = None,
-                                   ) -> graph.BlockItem | graph.GenericBlockItem | None:
+    def create_owned_block_item(self,
+                                block_model: Block,
+                                item_name: str,
+                                x_pos: float,
+                                y_pos: float,
+                                block_type: BlockType | None = None,
+                                ) -> graph.BlockItem | graph.GenericBlockItem | None:
         """
-        Create and place a copied template block in the canvas scene.
+        Add a block already owned by the editor factory to the canvas scene.
 
-        The source factory must be supplied explicitly because a workspace
-        editor owns a private working factory in addition to the persistent
-        circuit factory.  Connection records live in their owning factory and
-        cannot be reconstructed from the block tree alone.
+        Fresh library builders allocate their complete symbolic graph directly
+        in the working factory.  Reusing that block avoids creating an unused
+        second occurrence and keeps its connection records in their original
+        owning factory.
 
-        :param template: Dynamic template whose block must be copied.
+        :param block_model: Block already allocated in ``self.var_factory``.
+        :param item_name: User-facing name shown by the graphics item.
         :param x_pos: Horizontal scene position for the new graphics item.
         :param y_pos: Vertical scene position for the new graphics item.
-        :param source_var_factory: Factory owning the template variables and
-            internal symbolic-connection records.
         :param block_type: Optional persistent native type for specialized templates.
         :return: Created graphics item, or ``None`` when no item can be created.
         """
-        item_name: str = template.name
-        block_model: Block
-
-        # A template already owned by the working factory can use the ordinary
-        # same-factory duplicator.  Templates owned elsewhere must use the
-        # cross-factory path so variables and directed connection records are
-        # remapped together into the editor document.
-        if source_var_factory is self.var_factory:
-            block_model = duplicate_block(
-                block=template.block,
-                var_factory=self.var_factory,
-            )
-        else:
-            block_model = duplicate_block_across_factories(
-                block=template.block,
-                source_var_factory=source_var_factory,
-                target_var_factory=self.var_factory,
-            )
         if block_type is not None:
             self._block2blocktype[block_model.uid] = block_type
         else:
@@ -5772,6 +5753,48 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.mark_unapplied_changes()
 
         return item
+
+    def create_materialized_template_block_item(
+            self,
+            template: RmsModelTemplate | EmtModelTemplate | FmuTemplate,
+            source_var_factory: VarFactory,
+            x_pos: float,
+            y_pos: float,
+    ) -> graph.BlockItem | graph.GenericBlockItem | None:
+        """Create an independent editor occurrence from an existing template.
+
+        A materialized template remains owned by its source catalogue.  The
+        complete symbolic graph must therefore be duplicated before the new
+        occurrence is attached to the editable document.
+
+        :param template: Existing dynamic template to duplicate.
+        :param source_var_factory: Factory owning the template and its connections.
+        :param x_pos: Horizontal scene position for the new graphics item.
+        :param y_pos: Vertical scene position for the new graphics item.
+        :return: Created graphics item, or ``None`` when no item can be created.
+        """
+        duplicated_block: Block
+
+        # Standalone editors use one shared factory, whereas workspace editors
+        # copy persistent templates into their private working factory.
+        if source_var_factory is self.var_factory:
+            duplicated_block = duplicate_block(
+                block=template.block,
+                var_factory=self.var_factory,
+            )
+        else:
+            duplicated_block = duplicate_block_across_factories(
+                block=template.block,
+                source_var_factory=source_var_factory,
+                target_var_factory=self.var_factory,
+            )
+
+        return self.create_owned_block_item(
+            block_model=duplicated_block,
+            item_name=template.name,
+            x_pos=x_pos,
+            y_pos=y_pos,
+        )
 
     @QtCore.Slot()
     def copy_selected_blocks(self) -> None:
@@ -6043,21 +6066,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     y_pos=y_pos,
                 )
             else:
-                # Build one disposable source model outside both the persistent
-                # circuit and the working editor factory.  The subsequent
-                # cross-factory clone publishes exactly one owned occurrence and
-                # carries every internal connection into the document.
-                template_var_factory: VarFactory = VarFactory()
+                # A descriptor materializes a fresh occurrence, so its symbolic
+                # graph can be allocated directly in the editor-owned factory.
                 device_template: RmsModelTemplate | EmtModelTemplate | None = build_dynamic_library_device_template(
                     spec=payload,
-                    var_factory=template_var_factory,
+                    var_factory=self.var_factory,
                 )
                 if device_template is not None:
-                    return self.create_template_block_item(
-                        template=device_template,
+                    return self.create_owned_block_item(
+                        block_model=device_template.block,
+                        item_name=device_template.name,
                         x_pos=x_pos,
                         y_pos=y_pos,
-                        source_var_factory=template_var_factory,
                     )
                 else:
                     return None
@@ -6078,56 +6098,52 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return self.create_block_item_from_blocktype(block_type=payload, x_pos=x_pos, y_pos=y_pos)
 
         elif isinstance(payload, ExactMathematicalBlockDescriptor):
-            exact_template_var_factory: VarFactory = VarFactory()
             exact_template: EmtModelTemplate = build_exact_mathematical_block_template(
                 descriptor=payload,
-                var_factory=exact_template_var_factory,
+                var_factory=self.var_factory,
             )
-            return self.create_template_block_item(
-                template=exact_template,
+            return self.create_owned_block_item(
+                block_model=exact_template.block,
+                item_name=exact_template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
-                source_var_factory=exact_template_var_factory,
             )
 
         elif isinstance(payload, BasicBlockTemplateDescriptor):
-            basic_template_var_factory: VarFactory = VarFactory()
             template: EmtModelTemplate = load_basic_block_catalog_template(
                 payload,
-                basic_template_var_factory,
+                self.var_factory,
             )
-            return self.create_template_block_item(
-                template=template,
+            return self.create_owned_block_item(
+                block_model=template.block,
+                item_name=template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
-                source_var_factory=basic_template_var_factory,
             )
 
         elif isinstance(payload, ProceduralBlockTemplateDescriptor):
-            procedural_template_var_factory: VarFactory = VarFactory()
             procedural_template: EmtModelTemplate = build_procedural_block_catalog_template(
                 descriptor=payload,
-                var_factory=procedural_template_var_factory,
+                var_factory=self.var_factory,
             )
-            return self.create_template_block_item(
-                template=procedural_template,
+            return self.create_owned_block_item(
+                block_model=procedural_template.block,
+                item_name=procedural_template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
-                source_var_factory=procedural_template_var_factory,
                 block_type=BlockType.PROCEDURAL_LOGIC,
             )
 
         elif isinstance(payload, InternationalStandardTemplateDescriptor):
-            standard_template_var_factory: VarFactory = VarFactory()
             international_standard_template: RmsModelTemplate = load_international_standard_template(
                 descriptor=payload,
-                var_factory=standard_template_var_factory,
+                var_factory=self.var_factory,
             )
-            return self.create_template_block_item(
-                template=international_standard_template,
+            return self.create_owned_block_item(
+                block_model=international_standard_template.block,
+                item_name=international_standard_template.name,
                 x_pos=x_pos,
                 y_pos=y_pos,
-                source_var_factory=standard_template_var_factory,
             )
 
         elif isinstance(payload, (RmsModelTemplate, EmtModelTemplate, FmuTemplate)):
@@ -6141,7 +6157,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 # Legacy standalone editors receive templates and variables from
                 # their single shared factory.
                 persistent_source_var_factory = self.var_factory
-            return self.create_template_block_item(
+            return self.create_materialized_template_block_item(
                 template=payload,
                 x_pos=x_pos,
                 y_pos=y_pos,

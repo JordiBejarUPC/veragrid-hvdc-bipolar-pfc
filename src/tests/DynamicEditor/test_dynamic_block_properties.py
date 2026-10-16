@@ -4484,7 +4484,7 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     application.processEvents()
 
     child_item_result: graph.BlockItem | graph.GenericBlockItem | None = (
-        editor.create_template_block_item(
+        editor.create_materialized_template_block_item(
             template=template,
             x_pos=320.0,
             y_pos=180.0,

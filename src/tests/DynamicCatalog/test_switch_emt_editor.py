@@ -96,7 +96,7 @@ class _NavigationDelegateStub:
 def test_scene_edit_dispatch_navigates_via_delegate(override_attrs) -> None:
     editor = _build_editor()
     block = Block(name="dispatch_edit_block")
-    block_item = editor.create_template_block_item(
+    block_item = editor.create_materialized_template_block_item(
         template=type("_Template", (), {"name": "dispatch_edit_block", "block": block})(),
         x_pos=10.0,
         y_pos=20.0,
@@ -120,7 +120,7 @@ def test_scene_edit_dispatch_navigates_via_delegate(override_attrs) -> None:
 def test_edit_scene_item_ignores_navigation_without_delegate() -> None:
     editor = _build_editor()
     block = Block(name="no_delegate_block")
-    block_item = editor.create_template_block_item(
+    block_item = editor.create_materialized_template_block_item(
         template=type("_Template", (), {"name": "no_delegate_block", "block": block})(),
         x_pos=10.0,
         y_pos=20.0,
