@@ -90,18 +90,6 @@ def test_simulation_with_event_emt() -> None:
 
     line0.apply_template(tower, grid.Sbase, grid.fBase)
 
-    # This historical trajectory uses the series admittance captured from
-    # commit 5b0d2880, before the Carson recurrence correction. Keep this
-    # fixed electrical input alongside its unchanged CSV; current geometry
-    # calculations are qualified separately in test_tower_composition. The
-    # tower still supplies the original shunt, phase flags and scalar data.
-    line0.ys.values = np.array((
-        (0j, 0j, 0j, 0j),
-        (0j, (2.11829967585837-7.715352274730636j), (-0.8001554761387333+2.202880489170484j), (-0.41376229732908826+1.5830005862616043j)),
-        (0j, (-0.8001554761387336+2.202880489170485j), (2.3231673299054307-8.01497736623718j), (-0.8001554761387333+2.2028804891704845j)),
-        (0j, (-0.41376229732908837+1.5830005862616041j), (-0.8001554761387331+2.202880489170484j), (2.1182996758583688-7.715352274730635j)),
-    ), dtype=complex)
-
     R_ph = 100  # ohm
     v_ph = vnom / (3 ** 0.5)
     P_ph = (v_ph ** 2) / R_ph  # kv*kv/ohm = MW

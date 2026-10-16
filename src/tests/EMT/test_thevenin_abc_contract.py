@@ -849,20 +849,30 @@ def test_source_capability_declared_reference_validation(invalid_kind: str) -> N
         BlockSaver(var_factory=factory).save_block(root, main=True)
 
 
-@pytest.mark.parametrize("version", (1, 2, 3, 4, 5, 6, 7))
-def test_source_capability_legacy_contract_versions(version: int) -> None:
+@pytest.mark.parametrize("version, has_modal_fields", (
+    (1, False), (2, False), (3, False), (4, False), (5, False), (6, False),
+    (7, False), (7, True), (8, True),
+))
+def test_source_capability_legacy_contract_versions(version: int, has_modal_fields: bool) -> None:
     """Read old contracts without inferred capability and enforce the new schema.
 
     :param version: Persisted contract version whose exact field set is exercised.
+    :param has_modal_fields: Whether this historical schema owns modal metadata.
     :return: None.
     """
     data: dict[str, object] = DynamicModelContract().to_data()
     data["version"] = version
     # Reproduce the declared historical key sets, including discarded metadata.
-    if version < 7:
+    if version < 7 or (version == 7 and has_modal_fields):
         del data["emt_finite_reciprocal_source_mode_var_uid"]
     else:
         pass
+    if has_modal_fields:
+        data["modal_template_kind"] = "configurable_integrator"
+        data["modal_template_config"] = dict((("scaling", "GAIN"),))
+    else:
+        del data["modal_template_kind"]
+        del data["modal_template_config"]
     if version in (2, 3, 4, 5):
         data["rms_terminal_power_contributions"] = list()
     else:
@@ -881,9 +891,53 @@ def test_source_capability_legacy_contract_versions(version: int) -> None:
         pass
     restored: DynamicModelContract = dynamic_model_contract_from_data(data)
     assert restored.emt_finite_reciprocal_source_mode_var_uid is None
-    assert restored.to_data()["version"] == 7
+    assert restored.to_data()["version"] == 8
+    if has_modal_fields:
+        assert restored.modal_template_kind == "configurable_integrator"
+        assert restored.modal_template_config == data["modal_template_config"]
+    else:
+        assert restored.modal_template_kind is None
+        assert restored.modal_template_config is None
+
+    # Each branch declaration is mandatory only in the complete schema that
+    # owns it. Mixed, partial and combined version-seven records fail closed.
+    field_name: str
+    for field_name in (
+            "emt_finite_reciprocal_source_mode_var_uid",
+            "modal_template_kind", "modal_template_config",
+    ):
+        malformed: dict[str, object] = dict(data)
+        if field_name in malformed:
+            del malformed[field_name]
+        else:
+            malformed[field_name] = None
+        with pytest.raises(KeyError):
+            dynamic_model_contract_from_data(malformed)
+    else:
+        pass
+    if version == 7 or version == 8:
+        combined_seven: dict[str, object] = DynamicModelContract().to_data()
+        combined_seven["version"] = 7
+        with pytest.raises(KeyError):
+            dynamic_model_contract_from_data(combined_seven)
+    else:
+        pass
+
+    # Reuse the typed readers: metadata names remain data, while nested
+    # objects and noninteger source identities are never accepted as records.
+    if has_modal_fields:
+        invalid_kind: dict[str, object] = dict(data)
+        invalid_kind["modal_template_kind"] = True
+        with pytest.raises(TypeError):
+            dynamic_model_contract_from_data(invalid_kind)
+        invalid_config: dict[str, object] = dict(data)
+        invalid_config["modal_template_config"] = dict((("nested", list()),))
+        with pytest.raises(TypeError):
+            dynamic_model_contract_from_data(invalid_config)
+    else:
+        pass
     # Neither an implicit missing declaration nor unexpected fields are accepted.
-    if version == 7:
+    if "emt_finite_reciprocal_source_mode_var_uid" in data:
         del data["emt_finite_reciprocal_source_mode_var_uid"]
         with pytest.raises(KeyError):
             dynamic_model_contract_from_data(data)
@@ -898,7 +952,7 @@ def test_source_capability_legacy_contract_versions(version: int) -> None:
         assert dynamic_model_contract_from_data(data).emt_finite_reciprocal_source_mode_var_uid == 123
         data["unexpected_capability"] = None
     else:
-        data["emt_finite_reciprocal_source_mode_var_uid"] = None
+        data["emt_finite_reciprocal_source_mode_var_uid"] = 123
     with pytest.raises(KeyError):
         dynamic_model_contract_from_data(data)
 

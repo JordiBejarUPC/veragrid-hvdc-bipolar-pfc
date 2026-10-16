@@ -639,11 +639,12 @@ def emt_terminal_current_contribution_from_data(
 class DynamicModelContract:
     """Store typed dynamic-behavior declarations owned by one symbolic block.
 
-    The contract contains semantic references, scalar flags and symbolic UIDs.
-    It therefore preserves the canonical ``Block`` object graph instead of
-    retaining import parser objects or references to a second dynamic-model
-    representation. Physical declarations state quantity ownership while
-    ``MultiCircuit`` remains the only source of bus topology.
+    The contract contains semantic references, scalar flags, symbolic UIDs and
+    serializable template selections. It therefore preserves the canonical
+    ``Block`` object graph instead of retaining import parser objects or
+    references to a second dynamic-model representation. Physical declarations
+    state quantity ownership while ``MultiCircuit`` remains the only source of
+    bus topology.
     """
 
     __slots__ = (
@@ -684,6 +685,8 @@ class DynamicModelContract:
         "startup_final_init_replay_var_names",
         "dgs_elmsvs_runtime_adapter",
         "dgs_elmsvs_remote_voltage_var_uid",
+        "modal_template_kind",
+        "modal_template_config",
     )
 
     def __init__(self) -> None:
@@ -745,13 +748,18 @@ class DynamicModelContract:
         self.dgs_elmsvs_runtime_adapter: bool = False
         self.dgs_elmsvs_remote_voltage_var_uid: int | None = None
 
+        # Modal template selections are declarative editor inputs. Persisting
+        # them avoids reconstructing user choices from mutable variable names.
+        self.modal_template_kind: str | None = None
+        self.modal_template_config: Dict[str, object] | None = None
+
     def to_data(self) -> Dict[str, object]:
         """Return the versioned declarative dynamic-model contract.
 
         :return: Data-only contract suitable for canonical block persistence.
         """
         return {
-            "version": 7,
+            "version": 8,
             "dgs_elmsym_runtime_adapter": self.dgs_elmsym_runtime_adapter,
             "dgs_elmsym_runtime_adapter_pending": self.dgs_elmsym_runtime_adapter_pending,
             "dgs_elmsym_round_rotor": self.dgs_elmsym_round_rotor,
@@ -815,6 +823,12 @@ class DynamicModelContract:
             ),
             "dgs_elmsvs_runtime_adapter": self.dgs_elmsvs_runtime_adapter,
             "dgs_elmsvs_remote_voltage_var_uid": self.dgs_elmsvs_remote_voltage_var_uid,
+            "modal_template_kind": self.modal_template_kind,
+            "modal_template_config": (
+                None
+                if self.modal_template_config is None
+                else dict(self.modal_template_config)
+            ),
         }
 
 
@@ -1027,6 +1041,74 @@ def _read_dynamic_contract_symbolic_uid_sequence(
         )
 
 
+def _read_nullable_modal_template_kind(
+        data: Dict[str, object],
+) -> str | None:
+    """Read the optional generated-template identifier.
+
+    :param data: Versioned dynamic-model contract data.
+    :return: Persisted template identifier, or ``None`` when not applicable.
+    """
+    value: object = _read_required_dynamic_contract_field(
+        data,
+        "modal_template_kind",
+    )
+    if value is None:
+        return None
+    else:
+        if isinstance(value, str):
+            return value
+        else:
+            raise TypeError(
+                "Dynamic-model contract field 'modal_template_kind' must be a string or null"
+            )
+
+
+def _read_nullable_modal_template_config(
+        data: Dict[str, object],
+) -> Dict[str, object] | None:
+    """Read scalar modal-template selections without interpreting their names.
+
+    Template builders own the meaning of each field. The symbolic persistence
+    layer only validates that the mapping is data-only and can be serialized
+    safely without retaining GUI objects or enum instances.
+
+    :param data: Versioned dynamic-model contract data.
+    :return: Independent scalar configuration mapping, or ``None``.
+    """
+    value: object = _read_required_dynamic_contract_field(
+        data,
+        "modal_template_config",
+    )
+    if value is None:
+        return None
+    else:
+        if isinstance(value, dict):
+            result: Dict[str, object] = dict()
+            raw_key: object
+            raw_value: object
+            for raw_key, raw_value in value.items():
+                has_valid_key: bool = isinstance(raw_key, str)
+                has_valid_value: bool = (
+                    raw_value is None
+                    or isinstance(raw_value, (str, bool, int, float))
+                )
+                if has_valid_key and has_valid_value:
+                    result[raw_key] = raw_value
+                else:
+                    raise TypeError(
+                        "Dynamic-model modal template configuration must contain "
+                        "string keys and scalar values"
+                    )
+            else:
+                pass
+            return result
+        else:
+            raise TypeError(
+                "Dynamic-model contract field 'modal_template_config' must be a mapping or null"
+            )
+
+
 def _read_rms_terminal_power_contributions(
         data: Dict[str, object],
 ) -> List[RmsTerminalPowerContribution]:
@@ -1124,13 +1206,14 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         version_number: int = version
     else:
         raise TypeError("Dynamic-model contract version must be an integer")
-    if version_number in (1, 2, 3, 4, 5, 6, 7):
+    if version_number in (1, 2, 3, 4, 5, 6, 7, 8):
         pass
     else:
         raise ValueError("Unsupported dynamic-model contract version")
 
     result: DynamicModelContract = DynamicModelContract()
     expected_keys: set[str] = set(result.to_data().keys())
+    actual_keys: set[str] = set(data.keys())
     # Older declarations carry no source capability; do not infer or migrate it.
     if version_number < 7:
         expected_keys.remove("emt_finite_reciprocal_source_mode_var_uid")
@@ -1152,7 +1235,28 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
         expected_keys.remove("rms_physical_measurement_point")
     else:
         pass
-    actual_keys: set[str] = set(data.keys())
+    if version_number in (1, 2, 3, 4, 5, 6):
+        expected_keys.remove("modal_template_kind")
+        expected_keys.remove("modal_template_config")
+    else:
+        pass
+    # Both parent branches wrote version 7 with different complete schemas.
+    # Select only an exact parent shape before reading its typed declarations.
+    if version_number == 7:
+        source_keys: set[str] = expected_keys - set((
+            "modal_template_kind", "modal_template_config"
+        ))
+        modal_keys: set[str] = expected_keys - set((
+            "emt_finite_reciprocal_source_mode_var_uid",
+        ))
+        if actual_keys == source_keys:
+            expected_keys = source_keys
+        elif actual_keys == modal_keys:
+            expected_keys = modal_keys
+        else:
+            raise KeyError("Dynamic-model contract keys do not match either version 7 schema")
+    else:
+        pass
     if actual_keys == expected_keys:
         pass
     else:
@@ -1329,12 +1433,20 @@ def dynamic_model_contract_from_data(data: Dict[str, object]) -> DynamicModelCon
     result.dgs_elmsvs_remote_voltage_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
         data, "dgs_elmsvs_remote_voltage_var_uid"
     )
-    if version_number == 7:
+    # Missing branch metadata keeps its constructor default, never an inferred
+    # source capability. Exact key validation above has already identified it.
+    if "emt_finite_reciprocal_source_mode_var_uid" in expected_keys:
         result.emt_finite_reciprocal_source_mode_var_uid = _read_nullable_dynamic_contract_symbolic_uid(
             data, "emt_finite_reciprocal_source_mode_var_uid"
         )
     else:
         pass
+    if "modal_template_kind" in expected_keys:
+        result.modal_template_kind = _read_nullable_modal_template_kind(data)
+        result.modal_template_config = _read_nullable_modal_template_config(data)
+    else:
+        result.modal_template_kind = None
+        result.modal_template_config = None
     return result
 
 
@@ -2858,7 +2970,10 @@ class Block:
 
         :return: Template kind or ``None`` when no modal metadata is attached.
         """
-        return self._modal_template_kind
+        if self.dynamic_model_contract.modal_template_kind is None:
+            return self._modal_template_kind
+        else:
+            return self.dynamic_model_contract.modal_template_kind
 
     @modal_template_kind.setter
     def modal_template_kind(self, kind: str | None) -> None:
@@ -2868,6 +2983,7 @@ class Block:
         :return: None.
         """
         self._modal_template_kind = kind
+        self.dynamic_model_contract.modal_template_kind = kind
 
     @property
     def modal_template_config(self) -> Dict[str, object] | None:
@@ -2875,7 +2991,10 @@ class Block:
 
         :return: Template configuration or ``None`` when it is not attached.
         """
-        return self._modal_template_config
+        if self.dynamic_model_contract.modal_template_config is None:
+            return self._modal_template_config
+        else:
+            return self.dynamic_model_contract.modal_template_config
 
     @modal_template_config.setter
     def modal_template_config(self, config: Dict[str, object] | None) -> None:
@@ -2884,7 +3003,12 @@ class Block:
         :param config: Template configuration, or ``None`` to clear it.
         :return: None.
         """
-        self._modal_template_config = config
+        if config is None:
+            stored_config: Dict[str, object] | None = None
+        else:
+            stored_config = dict(config)
+        self._modal_template_config = stored_config
+        self.dynamic_model_contract.modal_template_config = stored_config
 
     @property
     def jmarti_fit_bundle(self) -> object | None:
