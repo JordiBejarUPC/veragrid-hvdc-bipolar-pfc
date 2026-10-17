@@ -10,7 +10,7 @@ from VeraGridEngine.enumerations import ConverterControlType, SolutionState, Res
 from VeraGridEngine.Simulations.NTC.ntc_ts_results import OptimalNetTransferCapacityTimeSeriesResults
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.NTC.ntc_opf import run_linear_ntc_opf, NtcVars, get_exchange_proportions
-from VeraGridEngine.basic_structures import Logger, Vec, IntVec, ObjVec
+from VeraGridEngine.basic_structures import Logger, Vec, Mat, IntVec, ObjVec
 from VeraGridEngine.Utils.MIP.selected_interface import LpModel
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
@@ -3305,6 +3305,83 @@ def test_ntc_ts_report_keeps_only_rows_above_loading_threshold() -> None:
 
     res.monitor_logic[:, :] = False
     assert res.mdl(ResultTypes.ContingencyFlowsReport).r == 0
+
+
+def build_cheap_and_expensive_generation_grid() -> gce.MultiCircuit:
+    """
+    Build a 3 bus, 2 area grid whose scheduled dispatch differs from the OPF one
+
+    :return: MultiCircuit with three hourly time steps
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    grid.create_profiles(steps=3, step_length=1, step_unit="h")
+    area_1: gce.Area = gce.Area(name="a1")
+    area_2: gce.Area = gce.Area(name="a2")
+    grid.add_area(area_1)
+    grid.add_area(area_2)
+    bus_1: gce.Bus = gce.Bus(name="b1", Vnom=400.0, area=area_1, is_slack=True)
+    bus_2: gce.Bus = gce.Bus(name="b2", Vnom=400.0, area=area_1)
+    bus_3: gce.Bus = gce.Bus(name="b3", Vnom=400.0, area=area_2)
+    grid.add_bus(bus_1)
+    grid.add_bus(bus_2)
+    grid.add_bus(bus_3)
+    grid.add_generator(bus_1, gce.Generator(name="cheap", P=200.0, Pmin=0.0, Pmax=1000.0, Cost=1.0))
+    grid.add_generator(bus_2, gce.Generator(name="expensive", P=300.0, Pmin=0.0, Pmax=1000.0, Cost=10.0))
+    grid.add_load(bus_3, gce.Load(name="load", P=500.0))
+    grid.add_line(gce.Line(name="l12", bus_from=bus_1, bus_to=bus_2, x=0.01, rate=2000.0))
+    grid.add_line(gce.Line(name="l23", bus_from=bus_2, bus_to=bus_3, x=0.01, rate=2000.0))
+    grid.add_line(gce.Line(name="l13", bus_from=bus_1, bus_to=bus_3, x=0.01, rate=2000.0))
+
+    # the profiles repeat the snapshot, so every time step has the same scheduled dispatch
+    generator: gce.Generator
+    for generator in grid.get_generators():
+        generator.P_prof.set(np.full(3, generator.P))
+        generator.Cost_prof.set(np.full(3, generator.Cost))
+    return grid
+
+
+def test_ntc_starts_from_opf_dispatch() -> None:
+    """
+    The NTC base injections follow the OPF dispatch, for the snapshot and per solved time step.
+    """
+    grid: gce.MultiCircuit = build_cheap_and_expensive_generation_grid()
+    info: gce.InterAggregationInfo = grid.get_inter_aggregation_info(objects_from=[grid.areas[0]],
+                                                                     objects_to=[grid.areas[1]])
+    options: gce.OptimalNetTransferCapacityOptions = gce.OptimalNetTransferCapacityOptions(
+        sending_bus_idx=info.idx_bus_from,
+        receiving_bus_idx=info.idx_bus_to,
+        skip_generation_limits=True,
+        use_branch_exchange_sensitivity=False,
+    )
+    opf_options: gce.OptimalPowerFlowOptions = gce.OptimalPowerFlowOptions(solver=gce.SolverType.LINEAR_OPF)
+    scheduled: Vec = np.array([200.0, 300.0, -500.0])
+
+    # for the snapshot, the OPF moves the expensive generator's power to the cheap one
+    opf: gce.OptimalPowerFlowDriver = gce.OptimalPowerFlowDriver(grid, opf_options)
+    opf.run()
+    opf_injection: Vec = np.array([opf.results.generator_power[0], opf.results.generator_power[1], -500.0])
+    assert not np.allclose(opf_injection, scheduled, atol=1.0)
+
+    snapshot: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(
+        grid, options, opf_results=opf.results)
+    snapshot.run()
+    base: Vec = np.real(np.asarray(snapshot.results.Sbus, dtype=complex)
+                        - np.asarray(snapshot.results.dSbus, dtype=complex))
+    assert np.allclose(base, opf_injection, atol=1e-3)
+
+    # for the time series case, the OPF solved the last time step only
+    opf_ts: gce.OptimalPowerFlowTimeSeriesDriver = gce.OptimalPowerFlowTimeSeriesDriver(
+        grid, opf_options, time_indices=np.array([2]))
+    opf_ts.run()
+    opf_ts_injection: Vec = np.array([opf_ts.results.generator_power[0, 0], opf_ts.results.generator_power[0, 1],
+                                      -500.0])
+    series: gce.OptimalNetTransferCapacityTimeSeriesDriver = gce.OptimalNetTransferCapacityTimeSeriesDriver(
+        grid, options, time_indices=np.array([0, 2]), opf_time_series_results=opf_ts.results)
+    series.run()
+    base_ts: Mat = np.real(np.asarray(series.results.Sbus, dtype=complex)
+                           - np.asarray(series.results.dSbus, dtype=complex))
+    assert np.allclose(base_ts[0], scheduled, atol=1e-3)
+    assert np.allclose(base_ts[1], opf_ts_injection, atol=1e-3)
 
 
 if __name__ == '__main__':

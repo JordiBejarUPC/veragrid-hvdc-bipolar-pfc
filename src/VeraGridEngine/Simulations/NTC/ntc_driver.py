@@ -12,6 +12,7 @@ from VeraGridEngine.Simulations.NTC.ntc_opf_strict import run_linear_ntc_opf_str
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.NTC.ntc_options import OptimalNetTransferCapacityOptions
 from VeraGridEngine.Simulations.NTC.ntc_results import OptimalNetTransferCapacityResults
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SimulationTypes, TapPhaseControl
 from VeraGridEngine.Devices.Parents.controllable_branch_parent import ControllableBranchParent
@@ -95,6 +96,7 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
     __slots__ = (
         "options",
         "all_solved",
+        "opf_results",
     )
 
     name = 'Optimal net transfer capacity'
@@ -102,16 +104,21 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
-                 options: OptimalNetTransferCapacityOptions):
+                 options: OptimalNetTransferCapacityOptions,
+                 opf_results: OptimalPowerFlowResults | None = None):
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit Object
         :param options: OptimalNetTransferCapacityOptions
+        :param opf_results: OPF results whose dispatch is the NTC starting point, or None for the grid values
         """
         DriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options: OptimalNetTransferCapacityOptions = options
+
+        # the OPF dispatch replaces the grid generation, batteries, shedding and phase shifter angles
+        self.opf_results: OptimalPowerFlowResults | None = opf_results
 
         self.all_solved = True
 
@@ -162,7 +169,8 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
                 progress_func=self.report_progress,
                 verbose=self.options.opf_options.verbose,
                 robust=self.options.opf_options.robust,
-                mip_framework=self.options.opf_options.mip_framework
+                mip_framework=self.options.opf_options.mip_framework,
+                opf_results=self.opf_results
             )
         else:
             opf_vars, model = run_linear_ntc_opf(
@@ -187,7 +195,8 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
                 progress_func=self.report_progress,
                 verbose=self.options.opf_options.verbose,
                 robust=self.options.opf_options.robust,
-                mip_framework=self.options.opf_options.mip_framework
+                mip_framework=self.options.opf_options.mip_framework,
+                opf_results=self.opf_results
             )
 
         # pack the results

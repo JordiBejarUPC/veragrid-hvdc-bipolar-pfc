@@ -16,6 +16,8 @@ from VeraGridEngine.enumerations import MIPSolvers, MIPFramework, ZonalGrouping
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -2921,6 +2923,45 @@ def has_pmode3_control(nc: NumericalCircuit) -> bool:
                 or np.any(hvdc.active & (hvdc.control_mode_int == HvdcControlType.type_0_free.idx())))
 
 
+def apply_opf_dispatch(nc: NumericalCircuit,
+                       opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults,
+                       opf_t_idx: int | None) -> None:
+    """
+    Start the NTC from an OPF dispatch instead of the original values.
+
+    The OPF generation, battery power and load shedding replace the compiled injections, and the
+    OPF angle becomes the reference angle of every phase shifter the NTC controls. Control modes
+    stay as configured, so the NTC still optimizes converters and phase shifters around the
+    OPF operating point.
+
+    :param nc: circuit compiled at the NTC time step
+    :param opf_results: snapshot OPF results, or OPF time series results
+    :param opf_t_idx: row of the OPF time series results for this time step, or None for snapshot results
+    :return: None
+    """
+    # time series results hold one row per solved time step, while the snapshot results in a single vector
+    if opf_t_idx is None:
+        generation: Vec = opf_results.generator_power - opf_results.generator_shedding
+        battery: Vec = opf_results.battery_power
+        shedding: Vec = opf_results.load_shedding
+        tap_angle: Vec = opf_results.tap_angle
+    else:
+        generation = opf_results.generator_power[opf_t_idx, :] - opf_results.generator_shedding[opf_t_idx, :]
+        battery = opf_results.battery_power[opf_t_idx, :]
+        shedding = opf_results.load_shedding[opf_t_idx, :]
+        tap_angle = opf_results.tap_angle[opf_t_idx, :]
+
+    # the device order of the OPF results is the compiled order
+    nc.generator_data.p[:] = generation
+    nc.battery_data.p[:] = battery
+    nc.load_data.S[:] -= shedding
+
+    # only the phase shifters the NTC controls take the OPF angle as their reference
+    controlled: BoolVec = ((nc.active_branch_data.tap_phase_control_mode == TapPhaseControl.Pf.idx())
+                           | (nc.active_branch_data.tap_phase_control_mode == TapPhaseControl.Pt.idx()))
+    nc.active_branch_data.tap_angle[controlled] = tap_angle[controlled]
+
+
 def run_linear_ntc_opf(grid: MultiCircuit,
                        t: Union[int, None],
                        solver_type: MIPSolvers = MIPSolvers.HIGHS,
@@ -2944,7 +2985,9 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                        verbose: int = 0,
                        robust: bool = False,
                        mip_framework: MIPFramework = MIPFramework.PuLP,
-                       max_lazy_rounds: int = 100) -> Tuple[NtcVars, LpModel]:
+                       max_lazy_rounds: int = 100,
+                       opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults | None = None,
+                       opf_t_idx: int | None = None) -> Tuple[NtcVars, LpModel]:
     """
 
     :param grid: MultiCircuit instance
@@ -2971,6 +3014,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     :param robust: Robust optimization?
     :param mip_framework: MIPFramework to use
     :param max_lazy_rounds: Maximum number of lazy contingency constraint admission rounds
+    :param opf_results: OPF results to initialize the NTC
+    :param opf_t_idx: Row of time series OPF results that belongs to t, or None for snapshot results
     :return: NtcVars class with the results
     """
     mode_2_int = {
@@ -3013,6 +3058,10 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                                         bus_dict=bus_dict,
                                                         areas_dict=areas_dict,
                                                         logger=logger)
+    if opf_results is not None:
+        apply_opf_dispatch(nc=nc, opf_results=opf_results, opf_t_idx=opf_t_idx)
+    else:
+        pass  # start from the original values
 
     # The N-1 report divides by these ratings even when no contingency row enters the LP
     mip_vars.branch_vars.contingency_rates[t_idx, :] = nc.passive_branch_data.contingency_rates
