@@ -311,7 +311,9 @@ def pmode3_formulation(prob, t_idx, m, rate, P0, droop, theta_f, theta_t,
     else:
         name = f"{base_name}_{t_idx}_{m}"
         flow = prob.add_var(lb=-rate, ub=rate, name=name + "_flow")
-        bounds = [P0 + droop * angle for angle in angle_range]
+        # same +-90 degree bound on the angle difference as the corrective states, to keep the big M tight
+        bounded_range = (max(angle_range[0], -np.pi / 2), min(angle_range[1], np.pi / 2))
+        bounds = [P0 + droop * angle for angle in bounded_range]
         add_clipped_flow(prob, flow, P0 + droop * (theta_f - theta_t), rate,
                          min(bounds), max(bounds), name)
         return flow
@@ -1287,15 +1289,10 @@ def add_linear_branches_formulation(t_idx: int,
                     name=join("dc_flow_", [t_idx, m], "_")
                 )
 
-                # DC Branch
-                # compute the branch susceptance
-                if branch_data_t.R[m] == 0.0:
-                    bk = 1e-6  # setting a value too low will "break" the linear solver
-                else:
-                    bk = 1.0 / branch_data_t.R[m]
-
+                # DC Branch: R x P = ΔV. Dividing by R instead puts 1/R in the matrix, and HiGHS
+                # rejects entries above 1e15 (this fixes an ideal cable as it has an R of 1e-20) 
                 prob.add_cst(
-                    cst=branch_vars.flows[t_idx, m] == bk * (bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to]),
+                    cst=branch_data_t.R[m] * branch_vars.flows[t_idx, m] == bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to],
                     name=join("dc_flows_", [t_idx, m], "_")
                 )
 
