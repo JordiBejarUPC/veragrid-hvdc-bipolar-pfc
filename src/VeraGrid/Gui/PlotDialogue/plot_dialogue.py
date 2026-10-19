@@ -298,11 +298,19 @@ class PlotDialogue(QtWidgets.QMainWindow):
         buttons.accepted.connect(picker.accept)
         buttons.rejected.connect(picker.reject)
         layout.addRow(buttons)
-        if picker.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            self.create_xy_plot(x_selector.currentIndex(), y_selector.currentIndex())
+        result: int = picker.exec()
+        # The nested event loop may have destroyed the plot and its picker.
+        if is_dialog_available(self) and not self._closed and is_dialog_available(picker):
+            if result == QtWidgets.QDialog.DialogCode.Accepted:
+                self.create_xy_plot(x_selector.currentIndex(), y_selector.currentIndex())
+            else:
+                pass
         else:
             pass
-        picker.deleteLater()
+        if is_dialog_available(picker):
+            picker.deleteLater()
+        else:
+            pass
 
     def create_xy_plot(self, x_index: int, y_index: int) -> bool:
         """Create a new scatter tab when the chosen signals share sample coordinates.
@@ -394,7 +402,8 @@ class PlotDialogue(QtWidgets.QMainWindow):
                         series_index=len(self._series_catalog),
                     ).name(),
                 )
-                if (candidate.x_values.size > 0
+                if (candidate.x_values.ndim == 1 and candidate.y_values.ndim == 1
+                        and candidate.x_values.size > 0
                         and candidate.x_values.size == candidate.y_values.size
                         and bool(np.any(np.isfinite(candidate.y_values)))):
                     self._series_catalog.append(candidate)
@@ -1104,7 +1113,7 @@ class PlotDialogue(QtWidgets.QMainWindow):
         :return: None.
         """
         _ = checked
-        if self._active_save_dialog is None:
+        if not is_dialog_available(self._active_save_dialog):
             file_dialog: QtWidgets.QFileDialog = QtWidgets.QFileDialog(self, self.tr('Save plot image'))
             file_dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
             file_dialog.setFileMode(QtWidgets.QFileDialog.FileMode.AnyFile)
@@ -1144,7 +1153,10 @@ class PlotDialogue(QtWidgets.QMainWindow):
         :return: None.
         """
         _ = result
-        self._active_save_dialog = None
+        if self.sender() is self._active_save_dialog:
+            self._active_save_dialog = None
+        else:
+            pass
 
     def save_image_to_file(self, file_name: str) -> bool:
         """Export the current chart without opening a file dialog.

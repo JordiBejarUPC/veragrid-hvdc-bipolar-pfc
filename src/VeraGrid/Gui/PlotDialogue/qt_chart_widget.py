@@ -407,7 +407,7 @@ def prepare_chart_points(x_values: Sequence[float] | np.ndarray,
     """
     x_data: np.ndarray = np.asarray(x_values, dtype=float)
     y_data: np.ndarray = np.asarray(y_values, dtype=float)
-    if len(x_data) == len(y_data):
+    if x_data.ndim == 1 and y_data.ndim == 1 and len(x_data) == len(y_data):
         finite_mask: np.ndarray = np.isfinite(x_data) & np.isfinite(y_data)
         return np.ascontiguousarray(x_data[finite_mask], dtype=float), np.ascontiguousarray(y_data[finite_mask], dtype=float)
     else:
@@ -426,7 +426,8 @@ def prepare_chart_point_tooltips(x_values: np.ndarray,
     """
     if point_tooltips is not None:
         y_data: np.ndarray = np.asarray(y_values, dtype=float)
-        if len(point_tooltips) == len(x_values) and len(x_values) == len(y_data):
+        if (x_values.ndim == 1 and y_data.ndim == 1
+                and len(point_tooltips) == len(x_values) and len(x_values) == len(y_data)):
             finite_mask: np.ndarray = np.isfinite(x_values) & np.isfinite(y_data)
             retained_tooltips: list[str] = list()
             tooltip_index: int
@@ -969,7 +970,7 @@ class GraphsWidget(QtWidgets.QWidget):
             x_data: np.ndarray
             is_datetime: bool
             x_data, is_datetime = prepare_chart_x_values(x_values=x_values)
-            if len(x_data) > 0:
+            if x_data.ndim == 1 and len(x_data) > 0:
                 pass
             else:
                 return False
@@ -980,7 +981,7 @@ class GraphsWidget(QtWidgets.QWidget):
             series_index: int
             for series_index in range(series_count):
                 y_data: np.ndarray = np.asarray(series_values[series_index], dtype=float)
-                if len(y_data) == len(x_data):
+                if y_data.ndim == 1 and len(y_data) == len(x_data):
                     values_data.append(y_data)
                     all_values_finite = all_values_finite and bool(np.all(np.isfinite(y_data)))
                 else:
@@ -1087,7 +1088,7 @@ class GraphsWidget(QtWidgets.QWidget):
             return False
         else:
             pass
-        if len(x_data) == 0 or not bool(np.any(np.isfinite(x_data))):
+        if x_data.ndim != 1 or len(x_data) == 0 or not bool(np.any(np.isfinite(x_data))):
             return False
         else:
             pass
@@ -1106,7 +1107,7 @@ class GraphsWidget(QtWidgets.QWidget):
         series_index: int
         for series_index in range(series_count):
             y_data: np.ndarray = np.asarray(series_values[series_index], dtype=float)
-            if len(y_data) != len(x_data) or not bool(np.any(np.isfinite(y_data))):
+            if y_data.ndim != 1 or len(y_data) != len(x_data) or not bool(np.any(np.isfinite(y_data))):
                 return False
             else:
                 pass
@@ -1141,12 +1142,16 @@ class GraphsWidget(QtWidgets.QWidget):
             x_data: np.ndarray
             is_datetime: bool
             x_data, is_datetime = prepare_chart_x_values(x_values=x_values)
+            if x_data.ndim != 1:
+                return False
+            else:
+                pass
             valid_mask: np.ndarray = np.isfinite(x_data)
             values_data: list[np.ndarray] = list()
             series_index: int
             for series_index in range(len(series_values)):
                 value_data: np.ndarray = np.asarray(series_values[series_index], dtype=float)
-                if len(value_data) == len(x_data):
+                if value_data.ndim == 1 and len(value_data) == len(x_data):
                     values_data.append(value_data)
                     valid_mask &= np.isfinite(value_data)
                 else:
@@ -1250,7 +1255,7 @@ class GraphsWidget(QtWidgets.QWidget):
             for series_index in range(series_count):
                 angles: np.ndarray = np.asarray(angle_values[series_index], dtype=float)
                 radii: np.ndarray = np.asarray(radius_values[series_index], dtype=float)
-                if len(angles) == len(radii):
+                if angles.ndim == 1 and radii.ndim == 1 and len(angles) == len(radii):
                     finite_mask: np.ndarray = np.isfinite(angles) & np.isfinite(radii) & (radii >= 0.0)
                     if np.any(finite_mask):
                         retained_angles: np.ndarray = np.ascontiguousarray(angles[finite_mask], dtype=float)
@@ -1551,7 +1556,7 @@ class GraphsWidget(QtWidgets.QWidget):
         coordinates: np.ndarray
         is_datetime: bool
         coordinates, is_datetime = prepare_chart_x_values(x_values)
-        if coordinates.size == len(labels):
+        if coordinates.ndim == 1 and coordinates.size == len(labels):
             self._row_labels = dict(zip(coordinates, labels))
             if self._transform_source is not None:
                 self._transform_source._row_labels = self._row_labels.copy()
@@ -1732,7 +1737,8 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         value_data: np.ndarray = np.asarray(values, dtype=float)
-        if self._can_mutate() and len(labels) == len(value_data) and len(value_data) > 0:
+        if (self._can_mutate() and value_data.ndim == 1
+                and len(labels) == len(value_data) and len(value_data) > 0):
             finite_mask: np.ndarray = np.isfinite(value_data)
             valid_values: np.ndarray = np.ascontiguousarray(value_data[finite_mask], dtype=float)
             valid_labels: list[str] = list()
@@ -1793,7 +1799,7 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: Whether the complete histogram was created.
         """
         value_data: np.ndarray = np.asarray(values, dtype=float)
-        if self._can_mutate() and bin_count > 0:
+        if self._can_mutate() and value_data.ndim == 1 and bin_count > 0:
             finite_values: np.ndarray = np.ascontiguousarray(value_data[np.isfinite(value_data)], dtype=float)
             if len(finite_values) > 0:
                 counts: np.ndarray
@@ -2119,7 +2125,7 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         _ = checked
-        if self._active_save_dialog is None:
+        if self._active_save_dialog is None or not shiboken6.isValid(self._active_save_dialog):
             file_dialog: QtWidgets.QFileDialog = QtWidgets.QFileDialog(self, self.tr("Save chart"))
             file_dialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
             file_dialog.setFileMode(QtWidgets.QFileDialog.FileMode.AnyFile)
@@ -2160,7 +2166,10 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         _ = result
-        self._active_save_dialog = None
+        if self.sender() is self._active_save_dialog:
+            self._active_save_dialog = None
+        else:
+            pass
 
     def _center_from_context_menu(self, checked: bool = False) -> None:
         """Restore auto-ranged data bounds after any manual border edits.
@@ -2406,8 +2415,10 @@ class GraphsWidget(QtWidgets.QWidget):
         use_rhi_lines: bool = self._prepare_rhi_line_layer(plot_rect=plot_rect)
         self._update_rhi_selection_overlay(plot_rect=plot_rect)
         painter: QtGui.QPainter = QtGui.QPainter(self)
-        self.paint_to_painter(painter=painter, paint_lines=not use_rhi_lines)
-        painter.end()
+        try:
+            self.paint_to_painter(painter=painter, paint_lines=not use_rhi_lines)
+        finally:
+            painter.end()
 
     def paint_to_painter(self, painter: QtGui.QPainter, paint_lines: bool = True) -> None:
         """Paint the current chart into an already-active Qt paint device.
@@ -2417,54 +2428,66 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         painter.save()
-        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), self._background_color)
-        plot_rect: QtCore.QRectF = self._get_plot_rect()
-        if plot_rect.width() > 2.0 and plot_rect.height() > 2.0:
-            painter.fillRect(plot_rect, self._plot_color)
-            if self._content_type == ChartContentType.HORIZONTAL_BAR:
-                self._paint_bar_axes(painter=painter, plot_rect=plot_rect)
-                painter.save()
-                painter.setClipRect(plot_rect)
-                self._paint_horizontal_bars(painter=painter, plot_rect=plot_rect)
-                painter.restore()
-            elif self._content_type == ChartContentType.CUMULATIVE_AREA:
-                self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
-                painter.save()
-                painter.setClipRect(plot_rect)
-                self._paint_cumulative_areas(painter=painter, plot_rect=plot_rect)
-                painter.restore()
-                self._paint_xy_grid(painter=painter, plot_rect=plot_rect)
-            elif self._content_type == ChartContentType.POLAR:
-                self._paint_polar_axes(painter=painter, plot_rect=plot_rect)
-                painter.save()
-                painter.setClipRect(plot_rect)
-                self._paint_polar_series(painter=painter, plot_rect=plot_rect)
-                painter.restore()
-            elif self._content_type == ChartContentType.HISTOGRAM:
-                self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
-                painter.save()
-                painter.setClipRect(plot_rect)
-                self._paint_histogram(painter=painter, plot_rect=plot_rect)
-                painter.restore()
-            else:
-                self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
-                painter.save()
-                painter.setClipRect(plot_rect)
-                if self._bar_enabled:
-                    self._paint_vertical_bars(painter, plot_rect)
+        try:
+            painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+            painter.fillRect(self.rect(), self._background_color)
+            plot_rect: QtCore.QRectF = self._get_plot_rect()
+            if plot_rect.width() > 2.0 and plot_rect.height() > 2.0:
+                painter.fillRect(plot_rect, self._plot_color)
+                if self._content_type == ChartContentType.HORIZONTAL_BAR:
+                    self._paint_bar_axes(painter=painter, plot_rect=plot_rect)
+                    painter.save()
+                    try:
+                        painter.setClipRect(plot_rect)
+                        self._paint_horizontal_bars(painter=painter, plot_rect=plot_rect)
+                    finally:
+                        painter.restore()
+                elif self._content_type == ChartContentType.CUMULATIVE_AREA:
+                    self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
+                    painter.save()
+                    try:
+                        painter.setClipRect(plot_rect)
+                        self._paint_cumulative_areas(painter=painter, plot_rect=plot_rect)
+                    finally:
+                        painter.restore()
+                    self._paint_xy_grid(painter=painter, plot_rect=plot_rect)
+                elif self._content_type == ChartContentType.POLAR:
+                    self._paint_polar_axes(painter=painter, plot_rect=plot_rect)
+                    painter.save()
+                    try:
+                        painter.setClipRect(plot_rect)
+                        self._paint_polar_series(painter=painter, plot_rect=plot_rect)
+                    finally:
+                        painter.restore()
+                elif self._content_type == ChartContentType.HISTOGRAM:
+                    self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
+                    painter.save()
+                    try:
+                        painter.setClipRect(plot_rect)
+                        self._paint_histogram(painter=painter, plot_rect=plot_rect)
+                    finally:
+                        painter.restore()
                 else:
-                    self._paint_xy_series(painter=painter, plot_rect=plot_rect, paint_lines=paint_lines)
-                painter.restore()
-            painter.setPen(QtGui.QPen(self._label_color, 1.0))
-            # Restoring the clipped painter also restores the last series brush.
-            painter.setBrush(QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
-            painter.drawRect(plot_rect)
-            self._paint_zoom_selection(painter=painter, plot_rect=plot_rect)
-        else:
-            pass
-        self._paint_title_and_legend(painter=painter, plot_rect=plot_rect)
-        painter.restore()
+                    self._paint_xy_axes(painter=painter, plot_rect=plot_rect)
+                    painter.save()
+                    try:
+                        painter.setClipRect(plot_rect)
+                        if self._bar_enabled:
+                            self._paint_vertical_bars(painter, plot_rect)
+                        else:
+                            self._paint_xy_series(painter=painter, plot_rect=plot_rect, paint_lines=paint_lines)
+                    finally:
+                        painter.restore()
+                painter.setPen(QtGui.QPen(self._label_color, 1.0))
+                # Restoring the clipped painter also restores the last series brush.
+                painter.setBrush(QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
+                painter.drawRect(plot_rect)
+                self._paint_zoom_selection(painter=painter, plot_rect=plot_rect)
+            else:
+                pass
+            self._paint_title_and_legend(painter=painter, plot_rect=plot_rect)
+        finally:
+            painter.restore()
 
     def _apply_zoom_selection(self, selection: QtCore.QRectF) -> None:
         """Convert one screen rectangle into the corresponding visible value range.
@@ -2523,10 +2546,12 @@ class GraphsWidget(QtWidgets.QWidget):
                 fill_color: QtGui.QColor = QtGui.QColor(selection_color)
                 fill_color.setAlpha(48)
                 painter.save()
-                painter.setPen(QtGui.QPen(selection_color, 1.0, QtCore.Qt.PenStyle.DashLine))
-                painter.setBrush(QtGui.QBrush(fill_color))
-                painter.drawRect(visible_selection)
-                painter.restore()
+                try:
+                    painter.setPen(QtGui.QPen(selection_color, 1.0, QtCore.Qt.PenStyle.DashLine))
+                    painter.setBrush(QtGui.QBrush(fill_color))
+                    painter.drawRect(visible_selection)
+                finally:
+                    painter.restore()
             else:
                 pass
         else:
@@ -2915,12 +2940,14 @@ class GraphsWidget(QtWidgets.QWidget):
         y_title_distance_from_plot: float = 59.0
         y_title_x: float = max(15.0, plot_rect.left() - y_title_distance_from_plot)
         painter.save()
-        painter.translate(y_title_x, plot_rect.center().y())
-        painter.rotate(-90.0)
-        painter.drawText(QtCore.QRectF(-plot_rect.height() * 0.5, -10.0, plot_rect.height(), 20.0),
-                         QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignVCenter,
-                         self.axis_y.get_title())
-        painter.restore()
+        try:
+            painter.translate(y_title_x, plot_rect.center().y())
+            painter.rotate(-90.0)
+            painter.drawText(QtCore.QRectF(-plot_rect.height() * 0.5, -10.0, plot_rect.height(), 20.0),
+                             QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignVCenter,
+                             self.axis_y.get_title())
+        finally:
+            painter.restore()
 
     def _paint_xy_grid(self, painter: QtGui.QPainter, plot_rect: QtCore.QRectF) -> None:
         """Paint grid guides above opaque stacked areas, as Matplotlib did.
@@ -2930,22 +2957,24 @@ class GraphsWidget(QtWidgets.QWidget):
         :return: None.
         """
         painter.save()
-        painter.setClipRect(plot_rect)
-        painter.setPen(QtGui.QPen(self._grid_color, 1.0))
-        tick_index: int
-        for tick_index in range(6):
-            fraction: float = float(tick_index) / 5.0
-            x_position: float = plot_rect.left() + plot_rect.width() * fraction
-            y_position: float = plot_rect.bottom() - plot_rect.height() * fraction
-            painter.drawLine(
-                QtCore.QPointF(x_position, plot_rect.top()),
-                QtCore.QPointF(x_position, plot_rect.bottom()),
-            )
-            painter.drawLine(
-                QtCore.QPointF(plot_rect.left(), y_position),
-                QtCore.QPointF(plot_rect.right(), y_position),
-            )
-        painter.restore()
+        try:
+            painter.setClipRect(plot_rect)
+            painter.setPen(QtGui.QPen(self._grid_color, 1.0))
+            tick_index: int
+            for tick_index in range(6):
+                fraction: float = float(tick_index) / 5.0
+                x_position: float = plot_rect.left() + plot_rect.width() * fraction
+                y_position: float = plot_rect.bottom() - plot_rect.height() * fraction
+                painter.drawLine(
+                    QtCore.QPointF(x_position, plot_rect.top()),
+                    QtCore.QPointF(x_position, plot_rect.bottom()),
+                )
+                painter.drawLine(
+                    QtCore.QPointF(plot_rect.left(), y_position),
+                    QtCore.QPointF(plot_rect.right(), y_position),
+                )
+        finally:
+            painter.restore()
 
     def _paint_xy_series(self,
                          painter: QtGui.QPainter,
