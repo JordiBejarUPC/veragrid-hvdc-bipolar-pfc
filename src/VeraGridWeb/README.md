@@ -1,446 +1,151 @@
 # VeraGridWeb
 
-`VeraGridWeb` is the dedicated web CAD application, interactive power system simulation environment, and multi-backend server cluster gateway for VeraGrid.
+VeraGridWeb serves the browser workspace and forwards model operations to
+VeraGridServer. **The authoritative model is a `MultiCircuit` in the server
+process.** The gateway and browser do not create their own electrical models.
 
-It provides a high-performance, **zero-framework, plain JavaScript** web interface while maintaining complete architectural decoupling from the underlying computing infrastructure and database backend (`VeraGridServer`).
+## Run locally
 
----
+Start both processes in separate terminals. First start the model server:
 
-## Architecture Overview
-
-```mermaid
-flowchart TD
-    subgraph Clients ["Web Browsers (Zero Framework Plain JS / HTML5)"]
-        Browser["CAD Web Shell<br/>(SLD Canvas 2D, MapLibre GIS, Tables, WS Telemetry)"]
-        ClusterUI["Cluster Management Panel<br/>(Real-Time Telemetry Modal & Strategy Switcher)"]
-    end
-
-    subgraph WebPackage ["src/VeraGridWeb (Gateway & Application Server - Port 3000)"]
-        StaticServe["Static File Server (/app)"]
-        WebSessions["Interactive WebSessionManager"]
-        LocalAPIs["Circuits, Simulations & Telemetry Endpoints"]
-        ClusterMgr["ClusterManager<br/>(Least-Sessions / Least-Latency / Round-Robin)"]
-        Heartbeat["Background Heartbeat Probe<br/>(httpx.AsyncClient Lifespan Loop)"]
-        ProxyRouter["Dynamic Session Proxy Router"]
-        ServerConnector["VeraGridServerClient Connector (/api/db)"]
-    end
-
-    subgraph ServerCluster ["VeraGridServer Cluster (Pristine Computation Nodes)"]
-        MasterNode["Master Node (Port 8000)<br/>Worker Registry (/registered_child_servers)<br/>PostgreSQL Grid Database (/api/db)"]
-        Worker1["Worker Node 1 (Port 8001)<br/>GridCal Simulation Engine"]
-        Worker2["Worker Node 2 (Port 8002)<br/>GridCal Simulation Engine"]
-    end
-
-    Browser -->|HTTP /app/| StaticServe
-    Browser -->|Simulations & Circuits| ProxyRouter
-    Browser -->|WebSocket Progress| LocalAPIs
-    ClusterUI -->|Cluster Telemetry & Config| ClusterMgr
-    Heartbeat -->|Async Health Probes| ServerCluster
-    ClusterMgr -->|Auto-Discover Workers| MasterNode
-    ProxyRouter -->|Dynamic Dispatch| ClusterMgr
-    ClusterMgr -->|Route Session| MasterNode
-    ClusterMgr -->|Route Session| Worker1
-    ClusterMgr -->|Route Session| Worker2
-    LocalAPIs --> WebSessions
-    LocalAPIs --> ServerConnector
-    ServerConnector -->|Fetch DB Models| MasterNode
-```
-
----
-
-## Architectural Separation: `VeraGridWeb` vs `VeraGridServer`
-
-| Concern | `VeraGridWeb` | `VeraGridServer` |
-| :--- | :--- | :--- |
-| **Primary Role** | Interactive Web CAD, Visualization & Simulation UI | Database Persistence, Remote Batch Computing & Cluster Engine |
-| **Frontend UI** | HTML5 Canvas 2D SLD, MapLibre GL GIS, Virtualized Tables | Administrative Console (`/admin`) |
-| **Dependencies** | Plain JavaScript, FastAPI, Uvicorn, httpx, websockets | FastAPI, PostgreSQL driver, Cryptography (TLS), Uvicorn |
-| **Session Model** | In-memory interactive circuit sessions with live coordinates | Disk/DB persistent grid models (`.veragrid` files) |
-| **Telemetry** | Live WebSocket progress events (`/ws/telemetry/{session_id}`) | Batch execution logs and job status reporting |
-| **Scalability** | Multi-backend cluster manager; dynamic load balancing | Master-Worker topology for distributed grid calculations |
-
----
-
-## Multi-Backend Clustering & Dynamic Dispatch Engine
-
-`VeraGridWeb` features an enterprise cluster orchestration engine in `src/VeraGridWeb/cluster/`:
-
-1. **State Machine (`NodeState`)**:
-   - `ONLINE`: Fully operational and accepting new simulation workloads.
-   - `DEGRADED`: Node is responding with elevated latency (> 800 ms) or intermittent errors.
-   - `OFFLINE`: Node is unreachable; automatically bypassed during dispatch.
-   - `DRAINING`: Node finishes currently active sessions, but accepts zero new sessions (ideal for zero-downtime maintenance).
-
-2. **Automated Circuit Breaking & Self-Healing**:
-   - Detects worker failures using non-blocking asynchronous health probes (`httpx.AsyncClient`) running in FastAPI's `lifespan` loop.
-   - Trips a node to `OFFLINE` after 3 consecutive ping failures.
-   - Automatically recovers a node to `ONLINE` upon the next clean heartbeat ping.
-
-3. **Pluggable Dispatch Strategies**:
-   - `LEAST_SESSIONS` (*Default*): Routes new sessions to the worker node with the minimum number of active sessions. Ties are broken using the lowest ping latency.
-   - `LEAST_LATENCY`: Dispatches sessions strictly to the fastest-responding worker node.
-   - `ROUND_ROBIN`: Cycles sessions deterministically across healthy nodes.
-
-4. **Master-Worker Auto-Discovery**:
-   - Connects to the Master node's `/registered_child_servers` endpoint to automatically ingest and register worker nodes as they join the network.
-
----
-
-## Frontend Architecture (Zero Frameworks, Pure Vanilla JS)
-
-The web frontend located in `src/VeraGridWeb/static/` requires **zero node modules, zero build tools, and zero frontend frameworks**:
-
-1. **CAD App Shell (`index.html`, `css/style.css`)**:
-   - Technical dark engineering theme optimized for power system engineers and operators.
-   - Top navigation bar with active circuit status pill, simulation controls, and cluster status pill (`🌐 1/1 Nodes`).
-
-2. **Single-Line Diagram Engine (`js/sld_canvas.js`)**:
-   - HTML5 Canvas 2D interactive renderer with sub-millisecond response.
-   - Interactive bus dragging, pan and zoom, bus bar scaling.
-   - Badges for Generators, Loads, Batteries, and Shunts with live hover tooltips.
-
-3. **Geographic GIS Map (`js/gis_map.js`)**:
-   - Interactive GIS map powered by MapLibre GL.
-   - Uses free vector and raster basemaps (OpenFreeMap Dark, OpenFreeMap Light, OpenStreetMap) with zero API key requirements.
-   - Dynamic GPU fragment shader recoloring of branches and buses based on power flow results:
-     - $\le 30\%$: Light Load (`#06b6d4` Cyan)
-     - $30\% - 80\%$: Normal (`#10b981` Green)
-     - $80\% - 100\%$: Warning (`#f59e0b` Amber)
-     - $> 100\%$: Overload (`#ef4444` Bold Red with $4.5\text{px}$ line expansion)
-   - Interactive hover cards detailing voltage magnitude ($V_{\text{pu}}$ and $\text{kV}$), apparent branch flow ($S_m$ MVA), and percentage loading.
-
-4. **Cluster Management Panel (`js/cluster_panel.js`)**:
-   - Modal interface triggered from the top-bar cluster pill.
-   - Real-time telemetry table: Node URL, State badge, Ping latency, Active sessions, Weight, Last ping timestamp.
-   - Live controls: Drain/Undrain nodes, Remove nodes, Probe all immediately, Sync with Master server, Add worker URLs, and switch load balancing strategies.
-
-5. **Virtualized Equipment Tables (`js/equipment_table.js`)**:
-   - Pure DOM virtualized table for exploring Buses, Lines, Transformers, Generators, Loads, and Batteries.
-   - Real-time text filtering and column sorting.
-
-6. **Simulation & Telemetry Panel (`js/simulation_panel.js`)**:
-   - Connects to native browser WebSockets (`/ws/telemetry/{session_id}`).
-   - Displays real-time progress bars, solver convergence messages, and simulation elapsed time.
-
----
-
-## REST & WebSocket API Surface
-
-### 1. Cluster Administration (`/api/cluster`)
-- `GET /api/cluster/nodes`: List all cluster worker nodes with live health telemetry.
-- `POST /api/cluster/nodes`: Dynamically register a new worker node URL and weight.
-- `DELETE /api/cluster/nodes`: Remove a node from the cluster pool.
-- `POST /api/cluster/nodes/drain`: Mark a node as `DRAINING` for zero-downtime maintenance.
-- `POST /api/cluster/nodes/undrain`: Restore a drained node to active service.
-- `GET /api/cluster/strategy`: Get the current load balancing dispatch strategy.
-- `PUT /api/cluster/strategy`: Update the dispatch strategy (`least_sessions`, `least_latency`, `round_robin`).
-- `POST /api/cluster/probe`: Trigger an immediate asynchronous probe of all nodes.
-- `POST /api/cluster/sync`: Query the master server and auto-discover worker nodes.
-
-### 2. Circuit Management (`/api/circuits`)
-- `POST /api/circuits/new`: Create a new empty circuit session.
-- `POST /api/circuits/upload`: Upload `.veragrid`, `.gridcal`, `.raw`, or `.m` file.
-- `POST /api/circuits/demo/{demo_name}`: Load pre-packaged benchmark (e.g. `ieee14`).
-- `GET /api/circuits`: List active circuit sessions.
-- `GET /api/circuits/{session_id}/diagrams/schematic`: Retrieve SLD coordinates (nodes, branches, injections).
-- `GET /api/circuits/{session_id}/diagrams/map`: Retrieve GeoJSON `FeatureCollection` for GIS visualization.
-- `GET /api/circuits/{session_id}/devices/{device_type}`: Retrieve tabular equipment properties.
-- `DELETE /api/circuits/{session_id}`: Delete an active circuit session.
-
-### 3. Calculations & Simulations (`/api/calculations`)
-- `POST /api/calculations/{session_id}/run`: Start an asynchronous power flow or simulation run.
-- `GET /api/calculations/{session_id}/status`: Poll execution status (`IDLE`, `RUNNING`, `COMPLETED`, `FAILED`).
-- `GET /api/calculations/{session_id}/results`: Retrieve structured numerical solver results.
-- `POST /api/calculations/{session_id}/cancel`: Request cancellation of an ongoing simulation.
-
-### 4. Live Telemetry (`/ws/telemetry`)
-- `WebSocket /ws/telemetry/{session_id}`: Stream real-time progress events from the simulation solver.
-
-### 5. Remote Server Integration (`/api/server`)
-- `GET /api/server/status`: Check health and connectivity of the connected `VeraGridServer`.
-- `GET /api/server/files`: List stored grid models in the `VeraGridServer` PostgreSQL database.
-- `POST /api/server/import/{file_idtag}`: Download and import a model from `VeraGridServer` directly into a `VeraGridWeb` session.
-
-### 6. Authentication & Organizations (`/api/auth`)
-- `GET /api/auth/config`: Retrieve public auth configuration (Google Client ID).
-- `POST /api/auth/register`: Register new user account and create or join an organization.
-- `POST /api/auth/login`: Authenticate with email/username and password.
-- `POST /api/auth/google`: Sign in with Google ID token (auto-creates personal organization if first-time login).
-- `GET /api/auth/me`: Retrieve current session status, user profile, and organization information.
-- `POST /api/auth/logout`: Invalidate session and clear HTTP-only cookie.
-- `GET /api/auth/organization/users`: List members belonging to the caller's organization.
-
----
-
-## How to Operate VeraGridWeb (User Guide)
-
-Operating the web application is intuitive and designed for engineers:
-
-### Step 1: Open or Create a Grid Network
-1. Click **📂 Open Grid** in the top navigation bar.
-2. Select any power grid file from your local machine:
-   - Supported formats: `.veragrid`, `.gridcal`, `.raw` (PSS/E), `.m` (MATPOWER), or `.zip`.
-3. Alternatively, click **+ New** to start with a blank canvas.
-
-### Step 2: Explore the Network Views
-Use the left sidebar navigation icons to switch between views:
-- **⚡ Schematic**: Interactive Single-Line Diagram. Drag nodes to customize layout, use scroll wheel to zoom, or click **⛶ Fit** to center the network.
-- **🗺️ GIS Map**: Real-world geospatial map. Shows transmission corridors and substations referenced to GPS coordinates. Switch between **Free Dark**, **Free Light**, or **OpenStreetMap** basemaps from the dropdown without needing any API keys.
-- **📋 Equipment**: High-speed table view. Inspect and search Buses, Lines, Transformers, Generators, Loads, and Batteries.
-- **📊 Results**: Summary cards showing solver convergence, elapsed time, max/min voltages, and console telemetry.
-
-### Step 3: Run a Power Flow Simulation
-1. Select the simulation algorithm in the top bar dropdown:
-   - `Power Flow` (AC power flow)
-   - `Optimal Power Flow` (OPF)
-   - `Short Circuit`
-2. Click **▶ Run**.
-3. Watch the progress bar update in real time at the bottom status bar via WebSocket streaming.
-4. When finished, switch to the **🗺️ GIS Map** or **⚡ Schematic** to see branches and buses dynamically recolored according to their percentage loading (Cyan $\rightarrow$ Green $\rightarrow$ Amber $\rightarrow$ Red).
-5. Hover over any branch or substation to see exact flow values in MVA, loading %, and voltage in kV.
-
-### Step 4: Manage Backend Workers in the Cluster
-1. Click the **🌐 X/Y Nodes** pill in the top bar to open the **Backend Server Cluster** dialog.
-2. Review real-time node statistics (ping latency, active sessions, and health status).
-3. If a worker node needs maintenance, click **Drain** next to it so it stops taking new sessions.
-4. To add a new compute server, enter its URL (e.g., `http://192.168.1.50:8001`) into the form and click **+ Add Node**.
-5. Switch the dispatch strategy dropdown between `Least Sessions`, `Least Latency`, or `Round Robin`.
-
-### Step 5: User Sign In, Organizations & Cloud Sync
-1. Click **👤 Sign In** in the top navigation bar.
-2. Sign in with your work email/password or click **Sign in with Google**.
-3. First-time Google users automatically receive a personal organization.
-4. When authenticated, the top pill displays your name and organization (e.g., `👤 Alice (Acme Power)`).
-5. Click your user pill to view profile details, organization membership, or sign out.
-
----
-
-## Step-by-Step Guide: Deploying VeraGridWeb Online
-
-Here is a dummy-proof guide to deploying `VeraGridWeb` online for public or corporate access.
-
-### Deployment Method A: Ubuntu / Debian Virtual Server (Recommended)
-
-Follow these steps on a cloud virtual machine (e.g. Hetzner, DigitalOcean, AWS EC2, Linode):
-
-#### Step 1: Connect to your Server & Install Prerequisites
-SSH into your cloud server:
 ```bash
-ssh root@your-server-ip
+python -m VeraGridServer.run --host 127.0.0.1 --port 8000 \
+    --secure false --pwd '<server-password>'
 ```
 
-Update system packages and install Git, Nginx, and `uv`:
+Then start the gateway with the same private server credential:
+
 ```bash
-apt update && apt upgrade -y
-apt install -y git nginx curl
-
-# Install uv (high-performance Python manager)
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source $HOME/.cargo/env
+python -m VeraGridWeb.run --host 127.0.0.1 --port 3000 \
+    --server-url http://127.0.0.1:8000 --server-api-key '<server-password>'
 ```
 
-#### Step 2: Clone the Repository & Sync Virtual Environment
+Open `http://127.0.0.1:3000/app/`. The credential stays in the gateway; it is
+not sent to the browser. Server database configuration is required for **Server
+models**, but file upload, new circuits and object editing work without PostgreSQL.
+Add the existing database settings to the server command when using stored models.
+Browser sign-in does not start the model server. A “Backend unavailable” error
+means the gateway cannot reach that server; check that both processes are running.
+Interactive circuits, calculations, database access and telemetry use the first
+configured backend. They do not fail over to another server with an unrelated
+in-memory model. Existing cluster administration remains available.
+
+## Editing workspace
+
+- **Server models** lists stored files and their models. Opening one reconstructs
+  its `MultiCircuit` on VeraGridServer. **Open Grid** uploads a local file there.
+- **Equipment** discovers all collections from engine templates, including empty
+  ones. Columns, units, descriptions, enum options, reference choices and
+  editability come from engine property declarations and dependency lists.
+- Double-click a writable cell, or focus it and press Enter. Enter or leaving the
+  editor commits; Escape cancels. Boolean fields always show checkboxes; click once or use Space to toggle them.
+  Enum fields use selectors. Reference
+  fields select actual server objects by ID. Numbers retain their full precision. Headers sort the entire matching collection locally.
+- **Add object** creates an engine-default object in the selected collection.
+  Connect initially unassigned references through the table.
+- Tables expose the full collection with continuous, virtualized scrolling and no pagination.
+  Insertion order is the default. Adding an object clears sorting/filtering and scrolls to its new last row.
+  Search matches device name, code or ID.
+- **Schematic** supports pan/zoom and bus dragging. Positions are stored in the
+  engine's schematic diagram. Double-click a bus to open its equipment row.
+- **Map** supports navigation and Shift-dragging buses to change their geographic
+  coordinates. Double-click a bus to open its equipment row.
+- Accepted electrical edits clear previous results and refresh the network views.
+  Editing while a study is running is rejected. Stale model revisions are rejected
+  rather than overwriting another accepted edit.
+- **Export** downloads the edited circuit, including schematic positions, as a
+  `.veragrid` file for reopening in desktop VeraGrid.
+
+## Current limits
+
+This is the first editing implementation, not complete Qt editor parity.
+Structured subobjects are visible but read-only; profile cells currently expose
+snapshot values. Profile/structured editors, device deletion, undo/redo, bulk
+paste, full schematic equipment placement/routing and map corridor editing remain
+to be implemented.
+
+**Edits remain in the live server session until exported.** Opening a database
+model does not write edits back to PostgreSQL. Server restart recovery, explicit
+database save with conflict protection, and per-user model ownership are still
+required. Use one server process for interactive sessions; independent server
+worker processes do not share `MultiCircuit` instances.
+
+## API
+
+Circuit and calculation routes live in VeraGridServer and require its `API-Key`
+header. The gateway supplies that header when forwarding browser requests.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /api/circuits/new` | Create a server-owned circuit |
+| `POST /api/circuits/upload` | Open an uploaded grid |
+| `POST /api/circuits/database/{file_idtag}?model_idtag=…` | Open a stored model |
+| `GET /api/circuits/{session_id}/object-types` | Discover engine collections |
+| `GET /api/circuits/{session_id}/objects/{DeviceType}?query=…` | Read metadata and rows |
+| `PATCH /api/circuits/{session_id}/objects/{DeviceType}` | Commit typed cells |
+| `POST /api/circuits/{session_id}/objects/{DeviceType}` | Create an engine-default object |
+| `PATCH /api/circuits/{session_id}/diagrams/schematic/{idtag}` | Save bus position |
+| `GET /api/circuits/{session_id}/export` | Download the edited model |
+
+Device type identifiers are engine enum member names, such as `BusDevice`.
+A cell batch contains `revision` and `edits`; each edit contains `idtag`,
+`property`, and `value`. Enum values use member names, references use device
+IDs or null. All cells are validated before setters run. Rejected engine setters
+restore applied cell values. Positions contain `revision`, `x`, and `y`.
+
+## Checks
+
 ```bash
-mkdir -p /opt/veragrid
-cd /opt/veragrid
-git clone https://github.com/eRootsAnalytics/VeraGrid.git .
-
-# Sync python environment using uv
-uv sync
+node --test src/tests/Web/test_web_ui.mjs
+python -m pytest src/tests/Web/ \
+    src/tests/Server/test_server_static_assets.py \
+    src/tests/Server/test_file_operation_locks.py -q
 ```
 
-#### Step 3: Configure Systemd Services for Automatic Startup
+The editor suite checks all engine collections, typed values, invalid batches,
+references, stale revisions, authentication, gateway forwarding, and export/reopen
+of equipment and diagram edits. Live PostgreSQL and browser interaction require
+separate verification.
 
-Create a systemd service for the backend compute engine (`VeraGridServer`):
-```bash
-cat << 'EOF' > /etc/systemd/system/veragrid-server.service
-[Unit]
-Description=VeraGridServer Computation Engine
-After=network.target
+The equipment grid uses locally vendored Tabulator 6.6.1 (MIT). See
+[the vendor notice](static/vendor/tabulator/README.md). No CDN or npm runtime is required.
 
-[Service]
-Type=simple
-User=root
-WorkingDirectory=/opt/veragrid
-ExecStart=/root/.local/bin/uv run python -m VeraGridServer.run --host 127.0.0.1 --port 8000 --secure false
-Restart=always
-RestartSec=5
+## Schematic editing
 
-[Install]
-WantedBy=multi-user.target
-EOF
-```
+The schematic uses locally vendored JointJS **core 4.3.3** (MPL-2.0), with SVG
+symbols, named terminal ports, orthogonal connections, branch vertex handles,
+voltage colors, selection, zoom/pan, viewport culling and SVG viewport export.
+[Vendor provenance and license](static/vendor/joint/README.md).
+The [JointJS energy examples](https://www.jointjs.com/energy-network-diagrams)
+informed the interaction design; no commercial JointJS+ plugins or demo assets
+are included.
 
-Create a systemd service for the web interface and gateway (`VeraGridWeb`):
-```bash
-cat << 'EOF' > /etc/systemd/system/veragrid-web.service
-[Unit]
-Description=VeraGridWeb Gateway and CAD Frontend
-After=network.target veragrid-server.service
+Choose a schematic in the toolbar. **+ Schematic** creates an empty view;
+**From grid** creates a compact view of existing equipment. Each view is an engine
+`SchematicDiagram` inside the server's `MultiCircuit`, referencing the same
+physical devices. Use the palette to place buses, select two buses for a branch,
+or select one bus to attach an injection. Select/move drags equipment; selecting
+a branch exposes route vertices. Double-click equipment (or select it and press
+Enter) opens its engine property table. Escape cancels the drawing tool.
 
-[Service]
-Type=simple
-User=root
-WorkingDirectory=/opt/veragrid
-ExecStart=/root/.local/bin/uv run python -m VeraGridWeb.run --host 127.0.0.1 --port 3000 --server-url http://127.0.0.1:8000
-Restart=always
-RestartSec=5
+Supported drawing tools are buses, AC/DC/HVDC lines, two-winding transformers,
+switches, generators, loads, batteries and shunts. Symbols use conventional
+single-line geometry; exact IEC 60617 symbol-record verification is still
+outstanding. Three-winding and converter symbols, multi-selection and undo/redo
+are not implemented in this editor yet. Orthogonal routing does not guarantee
+obstacle avoidance or crossing-free layouts.
 
-[Install]
-WantedBy=multi-user.target
-EOF
-```
+Additional server routes:
 
-Enable and start both services:
-```bash
-systemctl daemon-reload
-systemctl enable --now veragrid-server
-systemctl enable --now veragrid-web
+| Route | Purpose |
+| --- | --- |
+| `GET /api/circuits/{session_id}/schematics` | List schematic views |
+| `POST /api/circuits/{session_id}/schematics` | Create a view with a name, revision and optional `include_existing` |
+| `GET /api/circuits/{session_id}/diagrams/schematic?diagram_id=…` | Read one view |
+| `POST /api/circuits/{session_id}/schematics/{diagram_id}/devices` | Create and connect an engine device atomically |
 
-# Verify both are active:
-systemctl status veragrid-server
-systemctl status veragrid-web
-```
-
-#### Step 4: Configure Nginx as Reverse Proxy with WebSocket Support
-
-Create an Nginx configuration file at `/etc/nginx/sites-available/veragrid`:
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com; # Replace with your actual domain or server IP
-
-    client_max_body_size 100M;
-
-    # Forward all web and API traffic to VeraGridWeb on port 3000
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-
-        # WebSocket headers (crucial for /ws/telemetry streaming)
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        proxy_read_timeout 86400s;
-        proxy_send_timeout 86400s;
-    }
-}
-```
-
-Enable the site and restart Nginx:
-```bash
-ln -s /etc/nginx/sites-available/veragrid /etc/nginx/sites-enabled/
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl restart nginx
-```
-
-#### Step 5: Secure with Free SSL Certificate (HTTPS)
-Install Certbot and acquire an SSL certificate via Let's Encrypt:
-```bash
-apt install -y certbot python3-certbot-nginx
-certbot --nginx -d your-domain.com
-```
-
-Now open `https://your-domain.com/app` in your browser. Your production-grade VeraGrid CAD environment is live!
-
----
-
-### Deployment Method B: Docker & Multi-Worker Cluster
-
-For a distributed multi-worker deployment scaling across several CPU cores or containers, you can use `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  # VeraGridWeb Gateway & Frontend
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile.web
-    ports:
-      - "3000:3000"
-    environment:
-      - SERVER_URL=http://master:8000
-      - BACKENDS=http://master:8000,http://worker1:8001,http://worker2:8002
-      - DISPATCH_STRATEGY=least_sessions
-    depends_on:
-      - master
-      - worker1
-      - worker2
-
-  # Master Compute Node
-  master:
-    build:
-      context: .
-      dockerfile: Dockerfile.server
-    command: python -m VeraGridServer.run --host 0.0.0.0 --port 8000 --secure false
-
-  # Worker Compute Node 1
-  worker1:
-    build:
-      context: .
-      dockerfile: Dockerfile.server
-    command: python -m VeraGridServer.run --host 0.0.0.0 --port 8001 --secure false
-
-  # Worker Compute Node 2
-  worker2:
-    build:
-      context: .
-      dockerfile: Dockerfile.server
-    command: python -m VeraGridServer.run --host 0.0.0.0 --port 8002 --secure false
-```
-
-Start the cluster with a single command:
-```bash
-docker compose up -d
-```
-
-Scale worker nodes dynamically as compute demand increases:
-```bash
-docker compose up -d --scale worker1=4
-```
-
----
-
-## How to Test Locally on Your PC
-
-Testing `VeraGridWeb` locally on your machine requires zero complex setup:
-
-### 1. Instant Automated Verification (CLI)
-Run the dedicated local verification script:
-```bash
-uv run python -m VeraGridWeb.verify_local
-```
-This automatically verifies:
-- PBKDF2-HMAC-SHA256 password hashing & salt verification.
-- RFC 7519 HS256 JWT signature encoding, decoding, and expiration.
-- Built-in Administrator credentials login.
-- User registration with auto-provisioned **Personal Organization**.
-- Google Auth OpenID Connect auto-provisioning with **Personal Organization**.
-- Active session introspection and profile extraction via `/api/auth/me`.
-
-### 2. Full Test Suites
-```bash
-# 1. Run all VeraGridWeb tests (25 tests covering auth, multi-tenancy, clusters, GIS, & gateway)
-uv run pytest src/tests/Web/ -v
-
-# 2. Run pristine VeraGridServer tests (10 tests covering database, jobs, & locks)
-uv run pytest src/tests/Server/ -v
-```
-
-### 3. Interactive Browser Testing
-Launch the local web server:
-```bash
-uv run python -m VeraGridWeb.run --port 3000
-```
-Open **`http://localhost:3000/app`** in your browser:
-- **Test Google Sign-In**: Click **👤 Sign In** at top right $\rightarrow$ Click **Sign in with Google**. Enter any email (e.g. `engineer@gridpower.com`). You will be logged in immediately with your auto-created **Personal Organization** (`engineer's Personal Organization`).
-- **Test Standard Account Creation**: Click **Create Account** $\rightarrow$ enter your name, email, and password. Your personal organization is generated automatically.
-- **Test Admin Login**: Sign in with email `admin` and password `admin` to access the default organization.
-- **Test Cluster Modal**: Click the **🌐 Nodes** pill in the top navigation bar to inspect cluster health, toggle load balancing strategies, or add worker node URLs.
+Position updates also accept `diagram_id` and optional `vertices` (`[[x,y],…]`).
+They apply to buses, injections and branch routes, preserve other views, and
+retain valid simulation results. Creating electrical equipment invalidates
+simulation results. Both operations require the current model revision. Exporting
+the `.veragrid` model preserves diagrams and their layout data.

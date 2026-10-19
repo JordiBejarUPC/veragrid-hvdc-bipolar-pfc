@@ -43,6 +43,8 @@ package_data: dict[str, list[str]] = dict({
         'static/css/*',
         'static/js/*',
         'static/vendor/maplibre/*',
+        'static/vendor/tabulator/*',
+        'static/vendor/joint/*',
     ]),
 })
 

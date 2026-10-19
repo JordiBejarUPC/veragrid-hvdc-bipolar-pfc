@@ -16,6 +16,8 @@ from VeraGridEngine.enumerations import MIPSolvers, MIPFramework, ZonalGrouping
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -311,7 +313,9 @@ def pmode3_formulation(prob, t_idx, m, rate, P0, droop, theta_f, theta_t,
     else:
         name = f"{base_name}_{t_idx}_{m}"
         flow = prob.add_var(lb=-rate, ub=rate, name=name + "_flow")
-        bounds = [P0 + droop * angle for angle in angle_range]
+        # same +-90 degree bound on the angle difference as the corrective states, to keep the big M tight
+        bounded_range = (max(angle_range[0], -np.pi / 2), min(angle_range[1], np.pi / 2))
+        bounds = [P0 + droop * angle for angle in bounded_range]
         add_clipped_flow(prob, flow, P0 + droop * (theta_f - theta_t), rate,
                          min(bounds), max(bounds), name)
         return flow
@@ -1287,15 +1291,10 @@ def add_linear_branches_formulation(t_idx: int,
                     name=join("dc_flow_", [t_idx, m], "_")
                 )
 
-                # DC Branch
-                # compute the branch susceptance
-                if branch_data_t.R[m] == 0.0:
-                    bk = 1e-6  # setting a value too low will "break" the linear solver
-                else:
-                    bk = 1.0 / branch_data_t.R[m]
-
+                # DC Branch: R x P = ΔV. Dividing by R instead puts 1/R in the matrix, and HiGHS
+                # rejects entries above 1e15 (this fixes an ideal cable as it has an R of 1e-20) 
                 prob.add_cst(
-                    cst=branch_vars.flows[t_idx, m] == bk * (bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to]),
+                    cst=branch_data_t.R[m] * branch_vars.flows[t_idx, m] == bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to],
                     name=join("dc_flows_", [t_idx, m], "_")
                 )
 
@@ -2924,6 +2923,45 @@ def has_pmode3_control(nc: NumericalCircuit) -> bool:
                 or np.any(hvdc.active & (hvdc.control_mode_int == HvdcControlType.type_0_free.idx())))
 
 
+def apply_opf_dispatch(nc: NumericalCircuit,
+                       opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults,
+                       opf_t_idx: int | None) -> None:
+    """
+    Start the NTC from an OPF dispatch instead of the original values.
+
+    The OPF generation, battery power and load shedding replace the compiled injections, and the
+    OPF angle becomes the reference angle of every phase shifter the NTC controls. Control modes
+    stay as configured, so the NTC still optimizes converters and phase shifters around the
+    OPF operating point.
+
+    :param nc: circuit compiled at the NTC time step
+    :param opf_results: snapshot OPF results, or OPF time series results
+    :param opf_t_idx: row of the OPF time series results for this time step, or None for snapshot results
+    :return: None
+    """
+    # time series results hold one row per solved time step, while the snapshot results in a single vector
+    if opf_t_idx is None:
+        generation: Vec = opf_results.generator_power - opf_results.generator_shedding
+        battery: Vec = opf_results.battery_power
+        shedding: Vec = opf_results.load_shedding
+        tap_angle: Vec = opf_results.tap_angle
+    else:
+        generation = opf_results.generator_power[opf_t_idx, :] - opf_results.generator_shedding[opf_t_idx, :]
+        battery = opf_results.battery_power[opf_t_idx, :]
+        shedding = opf_results.load_shedding[opf_t_idx, :]
+        tap_angle = opf_results.tap_angle[opf_t_idx, :]
+
+    # the device order of the OPF results is the compiled order
+    nc.generator_data.p[:] = generation
+    nc.battery_data.p[:] = battery
+    nc.load_data.S[:] -= shedding
+
+    # only the phase shifters the NTC controls take the OPF angle as their reference
+    controlled: BoolVec = ((nc.active_branch_data.tap_phase_control_mode == TapPhaseControl.Pf.idx())
+                           | (nc.active_branch_data.tap_phase_control_mode == TapPhaseControl.Pt.idx()))
+    nc.active_branch_data.tap_angle[controlled] = tap_angle[controlled]
+
+
 def run_linear_ntc_opf(grid: MultiCircuit,
                        t: Union[int, None],
                        solver_type: MIPSolvers = MIPSolvers.HIGHS,
@@ -2947,7 +2985,9 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                        verbose: int = 0,
                        robust: bool = False,
                        mip_framework: MIPFramework = MIPFramework.PuLP,
-                       max_lazy_rounds: int = 100) -> Tuple[NtcVars, LpModel]:
+                       max_lazy_rounds: int = 100,
+                       opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults | None = None,
+                       opf_t_idx: int | None = None) -> Tuple[NtcVars, LpModel]:
     """
 
     :param grid: MultiCircuit instance
@@ -2974,6 +3014,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     :param robust: Robust optimization?
     :param mip_framework: MIPFramework to use
     :param max_lazy_rounds: Maximum number of lazy contingency constraint admission rounds
+    :param opf_results: OPF results to initialize the NTC
+    :param opf_t_idx: Row of time series OPF results that belongs to t, or None for snapshot results
     :return: NtcVars class with the results
     """
     mode_2_int = {
@@ -3016,6 +3058,10 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                                         bus_dict=bus_dict,
                                                         areas_dict=areas_dict,
                                                         logger=logger)
+    if opf_results is not None:
+        apply_opf_dispatch(nc=nc, opf_results=opf_results, opf_t_idx=opf_t_idx)
+    else:
+        pass  # start from the original values
 
     # The N-1 report divides by these ratings even when no contingency row enters the LP
     mip_vars.branch_vars.contingency_rates[t_idx, :] = nc.passive_branch_data.contingency_rates
@@ -3422,6 +3468,11 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         logger.add_warning("Infeasible with hard branch limits, retrying with all "
                            "monitored limits slacked",
                            value=lp_model.status2string(status))
+        # this attempt is discarded, so release its compact states (see the end of this function)
+        if controlled_states is not None:
+            controlled_states.states.fill(None)
+        else:
+            pass  # no compact contingency states to release
         return run_linear_ntc_opf(grid=grid, t=t, solver_type=solver_type,
                                   zonal_grouping=zonal_grouping,
                                   skip_generation_limits=skip_generation_limits,
@@ -3512,6 +3563,14 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         solved_flows=solved_flows,
         corrective_addons_mw=corrective_addons_mw,
     )
+
+    # The compact states and their coordinator reference each other through a numpy object
+    # array, which the garbage collector cannot traverse: without this release every hour
+    # leaked its whole LP (~470 MB per hour on the 6000 h national grid)
+    if controlled_states is not None:
+        controlled_states.states.fill(None)
+    else:
+        pass  # no compact contingency states to release
 
     # fill the power shift
     vars_v.power_shift = vars_v.bus_vars.delta_p[:, bus_a1_idx]

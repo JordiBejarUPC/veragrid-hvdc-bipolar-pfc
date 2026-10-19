@@ -22,6 +22,8 @@ class WebGatewaySettings:
         "_timeout",
         "_google_client_id",
         "_jwt_secret",
+        "_server_api_key",
+        "_model_server_url",
     )
 
     def __init__(self,
@@ -50,6 +52,7 @@ class WebGatewaySettings:
         self._backends: List[str] = list()
         self._google_client_id: Optional[str] = google_client_id
         self._jwt_secret: str = jwt_secret
+        self._server_api_key: str = ""
 
         if backends is not None and len(backends) > 0:
             for b in backends:
@@ -60,6 +63,30 @@ class WebGatewaySettings:
                     pass
         else:
             self._backends.append("http://127.0.0.1:8000")
+
+        self._model_server_url: str = self._backends[0]
+
+    def set_backends(self, backends: List[str]) -> None:
+        """Replace configured servers while preserving the primary server order.
+
+        :param backends: Ordered, normalized server URLs.
+        :return: None.
+        """
+        with self._lock:
+            if backends:
+                self._backends = list(backends)
+            else:
+                self._backends = list(["http://127.0.0.1:8000"])
+            self._model_server_url = self._backends[0]
+            self._round_robin_index = 0
+
+    @property
+    def model_server_url(self) -> str:
+        """Get the configured model authority, independent of cluster administration.
+
+        :return: Trusted server URL.
+        """
+        return self._model_server_url
 
     def get_host(self) -> str:
         """
@@ -203,6 +230,23 @@ class WebGatewaySettings:
         :param val: Secret string.
         """
         self._jwt_secret = val
+
+    @property
+    def server_api_key(self) -> str:
+        """Get the private server credential.
+
+        :return: API key sent only by the gateway.
+        """
+        return self._server_api_key
+
+    @server_api_key.setter
+    def server_api_key(self, value: str) -> None:
+        """Configure the server credential.
+
+        :param value: VeraGridServer API key.
+        :return: None.
+        """
+        self._server_api_key = value
 
 
 class WebGatewaySettingsRegistry:

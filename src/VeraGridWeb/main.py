@@ -20,9 +20,6 @@ from VeraGridWeb.proxy import (
     SessionRouterRegistry,
     SessionRouter,
 )
-from VeraGridWeb.endpoints import circuits
-from VeraGridWeb.endpoints import calculations
-from VeraGridWeb.endpoints import ws_telemetry
 from VeraGridWeb.endpoints import server_backend
 from VeraGridWeb.endpoints import cluster
 from VeraGridWeb.endpoints import auth
@@ -115,9 +112,6 @@ app: FastAPI = FastAPI(
 )
 
 # Register application feature routers
-app.include_router(circuits.router)
-app.include_router(calculations.router)
-app.include_router(ws_telemetry.router)
 app.include_router(server_backend.router)
 app.include_router(cluster.router)
 app.include_router(auth.router)
@@ -159,7 +153,7 @@ async def list_backends() -> Dict[str, Any]:
         is_healthy: bool = False
         health_message: str = ""
         try:
-            resp = await http_client.get(f"{b_url}/api/circuits", timeout=3.0)
+            resp = await http_client.get(f"{b_url}/admin/login", timeout=3.0)
             if resp.status_code == 200:
                 is_healthy = True
                 health_message = "Online"

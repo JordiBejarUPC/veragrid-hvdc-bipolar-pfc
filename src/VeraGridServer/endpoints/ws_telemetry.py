@@ -8,10 +8,11 @@ import asyncio
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from VeraGridWeb.session.web_session import (
+from VeraGridServer.endpoints.file_management import verify_api_key_header
+
+from VeraGridServer.interactive import (
     WebSession,
     WebSessionManager,
-    WebSessionRegistry,
     WebSimulationWorker,
     SimulationProgressEvent,
 )
@@ -63,9 +64,10 @@ async def websocket_telemetry_endpoint(websocket: WebSocket, session_id: str) ->
     :param session_id: Target session identifier.
     :return: None.
     """
+    verify_api_key_header(api_key=websocket.headers.get("API-Key", None))
     await websocket.accept()
 
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
+    manager: WebSessionManager = websocket.app.state.circuit_sessions
     session: Optional[WebSession] = manager.get_session(session_id=session_id)
 
     if session is None:

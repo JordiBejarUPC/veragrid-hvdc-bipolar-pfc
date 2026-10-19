@@ -4,17 +4,12 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
 from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request, Response
 
-import VeraGridEngine.api as vge
-from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridWeb.server_client import VeraGridServerClient
 from VeraGridWeb.settings import WebGatewaySettings, WebGatewaySettingsRegistry
-from VeraGridWeb.session.web_session import WebSession, WebSessionManager, WebSessionRegistry
-from VeraGridWeb.endpoints.circuits import build_circuit_summary
+from VeraGridWeb.proxy import forward_http_request
 
 router: APIRouter = APIRouter(prefix="/api/server", tags=["server_integration"])
 
@@ -26,9 +21,8 @@ def get_default_server_client() -> VeraGridServerClient:
     :return: VeraGridServerClient instance.
     """
     settings: WebGatewaySettings = WebGatewaySettingsRegistry.get_settings()
-    backends: List[str] = settings.get_backends()
-    server_url: str = backends[0] if len(backends) > 0 else "http://127.0.0.1:8000"
-    return VeraGridServerClient(server_url=server_url, timeout=settings.get_timeout())
+    server_url: str = settings.model_server_url
+    return VeraGridServerClient(server_url=server_url, api_key=settings.server_api_key, timeout=settings.get_timeout())
 
 
 @router.get("/status")
@@ -54,46 +48,12 @@ async def list_remote_files() -> List[Dict[str, Any]]:
 
 
 @router.post("/import/{file_idtag}")
-async def import_remote_file_into_session(file_idtag: str) -> Dict[str, Any]:
+async def import_remote_file_into_session(file_idtag: str, request: Request) -> Response:
+    """Open a stored model on its owning server without downloading it into the gateway.
+
+    :param file_idtag: Stored file identifier.
+    :param request: Gateway request.
+    :return: Server session response.
     """
-    Download a model file from remote VeraGridServer database and instantiate an interactive web session.
-
-    :param file_idtag: Stored file UUID on VeraGridServer.
-    :return: Loaded circuit session metadata.
-    """
-    client: VeraGridServerClient = get_default_server_client()
-    temp_dir: str = tempfile.mkdtemp(prefix="veragrid_remote_import_")
-    dest_path: Path = Path(temp_dir) / f"{file_idtag}.veragrid"
-
-    success: bool = await client.download_database_file(file_idtag=file_idtag, destination_path=dest_path)
-    if not success:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Failed to download file '{file_idtag}' from VeraGridServer",
-        )
-    else:
-        pass
-
-    try:
-        loaded_circuit: MultiCircuit = vge.open_file(str(dest_path))
-    except Exception as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Failed to parse downloaded model from VeraGridServer: {exc}",
-        )
-    finally:
-        if dest_path.exists():
-            dest_path.unlink(missing_ok=True)
-        else:
-            pass
-
-    manager: WebSessionManager = WebSessionRegistry.get_manager()
-    session: WebSession = manager.create_session(
-        circuit=loaded_circuit,
-        file_name=f"{loaded_circuit.name}.veragrid",
-    )
-
-    summary_data: Dict[str, Any] = build_circuit_summary(circuit=loaded_circuit)
-    summary_data["session_id"] = session.get_session_id()
-    summary_data["file_name"] = session.get_file_name()
-    return summary_data
+    return await forward_http_request(request=request, subpath=f"api/circuits/database/{file_idtag}",
+                                      http_client=request.app.state.http_client)
