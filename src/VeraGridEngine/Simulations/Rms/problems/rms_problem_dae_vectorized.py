@@ -44,9 +44,9 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, RMSCompilerVec
+from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
@@ -371,6 +371,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
         "_procedural_logic_updater",
+        "_procedural_expression_compiler",
         "_manufacturer_native_runtime_session",
         "_derivative_fn",
         "_event_params_fn",
@@ -547,6 +548,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._active_events_group: RmsEventsGroup | None = None
         self._mode_runtime_expression_by_uid: Dict[int, Expr | Const] = dict()
         self._mode_runtime_initialized_uids: Set[int] = set()
+        self._procedural_expression_compiler: ProceduralExpressionCompiler | None = None
         self._procedural_logic_updater: BlockProceduralLogicUpdater | None = None
         self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
 
@@ -1667,8 +1669,11 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :return: None.
         """
         self._manufacturer_native_runtime_session = runtime_session
+        # Finalize compiler snapshots before binding kernels to runtime indexes.
+        self._rebuild_procedural_expression_compiler()
         self._procedural_logic_updater = build_boundary_updater_from_block(
             problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
             runtime_session=runtime_session,
             model_mode=2 if runtime_session is not None else None,
         )
@@ -1719,12 +1724,44 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             else:
                 return min(native_event_time, t_fmu)
 
+    def _rebuild_procedural_expression_compiler(self) -> None:
+        """Snapshot finalized RMS indexes and constants before procedural binding.
+
+        :return: None.
+        """
+        # Event groups can reorder runtime parameters, so kernels must use a fresh snapshot.
+        self._procedural_expression_compiler = ProceduralExpressionCompiler(
+            state_map=self._uid2idx_vars,
+            runtime_map=self._uid2idx_event_params,
+            constant_map=self._uid2idx_params,
+            constant_values=self._parameters_values,
+            global_time_uid=self._glob_time.uid,
+        )
+
+    def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
+        """Return the RMS compiler shared by fused and standalone evaluators.
+
+        :return: Compiler bound to the current RMS parameter layout.
+        """
+        # Direct bindings also need a compiler when no event group has been installed.
+        if self._procedural_expression_compiler is None:
+            self._rebuild_procedural_expression_compiler()
+        else:
+            pass
+        assert self._procedural_expression_compiler is not None
+        return self._procedural_expression_compiler
+
     def _initialize_procedural_logic_updater(self) -> None:
         """Build solver-owned procedural state without binding model entries.
 
         :return: None.
         """
-        self._procedural_logic_updater = build_boundary_updater_from_block(self)
+        # Finalize compiler snapshots before binding kernels to runtime indexes.
+        self._rebuild_procedural_expression_compiler()
+        self._procedural_logic_updater = build_boundary_updater_from_block(
+            problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
+        )
 
     def _validate_deferred_mode_parameter_sources(self) -> None:
         """Reject null vectorized RMS modes without an initialization owner.

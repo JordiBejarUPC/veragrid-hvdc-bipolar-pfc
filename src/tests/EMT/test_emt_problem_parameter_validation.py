@@ -305,6 +305,43 @@ def test_emt_problem_maps_mode_parameter_without_changing_its_role() -> None:
     assert block.mode_dict[parameter] is fallback
 
 
+def test_compiled_runtime_parameter_evaluator_uses_final_initial_values() -> None:
+    """Delay compiled runtime evaluation until initialization has completed.
+
+    Native initialization updates ``init_guess`` directly after the problem
+    constructor has generated its runtime kernel. The interpreted construction
+    path must observe those updates, and enabling the compiled simulation path
+    must refresh its compact input vector before its first evaluation.
+
+    :return: None.
+    """
+    source_var: Var = Var("initialized_source")
+    runtime_parameter: Var = Var("derived_runtime_parameter")
+    block: Block = Block(
+        name="runtime initialization owner",
+        algebraic_vars=list((source_var,)),
+        algebraic_eqs=list((source_var,)),
+        event_dict=dict(((runtime_parameter, source_var),)),
+    )
+    problem: EmtProblemTemplate = EmtProblemTemplate(
+        sys_block=block,
+        static_parameter_values_mapping=dict(),
+        glob_time=Var("time"),
+    )
+    event_values: np.ndarray = problem.event_params_values.copy()
+
+    # Reproduce the direct mutation performed by native initialization after
+    # the runtime kernel and its compact bindings have already been created.
+    problem.init_guess[source_var.uid] = 7.5
+    interpreted_values: np.ndarray = problem.def_event_params_fn(event_values, 0.0)
+
+    problem.enable_compiled_runtime_parameter_evaluator()
+    compiled_values: np.ndarray = problem.def_event_params_fn(event_values, 0.0)
+
+    assert interpreted_values[0] == pytest.approx(7.5)
+    assert compiled_values[0] == pytest.approx(7.5)
+
+
 def test_emt_api_runtime_seed_does_not_mutate_event_dict() -> None:
     """Keep an API-derived runtime value in problem-local seed storage.
 

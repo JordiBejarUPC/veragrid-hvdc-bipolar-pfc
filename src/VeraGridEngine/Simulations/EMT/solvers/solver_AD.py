@@ -6,6 +6,7 @@
 import numpy as np
 import numba as nb
 import scipy.sparse as sp
+import cProfile as profile
 import time
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp, Func
 
@@ -680,7 +681,7 @@ class JitAdSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer',
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time', '_cancel_checker', '_progress_signal',
-        '_newton_tolerance'
+        '_newton_tolerance', '_use_compiled_runtime_parameters'
     ]
     def __init__(self,
                  problem: EmtProblemTemplate,
@@ -695,7 +696,8 @@ class JitAdSolver:
                  newton_diag_config: NewtonDiagnosticsConfig | None = None,
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
-                 newton_tolerance: float = 1.0e-6)-> None:
+                 newton_tolerance: float = 1.0e-6,
+                 use_compiled_runtime_parameters: bool = True)-> None:
         """
         Initializes the JIT AD Solver.
 
@@ -722,6 +724,9 @@ class JitAdSolver:
         :type newton_tolerance: float
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
+        :param use_compiled_runtime_parameters: Use the compiled runtime-parameter evaluator. Disable only for
+            numerical equivalence validation against the legacy interpreted evaluator.
+        :type use_compiled_runtime_parameters: bool
         """
         self.problem = problem
         self.t0 = t0
@@ -732,6 +737,7 @@ class JitAdSolver:
         self.verbose = verbose
         self.newton_max_iter: int = int(newton_max_iter)
         self._newton_tolerance: float = float(newton_tolerance)
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
             raise ValueError("newton_tolerance must be finite and greater than zero.")
         self.t_end = t_end
@@ -825,6 +831,18 @@ class JitAdSolver:
         # --- PART 1: RESIDUALS (Batched) ---
         if not only_jacobian and effective_method not in self.jit_kernels_ad:
             compiler = EquationCompiler(variables=sorted_vars, parameters=all_params, method=effective_method)
+            # Fix the in-place residual contract before integration starts so
+            # Numba compiles every generated batch during backend construction
+            # instead of lazily compiling it in the first Newton iteration.
+            residual_signature: Any = nb.void(
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64[:],
+                nb.float64,
+                nb.float64[:],
+                nb.float64[:],
+            )
             BATCH_SIZE = 100
             n_eqs = len(equations)
             batched_kernels: List[Callable] = list()
@@ -837,7 +855,12 @@ class JitAdSolver:
                 chunk = equations[i: i + BATCH_SIZE]
                 fname = f"jit_step_{effective_method}_ad_part_{i}"
                 py_func = compiler.compile(chunk, func_name=fname, use_cse=True, offset=i, inplace=True)
-                jit_func = _safe_njit(py_func, cache=True, fastmath=True)
+                jit_func = _safe_njit(
+                    py_func=py_func,
+                    cache=True,
+                    fastmath=True,
+                    signature=residual_signature,
+                )
                 batched_kernels.append(jit_func)
 
             if self.verbose:
@@ -894,6 +917,14 @@ class JitAdSolver:
         else:
             pass
 
+        # Problem construction, initialization, and event-group selection are
+        # complete before the solver starts. Activate the finalized compiled
+        # runtime equations so every time-step update avoids symbolic traversal.
+        if self._use_compiled_runtime_parameters:
+            self.problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
+
         # A fresh BDF2 call first obtains a real second state with backward Euler.
         bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
         if bdf2_startup_pending:
@@ -908,6 +939,10 @@ class JitAdSolver:
         n_states = self.problem.get_states_number()
 
         use_dense_solver = (n_eqs <= self.dense_threshold)
+
+        # pr = profile.Profile()
+        # pr.disable()
+        # pr.enable()
 
         t = np.linspace(self.t0, self.t_end, self.steps + 1, dtype=np.float64)
         self.t = t
@@ -1288,6 +1323,8 @@ class JitAdSolver:
         else:
             pass
 
+        # pr.disable()
+        # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:

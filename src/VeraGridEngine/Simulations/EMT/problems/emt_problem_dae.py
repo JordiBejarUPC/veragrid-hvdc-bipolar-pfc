@@ -67,7 +67,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functions_cache_stats
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_mask
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu import (
     finalize_emt_fmu_cs_devices,
@@ -1926,7 +1926,10 @@ class EmtProblemDae(EmtProblemTemplate):
         finalize_emt_fmu_cs_devices(self)
         finalize_emt_fmu_me_devices(self)
 
-        self._block_boundary_updater = build_boundary_updater_from_block(self)
+        self._block_boundary_updater = build_boundary_updater_from_block(
+            problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
+        )
 
         if len(self._runtime_mode_parameters) > 0:
             self._initialize_mode_event_state()
@@ -6047,6 +6050,13 @@ class EmtProblemDae(EmtProblemTemplate):
                 0,
                 dtype=np.float64,
             )
+
+        # Continuous event expressions are now final for the selected group.
+        # Replace the previously generated kernel while keeping the compiled
+        # path disabled until problem initialization has fully completed.
+        self._runtime_parameter_kernel = None
+        self._runtime_parameter_kernel_enabled = False
+        self._build_runtime_parameter_kernel()
 
     # ---------------------------------------------------------------------
     # MAPPINGS
@@ -10255,6 +10265,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
         self._block_boundary_updater = build_boundary_updater_from_block(
             problem=self,
+            expression_mode=ProceduralExpressionMode.Compiled,
             runtime_session=self._manufacturer_native_runtime_session,
             model_mode=1 if self._manufacturer_native_runtime_session is not None else None,
         )

@@ -38,7 +38,7 @@ import ast
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
-from numba import types
+from numba import njit, types
 from typing import Dict, List, Callable, Tuple, Set, Any
 import os
 from pathlib import Path
@@ -1557,6 +1557,289 @@ class SymbolicToPythonVisitor:
             return f"np.abs({arg})"
 
         return f"np.{op}({arg})"
+
+
+class RuntimeParameterToPythonVisitor(SymbolicToPythonVisitor):
+    """Emit expressions for an ordered runtime-parameter update kernel."""
+
+    __slots__ = ["runtime_map", "fixed_map", "time_uids"]
+
+    def __init__(
+            self,
+            runtime_map: Dict[int, int],
+            fixed_map: Dict[int, int],
+            time_uids: Set[int],
+    ) -> None:
+        """Initialize the runtime expression visitor.
+
+        :param runtime_map: Runtime-vector indices keyed by variable UID.
+        :param fixed_map: Frozen-binding indices keyed by variable UID.
+        :param time_uids: Variable UIDs that represent simulation time.
+        :return: None.
+        """
+        super().__init__(
+            var_map=dict(),
+            param_map=dict(),
+            method=ContinuousMethod(),
+            diff_var_map=dict(),
+        )
+        self.runtime_map: Dict[int, int] = runtime_map
+        self.fixed_map: Dict[int, int] = fixed_map
+        self.time_uids: Set[int] = time_uids
+
+    def visit_var(self, node: Var, prec: int) -> str:
+        """Return the direct array access for one runtime expression variable.
+
+        Unknown variables preserve the interpreted evaluator's zero fallback.
+
+        :param node: Symbolic variable to translate.
+        :param prec: Parent expression precedence.
+        :return: Python source fragment for the variable value.
+        """
+        runtime_idx: int | None
+        fixed_idx: int | None
+
+        if node.uid in self.time_uids or node.name in {"time", "glob_time"}:
+            return "tm"
+        else:
+            pass
+
+        runtime_idx = self.runtime_map.get(node.uid, None)
+        if runtime_idx is not None:
+            return f"runtime_values[{runtime_idx}]"
+        else:
+            pass
+
+        fixed_idx = self.fixed_map.get(node.uid, None)
+        if fixed_idx is not None:
+            return f"fixed_values[{fixed_idx}]"
+        else:
+            return "0.0"
+
+
+class RuntimeParameterCompiler:
+    """Compile sequential runtime-parameter expressions into one eager kernel."""
+
+    __slots__ = ["_visitor"]
+
+    def __init__(
+            self,
+            runtime_map: Dict[int, int],
+            fixed_map: Dict[int, int],
+            time_uids: Set[int],
+    ) -> None:
+        """Initialize the runtime parameter compiler.
+
+        :param runtime_map: Runtime-vector indices keyed by variable UID.
+        :param fixed_map: Frozen-binding indices keyed by variable UID.
+        :param time_uids: Variable UIDs that represent simulation time.
+        :return: None.
+        """
+        self._visitor: RuntimeParameterToPythonVisitor = RuntimeParameterToPythonVisitor(
+            runtime_map=runtime_map,
+            fixed_map=fixed_map,
+            time_uids=time_uids,
+        )
+
+    def compile(self, equations: List[Any], output_offset: int = 0) -> Callable:
+        """Compile ordered expressions into an eagerly specialized Numba kernel.
+
+        Each assignment is emitted in declaration order. Consequently, an
+        expression that reads an earlier runtime parameter observes its value
+        from the current update sweep, while later and self references retain
+        their incoming value.
+
+        :param equations: Ordered continuous runtime equations.
+        :param output_offset: First runtime-vector index written by the kernel.
+        :return: Eagerly compiled in-place runtime update function.
+        """
+        source_lines: List[str] = list()
+        equation_index: int
+        expression: Any
+        expression_code: str
+        full_source: str
+        python_function: Callable
+        signature_tpe: object
+
+        source_lines.append("def runtime_parameter_update(runtime_values, fixed_values, tm):")
+        for equation_index, expression in enumerate(equations):
+            # CSE is deliberately local to one expression so generated reads
+            # cannot move ahead of preceding runtime-vector writes.
+            self._visitor._str_cache = dict()
+            if isinstance(expression, Const) and expression.value is None:
+                expression_code = "0.0"
+            elif isinstance(expression, Expr):
+                expression_code = self._visitor.visit(expression)
+            else:
+                expression_code = repr(float(expression))
+            source_lines.append(
+                f"    runtime_values[{output_offset + equation_index}] = {expression_code}"
+            )
+
+        if len(equations) == 0:
+            source_lines.append("    pass")
+        else:
+            pass
+
+        full_source = "\n".join(source_lines)
+        python_function = _compile_to_file(full_source, "runtime_parameter_update")
+        signature_tpe = types.void(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+        )
+        return njit(signature_tpe, cache=True, fastmath=True)(python_function)
+
+
+class ProceduralExpressionCompiler:
+    """Compile and cache procedural expressions for one finalized problem."""
+
+    __slots__ = [
+        "_state_map",
+        "_runtime_map",
+        "_constant_map",
+        "_global_time_uid",
+        "_fixed_values",
+        "_kernel_cache",
+    ]
+
+    def __init__(
+            self,
+            state_map: Dict[int, int],
+            runtime_map: Dict[int, int],
+            constant_map: Dict[int, int],
+            constant_values: List[Const],
+            global_time_uid: int,
+    ) -> None:
+        """Initialize one problem-local procedural expression compiler.
+
+        :param state_map: State and algebraic indexes keyed by variable UID.
+        :param runtime_map: Mutable runtime-parameter indexes keyed by UID.
+        :param constant_map: Constant-parameter indexes keyed by UID.
+        :param constant_values: Constant values in problem order.
+        :param global_time_uid: Canonical target-boundary time UID.
+        :return: None.
+        """
+        self._state_map: Dict[int, int] = dict(state_map)
+        self._runtime_map: Dict[int, int] = dict(runtime_map)
+        self._constant_map: Dict[int, int] = dict(constant_map)
+        self._global_time_uid: int = int(global_time_uid)
+        self._fixed_values: np.ndarray = np.asarray(
+            [float(constant.value) for constant in constant_values],
+            dtype=np.float64,
+        )
+        self._kernel_cache: Dict[str, Callable[..., float]] = dict()
+
+    @property
+    def fixed_values(self) -> np.ndarray:
+        """Return the immutable constant vector used by compiled kernels.
+
+        :return: Problem-local constant values.
+        """
+        return self._fixed_values
+
+    def compile(self, expression: Expr) -> Callable[..., float]:
+        """Compile one expression with accepted-state boundary semantics.
+
+        Structurally identical generated expressions share one eager Numba
+        dispatcher inside the problem, including across different logic entries.
+
+        :param expression: Normalized procedural expression.
+        :return: Eagerly compiled scalar evaluator.
+        """
+        expression_code: str = self.render(expression)
+        cached_kernel: Callable[..., float] | None = self._kernel_cache.get(
+            expression_code,
+            None,
+        )
+        if cached_kernel is not None:
+            return cached_kernel
+        else:
+            pass
+
+        function_source: str = (
+            "def procedural_expression(states, runtime_values, fixed_values, sample_time, target_time):\n"
+            + f"    return float({expression_code})"
+        )
+        python_function: Callable[..., float] = _compile_to_file(
+            function_source,
+            "procedural_expression",
+        )
+        signature_tpe: object = types.float64(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+            types.float64,
+        )
+        compiled_kernel: Callable[..., float] = njit(
+            signature_tpe,
+            cache=True,
+            fastmath=False,
+        )(python_function)
+        self._kernel_cache[expression_code] = compiled_kernel
+        return compiled_kernel
+
+    def render(self, expression: Expr) -> str:
+        """Render one expression for inclusion in a fused procedural kernel.
+
+        The generated source uses the same state, runtime, constant and time
+        mapping as the standalone procedural-expression kernels.  Keeping one
+        mapping implementation prevents the fused and fallback paths from
+        assigning different numerical meanings to the same symbolic variable.
+
+        :param expression: Normalized procedural expression.
+        :return: Numba-compatible scalar Python expression.
+        """
+        compiler_names: Dict[int, str] = dict()
+        expression_var: Var
+
+        # Resolve every symbolic leaf to the arrays owned by the runtime problem.
+        for expression_var in expression.get_vars():
+            if expression_var.name == "glob_time" or expression_var.uid == self._global_time_uid:
+                compiler_names[expression_var.uid] = "target_time"
+            elif expression_var.name == "time":
+                compiler_names[expression_var.uid] = "sample_time"
+            elif expression_var.uid in self._state_map:
+                compiler_names[expression_var.uid] = f"states[{self._state_map[expression_var.uid]}]"
+            elif expression_var.uid in self._runtime_map:
+                compiler_names[expression_var.uid] = f"runtime_values[{self._runtime_map[expression_var.uid]}]"
+            elif expression_var.uid in self._constant_map:
+                compiler_names[expression_var.uid] = f"fixed_values[{self._constant_map[expression_var.uid]}]"
+            else:
+                raise KeyError(
+                    f"Unknown procedural variable '{expression_var.name}' "
+                    + f"(uid={expression_var.uid})."
+                )
+
+        return expression2numba(
+            expr=expression,
+            compiler_names_dict=compiler_names,
+        )
+
+    def compile_boundary_kernel(self, function_source: str) -> Callable[..., int]:
+        """Compile one model-specific procedural boundary-update function eagerly.
+
+        :param function_source: Complete source defining ``procedural_boundary_update``.
+        :return: Eager Numba kernel returning zero or a one-based logic error index.
+        """
+        python_function: Callable[..., int] = _compile_to_file(
+            function_source,
+            "procedural_boundary_update",
+        )
+        signature_tpe: object = types.int64(
+            types.float64[::1],
+            types.float64[::1],
+            types.float64[::1],
+            types.float64,
+            types.float64,
+            types.float64[::1],
+        )
+        return njit(
+            signature_tpe,
+            cache=True,
+            fastmath=False,
+        )(python_function)
 
 # =============================================================================================
 # 4. Solution for large-scale algebraic frameworks, based on differential automatic composition
