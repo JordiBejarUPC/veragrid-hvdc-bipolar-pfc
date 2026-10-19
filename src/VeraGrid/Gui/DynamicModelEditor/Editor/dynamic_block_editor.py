@@ -17,7 +17,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
-from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict,
+from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
                                                                       find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
                                                                       build_rms_pll_measurements,
@@ -2685,7 +2685,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # The circuit owns the authoritative bus objects that the generated
         # measurement block must reference after the modal selection is accepted.
         buses_list: List[Bus] = list(self.circuit.buses)
-        vars_dict: Dict[str, Dict[BlockType, List[VarPowerFlowReferenceType]]] = measurement_vars_dict
+        vars_dict: Dict[str, Dict[BlockType, List[VarPowerFlowReferenceType]]] = measurement_vars_dict_rms
         initial_bus: Bus | None = self.get_measurements_dialog_initial_bus(
             source_item=source_item,
             buses_list=buses_list,
@@ -12995,83 +12995,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
                               BlockType.MEASUREMENTS_PLL]:
-                # if self.mode == DynamicSimulationMode.EMT:
-                #     # EMT interface nodes are individual protected views over
-                #     # one authoritative root variable. Repair legacy identity
-                #     # before building the corresponding graphical wrapper.
-                #     repaired_wrapper: Block | None = self._build_root_interface_wrapper_block(
-                #         block_type=block_type,
-                #         fallback_block_model=block_model,
-                #         interface_index=self._get_root_interface_index_from_expected_order(
-                #             block_type=block_type,
-                #             node_uid=uid,
-                #         ),
-                #         wrapper_uid=uid,
-                #     )
-                #
-                #     if repaired_wrapper is not None:
-                #         block_model = repaired_wrapper
-                #         wrapper_is_registered: bool = False
-                #         child_block: Block
-                #         for child_block in self.main_block.children:
-                #             if child_block is block_model:
-                #                 wrapper_is_registered = True
-                #             else:
-                #                 pass
-                #
-                #         if wrapper_is_registered:
-                #             pass
-                #         else:
-                #             self.main_block.add(block_model)
-                #
-                #         # Persisted endpoints and legacy aliases must resolve
-                #         # to the repaired wrapper UID used by the scene item.
-                #         node.device_uid = uid
-                #         node.name = block_model.name
-                #         register_legacy_interface_uid_alias(
-                #             aliases=legacy_interface_uid_aliases,
-                #             old_uid=persisted_node_uid,
-                #             repaired_uid=uid,
-                #         )
-                #         register_legacy_interface_uid_alias(
-                #             aliases=legacy_interface_uid_aliases,
-                #             old_uid=persisted_block_uid,
-                #             repaired_uid=uid,
-                #         )
-                #
-                #         interface_var: Var | None = get_single_interface_var(block_model)
-                #         if interface_var is not None:
-                #             register_legacy_interface_uid_alias(
-                #                 aliases=legacy_interface_uid_aliases,
-                #                 old_uid=interface_var.uid,
-                #                 repaired_uid=uid,
-                #             )
-                #         else:
-                #             pass
-                #
-                #         protected_item: graph.ProtectedConnectionBlockItem = graph.ProtectedConnectionBlockItem(
-                #             editor=self,
-                #             var_factory=self.var_factory,
-                #             name=block_model.name,
-                #             mode=self.mode,
-                #             api_object=self.api_object,
-                #         )
-                #         protected_item.set_subsystem(block_model)
-                #         protected_item.position_changed_callback = self.build_position_changed_callback(uid)
-                #         protected_item.build_item()
-                #         protected_item.recolour()
-                #         self.apply_diagram_node_color_to_block_item(protected_item)
-                #         self.scene.add_block_item(block_uid=block_model.uid, item=protected_item)
-                #         protected_item.setPos(QPointF(node.x, node.y))
-                #         uid_to_blockitem[uid] = protected_item
-                #
-                #         current_count: int = self.block_counters.get(block_type, 0) + 1
-                #         self.block_counters[block_type] = current_count
-                #     else:
-                #         pass
-                # elif self.mode == DynamicSimulationMode.RMS:
-                    # RMS retains its current grouped measurement container;
-                    # every variable in the block becomes one visible port.
+
                 if block_model is not None:
                     measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(
                         editor=self,
