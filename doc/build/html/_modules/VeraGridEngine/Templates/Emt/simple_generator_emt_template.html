@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.simple_generator_emt_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.simple_generator_emt_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -594,12 +595,16 @@
             <span class="n">i_B</span> <span class="o">-</span> <span class="p">(</span><span class="n">i_d</span> <span class="o">*</span> <span class="n">sym</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="n">i_q</span> <span class="o">*</span> <span class="n">sym</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="n">i_0</span><span class="p">),</span>
             <span class="n">i_C</span> <span class="o">-</span> <span class="p">(</span><span class="n">i_d</span> <span class="o">*</span> <span class="n">sym</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="n">i_q</span> <span class="o">*</span> <span class="n">sym</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="n">i_0</span><span class="p">),</span>
 
-            <span class="n">Te</span> <span class="o">-</span> <span class="p">(</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">psi_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">psi_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">),</span>
+            <span class="c1"># The EMT phase currents use the standard three-phase system base.</span>
+            <span class="c1"># Divide the amplitude-preserving dq torque by three so it remains</span>
+            <span class="c1"># on the same system power base as the mechanical-power reference.</span>
+            <span class="n">Te</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">psi_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">psi_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">),</span>
 
             <span class="c1"># Averaged active and reactive powers in the synchronous dq frame.</span>
-            <span class="c1"># These are the correct quantities to compare with PF sharing references.</span>
-            <span class="n">Pe</span> <span class="o">-</span> <span class="p">((</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_d</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">+</span> <span class="n">v_q</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)</span> <span class="o">+</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">v_0</span> <span class="o">*</span> <span class="n">i_0</span><span class="p">),</span>
-            <span class="n">Qe</span> <span class="o">-</span> <span class="p">((</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">v_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)),</span>
+            <span class="c1"># The raw abc/dq products are three times the per-unit power because</span>
+            <span class="c1"># phase quantities use the total three-phase Sbase.</span>
+            <span class="n">Pe</span> <span class="o">-</span> <span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_d</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">+</span> <span class="n">v_q</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)</span> <span class="o">+</span> <span class="n">v_0</span> <span class="o">*</span> <span class="n">i_0</span><span class="p">),</span>
+            <span class="n">Qe</span> <span class="o">-</span> <span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">v_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)),</span>
 
             <span class="c1"># Active-power sharing: the mechanical power setpoint is the assigned share.</span>
             <span class="n">Pm</span> <span class="o">-</span> <span class="n">P_share_ref</span><span class="p">,</span>
@@ -719,7 +724,10 @@
         <span class="n">et</span><span class="p">:</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span>
         <span class="n">omega</span><span class="p">:</span> <span class="n">omega_ref</span><span class="p">,</span>
 
-        <span class="n">theta</span><span class="p">:</span> <span class="n">phi_v</span> <span class="o">+</span> <span class="n">delta</span><span class="p">,</span>
+        <span class="c1"># The Park transform below defines the d axis with sine and the q axis</span>
+        <span class="c1"># with cosine. Rotate the PF-derived electrical angle by 90 degrees so</span>
+        <span class="c1"># the initialized dq fluxes satisfy the generator algebraic equations.</span>
+        <span class="n">theta</span><span class="p">:</span> <span class="n">phi_v</span> <span class="o">+</span> <span class="n">delta</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span>
 
 
         <span class="n">v_d</span><span class="p">:</span> <span class="mi">2</span> <span class="o">/</span> <span class="mi">3</span> <span class="o">*</span> <span class="p">(</span><span class="n">sym</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span>
@@ -746,11 +754,13 @@
         <span class="c1"># v_f: i_f * Rf,</span>
         <span class="n">psi_f</span><span class="p">:</span> <span class="p">(</span><span class="n">Lmd</span> <span class="o">+</span> <span class="n">Lf</span><span class="p">)</span> <span class="o">*</span> <span class="n">i_f</span> <span class="o">-</span> <span class="n">Lmd</span> <span class="o">*</span> <span class="n">i_d</span><span class="p">,</span>
 
-        <span class="n">Pe</span><span class="p">:</span> <span class="p">((</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_d</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">+</span> <span class="n">v_q</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)</span> <span class="o">+</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">v_0</span> <span class="o">*</span> <span class="n">i_0</span><span class="p">),</span>
-        <span class="n">Qe</span><span class="p">:</span> <span class="p">((</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">v_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)),</span>
+        <span class="c1"># Use the same three-phase-base normalization as the runtime equations</span>
+        <span class="c1"># so explicit initialization starts with Pe/Pm and Qe/Qref aligned.</span>
+        <span class="n">Pe</span><span class="p">:</span> <span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_d</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">+</span> <span class="n">v_q</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)</span> <span class="o">+</span> <span class="n">v_0</span> <span class="o">*</span> <span class="n">i_0</span><span class="p">),</span>
+        <span class="n">Qe</span><span class="p">:</span> <span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">v_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">)),</span>
         <span class="n">Pm</span><span class="p">:</span> <span class="n">P_share_ref</span><span class="p">,</span>
 
-        <span class="n">Te</span><span class="p">:</span> <span class="p">(</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">psi_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">psi_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">),</span>
+        <span class="n">Te</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">psi_q</span> <span class="o">*</span> <span class="n">i_d</span> <span class="o">-</span> <span class="n">psi_d</span> <span class="o">*</span> <span class="n">i_q</span><span class="p">),</span>
         <span class="n">v_f</span><span class="p">:</span> <span class="p">(</span><span class="n">Rf</span> <span class="o">*</span> <span class="n">i_f</span> <span class="o">+</span> <span class="n">Kq_share</span> <span class="o">*</span> <span class="p">(</span><span class="n">Q_share_ref</span> <span class="o">-</span> <span class="n">Qe</span><span class="p">)),</span>
     <span class="p">}</span>
 

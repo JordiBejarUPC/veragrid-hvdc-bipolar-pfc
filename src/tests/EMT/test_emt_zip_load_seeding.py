@@ -51,9 +51,9 @@ def test_shunt_power_seed_preserves_pf_data_and_signs(three_phase, explicit_phas
     )
     power = EmtProblemDae._get_shunt_fixed_power_vector(context, shunt, 0)
     if three_phase and explicit_phases:
-        expected = np.array([0., (5. + 2j) * .8 ** 2,
+        expected = -np.array([0., (5. + 2j) * .8 ** 2,
                              10. - 4j, (15. - 10j) * 1.1 ** 2]) / 100.
     else:
-        expected = np.array([0., (10. - 4j) * .8 ** 2,
+        expected = -np.array([0., (10. - 4j) * .8 ** 2,
                              10. - 4j, (10. - 4j) * 1.1 ** 2]) / 100.
     np.testing.assert_allclose(power, expected)

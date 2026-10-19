@@ -1742,10 +1742,14 @@ def get_branch_data(
             k4 = 4 * ii + idx4
             y1 = elm.ys.values + elm.ysh.values / 2.0 * 1e-6
             y2 = - elm.ys.values
-            data.Yff3[k4, :] = y1
-            data.Yft3[k4, :] = y2
-            data.Ytf3[k4, :] = y2
-            data.Ytt3[k4, :] = y1
+            # Stored Line matrices use the from voltage reference. Convert both
+            # voltage inputs and physical terminal currents exactly once.
+            tap_from: float = data.virtual_tap_f[ii]
+            tap_to: float = data.virtual_tap_t[ii]
+            data.Yff3[k4, :] = y1 / (tap_from * tap_from)
+            data.Yft3[k4, :] = y2 / (tap_from * tap_to)
+            data.Ytf3[k4, :] = y2 / (tap_from * tap_to)
+            data.Ytt3[k4, :] = y1 / (tap_to * tap_to)
 
             """ Save the phases of each line """
             data.phN[ii] = elm.ys.phN

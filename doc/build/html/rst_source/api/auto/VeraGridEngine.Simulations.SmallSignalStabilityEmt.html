@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.SmallSignalStabilityEmt package &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Simulations.SmallSignalStabilityEmt package &mdash; VeraGrid 6.7.13 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -15,7 +15,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../_static/documentation_options.js?v=16fbabd8"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -73,6 +73,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
@@ -212,15 +213,10 @@ without explicitly constructing it.</p>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></p>
 <p>Monodromy operator from an explicit stack of state-transition matrices A_k.</p>
 <p>This is the preferred path for EMT/Floquet benchmarking when the EMT engine can
-expose the per-step linearized state map:</p>
-<blockquote>
-<div><p>x_{k+1} = A_k x_k</p>
-</div></blockquote>
-<dl class="simple">
-<dt>for one limit-cycle period. The operator applies:</dt><dd><p>Phi = A_{M-1} * … * A_1 * A_0</p>
-</dd>
-</dl>
-<p>on vectors or blocks. When Numba is available and use_numba=True, the block
+expose the per-step linearized state map <code class="docutils literal notranslate"><span class="pre">x_{k+1}</span> <span class="pre">=</span> <span class="pre">A_k</span> <span class="pre">x_k</span></code> for one
+limit-cycle period. The operator applies
+<code class="docutils literal notranslate"><span class="pre">Phi</span> <span class="pre">=</span> <span class="pre">A_{M-1}</span> <span class="pre">*</span> <span class="pre">...</span> <span class="pre">*</span> <span class="pre">A_1</span> <span class="pre">*</span> <span class="pre">A_0</span></code> on vectors or blocks. When Numba is
+available and <code class="docutils literal notranslate"><span class="pre">use_numba=True</span></code>, the block
 path is JIT-compiled to reduce Python overhead in repeated Arnoldi calls.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Simulations.SmallSignalStabilityEmt.emt_floquet_operator.AkStackBlockEmtFloquetOperator.Ak_stack">

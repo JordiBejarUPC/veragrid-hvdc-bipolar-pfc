@@ -60,9 +60,11 @@ def get_gfm_load_electrical_plant(
     The model is expressed on the 4 MVA system base. The original device is
     rated 2 MVA, so the physical Simulink impedances and DC capacitance are
     converted before being inserted into the equations. The three AC-side RC
-    branches drawn in the Simulink subsystem are commented out, so the active
-    plant contains only the two series RL sections. Their intermediate voltage
-    is retained because that is the controller measurement point.
+    branches drawn in the Simulink subsystem are commented out. However, the
+    three 1 MOhm resistors placed in parallel with the converter-side RL
+    branches are active and must be retained. Consequently, the converter-side
+    and grid-side RL currents are distinct states joined by an algebraic KCL at
+    the controller measurement node.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -77,9 +79,15 @@ def get_gfm_load_electrical_plant(
     r_section_pu: float = 0.02
     x_section_pu: float = 0.20
     c_dc_pu_seconds: float = 0.02
+    rated_power_va: float = 4.0e6
+    rated_voltage_ll_v: float = 33.0e3
+    parallel_resistance_ohm: float = 1.0e6
+    base_impedance_ohm: float = rated_voltage_ll_v * rated_voltage_ll_v / rated_power_va
+    parallel_conductance_pu: float = base_impedance_ohm / parallel_resistance_ohm
 
     r_section: Var = vf.add_var(name=f"R_section_{name}")
     l_section_inv: Var = vf.add_var(name=f"L_section_inv_{name}")
+    parallel_conductance: Var = vf.add_var(name=f"G_converter_parallel_{name}")
     c_dc: Var = vf.add_var(name=f"C_dc_{name}")
     omega_initial: Var = vf.add_var(name=f"omega_initial_{name}")
 
@@ -98,6 +106,25 @@ def get_gfm_load_electrical_plant(
     d_i_b: Var = vf.add_diff_var(name=f"d_i_B_{name}", base_var=i_b)
     d_i_c: Var = vf.add_diff_var(name=f"d_i_C_{name}", base_var=i_c)
 
+    # Simulink retains one current state for each converter-side RL branch.
+    # The terminal current is not identical because the active 1 MOhm branch
+    # carries the difference between the two RL-section currents.
+    i_converter_a: Var = vf.add_var(name=f"i_converter_A_{name}")
+    i_converter_b: Var = vf.add_var(name=f"i_converter_B_{name}")
+    i_converter_c: Var = vf.add_var(name=f"i_converter_C_{name}")
+    d_i_converter_a: Var = vf.add_diff_var(
+        name=f"d_i_converter_A_{name}",
+        base_var=i_converter_a,
+    )
+    d_i_converter_b: Var = vf.add_diff_var(
+        name=f"d_i_converter_B_{name}",
+        base_var=i_converter_b,
+    )
+    d_i_converter_c: Var = vf.add_diff_var(
+        name=f"d_i_converter_C_{name}",
+        base_var=i_converter_c,
+    )
+
     v_measurement_a: Var = vf.add_var(name=f"v_measurement_A_{name}")
     v_measurement_b: Var = vf.add_var(name=f"v_measurement_B_{name}")
     v_measurement_c: Var = vf.add_var(name=f"v_measurement_C_{name}")
@@ -112,15 +139,28 @@ def get_gfm_load_electrical_plant(
     p_converter: Var = vf.add_var(name=f"P_converter_{name}")
     epsilon: sym.Expr = vf.add_const(1.0e-8)
 
-    # Both active AC sections use the same R and L. Their exact series
-    # reduction retains the common current and reconstructs the midpoint
-    # voltage after the grid-side section.
-    d_i_a_expr: sym.Expr = 0.5 * l_section_inv * (e_a - v_a - 2.0 * r_section * i_a)
-    d_i_b_expr: sym.Expr = 0.5 * l_section_inv * (e_b - v_b - 2.0 * r_section * i_b)
-    d_i_c_expr: sym.Expr = 0.5 * l_section_inv * (e_c - v_c - 2.0 * r_section * i_c)
-    v_measurement_a_expr: sym.Expr = v_a + r_section * i_a + d_i_a_expr / l_section_inv
-    v_measurement_b_expr: sym.Expr = v_b + r_section * i_b + d_i_b_expr / l_section_inv
-    v_measurement_c_expr: sym.Expr = v_c + r_section * i_c + d_i_c_expr / l_section_inv
+    # Preserve both physical RL sections exactly. The grid-side current flows
+    # from the measured midpoint towards the external terminal. The
+    # converter-side current flows from the controlled source towards that
+    # midpoint, in the same direction as the corresponding Simulink branch.
+    d_i_a_expr: sym.Expr = l_section_inv * (
+        v_measurement_a - v_a - r_section * i_a
+    )
+    d_i_b_expr: sym.Expr = l_section_inv * (
+        v_measurement_b - v_b - r_section * i_b
+    )
+    d_i_c_expr: sym.Expr = l_section_inv * (
+        v_measurement_c - v_c - r_section * i_c
+    )
+    d_i_converter_a_expr: sym.Expr = l_section_inv * (
+        e_a - v_measurement_a - r_section * i_converter_a
+    )
+    d_i_converter_b_expr: sym.Expr = l_section_inv * (
+        e_b - v_measurement_b - r_section * i_converter_b
+    )
+    d_i_converter_c_expr: sym.Expr = l_section_inv * (
+        e_c - v_measurement_c - r_section * i_converter_c
+    )
 
     # Initialize the internal measurement node from the balanced steady-state
     # current derivatives. This is physically identical at t=0 and prevents
@@ -131,19 +171,35 @@ def get_gfm_load_electrical_plant(
     v_measurement_a_initial: sym.Expr = v_a + r_section * i_a + d_i_a_initial / l_section_inv
     v_measurement_b_initial: sym.Expr = v_b + r_section * i_b + d_i_b_initial / l_section_inv
     v_measurement_c_initial: sym.Expr = v_c + r_section * i_c + d_i_c_initial / l_section_inv
+    i_converter_a_initial: sym.Expr = (
+        i_a - parallel_conductance * (e_a - v_measurement_a)
+    )
+    i_converter_b_initial: sym.Expr = (
+        i_b - parallel_conductance * (e_b - v_measurement_b)
+    )
+    i_converter_c_initial: sym.Expr = (
+        i_c - parallel_conductance * (e_c - v_measurement_c)
+    )
 
     template.block = Block(
         name=name,
         state_vars=list([
-            i_a, i_b, i_c, q_dc,
+            i_a, i_b, i_c,
+            i_converter_a, i_converter_b, i_converter_c,
+            q_dc,
         ]),
         diff_vars=list([
-            d_i_a, d_i_b, d_i_c, d_q_dc,
+            d_i_a, d_i_b, d_i_c,
+            d_i_converter_a, d_i_converter_b, d_i_converter_c,
+            d_q_dc,
         ]),
         state_eqs=list([
             d_i_a_expr,
             d_i_b_expr,
             d_i_c_expr,
+            d_i_converter_a_expr,
+            d_i_converter_b_expr,
+            d_i_converter_c_expr,
             i_dc_capacitor,
         ]),
         algebraic_vars=list([
@@ -152,9 +208,9 @@ def get_gfm_load_electrical_plant(
             p_bus, p_converter,
         ]),
         algebraic_eqs=list([
-            v_measurement_a - v_measurement_a_expr,
-            v_measurement_b - v_measurement_b_expr,
-            v_measurement_c - v_measurement_c_expr,
+            i_converter_a + parallel_conductance * (e_a - v_measurement_a) - i_a,
+            i_converter_b + parallel_conductance * (e_b - v_measurement_b) - i_b,
+            i_converter_c + parallel_conductance * (e_c - v_measurement_c) - i_c,
             q_dc - c_dc * v_dc,
             i_dc_converter + p_converter / sym.max(v_dc, epsilon),
             i_dc_capacitor - (i_dc_converter - i_dc_load),
@@ -167,6 +223,9 @@ def get_gfm_load_electrical_plant(
             v_measurement_a, v_measurement_b, v_measurement_c,
         ]),
         init_eqs=dict({
+            i_converter_a: i_converter_a_initial,
+            i_converter_b: i_converter_b_initial,
+            i_converter_c: i_converter_c_initial,
             v_measurement_a: v_measurement_a_initial,
             v_measurement_b: v_measurement_b_initial,
             v_measurement_c: v_measurement_c_initial,
@@ -174,11 +233,20 @@ def get_gfm_load_electrical_plant(
             q_dc: c_dc,
             p_bus: (v_a * i_a + v_b * i_b + v_c * i_c) / 3.0,
             # At a balanced operating point, the summed inductor-energy
-            # derivative is zero. This expression avoids an initialization
-            # dependency on controller outputs while retaining both copper losses.
-            p_converter: p_bus + 2.0 * r_section * (
+            # derivatives are zero. Reconstruct the source-side power from the
+            # two copper-loss terms and the three active 1 MOhm branches. The
+            # KCL current difference avoids adding a second dependency on the
+            # current-controller voltage during initialization.
+            p_converter: p_bus + r_section * (
                 i_a * i_a + i_b * i_b + i_c * i_c
-            ) / 3.0,
+                + i_converter_a * i_converter_a
+                + i_converter_b * i_converter_b
+                + i_converter_c * i_converter_c
+            ) / 3.0 + (
+                (i_a - i_converter_a) * (i_a - i_converter_a)
+                + (i_b - i_converter_b) * (i_b - i_converter_b)
+                + (i_c - i_converter_c) * (i_c - i_converter_c)
+            ) / (3.0 * parallel_conductance),
             i_dc_converter: -p_converter / sym.max(v_dc, epsilon),
             i_dc_capacitor: i_dc_converter - i_dc_load,
         }),
@@ -186,11 +254,15 @@ def get_gfm_load_electrical_plant(
             d_i_a: d_i_a_expr,
             d_i_b: d_i_b_expr,
             d_i_c: d_i_c_expr,
+            d_i_converter_a: d_i_converter_a_expr,
+            d_i_converter_b: d_i_converter_b_expr,
+            d_i_converter_c: d_i_converter_c_expr,
             d_q_dc: i_dc_capacitor,
         }),
         event_dict=dict({
             r_section: vf.add_const(r_section_pu),
             l_section_inv: vf.add_const(omega_base / x_section_pu),
+            parallel_conductance: vf.add_const(parallel_conductance_pu),
             c_dc: vf.add_const(c_dc_pu_seconds),
             omega_initial: vf.add_const(omega_base),
         }),
@@ -440,6 +512,10 @@ def get_gfm_synchronizer(vf: VarFactory, name: str = "GFM_synchronizer") -> EmtM
         sym.abs(phase_error) <= phase_tolerance,
         sync_start_command >= vf.add_const(0.5),
     )
+    # Simulink's Switch2 gates the phase term with Step2 plus the S0 close
+    # latch; it does not select by the sign of the phase error. The equivalent
+    # pre-sync and post-close gating is applied by sync_start_command and
+    # breaker_closed in adjustment_expr below.
     desired_adjustment: sym.Expr = (
         frequency_gain * frequency_error
         + phase_gain * phase_error * sync_start_ramp
@@ -718,6 +794,15 @@ def get_complete_gfm_load(vf: VarFactory, name: str = "GFM_complete_load") -> Em
         vf=vf,
         name="GFM_current_controller",
     ).block
+
+    # The reused PLL and qd-transform templates can also operate as standalone
+    # device-facing blocks, so they publish abc terminal mappings by default.
+    # In this composite they measure the plant's internal midpoint and current;
+    # only the electrical plant owns the physical device terminal contract.
+    # Removing the child mappings prevents those internal measurement signals
+    # from being exported as a second set of v_A/v_B/v_C device terminals.
+    pll.external_mapping = dict()
+    measurement.external_mapping = dict()
 
     # The shared PLL defaults to the black-start angle. This script represents
     # an already energized system, so align this instance with the measured

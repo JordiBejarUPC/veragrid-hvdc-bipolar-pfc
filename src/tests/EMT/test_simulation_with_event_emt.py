@@ -10,6 +10,7 @@ from pandas.testing import assert_frame_equal
 import os
 
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
@@ -37,11 +38,15 @@ def find_name_in_block(name: str, block: Block):
         if res is not None:
             return res
 
-def test_simulation_with_event_emt():
+def test_simulation_with_event_emt() -> None:
     """
-    This test creates a grid, adds rms models and events and rens simulation. Then it compares results with reference.
-    :return:
-    :rtype:
+    Compare the complete historical EMT resistance-event trajectory.
+
+    The reference starts with automatically sized phase resistances, followed
+    by events setting them to 3 pu and then 6 pu. Preserve the initial power
+    flow sizing so the complete trajectory remains comparable to the CSV.
+
+    :return: None; compare every state and derivative with the historical CSV.
     """
 
     #########
@@ -174,6 +179,9 @@ def test_simulation_with_event_emt():
     power_flow.run()
     res = power_flow.results
 
+    # A reference trajectory is only valid when its steady-state seed converged.
+    assert bool(res.converged)
+
     print(f"Converged: {res.converged}")
     print(res.get_bus_df())
     print(res.get_branch_df())
@@ -202,8 +210,10 @@ def test_simulation_with_event_emt():
                                  verbose = True)
 
     boundary_updater = cast(Any, problem)
-    t, y, dy, initialized, converged = solver.simulate(boundary_updater=boundary_updater)
-    assert initialized
+    t, y, dy, well_initialized, converged = solver.simulate(boundary_updater=boundary_updater)
+
+    # Never accept a golden trajectory from an invalid EMT initialization or run.
+    assert well_initialized
     assert converged
 
     res = np.concatenate((y, dy), axis=1)
@@ -211,6 +221,7 @@ def test_simulation_with_event_emt():
     cols_y = [f"y{i}" for i in range(y.shape[1])]
     cols_dy = [f"dy{i}" for i in range(dy.shape[1])]
     cols = cols_y + cols_dy
+
     results_df = pd.DataFrame(res, index=t, columns=cols)
     results_df.index.name = "time_s"
 

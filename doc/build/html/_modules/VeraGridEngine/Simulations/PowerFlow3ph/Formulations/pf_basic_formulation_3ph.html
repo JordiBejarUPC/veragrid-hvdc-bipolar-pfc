@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
@@ -132,6 +133,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.csc2</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">CSC</span><span class="p">,</span> <span class="n">scipy_to_mat</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">,</span> <span class="n">GeneratorType</span><span class="p">,</span> <span class="n">ShuntConnectionType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control</span><span class="w"> </span><span class="kn">import</span> <span class="n">PositiveSequenceControl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control</span><span class="w"> </span><span class="kn">import</span> <span class="n">CommonModeControl</span>
 
 
 <div class="viewcode-block" id="lookup_from_mask">
@@ -1245,6 +1247,7 @@
         <span class="s2">"idx_dP"</span><span class="p">,</span>
         <span class="s2">"idx_dQ"</span><span class="p">,</span>
         <span class="s2">"positive_sequence"</span><span class="p">,</span>
+        <span class="s2">"common_mode"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -1314,6 +1317,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_dP</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dVa</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqv</span><span class="p">]</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="p">:</span> <span class="n">CommonModeControl</span> <span class="o">=</span> <span class="n">CommonModeControl</span><span class="p">(</span>
+            <span class="n">nc</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_admittances</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_lookup</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dP</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="p">)</span>
+
 <div class="viewcode-block" id="PfBasicFormulation3Ph.x2var">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph.PfBasicFormulation3Ph.x2var">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">x2var</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1363,7 +1369,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_dVa</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqv</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_dVm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">idx_dP</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dVa</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqv</span><span class="p">]</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pqv</span><span class="p">]</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span> <span class="o">=</span> <span class="n">CommonModeControl</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_admittances</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_lookup</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dP</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="PfBasicFormulation3Ph.size">
@@ -1493,6 +1502,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">residual</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">x</span><span class="p">[</span><span class="n">b</span><span class="p">:])</span>
         <span class="p">]</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">_f</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_f</span></div>
 
 
@@ -1553,7 +1563,9 @@
         <span class="p">]</span>
 
         <span class="c1"># compute the error</span>
-        <span class="k">return</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="n">_f</span><span class="p">),</span> <span class="n">x</span></div>
+        <span class="n">original_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="n">_f</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">_f</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">original_error</span><span class="p">,</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="n">_f</span><span class="p">)),</span> <span class="n">x</span></div>
 
 
 <div class="viewcode-block" id="PfBasicFormulation3Ph.update">
@@ -1605,8 +1617,11 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">residual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">)</span>
         <span class="p">]</span>
 
-        <span class="c1"># compute the error</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_error</span> <span class="o">=</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">)</span>
+        <span class="c1"># Keep every original KCL/control equation in the convergence check. A reference</span>
+        <span class="c1"># must never hide an incompatible injection in the replaced equation.</span>
+        <span class="n">original_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_error</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">original_error</span><span class="p">,</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">))</span>
 
         <span class="c1"># review reactive power limits</span>
         <span class="c1"># it is only worth checking Q limits with a low error</span>
@@ -1656,7 +1671,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_f</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fx</span><span class="p">()</span>
 
                 <span class="c1"># compute the error</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_error</span> <span class="o">=</span> <span class="n">compute_fx_error</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_error</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_error</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
 
         <span class="c1"># converged?</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_converged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_error</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">tolerance</span>
@@ -1697,6 +1712,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">compute_fx</span><span class="p">(</span><span class="n">Icalc</span><span class="p">,</span> <span class="n">Ibus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dP</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">idx_dQ</span><span class="p">),</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">residual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">)]</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_f</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_f</span></div>
 
 
@@ -1713,7 +1729,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">format</span> <span class="o">!=</span> <span class="s1">'csc'</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
 
-        <span class="k">if</span> <span class="n">autodiff</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">autodiff</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">phases</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">J</span> <span class="o">=</span> <span class="n">calc_autodiff_jacobian</span><span class="p">(</span><span class="n">func</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compute_f</span><span class="p">,</span>
                                        <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var2x</span><span class="p">(),</span>
                                        <span class="n">h</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span>

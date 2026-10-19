@@ -34,7 +34,7 @@ from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_export import PsseExportDialog
 from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_import import PsseImportDialogue
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode
-from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE
+from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE, PGM_UNAVAILABLE_REASON
 from VeraGridEngine.IO.file_save import FileSavingOptions
 from VeraGridEngine.IO.file_open import determine_file_type, FileOpen
 from VeraGridEngine.basic_structures import Logger
@@ -1958,7 +1958,9 @@ class IoMain(ScenariosMain):
                     )
                 )
         else:
-            self.show_warning_toast(self.tr("Power Grid Models not installed :/"))
+            self.show_warning_toast(self.tr("Power Grid Model unavailable: {reason}").format(
+                reason=PGM_UNAVAILABLE_REASON
+            ))
 
     def export_json(self) -> None:
         """

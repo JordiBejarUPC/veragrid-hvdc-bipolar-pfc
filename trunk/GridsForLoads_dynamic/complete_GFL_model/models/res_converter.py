@@ -46,15 +46,15 @@ def _connect_signal(vf: VarFactory, target_var: Var, source_var: Var, shared_nam
 
 
 def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant") -> EmtModelTemplate:
-    """Build the average-value RES source and its two active series RL sections.
+    """Build the average-value RES source and its active Simulink branches.
 
     The three RC branches drawn in ``black_start_september_15.slx`` are
     commented out and therefore do not belong to the active electrical model.
-    The two remaining RL sections are reduced exactly to one series-current
-    state per phase. The voltage between both sections is retained because it
-    is the voltage measured by the Simulink PLL and qd control blocks. All
-    coefficients use VeraGrid's conventional three-phase pu base at 4 MVA and
-    33 kV.
+    Each phase retains the converter-side RL current, the grid-side RL current
+    and the 1 MOhm resistor connected in parallel with the converter-side RL
+    branch. The intermediate-node voltage is the voltage measured by the
+    Simulink PLL and qd control blocks. All coefficients use VeraGrid's
+    conventional three-phase pu base at 4 MVA and 33 kV.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -70,16 +70,19 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
     x_converter_pu: float = 0.10
     r_grid_pu: float = 0.02
     x_grid_pu: float = 0.20
+    rated_power_va: float = 4.0e6
+    rated_voltage_ll_v: float = 33.0e3
+    shunt_resistance_ohm: float = 1.0e6
+    base_impedance_ohm: float = rated_voltage_ll_v * rated_voltage_ll_v / rated_power_va
+    shunt_conductance_pu: float = base_impedance_ohm / shunt_resistance_ohm
     r_converter: Var = vf.add_var(name=f"R_converter_{name}")
     l_converter_inv: Var = vf.add_var(name=f"L_converter_inv_{name}")
     r_grid: Var = vf.add_var(name=f"R_grid_{name}")
     l_grid_inv: Var = vf.add_var(name=f"L_grid_inv_{name}")
+    shunt_conductance: Var = vf.add_var(name=f"G_converter_shunt_{name}")
     omega_initial: Var = vf.add_var(name=f"omega_initial_{name}")
     p_initial: Var = vf.add_var(name=f"P_initial_{name}")
     q_initial: Var = vf.add_var(name=f"Q_initial_{name}")
-    l_total_inv: sym.Expr = (
-        l_converter_inv * l_grid_inv / (l_converter_inv + l_grid_inv)
-    )
 
     v_a: Var = vf.add_var(name=f"v_A_{name}", reference=VarPowerFlowReferenceType.v_A)
     v_b: Var = vf.add_var(name=f"v_B_{name}", reference=VarPowerFlowReferenceType.v_B)
@@ -94,6 +97,26 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
     d_i_a: Var = vf.add_diff_var(name=f"d_i_A_{name}", base_var=i_a)
     d_i_b: Var = vf.add_diff_var(name=f"d_i_B_{name}", base_var=i_b)
     d_i_c: Var = vf.add_diff_var(name=f"d_i_C_{name}", base_var=i_c)
+
+    # These three additional states are the currents through Simulink's
+    # converter-side R_f_GFM/L_f_GFM branches. They cannot be collapsed into
+    # the terminal currents because the active 1 MOhm branches carry the
+    # difference between the converter-side and grid-side currents.
+    i_converter_a: Var = vf.add_var(name=f"i_converter_A_{name}")
+    i_converter_b: Var = vf.add_var(name=f"i_converter_B_{name}")
+    i_converter_c: Var = vf.add_var(name=f"i_converter_C_{name}")
+    d_i_converter_a: Var = vf.add_diff_var(
+        name=f"d_i_converter_A_{name}",
+        base_var=i_converter_a,
+    )
+    d_i_converter_b: Var = vf.add_diff_var(
+        name=f"d_i_converter_B_{name}",
+        base_var=i_converter_b,
+    )
+    d_i_converter_c: Var = vf.add_diff_var(
+        name=f"d_i_converter_C_{name}",
+        base_var=i_converter_c,
+    )
 
     v_measurement_a: Var = vf.add_var(name=f"v_measurement_A_{name}")
     v_measurement_b: Var = vf.add_var(name=f"v_measurement_B_{name}")
@@ -120,24 +143,28 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
     i_b_initial: sym.Expr = 0.5 * (-alpha_current_initial - np.sqrt(3.0) * beta_current_initial)
     i_c_initial: sym.Expr = 0.5 * (-alpha_current_initial + np.sqrt(3.0) * beta_current_initial)
 
-    # With no active shunt at the intermediate node, both Simulink inductors
-    # carry the same current. Adding their voltage equations gives this exact
-    # reduced series model without introducing a constrained duplicate state.
-    d_i_a_expr: sym.Expr = l_total_inv * (
-        e_a - v_a - (r_converter + r_grid) * i_a
+    # Preserve both physical RL sections. The midpoint algebraic voltage makes
+    # each differential equation identical to the corresponding Specialized
+    # Power Systems branch instead of reconstructing that voltage from a
+    # derivative after the solve.
+    d_i_converter_a_expr: sym.Expr = l_converter_inv * (
+        e_a - v_measurement_a - r_converter * i_converter_a
     )
-    d_i_b_expr: sym.Expr = l_total_inv * (
-        e_b - v_b - (r_converter + r_grid) * i_b
+    d_i_converter_b_expr: sym.Expr = l_converter_inv * (
+        e_b - v_measurement_b - r_converter * i_converter_b
     )
-    d_i_c_expr: sym.Expr = l_total_inv * (
-        e_c - v_c - (r_converter + r_grid) * i_c
+    d_i_converter_c_expr: sym.Expr = l_converter_inv * (
+        e_c - v_measurement_c - r_converter * i_converter_c
     )
-
-    # Reconstruct the physical measurement point between R_trf/L_trf and the
-    # converter-side filter impedance. Simulink feeds this voltage to its PLL.
-    v_measurement_a_expr: sym.Expr = v_a + r_grid * i_a + d_i_a_expr / l_grid_inv
-    v_measurement_b_expr: sym.Expr = v_b + r_grid * i_b + d_i_b_expr / l_grid_inv
-    v_measurement_c_expr: sym.Expr = v_c + r_grid * i_c + d_i_c_expr / l_grid_inv
+    d_i_a_expr: sym.Expr = l_grid_inv * (
+        v_measurement_a - v_a - r_grid * i_a
+    )
+    d_i_b_expr: sym.Expr = l_grid_inv * (
+        v_measurement_b - v_b - r_grid * i_b
+    )
+    d_i_c_expr: sym.Expr = l_grid_inv * (
+        v_measurement_c - v_c - r_grid * i_c
+    )
 
     # The explicit initializer cannot use the dynamic midpoint expression
     # because that would close a dependency loop through the current PI and
@@ -149,17 +176,29 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
     v_measurement_a_initial: sym.Expr = v_a + r_grid * i_a + d_i_a_initial / l_grid_inv
     v_measurement_b_initial: sym.Expr = v_b + r_grid * i_b + d_i_b_initial / l_grid_inv
     v_measurement_c_initial: sym.Expr = v_c + r_grid * i_c + d_i_c_initial / l_grid_inv
+    i_converter_a_initial: sym.Expr = i_a - shunt_conductance * (e_a - v_measurement_a)
+    i_converter_b_initial: sym.Expr = i_b - shunt_conductance * (e_b - v_measurement_b)
+    i_converter_c_initial: sym.Expr = i_c - shunt_conductance * (e_c - v_measurement_c)
 
     template.block = Block(
         name=name,
-        state_vars=list([i_a, i_b, i_c]),
-        diff_vars=list([d_i_a, d_i_b, d_i_c]),
-        state_eqs=list([d_i_a_expr, d_i_b_expr, d_i_c_expr]),
+        state_vars=list([
+            i_a, i_b, i_c,
+            i_converter_a, i_converter_b, i_converter_c,
+        ]),
+        diff_vars=list([
+            d_i_a, d_i_b, d_i_c,
+            d_i_converter_a, d_i_converter_b, d_i_converter_c,
+        ]),
+        state_eqs=list([
+            d_i_a_expr, d_i_b_expr, d_i_c_expr,
+            d_i_converter_a_expr, d_i_converter_b_expr, d_i_converter_c_expr,
+        ]),
         algebraic_vars=list([v_measurement_a, v_measurement_b, v_measurement_c, p_ac, q_ac]),
         algebraic_eqs=list([
-            v_measurement_a - v_measurement_a_expr,
-            v_measurement_b - v_measurement_b_expr,
-            v_measurement_c - v_measurement_c_expr,
+            i_converter_a + shunt_conductance * (e_a - v_measurement_a) - i_a,
+            i_converter_b + shunt_conductance * (e_b - v_measurement_b) - i_b,
+            i_converter_c + shunt_conductance * (e_c - v_measurement_c) - i_c,
             p_ac - (v_a * i_a + v_b * i_b + v_c * i_c) / 3.0,
             q_ac - (1.0 / (3.0 * np.sqrt(3.0))) * (
                 (v_a - v_b) * i_c + (v_b - v_c) * i_a + (v_c - v_a) * i_b
@@ -174,6 +213,9 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
             i_a: i_a_initial,
             i_b: i_b_initial,
             i_c: i_c_initial,
+            i_converter_a: i_converter_a_initial,
+            i_converter_b: i_converter_b_initial,
+            i_converter_c: i_converter_c_initial,
             v_measurement_a: v_measurement_a_initial,
             v_measurement_b: v_measurement_b_initial,
             v_measurement_c: v_measurement_c_initial,
@@ -186,12 +228,16 @@ def get_res_electrical_plant(vf: VarFactory, name: str = "RES_electrical_plant")
             d_i_a: d_i_a_expr,
             d_i_b: d_i_b_expr,
             d_i_c: d_i_c_expr,
+            d_i_converter_a: d_i_converter_a_expr,
+            d_i_converter_b: d_i_converter_b_expr,
+            d_i_converter_c: d_i_converter_c_expr,
         }),
         event_dict=dict({
             r_converter: vf.add_const(r_converter_pu),
             l_converter_inv: vf.add_const(omega_base / x_converter_pu),
             r_grid: vf.add_const(r_grid_pu),
             l_grid_inv: vf.add_const(omega_base / x_grid_pu),
+            shunt_conductance: vf.add_const(shunt_conductance_pu),
             omega_initial: vf.add_const(omega_base),
             p_initial: vf.add_const(0.5),
             q_initial: vf.add_const(0.0),
@@ -786,7 +832,7 @@ def get_complete_res_converter(vf: VarFactory, name: str = "RES_complete_convert
     current_controller: Block = get_res_current_controller(vf=vf).block
 
     # Simulink measures voltage at the intermediate node between its two
-    # active series RL sections. The plant exports that reconstructed node.
+    # active series RL sections. The plant exports that explicit DAE node.
     for phase_index in range(3):
         _connect_signal(vf, pll.in_vars[phase_index], plant.out_vars[phase_index + 5], f"{name}_v_measurement_{phase_index}")
         _connect_signal(

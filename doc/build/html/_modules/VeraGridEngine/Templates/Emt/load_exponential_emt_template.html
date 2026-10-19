@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.load_exponential_emt_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.load_exponential_emt_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -70,6 +70,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -301,6 +302,8 @@
     <span class="c1"># Shared constants stay scalar because every per-phase equation reuses the</span>
     <span class="c1"># same EMT formulation and only the active phase list changes the sizing.</span>
     <span class="n">c2</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
+    <span class="c1"># P0/Q0 are per-phase powers on the system three-phase Sbase.</span>
+    <span class="n">c3</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">3.0</span><span class="p">)</span>
     <span class="n">c05</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
 
     <span class="c1"># Runtime parameters remain global to the load object because they are fed by</span>
@@ -434,7 +437,7 @@
         <span class="n">algebraic_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ratio_sq_var</span> <span class="o">-</span> <span class="n">safe_ratio_sq_expr</span><span class="p">)</span>
         <span class="n">algebraic_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p_var</span> <span class="o">+</span> <span class="p">(</span><span class="n">p0_var</span> <span class="o">*</span> <span class="n">p_power_expr</span><span class="p">))</span>
         <span class="n">algebraic_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">q_load_var</span> <span class="o">+</span> <span class="p">(</span><span class="n">q0_var</span> <span class="o">*</span> <span class="n">q_power_expr</span><span class="p">))</span>
-        <span class="n">algebraic_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_var</span> <span class="o">-</span> <span class="p">(</span><span class="n">c2</span> <span class="o">*</span> <span class="p">(</span><span class="n">u_var</span> <span class="o">*</span> <span class="n">p_var</span> <span class="o">+</span> <span class="n">q_var</span> <span class="o">*</span> <span class="n">q_load_var</span><span class="p">)</span> <span class="o">/</span> <span class="n">safe_v2_expr</span><span class="p">))</span>
+        <span class="n">algebraic_eqs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_var</span> <span class="o">-</span> <span class="p">(</span><span class="n">c3</span> <span class="o">*</span> <span class="n">c2</span> <span class="o">*</span> <span class="p">(</span><span class="n">u_var</span> <span class="o">*</span> <span class="n">p_var</span> <span class="o">+</span> <span class="n">q_var</span> <span class="o">*</span> <span class="n">q_load_var</span><span class="p">)</span> <span class="o">/</span> <span class="n">safe_v2_expr</span><span class="p">))</span>
 
         <span class="c1"># The explicit initializer consumes these seeds phase by phase using the</span>
         <span class="c1"># same formulas as before, now limited to the active subset.</span>
@@ -446,7 +449,7 @@
         <span class="n">init_eqs</span><span class="p">[</span><span class="n">ratio_sq_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">safe_ratio_sq_expr</span>
         <span class="n">init_eqs</span><span class="p">[</span><span class="n">p_var</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">p0_var</span> <span class="o">*</span> <span class="n">p_power_expr</span><span class="p">)</span>
         <span class="n">init_eqs</span><span class="p">[</span><span class="n">q_load_var</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">q0_var</span> <span class="o">*</span> <span class="n">q_power_expr</span><span class="p">)</span>
-        <span class="n">init_eqs</span><span class="p">[</span><span class="n">current_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">c2</span> <span class="o">*</span> <span class="p">(</span><span class="n">u_var</span> <span class="o">*</span> <span class="n">p_var</span> <span class="o">+</span> <span class="n">q_var</span> <span class="o">*</span> <span class="n">q_load_var</span><span class="p">)</span> <span class="o">/</span> <span class="n">safe_v2_expr</span>
+        <span class="n">init_eqs</span><span class="p">[</span><span class="n">current_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">c3</span> <span class="o">*</span> <span class="n">c2</span> <span class="o">*</span> <span class="p">(</span><span class="n">u_var</span> <span class="o">*</span> <span class="n">p_var</span> <span class="o">+</span> <span class="n">q_var</span> <span class="o">*</span> <span class="n">q_load_var</span><span class="p">)</span> <span class="o">/</span> <span class="n">safe_v2_expr</span>
 
         <span class="n">diff_init_eqs</span><span class="p">[</span><span class="n">d_u_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">voltage_derivative_var</span>
         <span class="n">diff_init_eqs</span><span class="p">[</span><span class="n">d_q_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">omega</span> <span class="o">*</span> <span class="n">u_var</span>
@@ -470,7 +473,15 @@
         <span class="n">diff_init_eqs</span><span class="o">=</span><span class="n">diff_init_eqs</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">resolved_name</span>
-    <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span>
+    <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="c1"># Move only device-backed runtime parameters to the physical child that</span>
+    <span class="c1"># owns their API mappings. Model-wide controls and derivative inputs remain</span>
+    <span class="c1"># exposed by the root without being duplicated in the child.</span>
+    <span class="k">for</span> <span class="n">phase_label</span> <span class="ow">in</span> <span class="n">active_phases</span><span class="p">:</span>
+        <span class="n">p0_var</span> <span class="o">=</span> <span class="n">p0_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span>
+        <span class="n">q0_var</span> <span class="o">=</span> <span class="n">q0_vars</span><span class="p">[</span><span class="n">phase_label</span><span class="p">]</span>
+        <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">p0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">p0_var</span><span class="p">)</span>
+        <span class="n">block_model</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">q0_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">q0_var</span><span class="p">)</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span>
     <span class="n">templ</span><span class="o">.</span><span class="n">block</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">block_model</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">omega</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="mf">50.0</span><span class="p">)</span>

@@ -1141,7 +1141,8 @@ class StructuralVectorizedSolver:
         :param pred_method: DynamicIntegrationMethod used in the predictor step if method is explicit.
         :param dense_threshold: Threshold to switch between dense and sparse linear solvers.
         :param verbose: Print compilation and simulation timings.
-        :param newton_max_iter: Maximum Newton iterations per local EMT substep.
+        :param newton_max_iter: Maximum Newton corrections per local EMT substep.
+            The final corrected candidate is checked without another correction.
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :param sparse_solver_backend_provider: Sparse linear solver backend provider.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
@@ -1445,7 +1446,8 @@ class StructuralVectorizedSolver:
         :param dx0: Initial derivative vector.
         :param params0: Initial event parameters.
         :param boundary_updater: Optional override for the problem boundary updater.
-        :return: Time vector and state trajectory matrix.
+        :return: Matching completed macro prefixes for time, state and derivative,
+                 followed by initialization and convergence flags.
         """
 
         if x0 is None:
@@ -1477,8 +1479,31 @@ class StructuralVectorizedSolver:
                              boundary_updater: EmtBoundaryUpdateProtocol | None,
                              verbose: bool,
                              dense_threshold: int)-> Tuple[Vec, Mat, Mat, bool, bool]:
-        if not self.vectorized_ready:
-            self.auto_detect_vectorization(method)
+        """Integrate accepted local steps and publish completed macro samples.
+
+        :param t0: Initial simulation time.
+        :param t_end: Requested simulation horizon.
+        :param h: Requested macro time step.
+        :param x0: Initial state and algebraic vector.
+        :param dx0: Initial differential vector.
+        :param params0: Initial runtime parameters.
+        :param method: Implicit integration scheme.
+        :param boundary_updater: Optional transactional boundary provider.
+        :param verbose: Whether to print integration progress.
+        :param dense_threshold: Largest system using dense factorization.
+        :return: Completed time/state/derivative prefixes and solver status flags.
+        """
+        bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
+        prepared_method: DynamicIntegrationMethod = (
+            DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
+        )
+        method_transition_s: float = 0.0
+        # Rebuild the complete startup backend on every fresh BDF2 call, so no
+        # accepted history or factorization leaks from an earlier simulation.
+        if bdf2_startup_pending or not self.vectorized_ready:
+            self.auto_detect_vectorization(prepared_method)
+        else:
+            pass
 
         steps: int = int(np.ceil((t_end - t0) / h))
         t: Vec = t0 + h * np.arange(steps + 1, dtype=np.float64)
@@ -1493,6 +1518,7 @@ class StructuralVectorizedSolver:
         x_prev: Vec = x0.copy()
         dx_prev: Vec = dx0.copy()
         x_prev2: Vec = x0.copy()
+        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
         x_iter: Vec = x0.copy()
         res_global: Vec = self._residual_buffer
         trial_state: Vec = self._trial_state_buffer
@@ -1574,7 +1600,9 @@ class StructuralVectorizedSolver:
             history2=x_prev2
         )
 
-        t_start_loop = time.perf_counter()
+        # Only completed macro rows are published after a local rejection.
+        completed_samples: int = 1
+        t_start_loop: float = time.perf_counter()
         total_newton_iterations: int = 0
         jacobian_evaluation_count: int = 0
         aligned_substep_count: int = 0
@@ -1635,6 +1663,21 @@ class StructuralVectorizedSolver:
 
                 h_eff: float = float(t_curr - t_local_prev)
 
+                effective_method: DynamicIntegrationMethod = (
+                    DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
+                )
+                if prepared_method != effective_method:
+                    # Switch all residual/Jacobian/layout/factor owners together;
+                    # a BE factorization cannot solve the BDF2 Jacobian.
+                    transition_start: float = time.perf_counter()
+                    self.auto_detect_vectorization(effective_method)
+                    residual_evaluator = build_residual_evaluator(self.fused_residual, self.vec_flat_args)
+                    sparse_factor_manager = self._sparse_factorization_manager
+                    prepared_method = effective_method
+                    method_transition_s += time.perf_counter() - transition_start
+                else:
+                    pass
+
                 # Update params in-place for the local substep end
                 runtime_params = self.problem.def_event_params_fn(ev_params, float(t_curr))
                 fill_full_parameter_buffer(runtime_params, static_params, full_params)
@@ -1681,10 +1724,15 @@ class StructuralVectorizedSolver:
                 substep_converged: bool = state_event_retry_time is not None
                 newton_iteration_count: int
                 if state_event_retry_time is None:
-                    newton_iteration_count = self.newton_max_iter
+                    newton_iteration_count = self.newton_max_iter + 1
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
+                    # Check in Python, outside fastmath, before assembling a candidate.
+                    if not np.all(np.isfinite(x_iter)):
+                        break
+                    else:
+                        pass
                     total_newton_iterations += 1
                     ctx: NewtonSolveContext | None = None
                     res_norm: float = evaluate_vectorized_residual(
@@ -1698,8 +1746,20 @@ class StructuralVectorizedSolver:
                         residual_out=res_global,
                     )
 
+                    # The compiled norm may hide NaN entries; inspect the full buffer.
+                    if not np.all(np.isfinite(res_global)):
+                        break
+                    else:
+                        pass
+
                     if res_norm < self._newton_tolerance:
                         substep_converged = True
+                        break
+                    else:
+                        pass
+
+                    # Validate the last iterate even when the correction budget is exhausted.
+                    if k >= self.newton_max_iter:
                         break
                     else:
                         pass
@@ -1710,7 +1770,7 @@ class StructuralVectorizedSolver:
                             step_idx=int(i),
                             newton_iter=int(k),
                             phase="jit_vec",
-                            method=str(method),
+                            method=str(effective_method),
                         )
                         ctx.res_norm_inf = res_norm
                     else:
@@ -1804,6 +1864,10 @@ class StructuralVectorizedSolver:
                     converged = False
                     if i == 0 and is_first_local_step:
                         well_initialized = False
+                    else:
+                        pass
+                else:
+                    pass
 
                 if state_event_retry_time is None:
                     state_event_retry_time = resolve_solver_boundary_step(
@@ -1813,6 +1877,12 @@ class StructuralVectorizedSolver:
                         committed_time=float(t_curr),
                         committed_state=x_iter,
                     )
+                else:
+                    pass
+
+                # Resolve rejection once, then stop before any accepted history changes.
+                if not substep_converged:
+                    break
                 else:
                     pass
 
@@ -1826,7 +1896,22 @@ class StructuralVectorizedSolver:
                 if state_event_retry_time is not None:
                     x_iter[:] = x_prev
                 else:
-                    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+                    if method == DynamicIntegrationMethod.DaeBDF2:
+                        # Keep runtime slopes separate from canonical derivative
+                        # slots, and calculate them before rotating state history.
+                        if bdf2_startup_pending:
+                            base_slopes[:] = (x_iter - x_prev) / h_eff
+                        else:
+                            base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
+                        diff_idx: int
+                        base_idx: int
+                        for diff_idx, base_idx in enumerate(self._diff_base_var_indices):
+                            if base_idx >= 0:
+                                dx_prev[diff_idx] = base_slopes[base_idx]
+                            else:
+                                pass
+                        bdf2_startup_pending = False
+                    elif method == DynamicIntegrationMethod.DaeTrapezoidal:
                         if self._n_diff == 0:
                             dx_prev[:self._n_state] = (
                                     (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
@@ -1838,22 +1923,12 @@ class StructuralVectorizedSolver:
                                     dx_prev[diff_idx] = (2.0 / h_eff) * (x_iter[base_idx] - x_prev[base_idx]) - dx_prev[diff_idx]
                                 else:
                                     pass
-                    elif method == DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2[:] = x_prev
-                        dx_prev[:self._n_state] = (
-                                                          1.5 * x_iter[:self._n_state]
-                                                          - 2.0 * x_prev[:self._n_state]
-                                                          + 0.5 * x_prev2[:self._n_state]
-                                                  ) / h_eff
                     else:
                         dx_prev[:self._n_state] = (
                                                           x_iter[:self._n_state] - x_prev[:self._n_state]
                                                   ) / h_eff
 
-                    if method != DynamicIntegrationMethod.DaeBDF2:
-                        x_prev2[:] = x_prev
-                    else:
-                        pass
+                    x_prev2[:] = x_prev
 
                     x_prev[:] = x_iter
                     t_local_prev = t_curr
@@ -1861,16 +1936,24 @@ class StructuralVectorizedSolver:
 
 
 
+            # A partially accepted macro interval is not an output sample.
+            if not converged:
+                break
+            else:
+                pass
+
             y[i + 1] = x_prev
             dy[i + 1] = dx_prev
+            completed_samples += 1
 
-        self._last_sim_loop_time = time.perf_counter() - t_start_loop
+        self._last_sim_loop_time = time.perf_counter() - t_start_loop - method_transition_s
         self._last_runtime_stats = dict(
             sim_loop_s=self._last_sim_loop_time,
+            method_transition_s=method_transition_s,
             total_newton_iterations=float(total_newton_iterations),
             jacobian_evaluations=float(jacobian_evaluation_count),
             aligned_substeps=float(aligned_substep_count),
-            macro_steps=float(steps),
+            macro_steps=float(completed_samples - 1),
         )
 
         if verbose:
@@ -1878,7 +1961,7 @@ class StructuralVectorizedSolver:
         else:
             pass
 
-        return t, y, dy, well_initialized, converged
+        return t[:completed_samples].copy(), y[:completed_samples, :].copy(), dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:
         """

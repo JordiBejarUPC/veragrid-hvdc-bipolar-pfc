@@ -10,21 +10,26 @@ from collections.abc import Callable
 from scipy.sparse import csr_matrix, csc_matrix
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.enumerations import SparseSolver
+from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
 
 
 # list of available linear algebra frameworks
 available_sparse_solvers = list()
 
 
+# Optional native solvers can fail with ABI errors; register them only after the API loads successfully.
+# SciPy remains available when CVXOPT/KLU or Pardiso cannot be imported.
 try:
     import cvxopt
-    from cvxoptklu import klu
-    spsolve = klu.linsolve
-
-    available_sparse_solvers.append(SparseSolver.KLU)
-except ImportError:
-    pass
-    # print(SparseSolver.KLU.value + ' failed')
+except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
+    optional_dependency_failure("cvxopt", error)
+else:
+    try:
+        from cvxoptklu import klu
+        spsolve = klu.linsolve
+        available_sparse_solvers.append(SparseSolver.KLU)
+    except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
+        optional_dependency_failure("cvxoptklu", error)
 
 
 try:
@@ -43,9 +48,8 @@ try:
     from pypardiso import spsolve as pardiso_spsolve
 
     available_sparse_solvers.append(SparseSolver.Pardiso)  # pypardiso
-except ImportError:
-    pass
-    # print(SparseSolver.Pardiso.value + ' failed')
+except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
+    optional_dependency_failure("pypardiso", error)
 
 
 preferred_type = SparseSolver.SuperLU
@@ -134,7 +138,7 @@ def gmres_linsolve(A: csc_matrix, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
 
 def get_linear_solver(solver_type: SparseSolver = preferred_type) -> Callable[[csc_matrix, Union[Vec, Mat]], Union[Vec, Mat]]:
     """
-    Privide the chosen linear solver_type function pointer to
+    Provide the chosen linear solver_type function pointer to
     solver_type linear systems of the type A x = b, with x = f(A,b)
     :param solver_type: SparseSolver option
     :return: function pointer f(A, b)

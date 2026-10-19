@@ -3226,8 +3226,12 @@ class SimulationsMain(TimeEventsMain):
                 else:
                     self.ui.progress_label.setText('Running optimal net transfer capacity...')
 
-                    # set power flow object instance
-                    drv = sim.OptimalNetTransferCapacityDriver(grid=self.circuit, options=options)
+                    # the "OPF results to power flow" is also used to init the NTC from the OPF
+                    drv = sim.OptimalNetTransferCapacityDriver(
+                        grid=self.circuit,
+                        options=options,
+                        opf_results=self.get_opf_results(use_opf=self.ui.actionOpf_to_Power_flow.isChecked())
+                    )
 
                     self.LOCK()
                     self.session.run(drv,
@@ -3288,11 +3292,14 @@ class SimulationsMain(TimeEventsMain):
                         self.ui.progress_label.setText('Running optimal net transfer capacity time series...')
 
                         # set optimal net transfer capacity driver instance
+                        # the "OPF results to power flow" is also used to init the NTC from the OPF
                         drv = sim.OptimalNetTransferCapacityTimeSeriesDriver(
                             grid=self.circuit,
                             options=options,
                             time_indices=self.get_time_indices(),
-                            clustering_results=self.get_clustering_results()
+                            clustering_results=self.get_clustering_results(),
+                            opf_time_series_results=self.get_opf_ts_results(
+                                use_opf=self.ui.actionOpf_to_Power_flow.isChecked())
                         )
 
                         self.LOCK()

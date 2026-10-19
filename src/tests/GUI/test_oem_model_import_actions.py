@@ -644,12 +644,12 @@ def test_native_oem_action_imports_qualified_model(
         monkeypatch.setattr(
             native_importer_module,
             "prepare_manufacturer_native_runtime",
-            lambda selection=None: ManufacturerNativeWorkerPreparation(worker_artifact, True),
+            lambda selection=None, platform=None: ManufacturerNativeWorkerPreparation(worker_artifact, True),
         )
         monkeypatch.setattr(
             native_inspection_module,
             "resolve_manufacturer_native_worker",
-            lambda selection=None, prepare_if_missing=False: worker_artifact,
+            lambda selection=None, prepare_if_missing=False, platform=None: worker_artifact,
         )
     harness: OemImportHarness = OemImportHarness(
         project_directory=str(fixture_path.parent)

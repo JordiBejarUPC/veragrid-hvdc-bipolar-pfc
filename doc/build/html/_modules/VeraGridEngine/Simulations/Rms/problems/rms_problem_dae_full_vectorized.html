@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
@@ -116,6 +117,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">DeviceType</span><span class="p">,</span>
     <span class="n">DynamicEventTransitionType</span><span class="p">,</span>
+    <span class="n">DynamicSimulationMode</span><span class="p">,</span>
     <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span>
     <span class="n">RmsVectorizedNodalBalanceKind</span><span class="p">,</span>
 <span class="p">)</span>
@@ -128,9 +130,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">ObjVec</span><span class="p">,</span> <span class="n">BoolVec</span><span class="p">,</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.rms_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsOptions</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">init_explicit_common</span><span class="p">,</span>
-                                                                            <span class="n">build_explicit_external_uid_values</span><span class="p">,</span>
-                                                                            <span class="n">build_rms_single_equation_compiler</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ExplicitInitializationResult</span><span class="p">,</span>
+    <span class="n">build_explicit_external_uid_values</span><span class="p">,</span>
+    <span class="n">build_rms_single_equation_compiler</span><span class="p">,</span>
+    <span class="n">init_explicit_common</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.initialization</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_pseudo_transient</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_template</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">RmsProblemTemplate</span><span class="p">,</span>
@@ -154,14 +159,14 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_boundary_updater_from_block</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic_contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManufacturerNativeRuntimeSessionProtocol</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.importer.co_simulation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.co_simulation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">advance_rms_fmu_cs_devices</span><span class="p">,</span>
     <span class="n">align_rms_fmu_cs_device_output_parameters</span><span class="p">,</span>
     <span class="n">close_rms_fmu_cs_devices</span><span class="p">,</span>
     <span class="n">initialize_rms_fmu_cs_devices</span><span class="p">,</span>
     <span class="n">register_rms_fmu_cs_device</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.importer.model_exchange</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.model_exchange</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">advance_rms_fmu_me_devices</span><span class="p">,</span>
     <span class="n">close_rms_fmu_me_devices</span><span class="p">,</span>
     <span class="n">get_next_rms_fmu_me_event_time</span><span class="p">,</span>
@@ -170,14 +175,14 @@
     <span class="n">register_rms_fmu_me_device</span><span class="p">,</span>
     <span class="n">resolve_rms_fmu_me_devices</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.importer.runtime_profile</span><span class="w"> </span><span class="kn">import</span> <span class="n">FmuMeEvaluationBudget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.fmu.profile</span><span class="w"> </span><span class="kn">import</span> <span class="n">FmuMeEvaluationBudget</span>
 
-<span class="c1"># Previous mapper:</span>
-<span class="c1"># from VeraGridEngine.Devices.Dynamic.static_parameter_mapping import (</span>
-<span class="c1">#     assign_static_api_object_mapping_for_device,</span>
-<span class="c1"># )</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">StaticParameterMappingDiagnostics</span><span class="p">,</span>
     <span class="n">assign_static_api_object_mapping_for_device</span><span class="p">,</span>
+    <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">,</span>
+    <span class="n">resolve_constant_parameter_initial_value</span><span class="p">,</span>
+    <span class="n">resolve_runtime_parameter_initial_expression</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockProceduralLogicUpdater</span>
@@ -780,6 +785,7 @@
         <span class="s2">"_constant_parameters_equiv_class_dict"</span><span class="p">,</span>
         <span class="s2">"_parameters_values"</span><span class="p">,</span>
         <span class="s2">"_static_parameters_values_mapping"</span><span class="p">,</span>
+        <span class="s2">"_static_parameter_mapping_diagnostics"</span><span class="p">,</span>
         <span class="s2">"_runtime_all_parameters_source"</span><span class="p">,</span>
         <span class="s2">"_runtime_all_eqs_source"</span><span class="p">,</span>
         <span class="s2">"_runtime_continuous_parameters"</span><span class="p">,</span>
@@ -915,6 +921,12 @@
                          <span class="n">progress_text</span><span class="o">=</span><span class="n">progress_text</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">logger</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">:</span> <span class="n">StaticParameterMappingDiagnostics</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">StaticParameterMappingDiagnostics</span><span class="p">(</span>
+                <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                <span class="n">simulation_mode</span><span class="o">=</span><span class="n">DynamicSimulationMode</span><span class="o">.</span><span class="n">RMS</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="p">:</span> <span class="n">PowerFlowResults</span> <span class="o">=</span> <span class="n">pf_results</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Sf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">Sf</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
@@ -1177,7 +1189,7 @@
                                                             <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                                                             <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                                                             <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                                                            <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">add_variables_to_compilation_dicts</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
                 <span class="n">register_rms_fmu_cs_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -1232,7 +1244,7 @@
                         <span class="n">compile_single_equation</span> <span class="o">=</span> <span class="n">build_rms_single_equation_compiler</span><span class="p">(</span><span class="n">rms_compiler_init</span><span class="p">)</span>
 
                         <span class="c1"># New init_explicit_common path</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span> <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
+                        <span class="n">explicit_initialization_result</span><span class="p">:</span> <span class="n">ExplicitInitializationResult</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
                             <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                             <span class="n">sys_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="p">,</span>
                             <span class="n">sys_diff_vars</span><span class="o">=</span><span class="n">diff_sys_vars</span><span class="p">,</span>
@@ -1276,6 +1288,11 @@
                             <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span>
                             <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
                         <span class="p">)</span>
+                        <span class="k">if</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">init_guess</span>
+                            <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">diff_init_guess</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
 
                 <span class="c1"># add model to system block</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">sys_block</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -1311,7 +1328,7 @@
                                                             <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                                                             <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
                                                             <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="p">)</span>
+                                                            <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">)</span>
 
 
                 <span class="n">St_vsc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">St_vsc</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span>
@@ -1433,13 +1450,6 @@
                 <span class="c1"># find init values for the variables of this model</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">Explicit</span><span class="p">:</span>
                     <span class="c1"># common initialization to integrate</span>
-
-                    <span class="c1"># create constant parameters array</span>
-                    <span class="n">params_array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
-                        <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters</span><span class="p">))</span>  <span class="c1"># array with the lenght of constant params</span>
-                    <span class="k">for</span> <span class="n">param</span><span class="p">,</span> <span class="n">const</span> <span class="ow">in</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                        <span class="n">params_array</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">[</span><span class="n">param</span><span class="o">.</span><span class="n">uid</span><span class="p">]]</span> <span class="o">=</span> <span class="n">const</span><span class="o">.</span><span class="n">value</span>
-
                     <span class="n">diff_sys_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">diff_var</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span> <span class="n">diff_var</span> <span class="k">for</span> <span class="n">diff_var</span> <span class="ow">in</span>
                                                      <span class="bp">self</span><span class="o">.</span><span class="n">_diff_vars</span><span class="p">}</span>  <span class="c1"># dictionary uid, var for diff_vars</span>
                     <span class="n">rms_compiler_init</span> <span class="o">=</span> <span class="n">RMSCompiler</span><span class="p">(</span>
@@ -1453,7 +1463,7 @@
                         <span class="n">rms_compiler_init</span><span class="p">)</span>  <span class="c1"># function to compile one equation</span>
 
                     <span class="c1"># New init_explicit_common path</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span> <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
+                    <span class="n">explicit_initialization_result</span><span class="p">:</span> <span class="n">ExplicitInitializationResult</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
                         <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                         <span class="n">sys_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="p">,</span>
                         <span class="n">sys_diff_vars</span><span class="o">=</span><span class="n">diff_sys_vars</span><span class="p">,</span>
@@ -1474,6 +1484,11 @@
                         <span class="p">),</span>
                         <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
                     <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">init_guess</span>
+                        <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">diff_init_guess</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
 
                 <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">initialization_method</span> <span class="o">==</span> <span class="n">RmsInitializationMethod</span><span class="o">.</span><span class="n">PseudoTransient</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span> <span class="o">=</span> <span class="n">init_pseudo_transient</span><span class="p">(</span>
@@ -1507,6 +1522,7 @@
         <span class="n">injection_init_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_injection_init_data</span><span class="p">(</span><span class="n">bus_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_dict</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">get_injection_devices_iter</span><span class="p">():</span>
+            <span class="n">Sdev</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">injection_init_data</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">idtag</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1526,7 +1542,7 @@
                     <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
                     <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                     <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
-                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">,</span>
+                    <span class="n">logger</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameter_mapping_diagnostics</span><span class="p">,</span>
                 <span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">add_variables_to_compilation_dicts</span><span class="p">(</span><span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
@@ -1534,14 +1550,15 @@
                 <span class="n">register_rms_fmu_cs_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
                 <span class="n">register_rms_fmu_me_device</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elm</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">P</span><span class="p">,</span>
-                                        <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">power_flow_results</span><span class="o">.</span><span class="n">Sbus</span><span class="p">[</span><span class="n">bus_index</span><span class="p">]</span> <span class="o">/</span> <span class="n">grid</span><span class="o">.</span><span class="n">Sbase</span><span class="p">))</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">Sdev</span> <span class="o">=</span> <span class="n">injection_init_data</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">idtag</span><span class="p">]</span>
+                <span class="c1"># Keep the per-device PF dispatch for AC and DC injections. The</span>
+                <span class="c1"># bus aggregate cannot identify the share owned by this model.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">P</span><span class="p">,</span>
+                                    <span class="n">Sdev</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
 
-                    <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">P</span><span class="p">,</span>
-                                        <span class="n">Sdev</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">:</span>
+                    <span class="c1"># Reactive power is not part of the DC model contract.</span>
+                    <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">set_init_guess</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Q</span><span class="p">,</span>
                                         <span class="n">Sdev</span><span class="o">.</span><span class="n">imag</span><span class="p">)</span>
 
@@ -1601,7 +1618,7 @@
                     <span class="n">compile_single_equation</span> <span class="o">=</span> <span class="n">build_rms_single_equation_compiler</span><span class="p">(</span><span class="n">rms_compiler_init</span><span class="p">)</span>
 
                     <span class="c1"># New init_explicit_common path</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span><span class="p">,</span> <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
+                    <span class="n">explicit_initialization_result</span><span class="p">:</span> <span class="n">ExplicitInitializationResult</span> <span class="o">=</span> <span class="n">init_explicit_common</span><span class="p">(</span>
                         <span class="n">mdl</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
                         <span class="n">sys_vars</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sys_vars</span><span class="p">,</span>
                         <span class="n">sys_diff_vars</span><span class="o">=</span><span class="n">diff_sys_vars</span><span class="p">,</span>
@@ -1622,6 +1639,11 @@
                         <span class="p">),</span>
                         <span class="n">verbose</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
                     <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">converged</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">init_guess</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">init_guess</span>
+                        <span class="n">diff_init_guess_common</span> <span class="o">=</span> <span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">diff_init_guess</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">explicit_initialization_result</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
                     <span class="c1"># initialize variables with no init equation assigned</span>
                     <span class="c1"># run_rms_native_initialization(self, self.options)</span>
 
@@ -2041,6 +2063,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_bind_external_time_compiler_names</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_mode_event_state</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_procedural_logic_updater</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_validate_deferred_mode_parameter_sources</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -2356,6 +2379,35 @@
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="o">=</span> <span class="n">build_boundary_updater_from_block</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_deferred_mode_parameter_sources</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Reject null full-vectorized RMS modes without a startup owner.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">parameter_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span>
+        <span class="k">for</span> <span class="n">parameter_uid</span><span class="p">,</span> <span class="n">expression</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_expression_by_uid</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">expression</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">parameter_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parameter_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="n">seeded_value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">event_params_init_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                    <span class="n">parameter_uid</span><span class="p">,</span>
+                    <span class="kc">None</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">has_procedural_owner</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">parameter_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="n">parameter_index</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="o">.</span><span class="n">get_output_parameter_indices</span><span class="p">()</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">seeded_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">has_procedural_owner</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="s2">"Unresolved RMS mode parameter "</span>
+                        <span class="o">+</span> <span class="sa">f</span><span class="s2">"uid=</span><span class="si">{</span><span class="n">parameter_uid</span><span class="si">}</span><span class="s2">: Const(None) has no API, explicit or procedural source."</span>
+                    <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_set_manufacturer_native_runtime_session</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">runtime_session</span><span class="p">:</span> <span class="n">ManufacturerNativeRuntimeSessionProtocol</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
@@ -2391,19 +2443,12 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">:</span>
             <span class="k">return</span>
 
-        <span class="k">for</span> <span class="n">parameter</span><span class="p">,</span> <span class="n">expression</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">init_eq_for_parameter</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">for</span> <span class="n">init_var</span><span class="p">,</span> <span class="n">init_eq</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">init_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="k">if</span> <span class="n">init_var</span><span class="o">.</span><span class="n">uid</span> <span class="o">==</span> <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span>
-                    <span class="n">init_eq_for_parameter</span> <span class="o">=</span> <span class="n">init_eq</span>
-                    <span class="k">break</span>
+        <span class="n">mode_parameter_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">mode_parameter</span><span class="p">:</span> <span class="n">Var</span>
+        <span class="k">for</span> <span class="n">mode_parameter</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">:</span>
+            <span class="n">mode_parameter_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">mode_parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
 
-            <span class="n">expression_for_classification</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">expression</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">expression</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">init_eq_for_parameter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">expression_for_classification</span> <span class="o">=</span> <span class="n">init_eq_for_parameter</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-
+        <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameter_device_idtags</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">dev</span><span class="o">.</span><span class="n">idtag</span>
 
             <span class="c1"># ``Block.event_dict`` declares parameters that the user expects to be</span>
@@ -2416,7 +2461,7 @@
             <span class="c1"># transition into a latched step. The runtime partition therefore uses</span>
             <span class="c1"># the initialization expression only as the starting value, while the</span>
             <span class="c1"># event_dict parameter itself remains a continuous event target.</span>
-            <span class="k">if</span> <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="n">mode_parameter_uids</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_discrete_event_parameter_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_continuous_event_parameter_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
@@ -2627,7 +2672,10 @@
             <span class="k">if</span> <span class="n">var_idx</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">var_idx</span><span class="p">])</span>
 
-            <span class="k">return</span> <span class="mf">0.0</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"RMS runtime expression variable '</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' "</span>
+                <span class="o">+</span> <span class="sa">f</span><span class="s2">"(uid=</span><span class="si">{</span><span class="n">expression</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is not registered."</span>
+            <span class="p">)</span>
 
         <span class="n">uid_bindings</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
@@ -2646,9 +2694,13 @@
             <span class="n">uid_bindings</span><span class="p">[</span><span class="n">external_time_uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">eval_uid</span><span class="p">(</span><span class="n">uid_bindings</span><span class="p">))</span>
-        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="k">return</span> <span class="mf">0.0</span>
+            <span class="n">result</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">eval_uid</span><span class="p">(</span><span class="n">uid_bindings</span><span class="p">))</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">evaluation_error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"RMS mode initialization expression could not be evaluated "</span>
+                <span class="o">+</span> <span class="sa">f</span><span class="s2">"at t=</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">expression</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">evaluation_error</span>
+        <span class="k">return</span> <span class="n">result</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_dynamic_mode_defaults</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">expression</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_expression_by_uid</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -2665,6 +2717,8 @@
 
                     <span class="k">if</span> <span class="n">runtime_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                         <span class="k">pass</span>
+                    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">expression</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_initialized_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">params</span><span class="p">[</span><span class="n">runtime_idx</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_runtime_expression_with_state</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_initialized_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
@@ -2694,11 +2748,27 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_initialized_uids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">logic</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="o">.</span><span class="n">logic_entries</span><span class="p">:</span>
-                <span class="n">logic</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_all_vars_number</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_latched_mode_defaults</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t0</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_x0</span><span class="p">())</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">constant_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">constant_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span>
+            <span class="n">full_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">constant_params</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="o">.</span><span class="n">initialize_modes</span><span class="p">(</span>
+                <span class="n">t</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t0</span><span class="p">),</span>
+                <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_x0</span><span class="p">(),</span>
+                <span class="n">params</span><span class="o">=</span><span class="n">full_params</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_external_time_value</span><span class="p">(</span><span class="n">time_value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t0</span><span class="p">))</span></div>
@@ -2779,25 +2849,142 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_apply_scheduled_mode_events</span><span class="p">(</span><span class="n">scheduled_time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_external_time_value</span><span class="p">(</span><span class="n">time_value</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>
 
+        <span class="c1"># Match the scalar RMS contract. Each procedural entry owns its retained</span>
+        <span class="c1"># state, while memoryless entries consume every supplied state snapshot.</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">x_snapshot</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">constant_params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+                <span class="n">constant_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">constant_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_constant_params</span>
 
-            <span class="n">full_params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">constant_params</span><span class="p">))</span>
+            <span class="n">full_params</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">constant_params</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">x_snapshot</span><span class="p">,</span> <span class="n">full_params</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()]</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">full_params</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">get_variable_parameter_number</span><span class="p">()]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="RmsProblemDaeFullVec.update">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized.RmsProblemDaeFullVec.update">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Apply one RMS target-boundary update to retained runtime modes.</span>
+
+<span class="sd">        :param t: Target solver-boundary time.</span>
+<span class="sd">        :param x: Accepted state and algebraic snapshot.</span>
+<span class="sd">        :param params: Mutable full parameter vector.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_dynamic_mode_defaults</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_procedural_logic_updater</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_block_boundary_updater</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_values</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">params</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">)]</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_register_event_parameter_for_block</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">elm</span><span class="p">:</span> <span class="n">ALL_DEV_TYPES</span><span class="p">,</span>
+            <span class="n">mdl</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+            <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
+            <span class="n">declared_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">,</span>
+            <span class="n">equivalence_class_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">runtime_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Register one runtime parameter using the canonical RMS mapping contract.</span>
+
+<span class="sd">        Device-backed initialization is resolved by symbolic UID, while the</span>
+<span class="sd">        declaring block remains authoritative for whether the variable belongs</span>
+<span class="sd">        to ``event_dict`` or ``mode_dict``. The full-vectorized bookkeeping is</span>
+<span class="sd">        populated only after the same validation used by ``RmsProblemDae``.</span>
+
+<span class="sd">        :param elm: Physical device owning the complete RMS model.</span>
+<span class="sd">        :param mdl: Block which locally declares the runtime parameter.</span>
+<span class="sd">        :param parameter: Runtime parameter being registered.</span>
+<span class="sd">        :param declared_expression: Local fallback or initialization expression.</span>
+<span class="sd">        :param equivalence_class_uid: Vectorized model-class UID, if available.</span>
+<span class="sd">        :param runtime_expression: Optional retained runtime expression override.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">existing_event_parameter_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">existing_event_parameter_index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="p">[</span><span class="n">existing_event_parameter_index</span><span class="p">]</span> <span class="ow">is</span> <span class="n">parameter</span><span class="p">:</span>
+            <span class="c1"># Wrapper blocks may re-expose the exact same child-owned runtime</span>
+            <span class="c1"># variable. Registering it twice would duplicate one physical slot.</span>
+            <span class="k">return</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Event parameter '</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is already registered in the system. "</span>
+                <span class="o">+</span> <span class="s2">"Previous device may have created a duplicate event parameter."</span>
+            <span class="p">)</span>
+
+        <span class="n">mapped_initial_value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">get_api_parameter_initial_value_by_uid</span><span class="p">(</span>
+            <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+            <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">effective_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_runtime_parameter_initial_expression</span><span class="p">(</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
+            <span class="n">simulation_mode</span><span class="o">=</span><span class="n">DynamicSimulationMode</span><span class="o">.</span><span class="n">RMS</span><span class="p">,</span>
+            <span class="n">root_block</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+            <span class="n">owner_block</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+            <span class="n">parameter</span><span class="o">=</span><span class="n">parameter</span><span class="p">,</span>
+            <span class="n">declared_expression</span><span class="o">=</span><span class="n">declared_expression</span><span class="p">,</span>
+            <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
+            <span class="n">allow_deferred_initialization</span><span class="o">=</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_discrete_event_parameter_uids</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">mapped_initial_value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">mapped_initial_value</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">event_params_init_dict</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_initial_value</span><span class="o">.</span><span class="n">value</span>
+
+        <span class="c1"># Register the class-local slot before the global slot so both layouts</span>
+        <span class="c1"># retain the same parameter order used by the vectorized compiler.</span>
+        <span class="k">if</span> <span class="n">equivalence_class_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">class_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_event_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">equivalence_class_uid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">equivalence_class_uid</span><span class="p">][</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">class_index</span><span class="si">}</span><span class="s2">]"</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict_vect</span><span class="p">[</span><span class="n">equivalence_class_uid</span><span class="p">][</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">class_index</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params_vec</span><span class="p">[</span><span class="n">equivalence_class_uid</span><span class="p">][</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_index</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_equiv_class_dict</span><span class="p">[</span><span class="n">equivalence_class_uid</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_event_params</span><span class="p">[</span><span class="n">equivalence_class_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_index</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span><span class="si">}</span><span class="s2">]"</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs0</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">effective_expression</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_parameters_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">runtime_expression</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">resolved_runtime_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">effective_expression</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">resolved_runtime_expression</span> <span class="o">=</span> <span class="n">runtime_expression</span>
+
+        <span class="k">if</span> <span class="n">runtime_expression</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">parameter</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_discrete_event_parameter_uids</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effective_expression</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">effective_expression</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">resolved_runtime_expression</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">effective_expression</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">resolved_runtime_expression</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_expression_by_uid</span><span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">effective_expression</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved_runtime_expression</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source0</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved_runtime_expression</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span> <span class="o">+=</span> <span class="mi">1</span>
 
 <div class="viewcode-block" id="RmsProblemDaeFullVec.add_variables_to_compilation_dicts">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized.RmsProblemDaeFullVec.add_variables_to_compilation_dicts">[docs]</a>
@@ -3160,12 +3347,23 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_n_vars</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="k">for</span> <span class="n">ep</span><span class="p">,</span> <span class="n">const</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">ep</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"g"</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">ep</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Parameter '</span><span class="si">{</span><span class="n">ep</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is already registered in the system. "</span>
                                  <span class="sa">f</span><span class="s2">"Previous device may have created a duplicate parameter."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">equiv_class_uid</span><span class="p">:</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+            <span class="n">resolved_parameter_value</span><span class="p">:</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">resolve_constant_parameter_initial_value</span><span class="p">(</span>
+                <span class="n">device</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
+                <span class="n">simulation_mode</span><span class="o">=</span><span class="n">DynamicSimulationMode</span><span class="o">.</span><span class="n">RMS</span><span class="p">,</span>
+                <span class="n">root_block</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span>
+                <span class="n">owner_block</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+                <span class="n">parameter</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+                <span class="n">declared_value</span><span class="o">=</span><span class="n">const</span><span class="p">,</span>
+                <span class="n">problem_mapping</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">equiv_class_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
                 <span class="n">class_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">equiv_class_uid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">][</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">class_idx</span><span class="si">}</span><span class="s2">]"</span>
@@ -3173,80 +3371,41 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params_vec</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">][</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters_equiv_class_dict</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_params</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span> <span class="o">+</span> <span class="mi">1</span>
-
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_params</span><span class="si">}</span><span class="s2">]"</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">CONSTANT_PARAMS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_params</span><span class="si">}</span><span class="s2">"</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_params</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_params</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_constant_parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
-            <span class="c1"># search value in self._static_parameters_values_mapping</span>
-            <span class="k">if</span> <span class="n">ep</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">[</span><span class="n">ep</span><span class="p">])</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">const</span><span class="p">)</span>
+            <span class="c1"># Store only the concrete value already resolved with the canonical</span>
+            <span class="c1"># UID-aware RMS helper. This prevents cloned legacy variables from</span>
+            <span class="c1"># missing their mapping and rejects unresolved ``Const(None)``</span>
+            <span class="c1"># placeholders before they reach the numerical compiler.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_parameters_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved_parameter_value</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_n_params</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="c1"># m is for variable parameters</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_register_runtime_event_parameters</span><span class="p">(</span><span class="n">dev</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span> <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">)</span>
 
-        <span class="c1"># Todo: function inside a function, refactor this!</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">_register_event_parameter</span><span class="p">(</span><span class="n">ep</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span> <span class="n">eq</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">,</span> <span class="n">runtime_eq</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">ep</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Event parameter '</span><span class="si">{</span><span class="n">ep</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (uid=</span><span class="si">{</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="si">}</span><span class="s2">) is already registered in the system. "</span>
-                                 <span class="sa">f</span><span class="s2">"Previous device may have created a duplicate event parameter."</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">equiv_class_uid</span><span class="p">:</span>
-
-                <span class="n">class_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_event_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">equiv_class_uid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict_vect</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">][</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">class_idx</span><span class="si">}</span><span class="s2">]"</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict_vect</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">][</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">class_idx</span><span class="si">}</span><span class="s2">"</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params_vec</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">][</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters_equiv_class_dict</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_class_n_event_params</span><span class="p">[</span><span class="n">equiv_class_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_idx</span> <span class="o">+</span> <span class="mi">1</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">_compiler_names_dict</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span><span class="si">}</span><span class="s2">]"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_alias_names_dict</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VARIABLE_PARAMS_NAME</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span><span class="si">}</span><span class="s2">"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_uid2idx_event_params</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span>
-
-            <span class="n">effective_eq</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">eq</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">ep</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">:</span>
-                <span class="n">mapped_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_parameters_values_mapping</span><span class="p">[</span><span class="n">ep</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
-                <span class="k">if</span> <span class="n">mapped_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">event_params_init_dict</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">mapped_value</span><span class="p">)</span>
-
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effective_eq</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">effective_eq</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">init_eq_for_ep</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-                <span class="k">for</span> <span class="n">init_var</span><span class="p">,</span> <span class="n">init_eq</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">init_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                    <span class="k">if</span> <span class="n">init_var</span><span class="o">.</span><span class="n">uid</span> <span class="o">==</span> <span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span>
-                        <span class="n">init_eq_for_ep</span> <span class="o">=</span> <span class="n">init_eq</span>
-                        <span class="k">break</span>
-                <span class="k">if</span> <span class="n">init_eq_for_ep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">effective_eq</span> <span class="o">=</span> <span class="n">init_eq_for_ep</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">_variable_parameters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_event_parameters_eqs0</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">effective_eq</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_parameters_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
-
-
-            <span class="n">runtime_expression</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span> <span class="o">=</span> <span class="n">effective_eq</span> <span class="k">if</span> <span class="n">runtime_eq</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">runtime_eq</span>
-
-            <span class="k">if</span> <span class="n">runtime_eq</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ep</span><span class="o">.</span><span class="n">uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_discrete_event_parameter_uids</span><span class="p">:</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effective_eq</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">effective_eq</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">runtime_expression</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">effective_eq</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">runtime_expression</span> <span class="o">=</span> <span class="n">Const</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_mode_runtime_expression_by_uid</span><span class="p">[</span><span class="n">ep</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">effective_eq</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_expression</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_all_eqs_source0</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">runtime_expression</span><span class="p">)</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">_n_event_params</span> <span class="o">+=</span> <span class="mi">1</span>
-
         <span class="k">for</span> <span class="n">ep</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">_register_event_parameter</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">eq</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_register_event_parameter_for_block</span><span class="p">(</span>
+                <span class="n">elm</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
+                <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+                <span class="n">parameter</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+                <span class="n">declared_expression</span><span class="o">=</span><span class="n">eq</span><span class="p">,</span>
+                <span class="n">equivalence_class_uid</span><span class="o">=</span><span class="n">equiv_class_uid</span><span class="p">,</span>
+            <span class="p">)</span>
 
         <span class="k">for</span> <span class="n">ep</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">mode_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">_register_event_parameter</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">eq</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_register_event_parameter_for_block</span><span class="p">(</span>
+                <span class="n">elm</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
+                <span class="n">mdl</span><span class="o">=</span><span class="n">mdl</span><span class="p">,</span>
+                <span class="n">parameter</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+                <span class="n">declared_expression</span><span class="o">=</span><span class="n">eq</span><span class="p">,</span>
+                <span class="n">equivalence_class_uid</span><span class="o">=</span><span class="n">equiv_class_uid</span><span class="p">,</span>
+            <span class="p">)</span>
 
         <span class="c1"># l is for differential vars</span>
         <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">mdl</span><span class="o">.</span><span class="n">diff_vars</span><span class="p">:</span>

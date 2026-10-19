@@ -99,7 +99,7 @@ def test_scene_edit_dispatch_navigates_via_delegate(override_attrs) -> None:
     block = Block(name="dispatch_edit_block")
     template: EmtModelTemplate = EmtModelTemplate(name="dispatch_edit_block")
     template.block = block
-    block_item = editor.create_template_block_item(template, 10.0, 20.0)
+    block_item = editor.create_materialized_template_block_item(template, editor.var_factory, 10.0, 20.0)
 
     assert block_item is not None
 
@@ -120,7 +120,7 @@ def test_edit_scene_item_ignores_navigation_without_delegate() -> None:
     block = Block(name="no_delegate_block")
     template: EmtModelTemplate = EmtModelTemplate(name="no_delegate_block")
     template.block = block
-    block_item = editor.create_template_block_item(template, 10.0, 20.0)
+    block_item = editor.create_materialized_template_block_item(template, editor.var_factory, 10.0, 20.0)
 
     assert block_item is not None
     assert editor._navigation_delegate is None

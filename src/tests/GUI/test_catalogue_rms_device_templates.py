@@ -140,7 +140,14 @@ def test_catalogue_hvdc_controls_survive_save_reload_and_insertion(
         is_root_editor=False,
         modal=False,
     )
-    item = editor.create_template_block_item(saved_template, 100, 100)
+    item = editor.create_materialized_template_block_item(
+        template=saved_template,
+        source_var_factory=reopened.var_factory,
+        x_pos=100,
+        y_pos=100,
+    )
+    # Keep assertion failures from opening an unsaved-changes prompt at teardown.
+    editor.has_unapplied_changes = False
     assert item is not None
     block = item.subsys
     assert block.modal_template_config == expected_config

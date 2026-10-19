@@ -14,7 +14,7 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerF
 from VeraGridEngine.Templates.Emt.generator_emt_type_template import get_complete_generator_template_emt
 from VeraGridEngine.Templates.Emt.load_RLC_emt_template import get_shunt_rlc_combo_emt_template
 from VeraGridEngine.Templates.Emt.pi_line_emt_template import get_pi_line_emt_template
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_emt_template
+from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
@@ -25,8 +25,6 @@ def build_machine_grid(unequal):
     for bus in (source, demand):
         grid.add_bus(bus)
         get_bus_emt_template(grid, bus)
-    demand.emt_model = BusEmtTemplate(grid.var_factory, mask=np.ones(4, dtype=bool),
-                                     is_dc=False, name='Demand_emt').block
     tower = gce.OverheadLineType(name='Untransposed tower', Vnom=230.)
     wire = gce.Wire(name='Wire', diameter=30., r=.08, max_current=2.)
     for phase, x, y in ((1,-8.,25.), (2,0.,32.), (3,8.,25.)):

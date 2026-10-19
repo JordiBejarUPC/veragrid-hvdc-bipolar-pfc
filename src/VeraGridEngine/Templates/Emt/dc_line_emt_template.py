@@ -146,6 +146,7 @@ def get_dc_line_with_power_input_emt_template(vf: VarFactory, name: str = "dc_li
     ``from_node -> shunt_from -> R3L3 -> v1 -> shunt_1 -> R2L2 -> v2 -> shunt_2 -> R1L1 -> shunt_to -> to_node``.
 
     The model therefore contains:
+
     - four shunt capacitors: one at ``from``, one at ``v1``, one at ``v2``, and one at ``to``,
     - three RL branches connected in series: ``R3L3``, ``R2L2``, then ``R1L1``,
     - one injected current at ``v1`` and one injected current at ``v2`` derived from ``Pext``
@@ -156,6 +157,7 @@ def get_dc_line_with_power_input_emt_template(vf: VarFactory, name: str = "dc_li
     ``i_n1 = Pext / v1`` and ``i_n2 = Pext / v2``.
 
     Important implementation detail:
+
     - ``state_vars``, ``state_eqs`` and ``diff_vars`` are kept in exactly the same order.
     - ``algebraic_vars`` and ``algebraic_eqs`` are also kept in exactly the same order.
 

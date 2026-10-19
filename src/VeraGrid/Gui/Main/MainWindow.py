@@ -3721,7 +3721,6 @@ class Ui_mainWindow(object):
         self.usePfValuesForAtcCheckBox = QCheckBox(self.groupBox_6)
         self.usePfValuesForAtcCheckBox.setObjectName(u"usePfValuesForAtcCheckBox")
         self.usePfValuesForAtcCheckBox.setFont(font)
-        self.usePfValuesForAtcCheckBox.setChecked(True)
 
         self.gridLayout_29.addWidget(self.usePfValuesForAtcCheckBox, 3, 0, 1, 1)
 

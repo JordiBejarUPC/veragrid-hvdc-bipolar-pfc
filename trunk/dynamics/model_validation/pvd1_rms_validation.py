@@ -61,7 +61,10 @@ def build_constant_pq_generator_model(vf, name: str) -> Block:
 
 
 def create_grid() -> vge.MultiCircuit:
-    grid = vge.MultiCircuit(name="PVD1 RMS validation", Sbase=100.0)
+    # The template defaults use the 60 Hz WECC frequency-protection thresholds.
+    # Declaring the matching system base prevents a healthy initial operating
+    # point from being interpreted as an under-frequency trip.
+    grid = vge.MultiCircuit(name="PVD1 RMS validation", Sbase=100.0, fbase=60.0)
 
     bus_slack = vge.Bus(name="B1", Vnom=230.0, is_slack=True)
     bus_pv = vge.Bus(name="B2", Vnom=230.0)
@@ -72,7 +75,16 @@ def create_grid() -> vge.MultiCircuit:
     line = vge.Line(name="L12", bus_from=bus_slack, bus_to=bus_pv, r=0.02, x=0.08, b=0.02, rate=200.0)
     grid.add_line(line)
 
-    gen_slack = vge.Generator(name="G_slack", P=80.0, vset=1.0)
+    # This two-source validation grid has no load, so the slack machine absorbs
+    # the PVD1 export and line losses. Its API limits must include that negative
+    # operating point because they initialize the governor limits authoritatively.
+    gen_slack = vge.Generator(
+        name="G_slack",
+        P=80.0,
+        vset=1.0,
+        Pmin=-100.0,
+        Pmax=100.0,
+    )
     grid.add_generator(bus=bus_slack, api_obj=gen_slack)
 
     gen_pv = vge.Generator(name="PV_PVD1", P=80.0, vset=1.01)

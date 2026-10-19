@@ -7,6 +7,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
@@ -18,16 +19,29 @@ from VeraGridEngine.Devices.Injections.external_grid import ExternalGrid
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    StaticParameterMappingDiagnostics,
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
+    get_all_line_matrix_keys,
+    get_line_c_keys,
+    get_line_linv_keys,
+    get_line_r_keys,
     get_line_g_keys,
+    get_load_power_phase_values_pu_abc,
 )
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.EMT.injection_operating_point import (
+    EmtInjectionOperatingPoint,
+)
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
+from tests.EMT.test_injection_operating_point import _build_balanced_results, build_balanced_emt_injection_operating_point
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Emt.converter_emt_multilinear_template import (
     get_emt_ideal_converter_multilinear,
@@ -43,13 +57,80 @@ from VeraGridEngine.Templates.Emt.converter_switched_emt_template import (
     get_switched_emt_converter,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
+    DynamicSimulationMode,
     ExternalGridMode,
     ParamPowerFlowReferenceType,
     WindingType,
 )
+
+
+@pytest.mark.parametrize("use_kw", (False, True))
+@pytest.mark.parametrize("explicit", (False, True))
+@pytest.mark.parametrize("active", (False, True))
+def test_phase_load_units_preserve_explicit_mw_and_total_fallback(use_kw: bool, explicit: bool, active: bool) -> None:
+    """Preserve Load phase MW while normalizing only balanced total input units.
+
+    :param use_kw: Interpret Load total P/Q in kW/kVAr.
+    :param explicit: Populate explicit phase powers in MW/MVAr.
+    :param active: Runtime balanced activity must not erase phase declarations.
+    :return: None; source mutation, incorrect scaling or family leakage fails.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = grid.add_bus(Bus(Vnom=10.0))
+    scale: float = 1000.0 if use_kw else 1.0
+    # Different explicit powers make a mistaken total fallback observable.
+    load: Load = grid.add_load(bus, Load(P=30.0 * scale, Q=12.0 * scale,
+        P1=9.0 if explicit else 0.0, P2=10.0 if explicit else 0.0, P3=11.0 if explicit else 0.0,
+        Q1=3.0 if explicit else 0.0, Q2=4.0 if explicit else 0.0, Q3=5.0 if explicit else 0.0, active=active))
+    load.use_kw = use_kw
+    original: tuple[float, ...] = (load.P, load.Q, load.Pa, load.Pb, load.Pc, load.Qa, load.Qb, load.Qc)
+    p_abc: np.ndarray
+    q_abc: np.ndarray
+    p_abc, q_abc = get_load_power_phase_values_pu_abc(load, grid)
+    expected_p: np.ndarray = np.array((0.09, 0.1, 0.11) if explicit else (0.1, 0.1, 0.1))
+    expected_q: np.ndarray = np.array((0.03, 0.04, 0.05) if explicit else (0.04, 0.04, 0.04))
+    np.testing.assert_allclose(p_abc, expected_p, atol=1e-14)
+    np.testing.assert_allclose(q_abc, expected_q, atol=1e-14)
+    # Native direct references and the array mapper must agree before activity events.
+    references: tuple[ParamPowerFlowReferenceType, ...] = (
+        ParamPowerFlowReferenceType.Pl0_A, ParamPowerFlowReferenceType.Pl0_B, ParamPowerFlowReferenceType.Pl0_C,
+        ParamPowerFlowReferenceType.Ql0_A, ParamPowerFlowReferenceType.Ql0_B, ParamPowerFlowReferenceType.Ql0_C)
+    targets: tuple[Var, ...] = tuple(Var(name=str(reference)) for reference in references)
+    block: Block = _make_block(dict(zip(references, targets)))
+    mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(grid, load, block, mapping, None)
+    index: int
+    for index in range(3):
+        assert np.isclose(mapping[targets[index]].value, expected_p[index])
+        assert np.isclose(mapping[targets[index + 3]].value, expected_q[index])
+    # The common runtime provider consumes total-power units and gates only
+    # the seed of inactive devices; raw phase declarations above stay intact.
+    balanced_results: PowerFlowResults = _build_balanced_results(n_gen=0)
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid,
+        power_flow_results=balanced_results,
+        bus_dict=dict(((bus, 0),)),
+        injection_devices=list(grid.get_injection_devices_iter()),
+    )
+    balanced: np.ndarray = operating_point.get_ac_seed(0)
+    expected_balanced: np.ndarray
+    if active:
+        expected_balanced = np.array((0j, -0.1 - 0.04j, -0.1 - 0.04j, -0.1 - 0.04j))
+    else:
+        expected_balanced = np.zeros(4, dtype=np.complex128)
+    np.testing.assert_allclose(balanced, expected_balanced)
+    assert original == (load.P, load.Q, load.Pa, load.Pb, load.Pc, load.Qa, load.Qb, load.Qc)
+    # StaticGenerator totals retain their previous MW/MVAr contract.
+    generator: StaticGenerator = StaticGenerator(P=30.0, Q=12.0)
+    generator_p: np.ndarray
+    generator_q: np.ndarray
+    generator_p, generator_q = get_load_power_phase_values_pu_abc(generator, grid)
+    np.testing.assert_allclose(generator_p, np.full(3, 0.1))
+    np.testing.assert_allclose(generator_q, np.full(3, 0.04))
 
 
 def _make_grid(sbase: float = 100.0, fbase: float = 50.0) -> SimpleNamespace:
@@ -132,6 +213,218 @@ def test_assign_api_mapping_initializes_event_target_without_mutating_block() ->
     assert float(problem_mapping[target].value) == 1.0
 
 
+def test_assign_api_mapping_initializes_mode_target_without_mutating_block() -> None:
+    """API mapping must seed a mode target only in problem-side storage.
+
+    :return: None.
+    """
+    target: Var = _make_var("mode_param")
+    fallback: Const = Const(0.0)
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.converter_control_mode_1: target}),
+        mode_dict=dict({target: fallback}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.converter_control_mode_1,
+        value=1.0,
+        logger=None,
+        device_name="device",
+        problem_mapping=problem_mapping,
+    )
+
+    assert assigned is True
+    assert target not in block.parameters
+    assert target not in block.event_dict
+    assert block.mode_dict[target] is fallback
+    assert float(problem_mapping[target].value) == 1.0
+
+
+def test_api_mapping_reports_when_device_value_overrides_template_fallback() -> None:
+    """Report a resolved API value that replaces a concrete local fallback.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0)
+    load.bus = bus
+    target: Var = _make_var("mapped_with_fallback")
+    block: Block = Block(
+        name="fallback_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: target}),
+        event_dict=dict({target: Const(9.0)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+        logger=logger,
+        simulation_mode=DynamicSimulationMode.RMS,
+    )
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=block,
+        logger=diagnostics,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[target].value) == -0.3
+    assert float(block.event_dict[target].value) == 9.0
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == "API-object initial value overrides the model-template fallback."
+    assert logger.entries[0].device_class == DynamicSimulationMode.RMS.value
+
+
+def test_api_mapping_required_device_source_does_not_report_override() -> None:
+    """Treat ``Const(None)`` as a required source rather than a fallback.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0)
+    load.bus = bus
+    target: Var = _make_var("required_device_value")
+    block: Block = Block(
+        name="required_source_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: target}),
+        parameters=dict({target: Const(None)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[target].value) == -0.3
+    assert len(logger.entries) == 0
+
+
+def test_api_mapping_rejects_conflicting_values_for_one_symbolic_uid() -> None:
+    """Keep the first value when two API sources disagree for one target.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0, Q=12.0)
+    load.bus = bus
+    first_target: Var = _make_var("first_conflicting_target")
+    cloned_target: Var = Var(
+        name="cloned_conflicting_target",
+        uid=first_target.uid,
+        non_mutable_uid=first_target.non_mutable_uid,
+    )
+    first_block: Block = Block(
+        name="first_conflicting_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: first_target}),
+        parameters=dict({first_target: Const(None)}),
+    )
+    cloned_block: Block = Block(
+        name="cloned_conflicting_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Ql0: cloned_target}),
+        parameters=dict({cloned_target: Const(None)}),
+    )
+    root_block: Block = Block(children=list([first_block, cloned_block]))
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=root_block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[first_target].value) == -0.3
+    assert float(problem_mapping[cloned_target].value) == -0.3
+    assert len(logger.entries) == 1
+    assert logger.entries[0].msg == (
+        "Conflicting API-object initial values target the same symbolic parameter; later value skipped."
+    )
+
+
+def test_api_mapping_accepts_repeated_identical_value_for_one_symbolic_uid() -> None:
+    """Allow several API references when their resolved value is identical.
+
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    bus: Bus = Bus(name="bus", Vnom=20.0)
+    load: Load = Load(name="load", P=30.0, Q=30.0)
+    load.bus = bus
+    first_target: Var = _make_var("first_idempotent_target")
+    cloned_target: Var = Var(
+        name="cloned_idempotent_target",
+        uid=first_target.uid,
+        non_mutable_uid=first_target.non_mutable_uid,
+    )
+    first_block: Block = Block(
+        name="first_idempotent_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Pl0: first_target}),
+        parameters=dict({first_target: Const(None)}),
+    )
+    cloned_block: Block = Block(
+        name="cloned_idempotent_block",
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.Ql0: cloned_target}),
+        parameters=dict({cloned_target: Const(None)}),
+    )
+    root_block: Block = Block(children=list([first_block, cloned_block]))
+    problem_mapping: dict[Var, Const] = dict()
+    logger: Logger = Logger()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=load,
+        mdl=root_block,
+        logger=logger,
+        problem_mapping=problem_mapping,
+    )
+
+    assert float(problem_mapping[first_target].value) == -0.3
+    assert float(problem_mapping[cloned_target].value) == -0.3
+    assert len(logger.entries) == 0
+
+
+def test_mapping_context_without_logger_keeps_numeric_assignment() -> None:
+    """Keep static mapping active when a problem is constructed silently.
+
+    :return: None.
+    """
+    target: Var = _make_var("silent_static_parameter")
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.device_active: target}),
+        parameters=dict({target: Const(0.0)}),
+    )
+    problem_mapping: dict[Var, Const] = dict()
+    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+        logger=None,
+        simulation_mode=DynamicSimulationMode.RMS,
+    )
+
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.device_active,
+        value=1.0,
+        logger=diagnostics,
+        device_name="device",
+        problem_mapping=problem_mapping,
+    )
+
+    assert assigned is True
+    assert float(problem_mapping[target].value) == 1.0
+
+
 def test_missing_keys_are_skipped_silently() -> None:
     """Missing ``api_obj_mapping`` keys must not create parameters."""
     block: Block = _make_block(dict())
@@ -170,6 +463,44 @@ def test_api_mapping_requires_same_block_parameter_owner() -> None:
 
     assert assigned is False
     assert problem_mapping == dict()
+
+
+def test_mapping_diagnostics_report_the_requesting_simulation_domain() -> None:
+    """Label identical mapping-contract warnings as RMS or EMT by caller.
+
+    :return: None.
+    """
+    simulation_modes: tuple[DynamicSimulationMode, DynamicSimulationMode] = (
+        DynamicSimulationMode.RMS,
+        DynamicSimulationMode.EMT,
+    )
+    simulation_mode: DynamicSimulationMode
+
+    for simulation_mode in simulation_modes:
+        target: Var = _make_var(f"undeclared_{simulation_mode.value}")
+        block: Block = Block(
+            api_obj_mapping=dict({
+                ParamPowerFlowReferenceType.device_active: target,
+            }),
+        )
+        logger: Logger = Logger()
+        diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
+            logger=logger,
+            simulation_mode=simulation_mode,
+        )
+
+        assigned: bool = assign_api_mapping_value_if_present(
+            mdl=block,
+            key=ParamPowerFlowReferenceType.device_active,
+            value=1.0,
+            logger=diagnostics,
+            device_name="device",
+            problem_mapping=dict(),
+        )
+
+        assert assigned is False
+        assert len(logger.entries) == 1
+        assert logger.entries[0].device_class == simulation_mode.value
 
 
 def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> None:
@@ -377,6 +708,103 @@ def test_load_api_mapping_seeds_runtime_targets_without_mutating_block() -> None
     assert np.isclose(float(problem_mapping[p_target].value), 0.3)
     assert np.isclose(float(problem_mapping[q_target].value), 0.1)
     assert np.isclose(float(problem_mapping[omega_target].value), 2.0 * np.pi * 60.0)
+
+
+@pytest.mark.parametrize("active,use_kw", ((True, False), (True, True), (False, False), (False, True)))
+@pytest.mark.parametrize("physical_p,physical_q,system_base,expected_p,expected_q",
+                         ((10.0, 1.0, 100.0, -0.1, -0.01),
+                          (-0.3, 0.0, 2.0, 0.15, 0.0),
+                          (0.0, -0.3, 5.0, 0.0, 0.06)))
+@pytest.mark.parametrize("runtime", (False, True))
+@pytest.mark.parametrize("mapped", ((True, True), (True, False), (False, True)))
+def test_balanced_ac_load_mapping_units_activity(
+        active: bool, use_kw: bool, physical_p: float, physical_q: float,
+        system_base: float, expected_p: float, expected_q: float,
+        runtime: bool, mapped: tuple[bool, bool]) -> None:
+    """Check physical-equivalent balanced powers and preserve separate contracts.
+
+    :param active: Initial physical load activity.
+    :param use_kw: Store equivalent source values in kW/kVAr when true.
+    :param physical_p: Equivalent MW constant power.
+    :param physical_q: Equivalent MVAr constant power.
+    :param system_base: MVA normalization base.
+    :param expected_p: Independently specified active injection in p.u.
+    :param expected_q: Independently specified reactive injection in p.u.
+    :param runtime: Declare the requested targets as event parameters.
+    :param mapped: Request balanced P and Q independently.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=system_base, fbase=60.0)
+    bus: Bus = grid.add_bus(Bus(Vnom=20.0))
+    source_scale: float = 1000.0 if use_kw else 1.0
+    load: Load = grid.add_load(bus=bus, api_obj=Load(
+        P=physical_p * source_scale, Q=physical_q * source_scale, active=active))
+    load.use_kw = use_kw
+    original: tuple[float, float, bool, bool] = (load.P, load.Q, load.active, load.use_kw)
+    p_target: Var = _make_var("balanced P")
+    q_target: Var = _make_var("balanced Q")
+    mapping: dict[ParamPowerFlowReferenceType, Var | None] = dict((
+        (ParamPowerFlowReferenceType.device_active, _make_var("activity")),
+        (ParamPowerFlowReferenceType.Pl0_A, _make_var("phase P")),
+        (ParamPowerFlowReferenceType.Ql0_A, _make_var("phase Q")),
+        (ParamPowerFlowReferenceType.omega_base, _make_var("frequency"))))
+    if mapped[0]:
+        mapping[ParamPowerFlowReferenceType.Pl0] = p_target
+    else:
+        pass
+    if mapped[1]:
+        mapping[ParamPowerFlowReferenceType.Ql0] = q_target
+    else:
+        pass
+    event_keys: set[ParamPowerFlowReferenceType] = set(mapping) if runtime else set()
+    block: Block = _make_block(mapping, event_keys)
+    # Unrequested slots keep their declared manual source. Requested targets
+    # receive an effective baseline in problem storage, never in this block.
+    if runtime:
+        block.event_dict[p_target] = Const(0.777)
+        block.event_dict[q_target] = Const(-0.333)
+    else:
+        block.parameters[p_target] = Const(0.777)
+        block.parameters[q_target] = Const(-0.333)
+    declarations: dict[Var, Expr | Const] = block.event_dict if runtime else block.parameters
+    declaration_values: dict[Var, float | None] = dict()
+    target: Var
+    expression: Expr | Const
+    for target, expression in declarations.items():
+        assert isinstance(expression, Const)
+        declaration_values[target] = expression.value
+    problem_mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(grid, load, block, problem_mapping, None)
+    if mapped[0]:
+        assert float(problem_mapping[p_target].value) == pytest.approx(expected_p if active else 0.0)
+    else:
+        assert p_target not in problem_mapping
+    if mapped[1]:
+        assert float(problem_mapping[q_target].value) == pytest.approx(expected_q if active else 0.0)
+    else:
+        assert q_target not in problem_mapping
+    # Total P/Q fallback uses the source unit; activity does not erase the
+    # declared phase power or change the independent activity reference.
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.Pl0_A) == pytest.approx(load.P / (3.0 * system_base * source_scale))
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.Ql0_A) == pytest.approx(load.Q / (3.0 * system_base * source_scale))
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.device_active) == float(active)
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.omega_base) == pytest.approx(120.0 * np.pi)
+    for target, expression in declarations.items():
+        assert isinstance(expression, Const)
+        assert expression.value == declaration_values[target]
+    # The separate DC branch intentionally retains its original positive
+    # declared P/G values, including the historical activity/unit behavior.
+    dc_bus: Bus = grid.add_bus(Bus(Vnom=20.0, is_dc=True))
+    dc_load: Load = grid.add_load(bus=dc_bus, api_obj=Load(P=load.P, G=12.0, active=active))
+    dc_load.use_kw = use_kw
+    dc_block: Block = _make_block(dict((
+        (ParamPowerFlowReferenceType.Pl0, _make_var("DC P")),
+        (ParamPowerFlowReferenceType.g, _make_var("DC G")))))
+    dc_mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(grid, dc_load, dc_block, dc_mapping, None)
+    assert _const_value(dc_mapping, dc_block, ParamPowerFlowReferenceType.Pl0) == pytest.approx(load.P / system_base)
+    assert _const_value(dc_mapping, dc_block, ParamPowerFlowReferenceType.g) == pytest.approx(12.0 / system_base)
+    assert (load.P, load.Q, load.active, load.use_kw) == original
 
 
 def test_existing_generator_mapping_values_remain_unchanged() -> None:
@@ -842,6 +1270,135 @@ def test_overhead_line_mapping_matches_original_template_based_values() -> None:
 
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Linv_aa), float(linv_expected[0, 0]))
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.Caa), float(c_expected[0, 0]))
+
+
+def _assert_line_matrix_mapping_for_phase_mask(
+        phase_mask: tuple[bool, bool, bool, bool],
+) -> None:
+    """Check the complete fixed NABC mapping for one physical phase mask.
+
+    Distinct diagonal and mutual entries make row, column and phase permutation
+    errors observable. The stored shunt matrix includes the historical ``1e6``
+    factor expected by the line persistence contract.
+
+    :param phase_mask: Active NABC conductors of the physical line.
+    :return: None.
+    """
+    grid: SimpleNamespace = _make_grid(sbase=100.0, fbase=50.0)
+    bus_from: Bus = Bus(name="from", Vnom=10.0)
+    bus_to: Bus = Bus(name="to", Vnom=10.0)
+    line: Line = Line(name="matrix_line", bus_from=bus_from, bus_to=bus_to)
+    line.disable_auto_updates()
+
+    resistance_pu: np.ndarray = np.array(
+        [
+            [0.40, 0.01, 0.02, 0.03],
+            [0.01, 0.50, 0.04, 0.05],
+            [0.02, 0.04, 0.60, 0.06],
+            [0.03, 0.05, 0.06, 0.70],
+        ],
+        dtype=np.float64,
+    )
+    reactance_pu: np.ndarray = np.array(
+        [
+            [0.80, 0.07, 0.08, 0.09],
+            [0.07, 0.90, 0.10, 0.11],
+            [0.08, 0.10, 1.00, 0.12],
+            [0.09, 0.11, 0.12, 1.10],
+        ],
+        dtype=np.float64,
+    )
+    susceptance_pu: np.ndarray = np.array(
+        [
+            [0.40, -0.01, -0.02, -0.03],
+            [-0.01, 0.50, -0.04, -0.05],
+            [-0.02, -0.04, 0.60, -0.06],
+            [-0.03, -0.05, -0.06, 0.70],
+        ],
+        dtype=np.float64,
+    )
+    impedance_pu: np.ndarray = resistance_pu + 1.0j * reactance_pu
+    stored_series_admittance_pu: np.ndarray = np.linalg.inv(impedance_pu).astype(np.complex128)
+    stored_shunt_admittance_pu: np.ndarray = (
+        1.0j * susceptance_pu * 1.0e6
+    ).astype(np.complex128)
+    line.ys.values = stored_series_admittance_pu
+    line.ysh.values = stored_shunt_admittance_pu
+    line.ys.phN = phase_mask[0]
+    line.ys.phA = phase_mask[1]
+    line.ys.phB = phase_mask[2]
+    line.ys.phC = phase_mask[3]
+    line.ysh.phN = phase_mask[0]
+    line.ysh.phA = phase_mask[1]
+    line.ysh.phB = phase_mask[2]
+    line.ysh.phC = phase_mask[3]
+
+    api_mapping: dict[ParamPowerFlowReferenceType, Var | None] = dict()
+    mapping_key: ParamPowerFlowReferenceType
+    for mapping_key in get_all_line_matrix_keys():
+        api_mapping[mapping_key] = _make_var(f"mapped_{mapping_key.name}")
+
+    block: Block = _make_block(api_mapping)
+    problem_mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=line,
+        mdl=block,
+        problem_mapping=problem_mapping,
+        logger=None,
+    )
+
+    active_indices: np.ndarray = np.flatnonzero(np.asarray(phase_mask, dtype=bool))
+    active_selector: tuple[np.ndarray, np.ndarray] = np.ix_(active_indices, active_indices)
+    omega_base: float = 2.0 * np.pi * float(grid.fBase)
+    resistance_active: np.ndarray = resistance_pu[active_selector]
+    inductance_active: np.ndarray = reactance_pu[active_selector] / omega_base
+    inverse_inductance_active: np.ndarray = np.linalg.inv(inductance_active)
+    capacitance_active: np.ndarray = susceptance_pu[active_selector] / (2.0 * omega_base)
+    expected_resistance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_inverse_inductance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_capacitance: np.ndarray = np.zeros((4, 4), dtype=np.float64)
+    expected_resistance[active_selector] = resistance_active
+    expected_inverse_inductance[active_selector] = inverse_inductance_active
+    expected_capacitance[active_selector] = capacitance_active
+
+    resistance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_r_keys()
+    inverse_inductance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_linv_keys()
+    capacitance_keys: list[list[ParamPowerFlowReferenceType]] = get_line_c_keys()
+    row_index: int = 0
+    while row_index < 4:
+        column_index: int = 0
+        while column_index < 4:
+            assert np.isclose(
+                _const_value(problem_mapping, block, resistance_keys[row_index][column_index]),
+                expected_resistance[row_index, column_index],
+            )
+            assert np.isclose(
+                _const_value(problem_mapping, block, inverse_inductance_keys[row_index][column_index]),
+                expected_inverse_inductance[row_index, column_index],
+            )
+            assert np.isclose(
+                _const_value(problem_mapping, block, capacitance_keys[row_index][column_index]),
+                expected_capacitance[row_index, column_index],
+            )
+            column_index += 1
+        row_index += 1
+
+
+def test_line_matrix_mapping_covers_every_nabc_term() -> None:
+    """Map all R, inverse-L and C diagonal and mutual NABC entries.
+
+    :return: None.
+    """
+    _assert_line_matrix_mapping_for_phase_mask((True, True, True, True))
+
+
+def test_line_matrix_mapping_projects_noncontiguous_active_phases() -> None:
+    """Project N, A and C terms while keeping every inactive-B slot zero.
+
+    :return: None.
+    """
+    _assert_line_matrix_mapping_for_phase_mask((True, True, False, True))
 
 
 def test_shunt_phase_keys_fall_back_to_balanced_totals() -> None:

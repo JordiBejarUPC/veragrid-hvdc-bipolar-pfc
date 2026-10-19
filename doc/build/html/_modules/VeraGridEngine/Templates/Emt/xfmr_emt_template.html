@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Templates.Emt.xfmr_emt_template &mdash; VeraGrid 6.7.7 documentation</title>
+  <title>VeraGridEngine.Templates.Emt.xfmr_emt_template &mdash; VeraGrid 6.7.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=5747e02a"></script>
+      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -69,7 +69,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/nodal_hosting_capacity.html">🏭 Nodal hosting capacity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/state_estimation.html">🌀 State estimation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/dynamic_simulations.html">🧲 Dynamic simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/fmu.html">🔌 Functional Mock-up Units (FMUs)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/development.html">💻 Development</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
@@ -308,6 +309,7 @@
     <span class="c1"># Static parameters mapped from the transformer API object.</span>
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="n">omega_base</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"omega_base"</span><span class="p">)</span>
+    <span class="n">system_sbase</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"xfmr_system_sbase_mva"</span><span class="p">)</span>
     <span class="n">xfmr_s_rated_mva</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"xfmr_s_rated_mva"</span><span class="p">)</span>
     <span class="n">xfmr_oc_current_pct</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"xfmr_oc_current_pct"</span><span class="p">)</span>
     <span class="n">xfmr_oc_loss_kw</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"xfmr_oc_loss_kw"</span><span class="p">)</span>
@@ -315,12 +317,14 @@
     <span class="n">xfmr_sc_loss_kw</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"xfmr_sc_loss_kw"</span><span class="p">)</span>
     <span class="n">xfmr_tap_module</span><span class="p">:</span> <span class="n">Var</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_var</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"xfmr_tap_module"</span><span class="p">)</span>
 
+    <span class="n">block</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="p">[</span><span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">Sbase</span><span class="p">]</span> <span class="o">=</span> <span class="n">system_sbase</span>
     <span class="c1"># Static API-mapped values belong to the physical transformer. ``None`` is</span>
     <span class="c1"># intentional: it keeps each UID visible to the initializer while forcing</span>
     <span class="c1"># the EMT assembler to supply the real device value. A numerical fallback</span>
     <span class="c1"># here would silently change leakage and magnetizing branches whenever the</span>
     <span class="c1"># wrapper mapping was not propagated correctly.</span>
     <span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">omega_base</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+    <span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">system_sbase</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
     <span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">xfmr_s_rated_mva</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
     <span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">xfmr_oc_current_pct</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
     <span class="n">block</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">xfmr_oc_loss_kw</span><span class="p">]</span> <span class="o">=</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
@@ -451,9 +455,13 @@
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">xfmr_sc_resistance_pct</span><span class="p">]</span> <span class="o">=</span> <span class="n">xfmr_sc_loss_kw</span> <span class="o">/</span> <span class="p">(</span><span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">xfmr_s_rated_mva</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
 
+    <span class="c1"># Terminal currents use the network three-phase base. Nameplate test</span>
+    <span class="c1"># quantities are on the transformer rating; convert before injecting them.</span>
+    <span class="n">impedance_base_ratio</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">system_sbase</span> <span class="o">/</span> <span class="p">(</span><span class="n">xfmr_s_rated_mva</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
+    <span class="n">admittance_base_ratio</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_s_rated_mva</span> <span class="o">/</span> <span class="p">(</span><span class="n">system_sbase</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
     <span class="n">oc_loss_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">xfmr_oc_loss_kw</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1000.0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">xfmr_s_rated_mva</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
     <span class="n">oc_current_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_oc_current_pct</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span>
-    <span class="n">i_mag_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">oc_current_pu</span> <span class="o">*</span> <span class="n">oc_current_pu</span> <span class="o">-</span> <span class="n">oc_loss_pu</span> <span class="o">*</span> <span class="n">oc_loss_pu</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
+    <span class="n">i_mag_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">oc_current_pu</span> <span class="o">*</span> <span class="n">oc_current_pu</span> <span class="o">-</span> <span class="n">oc_loss_pu</span> <span class="o">*</span> <span class="n">oc_loss_pu</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span> <span class="o">*</span> <span class="n">admittance_base_ratio</span>
 
     <span class="n">block</span><span class="o">.</span><span class="n">event_dict</span><span class="p">[</span><span class="n">xfmr_core_linear_l_pu</span><span class="p">]</span> <span class="o">=</span> <span class="n">c1</span> <span class="o">/</span> <span class="p">(</span><span class="n">i_mag_pu</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
 
@@ -483,8 +491,8 @@
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># Leakage-branch parameters.</span>
     <span class="c1"># ------------------------------------------------------------------</span>
-    <span class="n">z_sc_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_sc_voltage_pct</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span>
-    <span class="n">r_sc_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_sc_resistance_pct</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span>
+    <span class="n">z_sc_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_sc_voltage_pct</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">impedance_base_ratio</span>
+    <span class="n">r_sc_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">xfmr_sc_resistance_pct</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">100.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">impedance_base_ratio</span>
     <span class="n">x_sc_pu</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">sym</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">z_sc_pu</span> <span class="o">*</span> <span class="n">z_sc_pu</span> <span class="o">-</span> <span class="n">r_sc_pu</span> <span class="o">*</span> <span class="n">r_sc_pu</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
     <span class="n">l_sigma</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">x_sc_pu</span> <span class="o">/</span> <span class="p">(</span><span class="n">omega_base</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
     <span class="n">l_inv</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">c1</span> <span class="o">/</span> <span class="p">(</span><span class="n">l_sigma</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
@@ -492,8 +500,10 @@
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># Core-loss conductance from open-circuit losses.</span>
     <span class="c1"># ------------------------------------------------------------------</span>
-    <span class="n">g_core_total</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">xfmr_oc_loss_kw</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1000.0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">xfmr_s_rated_mva</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
-    <span class="n">g_core_leg</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">g_core_total</span> <span class="o">/</span> <span class="n">c3</span>
+    <span class="n">g_core_total</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="p">(</span><span class="n">xfmr_oc_loss_kw</span> <span class="o">/</span> <span class="n">vf</span><span class="o">.</span><span class="n">add_const</span><span class="p">(</span><span class="mf">1000.0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="n">system_sbase</span> <span class="o">+</span> <span class="n">c_eps</span><span class="p">)</span>
+    <span class="c1"># Phase voltage/current bases already use Sbase/3 per phase. At balanced</span>
+    <span class="c1"># nominal voltage, sum(v_phase*i_phase)/3 must equal total loss/Sbase.</span>
+    <span class="n">g_core_leg</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">=</span> <span class="n">g_core_total</span>
 
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># Terminal electrical interface variables in abc frame.</span>
@@ -1084,20 +1094,20 @@
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
         <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_loss_leg</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">g_core_leg</span> <span class="o">*</span> <span class="n">v_f_w</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
 
-    <span class="c1"># Leakage-current seed from PF-initialized from-side terminal current.</span>
+    <span class="c1"># Balanced fundamental seeds, consistent with the voltage-derived core</span>
+    <span class="c1"># flux above: capacitance current is C*dV/dt, not a KCL residual absorbing</span>
+    <span class="c1"># the core current. Project terminal current back to the winding frame</span>
+    <span class="c1"># and subtract the parallel core and capacitor currents from leakage.</span>
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_leak</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">if_act</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-
-    <span class="c1"># Capacitor-current seeds from terminal current balance.  With no terminal</span>
-    <span class="c1"># capacitance, q = C v constrains the charge to zero for the complete</span>
-    <span class="c1"># simulation and therefore its initial derivative must also be zero.</span>
-    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_cap_f</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">terminal_capacitance_enabled</span> <span class="o">*</span> <span class="p">(</span>
-            <span class="n">if_act</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="p">(</span><span class="n">i_series_from</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">+</span> <span class="n">i_core_from_term</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
-        <span class="p">)</span>
-        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_cap_t</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">terminal_capacitance_enabled</span> <span class="o">*</span> <span class="p">(</span>
-            <span class="n">it_act</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="p">(</span><span class="o">-</span><span class="n">n_tap</span> <span class="o">*</span> <span class="n">i_series_to</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
-        <span class="p">)</span>
+        <span class="n">next_phase</span> <span class="o">=</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="mi">3</span>
+        <span class="n">previous_phase</span> <span class="o">=</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span> <span class="o">%</span> <span class="mi">3</span>
+        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_cap_f</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">xfmr_c_term</span> <span class="o">*</span> <span class="n">omega_base</span> <span class="o">*</span> <span class="p">(</span>
+            <span class="n">v_f_term</span><span class="p">[</span><span class="n">previous_phase</span><span class="p">]</span> <span class="o">-</span> <span class="n">v_f_term</span><span class="p">[</span><span class="n">next_phase</span><span class="p">])</span> <span class="o">*</span> <span class="n">c_inv_sqrt3</span>
+        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_cap_t</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="n">xfmr_c_term</span> <span class="o">*</span> <span class="n">omega_base</span> <span class="o">*</span> <span class="p">(</span>
+            <span class="n">v_t_term</span><span class="p">[</span><span class="n">previous_phase</span><span class="p">]</span> <span class="o">-</span> <span class="n">v_t_term</span><span class="p">[</span><span class="n">next_phase</span><span class="p">])</span> <span class="o">*</span> <span class="n">c_inv_sqrt3</span>
+        <span class="n">init_eqs</span><span class="p">[</span><span class="n">i_leak</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">c_f_expr</span><span class="p">[</span><span class="n">j</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">if_act</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">-</span> <span class="n">i_cap_f</span><span class="p">[</span><span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span> <span class="n">c0</span>
+        <span class="p">)</span> <span class="o">-</span> <span class="n">i_mag</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">i_loss_leg</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
 
     <span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span> <span class="o">=</span> <span class="n">init_eqs</span>
 

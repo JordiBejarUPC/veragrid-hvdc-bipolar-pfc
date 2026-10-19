@@ -3,7 +3,7 @@
  * Zero Frameworks / Pure Vanilla JavaScript ES Module
  */
 
-import { SldCanvasRenderer } from './sld_canvas.js';
+import { SchematicEditor } from './sld_canvas.js';
 import { EquipmentTableController } from './equipment_table.js';
 import { SimulationPanelController } from './simulation_panel.js';
 import { GisMapController } from './gis_map.js';
@@ -38,7 +38,7 @@ class VeraGridApp {
         // Navigation & Views
         this.navTabs = document.querySelectorAll('.nav-tab');
         this.viewPanels = document.querySelectorAll('.view-panel');
-        this.subTabs = document.querySelectorAll('.sub-tab');
+        this.subTabs = document.querySelectorAll('[data-device]');
 
         // Canvas & Toolbar
         this.canvasEl = document.getElementById('sld-canvas');
@@ -50,8 +50,7 @@ class VeraGridApp {
         this.chkHeatmap = document.getElementById('chk-show-heatmap');
 
         // Equipment Table
-        this.tableHeadEl = document.getElementById('device-table-head');
-        this.tableBodyEl = document.getElementById('device-table-body');
+        this.tableElement = document.getElementById('device-table');
         this.tableSearchInput = document.getElementById('table-search');
 
         // Results View
@@ -74,17 +73,22 @@ class VeraGridApp {
 
     initControllers() {
         // Initialize SLD Canvas Renderer
-        this.sld = new SldCanvasRenderer(this.canvasEl, this.tooltipEl);
+        this.sld = new SchematicEditor(this.canvasEl, this.tooltipEl);
+        this.sld.onNodeMoved = node => this.savePosition(node.idtag, node.x, node.y, false);
+        this.sld.onDeviceSelected = (deviceType, idtag) => this.showDevice(deviceType, idtag);
+        this.sld.onCreateDevice = payload => this.createSchematicDevice(payload);
+        this.sld.onRouteChanged = (idtag, vertices) => this.savePosition(idtag, 0, 0, false, vertices);
 
         // Initialize GIS Map Controller (MapLibre / Mapbox)
         this.gisMap = new GisMapController('gis-map', {
+            onBusMoved: (idtag, longitude, latitude) => this.savePosition(idtag, longitude, latitude, true),
+            onDeviceSelected: (deviceType, idtag) => this.showDevice(deviceType, idtag),
             onLoadDemoRequested: (demoName) => this.loadDemoCircuit(demoName),
         });
 
         // Initialize Table Controller
         this.tableCtrl = new EquipmentTableController(
-            this.tableHeadEl,
-            this.tableBodyEl,
+            this.tableElement,
             this.tableSearchInput,
         );
 
@@ -126,26 +130,19 @@ class VeraGridApp {
             });
         });
 
-        // Equipment Sub-tabs
-        this.subTabs.forEach((tab) => {
-            tab.addEventListener('click', () => {
-                this.subTabs.forEach((t) => t.classList.remove('active'));
-                tab.classList.add('active');
-                const devType = tab.getAttribute('data-device');
-                this.tableCtrl.loadTable(devType);
-            });
+        this.tableElement.addEventListener('circuit-edited', event => {
+            if (event.detail.sessionId === this.sessionId) this.refreshEditedCircuit();
         });
 
         // Canvas Toolbar
         this.btnZoomIn.addEventListener('click', () => {
-            this.sld.scale = Math.min(this.sld.scale * 1.25, 10.0);
-            this.sld.render();
+            this.sld.zoom(1.25);
         });
         this.btnZoomOut.addEventListener('click', () => {
-            this.sld.scale = Math.max(this.sld.scale * 0.8, 0.05);
-            this.sld.render();
+            this.sld.zoom(0.8);
         });
         this.btnZoomFit.addEventListener('click', () => this.sld.fitToView());
+        document.getElementById('schematic-export-svg').addEventListener('click', () => this.sld.exportSvg());
         this.chkLabels.addEventListener('change', (e) => {
             this.sld.showLabels = e.target.checked;
             this.sld.render();
@@ -154,6 +151,30 @@ class VeraGridApp {
             this.sld.showHeatmap = e.target.checked;
             this.sld.render();
         });
+        document.getElementById('schematic-select').addEventListener('change', event => {
+            this.diagramId = event.target.value;
+            this.sld.setTool('select');
+            this.loadSchematic(true).catch(error => { this.statusTextEl.textContent = error.message; });
+        });
+        document.getElementById('schematic-new').addEventListener('click', () => this.createSchematic(false));
+        document.getElementById('schematic-from-grid').addEventListener('click', () => this.createSchematic(true));
+        document.querySelectorAll('[data-schematic-tool]').forEach(button => {
+            button.addEventListener('click', () => this.sld.setTool(button.dataset.schematicTool));
+        });
+        this.canvasEl.addEventListener('schematic-tool', event => {
+            document.querySelectorAll('[data-schematic-tool]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.schematicTool === event.detail));
+            });
+            document.getElementById('schematic-hint').textContent = event.detail === 'select'
+                ? 'Drag to pan · Scroll to zoom · Double-click equipment to edit'
+                : 'Click the sheet to place a bus, or select buses to connect equipment. Esc to cancel.';
+        });
+        this.canvasEl.addEventListener('schematic-hint', event => {
+            document.getElementById('schematic-hint').textContent = event.detail;
+        });
+
+        document.getElementById('btn-server-models').addEventListener('click', () => this.openServerModels());
+        document.getElementById('btn-load-server-model').addEventListener('click', () => this.loadServerModel());
 
         // File Actions
         this.btnNew.addEventListener('click', () => this.createBlankCircuit());
@@ -181,6 +202,8 @@ class VeraGridApp {
 
         if (viewName === 'schematic') {
             requestAnimationFrame(() => this.sld.resize());
+        } else if (viewName === 'tables') {
+            requestAnimationFrame(() => this.tableCtrl.table.redraw(true));
         } else if (viewName === 'map') {
             requestAnimationFrame(() => {
                 this.gisMap.resize();
@@ -264,11 +287,8 @@ class VeraGridApp {
         this.updateHeaderAndStats(this.circuitSummary);
 
         // Fetch schematic diagram data
-        const diagramRes = await fetch(`/api/circuits/${sessionId}/diagrams/schematic`);
-        if (diagramRes.ok) {
-            const diagramData = await diagramRes.json();
-            this.sld.setData(diagramData);
-        }
+        this.diagramId = null;
+        await this.loadSchematics();
 
         // Configure sub-controllers
         this.tableCtrl.setSessionId(sessionId);
@@ -288,14 +308,17 @@ class VeraGridApp {
         this.statGens.textContent = `Generators: ${summary.generators_count}`;
     }
 
-    async fetchAndRenderGisMap() {
+    async fetchAndRenderGisMap(fit = true) {
         if (!this.sessionId) return;
 
+        const sessionId = this.sessionId;
         try {
-            const res = await fetch(`/api/circuits/${this.sessionId}/diagrams/map`);
+            const res = await fetch(`/api/circuits/${sessionId}/diagrams/map`);
             if (!res.ok) return;
             const geojson = await res.json();
-            this.gisMap.setData(geojson);
+            if (sessionId !== this.sessionId) return;
+            this.gisMap.setData(geojson, fit);
+            this.mapRevision = geojson.revision;
         } catch (e) {
             console.error("Failed to load GIS map data:", e);
         }
@@ -323,9 +346,186 @@ class VeraGridApp {
         }
     }
 
+    async openServerModels() {
+        const dialog = document.getElementById('server-model-dialog');
+        const select = document.getElementById('server-model-select');
+        const status = document.getElementById('server-model-status');
+        select.replaceChildren();
+        dialog.showModal();
+        status.textContent = 'Loading stored models…';
+        try {
+            const response = await fetch('/api/db/files');
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.detail || 'Cannot list stored models');
+            for (const file of payload) {
+                for (const model of file.models) {
+                    const option = document.createElement('option');
+                    option.value = file.idtag;
+                    option.dataset.modelId = model.idtag;
+                    option.textContent = `${file.name} / ${model.name}`;
+                    select.append(option);
+                }
+            }
+            if (select.options.length) select.selectedIndex = 0;
+            status.textContent = select.options.length ? 'Choose a model to edit.' : 'No stored models found.';
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    }
+
+    async loadServerModel() {
+        const option = document.getElementById('server-model-select').selectedOptions[0];
+        if (!option) return;
+        const status = document.getElementById('server-model-status');
+        status.textContent = 'Opening model on server…';
+        try {
+            const response = await fetch(`/api/circuits/database/${encodeURIComponent(option.value)}?model_idtag=${encodeURIComponent(option.dataset.modelId)}`, {method: 'POST'});
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.detail || 'Cannot open model');
+            document.getElementById('server-model-dialog').close();
+            await this.loadSession(payload.session_id);
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    }
+
+    async showDevice(deviceType, idtag) {
+        this.switchView('tables');
+        await this.tableCtrl.showDevice(deviceType, idtag);
+    }
+
+    async loadSchematics() {
+        const sessionId = this.sessionId;
+        const response = await fetch(`/api/circuits/${sessionId}/schematics`);
+        if (!response.ok || sessionId !== this.sessionId) return;
+        const data = await response.json();
+        if (sessionId !== this.sessionId) return;
+        this.schematicRevision = data.revision;
+        const select = document.getElementById('schematic-select');
+        select.replaceChildren(...data.diagrams.map(diagram => new Option(diagram.name, diagram.idtag)));
+        if (!data.diagrams.length) {
+            await this.createSchematic(true);
+        } else {
+            this.diagramId = data.diagrams.some(diagram => diagram.idtag === this.diagramId)
+                ? this.diagramId : data.diagrams[0].idtag;
+            select.value = this.diagramId;
+            await this.loadSchematic(true);
+        }
+    }
+
+    async loadSchematic(fit = false) {
+        const sessionId = this.sessionId;
+        const diagramId = this.diagramId;
+        if (!diagramId) return;
+        const response = await fetch(`/api/circuits/${sessionId}/diagrams/schematic?diagram_id=${encodeURIComponent(diagramId)}`);
+        if (!response.ok) throw new Error('Cannot load schematic');
+        const data = await response.json();
+        if (sessionId === this.sessionId && diagramId === this.diagramId) {
+            this.schematicRevision = data.revision;
+            this.sld.setData(data, fit);
+        }
+    }
+
+    async createSchematic(includeExisting) {
+        if (!this.sessionId || this.schematicSaving) return;
+        const sessionId = this.sessionId;
+        this.schematicSaving = true;
+        try {
+            const response = await fetch(`/api/circuits/${sessionId}/schematics`, {method: 'POST',
+                headers: {'Content-Type': 'application/json'}, body: JSON.stringify({revision: this.schematicRevision,
+                    name: `Schematic ${document.getElementById('schematic-select').options.length + 1}`,
+                    include_existing: includeExisting})});
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || 'Cannot create schematic');
+            if (sessionId !== this.sessionId) return;
+            this.diagramId = data.created_id;
+            await this.loadSchematics();
+        } catch (error) {
+            await this.loadSchematic();
+            this.statusTextEl.textContent = error.message;
+        } finally {
+            this.schematicSaving = false;
+        }
+    }
+
+    async createSchematicDevice(payload) {
+        if (!this.sessionId || !this.diagramId || this.schematicSaving) return;
+        const sessionId = this.sessionId;
+        this.schematicSaving = true;
+        try {
+            const response = await fetch(`/api/circuits/${sessionId}/schematics/${this.diagramId}/devices`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({...payload, revision: this.schematicRevision})});
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || 'Cannot create equipment');
+            if (sessionId !== this.sessionId) return;
+            this.schematicRevision = data.revision;
+            await this.refreshEditedCircuit();
+            await this.tableCtrl.loadTable(this.tableCtrl.currentDeviceType);
+        } catch (error) {
+            await this.loadSchematic();
+            this.statusTextEl.textContent = error.message;
+        } finally {
+            this.schematicSaving = false;
+        }
+    }
+
+    async savePosition(idtag, x, y, geographic, vertices = null) {
+        const sessionId = this.sessionId;
+        try {
+            const revision = geographic ? this.mapRevision : this.schematicRevision;
+            const url = geographic ? `/api/circuits/${sessionId}/objects/BusDevice`
+                : `/api/circuits/${sessionId}/diagrams/schematic/${idtag}`;
+            const payload = geographic ? {revision, edits: [
+                {idtag, property: 'longitude', value: x}, {idtag, property: 'latitude', value: y}
+            ]} : {revision, x, y, diagram_id: this.diagramId, ...(vertices ? {vertices} : {})};
+            const response = await fetch(url, {method: 'PATCH',
+                headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.detail || 'Position not saved');
+            if (sessionId === this.sessionId) {
+                this.schematicRevision = result.revision;
+                if (geographic) await this.refreshEditedCircuit();
+                await this.tableCtrl.loadTable(this.tableCtrl.currentDeviceType);
+                this.statusTextEl.textContent = 'Position saved on server.';
+            }
+        } catch (error) {
+            if (sessionId === this.sessionId) {
+                await this.loadSchematic();
+                this.statusTextEl.textContent = error.message;
+            }
+        }
+    }
+
+    async refreshEditedCircuit() {
+        const sessionId = this.sessionId;
+        this.sld.setResults(null);
+        this.gisMap.currentResults = null;
+        this.resStatusIndicator.textContent = 'Model edited — run again';
+        this.resElapsed.textContent = '—';
+        this.resMaxV.textContent = '—';
+        this.resMinV.textContent = '—';
+        this.resMaxLoading.textContent = '—';
+        try {
+            await this.loadSchematic();
+            if (sessionId === this.sessionId) {
+                await this.fetchAndRenderGisMap(false);
+                const summaryResponse = await fetch(`/api/circuits/${sessionId}/summary`);
+                if (summaryResponse.ok && sessionId === this.sessionId) {
+                    this.circuitSummary = await summaryResponse.json();
+                    this.updateHeaderAndStats(this.circuitSummary);
+                }
+                this.statusTextEl.textContent = 'Model updated on server. Previous results cleared.';
+            }
+        } catch (error) {
+            this.statusTextEl.textContent = error.message;
+        }
+    }
+
     onResultsReceived(data) {
         this.statusTextEl.textContent = `Solved in ${data.elapsed.toFixed(4)}s.`;
         if (this.gisMap && data.results) {
+            this.sld.setResults(data.results);
             this.gisMap.setResults(data.results);
         }
     }

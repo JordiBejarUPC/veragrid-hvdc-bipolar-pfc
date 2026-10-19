@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.  
 # SPDX-License-Identifier: MPL-2.0
 
-from typing import List
+from typing import List, Tuple
 import numpy as np
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
@@ -12,6 +12,7 @@ from VeraGridEngine.Simulations.NTC.ntc_opf_strict import run_linear_ntc_opf_str
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.NTC.ntc_options import OptimalNetTransferCapacityOptions
 from VeraGridEngine.Simulations.NTC.ntc_results import OptimalNetTransferCapacityResults
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SimulationTypes, TapPhaseControl
 from VeraGridEngine.Devices.Parents.controllable_branch_parent import ControllableBranchParent
@@ -95,6 +96,7 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
     __slots__ = (
         "options",
         "all_solved",
+        "opf_results",
     )
 
     name = 'Optimal net transfer capacity'
@@ -102,16 +104,21 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
-                 options: OptimalNetTransferCapacityOptions):
+                 options: OptimalNetTransferCapacityOptions,
+                 opf_results: OptimalPowerFlowResults | None = None):
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit Object
         :param options: OptimalNetTransferCapacityOptions
+        :param opf_results: OPF results whose dispatch is the NTC starting point, or None for the grid values
         """
         DriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options: OptimalNetTransferCapacityOptions = options
+
+        # the OPF dispatch replaces the grid generation, batteries, shedding and phase shifter angles
+        self.opf_results: OptimalPowerFlowResults | None = opf_results
 
         self.all_solved = True
 
@@ -162,7 +169,8 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
                 progress_func=self.report_progress,
                 verbose=self.options.opf_options.verbose,
                 robust=self.options.opf_options.robust,
-                mip_framework=self.options.opf_options.mip_framework
+                mip_framework=self.options.opf_options.mip_framework,
+                opf_results=self.opf_results
             )
         else:
             opf_vars, model = run_linear_ntc_opf(
@@ -187,7 +195,8 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
                 progress_func=self.report_progress,
                 verbose=self.options.opf_options.verbose,
                 robust=self.options.opf_options.robust,
-                mip_framework=self.options.opf_options.mip_framework
+                mip_framework=self.options.opf_options.mip_framework,
+                opf_results=self.opf_results
             )
 
         # pack the results
@@ -246,6 +255,18 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
         self.results.worst_contingency_flow = opf_vars.branch_vars.worst_contingency_flow[0, :]
         self.results.worst_contingency_loading = opf_vars.branch_vars.worst_contingency_loading[0, :]
         self.results.alpha_n1_worst = opf_vars.branch_vars.alpha_n1_worst[0, :]
+        # keep only the ties of rows the report can show
+        tie: Tuple[int, int, float, float, float]
+        for tie in opf_vars.branch_vars.worst_contingency_ties:
+            tie_branch: int = tie[0]
+            row_loading_pct: float = 100.0 * max(
+                float(opf_vars.branch_vars.worst_contingency_loading[0, tie_branch]),
+                abs(float(opf_vars.branch_vars.loading[0, tie_branch])))
+            if (opf_vars.branch_vars.monitor_logic[0, tie_branch]
+                    and row_loading_pct >= self.options.loading_threshold_to_report):
+                self.results.worst_contingency_ties.append((0,) + tie)
+            else:
+                pass  # the report never displays this branch
 
         self.results.converged = opf_vars.acceptable_solution
 

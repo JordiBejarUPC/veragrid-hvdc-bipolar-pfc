@@ -17,9 +17,10 @@ from VeraGridEngine.Simulations.NTC.ntc_driver import (
     select_ntc_contingency_groups,
 )
 from VeraGridEngine.Simulations.NTC.ntc_ts_results import OptimalNetTransferCapacityTimeSeriesResults
+from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.driver_template import TimeSeriesDriverTemplate
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
-from VeraGridEngine.basic_structures import Logger, IntVec
+from VeraGridEngine.basic_structures import Logger, IntVec, BoolVec
 from VeraGridEngine.enumerations import SimulationTypes
 
 
@@ -29,6 +30,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         "unresolved_counter",
         "installed_alpha",
         "installed_alpha_n1",
+        "opf_time_series_results",
     )
 
     tpe = SimulationTypes.OptimalNetTransferCapacityTimeSeries_run
@@ -36,13 +38,15 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
     def __init__(self, grid: MultiCircuit,
                  options: OptimalNetTransferCapacityOptions,
                  time_indices: IntVec | None,
-                 clustering_results: Union[ClusteringResults, None] = None):
+                 clustering_results: Union[ClusteringResults, None] = None,
+                 opf_time_series_results: OptimalPowerFlowTimeSeriesResults | None = None):
         """
 
         :param grid: MultiCircuit Object
         :param options: Optimal net transfer capacity options
         :param time_indices: time index to start (optional)
         :param clustering_results: ClusteringResults (optional)
+        :param opf_time_series_results: OPF time series to init NTC
         """
         TimeSeriesDriverTemplate.__init__(
             self,
@@ -60,6 +64,9 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.installed_alpha = None
         self.installed_alpha_n1 = None
+
+        # the OPF dispatch replaces the grid generation, batteries, shedding and phase shifter angles
+        self.opf_time_series_results: OptimalPowerFlowTimeSeriesResults | None = opf_time_series_results
 
     def opf(self):
         """
@@ -87,7 +94,32 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         contingency_groups_used: List[ContingencyGroup] = select_ntc_contingency_groups(
             self.grid, self.options.opf_options.contingency_groups_used)
 
+        # The OPF stores one row per time step it solved, so locate each NTC time step by its date
+        # A time step the OPF did not solve results in a -1
+        opf_rows: IntVec = np.full(len(self.time_indices), -1, dtype=int)
+        if self.opf_time_series_results is not None:
+            opf_dates: np.ndarray = np.asarray(self.opf_time_series_results.time_array, dtype='datetime64[ns]')
+            ntc_dates: np.ndarray = np.asarray(self.grid.time_profile[self.time_indices], dtype='datetime64[ns]')
+            # binary search of every NTC date among the sorted OPF dates
+            order: IntVec = np.argsort(opf_dates)
+            position: IntVec = np.minimum(np.searchsorted(opf_dates[order], ntc_dates), len(order) - 1)
+            found: BoolVec = opf_dates[order][position] == ntc_dates
+            opf_rows = np.where(found, order[position], -1)
+        else:
+            pass  # every time step starts from the grid values
+
         for t_idx, t in enumerate(self.time_indices):
+
+            opf_results_t: OptimalPowerFlowTimeSeriesResults | None = None
+            opf_row: int | None = None
+            if self.opf_time_series_results is None:
+                pass  # start from the grid values
+            elif opf_rows[t_idx] < 0:
+                self.logger.add_warning("The OPF time series did not solve this time step, so the NTC "
+                                        "starts from the original values", value=str(self.grid.time_profile[t]))
+            else:
+                opf_results_t = self.opf_time_series_results
+                opf_row = int(opf_rows[t_idx])
 
             if self.options.strict_formulation:
 
@@ -113,7 +145,9 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                     progress_func=None,
                     verbose=self.options.opf_options.verbose,
                     robust=self.options.opf_options.robust,
-                    mip_framework=self.options.opf_options.mip_framework
+                    mip_framework=self.options.opf_options.mip_framework,
+                    opf_results=opf_results_t,
+                    opf_t_idx=opf_row
                 )
             else:
                 opf_vars, model = run_linear_ntc_opf(
@@ -138,7 +172,9 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                     progress_func=None,
                     verbose=self.options.opf_options.verbose,
                     robust=self.options.opf_options.robust,
-                    mip_framework=self.options.opf_options.mip_framework
+                    mip_framework=self.options.opf_options.mip_framework,
+                    opf_results=opf_results_t,
+                    opf_t_idx=opf_row
                 )
 
             if t_idx == 0:
@@ -176,11 +212,28 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.results.worst_contingency_flow[t_idx, :] = opf_vars.branch_vars.worst_contingency_flow[0, :]
             self.results.worst_contingency_loading[t_idx, :] = opf_vars.branch_vars.worst_contingency_loading[0, :]
             self.results.alpha_n1_worst[t_idx, :] = opf_vars.branch_vars.alpha_n1_worst[0, :]
+            # keep only the ties of rows the report can show
+            for tie in opf_vars.branch_vars.worst_contingency_ties:
+                tie_branch: int = tie[0]
+                row_loading_pct: float = 100.0 * max(
+                    float(opf_vars.branch_vars.worst_contingency_loading[0, tie_branch]),
+                    abs(float(opf_vars.branch_vars.loading[0, tie_branch])))
+                if (opf_vars.branch_vars.monitor_logic[0, tie_branch]
+                        and row_loading_pct >= self.options.loading_threshold_to_report):
+                    self.results.worst_contingency_ties.append((t_idx,) + tie)
+                else:
+                    pass  # the report never displays this branch
 
-            # the snapshot LP always runs at its internal t = 0, so re-stamp every report
-            # entry with the time series step index before accumulating
-            for report_entry in opf_vars.branch_vars.contingency_flow_data:
-                self.results.contingency_flows_list.append((t_idx,) + tuple(report_entry[1:]))
+            # The time series only reads the relaxed rows back (total slack per step). Keeping every
+            # admitted N-1 row instead grows the memory.
+            if not self.options.strict_formulation:
+                for report_entry in opf_vars.branch_vars.contingency_flow_data:
+                    if abs(report_entry[4]) + abs(report_entry[5]) > 0.0:
+                        self.results.contingency_flows_list.append((t_idx,) + tuple(report_entry[1:]))
+                    else:
+                        pass  # the limit held without relaxation
+            else:
+                pass  # the strict formulation has no contingency slacks to accumulate
 
             self.results.hvdc_Pf[t_idx, :] = opf_vars.hvdc_vars.flows[0, :]
             self.results.hvdc_loading[t_idx, :] = opf_vars.hvdc_vars.loading[0, :]
@@ -190,6 +243,10 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
             self.results.converged[t_idx] = opf_vars.acceptable_solution
             self.results.inter_area_flows[t_idx] = opf_vars.inter_area_flows[0]
+
+            # The step results are copied, so release this step LP (several GB on national grids
+            # with N-1) now; otherwise it stays alive while the next step builds its own
+            del opf_vars, model
 
             # update progress bar
             self.report_progress2(t_idx, len(self.time_indices))

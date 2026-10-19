@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VeraGrid Web - Power Systems Simulation</title>
+    <link rel="stylesheet" href="/app/vendor/tabulator/tabulator_midnight.min.css">
     <link rel="stylesheet" href="/app/css/style.css">
     <link rel="stylesheet" href="/app/vendor/maplibre/maplibre-gl.css">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -27,6 +28,7 @@
                 <button id="btn-new" class="btn btn-secondary" title="Create New Blank Circuit">+ New</button>
                 <input type="file" id="file-input" accept=".veragrid,.gridcal,.raw,.m,.zip" style="display: none;">
                 <button id="btn-open" class="btn btn-secondary" title="Upload Grid File">📂 Open Grid</button>
+                <button id="btn-server-models" class="btn btn-secondary" type="button">Server models</button>
                 <button id="btn-export" class="btn btn-secondary" title="Export as .veragrid" disabled>💾 Export</button>
                 <button id="btn-cluster-modal" class="btn btn-secondary cluster-pill" title="Cluster Nodes & Status">🌐 <span id="cluster-summary-text">Nodes: ...</span></button>
                 <div id="auth-container" class="auth-container">
@@ -82,19 +84,40 @@
                 <!-- View 1: Schematic Single-Line Diagram -->
                 <section id="view-schematic" class="view-panel active">
                     <div class="canvas-toolbar">
+                        <select id="schematic-select" class="form-select form-select-sm" aria-label="Schematic"></select>
+                        <button id="schematic-new" class="tool-btn" title="Create an empty schematic">+ Schematic</button>
+                        <button id="schematic-from-grid" class="tool-btn" title="Create a schematic containing the current grid">From grid</button>
                         <button id="btn-zoom-in" class="tool-btn" title="Zoom In">+</button>
                         <button id="btn-zoom-out" class="tool-btn" title="Zoom Out">−</button>
                         <button id="btn-zoom-fit" class="tool-btn" title="Fit to View">⛶ Fit</button>
+                        <button id="schematic-export-svg" class="tool-btn" title="Export the visible schematic as SVG">SVG ↓</button>
                         <label class="toggle-label">
                             <input type="checkbox" id="chk-show-labels" checked> Labels
                         </label>
                         <label class="toggle-label">
                             <input type="checkbox" id="chk-show-heatmap" checked> Results Heatmap
                         </label>
-                        <span class="toolbar-hint">Drag canvas to pan &bull; Scroll to zoom &bull; Click node for info</span>
+                        <span class="toolbar-hint" id="schematic-hint">Drag to pan · Scroll to zoom · Double-click equipment to edit</span>
                     </div>
                     <div id="canvas-wrapper">
-                        <canvas id="sld-canvas"></canvas>
+                        <aside class="schematic-palette" aria-label="Schematic tools">
+                            <span class="palette-title">Equipment</span>
+                            <button type="button" data-schematic-tool="select" aria-pressed="true">↖ Select / move</button>
+                            <button type="button" data-schematic-tool="BusDevice" aria-pressed="false">━ Busbar</button>
+                            <button type="button" data-schematic-tool="LineDevice" aria-pressed="false">┐ AC line</button>
+                            <button type="button" data-schematic-tool="Transformer2WDevice" aria-pressed="false">◎ Transformer</button>
+                            <button type="button" data-schematic-tool="SwitchDevice" aria-pressed="false">╱ Switch</button>
+                            <button type="button" data-schematic-tool="DCLineDevice" aria-pressed="false">⎓ DC line</button>
+                            <button type="button" data-schematic-tool="HVDCLineDevice" aria-pressed="false">⇄ HVDC</button>
+                            <button type="button" data-schematic-tool="GeneratorDevice" aria-pressed="false">∿ Generator</button>
+                            <button type="button" data-schematic-tool="LoadDevice" aria-pressed="false">▽ Load</button>
+                            <button type="button" data-schematic-tool="BatteryDevice" aria-pressed="false">▤ Battery</button>
+                            <button type="button" data-schematic-tool="ShuntDevice" aria-pressed="false">⊥ Shunt</button>
+                            <p>Place buses on the sheet. Connect two buses for a branch. Select a bus to attach equipment.</p>
+                            <span class="palette-title">Voltage · kV</span>
+                            <div class="voltage-legend"><span style="color:#d68aff">● ≥300</span><span style="color:#65b3ff">● ≥132</span><span style="color:#f6bf62">● ≥60</span><span style="color:#6ed6ac">● ≥10</span></div>
+                        </aside>
+                        <div id="sld-canvas" tabindex="0" role="application" aria-label="Grid schematic editor"></div>
                         <div id="sld-tooltip" class="tooltip hidden"></div>
                     </div>
                 </section>
@@ -136,24 +159,22 @@
                 <!-- View 3: Equipment Data Tables -->
                 <section id="view-tables" class="view-panel">
                     <div class="tables-toolbar">
-                        <div class="sub-tabs">
-                            <button class="sub-tab active" data-device="buses">Buses</button>
-                            <button class="sub-tab" data-device="lines">Lines</button>
-                            <button class="sub-tab" data-device="transformers">Transformers</button>
-                            <button class="sub-tab" data-device="generators">Generators</button>
-                            <button class="sub-tab" data-device="loads">Loads</button>
-                            <button class="sub-tab" data-device="batteries">Batteries</button>
-                            <button class="sub-tab" data-device="shunts">Shunts</button>
+                        <div class="collection-controls">
+                            <label for="object-type">Collection</label>
+                            <select id="object-type" class="form-select" aria-label="Engine object collection"></select>
+                            <button id="object-add" class="btn btn-primary" type="button"><span aria-hidden="true">+</span> Add object</button>
                         </div>
-                        <div class="search-box">
-                            <input type="text" id="table-search" placeholder="Filter devices..." class="search-input">
+                        <div class="table-search-field">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                            <input type="search" id="table-search" placeholder="Search name, code or ID…" aria-label="Search objects" class="search-input">
                         </div>
                     </div>
                     <div id="table-wrapper">
-                        <table id="device-table" class="data-table">
-                            <thead id="device-table-head"></thead>
-                            <tbody id="device-table-body"></tbody>
-                        </table>
+                        <div id="device-table" aria-label="Equipment properties"></div>
+                    </div>
+                    <div class="table-footer">
+                        <span id="table-status" role="status">Open a circuit to edit its objects.</span>
+                        <span class="table-edit-hint">Double-click to edit <span aria-hidden="true">·</span> <kbd>Enter</kbd> to save <span aria-hidden="true">·</span> <kbd>Esc</kbd> to cancel</span>
                     </div>
                 </section>
 
@@ -346,6 +367,16 @@
     </div>
 
     <!-- Application ES Modules (Zero Framework / Plain JS) -->
+    <dialog id="server-model-dialog">
+        <form method="dialog">
+            <h2>Server models</h2>
+            <label for="server-model-select">Stored file and model</label>
+            <select id="server-model-select" size="10" aria-label="Stored model"></select>
+            <p id="server-model-status" role="status"></p>
+            <button id="btn-load-server-model" type="button" class="btn btn-primary">Open model</button>
+            <button type="submit" class="btn btn-secondary">Close</button>
+        </form>
+    </dialog>
     <script type="module" src="/app/js/app.js"></script>
 </body>
 </html>

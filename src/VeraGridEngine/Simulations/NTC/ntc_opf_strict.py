@@ -16,6 +16,8 @@ from VeraGridEngine.enumerations import MIPSolvers, MIPFramework, ZonalGrouping
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -33,6 +35,7 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnal
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_driver import compute_alpha, compute_alpha_n1, \
     compute_dP
 from VeraGridEngine.Simulations.NTC.ntc_opf import (add_corrective_contingency_formulation,
+                                                    apply_opf_dispatch,
                                                     get_contingency_monitorable_branches,
                                                     compute_vsc_pmode3_saturation_rates,
                                                     fill_worst_contingency_per_branch,
@@ -309,6 +312,7 @@ class BranchNtcVars:
         "worst_contingency_flow",
         "worst_contingency_loading",
         "alpha_n1_worst",
+        "worst_contingency_ties",
     )
 
     def __init__(self, nt: int, n_elm: int):
@@ -341,6 +345,9 @@ class BranchNtcVars:
         self.worst_contingency_loading = np.zeros((nt, n_elm), dtype=float)
         self.alpha_n1_worst = np.zeros((nt, n_elm), dtype=float)
 
+        # branch, group, N-1 flow (MW), N-1 loading (p.u.), alpha N-1 of the groups tied with the worst
+        self.worst_contingency_ties: List[Tuple[int, int, float, float, float]] = list()
+
     def get_values(self, Sbase: float, model: OrToolsLpModel) -> "BranchNtcVars":
         """
         Return an instance of this class where the arrays content are not LP vars but their value
@@ -360,6 +367,7 @@ class BranchNtcVars:
         data.worst_contingency_flow = self.worst_contingency_flow
         data.worst_contingency_loading = self.worst_contingency_loading
         data.alpha_n1_worst = self.alpha_n1_worst
+        data.worst_contingency_ties = self.worst_contingency_ties
 
         for t in range(nt):
             for i in range(n_elm):
@@ -846,15 +854,10 @@ def add_linear_branches_formulation(t_idx: int,
                     name=join("dc_flow_", [t_idx, m], "_")
                 )
 
-                # DC Branch
-                # compute the branch susceptance
-                if branch_data_t.R[m] == 0.0:
-                    bk = 1e-6  # setting a value too low will "break" the linear solver
-                else:
-                    bk = 1.0 / branch_data_t.R[m]
-
+                # DC Branch: R x P = ΔV. Dividing by R instead puts 1/R in the matrix, and HiGHS
+                # rejects entries above 1e15 (this fixes an ideal cable as it has an R of 1e-20) 
                 prob.add_cst(
-                    cst=branch_vars.flows[t_idx, m] == bk * (bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to]),
+                    cst=branch_data_t.R[m] * branch_vars.flows[t_idx, m] == bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to],
                     name=join("dc_flows_", [t_idx, m], "_")
                 )
 
@@ -1143,9 +1146,6 @@ def add_linear_branches_contingencies_formulation(t_idx: int,
                 monitor_only_sensitive_branches=monitor_only_sensitive_branches,
                 structural_ntc=structural_ntc, ntc_load_rule=ntc_load_rule,
                 alpha_threshold=alpha_threshold, alpha_n1_abs=alpha_n1_abs, prob=prob)
-
-    # copy the contingency rates
-    branch_vars.contingency_rates[t_idx, :] = branch_data_t.contingency_rates
 
     return f_obj
 
@@ -1520,7 +1520,9 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
                               progress_func: Union[None, Callable[[float], None]] = None,
                               verbose: int = 0,
                               robust: bool = False,
-                              mip_framework: MIPFramework = MIPFramework.PuLP) -> Tuple[NtcVars, LpModel]:
+                              mip_framework: MIPFramework = MIPFramework.PuLP,
+                              opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults | None = None,
+                              opf_t_idx: int | None = None) -> Tuple[NtcVars, LpModel]:
     """
 
     :param grid: MultiCircuit instance
@@ -1544,6 +1546,9 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
     :param progress_func: function to report progress
     :param verbose: Verbosity level
     :param robust: Robust optimization?
+    :param mip_framework: MIPFramework to use
+    :param opf_results: OPF results to initialize the NTC
+    :param opf_t_idx: Row of time series OPF results that belongs to t, or None for snapshots
     :return: NtcVars class with the results
     """
     mode_2_int = {
@@ -1583,6 +1588,14 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
                                                         bus_dict=bus_dict,
                                                         areas_dict=areas_dict,
                                                         logger=logger)
+    if opf_results is not None:
+        apply_opf_dispatch(nc=nc, opf_results=opf_results, opf_t_idx=opf_t_idx)
+    else:
+        pass  # start from the grid values
+
+    # The N-1 report divides by these ratings even when no contingency row enters the LP
+    # so copy them unconditionally
+    mip_vars.branch_vars.contingency_rates[t_idx, :] = nc.passive_branch_data.contingency_rates
 
     # branch index, branch object, flow sense w.r.t the area exchange
     bus_a1_idx_set = set(bus_a1_idx)
@@ -1887,9 +1900,18 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
         worst_flow=vars_v.branch_vars.worst_contingency_flow[t_idx, :],
         worst_loading=vars_v.branch_vars.worst_contingency_loading[t_idx, :],
         alpha_n1_worst=vars_v.branch_vars.alpha_n1_worst[t_idx, :],
+        tied_groups=vars_v.branch_vars.worst_contingency_ties,
+        branch_data=nc.passive_branch_data,
         solved_flows=solved_flows,
         corrective_addons_mw=corrective_addons_mw,
     )
+
+    # The compact states and their coordinator reference each other through a numpy object
+    # array, which the garbage collector cannot traverse
+    if controlled_states is not None:
+        controlled_states.states.fill(None)
+    else:
+        pass  # no compact contingency states to release
 
     # fill the power shift
     vars_v.power_shift = vars_v.bus_vars.delta_p[:, bus_a1_idx]

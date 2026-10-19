@@ -35,7 +35,7 @@ from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template imp
     get_generator_thevenin_rl_emt_template_with_ref,
     get_generator_unbalanced_thevenin_rl_emt_template,
 )
-from VeraGridEngine.Utils.Symbolic.bus_emt_template import BusEmtTemplate, get_bus_emt_template
+from VeraGridEngine.Utils.Symbolic.bus_emt_template import get_bus_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 
 
@@ -85,11 +85,6 @@ def _build_thevenin_case(unbalanced_source=False, unequal_load=False, bergeron=F
 
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
-    # The grounded RL load exposes a neutral port, grounded by its own model.
-    demand.emt_model = BusEmtTemplate(
-        vf=grid.var_factory, mask=np.array([True, True, True, True]),
-        is_dc=False, name="Demand_emt",
-    ).block
     source_template = (get_generator_unbalanced_thevenin_rl_emt_template if unbalanced_source
                        else get_generator_thevenin_rl_emt_template_with_ref)
     set_emt_model(generator, source_template(grid.var_factory).block, grid.var_factory)
