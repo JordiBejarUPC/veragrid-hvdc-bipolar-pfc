@@ -940,9 +940,9 @@ class JitAdSolver:
 
         use_dense_solver = (n_eqs <= self.dense_threshold)
 
-        pr = profile.Profile()
-        pr.disable()
-        pr.enable()
+        # pr = profile.Profile()
+        # pr.disable()
+        # pr.enable()
 
         t = np.linspace(self.t0, self.t_end, self.steps + 1, dtype=np.float64)
         self.t = t
@@ -1323,8 +1323,8 @@ class JitAdSolver:
         else:
             pass
 
-        pr.disable()
-        pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
+        # pr.disable()
+        # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:
