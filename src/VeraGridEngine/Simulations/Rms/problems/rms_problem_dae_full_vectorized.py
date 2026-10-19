@@ -53,7 +53,7 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
     dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
 )
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.IO.fmu.co_simulation import (
     advance_rms_fmu_cs_devices,
@@ -2259,7 +2259,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         :return: None.
         """
-        self._procedural_logic_updater = build_boundary_updater_from_block(self)
+        self._procedural_logic_updater = build_boundary_updater_from_block(
+            problem=self,
+            expression_mode=ProceduralExpressionMode.Interpreted,
+        )
 
     def _validate_deferred_mode_parameter_sources(self) -> None:
         """Reject null full-vectorized RMS modes without a startup owner.
@@ -2298,6 +2301,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._manufacturer_native_runtime_session = runtime_session
         self._procedural_logic_updater = build_boundary_updater_from_block(
             problem=self,
+            expression_mode=ProceduralExpressionMode.Interpreted,
             runtime_session=runtime_session,
             model_mode=2 if runtime_session is not None else None,
         )

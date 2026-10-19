@@ -16,7 +16,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.BasicBlockCatalog import get_basic_block_catalog_descriptor_by_key
 from VeraGridEngine.Templates.BasicBlockCatalog import load_basic_block_catalog_template
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block
+from VeraGridEngine.Utils.procedural_logic import ProceduralExpressionMode, build_boundary_updater_from_block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -154,7 +154,10 @@ def test_rms_update_variable_params_applies_catalog_procedural_logic() -> None:
     problem._continuous_runtime_events = dict()
     problem._scheduled_mode_events = dict()
     problem._mode_event_cursor = dict()
-    problem._block_boundary_updater = build_boundary_updater_from_block(problem)
+    problem._block_boundary_updater = build_boundary_updater_from_block(
+        problem=problem,
+        expression_mode=ProceduralExpressionMode.Interpreted,
+    )
 
     RmsProblemDae.update_variable_params(problem, t=0.0, x_snapshot=np.zeros(len(ordered_vars), dtype=float))
 

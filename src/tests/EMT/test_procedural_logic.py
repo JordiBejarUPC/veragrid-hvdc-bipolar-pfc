@@ -27,6 +27,8 @@ from VeraGridEngine.Utils.procedural_logic import (
     lastvalue,
     picdro,
     ProceduralLogicCodec,
+    ProceduralExpressionMode,
+    hard_saturation,
     reset,
     sampled_value,
     select,
@@ -925,9 +927,16 @@ def test_boundary_updater_rejects_duplicate_procedural_mode_writers() -> None:
         _ = build_boundary_updater_from_block(problem)
 
 
-def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
-    """Evaluate procedural ``atan2(imaginary, real)`` without generated code.
+@pytest.mark.parametrize("expression_mode", tuple(ProceduralExpressionMode))
+@pytest.mark.parametrize("fused_support", (True, False))
+def test_sampled_value_uses_declarative_atan2_argument_order(
+        expression_mode: ProceduralExpressionMode,
+        fused_support: bool,
+) -> None:
+    """Preserve expression evaluation and reset across procedural execution paths.
 
+    :param expression_mode: Explicit compiled or interpreted expression execution.
+    :param fused_support: Select a fusible sample or a standalone saturation.
     :return: None.
     """
     vf: VarFactory = VarFactory()
@@ -947,6 +956,16 @@ def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
             ),
         )),
     )
+    # Saturation excludes fusion, exercising individual compound evaluators.
+    if fused_support:
+        pass
+    else:
+        block.procedural_logic = list((hard_saturation(
+            output=angle,
+            u=atan2(imaginary, real),
+            u_min=Const(-math.pi),
+            u_max=Const(math.pi),
+        ),))
     block.unify_blocks()
     block = Block.parse(
         data=block.to_dict(),
@@ -957,7 +976,10 @@ def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
         glob_time=vf.add_var("t_glob_atan2"),
         static_parameter_values_mapping=dict(),
     )
-    updater: BoundaryUpdateWrapper | None = build_boundary_updater_from_block(problem)
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem=problem,
+        expression_mode=expression_mode,
+    )
 
     assert updater is not None
 
@@ -969,6 +991,15 @@ def test_sampled_value_uses_declarative_atan2_argument_order() -> None:
 
     angle_idx: int = problem.uid2idx_event_params[angle.uid]
     assert parameters[angle_idx] == pytest.approx(math.pi / 2.0)
+    assert (updater._compiled_plan is not None) == (
+        fused_support and expression_mode == ProceduralExpressionMode.Compiled
+    )
+
+    # Reset must retain the selected mode when rebuilding expression evaluators.
+    updater.reset()
+    state[problem.get_var_idx(imaginary)] = -1.0
+    updater.update(t=0.0, x=state, params=parameters)
+    assert parameters[angle_idx] == pytest.approx(-math.pi / 2.0)
 
 
 def test_procedural_logic_demo_path_trips_mode_during_simulation() -> None:

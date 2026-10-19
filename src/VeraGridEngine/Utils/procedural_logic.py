@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+from enum import Enum
 
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
@@ -106,8 +107,15 @@ def _read_procedural_integer(
         )
 
 
+class ProceduralExpressionMode(Enum):
+    """Select procedural evaluation explicitly at the solver boundary."""
+
+    Compiled = 1
+    Interpreted = 2
+
+
 class ProceduralProblem(Protocol):
-    """Declare the EMT surface required by procedural runtime logic."""
+    """Declare the runtime surface required by procedural logic."""
 
     __slots__ = ()
 
@@ -181,18 +189,6 @@ class ProceduralProblem(Protocol):
 
     def get_procedural_expression_compiler(self) -> ProceduralExpressionCompiler:
         """Return the shared problem-local expression compiler."""
-        ...
-
-    def use_compiled_procedural_expressions(self) -> bool:
-        """Return whether bound procedural expressions must use compiled kernels."""
-        ...
-
-    def set_compiled_procedural_expressions_enabled(self, enabled: bool) -> None:
-        """Select compiled or interpreted procedural expression binding.
-
-        :param enabled: ``True`` to compile standalone expression evaluators.
-        :return: None.
-        """
         ...
 
 
@@ -642,11 +638,13 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         self._compiled_expressions_enabled: bool = True
         self._output_parameter_indices: List[int] = list()
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
-        Bind the logic to a concrete EMT problem.
+        Bind the logic to a concrete RMS or EMT problem.
 
-        :param problem: EMT problem owning the block and variable maps.
+        :param expression_mode: Explicit compiled or interpreted expression binding.
+        :param problem: RMS or EMT problem owning the block and variable maps.
         :return: None
         """
         self._problem = problem
@@ -655,7 +653,7 @@ class ProceduralLogicBase(ProceduralLogicEntryContract[Expr]):
         self._comparison_expr_cache = dict()
         self._expr_binding_cache = dict()
         self._compiled_expr_cache = dict()
-        self._compiled_expressions_enabled = problem.use_compiled_procedural_expressions()
+        self._compiled_expressions_enabled = expression_mode == ProceduralExpressionMode.Compiled
         self._output_parameter_indices = list()
 
     def _register_output_parameter_index(self, parameter_index: int) -> None:
@@ -1132,13 +1130,15 @@ class DelayedSwitchEventLogic(ProceduralLogicBase):
         self.pending_event_time: Optional[float] = None
         self.fired: bool = False
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """Resolve the local switch-position mode and clear runtime state.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound RMS or EMT problem.
         :return: None.
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var: Var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1238,14 +1238,16 @@ class FixedSampleLogic(ProceduralLogicBase):
         self.output_idx = -1
         self.initialized = False
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime output slot for this logic entry.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1318,14 +1320,16 @@ class SampledValueLogic(ProceduralLogicBase):
         self.output_idx: int = -1
         self._source_eval: ProceduralNumericEvaluator | None = None
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime output slot for this sampled value.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         if self.output_var_uid is None:
             output_var: Var = _find_var_by_name(
                 problem.sys_block,
@@ -1405,13 +1409,15 @@ class HardSaturationLogic(ProceduralLogicBase):
         self._u_min_eval: ProceduralNumericEvaluator | None = None
         self._u_max_eval: ProceduralNumericEvaluator | None = None
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """Bind the saturation output and numeric evaluators to a problem.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Runtime problem that owns variables and parameter indices.
         :return: None.
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1472,13 +1478,15 @@ class TimeDelayLogic(ProceduralLogicBase):
         self.output_idx = -1
         self.history: List[Tuple[float, float]] = list()
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """Bind the delayed output and reset its sample history.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Runtime problem that owns variables and parameter indices.
         :return: None.
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1538,13 +1546,15 @@ class MovingAverageLogic(ProceduralLogicBase):
         self.output_idx = -1
         self.history: List[Tuple[float, float]] = list()
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """Bind the moving-average output and reset its sample history.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Runtime problem that owns variables and parameter indices.
         :return: None.
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1618,13 +1628,15 @@ class GradientLimiterLogic(ProceduralLogicBase):
         self.held_value = 0.0
         self.initialized = False
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """Bind the gradient-limited output and reset its runtime state.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Runtime problem that owns variables and parameter indices.
         :return: None.
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1692,14 +1704,16 @@ class FlipFlopLogic(ProceduralLogicBase):
         self.state = 0.0
         self.initialized = False
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime output slot for the latch state.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1788,14 +1802,16 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
         self.initialized = False
         self.held_value = 0.0
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime output slot and reset the analog latch state.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
@@ -1909,14 +1925,16 @@ class PickupDropoffLogic(ProceduralLogicBase):
         self.pending_pickup_time: Optional[float] = None
         self.pending_drop_time: Optional[float] = None
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime output slot and clear the relay timers.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         if self.output_var_uid is None:
             output_var: Var = _find_var_by_name(
                 problem.sys_block,
@@ -2091,14 +2109,16 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         self.initialized = False
         self.last_reset_high = False
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve whether the reset target is a state variable or a runtime parameter.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         target_var = _find_var_by_name(problem.sys_block, self.target_var_name)
         self.target_state_idx = int(problem.uid2idx_vars.get(target_var.uid, -1))
         self.target_param_idx = int(problem.uid2idx_event_params.get(target_var.uid, -1))
@@ -2650,14 +2670,16 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
         self.trace_latched: List[float] = list()
         self.trace_mode: List[float] = list()
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the monitored state and runtime mode indices.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None
         """
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
         monitored_var = _find_var_by_name(problem.sys_block, self.monitored_var_name)
         self.mode_idx = int(problem.uid2idx_event_params[mode_var.uid])
@@ -2857,17 +2879,19 @@ class StartupHandoverLogic(ProceduralLogicBase):
         self.enable_time_idx = -1
         self.on_value_idx = -1
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the retained mode and enable-time runtime indices.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None.
         """
         mode_var: Var
         enable_time_var: Var
 
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
         enable_time_var = _find_var_by_name(problem.sys_block, self.enable_time_var_name)
         self.mode_idx = int(problem.uid2idx_event_params[mode_var.uid])
@@ -3009,10 +3033,12 @@ class ValveStateLogic(ProceduralLogicBase):
         self.valve_voltage_idx = -1
         self.valve_current_idx = -1
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the runtime and algebraic indices required by the valve logic.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None.
         """
@@ -3025,7 +3051,7 @@ class ValveStateLogic(ProceduralLogicBase):
         valve_voltage_var: Var
         valve_current_var: Var
 
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
         valve_type_var = _find_var_by_name(problem.sys_block, self.valve_type_var_name)
         gate_var = _find_var_by_name(problem.sys_block, self.gate_var_name)
@@ -3428,10 +3454,12 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         self.pending_transition_gate = np.zeros(3, dtype=float)
         self.current_gate = np.zeros(3, dtype=float)
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve the variable indices and initialize the first PWM interval.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Bound EMT problem.
         :return: None.
         """
@@ -3446,7 +3474,7 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         x0: Vec
         params0: Vec
 
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         mod_a_var = _find_var_by_name(problem.sys_block, self.mod_a_var_name)
         mod_b_var = _find_var_by_name(problem.sys_block, self.mod_b_var_name)
         mod_c_var = _find_var_by_name(problem.sys_block, self.mod_c_var_name)
@@ -3843,10 +3871,12 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         self.initialized = False
         self.interval_end_time = None
 
-    def bind(self, problem: ProceduralProblem) -> None:
+    def bind(self, problem: ProceduralProblem,
+             expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Resolve modulation, sampled-mode and carrier parameter indices.
 
+        :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: Concrete EMT problem.
         :return: None.
         """
@@ -3859,7 +3889,7 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         omega_sw_var: Var = _find_var_by_name(problem.sys_block, self.omega_sw_var_name)
         carrier_phase_var: Var | None = _find_var_by_name_optional(problem.sys_block, self.carrier_phase_var_name)
 
-        super().bind(problem)
+        super().bind(problem, expression_mode)
         self.mod_a_idx = int(problem.uid2idx_vars[mod_a_var.uid])
         self.mod_b_idx = int(problem.uid2idx_vars[mod_b_var.uid])
         self.mod_c_idx = int(problem.uid2idx_vars[mod_c_var.uid])
@@ -4612,7 +4642,7 @@ def build_compiled_procedural_boundary_plan(
     :param logic_entries: Bound procedural declarations in execution order.
     :return: Compiled plan, or ``None`` when the model requires the fallback path.
     """
-    if not problem.use_compiled_procedural_expressions() or len(logic_entries) == 0:
+    if len(logic_entries) == 0:
         return None
     else:
         pass
@@ -4706,23 +4736,27 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         "runtime_initialized",
         "_output_parameter_indices",
         "_compiled_plan",
+        "_expression_mode",
     ]
 
     def __init__(self,
                  problem: ProceduralProblem,
                  logic_entries: List[ProceduralLogicBase],
                  runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,
-                 model_mode: int | None = None) -> None:
+                 model_mode: int | None = None,
+                 expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
-        Bind all procedural logic entries to one EMT problem.
+        Bind all procedural logic entries to one RMS or EMT problem.
 
         :param problem: Bound EMT problem.
         :param logic_entries: Procedural logic entries attached to the root block.
         :param runtime_session: Optional driver-owned manufacturer-native session.
+        :param expression_mode: Solver-selected procedural expression execution mode.
         :param model_mode: Exact IEEE/CIGRE RMS or EMT mode number.
         :return: None
         """
         self.problem: ProceduralProblem = problem
+        self._expression_mode: ProceduralExpressionMode = expression_mode
         self.logic_entries: List[ProceduralLogicBase] = logic_entries
         self.runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = runtime_session
         self.model_mode: int | None = model_mode
@@ -4744,32 +4778,23 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             else:
                 fused_candidate = False
 
-        compiled_expressions_enabled: bool = problem.use_compiled_procedural_expressions()
-        if fused_candidate and compiled_expressions_enabled:
-            # Binding still resolves output/state indexes, but interpreted
-            # evaluators avoid eagerly compiling kernels that the fused plan
-            # will never call.
-            problem.set_compiled_procedural_expressions_enabled(False)
+        # Fused kernels own expression execution; binding only resolves their indexes.
+        binding_mode: ProceduralExpressionMode = expression_mode
+        if fused_candidate and expression_mode == ProceduralExpressionMode.Compiled:
+            binding_mode = ProceduralExpressionMode.Interpreted
         else:
             pass
-        try:
-            for logic in self.logic_entries:
-                logic.bind(problem)
-        finally:
-            if fused_candidate and compiled_expressions_enabled:
-                problem.set_compiled_procedural_expressions_enabled(True)
-            else:
-                pass
+        for logic in self.logic_entries:
+            logic.bind(problem, binding_mode)
 
         self._refresh_output_parameter_indices()
-        if self.runtime_session is None:
+        if self.runtime_session is None and expression_mode == ProceduralExpressionMode.Compiled:
             self._compiled_plan: CompiledProceduralBoundaryPlan | None = build_compiled_procedural_boundary_plan(
                 problem=self.problem,
                 logic_entries=self.logic_entries,
             )
         else:
-            # Native sessions keep their mixed Python dispatcher until their
-            # commit ordering is represented by the generated-kernel contract.
+            # RMS uses interpreted expressions; native sessions retain their ordered dispatcher.
             self._compiled_plan = None
 
     def _refresh_output_parameter_indices(self) -> None:
@@ -4847,7 +4872,7 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         else:
             logic: ProceduralLogicBase
             for logic in self.logic_entries:
-                logic.bind(self.problem)
+                logic.bind(self.problem, self._expression_mode)
             self._refresh_output_parameter_indices()
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
@@ -5695,6 +5720,7 @@ def build_boundary_updater_from_block(
         problem: ProceduralProblem,
         runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,
         model_mode: int | None = None,
+        expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled,
 ) -> Optional[BlockProceduralLogicUpdater]:
     """
     Build an isolated runtime updater from the logic attached to ``problem.sys_block``.
@@ -5705,6 +5731,7 @@ def build_boundary_updater_from_block(
 
     :param problem: Numerical problem containing the root block.
     :param runtime_session: Optional driver-owned manufacturer-native session.
+    :param expression_mode: Solver-selected procedural expression execution mode.
     :param model_mode: Exact IEEE/CIGRE RMS or EMT mode number.
     :return: Boundary updater or None.
     """
@@ -5747,4 +5774,5 @@ def build_boundary_updater_from_block(
         logic_entries=runtime_entries,
         runtime_session=runtime_session,
         model_mode=model_mode,
+        expression_mode=expression_mode,
     )
