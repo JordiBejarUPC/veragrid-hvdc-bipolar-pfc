@@ -2107,82 +2107,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
 #############################################################################################################################################################
-        if self.mode == DynamicSimulationMode.EMT:
 
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object,
-                                                                                             BranchParent):
-                self._remove_shared_branch_emt_root_refs()
-            else:
-                pass
+        if self.is_root_editor:
+            # is when we need to build measurementsblock if it is not built yet
+            if self.main_block.empty():
+                # if we don't have bus variables in in_vars, out_vars and external mapping
+                self.add_connection_vars_basic()
+                self.add_measurements_items()
 
-            if self.is_root_editor:
-                # Promote explicitly persisted interface nodes before interface
-                # reconciliation can remove their diagram records. Serialized
-                # blocks do not retain the runtime-only wrapper marker, so both RMS
-                # and EMT roots must recover it from the authoritative node type.
-                self._recover_legacy_root_interface_nodes()
-            else:
-                pass
 
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                expected_topology_inputs: dict[VarPowerFlowReferenceType, Var]
-                expected_topology_outputs: dict[VarPowerFlowReferenceType, Var]
-                current_input_refs: set[VarPowerFlowReferenceType]
-                current_output_refs: set[VarPowerFlowReferenceType]
-                expected_topology_inputs, expected_topology_outputs = build_expected_root_emt_interface_for_device(
-                    self.api_object,
-                )
-                current_input_refs = set(
-                    root_var.ref for root_var in self.main_block.in_vars
-                    if isinstance(root_var.ref, VarPowerFlowReferenceType)
-                )
-                current_output_refs = set(
-                    root_var.ref for root_var in self.main_block.out_vars
-                    if isinstance(root_var.ref, VarPowerFlowReferenceType)
-                )
-                root_topology_refs_added = (
-                        len(set(expected_topology_inputs.keys()) - current_input_refs) > 0
-                        or len(set(expected_topology_outputs.keys()) - current_output_refs) > 0
-                )
-            else:
-                pass
-
-            root_emt_interface_changed: bool = self._reconcile_root_emt_interface_from_current_topology()
-            removed_legacy_root_self_nodes: bool = self._remove_legacy_root_self_nodes()
-
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                self._remove_stale_root_interface_duplicate_children()
-                self._ensure_root_interface_wrapper_blocks_exist(create_missing=True)
-                self._ensure_root_interface_wrapper_nodes_exist()
-                self._record_template_root_interface_connection_intents()
-                self._canonicalize_persisted_root_interface_intents()
-            else:
-                pass
-
-            if root_emt_interface_changed:
-                self.has_unapplied_changes = True
-                self.changes_applied = False
-            elif removed_legacy_root_self_nodes:
-                self.has_unapplied_changes = True
-                self.changes_applied = False
-            else:
-                pass
-
-            requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
-                self.main_block)
-
-            # Automatically build items for models with no graphical info
-            if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+            elif not self.main_block.diagram.node_data:
+            # if it's the first time we open this block in the editor
                 if self.main_block.children:
+                    # when we open a model from a template for the first time
                     input_output_blocks: List[Block] = list()
                     block_positions_dict: Dict[int, Tuple[float, float]] = dict()
 
                     # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
 
-                    if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                        pass
-                    else:
-                        self.add_connection_blocks(input_output_blocks)
+                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
                     # Blocks in children --> self.main_block.children
 
                     layout_graph = self._build_elk_layout_graph(
@@ -2209,6 +2153,101 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                     for blk in input_output_blocks:
                         position = block_positions_dict[blk.uid]
+                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[blk.uid] = item
+
+                    if len(blockitems_list) != 0:
+                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                    else:
+                        pass
+
+                else:
+
+                    input_output_blocks: List[Block] = list()
+                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
+
+                    # Main block --> self.main_block
+
+                    layout_graph = self._build_elk_layout_graph(
+                        [self.main_block],
+                        input_output_blocks,
+                    )
+                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                    block_positions_dict.update(
+                        {
+                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                            for node in layout_result.graph.children
+                        }
+                    )
+
+                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+
+                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
+
+                    position = block_positions_dict[self.main_block.uid]
+                    item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
+                    blockitems_list.append(item)
+                    items_by_uid[self.main_block.uid] = item
+
+                    for blk in input_output_blocks:
+                        position = block_positions_dict[blk.uid]
+                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[blk.uid] = item
+
+                    if len(blockitems_list) != 0:
+                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
+                    else:
+                        pass
+
+
+        else:
+            # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
+            # self.main_block)
+
+            # if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
+            if not self.main_block.empty() and not self.main_block.diagram.node_data:
+                if self.main_block.children:
+                    # when we open a prebuild model for the first time
+                    input_output_blocks: List[Block] = list()
+                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
+
+                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
+
+
+                    self.add_connection_blocks(input_output_blocks)
+                    # Blocks in children --> self.main_block.children
+
+                    layout_graph = self._build_elk_layout_graph(
+                        self.main_block.children,
+                        input_output_blocks,
+                    )
+                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+                    block_positions_dict.update(
+                        {
+                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
+                            for node in layout_result.graph.children
+                        }
+                    )
+
+                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
+                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
+                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
+                    for child in self.main_block.children:
+                        position = block_positions_dict[child.uid]
+                        item = self.generate_block_item_for_block(child, position[0], position[1])
+                        blockitems_list.append(item)
+                        items_by_uid[child.uid] = item
+
+                    for blk in input_output_blocks:
+                        position = block_positions_dict[blk.uid]
                         item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
                         blockitems_list.append(item)
                         items_by_uid[blk.uid] = item
@@ -2218,262 +2257,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         pass
 
-                    # we need an algorithm to create the connections properly:
-                    # bends/corners not in the same place
-                    # prevent them from overlapping with other blocks
-                    # prevent them from overlapping with other connectors in the same direction
-                    # allow only 90degree angles, no 180.
-                    # once we have all the items created and well positioned we build the connections
-
-
                 elif not self.main_block.children:
-                    if self.is_root_editor:
-                        self.add_connection_items()
+                    if block_has_internal_equation_content(self.main_block):
+                        # when a block has only equations content
+                        self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
                     else:
-                        if block_has_internal_equation_content(self.main_block):
-                            self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
-                        else:
-                            # An empty user-authored Generic has no internal
-                            # operation to draw. Its nested view is intentionally a
-                            # blank canvas bounded only by the input/output wrappers.
-                            pass
+                        # when we open an empty generic block
+                        pass
 
-                        self.add_connection_items()
-                else:
-                    pass
-
-
-            # Build items for models with graphical info
-            elif not self.main_block.diagram.node_data:
-                # here we add the connection variables to the main block
-                if self.is_root_editor:
-                    self.add_connection_vars_basic()
-                else:
-                    pass
-                    # self.add_api_obj_mapping()
-                if self.mode == DynamicSimulationMode.RMS:
-                    self.add_measurements_items()
-                elif self.mode == DynamicSimulationMode.EMT:
                     self.add_connection_items()
                 else:
                     pass
-            else:
-                pass
-            # A legacy or partially bootstrapped atomic DAE can already own its
-            # interface-wrapper nodes while lacking the central operation node.
-            # Materialize that node before rebuilding so the saved diagram cannot
-            # remain as disconnected boundary ports around an empty canvas.
-            if atomic_leaf_has_internal_content and self.main_block.uid not in self.diagram.node_data:
-                self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
-            else:
-                pass
-
-            self.rebuild_scene_from_diagram()
-            if restore_missing_decomposed_connections:
-                self._restore_missing_decomposed_layout_connections()
-            else:
-                pass
-            if self.main_block.children or atomic_leaf_has_internal_content:
-                self._rebuild_missing_non_interface_connections(
-                    rebuild_interface_connections=(
-                            bootstrap_missing_non_interface_graphics
-                            or atomic_leaf_has_internal_content
-                    ),
-                )
-            else:
-                pass
-            if self.is_root_editor and self.mode == DynamicSimulationMode.EMT:
-                if isinstance(self.api_object, BranchParent) and self.api_object.emt_template is not None:
-                    self._repair_saved_branch_template_root_wires()
-                else:
-                    pass
-                self._rematerialize_root_interface_intents()
-            else:
-                pass
-
-            if auto_layout_root_interface or root_topology_refs_added or bootstrap_missing_non_interface_graphics:
-                self._layout_root_interface_items_around_content()
-            else:
-                pass
-
-        ###########################################################################################################################################################################
-        elif self.mode == DynamicSimulationMode.RMS:
-
-            # RMS must perform the same persisted-diagram migration as EMT
-            # before deciding whether the canvas needs its boundary wrappers.
-            # Otherwise a stale self node makes an empty Generic diagram look
-            # initialized and prevents its input/output items from being built.
-            removed_legacy_rms_self_nodes: bool = self._remove_legacy_root_self_nodes()
-            if removed_legacy_rms_self_nodes:
-                self.has_unapplied_changes = True
-                self.changes_applied = False
-            else:
-                pass
-
-            if self.is_root_editor:
-                # is when we need to build measurementsblock if it is not built yet
-                if self.main_block.empty():
-                    # if we don't have bus variables in in_vars, out_vars and external mapping
-                    self.add_connection_vars_basic()
-                    self.add_measurements_items()
-
-
-                elif not self.main_block.diagram.node_data:
-                # if it's the first time we open this block in the editor
-                    if self.main_block.children:
-                        # when we open a model from a template for the first time
-                        input_output_blocks: List[Block] = list()
-                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                        self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-                        # Blocks in children --> self.main_block.children
-
-                        layout_graph = self._build_elk_layout_graph(
-                            self.main_block.children,
-                            input_output_blocks,
-                        )
-                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                        block_positions_dict.update(
-                            {
-                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                                for node in layout_result.graph.children
-                            }
-                        )
-
-                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                        for child in self.main_block.children:
-                            position = block_positions_dict[child.uid]
-                            item = self.generate_block_item_for_block(child, position[0], position[1])
-                            blockitems_list.append(item)
-                            items_by_uid[child.uid] = item
-
-                        for blk in input_output_blocks:
-                            position = block_positions_dict[blk.uid]
-                            item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                            blockitems_list.append(item)
-                            items_by_uid[blk.uid] = item
-
-                        if len(blockitems_list) != 0:
-                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                        else:
-                            pass
-
-                    else:
-
-                        input_output_blocks: List[Block] = list()
-                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                        self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-
-                        # Main block --> self.main_block
-
-                        layout_graph = self._build_elk_layout_graph(
-                            [self.main_block],
-                            input_output_blocks,
-                        )
-                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                        block_positions_dict.update(
-                            {
-                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                                for node in layout_result.graph.children
-                            }
-                        )
-
-                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-
-                        position = block_positions_dict[self.main_block.uid]
-                        item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[self.main_block.uid] = item
-
-                        for blk in input_output_blocks:
-                            position = block_positions_dict[blk.uid]
-                            item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                            blockitems_list.append(item)
-                            items_by_uid[blk.uid] = item
-
-                        if len(blockitems_list) != 0:
-                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                        else:
-                            pass
-
-
-            else:
-                # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
-                # self.main_block)
-
-                # if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
-                if not self.main_block.empty() and not self.main_block.diagram.node_data:
-                    if self.main_block.children:
-                        # when we open a prebuild model for the first time
-                        input_output_blocks: List[Block] = list()
-                        block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                        # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-
-                        self.add_connection_blocks(input_output_blocks)
-                        # Blocks in children --> self.main_block.children
-
-                        layout_graph = self._build_elk_layout_graph(
-                            self.main_block.children,
-                            input_output_blocks,
-                        )
-                        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                        block_positions_dict.update(
-                            {
-                                int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                                for node in layout_result.graph.children
-                            }
-                        )
-
-                        # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-                        blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                        for child in self.main_block.children:
-                            position = block_positions_dict[child.uid]
-                            item = self.generate_block_item_for_block(child, position[0], position[1])
-                            blockitems_list.append(item)
-                            items_by_uid[child.uid] = item
-
-                        for blk in input_output_blocks:
-                            position = block_positions_dict[blk.uid]
-                            item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
-                            blockitems_list.append(item)
-                            items_by_uid[blk.uid] = item
-
-                        if len(blockitems_list) != 0:
-                            self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                        else:
-                            pass
-
-                    elif not self.main_block.children:
-                        if block_has_internal_equation_content(self.main_block):
-                            # when a block has only equations content
-                            self.generate_block_item_for_block(self.main_block, 480.0, 260.0)
-                        else:
-                            # when we open an empty generic block
-                            pass
-
-                        self.add_connection_items()
-                    else:
-                        pass
-            self.rebuild_scene_from_diagram()
-        else:
-            pass
-
+        self.rebuild_scene_from_diagram()
 
         self._initial_scene_fit_pending = True
 
@@ -9364,93 +9159,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return input_wrappers_by_ref, output_wrappers_by_ref
 
-    def _recover_legacy_root_interface_nodes(self) -> bool:
-        """
-        Recover missing interface-node types in legacy root diagrams.
-
-        Current files persist wrapper semantics as ``INPUT_CONN`` and
-        ``OUTPUT_CONN`` diagram nodes. Older diagrams can contain a pure
-        one-port shell with a missing or generic node type. Only shells whose
-        root reference belongs to the current device interface are migrated,
-        keeping this compatibility decision inside the GUI layer.
-
-        :return: ``True`` when any legacy diagram node was recovered.
-        """
-        child_block: Block
-        interface_var: Var | None
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        changed: bool = False
-        diagram_node: BlockDiagramNode | None
-        recovered_block_type: BlockType | None
-        recovered_x: float
-        recovered_y: float
-        input_index: int = 0
-        output_index: int = 0
-
-        if not self.is_root_editor:
-            return False
-        else:
-            pass
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-
-        for child_block in self.main_block.children:
-            interface_var = get_single_interface_var(child_block)
-            diagram_node = self.diagram.node_data.get(child_block.uid, None)
-            recovered_block_type = None
-
-            if interface_var is None or interface_var.ref is None:
-                pass
-            elif is_root_interface_shell_for_type(block_model=child_block,
-                                                  block_type=BlockType.INPUT_CONN) and (
-                    interface_var.ref in expected_inputs_by_ref):
-                recovered_block_type = BlockType.INPUT_CONN
-            elif is_root_interface_shell_for_type(block_model=child_block,
-                                                  block_type=BlockType.OUTPUT_CONN) and (
-                    interface_var.ref in expected_outputs_by_ref):
-                recovered_block_type = BlockType.OUTPUT_CONN
-            else:
-                pass
-
-            if recovered_block_type is None:
-                pass
-            elif diagram_node is not None and diagram_node.tpe == recovered_block_type.name:
-                pass
-            elif diagram_node is not None:
-                diagram_node.tpe = recovered_block_type.name
-                diagram_node.device_uid = child_block.uid
-                changed = True
-            elif recovered_block_type == BlockType.INPUT_CONN:
-                recovered_x = 100.0
-                recovered_y = 100.0 + (100.0 * input_index)
-                self.diagram.add_node(name=child_block.name,
-                                      x=recovered_x,
-                                      y=recovered_y,
-                                      tpe=recovered_block_type.name,
-                                      device_uid=child_block.uid)
-                changed = True
-            elif recovered_block_type == BlockType.OUTPUT_CONN:
-                recovered_x = 1020.0
-                recovered_y = 100.0 + (100.0 * output_index)
-                self.diagram.add_node(name=child_block.name,
-                                      x=recovered_x,
-                                      y=recovered_y,
-                                      tpe=recovered_block_type.name,
-                                      device_uid=child_block.uid)
-                changed = True
-            else:
-                pass
-
-            if recovered_block_type == BlockType.INPUT_CONN:
-                input_index += 1
-            elif recovered_block_type == BlockType.OUTPUT_CONN:
-                output_index += 1
-            else:
-                pass
-
-        return changed
-
     def _remove_stale_root_interface_duplicate_children(self) -> bool:
         """
         Remove leaked non-wrapper root-interface child shells from the root block.
@@ -13241,17 +12949,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         con: BlockDiagramConnection
 
         self.scene.clear_block_items()
-        if self.mode == DynamicSimulationMode.EMT:
-            # EMT persists one protected wrapper per authoritative network
-            # variable. Reconcile those individual identities before the
-            # diagram is materialized so every port retains its exact ref.
-            self._ensure_root_interface_wrapper_nodes_exist()
-            self._remove_stale_root_interface_duplicate_children()
-            self._refresh_interface_wrapper_scene_items()
-        else:
+        # if self.mode == DynamicSimulationMode.EMT:
+        #     # EMT persists one protected wrapper per authoritative network
+        #     # variable. Reconcile those individual identities before the
+        #     # diagram is materialized so every port retains its exact ref.
+        #     self._ensure_root_interface_wrapper_nodes_exist()
+        #     self._remove_stale_root_interface_duplicate_children()
+        #     self._refresh_interface_wrapper_scene_items()
+        # else:
             # RMS connection nodes can represent grouped measurement ports and
             # must retain their current multi-variable block representation.
-            pass
+            # pass
 
         # Recreate every persisted node, repairing old wrapper identities in place.
         for uid, node in self.diagram.node_data.items():
@@ -13287,108 +12995,107 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
                               BlockType.MEASUREMENTS_PLL]:
-                if self.mode == DynamicSimulationMode.EMT:
-                    # EMT interface nodes are individual protected views over
-                    # one authoritative root variable. Repair legacy identity
-                    # before building the corresponding graphical wrapper.
-                    repaired_wrapper: Block | None = self._build_root_interface_wrapper_block(
-                        block_type=block_type,
-                        fallback_block_model=block_model,
-                        interface_index=self._get_root_interface_index_from_expected_order(
-                            block_type=block_type,
-                            node_uid=uid,
-                        ),
-                        wrapper_uid=uid,
-                    )
-
-                    if repaired_wrapper is not None:
-                        block_model = repaired_wrapper
-                        wrapper_is_registered: bool = False
-                        child_block: Block
-                        for child_block in self.main_block.children:
-                            if child_block is block_model:
-                                wrapper_is_registered = True
-                            else:
-                                pass
-
-                        if wrapper_is_registered:
-                            pass
-                        else:
-                            self.main_block.add(block_model)
-
-                        # Persisted endpoints and legacy aliases must resolve
-                        # to the repaired wrapper UID used by the scene item.
-                        node.device_uid = uid
-                        node.name = block_model.name
-                        register_legacy_interface_uid_alias(
-                            aliases=legacy_interface_uid_aliases,
-                            old_uid=persisted_node_uid,
-                            repaired_uid=uid,
-                        )
-                        register_legacy_interface_uid_alias(
-                            aliases=legacy_interface_uid_aliases,
-                            old_uid=persisted_block_uid,
-                            repaired_uid=uid,
-                        )
-
-                        interface_var: Var | None = get_single_interface_var(block_model)
-                        if interface_var is not None:
-                            register_legacy_interface_uid_alias(
-                                aliases=legacy_interface_uid_aliases,
-                                old_uid=interface_var.uid,
-                                repaired_uid=uid,
-                            )
-                        else:
-                            pass
-
-                        protected_item: graph.ProtectedConnectionBlockItem = graph.ProtectedConnectionBlockItem(
-                            editor=self,
-                            var_factory=self.var_factory,
-                            name=block_model.name,
-                            mode=self.mode,
-                            api_object=self.api_object,
-                        )
-                        protected_item.set_subsystem(block_model)
-                        protected_item.position_changed_callback = self.build_position_changed_callback(uid)
-                        protected_item.build_item()
-                        protected_item.recolour()
-                        self.apply_diagram_node_color_to_block_item(protected_item)
-                        self.scene.add_block_item(block_uid=block_model.uid, item=protected_item)
-                        protected_item.setPos(QPointF(node.x, node.y))
-                        uid_to_blockitem[uid] = protected_item
-
-                        current_count: int = self.block_counters.get(block_type, 0) + 1
-                        self.block_counters[block_type] = current_count
-                    else:
-                        pass
-                elif self.mode == DynamicSimulationMode.RMS:
+                # if self.mode == DynamicSimulationMode.EMT:
+                #     # EMT interface nodes are individual protected views over
+                #     # one authoritative root variable. Repair legacy identity
+                #     # before building the corresponding graphical wrapper.
+                #     repaired_wrapper: Block | None = self._build_root_interface_wrapper_block(
+                #         block_type=block_type,
+                #         fallback_block_model=block_model,
+                #         interface_index=self._get_root_interface_index_from_expected_order(
+                #             block_type=block_type,
+                #             node_uid=uid,
+                #         ),
+                #         wrapper_uid=uid,
+                #     )
+                #
+                #     if repaired_wrapper is not None:
+                #         block_model = repaired_wrapper
+                #         wrapper_is_registered: bool = False
+                #         child_block: Block
+                #         for child_block in self.main_block.children:
+                #             if child_block is block_model:
+                #                 wrapper_is_registered = True
+                #             else:
+                #                 pass
+                #
+                #         if wrapper_is_registered:
+                #             pass
+                #         else:
+                #             self.main_block.add(block_model)
+                #
+                #         # Persisted endpoints and legacy aliases must resolve
+                #         # to the repaired wrapper UID used by the scene item.
+                #         node.device_uid = uid
+                #         node.name = block_model.name
+                #         register_legacy_interface_uid_alias(
+                #             aliases=legacy_interface_uid_aliases,
+                #             old_uid=persisted_node_uid,
+                #             repaired_uid=uid,
+                #         )
+                #         register_legacy_interface_uid_alias(
+                #             aliases=legacy_interface_uid_aliases,
+                #             old_uid=persisted_block_uid,
+                #             repaired_uid=uid,
+                #         )
+                #
+                #         interface_var: Var | None = get_single_interface_var(block_model)
+                #         if interface_var is not None:
+                #             register_legacy_interface_uid_alias(
+                #                 aliases=legacy_interface_uid_aliases,
+                #                 old_uid=interface_var.uid,
+                #                 repaired_uid=uid,
+                #             )
+                #         else:
+                #             pass
+                #
+                #         protected_item: graph.ProtectedConnectionBlockItem = graph.ProtectedConnectionBlockItem(
+                #             editor=self,
+                #             var_factory=self.var_factory,
+                #             name=block_model.name,
+                #             mode=self.mode,
+                #             api_object=self.api_object,
+                #         )
+                #         protected_item.set_subsystem(block_model)
+                #         protected_item.position_changed_callback = self.build_position_changed_callback(uid)
+                #         protected_item.build_item()
+                #         protected_item.recolour()
+                #         self.apply_diagram_node_color_to_block_item(protected_item)
+                #         self.scene.add_block_item(block_uid=block_model.uid, item=protected_item)
+                #         protected_item.setPos(QPointF(node.x, node.y))
+                #         uid_to_blockitem[uid] = protected_item
+                #
+                #         current_count: int = self.block_counters.get(block_type, 0) + 1
+                #         self.block_counters[block_type] = current_count
+                #     else:
+                #         pass
+                # elif self.mode == DynamicSimulationMode.RMS:
                     # RMS retains its current grouped measurement container;
                     # every variable in the block becomes one visible port.
-                    if block_model is not None:
-                        measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(
-                            editor=self,
-                            var_factory=self.var_factory,
-                            name=block_model.name,
-                            mode=self.mode,
-                            api_object=self.api_object,
-                        )
-                        measurements_item.set_subsystem(block_model)
-                        measurements_item.position_changed_callback = self.build_position_changed_callback(uid)
-                        measurements_item.build_item()
-                        measurements_item.recolour()
-                        self.apply_diagram_node_color_to_block_item(measurements_item)
-                        self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
-                        measurements_item.setPos(QPointF(node.x, node.y))
-                        uid_to_blockitem[node.device_uid] = measurements_item
+                if block_model is not None:
+                    measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(
+                        editor=self,
+                        var_factory=self.var_factory,
+                        name=block_model.name,
+                        mode=self.mode,
+                        api_object=self.api_object,
+                    )
+                    measurements_item.set_subsystem(block_model)
+                    measurements_item.position_changed_callback = self.build_position_changed_callback(uid)
+                    measurements_item.build_item()
+                    measurements_item.recolour()
+                    self.apply_diagram_node_color_to_block_item(measurements_item)
+                    self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+                    measurements_item.setPos(QPointF(node.x, node.y))
+                    uid_to_blockitem[node.device_uid] = measurements_item
 
-                        current_count = self.block_counters.get(block_type, 0) + 1
-                        self.block_counters[block_type] = current_count
-                    else:
-                        # A malformed persisted RMS boundary cannot be rendered
-                        # safely because its grouped port model is unavailable.
-                        pass
+                    current_count = self.block_counters.get(block_type, 0) + 1
+                    self.block_counters[block_type] = current_count
                 else:
+                    # A malformed persisted RMS boundary cannot be rendered
+                    # safely because its grouped port model is unavailable.
                     pass
+
             elif block_model is None:
                 # Malformed non-interface nodes are skipped without aborting the rebuild.
                 pass
@@ -13490,12 +13197,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Restore From/To pairs before branches are replayed. Both graphical
         # tags are rebound to one stable symbolic identity, and any legacy
         # downstream VarFactory edges are migrated to that identity.
-        if self.mode == DynamicSimulationMode.EMT:
+        # if self.mode == DynamicSimulationMode.EMT:
             # Only EMT uses individual protected wrappers. RMS grouped
             # MeasurementsItems are already materialized by the loop above.
-            self._materialize_missing_root_interface_scene_items(uid_to_blockitem)
-        else:
-            pass
+            # self._materialize_missing_root_interface_scene_items(uid_to_blockitem)
+        # else:
+        #     pass
 
         self._restore_signal_pair_relationships(
             signal_input_items=signal_in_items,
