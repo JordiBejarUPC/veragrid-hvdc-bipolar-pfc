@@ -1227,33 +1227,6 @@ class FmuSourceKind(str, Enum):
             return s
 
 
-class FmuBinaryInterface(Enum):
-    """Native FMI binary entry-point family required by one FMU."""
-
-    FMI_ONE_CO_SIMULATION = "fmi_one_co_simulation"
-    FMI_ONE_MODEL_EXCHANGE = "fmi_one_model_exchange"
-    FMI_TWO_CO_SIMULATION = "fmi_two_co_simulation"
-    FMI_TWO_MODEL_EXCHANGE = "fmi_two_model_exchange"
-    FMI_THREE_CO_SIMULATION = "fmi_three_co_simulation"
-    FMI_THREE_MODEL_EXCHANGE = "fmi_three_model_exchange"
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    @staticmethod
-    def argparse(s: str) -> Enum | str:
-        """Parse an enum member by name, returning unknown input unchanged."""
-        try:
-            return FmuBinaryInterface[s]
-        except KeyError:
-            return s
-
-
 class InterfaceType(str, Enum):
     """FMI interface selected when exporting a VeraGrid model."""
 

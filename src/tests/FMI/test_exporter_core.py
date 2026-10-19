@@ -5,10 +5,11 @@ import zipfile
 
 import numpy as np
 import pytest
-from fmpy import simulate_fmu
+from fmpy import extract, simulate_fmu
 
 from VeraGridEngine.enumerations import FmiVersion, InterfaceType
-from VeraGridEngine.IO.fmu.interface import export_model_as_fmu
+from VeraGridEngine.IO.fmu.interface import export_model_as_fmu, _validate_exported_fmu
+from VeraGridEngine.IO.fmu.compiler import compile_fmu_shared_library
 from VeraGridEngine.IO.fmu.CosimulationInterface.build import host_build_capable
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -49,11 +50,13 @@ def build_simple_block() -> Block:
 
 
 @pytest.mark.parametrize("interface", (InterfaceType.CO_SIMULATION, InterfaceType.MODEL_EXCHANGE))
-def test_successful_export_removes_owned_build_root(tmp_path: Path, interface: InterfaceType) -> None:
+@pytest.mark.parametrize("fmi_version", tuple(FmiVersion))
+def test_successful_export_removes_owned_build_root(tmp_path: Path, interface: InterfaceType, fmi_version: FmiVersion) -> None:
     """Compile and package a real FMU, then remove its automatic build directory.
 
     :param tmp_path: Owned output directory supplied by pytest.
     :param interface: Cover both existing CS and ME exporter cleanup owners.
+    :param fmi_version: FMI family whose native entry points must load.
     :return: None; native build, archive or retained automatic-build failures fail.
     """
     compiler: Compiler | None = build_test_fmi_compiler()
@@ -63,7 +66,8 @@ def test_successful_export_removes_owned_build_root(tmp_path: Path, interface: I
         pass
     output_path: Path = tmp_path / "cleanup.fmu"
     cfg: ExportConfig = ExportConfig(interface_type=interface, model_name="CleanupModel",
-                                     output_path=output_path, compile_binary=True, keep_build_dir=False)
+                                     output_path=output_path, compile_binary=True, keep_build_dir=False,
+                                     fmi_version=fmi_version)
     exported_path: Path = export_model_as_fmu(model=build_simple_block(), cfg=cfg, compiler=compiler)
     assert exported_path == output_path and output_path.is_file()
     # Both exporters create automatic roots beside the output; only the package
@@ -74,6 +78,53 @@ def test_successful_export_removes_owned_build_root(tmp_path: Path, interface: I
     with zipfile.ZipFile(output_path) as archive:
         assert "modelDescription.xml" in archive.namelist()
         assert any(name.startswith("binaries/") for name in archive.namelist())
+
+
+@pytest.mark.parametrize("interface", (InterfaceType.CO_SIMULATION, InterfaceType.MODEL_EXCHANGE))
+@pytest.mark.parametrize("fmi_version", tuple(FmiVersion))
+def test_export_validation_rejects_missing_runtime_functions(
+    tmp_path: Path, interface: InterfaceType, fmi_version: FmiVersion,
+) -> None:
+    """Reject a packaged native library missing its declared FMI functions.
+
+    :param tmp_path: Isolated native build and archive directory.
+    :param interface: CS or ME loader to exercise on the current host.
+    :param fmi_version: FMI family whose required functions must be resolved.
+    :return: None; acceptance or leaked native references fail the test.
+    """
+    compiler: Compiler | None = build_test_fmi_compiler()
+    if compiler is None or compiler.get_handler() is None:
+        pytest.skip("No usable native compiler is available")
+    else:
+        pass
+    config: ExportConfig = ExportConfig(
+        interface_type=interface, fmi_version=fmi_version, model_name="MissingFunctions",
+        output_path=tmp_path / "valid.fmu", compile_binary=True,
+    )
+    valid_fmu: Path = export_model_as_fmu(build_simple_block(), config, compiler)
+    staged: Path = tmp_path / "staged"
+    extract(str(valid_fmu), unzipdir=str(staged))
+    binaries: tuple[Path, ...] = tuple((staged / "binaries").glob("*/*"))
+    assert len(binaries) == 1
+    library: Path = binaries[0]
+    source: Path = tmp_path / "missing.c"
+    source.write_text("int unrelated_function(void) { return 0; }\n", encoding="utf-8")
+    # Compilation intentionally accepts this library. Validation must fail by
+    # loading the packaged interface, without consulting a symbol-list tool.
+    compile_fmu_shared_library(
+        (source,), (tmp_path,), library,
+        compiler=compiler,
+    )
+    invalid_fmu: Path = package_fmu(staged, tmp_path / "invalid.fmu")
+    working_directory: Path = Path.cwd()
+    with pytest.raises(AttributeError, match="fmi"):
+        _validate_exported_fmu(invalid_fmu, config)
+    assert Path.cwd() == working_directory
+    # A failed constructor must unload its partial library owner as well. The
+    # validation temporary directory cannot be removed on Windows otherwise.
+    _validate_exported_fmu(valid_fmu, config)
+    invalid_fmu.unlink()
+    valid_fmu.unlink()
 
 
 def test_snapshot_roundtrip_and_flatten() -> None:
