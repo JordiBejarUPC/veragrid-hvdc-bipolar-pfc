@@ -138,7 +138,7 @@ def gmres_linsolve(A: csc_matrix, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
 
 def get_linear_solver(solver_type: SparseSolver = preferred_type) -> Callable[[csc_matrix, Union[Vec, Mat]], Union[Vec, Mat]]:
     """
-    Privide the chosen linear solver_type function pointer to
+    Provide the chosen linear solver_type function pointer to
     solver_type linear systems of the type A x = b, with x = f(A,b)
     :param solver_type: SparseSolver option
     :return: function pointer f(A, b)

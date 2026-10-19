@@ -199,6 +199,10 @@ def solve_rms_newton_correction(
                 row_scaled_jacobian @ sp.diags(column_scaling, format="csc")
             ).tocsc()
             equilibrated_residual: Vec = augmented_residual * row_scaling
+
+            # TODO: Try others like Pardiso
+            # try replacing by:
+            # from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_sparse_type, get_linear_solver
             equilibrated_correction: Vec = sp.linalg.spsolve(
                 equilibrated_jacobian,
                 -equilibrated_residual,
