@@ -1,5 +1,18 @@
 # VeraGrid Qt window-lifecycle audit
 
+## Map-line plot follow-up (2026-10-19)
+
+The current main-window registry already connects `destroyed` to pruning, so W-01 and W-14 describe older code. The shared diagram plotting path still had two reproducible ownership gaps:
+
+- `PlotDialogue.closeEvent()` released chart arrays but did not request native window deletion. Closed plots and their embedded widgets remained children of the main window until its destruction. PlotDialogue now uses `WA_DeleteOnClose`; Qt deletes the complete child hierarchy through its existing parent ownership.
+- `BaseDiagramWidget.plot_device()` created a parent-owned window before extracting profiles/results. An extraction exception bypassed registration and cleanup, leaving an invisible plot behind. A `finally` block now closes every unsuccessfully created plot while preserving the original exception.
+
+Save-picker teardown now clears the retained pointer before closing it, checks native validity, and blocks picker signals during plot cleanup.
+
+`src/tests/GUI/test_map_line_plot_lifecycle.py` exercises the actual map-line callback and shared diagram extraction in a spawned process. Twelve context-menu cycles cover transformations, tab duplication, save pickers, native child destruction, and registry pruning. It also checks extraction failure and parent deletion before deferred presentation. The subprocess passed; the existing plot, context-menu, and device integration tests also passed (19 tests).
+
+These tests establish the cleanup defects and their fixes, not the cause of the reported clean crash. They use fixed completed results, without solver or map-tile workers. The exact native/platform crash has not been reproduced.
+
 ## Scope
 
 This report records static findings from scanning window and dialog creation, retention, deferred deletion, parent ownership, modal execution, and callback cleanup. The findings identify opportunities for invalid PySide wrappers, use-after-destruction, and native Qt/platform crashes. They do not establish that every path will segfault in normal execution.

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue_ui import Ui_PlotDialogue
 from VeraGrid.Gui.PlotDialogue.plot_export import save_chart_image
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import ChartContentType, ChartSeries, GraphsWidget, PolarAngleUnit
@@ -68,6 +69,8 @@ class PlotDialogue(QtWidgets.QMainWindow):
         :return: None.
         """
         QtWidgets.QMainWindow.__init__(self, parent)
+        # Closed plots are disposable: Qt must destroy their complete child hierarchy.
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.ui: Ui_PlotDialogue = Ui_PlotDialogue()
         self.ui.setupUi(self)
         self.setWindowFlags(
@@ -144,11 +147,13 @@ class PlotDialogue(QtWidgets.QMainWindow):
             self.ui.seriesTreeWidget.clear()
             self.ui.seriesTreeWidget.blockSignals(False)
             self.ui.seriesSelectorFrame.setVisible(False)
-            if self._active_save_dialog is not None:
-                self._active_save_dialog.close()
-                self._active_save_dialog = None
-            else:
-                pass
+            save_dialog: QtWidgets.QFileDialog | None = self._active_save_dialog
+            self._active_save_dialog = None
+            if save_dialog is not None:
+                if is_dialog_available(save_dialog):
+                    # Prevent picker callbacks from reentering a plot during teardown.
+                    save_dialog.blockSignals(True)
+                    save_dialog.close()
             chart: GraphsWidget
             for chart in self._tab_charts:
                 chart.dispose()
