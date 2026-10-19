@@ -34,6 +34,7 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 """
 
 # Import libraries for utils
+import ast
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -50,7 +51,7 @@ from collections import defaultdict
 from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
-from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Var, Const
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
 from VeraGridEngine.basic_structures import Vec
 
 
@@ -509,7 +510,7 @@ def _build_equation_compiler_matrix_cache_key(template_eq: Expr,
                                               var_map: Dict[int, int],
                                               param_map: Dict[int, int],
                                               method_name: str,
-                                              col_map: Dict[str, int]) -> str:
+                                              col_map: Dict[int, int]) -> str:
     """
     Return a deterministic cache key for one ``MatrixVectorizedCompiler`` kernel.
 
@@ -521,19 +522,21 @@ def _build_equation_compiler_matrix_cache_key(template_eq: Expr,
     :type param_map: Dict[int, int]
     :param method_name: Discretization strategy name.
     :type method_name: str
-    :param col_map: Matrix-kernel column map.
-    :type col_map: Dict[str, int]
+    :param col_map: Runtime UID to canonical matrix gather column.
+    :type col_map: Dict[int, int]
     :return: Deterministic cache key.
     :rtype: str
     """
     sorted_col_items: List[str] = list()
-    col_name: str
+    col_index: int
 
-    for col_name in sorted(col_map.keys()):
-        sorted_col_items.append(f"{col_name}:{col_map[col_name]}")
+    # Generated code consumes column positions; recreated UIDs and display
+    # names must not create another kernel for the same binding topology.
+    for col_index in sorted(col_map.values()):
+        sorted_col_items.append(str(col_index))
 
     payload: str = "|".join([
-        "eq-compiler-matrix",
+        "eq-compiler-matrix-uid-v2",
         method_name,
         str(len(var_map)),
         str(len(param_map)),
@@ -686,7 +689,7 @@ def _fingerprint_codegen_var(node: Var,
                              var_map: Dict[int, int],
                              param_map: Dict[int, int],
                              method_name: str,
-                             col_map: Dict[str, int] | None = None,
+                             col_map: Dict[int, int] | None = None,
                              diff_var_map: Dict[int, int] | None = None,
                              force_derivative_discretization: bool = False) -> str:
     """
@@ -701,10 +704,10 @@ def _fingerprint_codegen_var(node: Var,
     :param method_name: Discretization strategy name.
     :type method_name: str
     :param col_map: Optional matrix-kernel column map.
-    :type col_map: Dict[str, int] | None
+    :type col_map: Dict[int, int] | None
     :param diff_var_map: Base UID to scalar derivative-history slot, with state-slot fallback.
     :type diff_var_map: Dict[int, int] | None
-    :param force_derivative_discretization: Follow scalar nested visitor recursion directly,
+    :param force_derivative_discretization: Follow nested derivative visitor recursion directly,
         bypassing an intermediate derivative's own runtime or parameter mapping.
     :type force_derivative_discretization: bool
     :return: Stable fingerprint string.
@@ -716,21 +719,18 @@ def _fingerprint_codegen_var(node: Var,
         return f"P{param_map[node.uid]}"
     elif not force_derivative_discretization and col_map is None and node.uid in var_map:
         return f"S{var_map[node.uid]}"
-    elif col_map is not None and node.uid in var_map:
-        mapped_name: str = node.name
-
-        if mapped_name in col_map:
-            return f"M{col_map[mapped_name]}"
-        elif node.base_var is not None and node.origin_var.name in col_map:
-            return f"M{col_map[node.origin_var.name]}"
-        else:
-            return f"MN:{mapped_name}"
+    elif not force_derivative_discretization and col_map is not None and node.uid in var_map:
+        # Match the visitor's direct runtime lookup exactly: a missing UID is
+        # invalid even if another column happens to belong to its origin.
+        return f"M{col_map[node.uid]}"
     elif node.base_var is not None:
         if node.base_var.base_var is not None:
-            # Preserve matrix traversal; only scalar nested code bypasses mappings.
+            # Both visitors recurse directly through visit_diffvar. An
+            # intermediate runtime/parameter mapping cannot replace that
+            # derivative traversal or hide its actual origin gather column.
             nested_fp: str = _fingerprint_codegen_var(
                 node.base_var, var_map, param_map, method_name, col_map,
-                diff_var_map, col_map is None)
+                diff_var_map, True)
             return f"DD[{method_name}|{nested_fp}]"
         elif col_map is None:
             state_index: int = var_map[node.base_var.uid]
@@ -743,7 +743,7 @@ def _fingerprint_codegen_var(node: Var,
             # renamed UIDs must not prevent equivalent kernels from being reused.
             return f"D[{method_name}|S{state_index}|H{history_index}]"
         else:
-            return f"D[{method_name}|M{col_map[node.origin_var.name]}]"
+            return f"D[{method_name}|M{col_map[node.origin_var.uid]}]"
     elif node.name == 'h':
         return "H"
     else:
@@ -819,7 +819,7 @@ def _fingerprint_codegen_expr(node: Expr,
                               var_map: Dict[int, int],
                               param_map: Dict[int, int],
                               method_name: str,
-                              col_map: Dict[str, int] | None = None,
+                              col_map: Dict[int, int] | None = None,
                               diff_var_map: Dict[int, int] | None = None,
                               structural_context: _StructuralExpressionContext | None = None) -> str:
     """
@@ -834,7 +834,7 @@ def _fingerprint_codegen_expr(node: Expr,
     :param method_name: Discretization strategy name.
     :type method_name: str
     :param col_map: Optional matrix-kernel column map.
-    :type col_map: Dict[str, int] | None
+    :type col_map: Dict[int, int] | None
     :param diff_var_map: Base UID to scalar derivative-history slot; propagated through all nodes.
     :type diff_var_map: Dict[int, int] | None
     :param structural_context: Optional expression-local structural variable bindings.
@@ -999,7 +999,7 @@ def _build_matrix_codegen_cache_key(template_eq: Expr,
                                     var_map: Dict[int, int],
                                     param_map: Dict[int, int],
                                     method_name: str,
-                                    col_map: Dict[str, int],
+                                    col_map: Dict[int, int],
                                     n_variables: int,
                                     n_parameters: int) -> str:
     """
@@ -1013,8 +1013,8 @@ def _build_matrix_codegen_cache_key(template_eq: Expr,
     :type param_map: Dict[int, int]
     :param method_name: Discretization strategy name.
     :type method_name: str
-    :param col_map: Matrix-kernel column map.
-    :type col_map: Dict[str, int]
+    :param col_map: Runtime UID to canonical matrix gather column.
+    :type col_map: Dict[int, int]
     :param n_variables: Number of runtime variables.
     :type n_variables: int
     :param n_parameters: Number of parameters.
@@ -1024,13 +1024,15 @@ def _build_matrix_codegen_cache_key(template_eq: Expr,
     """
     expr_fingerprint: str = _fingerprint_codegen_expr(template_eq, var_map, param_map, method_name, col_map)
     sorted_col_items: List[str] = list()
-    col_name: str
+    col_index: int
 
-    for col_name in sorted(col_map.keys()):
-        sorted_col_items.append(f"{col_name}:{col_map[col_name]}")
+    # Keep the cache independent of author labels and per-model UIDs. The
+    # expression fingerprint retains the actual ordered column references.
+    for col_index in sorted(col_map.values()):
+        sorted_col_items.append(str(col_index))
 
     payload: str = "|".join([
-        "matrix",
+        "matrix-uid-v2",
         method_name,
         str(n_variables),
         str(n_parameters),
@@ -1142,6 +1144,128 @@ class SubexpressionAnalyzer:
         for i, (_, expr_hash) in enumerate(candidates):
             temp_vars[expr_hash] = f"_t{i}"
         return temp_vars
+
+    def emit_ordered_assignments(self,
+                                 equation: Expr,
+                                 compiler_names_dict: Dict[int, str],
+                                 reserved_names: Tuple[str, ...] = ()) -> Tuple[List[str], Dict[int, str]]:
+        """Emit one pure scalar expression as ordered, reusable assignments.
+
+        This path follows node identity in postorder, then reuses only identical
+        emitted operations with already bound children. It neither hashes nor
+        sorts operands. Each caller resets the plan before the next output write.
+        Unsupported nodes, stochastic functions or effectful binding syntax keep
+        the original inline emission for the complete equation.
+
+        :param equation: Existing expression graph, including cloned subexpressions.
+        :param compiler_names_dict: Variable UID to slot or scalar alias binding.
+        :param reserved_names: All generated function arguments and other reserved locals.
+        :return: Indented assignments and node identity to scalar temporary lookup;
+            both are empty when the original inline path is required.
+        """
+        # Discovery is bounded by unique node identities; the cardinality is not
+        # known until this walk completes. A fresh plan cannot cross output writes.
+        self.visited_traversal.clear()
+        pending: List[Tuple[Expr, bool]] = list(((equation, False),))
+        ordered: List[Expr] = list()
+        binding_names: Set[str] = set(reserved_names)
+        node: Expr
+        ready: bool
+        binding: str | None
+        parsed_binding: ast.expr
+        binding_node: ast.AST
+        # Aliases are declared for the complete compiled batch before any root.
+        # A temporary must not overwrite a name read only by a later equation.
+        for binding in compiler_names_dict.values():
+            try:
+                parsed_binding = ast.parse(binding, mode="eval").body
+            except SyntaxError:
+                return list(), dict()
+            for binding_node in ast.walk(parsed_binding):
+                if isinstance(binding_node, ast.Name):
+                    binding_names.add(binding_node.id)
+                else:
+                    pass
+        while pending:
+            node, ready = pending.pop()
+            if ready:
+                ordered.append(node)
+            elif id(node) not in self.visited_traversal:
+                self.visited_traversal.add(id(node))
+                if isinstance(node, Var):
+                    binding = compiler_names_dict.get(node.uid, None)
+                    if binding is None:
+                        if node.name in {"time", "glob_time"}:
+                            binding = "glob_time"
+                        else:
+                            return list(), dict()
+                    else:
+                        pass
+                    # Runtime arrays are float vectors and aliases are scalars.
+                    # A caller-supplied call/expression must retain its original
+                    # evaluation multiplicity, even without a symbolic rand node.
+                    try:
+                        parsed_binding = ast.parse(binding, mode="eval").body
+                    except SyntaxError:
+                        return list(), dict()
+                    if isinstance(parsed_binding, ast.Name):
+                        binding_names.add(parsed_binding.id)
+                    elif (isinstance(parsed_binding, ast.Subscript)
+                          and isinstance(parsed_binding.value, ast.Name)
+                          and isinstance(parsed_binding.slice, ast.Constant)
+                          and isinstance(parsed_binding.slice.value, int)):
+                        binding_names.add(parsed_binding.value.id)
+                    else:
+                        return list(), dict()
+                elif isinstance(node, Const):
+                    pass
+                elif isinstance(node, BinOp) and node.op in {"+", "-", "*", "/", "**"}:
+                    pending.append((node, True))
+                    pending.append((node.right, False))
+                    pending.append((node.left, False))
+                elif isinstance(node, UnOp) and node.op == "-":
+                    pending.append((node, True))
+                    pending.append((node.operand, False))
+                elif (isinstance(node, Func) and node.op in {
+                        "sin", "cos", "tan", "exp", "log", "log10", "sqrt",
+                        "asin", "acos", "atan", "sinh", "cosh", "tanh",
+                        "floor", "ceil", "round", "real", "imag", "conj",
+                        "angle", "abs", "heaviside"}):
+                    pending.append((node, True))
+                    pending.append((node.arg, False))
+                elif isinstance(node, Func2) and node.name in {"atan2", "min", "max"}:
+                    pending.append((node, True))
+                    pending.append((node.arg2, False))
+                    pending.append((node.arg1, False))
+                else:
+                    return list(), dict()
+            else:
+                pass
+
+        # Retain exact emitted operation order and literal precision. The lookup
+        # key is the actual shallow source, never a display name or lossy hash.
+        prefix: str = "_vg_shared_"
+        name: str
+        while any(name.startswith(prefix) for name in binding_names):
+            prefix += "_"
+        assignments: List[str] = [""] * len(ordered)
+        expression_names: Dict[int, str] = dict()
+        source_names: Dict[str, str] = dict()
+        source: str
+        temporary: str | None
+        assignment_count: int = 0
+        for node in ordered:
+            source = expression2numba(node, compiler_names_dict, 0, expression_names)
+            temporary = source_names.get(source, None)
+            if temporary is None:
+                temporary = f"{prefix}{assignment_count}"
+                assignments[assignment_count] = f"    {temporary} = {source}"
+                assignment_count += 1
+                source_names[source] = temporary
+            else:
+                pass
+            expression_names[id(node)] = temporary
+        return assignments[:assignment_count], expression_names
 
     def _count_subexpressions(self, node: Expr)->None:
         if isinstance(node, (Const, Var)):
@@ -2188,18 +2312,34 @@ class MatrixVectorizedVisitor(SymbolicToPythonVisitor):
                  var_map: Dict[int, int],
                  param_map: Dict[int, int],
                  method: DiscretizationMethod,
-                 col_map: Dict[str, int]) -> None:
+                 col_map: Dict[int, int]) -> None:
+        """Bind matrix gathers to declared runtime identities.
+
+        :param var_map: Runtime UID to scalar-vector slot.
+        :param param_map: Parameter UID to shared parameter slot.
+        :param method: Existing derivative discretization strategy.
+        :param col_map: Runtime UID to grouped gather column.
+        :return: None.
+        """
         super().__init__(var_map, param_map, method)
-        self.col_map = col_map  # Maps variable_name -> column_index (int)
+        self.col_map: Dict[int, int] = col_map
 
     def visit_var(self, node: Var, _precedence: int) -> str:
+        """Emit a parameter or runtime gather before derivative fallback.
+
+        :param node: Variable occurrence whose UID defines its identity.
+        :param _precedence: Parent expression precedence.
+        :return: Generated vector expression for the declared binding.
+        """
         if node.uid in self.param_map:
             return f"params[{self.param_map[node.uid]}]"
         else:
             pass
 
         if node.uid in self.var_map:
-            col_idx = self.col_map[node.name]
+            # Independent devices may share names; only UID identifies the
+            # column retained by the structural grouping owner.
+            col_idx: int = self.col_map[node.uid]
             return f"states[indices[:, {col_idx}]]"
         else:
             pass
@@ -2213,15 +2353,24 @@ class MatrixVectorizedVisitor(SymbolicToPythonVisitor):
         raise ValueError(f"Var '{node.name}' (UID: {node.uid}) Not mapped in matrix visitor.")
 
     def visit_diffvar(self, node: Var, prec: int) -> str:
+        """Discretize a derivative with its existing origin/history semantics.
+
+        :param node: Derivative occurrence with an explicitly declared base.
+        :param prec: Parent precedence used to delimit the generated term.
+        :return: Vector derivative expression for the selected method.
+        """
+        col_idx: int
+        idx_access: str
+        term: str
         # If base_var is also a DiffVar, recursively discretize it
         if node.base_var.base_var is not None:
             # Use base_var's origin for history lookup since base_var is a DiffVar
-            base_origin_name = node.base_var.origin_var.name
-            col_idx = self.col_map[base_origin_name]
+            base_origin_uid: int = node.base_var.origin_var.uid
+            col_idx = self.col_map[base_origin_uid]
             idx_access = f"indices[:, {col_idx}]"
             
             # Recursively get discretized base
-            base_discretized = self.visit_diffvar(node.base_var, prec)
+            base_discretized: str = self.visit_diffvar(node.base_var, prec)
             # Apply discretization using d_history
             if isinstance(self.method, BackwardEulerMethod):
                 term = f"(({base_discretized} - d_history[{idx_access}]) / h)"
@@ -2231,9 +2380,9 @@ class MatrixVectorizedVisitor(SymbolicToPythonVisitor):
                 raise NotImplementedError(f"Nested DiffVar not supported with {type(self.method)}")
         else:
             # Base is a regular state variable - use standard discretization
-            # Get origin variable name for column mapping
-            origin_name = node.origin_var.name
-            col_idx = self.col_map[origin_name]
+            # History belongs to the declared origin, regardless of its label.
+            origin_uid: int = node.origin_var.uid
+            col_idx = self.col_map[origin_uid]
             idx_access = f"indices[:, {col_idx}]"
             
             if isinstance(self.method, TrapezoidalMethod):
@@ -2256,11 +2405,23 @@ class MatrixVectorizedCompiler(EquationCompiler):
     __slots__ = []
 
     def compile_matrix_kernel(self, template_eq: Expr, func_name: str, template_vars: List[Var]) -> Callable:
+        """Compile one grouped residual using the declared runtime UID slots.
+
+        :param template_eq: Equation shared by the grouped batch rows.
+        :param func_name: Requested name; canonical cache identity names the kernel.
+        :param template_vars: Ordered runtime gathers supplied by structural grouping.
+        :return: Python batch residual kernel, reused for equivalent bindings.
+        """
         # 1. Create a deterministic column map (Var index within the kernel)
-        col_map: Dict[str, int] = dict()
+        col_map: Dict[int, int] = dict()
+        i: int
+        v: Var
         for i, v in enumerate(template_vars):
-            name = v.base_var.name if v.base_var is not None else v.name
-            col_map[name] = i
+            target_uid: int = v.uid if v.uid in self.var_map or v.base_var is None else v.base_var.uid
+            if target_uid not in col_map:
+                col_map[target_uid] = i
+            else:
+                pass
 
         cache_key: str = _build_equation_compiler_matrix_cache_key(
             template_eq,
@@ -2279,8 +2440,8 @@ class MatrixVectorizedCompiler(EquationCompiler):
         canonical_func_name: str = f"eq_matrix_{cache_key[:16]}"
 
         # 2. Generate source code using the Matrix Visitor
-        visitor = MatrixVectorizedVisitor(self.var_map, self.param_map, self.strategy, col_map)
-        rhs_code = visitor.visit(template_eq)
+        visitor: MatrixVectorizedVisitor = MatrixVectorizedVisitor(self.var_map, self.param_map, self.strategy, col_map)
+        rhs_code: str = visitor.visit(template_eq)
 
         # 3. Package into a function (indices is now a 2D int32 array)
         lines: List[str] = list()
@@ -2288,7 +2449,7 @@ class MatrixVectorizedCompiler(EquationCompiler):
         lines.append(f"    # Vectorized Matrix Kernel (No Dicts)")
         lines.append(f"    residuals = {rhs_code}")
         lines.append(f"    return residuals")
-        full_source = "\n".join(lines)
+        full_source: str = "\n".join(lines)
 
         # 4. Compile to file (enabling Numba's persistent cache)
         py_func: Callable = _compile_to_file(full_source, canonical_func_name)
@@ -2681,7 +2842,7 @@ class EagerEquationCompiler(EquationCompiler):
         :return: Pair ``(python_function, eager_signature)``.
         :rtype: Tuple[Callable, object]
         """
-        col_map: Dict[str, int] = dict()
+        col_map: Dict[int, int] = dict()
         visitor: MatrixVectorizedVisitor
         rhs_code: str
         lines: List[str] = list()
@@ -2690,13 +2851,14 @@ class EagerEquationCompiler(EquationCompiler):
         full_source: str
 
         # The template variables define the deterministic position of each grouped runtime value.
+        i: int
+        v: Var
         for i, v in enumerate(template_vars):
-            mapped_name: str
-            if v.base_var is None:
-                mapped_name = v.name
+            target_uid: int = v.uid if v.uid in self.var_map or v.base_var is None else v.base_var.uid
+            if target_uid not in col_map:
+                col_map[target_uid] = i
             else:
-                mapped_name = v.base_var.name
-            col_map[mapped_name] = i
+                pass
 
         cache_key = _build_matrix_codegen_cache_key(
             template_eq,

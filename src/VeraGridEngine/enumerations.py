@@ -939,6 +939,7 @@ class NativeCompilerFramework(Enum):
     """Native compiler providers supported by VeraGrid build consumers."""
 
     LOCAL_LLVM = "local_llvm"
+    PYGSLV = "pygslv"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -5219,6 +5220,7 @@ class VarPowerFlowReferenceType(Enum):
     """
     NOTHING = "nothing"
     Vm = "Vm"  # Bus voltage module in p.u.
+    VmSizing = "VmSizing"  # EMT component sizing: positive PF or declared nominal at zero; initialization only.
     Va = "Va"  # Bus voltage angle in rad
     Vmf = "Vmf"  # Bus voltage module in p.u.
     Vaf = "Vaf"  # Bus voltage angle in rad
@@ -5447,6 +5449,15 @@ class VarPowerFlowReferenceType(Enum):
             return s
 
 
+class TheveninSourceVoltageMode(str, Enum):
+    """Internal voltage capability of a grounded passive ABC source."""
+
+    __slots__ = ()
+
+    Balanced = "Balanced internal voltage"
+    Phase = "Per-phase internal voltage"
+
+
 class ParamPowerFlowReferenceType(Enum):
     """
     ParamPowerFlowReferenceType
@@ -5658,6 +5669,8 @@ class ParamPowerFlowReferenceType(Enum):
     R1 = "R1"
     X1 = "X1"
     X0 = "X0"
+    thevenin_source_r0_pu = "thevenin_source_r0_pu"
+    thevenin_source_x0_pu = "thevenin_source_x0_pu"
     freq = "freq"  # corresponds to Var("frequ")
     vf = "vf"
     tm0 = "tm0"

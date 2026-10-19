@@ -29,7 +29,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     build_rms_single_equation_compiler,
     init_explicit_common,
 )
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     StaticParameterMappingDiagnostics,
@@ -512,7 +513,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
         self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
 
-        # mapping from model uid → global start index of its state equations
+        # mapping from model uid â†’ global start index of its state equations
         self._model_state_eq_start_idx: Dict[int, int] = dict()
         self._model_algebraic_eq_start_idx: Dict[int, int] = dict()
 
@@ -738,7 +739,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                    initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                        configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                        init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                    if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                         diff_sys_vars: Dict[int, Var] = {diff_var.uid: diff_var for diff_var in self._diff_vars}
                         rms_compiler_init = RMSCompiler(
                             variables=list(self.sys_vars.values()),
@@ -773,7 +777,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             diff_init_guess_common = explicit_initialization_result.diff_init_guess
                         else:
                             raise RuntimeError(explicit_initialization_result.message)
-                    elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                    elif initialization_method == RmsInitializationMethod.PseudoTransient:
                         self.init_guess = init_pseudo_transient(
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
@@ -793,7 +797,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                             dtau0=1.0,
                             max_iter=max(500, int(self.options.max_iter)),
-                            tol=1e-8,
+                            tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
                         )
 
@@ -922,7 +926,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             else:
 
                 # find init values for the variables of this model
-                if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                    init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
                     # common initialization to integrate
 
                     # create constant parameters array
@@ -968,7 +975,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     else:
                         raise RuntimeError(explicit_initialization_result.message)
 
-                elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -988,14 +995,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         dtau0=1e-4,
                         max_iter=max(500, int(self.options.max_iter)),
-                        tol=1e-8,
+                        tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
                 else:
                     raise ValueError("Not implemented initialization method")
-                # add model to system block
-                self.sys_block.add(elm.rms_model)
+                # PF seeding already registered this canonical VSC model.
+                # Initialization must not add a second procedural owner.
 
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
@@ -1045,7 +1052,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 if VarPowerFlowReferenceType.Q in elm.rms_model.external_mapping:
                     setQ(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
 
-                if self.options.initialization_method == RmsInitializationMethod.Explicit:
+                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    configured_method=self.options.initialization_method, mdl=elm.rms_model,
+                    init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
+                if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
 
                     # else:
                     # for common init explicit to integrate
@@ -1084,9 +1094,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     else:
                         raise RuntimeError(explicit_initialization_result.message)
                     # initialize variables with no init equation assigned
-                    # run_rms_native_initialization(self, self.options)
+                    # run_rms_consistent_initialization(self, self.options)
 
-                elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
+                elif initialization_method == RmsInitializationMethod.PseudoTransient:
                     self.init_guess = init_pseudo_transient(
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
@@ -1105,7 +1115,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
                         max_iter=100,
-                        tol=1e-5,
+                        tol=min(1e-5, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                     )
 
@@ -1212,6 +1222,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
 
+        # Complete assembly includes the original nodal balance rows.
+
     def set_events_group(self, rms_events_group: RmsEventsGroup):
         """
         add events modifying values of event_parameters equations
@@ -1227,8 +1239,12 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         else:
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
-        if same_group_requested:
+        if same_group_requested and self.is_initialized():
             return
+        else:
+            pass
+        # Preparing another group invalidates the previous runtime certificate.
+        self._is_initialized: bool = False
 
         active_runtime_eqs: List[Expr | Const] = list(self._runtime_all_eqs_source0)
 
@@ -1379,7 +1395,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         self._runtime_all_eqs_source = active_runtime_eqs
         self._scheduled_mode_events = scheduled_mode_events
-        self._active_events_group = rms_events_group
 
         # The active runtime equations must replace the current event-parameter
         # equations before recompilation. Otherwise the JIT event-parameter
@@ -1519,6 +1534,23 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._build_global_jacobian_templates()
 
         # we mark the problem as ready for simulation
+        if self.options.initialization_method in (
+                RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto,
+                RmsInitializationMethod.PseudoTransient):
+            # Record the completed replay/latch snapshot in its existing UID owner.
+            initial_parameter: Var
+            for initial_parameter in self._variable_parameters:
+                self.event_params_init_dict[initial_parameter.uid] = float(
+                    self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
+            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger)
+            if consistency_converged:
+                pass
+            else:
+                raise RuntimeError("RMS Auto consistent initialization did not converge")
+        else:
+            pass
+        # A failed new group must remain retryable instead of looking accepted.
+        self._active_events_group = rms_events_group
         self.set_initialize_flag()
 
     def _build_global_jacobian_templates(self):
@@ -2727,6 +2759,17 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :return: array matching with the mapping, matching the solver ordering
         """
         x = np.zeros(len(self._variable_parameters))
+
+        # Registered baseline constants, including the branch activity u=1,
+        # are known startup data even when explicit initialization did not
+        # add them to its sparse seed map. Never substitute structural zero.
+        parameter_index: int
+        parameter_expression: Expr | Const
+        for parameter_index, parameter_expression in enumerate(self._event_parameters_eqs0):
+            if isinstance(parameter_expression, Const) and parameter_expression.value is not None:
+                x[parameter_index] = float(parameter_expression.value)
+            else:
+                pass
 
         for uid, val in self.event_params_init_dict.items():
             i = self._uid2idx_event_params[uid]

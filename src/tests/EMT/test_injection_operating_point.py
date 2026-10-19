@@ -413,6 +413,7 @@ def test_three_phase_operating_point_splits_slack_residual_by_limits() -> None:
         bus_dict=dict(((slack_bus, 0),)),
         injection_devices=injection_devices,
         sbase=grid.Sbase,
+        static_parameter_values_mapping=dict(),
     )
 
     generator_1_power: np.ndarray = operating_point.get_ac_seed(0)

@@ -852,7 +852,7 @@ def build_native_device_description(
     elif source == DynamicDeviceTemplateType.EMT_COMPLETE_GENERATOR:
         description = "Complete three-phase synchronous-generator EMT model with machine and controls"
     elif source == BlockType.EMT_THEVENIN:
-        description = "Three-phase Thevenin generator EMT model behind a series resistance-inductance impedance"
+        description = "Grounded passive ABC source with coupled R/L impedance and balanced or per-phase internal voltage"
     elif source == DynamicDeviceTemplateType.EMT_IDEAL_CONVERTER:
         description = "Averaged ideal voltage-source converter EMT model without semiconductor switching"
     elif source == BlockType.COMPLETE_PSEUDO_VSC_EMT:

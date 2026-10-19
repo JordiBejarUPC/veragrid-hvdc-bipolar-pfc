@@ -20,6 +20,8 @@ from VeraGridEngine.IO.fmu.logic import build_co_simulation_logic_entries
 from VeraGridEngine.IO.fmu.model import build_model_snapshot, reconstruct_block
 from VeraGridEngine.IO.fmu.CosimulationInterface.xml_writer import emit_model_description
 from VeraGridEngine.IO.fmu.config import ExportConfig as MeExportConfig
+from VeraGridEngine.Utils.Compiler.interface import Compiler
+from tests.FMI.fmi_test_support import build_test_fmi_compiler
 
 
 def build_simple_block() -> Block:
@@ -44,6 +46,34 @@ def build_simple_block() -> Block:
         out_vars=[y],
     )
     return Block(children=[child], name="SimpleModel")
+
+
+@pytest.mark.parametrize("interface", (InterfaceType.CO_SIMULATION, InterfaceType.MODEL_EXCHANGE))
+def test_successful_export_removes_owned_build_root(tmp_path: Path, interface: InterfaceType) -> None:
+    """Compile and package a real FMU, then remove its automatic build directory.
+
+    :param tmp_path: Owned output directory supplied by pytest.
+    :param interface: Cover both existing CS and ME exporter cleanup owners.
+    :return: None; native build, archive or retained automatic-build failures fail.
+    """
+    compiler: Compiler | None = build_test_fmi_compiler()
+    if compiler is None:
+        pytest.skip("No saved usable Clang session is available")
+    else:
+        pass
+    output_path: Path = tmp_path / "cleanup.fmu"
+    cfg: ExportConfig = ExportConfig(interface_type=interface, model_name="CleanupModel",
+                                     output_path=output_path, compile_binary=True, keep_build_dir=False)
+    exported_path: Path = export_model_as_fmu(model=build_simple_block(), cfg=cfg, compiler=compiler)
+    assert exported_path == output_path and output_path.is_file()
+    # Both exporters create automatic roots beside the output; only the package
+    # and caller-owned data may survive a successful build with cleanup enabled.
+    assert tuple(tmp_path.glob("veragrid_fmu*_build_*")) == tuple()
+    archive: zipfile.ZipFile
+    name: str
+    with zipfile.ZipFile(output_path) as archive:
+        assert "modelDescription.xml" in archive.namelist()
+        assert any(name.startswith("binaries/") for name in archive.namelist())
 
 
 def test_snapshot_roundtrip_and_flatten() -> None:

@@ -1200,8 +1200,8 @@ def get_shunt_r_emt_template(
     current_vars: Dict[str, Var] = dict()
     algebraic_eqs: List[Expr] = list()
 
-    # The power-flow operating voltage is shared across active phases when
-    # converting scheduled active power into resistance.
+    # Component sizing is distinct from the terminal operating voltage. The
+    # declared nominal remains available when a zero operating point is supplied.
     pf_vm_var: Var = vf.add_var("Vm_pf_" + event_name)
     block.event_dict[pf_vm_var] = vf.add_const(1.0)
     power_conversion_voltage_squared: Expr = _get_power_conversion_voltage_squared(
@@ -1255,7 +1255,7 @@ def get_shunt_r_emt_template(
     block.algebraic_eqs = algebraic_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
-    block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     block.api_obj_mapping = _build_resistor_api_mapping(pl0_vars=pl0_vars)
 
     templ.block.children.append(block)
@@ -1302,8 +1302,8 @@ def get_shunt_l_emt_template(
     inductance_vars: Dict[str, Var] = dict()
     ql0_vars: Dict[str, Var] = dict()
 
-    # Base frequency and power-flow operating voltage are shared across phases
-    # when converting scheduled reactive power into inductance.
+    # Base frequency and the explicit sizing reference are shared across phases;
+    # a cold operating state must not turn the physical inductance into zero.
     omega_base_var: Var = vf.add_var("w_base_" + resolved_name)
     pf_vm_var: Var = vf.add_var("Vm_pf_" + resolved_name)
     block = Block()
@@ -1356,7 +1356,7 @@ def get_shunt_l_emt_template(
     block.state_eqs = state_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
-    block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     block.api_obj_mapping = _build_reactive_api_mapping(omega_base_var=omega_base_var, ql0_vars=ql0_vars)
 
     templ.block.children.append(block)
@@ -1404,8 +1404,8 @@ def get_shunt_c_emt_template(
     capacitance_vars: Dict[str, Var] = dict()
     ql0_vars: Dict[str, Var] = dict()
 
-    # Base frequency and power-flow operating voltage are shared across phases
-    # when converting scheduled reactive power into capacitance.
+    # Base frequency and the explicit sizing reference are shared across phases;
+    # zero terminal voltage does not define a capacitor's dimensioning voltage.
     omega_base_var: Var = vf.add_var("w_base_" + resolved_name)
     pf_vm_var: Var = vf.add_var("Vm_pf_" + resolved_name)
 
@@ -1474,7 +1474,7 @@ def get_shunt_c_emt_template(
     block.algebraic_eqs = algebraic_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
     block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
-    block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+    block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     block.api_obj_mapping = _build_reactive_api_mapping(omega_base_var=omega_base_var, ql0_vars=ql0_vars)
 
     templ.block.children.append(block)
@@ -1949,7 +1949,7 @@ def get_shunt_rlc_combo_emt_template(
         neutral_current_var=neutral_current_var,
     )
     if pf_vm_var is not None:
-        templ.block.external_mapping[VarPowerFlowReferenceType.Vm] = pf_vm_var
+        templ.block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     _attach_combo_editor_diagram(
         root_block=templ.block,
         input_vars=in_vars,
