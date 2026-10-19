@@ -28,7 +28,7 @@ from typing import Protocol, cast
 from xml.etree import ElementTree
 import zipfile
 
-from VeraGridEngine.IO.fmu.compiler import FmuBinaryInterface, Compiler, compile_fmu_shared_library
+from VeraGridEngine.IO.fmu.compiler import Compiler, compile_fmu_shared_library
 
 
 class PowerFactoryCompatibilityProfile(Enum):
@@ -431,18 +431,14 @@ def extract_checked_fmu(fmu_path: Path, destination: Path) -> tuple[str, ...]:
 def compile_compatibility_binary(
     source_root: Path,
     output_path: Path,
-    interface: str,
-    model_identifier: str,
     compiler: Compiler,
 ) -> Path:
     """Compile one derived FMI 3 binary through the VeraGrid public API.
 
     :param source_root: Copied and narrowly patched generated source root.
     :param output_path: Expected native shared-library destination.
-    :param interface: FMI interface identifier, ``cs`` or ``me``.
-    :param model_identifier: XML-declared binary model identifier.
     :param compiler: Caller-owned sequential compiler session.
-    :return: Validated compiled binary path.
+    :return: Compiled binary path.
     """
 
     source_files: tuple[Path, ...] = (
@@ -456,19 +452,10 @@ def compile_compatibility_binary(
         source_root / "include",
         source_root / "src",
     )
-    if interface == "cs":
-        binary_interface: FmuBinaryInterface = FmuBinaryInterface.FMI_THREE_CO_SIMULATION
-    else:
-        if interface == "me":
-            binary_interface = FmuBinaryInterface.FMI_THREE_MODEL_EXCHANGE
-        else:
-            raise ValueError("PowerFactory compatibility build supports only FMI 3 CS or ME")
     return compile_fmu_shared_library(
         source_files,
         include_directories,
         output_path,
-        binary_interface,
-        model_identifier,
         compiler,
     )
 
@@ -552,7 +539,7 @@ def build_powerfactory_compatibility_fmu(
     interface_tag: str = "CoSimulation" if cell[3] == "cs" else "ModelExchange"
     interface_node: ElementTree.Element | None = xml_root.find(interface_tag)
     if interface_node is not None:
-        model_identifier: str = str(interface_node.attrib.get("modelIdentifier", ""))
+        pass
     else:
         raise ValueError("FMI 3 XML lacks its declared interface")
     binary_members: list[str] = [name for name in members if name.endswith(".dll")]
@@ -560,7 +547,7 @@ def build_powerfactory_compatibility_fmu(
         binary_path: Path = extracted_fmu.joinpath(*binary_members[0].split("/"))
     else:
         raise ValueError("Standard FMU must contain exactly one Windows binary")
-    compile_compatibility_binary(copied_source, binary_path, cell[3], model_identifier, compiler)
+    compile_compatibility_binary(copied_source, binary_path, compiler)
     compatibility_dir: Path = output_dir / "compatibility_fmus"
     compatibility_dir.mkdir(parents=True, exist_ok=True)
     output_fmu: Path = compatibility_dir / (cell[1].stem + "_PowerFactory.fmu")

@@ -7,7 +7,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 import shutil
+from tempfile import TemporaryDirectory
+
+from fmpy import extract, read_model_description
+from fmpy.fmi1 import _FMU, FMU1Model, FMU1Slave
+from fmpy.fmi2 import FMU2Model, FMU2Slave
+from fmpy.fmi3 import FMU3Model, FMU3Slave
+from fmpy.model_description import ModelDescription
 
 from VeraGridEngine.IO.fmu.archive import package_fmu, prepare_fmu_staging_dir
 from VeraGridEngine.IO.fmu.config import ExportConfig, InterfaceType
@@ -32,6 +40,62 @@ from VeraGridEngine.IO.fmu.ExportInterface.normalize import prepare_flat_block_f
 from VeraGridEngine.IO.fmu.logic import build_model_exchange_logic_entries
 from VeraGridEngine.IO.fmu.ExportInterface.validate import validate_export_model as validate_model_exchange_model
 from VeraGridEngine.IO.fmu.ExportInterface.xml_writer import write_model_description as write_model_exchange_description
+from VeraGridEngine.enumerations import FmiVersion
+
+
+def _validate_exported_fmu(output_path: Path, config: ExportConfig) -> None:
+    """Load the packaged interface and resolve its FMI entry points.
+
+    :param output_path: Newly generated FMU archive to load on the current host.
+    :param config: Declared FMI version and interface for the exported model.
+    :return: None; metadata, native loading and missing-function errors propagate.
+    """
+    # Validate the archive itself, including its XML and binary layout, rather
+    # than a build artifact that might differ from the packaged library.
+    extraction_directory: str
+    with TemporaryDirectory(prefix="veragrid_fmu_validation_") as extraction_directory:
+        extract(str(output_path.resolve()), unzipdir=extraction_directory)
+        description: ModelDescription = read_model_description(extraction_directory)
+        runtime_class: type[_FMU]
+        if config.interface_type == InterfaceType.CO_SIMULATION:
+            if config.fmi_version == FmiVersion.FMI_1_0:
+                runtime_class = FMU1Slave
+            elif config.fmi_version == FmiVersion.FMI_2_0:
+                runtime_class = FMU2Slave
+            else:
+                runtime_class = FMU3Slave
+            model_identifier: str = description.coSimulation.modelIdentifier
+        else:
+            if config.fmi_version == FmiVersion.FMI_1_0:
+                runtime_class = FMU1Model
+            elif config.fmi_version == FmiVersion.FMI_2_0:
+                runtime_class = FMU2Model
+            else:
+                runtime_class = FMU3Model
+            model_identifier = description.modelExchange.modelIdentifier
+
+        # Retain ownership before construction: FMPy can load the library and
+        # then fail on a missing symbol. Windows must release that partial load
+        # before the temporary extracted files can be removed.
+        runtime: _FMU = runtime_class.__new__(runtime_class)
+        working_directory: Path = Path.cwd()
+        try:
+            runtime_class.__init__(
+                runtime,
+                guid=description.guid,
+                modelIdentifier=model_identifier,
+                unzipDirectory=extraction_directory,
+                requireFunctions=True,
+            )
+        finally:
+            try:
+                runtime.freeLibrary()
+            except (AttributeError, OSError):
+                # A failed native load may never have acquired a library.
+                pass
+            finally:
+                # FMPy changes cwd while loading; restore it even on failure.
+                os.chdir(working_directory)
 
 
 def export_model_as_fmu(
@@ -88,6 +152,7 @@ def _export_co_simulation(
         binaries_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library_path, binaries_dir / config.library_name)
         output_path: Path = package_fmu(staging_root, config.output_path)
+        _validate_exported_fmu(output_path, config)
         export_completed = True
         return output_path
     finally:
@@ -129,6 +194,7 @@ def _export_model_exchange(
         binaries_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library_path, binaries_dir / config.library_name)
         output_path: Path = package_fmu(staging_root, config.output_path)
+        _validate_exported_fmu(output_path, config)
         export_completed = True
         return output_path
     finally:

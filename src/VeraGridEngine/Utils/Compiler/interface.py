@@ -13,9 +13,6 @@ import shutil
 import subprocess
 from abc import ABC, abstractmethod
 from typing import Any
-from VeraGridEngine.Utils.Compiler.library_inspection import (
-    CompilerInspectionTool, resolve_compiler_inspector, build_export_inspection_command, parse_compiler_exports,
-)
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import CompilerName, NativeCompilerFramework, OperatingSystem
 
@@ -46,40 +43,6 @@ def ensure_output_directory(output_dir: str, logger: Logger | None = None) -> bo
         return True
 
 
-def verify_shared_library(library_path: str, operating_system: str, logger: Logger | None = None) -> None:
-    """Run the native library verifier when the platform provides one.
-
-    :param library_path: Generated library path.
-    :param operating_system: Platform name.
-    :param logger: Optional logger for verifier failures.
-    :return: None.
-    """
-    # Select the native inspection tool because shared-library formats differ by OS.
-    verification_command: list[str] | None = None
-    if operating_system == "Linux":
-        verification_command = ["readelf", "-h", library_path]
-    else:
-        if operating_system == "Darwin":
-            verification_command = ["otool", "-f", library_path]
-        else:
-            if operating_system == "Windows":
-                verification_command = ["dumpbin", "/headers", library_path]
-            else:
-                verification_command = None
-    if verification_command is None:
-        return
-    else:
-        # Verification is advisory: a missing inspection utility must not invalidate a built library.
-        try:
-            subprocess.run(verification_command, check=True, capture_output=True)
-        except (subprocess.CalledProcessError, FileNotFoundError) as error:
-            message: str = f"Could not verify shared library format for {library_path}: {error}"
-            if logger is not None:
-                logger.add_warning(message)
-            else:
-                print(f"Warning: {message}")
-
-
 class CompilerInterface(ABC):
     """Define the common compiler-handler interface."""
 
@@ -98,11 +61,11 @@ class CompilerInterface(ABC):
         """
         self.logger: Logger = logger if logger is not None else Logger()
         self.executable_path: str = executable_path if executable_path is not None else compiler_name
-        self._inspection_driver: CompilerName | None
+        self._compiler_driver: CompilerName | None
         try:
-            self._inspection_driver = CompilerName(compiler_name)
+            self._compiler_driver = CompilerName(compiler_name)
         except ValueError:
-            self._inspection_driver = None
+            self._compiler_driver = None
         self.setup_valid: bool = self._is_setup_valid()
         if self.setup_valid:
             return
@@ -120,7 +83,7 @@ class CompilerInterface(ABC):
         """
         execution_directory: str = cwd
         execution_command: list[str] = command
-        if platform.system() == "Windows" and self._inspection_driver in (CompilerName.GCC, CompilerName.CLANG):
+        if platform.system() == "Windows" and self._compiler_driver in (CompilerName.GCC, CompilerName.CLANG):
             compiler_executable: str | None = shutil.which(self.executable_path)
             if compiler_executable is not None:
                 # MSYS2 child tools need the selected compiler's runtime DLLs in
@@ -180,40 +143,6 @@ class CompilerInterface(ABC):
         :return: Path to the generated library.
         """
         pass
-
-    def _get_export_inspector(self) -> tuple[CompilerInspectionTool, Path] | None:
-        """Resolve this executable compiler's existing static inspection tool.
-
-        :return: Available command protocol and executable, or None.
-        """
-        return resolve_compiler_inspector(self.executable_path, self._inspection_driver)
-
-    def supports_export_inspection(self) -> bool:
-        """Check static inspection capability before creating build artifacts.
-
-        :return: True when this configured handler can inspect exports.
-        """
-        return self.setup_valid and self._get_export_inspector() is not None
-
-    def get_exported_symbols(self, library_path: str) -> tuple[str, ...]:
-        """Inspect named exports using this handler's installed tool.
-
-        :param library_path: Shared library to inspect without loading it.
-        :return: Normalized source-level exported names.
-        :raises RuntimeError: When inspection is unavailable or fails.
-        """
-        inspector: tuple[CompilerInspectionTool, Path] | None = self._get_export_inspector()
-        if inspector is None:
-            raise RuntimeError("The selected compiler does not support static export inspection")
-        else:
-            library: Path = Path(library_path).resolve(strict=True)
-            command: list[str] = build_export_inspection_command(inspector[0], inspector[1], library)
-            # Reuse process diagnostics; inspection never acquires a loader reference.
-            result: subprocess.CompletedProcess[str] = self._run_command(command, str(library.parent))
-            if result.returncode != 0:
-                raise RuntimeError("Compiler could not inspect shared-library exports: " + result.stderr.strip())
-            else:
-                return parse_compiler_exports(result.stdout, inspector[0])
 
     def get_native_framework(self) -> NativeCompilerFramework | None:
         """Identify an explicitly selected native provider.
@@ -319,7 +248,6 @@ class GCCHandler(CompilerInterface):
             pass
         # Confirm the compiler produced the artifact before reporting success.
         if os.path.exists(library_path):
-            verify_shared_library(library_path, "Linux", self.logger)
             return library_path
         else:
             self.logger.add_error(f"Shared library was not created: {library_path}")
@@ -506,7 +434,6 @@ class MSVCHandler(CompilerInterface):
         else:
             pass
         if os.path.exists(library_path):
-            verify_shared_library(library_path, "Windows", self.logger)
             return library_path
         else:
             self.logger.add_error(f"Shared library was not created: {library_path}")
@@ -588,25 +515,6 @@ class Compiler:
             self._log_detection_info()
         else:
             self.logger.add_info("Explicit compiler provider selected", value=str(compiler_handler.get_native_framework()))
-
-    def supports_export_inspection(self) -> bool:
-        """Expose the selected handler's static inspection capability.
-
-        :return: True when a usable handler supplies export inspection.
-        """
-        return self._handler is not None and self._handler.supports_export_inspection()
-
-    def get_exported_symbols(self, library_path: str) -> tuple[str, ...]:
-        """Delegate static export inspection to the selected provider.
-
-        :param library_path: Shared library to inspect without acquiring a loader reference.
-        :return: Normalized named exports.
-        :raises RuntimeError: When no compiler provider is available.
-        """
-        if self._handler is None:
-            raise RuntimeError("No compiler provider is available for static inspection")
-        else:
-            return self._handler.get_exported_symbols(library_path)
 
     def _log_detection_info(self) -> None:
         """Write the complete detection state to the coordinator logger.
