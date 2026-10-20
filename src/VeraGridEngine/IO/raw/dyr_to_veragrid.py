@@ -45,6 +45,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mn
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exst2 import build_exst2_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.scrx import build_scrx_template
+from VeraGridEngine.Templates.Rms.dc_exciter import DcExciterKind, DcExciterParameters, build_dc_exciter
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const
@@ -66,19 +67,22 @@ class PsseDynamicRole(Enum):
 
 class PsseDynamicBinding:
     """Explicit source model, role and native parameter-name correspondence."""
-    __slots__ = ('role', 'standard', 'parameters')
+    __slots__ = ('role', 'standard', 'parameters', 'dc_kind')
 
     def __init__(self, role: PsseDynamicRole, standard: InternationalStandardModel | None,
-                 parameters: tuple[tuple[str, str], ...] = ()) -> None:
+                 parameters: tuple[tuple[str, str], ...] = (),
+                 dc_kind: DcExciterKind | None = None) -> None:
         """Store a reviewed mapping, not a name-based inference.
 
         :param role: Physical/controller role.
         :param standard: Existing catalogue builder, or None for network-ready templates.
         :param parameters: Exact CON-name to symbolic-parameter pairs.
+        :param dc_kind: Reviewed DC-exciter equation structure, when applicable.
         """
         self.role: PsseDynamicRole = role
         self.standard: InternationalStandardModel | None = standard
         self.parameters: tuple[tuple[str, str], ...] = parameters
+        self.dc_kind: DcExciterKind | None = dc_kind
 
 
 def dynamic_binding(model: str) -> PsseDynamicBinding | None:
@@ -90,6 +94,7 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
     bindings: dict[str, PsseDynamicBinding] = dict(
         GENCLS=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
         GENROU=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
+        GENROE=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENROE),
         GENTRA=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENTRA),
         GENSAL=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENSAL),
         TGOV1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
@@ -114,6 +119,14 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
             (('R','Rperm'),('r','Rtemp'),('Tr','Tr'),('Tf','Tf'),('Tg','Tg'),('VELM','Velm'),('GMAX','Gmax'),('GMIN','Gmin'),('Tw','Tw'),('At','At'),('Dturb','Dturb'),('qNL','Qnl'))),
         EXST1=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
         EXST2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXST2),
+        IEEET1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET1,dc_kind=DcExciterKind.TYPE1),
+        IEEEX1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEEX1,dc_kind=DcExciterKind.COMPENSATED_TYPE1),
+        ESDC1A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESDC1A,dc_kind=DcExciterKind.DC1A),
+        ESDC2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESDC2A,dc_kind=DcExciterKind.DC2A),
+        EXDC2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXDC2,dc_kind=DcExciterKind.DC2),
+        IEEET2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET2,dc_kind=DcExciterKind.TYPE2),
+        IEEEX2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEEX2,dc_kind=DcExciterKind.COMPENSATED_TYPE2),
+        IEEX2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEX2A,dc_kind=DcExciterKind.TYPE2A),
         ESST3A=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
         SEXS=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.SEXS,
             (('TB','Tb'),('K','K'),('TE','Te'),('EMIN','EMin'),('EMAX','EMax'))),
@@ -353,6 +366,22 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             feedback_time=named_parameter(record,'TF2'),limiter_gain=named_parameter(record,'KM'),
             limiter_time=named_parameter(record,'TM'),maximum=named_parameter(record,'MELMAX'),
             reactive_intercept=named_parameter(record,'Q0'),slope=named_parameter(record,'B'))
+    elif binding.dc_kind is not None:
+        kind: DcExciterKind = binding.dc_kind
+        field_coefficient: float = named_parameter(record,'KE')
+        upper_capability: float = named_parameter(record,'VRMAX')
+        p: DcExciterParameters = DcExciterParameters(tr=named_parameter(record,'TR'),
+            ka=named_parameter(record,'KA'),ta=named_parameter(record,'TA'),
+            tb=0.0 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2) else named_parameter(record,'TB'),
+            tc=0.0 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2) else named_parameter(record,'TC'),
+            vrmax=None if upper_capability == 0 else upper_capability,vrmin=named_parameter(record,'VRMIN'),
+            ke=None if field_coefficient == 0 else field_coefficient,te=named_parameter(record,'TE'),
+            kf=named_parameter(record,'KF1' if record.model.upper() == 'IEEEX1' else 'KF'),
+            tf=named_parameter(record,'TF' if kind is DcExciterKind.TYPE1 else 'TF1'),
+            e1=named_parameter(record,'E1'),se1=named_parameter(record,'SE1'),
+            e2=named_parameter(record,'E2'),se2=named_parameter(record,'SE2'),
+            tf2=named_parameter(record,'TF2') if kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2) else 1.0)
+        template = build_dc_exciter(vf,name,kind,p)
     elif record.model.upper() == 'EXST2':
         template = build_exst2_template(vf,name,transducer_time=named_parameter(record,'TR'),
             regulator_gain=named_parameter(record,'KA'),regulator_time=named_parameter(record,'TA'),
@@ -556,16 +585,17 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     """
     block: Block = controller.block.children[0] if controller.block.children else controller.block
     model: str = record.model.upper()
+    binding: PsseDynamicBinding | None = dynamic_binding(model)
+    dc_kind: DcExciterKind | None = None if binding is None else binding.dc_kind
     sensed_voltage: Var = machine.in_vars[0] if compensator is None else compensator.out_vars[0]
     # Connections replace port references; capture the machine's operating-point
     # expression before the field port is rebound to the controller output.
     field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
-    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model == 'EXST2' else None
+    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model == 'EXST2' or dc_kind is not None else None
     # OpenIPSL components carry stand-alone input guesses. They must not
     # overwrite the producing machine/bus initializer after port rebinding.
     for input_port in block.in_vars:
         block.init_eqs.pop(input_port, None)
-    binding: PsseDynamicBinding | None = dynamic_binding(model)
     if binding is not None and binding.role == PsseDynamicRole.EXCITER and field_initial is not None:
         block.init_eqs[block.out_vars[0]] = field_initial
     else:
@@ -626,6 +656,30 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
                         pass
         else:
             pass
+    elif dc_kind is not None:
+        if field_initial is None or controller_reference_initial is None:
+            raise ValueError('DC exciter operating-point initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],sensed_voltage)
+        vf.add_connection(block.in_vars[4],machine.in_vars[0])
+        freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'Us0Pu_'+controller.name,sensed_voltage,vf)
+        if stabilizer is None:
+            freeze_input(block,block.in_vars[2],vf,sym.Const(0.0))
+        else:
+            vf.add_connection(block.in_vars[2],stabilizer.out_vars[0])
+        gated: bool = dc_kind in (DcExciterKind.DC1A,DcExciterKind.DC2A)
+        if underexcitation is not None:
+            vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
+        elif gated:
+            # max(demand,demand) bypasses an absent limiter at every time step.
+            vf.add_connection(block.in_vars[3],block.out_vars[1])
+        else:
+            freeze_input(block,block.in_vars[3],vf,sym.Const(0.0))
+        freeze_input(block,block.in_vars[1],vf,controller_reference_initial
+            if gated or underexcitation is None else controller_reference_initial-underexcitation.out_vars[0])
     elif model == 'EXST2':
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Static exciter field/reference initialization is missing')
@@ -846,13 +900,14 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
     :raises ValueError: Unsupported domain/structural variant.
     """
     model: str = record.model.upper()
+    binding: PsseDynamicBinding | None = dynamic_binding(model)
     positive: tuple[str, ...] = ()
     if model == 'GENCLS':
         if named_parameter(record,'H') < 0:
             raise ValueError('Classical machine inertia cannot be negative')
         else:
             pass
-    elif model == 'GENROU':
+    elif model in ('GENROU','GENROE'):
         positive = ('H','Tdo1','Tdo2','Tqo1','Tqo2','Xd','Xq','Xd1','Xq1','Xd2')
     elif model == 'GENSAL':
         positive = ('H','Tdo1','Tdo2','Tqo2','Xd','Xq','Xd1','Xd2')
@@ -910,15 +965,23 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Exciter upper limit must exceed lower limit')
         else:
             pass
+    elif binding is not None and binding.dc_kind is not None:
+        reserved_switch: float = next((parameter.value for parameter in record.parameters if parameter.name == 'Switch'),0.0)
+        if reserved_switch != 0:
+            raise ValueError('Only the documented zero reserved DC-exciter switch is reviewed')
+        else:
+            pass
     else:
         pass
-    if model in ('GENROU','GENSAL'):
+    if model in ('GENROU','GENROE','GENSAL'):
         if named_parameter(record,'Xd1') == named_parameter(record,'Xl'):
             raise ValueError('Transient and leakage reactances must differ')
-        elif model == 'GENROU' and named_parameter(record,'Xq1') == named_parameter(record,'Xl'):
+        elif model in ('GENROU','GENROE') and named_parameter(record,'Xq1') == named_parameter(record,'Xl'):
             raise ValueError('Quadrature transient and leakage reactances must differ')
         elif named_parameter(record,'S10') < 0 or named_parameter(record,'S12') < 0 or (named_parameter(record,'S10') > 0 and named_parameter(record,'S12') <= named_parameter(record,'S10')):
             raise ValueError('Machine saturation points must be nonnegative and increasing')
+        elif model == 'GENROE' and (named_parameter(record,'S10') == 0) != (named_parameter(record,'S12') == 0):
+            raise ValueError('Power-law saturation needs two positive samples or two zeros')
         else:
             pass
     else:
@@ -1007,8 +1070,14 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                     configure_gencls_block(template.block.children[0], GenclsRmsParameters(context.grid.fBase,
                         named_parameter(record,'D')*ratio,2*named_parameter(record,'H')*ratio,
                         raw.ZR/ratio,raw.ZX/ratio),vf)
-                elif model == 'GENROU':
-                    saturation: GenrouSaturationMode = GenrouSaturationMode.DISABLED if named_parameter(record,'S10') == 0 and named_parameter(record,'S12') == 0 else GenrouSaturationMode.QUADRATIC
+                elif model in ('GENROU','GENROE'):
+                    saturation: GenrouSaturationMode
+                    if named_parameter(record,'S10') == 0 and named_parameter(record,'S12') == 0:
+                        saturation = GenrouSaturationMode.DISABLED
+                    elif model == 'GENROE':
+                        saturation = GenrouSaturationMode.POWER_LAW
+                    else:
+                        saturation = GenrouSaturationMode.QUADRATIC
                     template = get_genrou_rms_template(vf,name,saturation)
                     configure_genrou_block(template.block.children[0],GenrouRmsParameters(context.grid.fBase,
                         named_parameter(record,'D')*ratio,2*named_parameter(record,'H')*ratio,raw.ZR/ratio,

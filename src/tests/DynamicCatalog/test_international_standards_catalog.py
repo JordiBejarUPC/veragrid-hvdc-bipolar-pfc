@@ -81,6 +81,7 @@ def test_international_standard_device_catalog_excludes_control_families() -> No
         InternationalStandardModel.GENSAL,
         InternationalStandardModel.GENROU,
         InternationalStandardModel.GENTRA,
+        InternationalStandardModel.GENROE,
         InternationalStandardModel.CIMTR1,
         InternationalStandardModel.CIMW,
         InternationalStandardModel.WT4ACURRENTSOURCE,

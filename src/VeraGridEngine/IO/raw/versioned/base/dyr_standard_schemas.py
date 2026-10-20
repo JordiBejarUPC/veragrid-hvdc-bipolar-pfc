@@ -14,6 +14,7 @@ def standard_dyr_parameters(model: str) -> tuple[str, ...] | None:
     """
     layouts: dict[str, tuple[str, ...]] = dict(
         GENTRA=('Tdo1', 'H', 'D', 'Xd', 'Xq', 'Xd1', 'S10', 'S12', 'AF'),
+        GENROE=('Tdo1', 'Tdo2', 'Tqo1', 'Tqo2', 'H', 'D', 'Xd', 'Xq', 'Xd1', 'Xq1', 'Xd2', 'Xl', 'S10', 'S12'),
         SCRX=('TATB', 'TB', 'K', 'TE', 'EMIN', 'EMAX', 'CSWITCH', 'RC_RFD'),
         TGOV1=('R', 'T1', 'VMAX', 'VMIN', 'T2', 'T3', 'Dt'),
         GAST=('R', 'T1', 'T2', 'T3', 'AT', 'KT', 'VMAX', 'VMIN', 'Dturb'),
@@ -36,8 +37,13 @@ def standard_dyr_parameters(model: str) -> tuple[str, ...] | None:
         EXST2=('TR', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF', 'KP', 'KI', 'KC', 'EFDMAX'),
         ESST3A=('TR', 'VIMAX', 'VIMIN', 'KM', 'TC', 'TB', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KG', 'KP', 'KI', 'VBMAX', 'KC', 'XL', 'VGMAX', 'THETAP', 'TM', 'VMMAX', 'VMMIN'),
         IEEET1=('TR', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
+        IEEET2=('TR', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'TF2', 'E1', 'SE1', 'E2', 'SE2'),
+        IEEEX2=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'TF2', 'E1', 'SE1', 'E2', 'SE2'),
+        IEEX2A=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'E1', 'SE1', 'E2', 'SE2'),
         EXAC1=('TR', 'TB', 'TC', 'KA', 'TA', 'VRMAX', 'VRMIN', 'TE', 'KF', 'TF', 'KC', 'KD', 'KE', 'E1', 'SE1', 'E2', 'SE2'),
         ESDC2A=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
+        ESDC1A=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
+        EXDC2=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF1', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
         IEEEX1=('TR', 'KA', 'TA', 'TB', 'TC', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF1', 'TF1', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
     )
     return layouts.get(model.upper(), None)

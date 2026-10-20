@@ -1263,6 +1263,8 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "GENROU round-rotor synchronous-machine RMS model"
     elif model == InternationalStandardModel.GENTRA:
         description = "Field-transient salient-pole synchronous machine without damper windings"
+    elif model == InternationalStandardModel.GENROE:
+        description = "Round-rotor synchronous machine with power-law magnetic saturation"
     elif model == InternationalStandardModel.CIMTR1:
         description = "CIMTR1 induction-generator RMS model"
     elif model == InternationalStandardModel.CIMW:
@@ -1443,7 +1445,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
     descriptors: List[InternationalStandardTemplateDescriptor] = list()
     _append_international_standard_group(
         descriptors, (InternationalStandardModel.GENSAL, InternationalStandardModel.GENROU,
-                      InternationalStandardModel.GENTRA),
+                      InternationalStandardModel.GENTRA, InternationalStandardModel.GENROE),
         "Synchronous machines", "synchronous_machines", DeviceType.GeneratorDevice)
 
     # Induction models have different physical hosts and are registered
@@ -1478,6 +1480,8 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.BBSEX1, InternationalStandardModel.DC1A,
          InternationalStandardModel.DC1C, InternationalStandardModel.ESDC2A,
          InternationalStandardModel.EXAC1, InternationalStandardModel.EXST2, InternationalStandardModel.IEEET1,
+         InternationalStandardModel.IEEEX1, InternationalStandardModel.ESDC1A, InternationalStandardModel.EXDC2,
+         InternationalStandardModel.IEEET2,
          InternationalStandardModel.IEEEX2, InternationalStandardModel.IEEX2A,
          InternationalStandardModel.SCRX, InternationalStandardModel.SEXS,
          InternationalStandardModel.ST1A, InternationalStandardModel.ST1C,

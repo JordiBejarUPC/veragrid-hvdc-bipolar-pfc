@@ -18,7 +18,10 @@ from VeraGridEngine.enumerations import InternationalStandardModel
     InternationalStandardModel.STAB4,InternationalStandardModel.STABNI,InternationalStandardModel.COMP,
     InternationalStandardModel.COMPCC,InternationalStandardModel.CCOMP4A,InternationalStandardModel.REMCMP,
     InternationalStandardModel.MNLEX1,InternationalStandardModel.MNLEX2,InternationalStandardModel.MNLEX3,
-    InternationalStandardModel.EXST2,InternationalStandardModel.GENTRA,InternationalStandardModel.SCRX))
+    InternationalStandardModel.EXST2,InternationalStandardModel.GENTRA,InternationalStandardModel.SCRX,
+    InternationalStandardModel.IEEET1,InternationalStandardModel.IEEEX1,InternationalStandardModel.ESDC1A,
+    InternationalStandardModel.ESDC2A,InternationalStandardModel.EXDC2,InternationalStandardModel.GENROE,
+    InternationalStandardModel.IEEET2,InternationalStandardModel.IEEEX2,InternationalStandardModel.IEEX2A))
 def test_native_control_graph_round_trip(model: InternationalStandardModel) -> None:
     """Restore actual states, expressions, initializers and ports through native JSON data."""
     source: Block = build_international_standard_template(model,VarFactory(),'persistent_control').block

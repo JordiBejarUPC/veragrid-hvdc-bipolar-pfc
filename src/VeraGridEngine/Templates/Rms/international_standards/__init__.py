@@ -25,6 +25,10 @@ from VeraGridEngine.Templates.Rms.international_standards.governors.govsteameu i
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1 import build_ieeeg1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg2 import build_ieeeg2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet1 import build_ieeet1_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet2 import build_ieeet2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex1 import build_ieeex1_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esdc1a import build_esdc1a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exdc2 import build_exdc2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex2 import build_ieeex2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieex2a import build_ieex2a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.maxex2 import build_maxex2_template
@@ -84,6 +88,7 @@ from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cim
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensal import build_gensal_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genrou import build_genrou_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
+from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genroe import build_genroe_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import build_ggov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import build_hygov_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.ieel import build_ieel_template
@@ -250,6 +255,14 @@ def build_international_standard_template(
         template = build_ieeeg2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEET1:
         template = build_ieeet1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEET2:
+        template = build_ieeet2_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEX1:
+        template = build_ieeex1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESDC1A:
+        template = build_esdc1a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXDC2:
+        template = build_exdc2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEX2:
         template = build_ieeex2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEX2A:
@@ -368,6 +381,8 @@ def build_international_standard_template(
         template = build_genrou_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GENTRA:
         template = build_gentra_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GENROE:
+        template = build_genroe_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GGOV1:
         template = build_ggov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.HYGOV:

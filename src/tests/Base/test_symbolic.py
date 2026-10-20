@@ -332,6 +332,21 @@ def test_eval_uid_duplicate_names() -> None:
     vals = {x1.uid: 2, x2.uid: 5}
     assert sym.eval_uid(expr, vals) == 12
 
+
+@pytest.mark.parametrize('exponent',(1.0,2.0,3.5))
+def test_parameter_exponent_derivative_at_zero(exponent: float) -> None:
+    """A constant-with-respect-to-state exponent must not create removable singularities.
+
+    :param exponent: Fixed positive exponent supplied through a parameter symbol.
+    """
+    state: sym.Var = sym.Var('flux')
+    parameter: sym.Var = sym.Var('exponent')
+    unrelated: sym.Var = sym.Var('other')
+    expression: sym.Expr = state**parameter
+    bindings: dict[int,float] = dict([(state.uid,0.0),(parameter.uid,exponent)])
+    assert expression.diff(state).simplify().eval_uid(bindings) == (1.0 if exponent == 1 else 0.0)
+    assert expression.diff(unrelated).simplify().eval_uid(bindings) == 0
+
 # -----------------------------------------------------------------------------
 # 3. Elementary functions – value & derivative
 # -----------------------------------------------------------------------------

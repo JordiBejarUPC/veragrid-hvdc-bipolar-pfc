@@ -234,6 +234,7 @@ def test_gencls_uses_native_template_with_system_base_parameters(controller: str
 
 @pytest.mark.parametrize('model,constants,state_count', (
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',6),
+    ('GENROE','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',6),
     ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',5),
     ('GENTRA','8 4 2 1.8 1.7 .3 0 0 .3',3),
 ))
@@ -380,10 +381,43 @@ def test_common_dynamic_binding_accepts_versioned_source_documents(revision: int
     assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
 
 
+@pytest.mark.parametrize('revision',(33,34,35))
+@pytest.mark.parametrize('model,constants',(
+    ('IEEET1','.02 100 .05 5 -5 1 .5 .05 1 0 3 .1 4 .3'),
+    ('IEEEX1','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3'),
+    ('ESDC1A','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3'),
+    ('ESDC2A','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3'),
+    ('EXDC2','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3'),
+    ('IEEET2','.02 100 .05 5 -5 1 .5 .05 1 .3 3 .1 4 .3'),
+    ('IEEEX2','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 .3 3 .1 4 .3'),
+    ('IEEX2A','.02 100 .05 .2 .1 5 -5 1 .5 .05 1 3 .1 4 .3'),
+    ('GENROE','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38'),
+))
+def test_new_dynamic_families_use_versioned_documents(revision: int, model: str, constants: str) -> None:
+    """Reviewed constant orders activate through each requested version's document class.
+
+    :param revision: Explicit source major version.
+    :param model: Reviewed machine or excitation-system identifier.
+    :param constants: Numeric constants in documented source order.
+    """
+    case: PsseCircuit = make_raw_case()
+    case.REV = revision
+    machine: str = '' if model == 'GENROE' else "1 'GENTRA' '01' 8 4 2 1.8 1.7 .3 .09 .38 .3 /\n"
+    document: RawDyr = parse_dyr(machine+f"1 '{model}' '01' {constants} /",version=revision)
+    assert all(record.parameters for record in document.records)
+    assert case.add_auxiliary(document)
+    logger: Logger = Logger()
+    grid: MultiCircuit = psse_to_veragrid(case,logger=logger)
+    assert grid.generators[0].rms_template is not None, str(logger)
+    assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
+
+
 @pytest.mark.parametrize('use_runtime',(False,True))
 @pytest.mark.parametrize('model,constants,controller', (
     ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',''),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',''),
+    ('GENROE','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',"1 'IEEEX1' '01' .02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3 /"),
+    ('GENROE','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'HYGOV' '01' .05 .3 5 .05 .5 .2 1 0 1 1 0 .08 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'GAST' '01' .05 .1 .4 3 1 2 1.2 0 .1 /"),
@@ -392,6 +426,15 @@ def test_common_dynamic_binding_accepts_versioned_source_documents(revision: int
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEG2' '01' 20 .2 .07 .3 1.2 0 1 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEG2' '01' 20 0 .07 .3 1.2 0 1 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'SEXS' '01' .1 .1 100 .5 0 5 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEET1' '01' .02 100 .05 5 -5 1 .5 .05 1 0 3 .1 4 .3 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEET1' '01' 0 100 0 0 0 0 .5 .05 1 0 3 .1 4 .3 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEX1' '01' .02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3 /\n1 'STAB1' '01' 2 10 3 .1 3 .1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'ESDC1A' '01' 0 100 0 0 0 0 0 0 .5 .05 1 0 3 .1 4 .3 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'ESDC2A' '01' 0 100 0 0 0 0 0 0 .5 .05 1 0 3 .1 4 .3 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXDC2' '01' .02 100 .05 .2 .1 5 -5 1 .5 .05 1 0 3 .1 4 .3 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEET2' '01' .02 100 .05 5 -5 1 .5 .05 1 .3 3 .1 4 .3 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEX2' '01' 0 100 0 0 0 0 0 0 .5 .05 1 .3 3 .1 4 .3 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEX2A' '01' .02 100 .05 .2 .1 5 -5 1 .5 .05 1 3 .1 4 .3 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXAC1' '01' .02 1 1 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' 0 .2 -.2 0 0 20 0 5 -5 .01 0 0 /"),
