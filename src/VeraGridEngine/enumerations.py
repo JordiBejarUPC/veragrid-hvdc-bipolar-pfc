@@ -3833,6 +3833,7 @@ class SparseSolver(Enum):
     """
     ILU = 'ILU'
     KLU = 'KLU'
+    CLU = 'CLU'
     SuperLU = 'SuperLU'
     Pardiso = 'Pardiso'
     GMRES = 'GMRES'
