@@ -4910,6 +4910,28 @@ class EmtSolverTypes(Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class ExpressionAffinity(Enum):
+    """
+    Structural dependence of a symbolic expression on the unknowns of a solve.
+
+    The values are labels only; the ordering CONSTANT < EXCITATION < AFFINE <
+    NONLINEAR used by the structural affinity analyzer is defined explicitly by
+    that analyzer and never derived from these values.
+    """
+    CONSTANT = "constant"  # Only epoch constants (numbers, constant parameters, step size)
+    EXCITATION = "excitation"  # Also time or runtime parameters, but no unknown
+    AFFINE = "affine"  # Affine in the unknowns with epoch-constant coefficients
+    NONLINEAR = "nonlinear"  # Anything else, including unsupported constructs
+
+    def __str__(self) -> str:
+        """Return the enum value as text."""
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation."""
+        return str(self)
+
+
 class RmsProblemTypes(Enum):
     Tensygrid = "Tensygrid"
     PowerBalance = "RmsProblemDae"
