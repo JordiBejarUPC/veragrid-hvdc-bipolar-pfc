@@ -1,0 +1,181 @@
+Standalone PSS/E auxiliary data
+==============================
+
+Public entry points are parse_seq/read_seq, parse_rop/read_rop, parse_gcp/read_gcp
+and parse_loc/read_loc in their separate parser modules. The explicit version
+selects concrete objects in v33 through v36. Unsupported revisions and mismatching
+SEQ/GCP headers produce diagnostics. ROP and LOC contain no revision, so callers
+must supply provenance. Standalone readers do not change RAW objects, generator
+limits or diagrams. PsseCircuit can own their results as described below.
+No new dependencies are required.
+
+Version evidence
+----------------
+
+Manual paths below are relative to trunk/File_formats_docs/PSSE docs.
+Update the version profile and boundary tests when new evidence changes a layout.
+
+* 33 SEQ: DOCS 33/POM.pdf (33.10), section 5.5.1.
+  Eight sections; generator has no REFDEG, induction has no appended
+  transient/negative locked-rotor fields, switched shunts have no ID.
+* 34 SEQ: PSSe 34  DataFormats.pdf (34.1), chapter 2.
+  Adds system options, generator REFDEG, induction fields and legacy NCS.
+  Section 2.12 describes single-record six-point NCS curves.
+* 35.0 SEQ: PSSe35 DataFormats.pdf, chapter 3, especially section 3.12.
+  Adds switched-shunt IDs. Legacy NCS remains single-record, six-point data.
+* 35.2 SEQ: DOCS 35/DataFormats.pdf, sections 3.12 and 3.13.
+  Replaces embedded NCS curves with named, continued tables (up to 20 points,
+  all-zero triplet terminator), followed by generator/table references.
+  Select layout_35=Sequence35Layout.V35_0 for 35.0/35.1; default is V35_2.
+  REV=35 cannot identify that minor-release difference. Field counts are not
+  used to guess it. 35.1 follows the legacy format identified in 35.2 notes.
+* 36 SEQ: PSSe36 DataFormats.pdf (36.5), chapter 4.
+  Inherits the documented 35.2 section arrangement.
+* ROP: 33 POM sections 14.8.2 and 14.9; 34 DataFormats chapter 3;
+  35 DataFormats chapter 4; 36 DataFormats chapter 6.
+  Sixteen sections follow ICODE. Adjustable shunts use CTYP,STATUS in 33/34
+  and STATUS,CTYP in 35/36. Reserve/interface/equation member lists have inner
+  zero terminators; cost tables count NPAIRS points. BFID is a single-character
+  string, DISP and PFLAG are real, equation/interface labels allow 32 characters.
+  ROP validity is distinct from the numeric OPF status switch.
+* GCP: 33 POM section 11.21.1; 35 DataFormats chapter 7;
+  36 DataFormats chapter 10. The 33 format is headerless and permits an implied
+  origin; 35/36 have IC,REV and require two explicit points.
+  34 provisionally inherits 33: no 34-specific GCP specification was found in
+  the supplied manuals. Native export validation is needed. Its format_support
+  is FeatureSupport.UNVERIFIED; documented profiles expose FeatureSupport.YES.
+* LOC: DOCS 33/GUI_guide.pdf (33.9), section 3.6.8;
+  DOCS 35/GUI_guide.pdf, section 3.6.8; 36 DataFormats chapter 17.
+  GUI 33 permits optional branch endpoints; 36 explicitly requires both.
+  34/35 branch layouts provisionally inherit 33. Available 35 GUI text documents
+  buses but not the complete branch grammar. Native exports must establish
+  these intervening version boundaries. Their branch_layout_support is
+  FeatureSupport.UNVERIFIED; 33 and 36 expose FeatureSupport.YES.
+
+Result contract
+---------------
+
+Rows retain physical text and one-based source lines. Typed records retain
+omissions as None. Logger contains lexical, grammar and domain failures;
+invalid records are retained. SEQ records expose status; ROP uses validity
+because STATUS is itself an OPF data field. GCP exposes curves; LOC exposes
+records with block coordinate metadata. SEQ/ROP expose ordered section-tagged
+records. Continued curves retain all contributing source rows.
+
+Parsing does not establish working-case consistency or simulator compatibility.
+Numeric defaults requiring a working case are not applied. Units remain those of
+the file: no impedance-base conversion, projection, interpolation or OPF-cost
+evaluation. GCP implicit origins are marked, not inserted into explicit points.
+
+LOC accepts decimal degrees, hemisphere-qualified DMS (including comma-separated
+parts), unit-marked DMS and three whitespace-separated signed components followed
+by a coordinate delimiter. Bare comma-separated numbers are ordinary fields;
+use units or a hemisphere to disambiguate comma DMS. Node coordinates are
+relative offsets and receive no absolute GIS range check. Legacy branch point
+roles stay unspecified: optional endpoints cannot be identified separately from
+knee points. Cartesian scale is retained without inventing physical units.
+
+PsseCircuit ownership
+---------------------
+
+PsseCircuit owns complete versioned documents in eight typed list collections:
+sub_files, mon_files, con_files, dyr_files, seq_files, rop_files, gcp_files,
+loc_files. Each is registered through LOCAL_PROPERTIES with PsseProperty.file_type
+identifying its source grammar. Keeping documents intact retains source records,
+unsupported input, change mode, version capabilities and within-file ordering.
+Documents of each format are retained in insertion order; files are not merged.
+
+Use circuit.add_auxiliary(document) for parsed data or
+circuit.read_auxiliary_file(path) to parse and store it. Both check against REV,
+not the inherited RawObject.version default. Revision mismatches are rejected;
+accepted documents keep invalid/unsupported records and their own diagnostics.
+auxiliary_logger aggregates load/parser diagnostics. Re-adding the same instance
+is rejected; distinct files with repeated equipment references remain separate
+documents so REPLACE/UPDATE intent is not lost.
+
+Alternatively, read_raw(path, auxiliary_files=paths) loads explicitly selected
+files in supplied order after reading RAW and merges diagnostics into the caller's
+logger. There is no implicit neighboring-file discovery. Command readers inherit
+auxiliary_bus_mode, initially NUMBERS; pass bus_mode explicitly to start another
+interpretation. read_raw also accepts bus_mode for the first auxiliary input,
+which supports externally selected BUSNAMES mode in 33/34. SEQ 35 uses the
+explicit layout_35 parameter described above.
+
+get_properties includes all registered collections; get_auxiliary_properties
+selects auxiliary collections. get_class_properties remains the RAW object view
+used by primary-key checks and existing network browsers. get_rawx_properties
+and get_rawx_dict expose only actual RAWX network fields. RAW and RAWX exporters
+report which owned auxiliary files their network-only output excludes, instead
+of serializing fictitious RAWX sections or crashing on document objects.
+This change does not introduce auxiliary-file writers or a persistence extension.
+
+Conversion to MultiCircuit
+--------------------------
+
+psse_to_veragrid applies owned auxiliary documents after creating the native
+network. auxiliary_to_veragrid resolves exact RAW identities, including equipment
+IDs with leading zeros, and records outcomes in PsseCircuit.conversion_report.
+Each outcome includes source, line, format, status, target idtags and explanation.
+Original typed documents, invalid records and unsupported fields remain available
+in the report. Non-converted outcomes also enter the caller's Logger. The report
+belongs exclusively to the source PsseCircuit; native devices and MultiCircuit
+contain only converted native data. It is currently in-memory import provenance
+and is NOT serialized by native project writers. Save the source files separately.
+Converted native fields, contingencies, diagrams and RMS templates use their
+ordinary native persistence paths.
+
+The reviewed native mappings are:
+
+* SUB: named bus selections and participation weights in the report; existing RAW
+  area and zone membership is preserved. Power-dependent exclusions and node
+  selections require further mappings.
+* MON: explicit and endpoint-based branch loading selections. Voltage/interface
+  monitors, ownership/kV filters and three-winding selections remain reported.
+* CON: atomic supported branch/machine/bus switching groups and ordinary SINGLE
+  branch outages with exclusions. Unsupported events prevent a smaller, misleading
+  contingency from being installed. Bus outages with load/shunt injections are
+  unsupported by the current native contingency operation.
+* SEQ: machine positive/negative/zero impedances with machine/system MVA and neutral
+  impedance conversion, line zero-sequence fields, fixed shunts, and simple
+  two-winding connections CC 1/2/4 and 11/12/14 without separate neutral impedances.
+  CC 3/13 requires a reverse-grounded native connection that is not available.
+  Included machine GSUs, three-winding/core equivalents and other fault models
+  remain reported. REPLACE resets reviewed native fields; UPDATE retains omissions.
+* GCP: native reactive capability curves, including implicit origins and motor
+  ordering. Non-conventional WMOD curves are stored without overriding PF limits.
+  UPDATE records with omitted point ordinates remain unsupported.
+* ROP: hard normal bus voltage bounds and independent generator dispatch limits
+  with polynomial fuel costs. Shared dispatch coupling, soft/emergency bounds,
+  non-polynomial costs, interfaces, reserves and other optimizer constraints
+  remain reported. Table-only UPDATE files retain source data but require explicit
+  generator dispatch rows to reapply limits/costs. This is not a complete PSS/E OPF
+  objective/constraint translation.
+* LOC: native bus GIS coordinates, explicit geographic line paths, Cartesian
+  schematics and station-local node-offset diagrams. Logical inches become 96
+  scene units; physical SCALE and ambiguous legacy endpoint roles remain reported.
+
+dyr_to_veragrid binds explicit, named CON fields to existing native RMS equations
+for GENCLS, GENROU, GENSAL, TGOV1, HYGOV, SEXS, EXST1, ESST3A and EXAC1.
+GENSAL retains its five-state machine; GENROU uses its six-state template.
+Machine inertia, damping, impedances, governor limits/droop and current signals
+are converted to the appropriate machine/system bases. Only the reviewed TA=0
+ESST3A structure is activated. Exact supported zero-lag EXST1 cases become
+algebraic equations rather than small time-constant approximations. ESST3A
+regulator limits and EXAC1 live-current terms are explicitly bound by the adapter.
+Controller inputs and initialization are connected to the host machine; absent
+controls hold their power-flow equilibrium values. Unknown, invalid, ambiguous
+or unsupported neighboring models block host activation rather than silently
+installing an incomplete dynamic assembly. Existing templates are never modified.
+
+Version-specific document classes remain responsible for grammar and model
+schemas. A successful parse of another library model does not imply a reviewed
+native binding. Extend explicit schemas/bindings and equilibrium tests together;
+never infer parameter order from a template name or the number of fields.
+
+Validation limits
+-----------------
+
+src/tests/FileFormats/PSSe/test_psse_numeric_auxiliary.py contains manual-derived
+fixtures and malformed-input tests. These are not native PSS/E export evidence.
+No PSS/E runtime or real-world files for these four formats were available.
+Binary SAV/SNP/OUT, scripts, IEC and other file families are outside this change.

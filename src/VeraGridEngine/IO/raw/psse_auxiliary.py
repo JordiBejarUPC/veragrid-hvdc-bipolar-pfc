@@ -15,11 +15,11 @@ Version 34 shares the legacy grammar; its local DataFormats manual covers RAW
 and SEQ, not auxiliary commands. Only documented feature boundaries are checked.
 Major version 35 includes the 35.2 additions; minor releases are not selected.
 
-Future PsseCircuit integration should store these results in separate optional
-subsystem, monitoring and contingency fields, alongside a DyrFile for dynamics.
-They are not RAWX network sections: keep them out of LOCAL_PROPERTIES until a
-separate persistence format is defined. Resolve references only after RAW import,
-and pass each file's final bus_mode into the next reader in the chosen load order.
+PsseCircuit owns complete versioned documents in registered *_files collections.
+PsseProperty.file_type distinguishes these from RAWX network sections, which
+remain the only properties returned by get_rawx_properties/get_rawx_dict.
+Circuit loading passes each file's final bus_mode to the next command reader.
+Reference resolution and applying file defaults remain separate from ownership.
 """
 
 from __future__ import annotations

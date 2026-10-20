@@ -14,6 +14,7 @@ from enum import IntEnum
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.raw.psse_auxiliary import PsseToken, PsseVersion, resolve_psse_version
 from VeraGridEngine.IO.raw.versioned.base.auxiliary import BusIdentifier, EquipmentKind, FeatureSupport, RecordStatus
+from VeraGridEngine.IO.raw.versioned.base.dyr_standard_schemas import standard_dyr_parameters
 
 
 class UserModelType(IntEnum):
@@ -228,7 +229,12 @@ class RawDyr:
                                                 'Xd', 'Xq', 'Xd1', 'Xq1', 'Xd2', 'Xl', 'S10', 'S12')),
             GENSAL=DynamicModelSchema('GENSAL', ('Tdo1', 'Tdo2', 'Tqo2', 'H', 'D', 'Xd',
                                                 'Xq', 'Xd1', 'Xd2', 'Xl', 'S10', 'S12')))
-        return schemas.get(model.upper(), None)
+        schema: DynamicModelSchema | None = schemas.get(model.upper(), None)
+        if schema is None:
+            names: tuple[str, ...] | None = standard_dyr_parameters(model)
+            return DynamicModelSchema(model.upper(), names) if names is not None else None
+        else:
+            return schema
 
     def parse_record(self, tokens: tuple[PsseToken, ...], line_number: int) -> DyrRecord | None:
         """Validate header and dispatch a record to its explicit model schema.

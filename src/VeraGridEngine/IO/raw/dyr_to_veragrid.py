@@ -1,0 +1,679 @@
+# SPDX-License-Identifier: MPL-2.0
+"""PSS/E DYR bindings to existing native RMS templates.
+
+Machine-base impedances/inertia are converted explicitly. Controllers are
+assembled by reviewed ports, never attached as complete physical devices merely
+because their catalogue name matches a DYR record.
+"""
+from __future__ import annotations
+from enum import Enum
+from typing import TYPE_CHECKING
+import math
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.IO.raw.raw_types import RawGeneratorLike
+from VeraGridEngine.IO.raw.psse_file_type import PsseFileType
+from VeraGridEngine.IO.raw.psse_conversion_report import PsseConversionStatus
+from VeraGridEngine.IO.raw.versioned.base.dyr import DyrRecord
+from VeraGridEngine.IO.raw.versioned.base.auxiliary import RecordStatus, BusIdentifier
+from VeraGridEngine.Templates.Rms.gencls_rms_template import (
+    get_complete_gencls_rms_template, GenclsMechanicalInput, GenclsRmsParameters,
+    configure_gencls_block,
+)
+from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import (
+    get_genrou_rms_template, get_tgov1_rms_template, get_exst1_rms_template,
+    get_esst3a_rms_template, GenrouRmsParameters, Tgov1RmsParameters,
+    configure_genrou_block, configure_tgov1_block, set_rms_model_parameter, GenrouSaturationMode,
+    _anti_windup_state_derivative,
+)
+from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const
+import VeraGridEngine.Utils.Symbolic.symbolic as sym
+from VeraGridEngine.enumerations import InternationalStandardModel, DeviceType, VarPowerFlowReferenceType
+if TYPE_CHECKING:
+    from VeraGridEngine.IO.raw.auxiliary_to_veragrid import PsseAuxiliaryConverter
+
+
+class PsseDynamicRole(Enum):
+    """Distinct physical and controller attachment roles."""
+    MACHINE = 'machine'
+    GOVERNOR = 'governor'
+    EXCITER = 'exciter'
+
+
+class PsseDynamicBinding:
+    """Explicit source model, role and native parameter-name correspondence."""
+    __slots__ = ('role', 'standard', 'parameters')
+
+    def __init__(self, role: PsseDynamicRole, standard: InternationalStandardModel | None,
+                 parameters: tuple[tuple[str, str], ...] = ()) -> None:
+        """Store a reviewed mapping, not a name-based inference.
+
+        :param role: Physical/controller role.
+        :param standard: Existing catalogue builder, or None for network-ready templates.
+        :param parameters: Exact CON-name to symbolic-parameter pairs.
+        """
+        self.role: PsseDynamicRole = role
+        self.standard: InternationalStandardModel | None = standard
+        self.parameters: tuple[tuple[str, str], ...] = parameters
+
+
+def dynamic_binding(model: str) -> PsseDynamicBinding | None:
+    """Get the explicit standard-library binding.
+
+    :param model: PSS/E model name.
+    :return: Reviewed binding or None; no reflection or plugin execution.
+    """
+    bindings: dict[str, PsseDynamicBinding] = dict(
+        GENCLS=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
+        GENROU=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
+        GENSAL=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENSAL),
+        TGOV1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
+        HYGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV,
+            (('R','Rperm'),('r','Rtemp'),('Tr','Tr'),('Tf','Tf'),('Tg','Tg'),('VELM','Velm'),('GMAX','Gmax'),('GMIN','Gmin'),('Tw','Tw'),('At','At'),('Dturb','Dturb'),('qNL','Qnl'))),
+        EXST1=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
+        ESST3A=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
+        SEXS=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.SEXS,
+            (('TB','Tb'),('K','K'),('TE','Te'),('EMIN','EMin'),('EMAX','EMax'))),
+        EXAC1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXAC1,
+            (('TR','avr_tR'),('TB','avr_tB'),('TC','avr_tC'),('KA','avr_Ka'),('TA','avr_tA'),('VRMAX','avr_VrMaxPu'),('VRMIN','avr_VrMinPu'),('TE','avr_tE'),('KF','avr_Kf'),('TF','avr_tF'),('KC','avr_Kc'),('KD','avr_Kd'),('KE','avr_Ke'),('E1','avr_VExcLowPu'),('SE1','avr_VExcSatLowPu'),('E2','avr_VExcHighPu'),('SE2','avr_VExcSatHighPu'))),
+    )
+    return bindings.get(model.upper(), None)
+
+
+def named_parameter(record: DyrRecord, name: str) -> float:
+    """Read a required constant from the already validated source schema.
+
+    :param record: Valid DYR record.
+    :param name: Exact schema parameter name (case-sensitive, including HYGOV R/r).
+    :return: Parsed constant.
+    :raises ValueError: Schema/binding mismatch, handled at the record boundary.
+    """
+    for parameter in record.parameters:
+        if parameter.name == name:
+            return parameter.value
+        else:
+            pass
+    raise ValueError('DYR binding parameter absent: ' + name)
+
+
+def freeze_input(block: Block, port: Var, vf: VarFactory, initial: Expr | Const | None = None) -> None:
+    """Hold an unconnected physical input at its power-flow initialized value.
+
+    :param block: Owning block.
+    :param port: Input to close algebraically.
+    :param vf: Circuit symbol factory.
+    :param initial: Optional explicit initialization expression.
+    """
+    hold: Var = vf.add_var(port.name + '_DYR_hold')
+    block.event_dict[hold] = vf.add_const(value=None, name=hold.name)
+    block.init_eqs[hold] = initial if initial is not None else block.init_eqs[port]
+    if initial is not None:
+        block.init_eqs[port] = initial
+    else:
+        pass
+    block.algebraic_vars.append(port)
+    block.algebraic_eqs.append(port - hold)
+
+
+def bind_parameters(block: Block, record: DyrRecord, binding: PsseDynamicBinding,
+                    vf: VarFactory, suffix: str) -> None:
+    """Apply every declared source-to-template parameter mapping.
+
+    :param block: Fresh native component block.
+    :param record: Valid source record.
+    :param binding: Reviewed exact parameter names.
+    :param vf: Circuit factory.
+    :param suffix: Builder's deterministic instance suffix.
+    """
+    for source_name, target_name in binding.parameters:
+        set_rms_model_parameter(block, target_name + '_' + suffix, named_parameter(record, source_name), vf)
+
+
+def build_gensal_network(vf: VarFactory, record: DyrRecord, name: str,
+                         base_ratio: float, ra: float, frequency: float) -> RmsModelTemplate:
+    """Connect the existing five-state GENSAL equations to native P/Q bus ports.
+
+    No GENROU substitution is used. Initial states follow the GENSAL steady-state
+    stator and damper equations; the original machine saturation stays intact.
+
+    :param vf: Circuit variable factory.
+    :param record: Valid GENSAL constants on machine base.
+    :param name: Fresh instance label.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :param ra: Armature resistance on machine base.
+    :param frequency: Network frequency in Hz.
+    :return: Network-ready RMS wrapper around the existing standard machine.
+    """
+    template: RmsModelTemplate = build_international_standard_template(InternationalStandardModel.GENSAL, vf, name)
+    machine: Block = template.block
+    values: dict[str, float] = dict(FNomHz=frequency, H=named_parameter(record,'H')*base_ratio,
+        D=named_parameter(record,'D')*base_ratio, RaPu=ra/base_ratio,
+        XdPu=named_parameter(record,'Xd')/base_ratio, XqPu=named_parameter(record,'Xq')/base_ratio,
+        XpdPu=named_parameter(record,'Xd1')/base_ratio, XppdPu=named_parameter(record,'Xd2')/base_ratio,
+        XppqPu=named_parameter(record,'Xd2')/base_ratio, XlPu=named_parameter(record,'Xl')/base_ratio,
+        Tpd0=named_parameter(record,'Tdo1'), Tppd0=named_parameter(record,'Tdo2'),
+        Tppq0=named_parameter(record,'Tqo2'), S10=named_parameter(record,'S10'), S12=named_parameter(record,'S12'))
+    for label, value in values.items():
+        set_rms_model_parameter(machine, label + '_' + name, value, vf)
+    vm: Var = vf.add_var('Vm', reference=VarPowerFlowReferenceType.Vm)
+    va: Var = vf.add_var('Va', reference=VarPowerFlowReferenceType.Va)
+    pg: Var = vf.add_var('Pg', reference=VarPowerFlowReferenceType.P)
+    qg: Var = vf.add_var('Qg', reference=VarPowerFlowReferenceType.Q)
+    id_var, iq_var, efd, pm = machine.in_vars
+    ud, uq, pe, omega = machine.out_vars
+    delta, _, epq, psikd, psippq = machine.state_vars
+    voltage: Expr = vm * sym.exp(sym.Const(1j) * va)
+    current: Expr = sym.conj((pg + sym.Const(1j) * qg) / voltage)
+    internal: Expr = voltage + (sym.Const(values['RaPu']) + sym.Const(1j * values['XqPu'])) * current
+    machine.init_eqs[delta] = sym.imag(sym.log(internal / sym.abs(internal)))
+    rotation: Expr = sym.exp(-sym.Const(1j) * (delta - sym.Const(math.pi/2)))
+    vd_init: Expr = sym.real(voltage * rotation)
+    vq_init: Expr = sym.imag(voltage * rotation)
+    machine.init_eqs[id_var] = sym.real(current * rotation)
+    machine.init_eqs[iq_var] = sym.imag(current * rotation)
+    machine.init_eqs[epq] = vq_init + values['RaPu']*iq_var + values['XpdPu']*id_var
+    machine.init_eqs[psikd] = epq - (values['XpdPu']-values['XlPu'])*id_var
+    machine.init_eqs[psippq] = (values['XqPu']-values['XppqPu'])*iq_var
+    # The source algebraic initialization already defines XadIfd and Te exactly.
+    variables: dict[str, Var] = dict((var.name, var) for var in machine.algebraic_vars)
+    xad: Var = variables['XadIfdPu_' + name]
+    torque: Var = variables['TePu_' + name]
+    machine.init_eqs[efd] = xad
+    machine.init_eqs[pm] = torque
+    bridge: Block = Block(name=name+'_network')
+    bridge.algebraic_vars = [id_var, iq_var, pg, qg]
+    bridge.algebraic_eqs = [ud-vm*sym.sin(delta-va), uq-vm*sym.cos(delta-va), pg-ud*id_var-uq*iq_var, qg-uq*id_var+ud*iq_var]
+    bridge.init_eqs[id_var] = machine.init_eqs[id_var]
+    bridge.init_eqs[iq_var] = machine.init_eqs[iq_var]
+    # These boundary inputs are now owned by the network bridge.
+    machine.in_vars = [efd, pm]
+    machine.init_eqs.pop(id_var, None)
+    machine.init_eqs.pop(iq_var, None)
+    root: Block = Block(name=name)
+    root.children = [machine, bridge]
+    root.in_vars = [vm, va]
+    root.out_vars = [pg, qg, omega, xad, torque, ud, uq, id_var, iq_var]
+    root.external_mapping = dict([(VarPowerFlowReferenceType.Vm,vm),(VarPowerFlowReferenceType.Va,va),(VarPowerFlowReferenceType.P,pg),(VarPowerFlowReferenceType.Q,qg)])
+    # Ports use the same order as the network-ready GENROU wrapper's child.
+    root.in_vars = [vm, va, pm, efd]
+    root.init_eqs[pm] = torque
+    root.init_eqs[efd] = xad
+    template.block = Block(name=name+'_wrapper')
+    template.block.children = [root]
+    template.block.in_vars = [vm,va]
+    template.block.out_vars = [pg,qg]
+    template.block.external_mapping = dict(root.external_mapping)
+    template.tpe = DeviceType.GeneratorDevice
+    return template
+
+
+def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFactory,
+                     name: str, base_ratio: float) -> RmsModelTemplate:
+    """Materialize a fresh existing controller with explicit parameter conversion.
+
+    :param record: Valid controller constants.
+    :param binding: Reviewed role and parameter map.
+    :param vf: Circuit symbol factory.
+    :param name: Unique component instance label.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :return: Parameterized component, still awaiting physical signal connections.
+    """
+    template: RmsModelTemplate
+    if record.model.upper() == 'TGOV1':
+        template = get_tgov1_rms_template(vf, name)
+        parameters: Tgov1RmsParameters = Tgov1RmsParameters(1.0, named_parameter(record,'R')/base_ratio,
+            named_parameter(record,'VMAX')*base_ratio,named_parameter(record,'VMIN')*base_ratio,
+            named_parameter(record,'T1'),named_parameter(record,'T2'),named_parameter(record,'T3'),named_parameter(record,'Dt')*base_ratio)
+        configure_tgov1_block(template.block.children[0], parameters, vf)
+    elif record.model.upper() in ('EXST1','ESST3A'):
+        template = get_exst1_rms_template(vf,name) if record.model.upper() == 'EXST1' else get_esst3a_rms_template(vf,name)
+        for parameter in record.parameters:
+            value: float = parameter.value
+            # Both the data sheet and native THETAP parameter use degrees.
+            set_rms_model_parameter(template.block.children[0], parameter.name, value, vf)
+        block: Block = template.block.children[0]
+        if record.model.upper() == 'EXST1':
+            configure_exst1_algebraic_lags(block,record)
+        else:
+            parameters_by_name: dict[str, Var] = dict((var.name,var) for var in block.event_dict)
+            # Preserve PSS/E regulator and exciter limits absent from this
+            # catalogue's zero-TA realization, using its existing anti-windup helper.
+            block.algebraic_eqs[5] = sym.hard_sat(parameters_by_name['KA']*block.algebraic_vars[4],
+                parameters_by_name['VRMIN'],parameters_by_name['VRMAX'])-block.algebraic_vars[5]
+            block.state_eqs[2] = _anti_windup_state_derivative(block.state_vars[2],block.state_eqs[2],
+                parameters_by_name['VMMIN'],parameters_by_name['VMMAX'])
+            if named_parameter(record,'TR') == 0:
+                state: Var = block.state_vars.pop(0)
+                block.state_eqs.pop(0)
+                if block.diff_vars:
+                    block.diff_vars.pop(0)
+                else:
+                    pass
+                block.algebraic_vars.append(state)
+                block.algebraic_eqs.append(block.in_vars[1]-state)
+            else:
+                pass
+    elif binding.standard is not None:
+        template = build_international_standard_template(binding.standard, vf, name)
+        bind_parameters(template.block,record,binding,vf,name)
+        if record.model.upper() == 'SEXS':
+            set_rms_model_parameter(template.block,'Ta_'+name,named_parameter(record,'TATB')*named_parameter(record,'TB'),vf)
+        else:
+            pass
+        if record.model.upper() == 'EXAC1':
+            variables: dict[str, Var] = dict((var.name, var) for var in template.block.event_dict)
+            lead_state: Var = next(var for var in template.block.state_vars if var.name == 'avr_leadLag_x_scaled_1_'+name)
+            template.block.init_eqs[lead_state] = variables['avr_leadLag_a_end_'+name] * variables['avr_leadLag_x_start_1_'+name]
+        else:
+            pass
+        # Generated catalogue components include stand-alone input declarations
+        # and unused Modelica diagnostic/$START variables. Inputs are owned by
+        # the host once wired; dead declarations must not make its DAE singular.
+        used: set[int] = set()
+        for equations in (template.block.state_eqs, template.block.algebraic_eqs):
+            for equation in equations:
+                used.update(var.uid for var in equation.get_vars())
+        inputs: set[int] = set(var.uid for var in template.block.in_vars)
+        retained: list[Var] = list()
+        for variable in template.block.algebraic_vars:
+            if variable.uid in inputs:
+                pass
+            elif variable.uid in used:
+                retained.append(variable)
+            else:
+                template.block.init_eqs.pop(variable, None)
+        template.block.algebraic_vars = retained
+    else:
+        raise ValueError('No reviewed native controller builder')
+    return template
+
+
+def configure_exst1_algebraic_lags(block: Block, record: DyrRecord) -> None:
+    """Lower documented zero-time-constant EXST1 lags to exact algebraic equations.
+
+    :param block: Fresh native EXST1 block, with reviewed original state/port order.
+    :param record: Source constants; no epsilon replaces zero lags.
+    """
+    states: list[Var] = list()
+    equations: list[Expr] = list()
+    derivatives: list[Var] = list()
+    gain: Var = next(var for var in block.event_dict if var.name == 'KA')
+    for index, parameter in enumerate(('TR','TB','TA','TF')):
+        state: Var = block.state_vars[index]
+        if named_parameter(record,parameter) != 0:
+            states.append(state)
+            equations.append(block.state_eqs[index])
+            if index < len(block.diff_vars):
+                derivatives.append(block.diff_vars[index])
+            else:
+                pass
+        else:
+            block.algebraic_vars.append(state)
+            if index == 0:
+                block.algebraic_eqs.append(block.in_vars[1]-state)
+            elif index == 1:
+                block.algebraic_eqs.append(block.algebraic_vars[2]-state)
+                block.algebraic_eqs[3] = block.algebraic_vars[3]-block.algebraic_vars[2]
+            elif index == 2:
+                block.algebraic_eqs.append(gain*block.algebraic_vars[3]-state)
+            else:
+                block.algebraic_eqs.append(block.state_vars[2]-state)
+                block.algebraic_eqs[4] = block.algebraic_vars[4]
+    block.state_vars = states
+    block.state_eqs = equations
+    block.diff_vars = derivatives
+
+
+def freeze_named_parameter(block: Block, name: str, initial: Expr | Const, vf: VarFactory) -> None:
+    """Initialize a native service parameter from the host's power-flow state.
+
+    :param block: Controller block.
+    :param name: Exact native parameter name.
+    :param initial: Initialization expression.
+    :param vf: Circuit symbol factory.
+    :raises ValueError: Missing or ambiguous parameter mapping.
+    """
+    matches: list[Var] = [var for var in block.event_dict if var.name == name]
+    if len(matches) != 1:
+        raise ValueError('Native service parameter not unique: ' + name)
+    else:
+        parameter: Var = matches[0]
+        block.event_dict[parameter] = vf.add_const(value=None, name=name)
+        block.init_eqs[parameter] = initial
+
+
+def bind_live_parameter(block: Block, name: str, expression: Expr, vf: VarFactory) -> None:
+    """Promote a generated constant alias to an actual live controller equation.
+
+    :param block: Fresh component block.
+    :param name: Exact alias already consumed by the existing equations.
+    :param expression: Runtime signal expression; it must not become a frozen CON.
+    :param vf: Circuit variable factory.
+    :raises ValueError: Missing native alias.
+    """
+    matches: list[Var] = [var for var in block.event_dict if var.name == name]
+    if len(matches) != 1:
+        raise ValueError('Native runtime alias not unique: '+name)
+    else:
+        variable: Var = matches[0]
+        block.event_dict.pop(variable)
+        block.algebraic_vars.append(variable)
+        block.algebraic_eqs.append(variable-expression)
+        block.init_eqs[variable] = expression
+
+
+def connect_scaled(root: Block, target: Var, source: Var, factor: float, vf: VarFactory) -> None:
+    """Connect a controller port with an explicit machine/system base conversion.
+
+    :param root: Owning composite block for a required scaling equation.
+    :param target: Consuming port.
+    :param source: Producing signal.
+    :param factor: Target units divided by source units.
+    :param vf: Shared symbol factory.
+    """
+    if factor == 1.0:
+        vf.add_connection(target, source)
+    else:
+        root.algebraic_vars.append(target)
+        root.algebraic_eqs.append(target - source * sym.Const(factor))
+        root.init_eqs[target] = source * sym.Const(factor)
+
+
+def attach_controller(template: RmsModelTemplate, machine: Block, controller: RmsModelTemplate,
+                      record: DyrRecord, vf: VarFactory, base_ratio: float) -> None:
+    """Wire a reviewed governor/exciter to one complete generator model.
+
+    :param template: Composite generator template.
+    :param machine: Network-facing machine block with reviewed port order.
+    :param controller: Parameterized native component.
+    :param record: Source controller record.
+    :param vf: Circuit symbol factory.
+    :param base_ratio: Machine MVA divided by system MVA.
+    """
+    block: Block = controller.block.children[0] if controller.block.children else controller.block
+    model: str = record.model.upper()
+    # Connections replace port references; capture the machine's operating-point
+    # expression before the field port is rebound to the controller output.
+    field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
+    # OpenIPSL components carry stand-alone input guesses. They must not
+    # overwrite the producing machine/bus initializer after port rebinding.
+    for input_port in block.in_vars:
+        block.init_eqs.pop(input_port, None)
+    binding: PsseDynamicBinding | None = dynamic_binding(model)
+    if binding is not None and binding.role == PsseDynamicRole.EXCITER and field_initial is not None:
+        block.init_eqs[block.out_vars[0]] = field_initial
+    else:
+        pass
+    if model == 'TGOV1':
+        vf.add_connection(machine.in_vars[2], block.out_vars[0])
+        vf.add_connection(block.in_vars[0], machine.out_vars[2])
+        torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        vf.add_connection(block.in_vars[1], torque)
+    elif model == 'HYGOV':
+        vf.add_connection(block.in_vars[0], machine.out_vars[2])
+        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
+        torque = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        initial: Expr = torque / sym.Const(base_ratio)
+        gate: Expr = initial / sym.Const(named_parameter(record,'At')) + sym.Const(named_parameter(record,'qNL'))
+        freeze_input(block, block.in_vars[1], vf, gate)
+        # Initialize the actual water-column/gate states, not library defaults.
+        for index in (1,2,3):
+            block.init_eqs[block.state_vars[index]] = gate
+        block.init_eqs[block.algebraic_vars[0]] = gate
+        block.init_eqs[block.algebraic_vars[1]] = sym.Const(0.0)
+        block.init_eqs[block.algebraic_vars[2]] = sym.Const(1.0)
+        block.init_eqs[block.out_vars[0]] = initial
+    elif model in ('EXST1','ESST3A'):
+        vf.add_connection(machine.in_vars[3], block.out_vars[0])
+        vf.add_connection(block.in_vars[0], machine.out_vars[3])
+        vf.add_connection(block.in_vars[1], machine.in_vars[0])
+        if model == 'ESST3A':
+            vf.add_connection(block.in_vars[2], machine.out_vars[5])
+            vf.add_connection(block.in_vars[3], machine.out_vars[6])
+            connect_scaled(template.block, block.in_vars[4], machine.out_vars[7], 1.0/base_ratio, vf)
+            connect_scaled(template.block, block.in_vars[5], machine.out_vars[8], 1.0/base_ratio, vf)
+            pss: Var = block.in_vars[6]
+        else:
+            pss = block.in_vars[2]
+        freeze_input(block, pss, vf, sym.Const(0.0))
+    elif model == 'SEXS':
+        if field_initial is None:
+            raise ValueError('Machine field initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[1],machine.in_vars[0])
+        freeze_input(block,block.in_vars[0],vf,sym.Const(0.0))
+        freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'Us0Pu_'+controller.name,machine.in_vars[0],vf)
+        freeze_input(block,block.in_vars[2],vf,block.event_dict[next(var for var in block.event_dict if var.name == 'UsRef0Pu_'+controller.name)])
+    elif model == 'EXAC1':
+        if field_initial is None:
+            raise ValueError('Machine field initialization is missing')
+        else:
+            pass
+        # The generated catalogue aliases omit their live Ir multiplier.
+        # Restore the documented KC*Ir rectifier and KD*Ir feedback signals.
+        bind_live_parameter(block,'avr_gain1_k_'+controller.name,
+                            sym.Const(named_parameter(record,'KC'))*block.in_vars[0],vf)
+        bind_live_parameter(block,'avr_add3_k3_'+controller.name,
+                            sym.Const(named_parameter(record,'KD'))*block.in_vars[0],vf)
+        set_rms_model_parameter(block,'avr_ULow_'+controller.name,math.sqrt(3.0)/4.0,vf)
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],machine.out_vars[3])
+        vf.add_connection(block.in_vars[3],machine.in_vars[0])
+        for index in (1,2,5):
+            freeze_input(block,block.in_vars[index],vf,sym.Const(0.0))
+        freeze_named_parameter(block,'avr_Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'avr_Us0Pu_'+controller.name,machine.in_vars[0],vf)
+        freeze_named_parameter(block,'avr_Ir0Pu_'+controller.name,machine.out_vars[3],vf)
+        # The template derives its reference from Efd0/Ir0 and saturation data.
+        reference: Var = next(var for var in block.event_dict if var.name == 'avr_UsRef0Pu_'+controller.name)
+        freeze_input(block,block.in_vars[4],vf,block.event_dict[reference])
+    else:
+        raise ValueError('No reviewed native signal connection for '+model)
+    template.block.children.append(block)
+
+
+def validate_dynamic_parameters(record: DyrRecord) -> None:
+    """Reject physical domains or template structural variants that cannot run exactly.
+
+    :param record: Parsed numeric source record.
+    :raises ValueError: Unsupported domain/structural variant.
+    """
+    model: str = record.model.upper()
+    positive: tuple[str, ...] = ()
+    if model == 'GENCLS':
+        positive = ('H',)
+    elif model == 'GENROU':
+        positive = ('H','Tdo1','Tdo2','Tqo1','Tqo2','Xd','Xq','Xd1','Xq1','Xd2')
+    elif model == 'GENSAL':
+        positive = ('H','Tdo1','Tdo2','Tqo2','Xd','Xq','Xd1','Xd2')
+    elif model == 'TGOV1':
+        positive = ('R','T1','T3')
+    elif model == 'HYGOV':
+        positive = ('R','Tr','Tf','Tg','Tw','At')
+    elif model == 'SEXS':
+        positive = ('TB','K','TE')
+    elif model == 'EXST1':
+        positive = ('KA',)
+        if any(named_parameter(record,name) < 0 for name in ('TR','TB','TA','TF')):
+            raise ValueError('EXST1 time constants cannot be negative')
+        elif named_parameter(record,'TB') == 0 and named_parameter(record,'TC') != 0:
+            raise ValueError('Zero-TB EXST1 needs TC=0 for an exact algebraic lead-lag')
+        elif named_parameter(record,'TF') == 0 and named_parameter(record,'KF') != 0:
+            raise ValueError('Zero-TF EXST1 needs KF=0 for disabled rate feedback')
+        else:
+            pass
+    elif model == 'ESST3A':
+        positive = ('TB','TM','KA')
+        if named_parameter(record,'TA') != 0:
+            raise ValueError('Native ESST3A template implements the TA=0 structural variant only')
+        elif named_parameter(record,'TR') < 0:
+            raise ValueError('ESST3A transducer time constant cannot be negative')
+        else:
+            pass
+    elif model == 'EXAC1':
+        positive = ('TR','TB','TA','TE','TF')
+        if named_parameter(record,'VRMAX') <= named_parameter(record,'VRMIN'):
+            raise ValueError('Exciter upper limit must exceed lower limit')
+        else:
+            pass
+    else:
+        pass
+    if model in ('GENROU','GENSAL'):
+        if named_parameter(record,'Xd1') == named_parameter(record,'Xl'):
+            raise ValueError('Transient and leakage reactances must differ')
+        elif model == 'GENROU' and named_parameter(record,'Xq1') == named_parameter(record,'Xl'):
+            raise ValueError('Quadrature transient and leakage reactances must differ')
+        elif named_parameter(record,'S10') < 0 or named_parameter(record,'S12') < 0 or (named_parameter(record,'S10') > 0 and named_parameter(record,'S12') <= named_parameter(record,'S10')):
+            raise ValueError('Machine saturation points must be nonnegative and increasing')
+        else:
+            pass
+    else:
+        pass
+    for name in positive:
+        if named_parameter(record,name) <= 0:
+            raise ValueError('Native '+model+' requires positive '+name+'; algebraic/zero-inertia variants are not substituted')
+        else:
+            pass
+
+
+def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
+    """Build one connected native RMS model per exact PSS/E machine identity.
+
+    A bad or unsupported controller blocks activation of its machine assembly.
+    No partially connected model is installed as if it were ready to simulate.
+
+    :param context: Shared native identity lookups, diagnostics and conversion ledger.
+    """
+    assignments: dict[tuple[int,str], list[tuple[str,DyrRecord]]] = dict()
+    unresolved_buses: set[int] = set()
+    rejected_sources: set[str] = set()
+    for document in context.source.dyr_files:
+        for record in document.records:
+            number: int | None = context.bus_number(record.bus)
+            binding: PsseDynamicBinding | None = dynamic_binding(record.model)
+            if record.status != RecordStatus.VALID or number is None or binding is None:
+                context.record(document.source,record.line_number,PsseFileType.DYR,
+                    PsseConversionStatus.INVALID if record.status == RecordStatus.INVALID else PsseConversionStatus.UNSUPPORTED,
+                    (), 'DYR record has no complete reviewed native model binding: '+record.model)
+                if isinstance(record.identifier,int):
+                    unresolved_buses.add(record.identifier)
+                else:
+                    pass
+            else:
+                key: tuple[int,str] = (number,(record.equipment_id or '1').strip())
+                assignments.setdefault(key,list()).append((document.source,record))
+        for tokens in document.rejected:
+            context.record(document.source,0,PsseFileType.DYR,PsseConversionStatus.INVALID,(), 'Malformed DYR record retained in source document')
+            if tokens:
+                try:
+                    rejected_bus: int | None = context.bus_number(BusIdentifier(None,tokens[0].text)) if tokens[0].quoted else int(tokens[0].text)
+                except ValueError:
+                    rejected_bus = None
+                if rejected_bus is not None:
+                    unresolved_buses.add(rejected_bus)
+                else:
+                    rejected_sources.add(document.source)
+            else:
+                rejected_sources.add(document.source)
+    for key, records in assignments.items():
+        generator: Generator | None = context.generators.get(key,None)
+        raw: RawGeneratorLike | None = context.raw_generators.get(key,None)
+        roles: dict[PsseDynamicRole,list[tuple[str,DyrRecord]]] = dict()
+        for source, record in records:
+            binding = dynamic_binding(record.model)
+            if binding is not None:
+                roles.setdefault(binding.role,list()).append((source,record))
+            else:
+                pass
+        machines: list[tuple[str,DyrRecord]] = roles.get(PsseDynamicRole.MACHINE,list())
+        complete: bool = generator is not None and raw is not None and raw.MBASE > 0 and not raw.XT and context.grid.Sbase > 0 and len(machines) == 1 and key[0] not in unresolved_buses and all(len(items)==1 for items in roles.values()) and all(source not in rejected_sources for source, _ in records)
+        if not complete:
+            for source, record in records:
+                context.record(source,record.line_number,PsseFileType.DYR,PsseConversionStatus.UNRESOLVED,(), 'DYR assembly has missing/ambiguous host, competing models, unsupported neighboring records, or invalid MBASE')
+        else:
+            source, record = machines[0]
+            vf: VarFactory = context.grid.var_factory
+            ratio: float = raw.MBASE/context.grid.Sbase
+            name: str = 'PSSE_'+str(key[0])+'_'+key[1]+'_'+record.model.upper()
+            assignment_attempted: bool = False
+            original_runtime: Block = generator.rms_model
+            try:
+                for _, candidate in records:
+                    validate_dynamic_parameters(candidate)
+                model: str = record.model.upper()
+                template: RmsModelTemplate
+                if model == 'GENCLS':
+                    governor_records: list[tuple[str,DyrRecord]] = roles.get(PsseDynamicRole.GOVERNOR,list())
+                    tgov: bool = bool(governor_records) and governor_records[0][1].model.upper() == 'TGOV1'
+                    if governor_records and not tgov:
+                        raise ValueError('GENCLS currently supports only the TGOV1 governor assembly')
+                    else:
+                        pass
+                    template = get_complete_gencls_rms_template(vf, GenclsMechanicalInput.TGOV1 if tgov else GenclsMechanicalInput.CONSTANT, name)
+                    configure_gencls_block(template.block.children[0], GenclsRmsParameters(context.grid.fBase,
+                        named_parameter(record,'D')*ratio,2*named_parameter(record,'H')*ratio,
+                        raw.ZR/ratio,raw.ZX/ratio),vf)
+                elif model == 'GENROU':
+                    saturation: GenrouSaturationMode = GenrouSaturationMode.DISABLED if named_parameter(record,'S10') == 0 and named_parameter(record,'S12') == 0 else GenrouSaturationMode.QUADRATIC
+                    template = get_genrou_rms_template(vf,name,saturation)
+                    configure_genrou_block(template.block.children[0],GenrouRmsParameters(context.grid.fBase,
+                        named_parameter(record,'D')*ratio,2*named_parameter(record,'H')*ratio,raw.ZR/ratio,
+                        named_parameter(record,'Xl')/ratio,named_parameter(record,'Xd1')/ratio,
+                        named_parameter(record,'S10'),named_parameter(record,'S12'),named_parameter(record,'Xd')/ratio,
+                        named_parameter(record,'Xq')/ratio,named_parameter(record,'Xd2')/ratio,named_parameter(record,'Xq1')/ratio,
+                        named_parameter(record,'Xd2')/ratio,named_parameter(record,'Tdo1'),named_parameter(record,'Tdo2'),
+                        named_parameter(record,'Tqo1'),named_parameter(record,'Tqo2')),vf)
+                else:
+                    template = build_gensal_network(vf,record,name,ratio,raw.ZR,context.grid.fBase)
+                machine: Block = template.block.children[0]
+                # GENCLS's optional governor was precomposed; configure it exactly once.
+                for role in (PsseDynamicRole.GOVERNOR,PsseDynamicRole.EXCITER):
+                    controllers: list[tuple[str,DyrRecord]] = roles.get(role,list())
+                    if controllers:
+                        controller_record: DyrRecord = controllers[0][1]
+                        binding = dynamic_binding(controller_record.model)
+                        if model == 'GENCLS' and role == PsseDynamicRole.EXCITER:
+                            raise ValueError('GENCLS has a constant internal emf and cannot host an exciter')
+                        else:
+                            pass
+                        if model == 'GENCLS' and controller_record.model.upper() == 'TGOV1':
+                            governor: Block = template.block.children[1]
+                            configure_tgov1_block(governor,Tgov1RmsParameters(1.0,named_parameter(controller_record,'R')/ratio,
+                                named_parameter(controller_record,'VMAX')*ratio,named_parameter(controller_record,'VMIN')*ratio,
+                                named_parameter(controller_record,'T1'),named_parameter(controller_record,'T2'),named_parameter(controller_record,'T3'),named_parameter(controller_record,'Dt')*ratio),vf)
+                        elif binding is not None:
+                            controller: RmsModelTemplate = build_controller(controller_record,binding,vf,name+'_'+controller_record.model.upper(),ratio)
+                            attach_controller(template,machine,controller,controller_record,vf,ratio)
+                        else:
+                            raise ValueError('Controller binding disappeared')
+                    elif model != 'GENCLS':
+                        port: Var = machine.in_vars[2] if role == PsseDynamicRole.GOVERNOR else machine.in_vars[3]
+                        freeze_input(machine,port,vf)
+                    else:
+                        pass
+                # No implicit replacement of a pre-existing user/native dynamic model.
+                if generator.rms_template is not None or generator.rms_fmu_template is not None:
+                    raise ValueError('Generator already has an RMS model assignment')
+                else:
+                    pass
+                assignment_attempted = True
+                generator.rms_template = template
+                context.grid.add_rms_model(template)
+                for source, applied in records:
+                    context.record(source,applied.line_number,PsseFileType.DYR,PsseConversionStatus.CONVERTED,
+                        (generator,template),'Applied '+applied.model+' through a parameterized native RMS assembly')
+            except (ValueError,KeyError,IndexError) as error:
+                if assignment_attempted:
+                    generator.rms_template = None
+                    generator.rms_model = original_runtime
+                else:
+                    pass
+                for source, failed in records:
+                    context.record(source,failed.line_number,PsseFileType.DYR,PsseConversionStatus.UNSUPPORTED,
+                        (generator,),'DYR assembly not activated: '+str(error))
