@@ -138,15 +138,51 @@ not modified by import.
 
 | Model | Native role | Relevant restrictions/behavior |
 | --- | --- | --- |
-| GENCLS | Classical synchronous machine | Converts inertia, damping and RAW machine impedance; zero-inertia variants are not substituted. |
+| GENCLS | Classical synchronous machine | Converts inertia, damping and RAW machine impedance; zero inertia selects a fixed rotor with zero angle/speed derivatives and live stator equations. |
 | GENROU | Round-rotor synchronous machine | Uses the native six-state model, with reviewed saturation and reactance conversions. |
+| GENTRA | Field-transient salient-pole machine | Three states, direct-axis transient-flux saturation and explicit stator saliency. Saturation requires two positive factors or two zeros; a single-zero pair remains unsupported. `AF` is retained as source network-iteration data; it does not alter the native coupled DAE. |
 | GENSAL | Salient-pole synchronous machine | Uses the native five-state machine with an explicit network bridge; it is not replaced by GENROU. |
 | TGOV1 | Turbine governor | Converts droop, power limits and damping to the connected machine/system bases. |
 | HYGOV | Hydraulic governor | Connects machine-base internal signals to the native host with explicit scaling and equilibrium initialization. |
 | SEXS | Simplified exciter | Maps the source lead-lag ratio to the native parameters and connects the voltage reference. |
 | EXST1 | Static exciter | Supports reviewed zero-lag cases by using algebraic equations instead of arbitrary small time constants. |
+| EXST2 | Compound-source static exciter | Terminal voltage/current supply, five-region rectifier loading, regulator and field limits; zero TR/TA stages become algebraic. KP=KI=0 selects independent supply. |
+| SCRX | Controlled-rectifier exciter | Live terminal-bus or independent supply and reverse-current crowbar discharge, with separate sensed/terminal voltages. Zero TE removes the regulator state exactly; TB must remain positive. |
 | ESST3A | Static exciter | Only the reviewed `TA=0` structure is activated; the adapter supplies the required regulator limits and current scaling. |
 | EXAC1 | AC exciter | Explicitly binds live field-current terms and initialization to the host machine. |
+| GAST | Gas-turbine governor | Three-state fuel-valve, fuel-flow and exhaust-temperature dynamics; a thermal low-value gate and non-windup valve limits precede mechanical-power output. |
+| IEESGO | Steam-turbine governor | Speed compensation and weighted steam-chest/reheater/crossover stages. Reviewed zero-time stages become algebraic. |
+| IEEEG2 | Linear hydro governor | Retains speed-reference, droop and the nonminimum-phase water-column response; supports an algebraic zero-T1 speed filter. |
+| STAB1 | Speed stabilizer | Washout plus two lead-lag compensators, with explicit K/T and lead/lag ratio semantics. |
+| STAB2A | Power stabilizer | Full triple-washout and parallel/output-filter transfer function; uses machine-base electrical power. |
+| STAB3 | Power-reference stabilizer | Watt transducer, reference subtraction and filtered negative derivative. |
+| STAB4 | Power stabilizer | Derivative reset, two phase compensators, output filters and asymmetric voltage limits. |
+| STABNI | Power stabilizer | Double reset and fourth-order shaping; zero transducer time removes that state. |
+| COMP | Reactive voltage compensator | Uses the signed convention `Vc = abs(Vt - j*Xe*It)` with machine-base current. |
+| IEEEVC | Complex voltage compensator | Uses the existing rectangular `abs(Vt + (Rc+j*Xc)*It)` component with explicit machine-base current conversion. |
+| REMCMP | Remote voltage measurement | Connects to a live native AC-bus voltage; explicit external network connections survive runtime duplication and circuit copying. |
+| MNLEX1 | Minimum-excitation limiter | Active-current/field-current characteristic; field-voltage rate feedback is subtracted after the bounded amplifier. |
+| MNLEX2 | Minimum-excitation limiter | Voltage-scaled circular P/Q capability characteristic with internal output-rate feedback. Supports zero-TM algebraic feedback. |
+| MNLEX3 | Minimum-excitation limiter | Linear current capability characteristic with field-voltage feedback. Rotates live stator currents instead of dividing P/Q by a collapsing voltage. |
+
+The stabilizer and minimum-excitation controllers are connected to the host
+exciter, not installed as disconnected generator models. Required exciters and
+compatible physical hosts must exist. Their operating-point initialization is
+checked on both template graphs and duplicated native runtime graphs. An active
+additive limiter is included when initializing the exciter reference. Classical
+constant-emf machines cannot host these excitation controllers. The classical
+governor assembly currently supports TGOV1; other reviewed governors attach to
+the supported field-dynamic machines.
+
+Sixteen new native templates have physical descriptions of equations, units,
+ports, state structure, limits and initialization in their builder docstrings.
+They are registered in the native engine catalogue and the dynamic editor. Source
+record layouts and identifiers remain in the import layer.
+
+`COMPCC` and `CCOMP4A` now also have native algebraic templates and physical
+phasor/sharing tests, but their DYR bindings remain pending: mixed identifier
+headers and cross-machine references require additional integration. A native
+template existing is not the same status as an activated file-import binding.
 
 There are additional parsed constant schemas without activated native bindings,
 including IEEET1, ESDC2A and IEEEX1. These must not be advertised as converted.
@@ -154,10 +190,38 @@ User-model records are data, not permission to execute external model code.
 
 ### PSS/E library mapping inventory
 
+#### Equation-level evidence and research backlog
+
+Parameter lists establish record layout, not controller behavior. Each activated
+binding also needs equations, signal/base conventions, initialization and limit
+semantics. Public references below supplement the supplied manuals; a generic
+model or an older manufacturer revision does not establish equivalence to a
+particular vendor-library identifier. Checked 2026-10-20.
+
+| Reference | Evidence obtained | Consequence for implementation |
+| --- | --- | --- |
+| Supplied [PAGV2 35.2](../../../../trunk/File_formats_docs/PSSE%20docs/DOCS%2035/PAGV2.pdf), figure 15.5 and sections 15.4.3–15.4.5, printed pp. 133–139 | Field-transient rotor diagram, saturation conventions, GENTRA iteration acceleration, and the network-switch dependence of DC-offset torque. | Supports the three-state GENTRA realization. AF belongs to source iteration rather than native physics. GENDCO requires the pre/post-switch network state; an arbitrary extra torque lag would not reproduce it. |
+| [PowerWorld GENTRA documentation](https://www.powerworld.com/WebHelp/Content/TransientModels_HTML/Machine%20Model%20GENTRA.htm) | Public simulator-vendor parameter table and linked diagram; AF has no textual explanation. | Cross-check only. Its parameter table alone does not resolve the source iteration behavior. |
+| Clark, Miller and Sanchez-Gasca, *Modeling of GE Wind Turbine-Generators for Grid Studies*, revision 4.5, 2010, [author-uploaded manufacturer report](https://www.researchgate.net/publication/267218696_Modeling_of_GE_Wind_Turbine-Generators_for_Grid_Studies_Prepared_by) | Original manufacturer report identified, with revision/date and generator/converter, turbine and control model coverage. | A specification candidate for the GE family. Exact correspondence to each supplied vendor-library revision still needs an equation-by-equation review; no vendor binding is activated from this discovery alone. |
+| [NREL/SR-5500-52780, *Dynamic Models for Wind Turbines and Wind Power Plants*](https://docs.nrel.gov/docs/fy12osti/52780.pdf), 2011 | Public laboratory report developing manufacturer-independent wind models and documenting measured-data validation of a doubly-fed model. | Reference for generic wind physics and validation scenarios; not evidence that a proprietary vendor model is interchangeable with a generic template. |
+| Eisa, Stone and Wedeward, [*Mathematical analysis of wind turbines dynamics under control limits*](https://doi.org/10.1007/s40435-017-0356-0), 2017 online | Original research identified on time-domain DAEs, control limits and well-posedness; the publisher full text was not accessible during this check. | Research lead for deriving and checking wind-model DAEs. No exact vendor-model compatibility is inferred from the abstract. |
+| [OPAL-RT SCRX documentation](https://opal-rt.atlassian.net/wiki/spaces/PDOCHS/pages/149882253), plus supplied PAGV2 35.2 section 17.5.6 | Independent simulator-vendor description of supply selection and the reverse-current crowbar equation; identifies de Mello, Leuzinger and Mills, *Load rejection overvoltages as affected by excitation system control*, DOI [10.1109/T-PAS.1975.31853](https://doi.org/10.1109/T-PAS.1975.31853), as the original research. | Supports live supply and reverse-current terms in the existing native SCRX template. Its imported parameter aliases had replaced these live signals; the native equations now retain them, with branch tests and connected-import equilibrium checks. |
+
+The supplied model-library sheets remain the primary record-layout authority.
+The nine GENTRA constants have been checked against both the 33.10 and 35.2
+model-library sheets; the 33 application guide also describes its independent
+network iteration. Tests exercise this common layout through the versioned
+33/34/35/36 document classes. Such tests establish parser/adapter behavior, not
+an independently verified 34 or 36 model-library inventory.
+Research references and source-specific compatibility decisions stay here in the
+import layer; native template docstrings describe the physical model. Missing
+equations, ambiguous switching/reset logic, or unverified version differences
+remain explicit coverage gaps rather than silently chosen behavior.
+
 This is the mapping backlog, not a list of implemented VeraGrid bindings. It
 covers **407 distinct model identifiers in the supplied PSS/E 35.2 main Model
 Library**, plus **38 additional legacy identifiers in the supplied 33.10 library**:
-**445 identifiers across those two main-library snapshots**. The nine reviewed
+**445 identifiers across those two main-library snapshots**. The 26 reviewed
 bindings are included in those totals. A native template may already exist for a
 pending model; it still needs its PSS/E schema, parameter/base mapping, connections
 and validation before moving to the reviewed column.
@@ -185,13 +249,13 @@ unconditional per-device assignment.
 
 | Model family | Reviewed bindings | Pending bindings |
 | --- | --- | --- |
-| Generator Models | `GENCLS`, `GENROU`, `GENSAL` | `CBEST`, `CDSMS1`, `CGEN1`, `CIMTR1`, `CIMTR2`, `CIMTR3`, `CIMTR4`, `CSMEST`, `CSTATT`, `CSVGN1`, `CSVGN3`, `CSVGN4`, `CSVGN5`, `CSVGN6`, `FRECHG`, `GENDCO`, `GENROE`, `GENSAE`, `GENTPJ1`, `GENTRA`, `PLBVF1` |
-| Compensator Models | — | `CCOMP4A`, `COMP`, `COMPCC`, `IEEEVC`, `REMCMP` |
-| Stabilizer Models | — | `BEPSST`, `IEE2ST`, `IEEEST`, `IVOST`, `OSTB2T`, `OSTB5T`, `PSS1A`, `PSS2A`, `PSS2B`, `PSS2C`, `PSS3B`, `PSS4B`, `PSS6C`, `PSS7C`, `PTIST1`, `PTIST3`, `ST2CUT`, `STAB1`, `STAB2A`, `STAB3`, `STAB4`, `STABNI`, `STBSVC`, `SYNAXBU1` |
-| Minimum Excitation Limiter Models | — | `MNLEX1`, `MNLEX2`, `MNLEX3`, `UEL1`, `UEL2`, `UEL2C` |
+| Generator Models | `GENCLS`, `GENROU`, `GENSAL`, `GENTRA` | `CBEST`, `CDSMS1`, `CGEN1`, `CIMTR1`, `CIMTR2`, `CIMTR3`, `CIMTR4`, `CSMEST`, `CSTATT`, `CSVGN1`, `CSVGN3`, `CSVGN4`, `CSVGN5`, `CSVGN6`, `FRECHG`, `GENDCO`, `GENROE`, `GENSAE`, `GENTPJ1`, `PLBVF1` |
+| Compensator Models | `COMP`, `IEEEVC`, `REMCMP` | `CCOMP4A` (native template; import pending), `COMPCC` (native template; import pending) |
+| Stabilizer Models | `STAB1`, `STAB2A`, `STAB3`, `STAB4`, `STABNI` | `BEPSST`, `IEE2ST`, `IEEEST`, `IVOST`, `OSTB2T`, `OSTB5T`, `PSS1A`, `PSS2A`, `PSS2B`, `PSS2C`, `PSS3B`, `PSS4B`, `PSS6C`, `PSS7C`, `PTIST1`, `PTIST3`, `ST2CUT`, `STBSVC`, `SYNAXBU1` |
+| Minimum Excitation Limiter Models | `MNLEX1`, `MNLEX2`, `MNLEX3` | `UEL1`, `UEL2`, `UEL2C` |
 | Maximum Excitation Limiter Models | — | `BASOELU2`, `MAXEX1`, `MAXEX2`, `OEL2C`, `OEL5CU1` |
-| Excitation System Models | `ESST3A`, `EXAC1`, `EXST1`, `SEXS` | `AC1C`, `AC2C`, `AC3C`, `AC4C`, `AC5C`, `AC6A`, `AC6C`, `AC6C2`, `AC7B`, `AC7C`, `AC8B`, `AC8BBU2`, `AC8C`, `AC9C`, `AC11C`, `BBSEX1`, `BUDCZT`, `CELIN`, `DC1C`, `DC2C`, `DC3A`, `DC4B`, `DC4C`, `EMAC1T`, `ESAC1A`, `ESAC2A`, `ESAC3A`, `ESAC4A`, `ESAC5A`, `ESAC6A`, `ESAC8B`, `ESDC1A`, `ESDC2A` (schema only), `ESST1A`, `ESST2A`, `ESST4B`, `ESURRY`, `EX2000`, `EXAC1A`, `EXAC2`, `EXAC3`, `EXAC4`, `EXBAS`, `EXDC2`, `EXELI`, `EXNEBB`, `EXNI`, `EXPIC1`, `EXST2`, `EXST2A`, `EXST3`, `IEEET1` (schema only), `IEEET2`, `IEEET3`, `IEEET4`, `IEEET5`, `IEEEX1` (schema only), `IEEEX2`, `IEEEX3`, `IEEEX4`, `IEET1A`, `IEET1B`, `IEET5A`, `IEEX2A`, `IVOEX`, `OEX12T`, `OEX3T`, `REXSY1`, `REXSYS`, `SCRX`, `ST1C`, `ST4C`, `ST5B`, `ST5C`, `ST6B`, `ST6C`, `ST7B`, `ST7C`, `ST8C`, `ST9C`, `ST10C`, `URHIDT`, `URST5T` |
-| Turbine-Governor Models | `HYGOV`, `TGOV1` | `BBGOV1`, `CRCMGV`, `DEGOV`, `DEGOV1`, `DEGOV1D`, `GAST`, `GAST2A`, `GAST2ADU`, `GASTD`, `GASTWD`, `GASTWDD`, `GGOV1`, `GGOV1D`, `GOVSTEAMEUU`, `HYGOV2`, `HYGOV2D`, `HYGOVD`, `HYGOVM`, `HYGOVR1`, `HYGOVT`, `HYG3`, `H6E1`, `IEEEG1`, `IEEEG1D`, `IEEEG2`, `IEEEG3`, `IEEEG3D`, `IEESGO`, `IEESGOD`, `IVOGO`, `PIDGOV`, `PIDGOVD`, `PWTBD1`, `SGT8HM1`, `SGT8HS1`, `SGT2E1`, `SITGT1`, `SHAF25`, `TGOV1D`, `TGOV2`, `TGOV3`, `TGOV3D`, `TGOV4`, `TGOV5`, `TURCZT`, `TWDM1T`, `TWDM2T`, `URCSCT`, `URGS3T`, `WEHGOV`, `WESGOV`, `WESGOVD`, `WPIDHY`, `WPIDHYDU`, `WSHYDD`, `WSHYGP`, `WSIEG1` |
+| Excitation System Models | `ESST3A`, `EXAC1`, `EXST1`, `EXST2`, `SCRX`, `SEXS` | `AC1C`, `AC2C`, `AC3C`, `AC4C`, `AC5C`, `AC6A`, `AC6C`, `AC6C2`, `AC7B`, `AC7C`, `AC8B`, `AC8BBU2`, `AC8C`, `AC9C`, `AC11C`, `BBSEX1`, `BUDCZT`, `CELIN`, `DC1C`, `DC2C`, `DC3A`, `DC4B`, `DC4C`, `EMAC1T`, `ESAC1A`, `ESAC2A`, `ESAC3A`, `ESAC4A`, `ESAC5A`, `ESAC6A`, `ESAC8B`, `ESDC1A`, `ESDC2A` (schema only), `ESST1A`, `ESST2A`, `ESST4B`, `ESURRY`, `EX2000`, `EXAC1A`, `EXAC2`, `EXAC3`, `EXAC4`, `EXBAS`, `EXDC2`, `EXELI`, `EXNEBB`, `EXNI`, `EXPIC1`, `EXST2A`, `EXST3`, `IEEET1` (schema only), `IEEET2`, `IEEET3`, `IEEET4`, `IEEET5`, `IEEEX1` (schema only), `IEEEX2`, `IEEEX3`, `IEEEX4`, `IEET1A`, `IEET1B`, `IEET5A`, `IEEX2A`, `IVOEX`, `OEX12T`, `OEX3T`, `REXSY1`, `REXSYS`, `ST1C`, `ST4C`, `ST5B`, `ST5C`, `ST6B`, `ST6C`, `ST7B`, `ST7C`, `ST8C`, `ST9C`, `ST10C`, `URHIDT`, `URST5T` |
+| Turbine-Governor Models | `GAST`, `HYGOV`, `IEEEG2`, `IEESGO`, `TGOV1` | `BBGOV1`, `CRCMGV`, `DEGOV`, `DEGOV1`, `DEGOV1D`, `GAST2A`, `GAST2ADU`, `GASTD`, `GASTWD`, `GASTWDD`, `GGOV1`, `GGOV1D`, `GOVSTEAMEUU`, `HYGOV2`, `HYGOV2D`, `HYGOVD`, `HYGOVM`, `HYGOVR1`, `HYGOVT`, `HYG3`, `H6E1`, `IEEEG1`, `IEEEG1D`, `IEEEG3`, `IEEEG3D`, `IEESGOD`, `IVOGO`, `PIDGOV`, `PIDGOVD`, `PWTBD1`, `SGT8HM1`, `SGT8HS1`, `SGT2E1`, `SITGT1`, `SHAF25`, `TGOV1D`, `TGOV2`, `TGOV3`, `TGOV3D`, `TGOV4`, `TGOV5`, `TURCZT`, `TWDM1T`, `TWDM2T`, `URCSCT`, `URGS3T`, `WEHGOV`, `WESGOV`, `WESGOVD`, `WPIDHY`, `WPIDHYDU`, `WSHYDD`, `WSHYGP`, `WSIEG1` |
 | Turbine Load Controller Models | — | `LCFB1` |
 | Load Characteristic Models | — | `ACMTBLU1`, `ACMTOWU1`, `ACMTZNU1`, `ACMTARU1`, `ACMTALU1`, `CIM5BL`, `CIM5OW`, `CIM5ZN`, `CIM5AR`, `CIM5AL`, `CIM6BL`, `CIM6OW`, `CIM6ZN`, `CIM6AR`, `CIM6AL`, `CIMWBL`, `CIMWOW`, `CIMWZN`, `CIMWAR`, `CIMWAL`, `CLODBL`, `CLODOW`, `CLODZN`, `CLODAR`, `CLODAL`, `CMLDBLU2`, `CMLDOWU2`, `CMLDZNU2`, `CMLDARU2`, `CMLDALU2`, `CMLDBLDGU2`, `CMLDOWDGU2`, `CMLDZNDGU2`, `CMLDARDGU2`, `CMLDALDGU2`, `EXTLBL`, `EXTLOW`, `EXTLZN`, `EXTLAR`, `EXTLAL`, `IEELBL`, `IEELOW`, `IEELZN`, `IEELAR`, `IEELAL`, `LDFRBL`, `LDFROW`, `LDFRZN`, `LDFRAR`, `LDFRAL` |
 | Load Relay Models | — | `DLSHBL`, `DLSHOW`, `DLSHZN`, `DLSHAR`, `DLSHAL`, `LDS3BL`, `LDS3OW`, `LDS3ZN`, `LDS3AR`, `LDS3AL`, `LDSHBL`, `LDSHOW`, `LDSHZN`, `LDSHAR`, `LDSHAL`, `LDSTBL`, `LDSTOW`, `LDSTZN`, `LDSTAR`, `LDSTAL`, `LVS3BL`, `LVS3OW`, `LVS3ZN`, `LVS3AR`, `LVS3AL`, `LVSHBL`, `LVSHOW`, `LVSHZN`, `LVSHAR`, `LVSHAL`, `UVUFBLU1`, `UVUFOWU1`, `UVUFZNU1`, `UVUFARU1`, `UVUFALU1` |
@@ -390,10 +454,27 @@ The tests live in `src/tests/FileFormats/PSSe/`, especially
 source ownership, native values, atomic contingency handling, base conversions,
 versioned common DYR bindings and dynamic equilibrium at a non-flat operating point.
 
-The PSS/E suite passed **295 tests** after moving provenance exclusively to
-`PsseCircuit`. Existing reused RMS-template tests also passed during conversion
-development. These checks are not native PSS/E runtime equivalence evidence;
-provisional version profiles still require verified source exports.
+Native behavior tests are in `src/tests/RMS/test_native_turbine_governors.py`,
+`test_native_voltage_compensators.py`, `test_native_minimum_excitation.py`,
+`test_native_static_exciter.py`, `test_native_rectifier_exciter.py`, `test_native_transient_machine.py` and
+`test_native_control_persistence.py`. These check gain/phase responses against
+independent transfer functions, compensation signs and phasor invariance,
+capability geometry, feedback/limiter placement, zero-time structures and native
+JSON graph round trips. Generic symbolic tests check that runtime copying can
+preserve explicit remote network edges while isolated editor copies remain
+detached. Catalogue tests require every registered model to appear exactly once
+in the editor inventory.
+
+Run the parser, conversion, native-equation, persistence and catalogue regressions
+together when changing an imported model:
+
+```sh
+.venv/bin/python -m pytest -q src/tests/FileFormats/PSSe src/tests/RMS src/tests/Base/test_symbolic.py src/tests/DynamicCatalog/test_international_standards_catalog.py
+```
+
+These checks validate the implemented equations and native assembly; they do not
+establish equivalence to a source-simulator runtime trace. Provisional version
+profiles still require verified source exports and model reference cases.
 
 When extending support, update the relevant version profile or model schema,
 the explicit conversion mapping, its boundary/equilibrium tests and this coverage

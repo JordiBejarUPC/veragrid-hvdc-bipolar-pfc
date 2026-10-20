@@ -83,10 +83,26 @@ from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cim
 from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimw import build_cimw_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensal import build_gensal_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genrou import build_genrou_template
+from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import build_ggov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import build_hygov_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.ieel import build_ieel_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1 import build_tgov1_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.gast import build_gast_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import build_ieesgo_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab1 import build_stab1_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab2a import build_stab2a_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab3 import build_stab3_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab4 import build_stab4_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stabni import build_stabni_template
+from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.comp import build_comp_template
+from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.compcc import build_compcc_template
+from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.ccomp4a import build_ccomp4a_template
+from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.remcmp import build_remcmp_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex1 import build_mnlex1_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex2 import build_mnlex2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex3 import build_mnlex3_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exst2 import build_exst2_template
 
 
 def _build_python_identifier(source_name: str) -> str:
@@ -350,6 +366,8 @@ def build_international_standard_template(
         template = build_gensal_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GENROU:
         template = build_genrou_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GENTRA:
+        template = build_gentra_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GGOV1:
         template = build_ggov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.HYGOV:
@@ -358,6 +376,36 @@ def build_international_standard_template(
         template = build_ieel_template(vf=vf, name=name)
     elif model == InternationalStandardModel.TGOV1:
         template = build_tgov1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GAST:
+        template = build_gast_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEESGO:
+        template = build_ieesgo_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.STAB1:
+        template = build_stab1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.STAB2A:
+        template = build_stab2a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.STAB3:
+        template = build_stab3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.STAB4:
+        template = build_stab4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.STABNI:
+        template = build_stabni_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.COMP:
+        template = build_comp_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.COMPCC:
+        template = build_compcc_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CCOMP4A:
+        template = build_ccomp4a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.REMCMP:
+        template = build_remcmp_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.MNLEX1:
+        template = build_mnlex1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.MNLEX2:
+        template = build_mnlex2_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.MNLEX3:
+        template = build_mnlex3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXST2:
+        template = build_exst2_template(vf=vf, name=name)
     else:
         # The Enum exhausts the supported domain; this branch protects future additions.
         raise ValueError(f"Unsupported international-standard model: {model!s}")

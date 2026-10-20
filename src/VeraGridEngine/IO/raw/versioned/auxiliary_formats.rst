@@ -155,8 +155,21 @@ The reviewed native mappings are:
   scene units; physical SCALE and ambiguous legacy endpoint roles remain reported.
 
 dyr_to_veragrid binds explicit, named CON fields to existing native RMS equations
-for GENCLS, GENROU, GENSAL, TGOV1, HYGOV, SEXS, EXST1, ESST3A and EXAC1.
+for GENCLS, GENROU, GENSAL, GENTRA, TGOV1, HYGOV, GAST, IEESGO, IEEEG2, SEXS, EXST1,
+EXST2, ESST3A, EXAC1, SCRX, STAB1, STAB2A, STAB3, STAB4, STABNI, COMP, IEEEVC, REMCMP,
+MNLEX1, MNLEX2 and MNLEX3.
 GENSAL retains its five-state machine; GENROU uses its six-state template.
+GENTRA retains three states and direct-axis transient-flux saturation. Its AF
+constant controls source network iteration and is retained in the source record;
+it is not a physical parameter in the native simultaneous DAE solution. The
+equation and iteration distinction follows PAGV2 35.2 sections 15.4.3 and 15.4.5,
+including figure 15.5. EXST2 retains compound-source rectifier loading and field
+limits, with algebraic zero-time transducer/regulator stages.
+SCRX uses separate live sensed and terminal voltages, independent/bus-fed source
+selection and reverse-current crowbar discharge. TE=0 removes the regulator
+state; the remaining TB phase-compensation lag must be positive. These equations
+are documented in PAGV2 section 17.5.6 and independently by OPAL-RT; see the
+equation-level reference ledger in PSSE_FILE_FORMATS.md.
 Machine inertia, damping, impedances, governor limits/droop and current signals
 are converted to the appropriate machine/system bases. Only the reviewed TA=0
 ESST3A structure is activated. Exact supported zero-lag EXST1 cases become
@@ -171,6 +184,16 @@ Version-specific document classes remain responsible for grammar and model
 schemas. A successful parse of another library model does not imply a reviewed
 native binding. Extend explicit schemas/bindings and equilibrium tests together;
 never infer parameter order from a template name or the number of fields.
+
+Supplementary stabilizers and minimum-excitation limiters feed explicit exciter
+ports or summation equations. Local voltage compensation converts machine-base
+current phasors; remote sensing uses explicit native network connections that
+survive runtime model duplication. The zero-inertia classical machine uses fixed
+rotor states with zero derivatives and retains its stator equations. GAST and
+IEESGO use new native controller realizations; IEEEG2 reuses its existing native
+component with the live speed-difference equation restored. COMPCC and CCOMP4A
+have native templates but no activated mixed-header/cross-machine DYR binding.
+The current detailed inventory is maintained in ../PSSE_FILE_FORMATS.md.
 
 Validation limits
 -----------------

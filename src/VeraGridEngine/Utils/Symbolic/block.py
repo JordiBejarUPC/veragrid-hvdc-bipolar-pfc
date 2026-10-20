@@ -3135,7 +3135,7 @@ class Block:
             },
 
             "external_mapping": {
-                k: _expr_to_dict(v) if v is not None else None
+                k.value: _expr_to_dict(v) if v is not None else None
                 for k, v in self.external_mapping.items()
             },
 

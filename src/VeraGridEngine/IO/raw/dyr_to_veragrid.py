@@ -12,6 +12,7 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.IO.raw.raw_types import RawGeneratorLike
 from VeraGridEngine.IO.raw.psse_file_type import PsseFileType
 from VeraGridEngine.IO.raw.psse_conversion_report import PsseConversionStatus
@@ -27,8 +28,25 @@ from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import (
     configure_genrou_block, configure_tgov1_block, set_rms_model_parameter, GenrouSaturationMode,
     _anti_windup_state_derivative,
 )
-from VeraGridEngine.Templates.Rms.international_standards import build_international_standard_template
+from VeraGridEngine.Templates.Rms.international_standards import (
+    build_international_standard_template, _normalize_imported_variable_names,
+)
+from VeraGridEngine.Templates.Rms.international_standards.governors.gast import GasGovernorParameters, build_gast_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import SteamGovernorParameters, build_ieesgo_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab1 import build_stab1_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab2a import build_stab2a_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab3 import build_stab3_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab4 import build_stab4_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stabni import build_stabni_template
+from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.comp import build_comp_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex1 import build_mnlex1_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex2 import build_mnlex2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex3 import build_mnlex3_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exst2 import build_exst2_template
+from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.scrx import build_scrx_template
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import InternationalStandardModel, DeviceType, VarPowerFlowReferenceType
@@ -41,6 +59,9 @@ class PsseDynamicRole(Enum):
     MACHINE = 'machine'
     GOVERNOR = 'governor'
     EXCITER = 'exciter'
+    STABILIZER = 'stabilizer'
+    COMPENSATOR = 'compensator'
+    UNDEREXCITATION = 'underexcitation'
 
 
 class PsseDynamicBinding:
@@ -69,14 +90,36 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
     bindings: dict[str, PsseDynamicBinding] = dict(
         GENCLS=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
         GENROU=PsseDynamicBinding(PsseDynamicRole.MACHINE, None),
+        GENTRA=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENTRA),
         GENSAL=PsseDynamicBinding(PsseDynamicRole.MACHINE, InternationalStandardModel.GENSAL),
         TGOV1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
+        GAST=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GAST),
+        IEESGO=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEESGO),
+        IEEEG2=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG2,
+            (('K','gov_K'),('T1','gov_t1'),('T2','gov_t2'),('T3','gov_t3'),
+             ('PMAX','gov_PMaxPu'),('PMIN','gov_PMinPu'),('T4','gov_t4'))),
+        STAB1=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB1),
+        STAB2A=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB2A),
+        STAB3=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB3),
+        STAB4=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB4),
+        STABNI=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STABNI),
+        COMP=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.COMP),
+        IEEEVC=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.IEEEVC_1981,
+            (('RC','RcPu'),('XC','XcPu'))),
+        REMCMP=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.REMCMP),
+        MNLEX1=PsseDynamicBinding(PsseDynamicRole.UNDEREXCITATION, InternationalStandardModel.MNLEX1),
+        MNLEX2=PsseDynamicBinding(PsseDynamicRole.UNDEREXCITATION, InternationalStandardModel.MNLEX2),
+        MNLEX3=PsseDynamicBinding(PsseDynamicRole.UNDEREXCITATION, InternationalStandardModel.MNLEX3),
         HYGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV,
             (('R','Rperm'),('r','Rtemp'),('Tr','Tr'),('Tf','Tf'),('Tg','Tg'),('VELM','Velm'),('GMAX','Gmax'),('GMIN','Gmin'),('Tw','Tw'),('At','At'),('Dturb','Dturb'),('qNL','Qnl'))),
         EXST1=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
+        EXST2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXST2),
         ESST3A=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
         SEXS=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.SEXS,
             (('TB','Tb'),('K','K'),('TE','Te'),('EMIN','EMin'),('EMAX','EMax'))),
+        SCRX=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.SCRX,
+            (('TB','avr_tB'),('K','avr_K'),('TE','avr_tE'),('EMIN','avr_VrMinPu'),
+             ('EMAX','avr_VrMaxPu'),('CSWITCH','avr_CSwitch'),('RC_RFD','avr_RcToRfd'))),
         EXAC1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXAC1,
             (('TR','avr_tR'),('TB','avr_tB'),('TC','avr_tC'),('KA','avr_Ka'),('TA','avr_tA'),('VRMAX','avr_VrMaxPu'),('VRMIN','avr_VrMinPu'),('TE','avr_tE'),('KF','avr_Kf'),('TF','avr_tF'),('KC','avr_Kc'),('KD','avr_Kd'),('KE','avr_Ke'),('E1','avr_VExcLowPu'),('SE1','avr_VExcSatLowPu'),('E2','avr_VExcHighPu'),('SE2','avr_VExcSatHighPu'))),
     )
@@ -256,17 +299,102 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 block.algebraic_eqs.append(block.in_vars[1]-state)
             else:
                 pass
+    elif record.model.upper() == 'GAST':
+        template = build_gast_template(vf, name, GasGovernorParameters(
+            r=named_parameter(record,'R'), t1=named_parameter(record,'T1'),
+            t2=named_parameter(record,'T2'), t3=named_parameter(record,'T3'),
+            ambient_limit=named_parameter(record,'AT'), temperature_gain=named_parameter(record,'KT'),
+            valve_max=named_parameter(record,'VMAX'), valve_min=named_parameter(record,'VMIN'),
+            damping=named_parameter(record,'Dturb')))
+    elif record.model.upper() == 'IEESGO':
+        template = build_ieesgo_template(vf, name, SteamGovernorParameters(
+            t1=named_parameter(record,'T1'), t2=named_parameter(record,'T2'),
+            t3=named_parameter(record,'T3'), t4=named_parameter(record,'T4'),
+            t5=named_parameter(record,'T5'), t6=named_parameter(record,'T6'),
+            gain=named_parameter(record,'K1'), reheat_fraction=named_parameter(record,'K2'),
+            low_pressure_fraction=named_parameter(record,'K3'), power_max=named_parameter(record,'PMAX'),
+            power_min=named_parameter(record,'PMIN')))
+    elif record.model.upper() == 'STAB1':
+        template = build_stab1_template(vf, name, gain_over_time=named_parameter(record,'KoverT'),
+            washout_time=named_parameter(record,'T'), lead1_ratio=named_parameter(record,'T1overT3'),
+            lag1_time=named_parameter(record,'T3'), lead2_ratio=named_parameter(record,'T2overT4'),
+            lag2_time=named_parameter(record,'T4'), output_limit=named_parameter(record,'HLIM'))
+    elif record.model.upper() == 'STAB2A':
+        template = build_stab2a_template(vf, name, k2=named_parameter(record,'K2'), t2=named_parameter(record,'T2'),
+            k3=named_parameter(record,'K3'), t3=named_parameter(record,'T3'), k4=named_parameter(record,'K4'),
+            k5=named_parameter(record,'K5'), t5=named_parameter(record,'T5'), output_limit=named_parameter(record,'HLIM'))
+    elif record.model.upper() == 'STAB3':
+        template = build_stab3_template(vf, name, transducer_time=named_parameter(record,'Tt'),
+            first_lag_time=named_parameter(record,'TX1'), reset_time=named_parameter(record,'TX2'),
+            gain=named_parameter(record,'KX'), output_limit=named_parameter(record,'VLIM'))
+    elif record.model.upper() == 'STAB4':
+        template = build_stab4_template(vf, name, gain=named_parameter(record,'KX'),
+            transducer_time=named_parameter(record,'TT'), first_lag_time=named_parameter(record,'TX1'),
+            reset_time=named_parameter(record,'TX2'), lead1_time=named_parameter(record,'Ta'),
+            lead2_time=named_parameter(record,'Tb'), second_lag_time=named_parameter(record,'Tc'),
+            output_lag1_time=named_parameter(record,'Td'), output_lag2_time=named_parameter(record,'Te'),
+            lower_limit=named_parameter(record,'L1'), upper_limit=named_parameter(record,'L2'))
+    elif record.model.upper() == 'STABNI':
+        template = build_stabni_template(vf,name,gain=named_parameter(record,'K'),lead_time=named_parameter(record,'T1'),
+            transducer_time=named_parameter(record,'T2'),reset_time=named_parameter(record,'T0'),
+            output_limit=named_parameter(record,'LIMIT'))
+    elif record.model.upper() == 'MNLEX1':
+        template = build_mnlex1_template(vf,name,feedback_gain=named_parameter(record,'KF2'),
+            feedback_time=named_parameter(record,'TF2'),limiter_gain=named_parameter(record,'KM'),
+            limiter_time=named_parameter(record,'TM'),maximum=named_parameter(record,'MELMAX'),
+            slope=named_parameter(record,'K'))
+    elif record.model.upper() == 'MNLEX2':
+        template = build_mnlex2_template(vf,name,feedback_gain=named_parameter(record,'KF2'),
+            feedback_time=named_parameter(record,'TF2'),limiter_gain=named_parameter(record,'KM'),
+            limiter_time=named_parameter(record,'TM'),maximum=named_parameter(record,'MELMAX'),
+            reactive_center=named_parameter(record,'Q0'),radius=named_parameter(record,'Radius'))
+    elif record.model.upper() == 'MNLEX3':
+        template = build_mnlex3_template(vf,name,feedback_gain=named_parameter(record,'KF2'),
+            feedback_time=named_parameter(record,'TF2'),limiter_gain=named_parameter(record,'KM'),
+            limiter_time=named_parameter(record,'TM'),maximum=named_parameter(record,'MELMAX'),
+            reactive_intercept=named_parameter(record,'Q0'),slope=named_parameter(record,'B'))
+    elif record.model.upper() == 'EXST2':
+        template = build_exst2_template(vf,name,transducer_time=named_parameter(record,'TR'),
+            regulator_gain=named_parameter(record,'KA'),regulator_time=named_parameter(record,'TA'),
+            regulator_max=named_parameter(record,'VRMAX'),regulator_min=named_parameter(record,'VRMIN'),
+            field_feedback=named_parameter(record,'KE'),exciter_time=named_parameter(record,'TE'),
+            rate_gain=named_parameter(record,'KF'),rate_time=named_parameter(record,'TF'),
+            potential_gain=named_parameter(record,'KP'),current_gain=named_parameter(record,'KI'),
+            commutation_gain=named_parameter(record,'KC'),field_max=named_parameter(record,'EFDMAX'),
+            initial_field_voltage=0.0)
+    elif record.model.upper() == 'COMP':
+        template = build_comp_template(vf, name, reactance=named_parameter(record,'Xe'))
     elif binding.standard is not None:
-        template = build_international_standard_template(binding.standard, vf, name)
+        if record.model.upper() == 'SCRX':
+            existing_uids: set[int] = set(vf.get_vars_dict().keys())
+            existing_uids.update(vf.get_diff_var_dict().keys())
+            template = build_scrx_template(vf,name,exciter_time=named_parameter(record,'TE'))
+            _normalize_imported_variable_names(vf,existing_uids)
+        else:
+            template = build_international_standard_template(binding.standard, vf, name)
         bind_parameters(template.block,record,binding,vf,name)
         if record.model.upper() == 'SEXS':
             set_rms_model_parameter(template.block,'Ta_'+name,named_parameter(record,'TATB')*named_parameter(record,'TB'),vf)
+        elif record.model.upper() == 'SCRX':
+            set_rms_model_parameter(template.block,'avr_tA_'+name,named_parameter(record,'TATB')*named_parameter(record,'TB'),vf)
         else:
             pass
         if record.model.upper() == 'EXAC1':
             variables: dict[str, Var] = dict((var.name, var) for var in template.block.event_dict)
             lead_state: Var = next(var for var in template.block.state_vars if var.name == 'avr_leadLag_x_scaled_1_'+name)
             template.block.init_eqs[lead_state] = variables['avr_leadLag_a_end_'+name] * variables['avr_leadLag_x_start_1_'+name]
+        else:
+            pass
+        if record.model.upper() == 'IEEEG2' and named_parameter(record,'T1') == 0:
+            # A zero speed-filter lag is an exact measurement identity. The
+            # following positive T3 compensator still makes the transfer proper.
+            filter_name: str = 'gov_firstOrder_y_'+name
+            filter_index: int = next(index for index,variable in enumerate(template.block.state_vars) if variable.name == filter_name)
+            filter_state: Var = template.block.state_vars.pop(filter_index)
+            template.block.state_eqs.pop(filter_index)
+            template.block.diff_vars.pop(filter_index)
+            template.block.algebraic_vars.append(filter_state)
+            template.block.algebraic_eqs.append(filter_state-(template.block.in_vars[0]-template.block.in_vars[1]))
         else:
             pass
         # Generated catalogue components include stand-alone input declarations
@@ -382,8 +510,38 @@ def connect_scaled(root: Block, target: Var, source: Var, factor: float, vf: Var
         root.init_eqs[target] = source * sym.Const(factor)
 
 
+def bind_supplementary_voltage(root: Block, block: Block, port: Var, vf: VarFactory,
+                                stabilizer: Block | None, underexcitation: Block | None) -> None:
+    """Connect additive voltage controls to an exciter's common summation port.
+
+    :param root: Assembly owning a required signal-summing equation.
+    :param block: Exciter owning the open input port.
+    :param port: Common supplementary voltage input.
+    :param vf: Shared circuit variable factory.
+    :param stabilizer: Optional supplementary damping controller.
+    :param underexcitation: Optional additive minimum-excitation controller.
+    """
+    if stabilizer is None and underexcitation is None:
+        freeze_input(block,port,vf,sym.Const(0.0))
+    else:
+        signal: Expr = sym.Const(0.0)
+        if stabilizer is not None:
+            signal = signal+stabilizer.out_vars[0]
+        else:
+            pass
+        if underexcitation is not None:
+            signal = signal+underexcitation.out_vars[0]
+        else:
+            pass
+        root.algebraic_vars.append(port)
+        root.algebraic_eqs.append(port-signal)
+        root.init_eqs[port] = signal
+
+
 def attach_controller(template: RmsModelTemplate, machine: Block, controller: RmsModelTemplate,
-                      record: DyrRecord, vf: VarFactory, base_ratio: float) -> None:
+                      record: DyrRecord, vf: VarFactory, base_ratio: float,
+                      stabilizer: Block | None = None, compensator: Block | None = None,
+                      underexcitation: Block | None = None) -> None:
     """Wire a reviewed governor/exciter to one complete generator model.
 
     :param template: Composite generator template.
@@ -392,12 +550,17 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     :param record: Source controller record.
     :param vf: Circuit symbol factory.
     :param base_ratio: Machine MVA divided by system MVA.
+    :param stabilizer: Optional already-connected supplementary-voltage controller.
+    :param compensator: Optional already-connected voltage measurement component.
+    :param underexcitation: Optional already-connected additive minimum-excitation limiter.
     """
     block: Block = controller.block.children[0] if controller.block.children else controller.block
     model: str = record.model.upper()
+    sensed_voltage: Var = machine.in_vars[0] if compensator is None else compensator.out_vars[0]
     # Connections replace port references; capture the machine's operating-point
     # expression before the field port is rebound to the controller output.
     field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
+    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model == 'EXST2' else None
     # OpenIPSL components carry stand-alone input guesses. They must not
     # overwrite the producing machine/bus initializer after port rebinding.
     for input_port in block.in_vars:
@@ -412,6 +575,19 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         vf.add_connection(block.in_vars[0], machine.out_vars[2])
         torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
         vf.add_connection(block.in_vars[1], torque)
+    elif model == 'IEEEG2':
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+        connect_scaled(template.block,machine.in_vars[2],block.out_vars[0],base_ratio,vf)
+        torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        initial: Expr = torque/sym.Const(base_ratio)
+        freeze_input(block,block.in_vars[1],vf,sym.Const(1.0))
+        freeze_input(block,block.in_vars[2],vf,initial)
+        freeze_named_parameter(block,'gov_Pm0Pu_'+controller.name,initial,vf)
+    elif model in ('GAST','IEESGO'):
+        vf.add_connection(block.in_vars[0], machine.out_vars[2])
+        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
+        torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        freeze_input(block, block.in_vars[1], vf, torque / sym.Const(base_ratio))
     elif model == 'HYGOV':
         vf.add_connection(block.in_vars[0], machine.out_vars[2])
         connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
@@ -429,7 +605,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     elif model in ('EXST1','ESST3A'):
         vf.add_connection(machine.in_vars[3], block.out_vars[0])
         vf.add_connection(block.in_vars[0], machine.out_vars[3])
-        vf.add_connection(block.in_vars[1], machine.in_vars[0])
+        vf.add_connection(block.in_vars[1], sensed_voltage)
         if model == 'ESST3A':
             vf.add_connection(block.in_vars[2], machine.out_vars[5])
             vf.add_connection(block.in_vars[3], machine.out_vars[6])
@@ -438,18 +614,72 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             pss: Var = block.in_vars[6]
         else:
             pss = block.in_vars[2]
-        freeze_input(block, pss, vf, sym.Const(0.0))
+        bind_supplementary_voltage(template.block,block,pss,vf,stabilizer,underexcitation)
+        if underexcitation is not None:
+            # Template normalization may already have moved an initialized
+            # reference parameter from init_eqs into event_dict.
+            for registry in (block.init_eqs,block.event_dict):
+                for variable in tuple(registry):
+                    if variable.name in ('vref0','vref'):
+                        registry[variable] = registry[variable]-underexcitation.out_vars[0]
+                    else:
+                        pass
+        else:
+            pass
+    elif model == 'EXST2':
+        if field_initial is None or controller_reference_initial is None:
+            raise ValueError('Static exciter field/reference initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],sensed_voltage)
+        vf.add_connection(block.in_vars[7],machine.out_vars[3])
+        freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
+        expressions: tuple[Expr,...] = terminal_phasor_signals(machine,base_ratio)
+        for port,expression in zip(block.in_vars[3:7],expressions):
+            template.block.algebraic_vars.append(port)
+            template.block.algebraic_eqs.append(port-expression)
+            template.block.init_eqs[port] = expression
+        bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,underexcitation)
+        freeze_input(block,block.in_vars[1],vf,controller_reference_initial if underexcitation is None
+            else controller_reference_initial-underexcitation.out_vars[0])
+    elif model == 'SCRX':
+        if field_initial is None:
+            raise ValueError('Static-exciter field initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],machine.out_vars[3])
+        vf.add_connection(block.in_vars[4],sensed_voltage)
+        vf.add_connection(block.in_vars[6],machine.in_vars[0])
+        freeze_input(block,block.in_vars[1],vf,sym.Const(0.0))
+        if stabilizer is None:
+            freeze_input(block,block.in_vars[2],vf,sym.Const(0.0))
+        else:
+            vf.add_connection(block.in_vars[2],stabilizer.out_vars[0])
+        if underexcitation is None:
+            freeze_input(block,block.in_vars[5],vf,sym.Const(0.0))
+        else:
+            vf.add_connection(block.in_vars[5],underexcitation.out_vars[0])
+        freeze_named_parameter(block,'avr_Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'avr_UStator0Pu_'+controller.name,sensed_voltage,vf)
+        freeze_named_parameter(block,'avr_Ut0Pu_'+controller.name,machine.in_vars[0],vf)
+        freeze_named_parameter(block,'avr_IRotor0Pu_'+controller.name,machine.out_vars[3],vf)
+        reference: Var = next(var for var in block.event_dict if var.name == 'avr_URef0Pu_'+controller.name)
+        freeze_input(block,block.in_vars[3],vf,block.event_dict[reference] if underexcitation is None
+            else block.event_dict[reference]-underexcitation.out_vars[0])
     elif model == 'SEXS':
         if field_initial is None:
             raise ValueError('Machine field initialization is missing')
         else:
             pass
         vf.add_connection(machine.in_vars[3],block.out_vars[0])
-        vf.add_connection(block.in_vars[1],machine.in_vars[0])
-        freeze_input(block,block.in_vars[0],vf,sym.Const(0.0))
+        vf.add_connection(block.in_vars[1],sensed_voltage)
+        bind_supplementary_voltage(template.block,block,block.in_vars[0],vf,stabilizer,underexcitation)
         freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
-        freeze_named_parameter(block,'Us0Pu_'+controller.name,machine.in_vars[0],vf)
-        freeze_input(block,block.in_vars[2],vf,block.event_dict[next(var for var in block.event_dict if var.name == 'UsRef0Pu_'+controller.name)])
+        freeze_named_parameter(block,'Us0Pu_'+controller.name,sensed_voltage,vf)
+        reference_initial: Expr = block.event_dict[next(var for var in block.event_dict if var.name == 'UsRef0Pu_'+controller.name)]
+        freeze_input(block,block.in_vars[2],vf,reference_initial if underexcitation is None else reference_initial-underexcitation.out_vars[0])
     elif model == 'EXAC1':
         if field_initial is None:
             raise ValueError('Machine field initialization is missing')
@@ -464,18 +694,149 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         set_rms_model_parameter(block,'avr_ULow_'+controller.name,math.sqrt(3.0)/4.0,vf)
         vf.add_connection(machine.in_vars[3],block.out_vars[0])
         vf.add_connection(block.in_vars[0],machine.out_vars[3])
-        vf.add_connection(block.in_vars[3],machine.in_vars[0])
-        for index in (1,2,5):
-            freeze_input(block,block.in_vars[index],vf,sym.Const(0.0))
+        vf.add_connection(block.in_vars[3],sensed_voltage)
+        freeze_input(block,block.in_vars[1],vf,sym.Const(0.0))
+        if stabilizer is None:
+            freeze_input(block,block.in_vars[2],vf,sym.Const(0.0))
+        else:
+            vf.add_connection(block.in_vars[2],stabilizer.out_vars[0])
+        if underexcitation is None:
+            freeze_input(block,block.in_vars[5],vf,sym.Const(0.0))
+        else:
+            vf.add_connection(block.in_vars[5],underexcitation.out_vars[0])
         freeze_named_parameter(block,'avr_Efd0Pu_'+controller.name,field_initial,vf)
-        freeze_named_parameter(block,'avr_Us0Pu_'+controller.name,machine.in_vars[0],vf)
+        freeze_named_parameter(block,'avr_Us0Pu_'+controller.name,sensed_voltage,vf)
         freeze_named_parameter(block,'avr_Ir0Pu_'+controller.name,machine.out_vars[3],vf)
         # The template derives its reference from Efd0/Ir0 and saturation data.
         reference: Var = next(var for var in block.event_dict if var.name == 'avr_UsRef0Pu_'+controller.name)
-        freeze_input(block,block.in_vars[4],vf,block.event_dict[reference])
+        freeze_input(block,block.in_vars[4],vf,block.event_dict[reference] if underexcitation is None else block.event_dict[reference]-underexcitation.out_vars[0])
     else:
         raise ValueError('No reviewed native signal connection for '+model)
     template.block.children.append(block)
+
+
+def terminal_phasor_signals(machine: Block, base_ratio: float) -> tuple[Expr,...]:
+    """Expose terminal voltage and machine-base current without dividing by voltage.
+
+    :param machine: Machine with rotor-frame stator-current outputs.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :return: Rectangular voltage/current signals in Vr,Vi,Ir,Ii order.
+    """
+    rotor: Block = machine.children[0] if machine.children else machine
+    angle: Var = rotor.state_vars[0]
+    voltage: Var = machine.in_vars[0]
+    terminal_angle: Var = machine.in_vars[1]
+    current_d: Var = machine.out_vars[7]
+    current_q: Var = machine.out_vars[8]
+    return (voltage*sym.cos(terminal_angle),voltage*sym.sin(terminal_angle),
+        (current_d*sym.sin(angle)+current_q*sym.cos(angle))/sym.Const(base_ratio),
+        (-current_d*sym.cos(angle)+current_q*sym.sin(angle))/sym.Const(base_ratio))
+
+
+def attach_compensator(context: PsseAuxiliaryConverter, template: RmsModelTemplate,
+                        machine: Block, controller: RmsModelTemplate, record: DyrRecord,
+                        base_ratio: float) -> Block:
+    """Connect local phasor or remote voltage sensing without changing the network.
+
+    :param context: Native bus lookup and source conversion diagnostics.
+    :param template: Complete host machine assembly.
+    :param machine: Network-facing generator block with P/Q output ports.
+    :param controller: Fresh native voltage-measurement component.
+    :param record: Checked source voltage-compensation assignment.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :return: Connected component whose output feeds the exciter measurement.
+    :raises ValueError: Missing or invalid remote bus reference.
+    """
+    block: Block = controller.block
+    vf: VarFactory = context.grid.var_factory
+    for port in block.in_vars:
+        block.init_eqs.pop(port,None)
+    if record.model.upper() == 'REMCMP':
+        remote_number: float = named_parameter(record,'JBUS')
+        if remote_number <= 0 or not remote_number.is_integer():
+            raise ValueError('Remote sensing requires a positive integer bus number')
+        else:
+            remote_bus: Bus | None = context.buses.get(int(remote_number),None)
+            if remote_bus is None or remote_bus.is_dc:
+                raise ValueError('Remote sensing requires an existing native AC bus')
+            else:
+                if remote_bus.rms_model.empty():
+                    initialize_bus_rms(remote_bus,vf)
+                else:
+                    pass
+                remote_voltage: Var | None = remote_bus.rms_model.external_mapping.get(VarPowerFlowReferenceType.Vm,None)
+                if remote_voltage is None:
+                    raise ValueError('Remote sensing bus has no polar RMS voltage mapping')
+                else:
+                    vf.add_network_connection(block.in_vars[0],remote_voltage)
+    else:
+        expressions: tuple[Expr,...] = terminal_phasor_signals(machine,base_ratio)
+        for port,expression in zip(block.in_vars,expressions):
+            template.block.algebraic_vars.append(port)
+            template.block.algebraic_eqs.append(port-expression)
+            template.block.init_eqs[port] = expression
+    template.block.children.append(block)
+    return block
+
+
+def attach_underexcitation(template: RmsModelTemplate, machine: Block, controller: RmsModelTemplate,
+                            record: DyrRecord, base_ratio: float) -> Block:
+    """Connect capability and field signals to a native minimum-excitation controller.
+
+    :param template: Complete host machine assembly.
+    :param machine: Network-facing machine with rotor-frame current outputs.
+    :param controller: Fresh native minimum-excitation controller.
+    :param record: Source assignment selecting the capability characteristic.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :return: Connected limiter whose output feeds the exciter summation.
+    """
+    block: Block = controller.block
+    for port in block.in_vars:
+        block.init_eqs.pop(port,None)
+    if record.model.upper() == 'MNLEX2':
+        signals: tuple[Expr,...] = (machine.out_vars[0]/sym.Const(base_ratio),
+            machine.out_vars[1]/sym.Const(base_ratio),machine.in_vars[0])
+    else:
+        rotor: Block = machine.children[0] if machine.children else machine
+        angle: Expr = rotor.state_vars[0]-machine.in_vars[1]
+        # Rotate live stator currents, rather than divide P/Q by a possibly
+        # collapsed voltage during a fault. Both currents use machine MVA base.
+        active: Expr = (machine.out_vars[7]*sym.sin(angle)+machine.out_vars[8]*sym.cos(angle))/sym.Const(base_ratio)
+        reactive: Expr = (machine.out_vars[7]*sym.cos(angle)-machine.out_vars[8]*sym.sin(angle))/sym.Const(base_ratio)
+        signals = (active,machine.out_vars[3],machine.in_vars[3]) if record.model.upper() == 'MNLEX1' else (active,reactive,machine.in_vars[3])
+    for port,signal in zip(block.in_vars,signals):
+        template.block.algebraic_vars.append(port)
+        template.block.algebraic_eqs.append(port-signal)
+        template.block.init_eqs[port] = signal
+    template.block.children.append(block)
+    return block
+
+
+def attach_stabilizer(template: RmsModelTemplate, machine: Block, controller: RmsModelTemplate,
+                       record: DyrRecord, vf: VarFactory, base_ratio: float) -> Block:
+    """Connect a supplementary-voltage controller to live machine measurements.
+
+    :param template: Complete host generator assembly.
+    :param machine: Network-facing synchronous machine block.
+    :param controller: Fresh native stabilizer instance.
+    :param record: Source record determining the measured signal.
+    :param vf: Shared circuit symbol factory.
+    :param base_ratio: Machine MVA divided by system MVA.
+    :return: Connected block consumed by the exciter attachment.
+    """
+    block: Block = controller.block
+    for port in block.in_vars:
+        block.init_eqs.pop(port,None)
+    if record.model.upper() == 'STAB1':
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+    else:
+        connect_scaled(template.block,block.in_vars[0],machine.out_vars[0],1.0/base_ratio,vf)
+        if len(block.in_vars) == 2:
+            freeze_input(block,block.in_vars[1],vf,machine.out_vars[0]/sym.Const(base_ratio))
+        else:
+            pass
+    template.block.children.append(block)
+    return block
 
 
 def validate_dynamic_parameters(record: DyrRecord) -> None:
@@ -487,17 +848,44 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
     model: str = record.model.upper()
     positive: tuple[str, ...] = ()
     if model == 'GENCLS':
-        positive = ('H',)
+        if named_parameter(record,'H') < 0:
+            raise ValueError('Classical machine inertia cannot be negative')
+        else:
+            pass
     elif model == 'GENROU':
         positive = ('H','Tdo1','Tdo2','Tqo1','Tqo2','Xd','Xq','Xd1','Xq1','Xd2')
     elif model == 'GENSAL':
         positive = ('H','Tdo1','Tdo2','Tqo2','Xd','Xq','Xd1','Xd2')
+    elif model == 'GENTRA':
+        positive = ('H','Tdo1','Xd','Xq','Xd1')
+        if named_parameter(record,'AF') <= 0:
+            raise ValueError('Source network-iteration acceleration factor must be positive')
+        else:
+            pass
     elif model == 'TGOV1':
         positive = ('R','T1','T3')
     elif model == 'HYGOV':
         positive = ('R','Tr','Tf','Tg','Tw','At')
+    elif model == 'IEEEG2':
+        positive = ('T3','T4')
+        if named_parameter(record,'T1') < 0 or named_parameter(record,'T2') < 0 or named_parameter(record,'K') < 0:
+            raise ValueError('Hydro governor gain/filter times must be nonnegative')
+        elif named_parameter(record,'PMAX') <= named_parameter(record,'PMIN'):
+            raise ValueError('Hydro governor upper power limit must exceed lower limit')
+        else:
+            pass
     elif model == 'SEXS':
         positive = ('TB','K','TE')
+    elif model == 'SCRX':
+        positive = ('TB','K')
+        if named_parameter(record,'TATB') < 0 or named_parameter(record,'RC_RFD') < 0 or named_parameter(record,'TE') < 0:
+            raise ValueError('Static-exciter lead ratio and crowbar resistance must be nonnegative')
+        elif named_parameter(record,'CSWITCH') not in (0,1):
+            raise ValueError('Static-exciter source switch must be 0 or 1')
+        elif named_parameter(record,'EMAX') <= named_parameter(record,'EMIN'):
+            raise ValueError('Static-exciter maximum must exceed minimum')
+        else:
+            pass
     elif model == 'EXST1':
         positive = ('KA',)
         if any(named_parameter(record,name) < 0 for name in ('TR','TB','TA','TF')):
@@ -629,9 +1017,65 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                         named_parameter(record,'Xq')/ratio,named_parameter(record,'Xd2')/ratio,named_parameter(record,'Xq1')/ratio,
                         named_parameter(record,'Xd2')/ratio,named_parameter(record,'Tdo1'),named_parameter(record,'Tdo2'),
                         named_parameter(record,'Tqo1'),named_parameter(record,'Tqo2')),vf)
+                elif model == 'GENTRA':
+                    # AF relaxes the source network iteration; the native coupled DAE
+                    # has no corresponding physical parameter to alter.
+                    template = build_gentra_template(vf,name,context.grid.fBase,
+                        named_parameter(record,'H')*ratio,named_parameter(record,'D')*ratio,
+                        raw.ZR/ratio,named_parameter(record,'Xd')/ratio,
+                        named_parameter(record,'Xq')/ratio,named_parameter(record,'Xd1')/ratio,
+                        named_parameter(record,'Tdo1'),named_parameter(record,'S10'),named_parameter(record,'S12'))
                 else:
                     template = build_gensal_network(vf,record,name,ratio,raw.ZR,context.grid.fBase)
                 machine: Block = template.block.children[0]
+                compensator_records: list[tuple[str,DyrRecord]] = roles.get(PsseDynamicRole.COMPENSATOR,list())
+                compensator_block: Block | None = None
+                if compensator_records:
+                    if model == 'GENCLS' or not roles.get(PsseDynamicRole.EXCITER,list()):
+                        raise ValueError('Voltage compensation requires a machine with an explicit exciter')
+                    else:
+                        compensator_record: DyrRecord = compensator_records[0][1]
+                        compensator_binding: PsseDynamicBinding | None = dynamic_binding(compensator_record.model)
+                        if compensator_binding is not None:
+                            compensator_template: RmsModelTemplate = build_controller(compensator_record,compensator_binding,vf,
+                                name+'_'+compensator_record.model.upper(),ratio)
+                            compensator_block = attach_compensator(context,template,machine,compensator_template,compensator_record,ratio)
+                        else:
+                            raise ValueError('Voltage compensator binding disappeared')
+                else:
+                    pass
+                stabilizer_records: list[tuple[str,DyrRecord]] = roles.get(PsseDynamicRole.STABILIZER,list())
+                stabilizer_block: Block | None = None
+                if stabilizer_records:
+                    if model == 'GENCLS' or not roles.get(PsseDynamicRole.EXCITER,list()):
+                        raise ValueError('Supplementary voltage control requires a machine with an explicit exciter')
+                    else:
+                        stabilizer_record: DyrRecord = stabilizer_records[0][1]
+                        stabilizer_binding: PsseDynamicBinding | None = dynamic_binding(stabilizer_record.model)
+                        if stabilizer_binding is not None:
+                            stabilizer_template: RmsModelTemplate = build_controller(stabilizer_record,stabilizer_binding,vf,
+                                name+'_'+stabilizer_record.model.upper(),ratio)
+                            stabilizer_block = attach_stabilizer(template,machine,stabilizer_template,stabilizer_record,vf,ratio)
+                        else:
+                            raise ValueError('Stabilizer binding disappeared')
+                else:
+                    pass
+                underexcitation_records: list[tuple[str,DyrRecord]] = roles.get(PsseDynamicRole.UNDEREXCITATION,list())
+                underexcitation_block: Block | None = None
+                if underexcitation_records:
+                    if model == 'GENCLS' or not roles.get(PsseDynamicRole.EXCITER,list()):
+                        raise ValueError('Minimum-excitation limiting requires a machine with an explicit exciter')
+                    else:
+                        underexcitation_record: DyrRecord = underexcitation_records[0][1]
+                        underexcitation_binding: PsseDynamicBinding | None = dynamic_binding(underexcitation_record.model)
+                        if underexcitation_binding is not None:
+                            underexcitation_template: RmsModelTemplate = build_controller(underexcitation_record,underexcitation_binding,vf,
+                                name+'_'+underexcitation_record.model.upper(),ratio)
+                            underexcitation_block = attach_underexcitation(template,machine,underexcitation_template,underexcitation_record,ratio)
+                        else:
+                            raise ValueError('Minimum-excitation binding disappeared')
+                else:
+                    pass
                 # GENCLS's optional governor was precomposed; configure it exactly once.
                 for role in (PsseDynamicRole.GOVERNOR,PsseDynamicRole.EXCITER):
                     controllers: list[tuple[str,DyrRecord]] = roles.get(role,list())
@@ -649,7 +1093,7 @@ def convert_dynamics(context: PsseAuxiliaryConverter) -> None:
                                 named_parameter(controller_record,'T1'),named_parameter(controller_record,'T2'),named_parameter(controller_record,'T3'),named_parameter(controller_record,'Dt')*ratio),vf)
                         elif binding is not None:
                             controller: RmsModelTemplate = build_controller(controller_record,binding,vf,name+'_'+controller_record.model.upper(),ratio)
-                            attach_controller(template,machine,controller,controller_record,vf,ratio)
+                            attach_controller(template,machine,controller,controller_record,vf,ratio,stabilizer_block,compensator_block,underexcitation_block)
                         else:
                             raise ValueError('Controller binding disappeared')
                     elif model != 'GENCLS':

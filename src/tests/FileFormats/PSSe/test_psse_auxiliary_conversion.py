@@ -15,12 +15,14 @@ from VeraGridEngine.IO.raw.loc_parser import parse_loc
 from VeraGridEngine.IO.raw.dyr_parser import parse_dyr
 from VeraGridEngine.IO.raw.psse_conversion_report import PsseConversionStatus
 from VeraGridEngine.IO.raw.versioned.base.rop import RopSection
+from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr
 from VeraGridEngine.IO.raw.versioned.v35.bus import RawBusV35
 from VeraGridEngine.IO.raw.versioned.v35.branch import RawBranchV35
 from VeraGridEngine.IO.raw.versioned.v35.generator import RawGeneratorV35
 from VeraGridEngine.IO.raw.versioned.v35.transformer import RawTransformerV35
 from VeraGridEngine.enumerations import WindingsConnection
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.basic_structures import Logger
@@ -190,9 +192,9 @@ def test_simple_transformer_sequence_topology_and_base(code: int, connection: Wi
     assert grid.transformers2w[0].X0 == pytest.approx(.4)
 
 
-@pytest.mark.parametrize('constants', ('0 0', '4 0'))
+@pytest.mark.parametrize('constants', ('-1 0', '4 0'))
 def test_invalid_or_unsupported_machine_domains_do_not_activate(constants: str) -> None:
-    """Zero-inertia and unknown-controller cases stay visible without runnable substitutions."""
+    """Invalid inertia and unsupported controller structures do not activate a host."""
     case: PsseCircuit = make_raw_case()
     text: str = "1 'GENCLS' '01' "+constants+' /'
     if constants == '4 0':
@@ -233,6 +235,7 @@ def test_gencls_uses_native_template_with_system_base_parameters(controller: str
 @pytest.mark.parametrize('model,constants,state_count', (
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',6),
     ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',5),
+    ('GENTRA','8 4 2 1.8 1.7 .3 0 0 .3',3),
 ))
 def test_rotor_models_reuse_native_equations_with_real_state_counts(model: str, constants: str, state_count: int) -> None:
     """GENSAL keeps its five-state equations and is never replaced by GENROU."""
@@ -253,6 +256,9 @@ def test_rotor_models_reuse_native_equations_with_real_state_counts(model: str, 
 @pytest.mark.parametrize('controller', (
     "1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /",
     "1 'HYGOV' '01' .05 .3 5 .05 .5 .2 1 0 1 1 0 .08 /",
+    "1 'GAST' '01' .05 .1 .4 3 1 2 1.2 0 .1 /",
+    "1 'IEESGO' '01' .2 .07 .2 .3 5 .5 20 .6 .5 1.2 0 /",
+    "1 'IEEEG2' '01' 20 .2 .07 .3 1.2 0 1 /",
     "1 'SEXS' '01' .1 .1 100 .5 0 5 /",
     "1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /",
     "1 'EXST1' '01' 0 .2 -.2 0 0 20 0 5 -5 .01 0 0 /",
@@ -280,6 +286,17 @@ def test_unknown_controller_blocks_unsafe_partial_generator_activation() -> None
     assert len(case.conversion_report.documents[0].records) == 2
 
 
+def test_zero_inertia_classical_machine_imports_as_fixed_rotor() -> None:
+    """A prescribed source keeps network equations and never divides by zero inertia."""
+    case: PsseCircuit = make_raw_case()
+    assert case.add_auxiliary(parse_dyr("1 'GENCLS' '01' 0 0 /",version=35))
+    grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
+    assert grid.generators[0].rms_template is not None
+    block: Block = grid.generators[0].rms_template.block.children[0]
+    assert all(isinstance(equation,Const) and equation.value == 0 for equation in block.state_eqs)
+    assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
+
+
 def test_source_circuit_and_templates_are_not_mutated_by_conversion() -> None:
     """Repeated conversion creates distinct native graphs with identical source constants."""
     case: PsseCircuit = make_raw_case()
@@ -291,6 +308,64 @@ def test_source_circuit_and_templates_are_not_mutated_by_conversion() -> None:
     assert first.generators[0].rms_template.block is not second.generators[0].rms_template.block
     assert document.records[0].constants == (4,2)
     assert case.generators[0].ZR == .01 and case.generators[0].MBASE == 50
+
+
+def test_remote_voltage_sensing_runtime_connection_survives_native_copy() -> None:
+    """Runtime duplication must retain the actual remote bus, including circuit copies."""
+    from VeraGridEngine.enumerations import VarPowerFlowReferenceType
+    case: PsseCircuit = make_raw_case()
+    assert case.add_auxiliary(parse_dyr("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0 /\n"
+        "1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'REMCMP' '01' 2 /",version=35))
+    grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
+    copied: MultiCircuit = grid.copy()
+    for native in (grid,copied):
+        blocks: list[Block] = [child for child in native.generators[0].rms_model.children if 'REMCMP' in child.name]
+        assert len(blocks) == 1
+        assert blocks[0].in_vars[0].uid == native.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Vm].uid
+
+
+@pytest.mark.parametrize('filter_time',(0,.2))
+@pytest.mark.parametrize('frequency',(.01,.3,2.0))
+def test_hydro_binding_retains_speed_response_and_water_starting_zero(filter_time: float,frequency: float) -> None:
+    """Actual mapped equations must retain droop gain and the inverse turbine response."""
+    from VeraGridEngine.IO.raw.dyr_to_veragrid import build_controller, dynamic_binding
+    from tests.RMS.test_native_turbine_governors import initialized_values, linearized_response
+    document = parse_dyr(f"1 'IEEEG2' '01' 20 {filter_time} .07 .3 1.2 0 1 /",version=35)
+    record = document.records[0]
+    binding = dynamic_binding(record.model)
+    assert binding is not None
+    block: Block = build_controller(record,binding,VarFactory(),'hydro',.5).block
+    values: dict[int,float] = initialized_values(block)
+    response: complex = linearized_response(block,values,1.0,frequency)
+    s: complex = 2j*np.pi*frequency
+    expected: complex = -20*(1+.07*s)/((1+filter_time*s)*(1+.3*s))*(1-s)/(1+.5*s)
+    assert response == pytest.approx(expected,rel=1e-6,abs=1e-8)
+
+
+@pytest.mark.parametrize('revision', (33,34,35,36))
+@pytest.mark.parametrize('acceleration',(.15,.7))
+def test_transient_machine_uses_common_layout_without_source_solver_parameters(revision: int,
+                                                                               acceleration: float) -> None:
+    """The three-state machine maps the common schema but retains AF only at source.
+
+    :param revision: Explicit source revision selecting the document class.
+    :param acceleration: Source network-iteration relaxation factor.
+    """
+    case: PsseCircuit = make_raw_case()
+    case.REV = revision
+    document: RawDyr = parse_dyr(f"1 'GENTRA' '01' 8 4 2 1.8 1.7 .3 .09 .38 {acceleration} /",version=revision)
+    assert document.records[0].parameters[-1].name == 'AF'
+    assert document.records[0].parameters[-1].value == acceleration
+    assert case.add_auxiliary(document)
+    grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
+    assert grid.generators[0].rms_template is not None
+    block: Block = grid.generators[0].rms_template.block.children[0]
+    parameters: dict[str,float] = event_values(block)
+    assert len(block.state_vars) == 3
+    assert parameters['H_PSSE_1_01_GENTRA'] == 2
+    assert parameters['XdPu_PSSE_1_01_GENTRA'] == 3.6
+    assert not any(name.startswith('AF') for name in parameters)
+    assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
 
 
 @pytest.mark.parametrize('revision', (33,34,35,36))
@@ -305,18 +380,50 @@ def test_common_dynamic_binding_accepts_versioned_source_documents(revision: int
     assert all(entry.status == PsseConversionStatus.CONVERTED for entry in case.conversion_report.entries)
 
 
+@pytest.mark.parametrize('use_runtime',(False,True))
 @pytest.mark.parametrize('model,constants,controller', (
     ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',''),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',''),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'HYGOV' '01' .05 .3 5 .05 .5 .2 1 0 1 1 0 .08 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'GAST' '01' .05 .1 .4 3 1 2 1.2 0 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEESGO' '01' .2 .07 .2 .3 5 .5 20 .6 .5 1.2 0 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEESGO' '01' 0 0 .2 0 0 0 20 .6 .5 1.2 0 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEG2' '01' 20 .2 .07 .3 1.2 0 1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'IEEEG2' '01' 20 0 .07 .3 1.2 0 1 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'SEXS' '01' .1 .1 100 .5 0 5 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXAC1' '01' .02 1 1 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' 0 .2 -.2 0 0 20 0 5 -5 .01 0 0 /"),
     ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'ESST3A' '01' .02 .2 -.2 10 1 5 20 0 5 -5 1 1 1 5 .1 .1 5 0 .1 5 0 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'STAB1' '01' 2 10 3 .1 3 .1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'COMP' '01' .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'IEEEVC' '01' .01 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'REMCMP' '01' 2 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'STAB2A' '01' 1 1 1 .1 1 1 .1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'STAB3' '01' .02 .1 1 1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'STAB4' '01' 1 .02 .1 1 .2 .2 .1 .05 .05 -.1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'STABNI' '01' 1 .2 .1 1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX1' '01' .1 1 1 .1 .2 1 /"),
+    ('GENTRA','8 4 2 1.8 1.7 .3 0 0 .3',"1 'EXST2' '01' .02 20 .05 5 -5 1 .5 .05 1 1 .1 .1 5 /"),
+    ('GENTRA','8 4 2 1.8 1.7 .3 .09 .38 .3',"1 'SCRX' '01' .2 .1 100 .5 -5 5 0 0 /"),
+    ('GENTRA','8 4 2 1.8 1.7 .3 .09 .38 .3',"1 'SCRX' '01' .2 .1 100 0 -5 5 0 0 /"),
+    ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',"1 'SCRX' '01' .2 .1 100 .5 -5 5 1 10 /\n1 'STAB1' '01' 2 10 3 .1 3 .1 .1 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 .1 /"),
+    ('GENTRA','8 4 2 1.8 1.7 .3 .09 .38 .3',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /\n1 'STAB1' '01' 2 10 3 .1 3 .1 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST2' '01' .02 20 .05 5 -5 1 .5 .05 1 1 .1 .1 5 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST2' '01' 0 20 0 5 -5 1 .5 .05 1 0 0 .1 5 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX3' '01' .1 1 1 .1 .2 -.2 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX2' '01' .1 1 1 0 .2 0 .1 /"),
+    ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX1' '01' .1 1 1 .1 .2 1 /"),
+    ('GENSAL','8 .03 .05 4 2 1.8 1.7 .3 .25 .2 0 0',"1 'EXST1' '01' .02 .2 -.2 1 5 20 .02 5 -5 .01 .1 1 /\n1 'MNLEX3' '01' .1 1 1 .1 .2 -.2 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'SEXS' '01' .1 .1 100 .5 0 5 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'ESST3A' '01' .02 .2 -.2 10 1 5 20 0 5 -5 1 1 1 5 .1 .1 5 0 .1 5 0 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXAC1' '01' .02 1 1 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /\n1 'STAB1' '01' 2 10 3 .1 3 .1 .1 /\n1 'MNLEX2' '01' .1 1 1 .1 .2 0 .1 /"),
+    ('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 0 0',"1 'EXAC1' '01' .02 1 1 200 .02 5 -5 .5 .05 1 .1 .1 1 2 .1 3 .3 /\n1 'TGOV1' '01' .05 .1 1.2 0 .2 10 0 /\n1 'STAB4' '01' 1 .02 .1 1 .2 .2 .1 .05 .05 -.1 .1 /"),
 ))
-def test_adapter_initializes_at_a_real_power_flow_equilibrium(model: str, constants: str, controller: str) -> None:
+def test_adapter_initializes_at_a_real_power_flow_equilibrium(model: str, constants: str,
+                                                            controller: str, use_runtime: bool) -> None:
     """The new stator bridge must satisfy both network and five-state equations."""
     from VeraGridEngine.Utils.Symbolic.block import flatten_block
     from VeraGridEngine.enumerations import VarPowerFlowReferenceType
@@ -327,10 +434,18 @@ def test_adapter_initializes_at_a_real_power_flow_equilibrium(model: str, consta
     grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
     template = grid.generators[0].rms_template
     assert template is not None
-    flat: Block = flatten_block(template.block)
+    actual_block: Block = grid.generators[0].rms_model if use_runtime else template.block
+    flat: Block = flatten_block(actual_block)
     bindings: dict[int,float] = dict()
     for reference, value in ((VarPowerFlowReferenceType.Vm,1.03),(VarPowerFlowReferenceType.Va,.11),(VarPowerFlowReferenceType.P,.2),(VarPowerFlowReferenceType.Q,.05)):
-        bindings[template.block.external_mapping[reference].uid] = value
+        bindings[actual_block.external_mapping[reference].uid] = value
+    # A remote measurement is an independent network input, not a local bus alias.
+    for bus in grid.buses:
+        remote_voltage: Var | None = bus.rms_model.external_mapping.get(VarPowerFlowReferenceType.Vm,None)
+        if remote_voltage is not None and remote_voltage.uid not in bindings:
+            bindings[remote_voltage.uid] = .97
+        else:
+            pass
     expressions: dict[Var,Expr] = dict()
     collect_direct_algebraic_initializers(flat, expressions)
     expressions.update(flat.parameters)
@@ -353,7 +468,8 @@ def test_adapter_initializes_at_a_real_power_flow_equilibrium(model: str, consta
     assert not missing, missing
     residual: np.ndarray = np.asarray([equation.eval_uid(bindings) for equation in flat.algebraic_eqs],dtype=float)
     derivative: np.ndarray = np.asarray([equation.eval_uid(bindings) for equation in flat.state_eqs],dtype=float)
-    np.testing.assert_allclose(residual,0,atol=1e-10)
+    np.testing.assert_allclose(residual,0,atol=1e-10,
+        err_msg='\n'.join(str(flat.algebraic_eqs[index]) for index,value in enumerate(residual) if abs(value)>1e-10))
     np.testing.assert_allclose(derivative,0,atol=1e-10)
-    assert len(flat.state_vars) >= (5 if model == 'GENSAL' else 6)
+    assert len(flat.state_vars) >= (3 if model == 'GENTRA' else (5 if model == 'GENSAL' else 6))
     assert len(flat.algebraic_vars) == len(flat.algebraic_eqs)

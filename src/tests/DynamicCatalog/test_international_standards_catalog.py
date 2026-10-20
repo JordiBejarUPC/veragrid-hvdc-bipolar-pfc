@@ -80,6 +80,7 @@ def test_international_standard_device_catalog_excludes_control_families() -> No
     expected_models: set[InternationalStandardModel] = set((
         InternationalStandardModel.GENSAL,
         InternationalStandardModel.GENROU,
+        InternationalStandardModel.GENTRA,
         InternationalStandardModel.CIMTR1,
         InternationalStandardModel.CIMW,
         InternationalStandardModel.WT4ACURRENTSOURCE,

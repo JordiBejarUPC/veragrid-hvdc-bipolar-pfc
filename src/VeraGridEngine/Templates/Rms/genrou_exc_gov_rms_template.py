@@ -515,14 +515,15 @@ def _esst3a_fex(in_var: Expr) -> Expr:
     """Return the standard ESST3A commutating-reactance function ``FEX``.
 
     The function uses five pieces with breakpoints 0, 0.433, 0.75 and 1.0. The
-    Heaviside representation keeps the active formula in each open interval.
+    Heaviside representation keeps the active formula in each open interval;
+    the final linear region includes its lower boundary at 0.75.
 
     :param in_var: ESST3A normalized field-current variable ``IN``.
     :return: Piecewise ``FEX`` expression.
     """
     h0: Expr = sym.heaviside(in_var)
     h0433: Expr = sym.heaviside(in_var - sym.Const(0.433))
-    h075: Expr = sym.heaviside(in_var - sym.Const(0.75))
+    h075: Expr = sym.Const(1.0)-sym.heaviside(sym.Const(0.75)-in_var)
     h1: Expr = sym.heaviside(in_var - sym.Const(1.0))
 
     f0: Expr = sym.Const(1.0)
