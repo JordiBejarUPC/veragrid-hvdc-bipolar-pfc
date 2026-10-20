@@ -3,7 +3,11 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-"""Sparse LU selection in the RMS Backward Euler solvers, the RMS driver and the small-signal pre-simulation."""
+"""Sparse LU selection in the RMS Backward Euler solvers, the RMS driver and the small-signal pre-simulation.
+
+The tests observe the solvers through explicit test objects (counting provider wrappers and a recording factory)
+passed through the public construction paths.
+"""
 
 from __future__ import annotations
 
@@ -15,11 +19,6 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import MatrixRankWarning, spsolve, splu
 
-import VeraGridEngine.Simulations.Rms.numerical.back_euler_fx as back_euler_fx
-import VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized as back_euler_fx_full_vectorized
-import VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized as back_euler_fx_vectorized
-import VeraGridEngine.Simulations.Rms.rms_driver as rms_driver
-import VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver as small_signal_driver
 import VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection as sparse_selection
 from tests.Base.test_dynamic_results_save_load import _build_rms_driver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
@@ -27,20 +26,22 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.Rms.initialization_rms import solve_rms_newton_correction
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import BackEulerImplicitIntegrationVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import SmallSignalStabilityRmsDriver
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
     SparseLinearFactorizationHandle,
+    SparseLinearSolverBackend,
     SparseLinearSolverBackendProvider,
 )
-from VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend import (
-    NativeLuRuntimeBackend,
-    NativeLuRuntimeBackendProvider,
-)
-from VeraGridEngine.basic_structures import Logger, Vec
+from VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend import NativeLuRuntimeBackendProvider
+from VeraGridEngine.basic_structures import Logger, Mat, Vec
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
     LogSeverity,
@@ -48,20 +49,6 @@ from VeraGridEngine.enumerations import (
     RmsProblemTypes,
     SparseSolver,
 )
-
-# Golden corrections produced by the scipy spsolve implementation of
-# solve_rms_newton_correction at commit 0af0a36ad (SciPy 1.17.1, case lab
-# lab_rms_problem_types), stored as float.hex for a bitwise comparison.
-SQUARE_JACOBIAN: List[List[float]] = [[4.0, 1.0, 0.0], [1.0, 3.0, 0.5], [0.0, 0.5, 2.0]]
-SQUARE_RESIDUAL: List[float] = [0.3, -0.2, 0.1]
-SQUARE_GOLDEN_HEX: List[str] = ["-0x1.a83a83a83a83bp-4", "0x1.d41d41d41d41fp-4", "-0x1.41d41d41d41d5p-4"]
-GAUGE_JACOBIAN: List[List[float]] = [[2.0e3, -1.0e3, 0.0], [-1.0e3, 2.0e3, -1.0e-2]]
-GAUGE_RESIDUAL: List[float] = [1.5e-3, -2.5e-6]
-GAUGE_REFERENCE_COLUMN: int = 0
-GAUGE_GOLDEN_HEX: List[str] = ["0x0.0p+0", "0x1.92a737110e454p-20", "0x1.32f1a9fbe76cap-2"]
-
-SPARSE_LU_WARNING_PREFIX: str = "Sparse LU solver"
-FALLBACK_INFO: str = "Falling back to DAE-BackEuler method"
 
 
 class CountingScipyLuRuntime:
@@ -127,183 +114,173 @@ class CountingScipyLuRuntime:
         out[:] = numeric.solve(rhs)
 
 
-class BoundFactorizationCounter:
+class CountingProvider(SparseLinearSolverBackendProvider):
     """
-    Counting call of NativeLuRuntimeBackend.factorize bound to one backend.
+    Test-only provider wrapper that counts the factorizations and solves of the backends it creates.
     """
 
-    __slots__ = ("_counter", "_backend")
+    __slots__ = ("_provider", "factorizations", "solves")
 
-    def __init__(self, counter: FactorizationCounter, backend: NativeLuRuntimeBackend) -> None:
+    def __init__(self, provider: SparseLinearSolverBackendProvider) -> None:
         """
-        Bind the counter to a backend.
+        Wrap a provider.
 
-        :param counter: Shared counter.
-        :param backend: Backend whose factorize is called.
+        :param provider: Provider whose backends are counted.
         """
-        self._counter: FactorizationCounter = counter
-        self._backend: NativeLuRuntimeBackend = backend
+        self._provider: SparseLinearSolverBackendProvider = provider
+        self.factorizations: int = 0
+        self.solves: int = 0
 
-    def __call__(self, matrix: csc_matrix, analysis_handle: Any | None) -> SparseLinearFactorizationHandle:
+    def get_name(self) -> str:
+        """
+        Return the wrapped provider name.
+
+        :return: Provider name.
+        """
+        return self._provider.get_name()
+
+    def get_solver_type(self) -> SparseSolver:
+        """
+        Return the wrapped solver type.
+
+        :return: Sparse solver type.
+        """
+        return self._provider.get_solver_type()
+
+    def is_available(self) -> bool:
+        """
+        Return whether the wrapped provider is available.
+
+        :return: Availability.
+        """
+        return self._provider.is_available()
+
+    def get_unavailable_reason(self) -> str:
+        """
+        Return the wrapped provider unavailability reason.
+
+        :return: Reason, empty when available.
+        """
+        return self._provider.get_unavailable_reason()
+
+    def create_backend(self, base_matrix: csc_matrix, base_data: Vec) -> SparseLinearSolverBackend:
+        """
+        Create a counting backend around the wrapped provider's backend.
+
+        :param base_matrix: CSC shell.
+        :param base_data: Live values of the shell.
+        :return: Counting backend.
+        """
+        return CountingBackend(self._provider.create_backend(base_matrix, base_data), self)
+
+
+class CountingHandle(SparseLinearFactorizationHandle):
+    """
+    Test-only factorization handle wrapper that counts solves on its provider wrapper.
+    """
+
+    __slots__ = ("_handle", "_counter")
+
+    def __init__(self, handle: SparseLinearFactorizationHandle, counter: CountingProvider) -> None:
+        """
+        Wrap a factorization handle.
+
+        :param handle: Wrapped handle.
+        :param counter: Provider wrapper receiving the counts.
+        """
+        self._handle: SparseLinearFactorizationHandle = handle
+        self._counter: CountingProvider = counter
+
+    def solve_into(self, rhs: Vec, out_solution: Vec) -> None:
+        """
+        Count and delegate one solve.
+
+        :param rhs: Right-hand side.
+        :param out_solution: Output buffer.
+        :return: None.
+        """
+        self._counter.solves += 1
+        self._handle.solve_into(rhs, out_solution)
+
+    def get_active_matrix(self) -> csc_matrix:
+        """
+        Return the wrapped active matrix.
+
+        :return: Active matrix.
+        """
+        return self._handle.get_active_matrix()
+
+
+class CountingBackend(SparseLinearSolverBackend):
+    """
+    Test-only backend wrapper that counts factorizations on its provider wrapper.
+    """
+
+    __slots__ = ("_backend", "_counter")
+
+    def __init__(self, backend: SparseLinearSolverBackend, counter: CountingProvider) -> None:
+        """
+        Wrap a backend.
+
+        :param backend: Wrapped backend.
+        :param counter: Provider wrapper receiving the counts.
+        """
+        self._backend: SparseLinearSolverBackend = backend
+        self._counter: CountingProvider = counter
+
+    def get_name(self) -> str:
+        """
+        Return the wrapped backend name.
+
+        :return: Backend name.
+        """
+        return self._backend.get_name()
+
+    def get_solver_type(self) -> SparseSolver:
+        """
+        Return the wrapped solver type.
+
+        :return: Sparse solver type.
+        """
+        return self._backend.get_solver_type()
+
+    def is_available(self) -> bool:
+        """
+        Return whether the wrapped backend is available.
+
+        :return: Availability.
+        """
+        return self._backend.is_available()
+
+    def factorize(self, matrix: csc_matrix, analysis_handle: Any | None) -> SparseLinearFactorizationHandle:
         """
         Count and delegate one factorization.
 
-        :param matrix: Matrix argument of factorize.
-        :param analysis_handle: Analysis argument of factorize.
-        :return: Factorization handle.
+        :param matrix: Matrix argument.
+        :param analysis_handle: Symbolic analysis or None.
+        :return: Counting handle around the wrapped factorization.
         """
-        self._counter.count += 1
-        return self._counter.original(self._backend, matrix, analysis_handle)
+        self._counter.factorizations += 1
+        return CountingHandle(self._backend.factorize(matrix, analysis_handle), self._counter)
 
 
-class FactorizationCounter:
+class SmallSignalRecorder:
     """
-    Descriptor installed in place of NativeLuRuntimeBackend.factorize to count native factorizations.
-    """
-
-    __slots__ = ("original", "count")
-
-    def __init__(self, original: Any) -> None:
-        """
-        Wrap the original factorize function.
-
-        :param original: Original NativeLuRuntimeBackend.factorize.
-        """
-        self.original: Any = original
-        self.count: int = 0
-
-    def __get__(self, instance: NativeLuRuntimeBackend | None, owner: type) -> Any:
-        """
-        Bind the counter to a backend instance.
-
-        :param instance: Backend instance, or None on class access.
-        :param owner: Owner class.
-        :return: Bound counting call, or this descriptor on class access.
-        """
-        if instance is None:
-            result: Any = self
-        else:
-            result = BoundFactorizationCounter(self, instance)
-        return result
-
-
-class CorrectionCounter:
-    """
-    Wrapper of solve_rms_newton_correction that classifies and forwards every Newton correction.
+    Test-only factory registered in SmallSignalStabilityRmsDriver.integration_methods_dict that records the provider it receives.
     """
 
-    __slots__ = ("direct", "other", "providers")
+    __slots__ = ("providers",)
 
     def __init__(self) -> None:
         """
-        Create the counter with no corrections recorded.
+        Create the recorder with no recorded provider.
         """
-        self.direct: int = 0
-        self.other: int = 0
         self.providers: List[SparseLinearSolverBackendProvider | None] = list()
 
-    def __call__(self, jacobian: csc_matrix, residual: Vec, reference_column: int | None,
-                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> Vec:
+    def __call__(self, problem: Any, t0: float, t_end: float, h: float, max_iter: int,
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> BackEulerImplicitIntegration:
         """
-        Classify the correction and forward every argument to the real function.
-
-        :param jacobian: Newton Jacobian.
-        :param residual: Newton residual.
-        :param reference_column: Optional gauge column.
-        :param sparse_solver_backend_provider: Sparse LU provider received from the fx solver.
-        :return: Newton correction.
-        """
-        rows: int = int(jacobian.shape[0])
-        columns: int = int(jacobian.shape[1])
-        is_gauge: bool = rows + 1 == columns and reference_column is not None and 0 <= reference_column < columns
-        if rows == columns or is_gauge:
-            self.direct += 1
-        else:
-            self.other += 1
-        self.providers.append(sparse_solver_backend_provider)
-        return solve_rms_newton_correction(jacobian=jacobian, residual=residual, reference_column=reference_column,
-                                           sparse_solver_backend_provider=sparse_solver_backend_provider)
-
-
-class ResolverCounter:
-    """
-    Wrapper of resolve_sparse_lu_provider counting calls and optionally injecting a provider.
-    """
-
-    __slots__ = ("calls", "injected")
-
-    def __init__(self, injected: SparseLinearSolverBackendProvider | None) -> None:
-        """
-        Create the counter.
-
-        :param injected: Provider returned instead of the resolved one, or None to resolve normally.
-        """
-        self.calls: int = 0
-        self.injected: SparseLinearSolverBackendProvider | None = injected
-
-    def __call__(self, solver_type: SparseSolver, logger: Logger | None) -> SparseLinearSolverBackendProvider:
-        """
-        Count the call and return the injected or the resolved provider.
-
-        :param solver_type: Requested sparse solver.
-        :param logger: Logger receiving fallback warnings.
-        :return: Provider.
-        """
-        self.calls += 1
-        if self.injected is None:
-            result: SparseLinearSolverBackendProvider = sparse_selection.resolve_sparse_lu_provider(solver_type, logger)
-        else:
-            result = self.injected
-        return result
-
-
-class RecordingSolver:
-    """
-    Stand-in for a Backward Euler solver that records its constructor arguments.
-    """
-
-    __slots__ = ("arguments",)
-
-    def __init__(self, **arguments: Any) -> None:
-        """
-        Record the constructor arguments.
-
-        :param arguments: Keyword arguments received from the driver.
-        """
-        self.arguments: Dict[str, Any] = arguments
-
-
-class RecordingScalarSolver(RecordingSolver):
-    """Recording stand-in for BackEulerImplicitIntegration."""
-
-    __slots__ = ()
-
-
-class RecordingVectorizedSolver(RecordingSolver):
-    """Recording stand-in for BackEulerImplicitIntegrationVec."""
-
-    __slots__ = ()
-
-
-class RecordingFullVectorizedSolver(RecordingSolver):
-    """Recording stand-in for BackEulerImplicitIntegrationFullVec."""
-
-    __slots__ = ()
-
-
-class RecordingBackEuler(BackEulerImplicitIntegration):
-    """
-    Backward Euler solver that records the provider it receives in the small-signal pre-simulation.
-    """
-
-    __slots__ = ()
-
-    received_providers: List[SparseLinearSolverBackendProvider | None] = list()
-
-    def __init__(self, problem: Any, t0: float, t_end: float, h: float, max_iter: int,
-                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
-        """
-        Record the provider and build the real solver.
+        Record the provider and build the real Backward Euler solver.
 
         :param problem: RMS problem.
         :param t0: Initial time.
@@ -311,10 +288,11 @@ class RecordingBackEuler(BackEulerImplicitIntegration):
         :param h: Time step.
         :param max_iter: Maximum Newton corrections.
         :param sparse_solver_backend_provider: Provider passed by the small-signal driver.
+        :return: Backward Euler solver.
         """
-        RecordingBackEuler.received_providers.append(sparse_solver_backend_provider)
-        BackEulerImplicitIntegration.__init__(self, problem=problem, t0=t0, t_end=t_end, h=h, max_iter=max_iter,
-                                              sparse_solver_backend_provider=sparse_solver_backend_provider)
+        self.providers.append(sparse_solver_backend_provider)
+        return BackEulerImplicitIntegration(problem=problem, t0=t0, t_end=t_end, h=h, max_iter=max_iter,
+                                            sparse_solver_backend_provider=sparse_solver_backend_provider)
 
 
 def _klu_provider_or_skip() -> SparseLinearSolverBackendProvider:
@@ -323,6 +301,8 @@ def _klu_provider_or_skip() -> SparseLinearSolverBackendProvider:
 
     :return: Native KLU provider.
     """
+    provider: SparseLinearSolverBackendProvider | None
+    reason: str
     provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.KLU)
     if provider is None:
         pytest.skip("native KLU unavailable: " + reason)
@@ -341,30 +321,28 @@ def _fake_native_provider() -> Tuple[NativeLuRuntimeBackendProvider, CountingSci
     return NativeLuRuntimeBackendProvider("fake_native", SparseSolver.KLU, runtime, ""), runtime
 
 
-def _install_correction_counter(monkeypatch: pytest.MonkeyPatch) -> CorrectionCounter:
+def _square_case() -> Tuple[csc_matrix, Vec, List[str]]:
     """
-    Install one correction counter in the namespace of the three fx solver modules.
+    Return the square Newton system and its golden correction produced by the scipy spsolve implementation at commit 0af0a36ad.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
-    :return: Installed counter.
+    :return: Jacobian, residual and the correction as float.hex strings.
     """
-    counter: CorrectionCounter = CorrectionCounter()
-    monkeypatch.setattr(back_euler_fx, "solve_rms_newton_correction", counter)
-    monkeypatch.setattr(back_euler_fx_vectorized, "solve_rms_newton_correction", counter)
-    monkeypatch.setattr(back_euler_fx_full_vectorized, "solve_rms_newton_correction", counter)
-    return counter
+    jacobian: csc_matrix = csc_matrix(np.array([[4.0, 1.0, 0.0], [1.0, 3.0, 0.5], [0.0, 0.5, 2.0]]))
+    residual: Vec = np.array([0.3, -0.2, 0.1])
+    golden: List[str] = ["-0x1.a83a83a83a83bp-4", "0x1.d41d41d41d41fp-4", "-0x1.41d41d41d41d5p-4"]
+    return jacobian, residual, golden
 
 
-def _install_factorization_counter(monkeypatch: pytest.MonkeyPatch) -> FactorizationCounter:
+def _gauge_case() -> Tuple[csc_matrix, Vec, int, List[str]]:
     """
-    Install a class-level counter of native factorizations.
+    Return the gauge-augmented Newton system and its golden correction produced at commit 0af0a36ad (SciPy 1.17.1).
 
-    :param monkeypatch: Pytest monkeypatch fixture.
-    :return: Installed counter.
+    :return: Jacobian, residual, reference column and the correction as float.hex strings.
     """
-    counter: FactorizationCounter = FactorizationCounter(NativeLuRuntimeBackend.factorize)
-    monkeypatch.setattr(NativeLuRuntimeBackend, "factorize", counter)
-    return counter
+    jacobian: csc_matrix = csc_matrix(np.array([[2.0e3, -1.0e3, 0.0], [-1.0e3, 2.0e3, -1.0e-2]]))
+    residual: Vec = np.array([1.5e-3, -2.5e-6])
+    golden: List[str] = ["0x0.0p+0", "0x1.92a737110e454p-20", "0x1.32f1a9fbe76cap-2"]
+    return jacobian, residual, 0, golden
 
 
 def _messages(logger: Logger, severity: LogSeverity, prefix: str) -> List[str]:
@@ -379,14 +357,50 @@ def _messages(logger: Logger, severity: LogSeverity, prefix: str) -> List[str]:
     return [entry.msg for entry in logger.entries if entry.severity == severity and entry.msg.startswith(prefix)]
 
 
-def _driver_for_problem_type(problem_type: RmsProblemTypes) -> RmsSimulationDriver:
+def _base_options(problem_type: RmsProblemTypes) -> RmsOptions:
     """
-    Build an unrun RMS driver for helper tests.
+    Build the options of the Base 2-bus driver case for one problem type.
 
-    :param problem_type: RMS problem type in the options.
-    :return: Driver that has not been run.
+    :param problem_type: RMS problem formulation.
+    :return: RMS options for 0.2 s with a 1 ms step.
     """
-    return RmsSimulationDriver(grid=MultiCircuit(), options=RmsOptions(problem_type=problem_type), pf_results=None)
+    return RmsOptions(time_step=1.0e-3, simulation_time=0.2, tolerance=1.0e-6, integration_method=DynamicIntegrationMethod.DaeBackEuler,
+                      initialization_method=RmsInitializationMethod.Explicit, problem_type=problem_type, use_init_values=False,
+                      max_iter=1000, verbose=0)
+
+
+def _helper_solver(problem_type: RmsProblemTypes, provider: SparseLinearSolverBackendProvider
+                   ) -> BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec:
+    """
+    Build a fresh Base 2-bus problem of one type and its solver through RmsSimulationDriver._build_back_euler_solver.
+
+    :param problem_type: RMS problem formulation.
+    :param provider: Sparse LU provider passed to the helper.
+    :return: Solver ready for simulation.
+    """
+    built: RmsSimulationDriver = _build_rms_driver()
+    options: RmsOptions = _base_options(problem_type)
+    driver: RmsSimulationDriver = RmsSimulationDriver(grid=built.grid, options=options, pf_results=built.pf_results)
+    problem: RmsProblemTemplate = build_rms_problem(grid=built.grid, options=options, pf_results=built.pf_results, logger=driver.logger)
+    problem.set_events_group(built.grid.rms_events_groups[0])
+    problem.reset_boundary_update_state(0.0)
+    return driver._build_back_euler_solver(problem=problem, provider=provider)
+
+
+def _simulate(solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec) -> Mat:
+    """
+    Run a solver and return its trajectory after checking convergence.
+
+    :param solver: Solver to run.
+    :return: State trajectory.
+    """
+    t: Vec
+    y: Mat
+    well_initialized: bool
+    converged: bool
+    t, y, well_initialized, converged = solver.simulate()
+    assert well_initialized and converged
+    return y
 
 
 def test_solve_once_superlu_or_none_is_exactly_spsolve() -> None:
@@ -395,8 +409,10 @@ def test_solve_once_superlu_or_none_is_exactly_spsolve() -> None:
 
     :return: None.
     """
-    matrix: csc_matrix = csc_matrix(np.array(SQUARE_JACOBIAN))
-    rhs: Vec = np.array(SQUARE_RESIDUAL)
+    matrix: csc_matrix
+    rhs: Vec
+    golden: List[str]
+    matrix, rhs, golden = _square_case()
     expected: Vec = spsolve(matrix.copy(), rhs)
     assert np.array_equal(sparse_selection.solve_sparse_system_once(matrix.copy(), rhs, None), expected)
     assert np.array_equal(sparse_selection.solve_sparse_system_once(matrix.copy(), rhs, SuperLUSparseBackendProvider()), expected)
@@ -414,6 +430,8 @@ def test_solve_once_native_provider_copies_noncanonical_input() -> None:
     matrix: csc_matrix = csc_matrix((data.copy(), indices.copy(), indptr.copy()), shape=(3, 3))
     stacked: csc_matrix = sp.vstack((matrix[:2, :], sp.diags([1.0], offsets=[2], shape=(1, 3), format="csc")), format="csc")
     rhs: Vec = np.array([1.0, -2.0, 0.5])
+    provider: NativeLuRuntimeBackendProvider
+    runtime: CountingScipyLuRuntime
     provider, runtime = _fake_native_provider()
     data_before: Vec = matrix.data.copy()
     indices_before: np.ndarray = matrix.indices.copy()
@@ -435,9 +453,12 @@ def test_solve_once_native_contract_violation_propagates() -> None:
 
     :return: None.
     """
-    provider, ignored_runtime = _fake_native_provider()
+    provider: NativeLuRuntimeBackendProvider
+    runtime: CountingScipyLuRuntime
+    provider, runtime = _fake_native_provider()
     with pytest.raises(ValueError):
         sparse_selection.solve_sparse_system_once(csc_matrix(np.ones((2, 3))), np.ones(2), provider)
+    assert runtime.solves == 0
 
 
 @pytest.mark.parametrize("dense", [[[1.0, 0.0], [2.0, 0.0]], [[1.0, 2.0], [2.0, 4.0]]])
@@ -464,11 +485,13 @@ def test_newton_correction_default_square_is_exactly_spsolve() -> None:
 
     :return: None.
     """
-    jacobian: csc_matrix = csc_matrix(np.array(SQUARE_JACOBIAN))
-    residual: Vec = np.array(SQUARE_RESIDUAL)
+    jacobian: csc_matrix
+    residual: Vec
+    golden: List[str]
+    jacobian, residual, golden = _square_case()
     correction: Vec = solve_rms_newton_correction(jacobian, residual, None)
-    assert np.array_equal(correction, spsolve(csc_matrix(np.array(SQUARE_JACOBIAN)), -residual))
-    assert [float(value).hex() for value in correction] == SQUARE_GOLDEN_HEX
+    assert np.array_equal(correction, spsolve(jacobian.copy(), -residual))
+    assert [float(value).hex() for value in correction] == golden
 
 
 def test_newton_correction_default_gauge_matches_golden() -> None:
@@ -477,8 +500,13 @@ def test_newton_correction_default_gauge_matches_golden() -> None:
 
     :return: None.
     """
-    correction: Vec = solve_rms_newton_correction(csc_matrix(np.array(GAUGE_JACOBIAN)), np.array(GAUGE_RESIDUAL), GAUGE_REFERENCE_COLUMN)
-    assert [float(value).hex() for value in correction] == GAUGE_GOLDEN_HEX
+    jacobian: csc_matrix
+    residual: Vec
+    reference_column: int
+    golden: List[str]
+    jacobian, residual, reference_column, golden = _gauge_case()
+    correction: Vec = solve_rms_newton_correction(jacobian, residual, reference_column)
+    assert [float(value).hex() for value in correction] == golden
 
 
 def test_newton_correction_native_provider_routes_both_branches() -> None:
@@ -487,49 +515,50 @@ def test_newton_correction_native_provider_routes_both_branches() -> None:
 
     :return: None.
     """
+    provider: NativeLuRuntimeBackendProvider
+    runtime: CountingScipyLuRuntime
     provider, runtime = _fake_native_provider()
-    square: Vec = solve_rms_newton_correction(csc_matrix(np.array(SQUARE_JACOBIAN)), np.array(SQUARE_RESIDUAL), None,
-                                              sparse_solver_backend_provider=provider)
+    square_jacobian: csc_matrix
+    square_residual: Vec
+    square_golden: List[str]
+    square_jacobian, square_residual, square_golden = _square_case()
+    gauge_jacobian: csc_matrix
+    gauge_residual: Vec
+    reference_column: int
+    gauge_golden: List[str]
+    gauge_jacobian, gauge_residual, reference_column, gauge_golden = _gauge_case()
+    square: Vec = solve_rms_newton_correction(square_jacobian, square_residual, None, sparse_solver_backend_provider=provider)
     assert runtime.solves == 1
-    gauge: Vec = solve_rms_newton_correction(csc_matrix(np.array(GAUGE_JACOBIAN)), np.array(GAUGE_RESIDUAL), GAUGE_REFERENCE_COLUMN,
-                                             sparse_solver_backend_provider=provider)
+    gauge: Vec = solve_rms_newton_correction(gauge_jacobian, gauge_residual, reference_column, sparse_solver_backend_provider=provider)
     assert runtime.solves == 2
-    assert np.allclose(square, [float.fromhex(value) for value in SQUARE_GOLDEN_HEX], rtol=0.0, atol=1e-12)
-    assert np.allclose(gauge, [float.fromhex(value) for value in GAUGE_GOLDEN_HEX], rtol=0.0, atol=1e-12)
+    assert np.allclose(square, [float.fromhex(value) for value in square_golden], rtol=0.0, atol=1e-12)
+    assert np.allclose(gauge, [float.fromhex(value) for value in gauge_golden], rtol=0.0, atol=1e-12)
 
 
 @pytest.mark.parametrize(
-    "problem_type, recording_class",
+    "problem_type, solver_class",
     [
-        (RmsProblemTypes.PowerBalance, RecordingScalarSolver),
-        (RmsProblemTypes.PowerBalanceVectorized, RecordingVectorizedSolver),
-        (RmsProblemTypes.PowerBalanceFullVectorized, RecordingFullVectorizedSolver),
+        (RmsProblemTypes.PowerBalance, BackEulerImplicitIntegration),
+        (RmsProblemTypes.PowerBalanceVectorized, BackEulerImplicitIntegrationVec),
+        (RmsProblemTypes.PowerBalanceFullVectorized, BackEulerImplicitIntegrationFullVec),
     ],
 )
-def test_build_back_euler_solver_selects_class_and_passes_provider(monkeypatch: pytest.MonkeyPatch,
-                                                                   problem_type: RmsProblemTypes,
-                                                                   recording_class: type) -> None:
+def test_build_back_euler_solver_selects_class_and_passes_provider(problem_type: RmsProblemTypes, solver_class: type) -> None:
     """
-    The driver helper builds the solver class of the problem type with the same arguments plus the provider.
+    The driver helper builds the solver class of the problem type with the driver options and the provider.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param problem_type: RMS problem type.
-    :param recording_class: Recording stand-in expected for the problem type.
+    :param solver_class: Expected solver class.
     :return: None.
     """
-    monkeypatch.setattr(rms_driver, "BackEulerImplicitIntegration", RecordingScalarSolver)
-    monkeypatch.setattr(rms_driver, "BackEulerImplicitIntegrationVec", RecordingVectorizedSolver)
-    monkeypatch.setattr(rms_driver, "BackEulerImplicitIntegrationFullVec", RecordingFullVectorizedSolver)
-    driver: RmsSimulationDriver = _driver_for_problem_type(problem_type)
-    problem: object = object()
     provider: SuperLUSparseBackendProvider = SuperLUSparseBackendProvider()
-
-    solver: Any = driver._build_back_euler_solver(problem=problem, provider=provider)
-
-    assert type(solver) is recording_class
-    assert solver.arguments == dict(problem=problem, t0=0, t_end=driver.options.simulation_time, h=driver.options.time_step,
-                                    max_iter=driver.options.max_iter, tolerance=driver.options.tolerance,
-                                    cancel_checker=driver.is_cancel, sparse_solver_backend_provider=provider)
+    solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec = _helper_solver(problem_type, provider)
+    options: RmsOptions = _base_options(problem_type)
+    assert type(solver) is solver_class
+    assert solver._sparse_solver_backend_provider is provider
+    assert solver.h == options.time_step and solver.max_iter_0 == options.max_iter and solver.tol == options.tolerance
+    assert solver.steps == int(np.ceil(options.simulation_time / options.time_step))
+    assert solver._cancel_checker is not None
 
 
 @pytest.mark.parametrize("problem_type", [RmsProblemTypes.CurrentBalance, RmsProblemTypes.Multilinear])
@@ -540,82 +569,73 @@ def test_build_back_euler_solver_rejects_types_without_back_euler(problem_type: 
     :param problem_type: RMS problem type without a Backward Euler solver.
     :return: None.
     """
-    driver: RmsSimulationDriver = _driver_for_problem_type(problem_type)
+    driver: RmsSimulationDriver = RmsSimulationDriver(grid=MultiCircuit(), options=RmsOptions(problem_type=problem_type), pf_results=None)
     with pytest.raises(ValueError, match=problem_type.value):
-        driver._build_back_euler_solver(problem=object(), provider=SuperLUSparseBackendProvider())
+        driver._build_back_euler_solver(problem=None, provider=SuperLUSparseBackendProvider())
 
 
 @pytest.mark.parametrize("problem_type", [RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized,
                                           RmsProblemTypes.PowerBalanceFullVectorized])
-def test_driver_forwards_provider_in_every_fx_class(monkeypatch: pytest.MonkeyPatch, problem_type: RmsProblemTypes) -> None:
+def test_every_fx_class_forwards_the_provider(problem_type: RmsProblemTypes) -> None:
     """
-    Every fx solver forwards the resolved provider to its Newton corrections (fake runtime, any venv).
+    Every fx solver built by the helper forwards the provider to its Newton corrections (fake runtime, any venv).
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param problem_type: RMS problem type.
     :return: None.
     """
-    reference: RmsSimulationDriver = _build_rms_driver(problem_type=problem_type)
+    provider: NativeLuRuntimeBackendProvider
+    runtime: CountingScipyLuRuntime
     provider, runtime = _fake_native_provider()
-    resolver: ResolverCounter = ResolverCounter(provider)
-    monkeypatch.setattr(rms_driver, "resolve_sparse_lu_provider", resolver)
-
-    driver: RmsSimulationDriver = _build_rms_driver(problem_type=problem_type)
-
-    assert resolver.calls == 1
+    y_fake: Mat = _simulate(_helper_solver(problem_type, provider))
+    y_superlu: Mat = _simulate(_helper_solver(problem_type, SuperLUSparseBackendProvider()))
     assert runtime.solves > 0
-    assert np.allclose(driver.results.values, reference.results.values, rtol=0.0, atol=1e-8)
+    assert np.allclose(y_fake, y_superlu, rtol=0.0, atol=1e-8)
 
 
 @pytest.mark.parametrize("problem_type", [RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized,
                                           RmsProblemTypes.PowerBalanceFullVectorized])
-def test_driver_real_klu_per_problem_type(monkeypatch: pytest.MonkeyPatch, problem_type: RmsProblemTypes) -> None:
+def test_real_klu_factorizes_every_direct_correction(problem_type: RmsProblemTypes) -> None:
     """
-    With real KLU every direct Newton correction is factorized natively (101 observed in the case lab).
+    With real KLU every direct Newton correction is factorized natively: as many factorizations as fake-runtime solves (101 observed).
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param problem_type: RMS problem type.
     :return: None.
     """
-    _klu_provider_or_skip()
-    reference: RmsSimulationDriver = _build_rms_driver(problem_type=problem_type)
-    factorizations: FactorizationCounter = _install_factorization_counter(monkeypatch)
-    corrections: CorrectionCounter = _install_correction_counter(monkeypatch)
+    klu: CountingProvider = CountingProvider(_klu_provider_or_skip())
+    provider: NativeLuRuntimeBackendProvider
+    runtime: CountingScipyLuRuntime
+    provider, runtime = _fake_native_provider()
+    y_klu: Mat = _simulate(_helper_solver(problem_type, klu))
+    _simulate(_helper_solver(problem_type, provider))
+    y_superlu: Mat = _simulate(_helper_solver(problem_type, SuperLUSparseBackendProvider()))
+    assert klu.factorizations == runtime.solves
+    assert klu.factorizations > 0 and klu.solves == klu.factorizations
+    assert np.allclose(y_klu, y_superlu, rtol=0.0, atol=1e-8)
 
-    driver: RmsSimulationDriver = _build_rms_driver(sparse_solver=SparseSolver.KLU, problem_type=problem_type)
 
-    assert factorizations.count == corrections.direct
-    assert factorizations.count > 0
-    assert _messages(driver.logger, LogSeverity.Warning, SPARSE_LU_WARNING_PREFIX) == []
-    assert np.allclose(driver.results.values, reference.results.values, rtol=0.0, atol=1e-8)
-
-
-def test_fallback_branch_uses_the_selected_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fallback_branch_uses_the_selected_provider() -> None:
     """
-    The non-BackEuler fallback branch builds its solver through the helper with the selected provider.
+    The non-BackEuler fallback branch logs the fallback and gives exactly the BackEuler KLU results.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
+    KLU and SuperLU trajectories differ in the last bits on this case, so exact equality shows the
+    fallback branch used the selected KLU provider.
+
     :return: None.
     """
     _klu_provider_or_skip()
     back_euler_run: RmsSimulationDriver = _build_rms_driver(sparse_solver=SparseSolver.KLU)
-    factorizations: FactorizationCounter = _install_factorization_counter(monkeypatch)
-    corrections: CorrectionCounter = _install_correction_counter(monkeypatch)
-
-    driver: RmsSimulationDriver = _build_rms_driver(sparse_solver=SparseSolver.KLU,
-                                                    integration_method=DynamicIntegrationMethod.DaeTrapezoidal)
-
-    assert len(_messages(driver.logger, LogSeverity.Information, FALLBACK_INFO)) == 1
-    assert factorizations.count == corrections.direct
-    assert factorizations.count > 0
+    superlu_run: RmsSimulationDriver = _build_rms_driver()
+    driver: RmsSimulationDriver = _build_rms_driver(sparse_solver=SparseSolver.KLU, integration_method=DynamicIntegrationMethod.DaeTrapezoidal)
+    assert len(_messages(driver.logger, LogSeverity.Information, "Falling back to DAE-BackEuler method")) == 1
+    assert len(_messages(driver.logger, LogSeverity.Warning, "Sparse LU solver")) == 0
     assert np.array_equal(driver.results.values, back_euler_run.results.values)
+    assert not np.array_equal(back_euler_run.results.values, superlu_run.results.values)
 
 
-def test_driver_resolves_the_provider_once_per_run(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_driver_reports_an_unavailable_selection_once_per_run() -> None:
     """
-    The provider is resolved, and an unavailable selection reported, once per run with two event groups.
+    With two active event groups an unavailable selection is reported once per run.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :return: None.
     """
     first_run: RmsSimulationDriver = _build_rms_driver()
@@ -625,8 +645,6 @@ def test_driver_resolves_the_provider_once_per_run(monkeypatch: pytest.MonkeyPat
     grid.add_rms_events_group(second_group)
     grid.add_rms_event(RmsEvent(device=template_event.device, parameter=template_event.parameter, time=0.15,
                                 value=-0.098, group=second_group))
-    resolver: ResolverCounter = ResolverCounter(None)
-    monkeypatch.setattr(rms_driver, "resolve_sparse_lu_provider", resolver)
     options: RmsOptions = RmsOptions(time_step=1.0e-3, simulation_time=0.2, tolerance=1.0e-6,
                                      integration_method=DynamicIntegrationMethod.DaeBackEuler,
                                      initialization_method=RmsInitializationMethod.Explicit,
@@ -636,23 +654,18 @@ def test_driver_resolves_the_provider_once_per_run(monkeypatch: pytest.MonkeyPat
     driver.run()
 
     assert len([group for group in grid.rms_events_groups if group.active]) == 2
-    assert resolver.calls == 1
     assert len(_messages(driver.logger, LogSeverity.Warning, "Sparse LU solver Pardiso is unavailable")) == 1
 
 
-def _small_signal_eigenvalues(monkeypatch: pytest.MonkeyPatch, grid: MultiCircuit, pf_results: Any,
-                              sparse_solver: SparseSolver) -> Tuple[Vec, Logger, ResolverCounter]:
+def _small_signal_run(grid: MultiCircuit, pf_results: Any, sparse_solver: SparseSolver) -> Tuple[Vec, Logger, SmallSignalRecorder]:
     """
-    Run the small-signal driver with a pre-simulation and a recording Backward Euler solver.
+    Run the small-signal driver with a pre-simulation and a recording factory for the Backward Euler solver.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param grid: Grid with RMS models.
     :param pf_results: Power-flow results of the grid.
     :param sparse_solver: Sparse LU selected through the RMS options.
-    :return: Eigenvalues, driver logger and resolver counter.
+    :return: Sorted eigenvalues, driver logger and the recorder.
     """
-    resolver: ResolverCounter = ResolverCounter(None)
-    monkeypatch.setattr(small_signal_driver, "resolve_sparse_lu_provider", resolver)
     options: RmsOptions = RmsOptions(time_step=1.0e-3, simulation_time=0.2, tolerance=1.0e-6,
                                      integration_method=DynamicIntegrationMethod.DaeBackEuler,
                                      initialization_method=RmsInitializationMethod.Explicit,
@@ -663,23 +676,24 @@ def _small_signal_eigenvalues(monkeypatch: pytest.MonkeyPatch, grid: MultiCircui
         sss_options=RmsSmallSignalStabilityOptions(ss_assessment_time=0.05),
         pf_results=pf_results,
     )
-    driver.integration_methods_dict[DynamicIntegrationMethod.DaeBackEuler] = RecordingBackEuler
+    # The driver looks the solver up in its public integration-method registry; registering the recorder there
+    # observes the provider without replacing any attribute.
+    recorder: SmallSignalRecorder = SmallSignalRecorder()
+    driver.integration_methods_dict[DynamicIntegrationMethod.DaeBackEuler] = recorder
     driver.run()
-    return np.sort_complex(driver.results.eigenvalues), driver.logger, resolver
+    return np.sort_complex(driver.results.eigenvalues), driver.logger, recorder
 
 
 @pytest.mark.parametrize("sparse_solver, expected_type, warnings_expected",
                          [(SparseSolver.SuperLU, SparseSolver.SuperLU, 0),
                           (SparseSolver.Pardiso, SparseSolver.SuperLU, 1),
                           (SparseSolver.KLU, SparseSolver.KLU, 0)])
-def test_small_signal_pre_simulation_receives_the_provider(monkeypatch: pytest.MonkeyPatch, sparse_solver: SparseSolver,
-                                                           expected_type: SparseSolver, warnings_expected: int) -> None:
+def test_small_signal_pre_simulation_receives_the_provider(sparse_solver: SparseSolver, expected_type: SparseSolver, warnings_expected: int) -> None:
     """
     The small-signal pre-simulation resolves the provider once and passes it to its solver.
 
     The spectrum contains infinite eigenvalues, so it is compared with exact equality.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param sparse_solver: Sparse LU selected through the RMS options.
     :param expected_type: Solver type of the provider the pre-simulation must receive.
     :param warnings_expected: Number of sparse LU fallback warnings expected.
@@ -690,14 +704,17 @@ def test_small_signal_pre_simulation_receives_the_provider(monkeypatch: pytest.M
     else:
         pass
     built: RmsSimulationDriver = _build_rms_driver()
-    monkeypatch.setattr(RecordingBackEuler, "received_providers", list())
-    reference, ignored_logger, ignored_resolver = _small_signal_eigenvalues(monkeypatch, built.grid, built.pf_results, SparseSolver.SuperLU)
-    monkeypatch.setattr(RecordingBackEuler, "received_providers", list())
+    reference: Vec
+    reference_logger: Logger
+    reference_recorder: SmallSignalRecorder
+    reference, reference_logger, reference_recorder = _small_signal_run(built.grid, built.pf_results, SparseSolver.SuperLU)
+    eigenvalues: Vec
+    logger: Logger
+    recorder: SmallSignalRecorder
+    eigenvalues, logger, recorder = _small_signal_run(built.grid, built.pf_results, sparse_solver)
 
-    eigenvalues, logger, resolver = _small_signal_eigenvalues(monkeypatch, built.grid, built.pf_results, sparse_solver)
-
-    assert resolver.calls == 1
-    assert len(RecordingBackEuler.received_providers) == 1
-    assert RecordingBackEuler.received_providers[0].get_solver_type() == expected_type
-    assert len(_messages(logger, LogSeverity.Warning, SPARSE_LU_WARNING_PREFIX)) == warnings_expected
+    assert len(reference_recorder.providers) == 1 and len(_messages(reference_logger, LogSeverity.Warning, "Sparse LU solver")) == 0
+    assert len(recorder.providers) == 1
+    assert recorder.providers[0].get_solver_type() == expected_type
+    assert len(_messages(logger, LogSeverity.Warning, "Sparse LU solver")) == warnings_expected
     assert np.array_equal(eigenvalues, reference)

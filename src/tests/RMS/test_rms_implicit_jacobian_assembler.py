@@ -39,8 +39,8 @@ class HeadReferenceBackEuler(BackEulerImplicitIntegration):
     """
     Test-only reference: the HEAD 41fe42ead _jacobian_implicit with type annotations and else-pass blocks added.
 
-    Inheritance is used, instead of monkeypatching or a product hook, so that the production solver can be
-    compared with the exact code it replaces; compare_reference.py verifies the copy against HEAD.
+    A test-only subclass lets the production solver be compared with the exact code it replaces without
+    adding a product hook; compare_reference.py verifies the copy against HEAD.
     """
 
     __slots__ = ()

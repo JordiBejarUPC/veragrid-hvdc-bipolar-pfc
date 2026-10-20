@@ -31,9 +31,6 @@ from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNa
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
 
-BackEulerSolver = BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec
-
-
 def _collect_rms_group_parameter_values(problem: RmsProblemDae | RmsProblemDaeVec,
                                         grid: MultiCircuit) -> Dict[str, float]:
     """
@@ -122,7 +119,8 @@ class RmsSimulationDriver(DriverTemplate):
 
     def _build_back_euler_solver(self,
                                  problem: RmsProblemTemplate,
-                                 provider: SparseLinearSolverBackendProvider) -> BackEulerSolver:
+                                 provider: SparseLinearSolverBackendProvider) -> (
+            BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec):
         """
         Build the Backward Euler solver matching the configured RMS problem type.
 
@@ -131,7 +129,7 @@ class RmsSimulationDriver(DriverTemplate):
         :return: Backward Euler solver for the problem.
         :raises ValueError: When the problem type has no Backward Euler solver.
         """
-        solver: BackEulerSolver
+        solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec
         if self.options.problem_type == RmsProblemTypes.PowerBalance:
             solver = BackEulerImplicitIntegration(
                 problem=problem,
@@ -261,7 +259,8 @@ class RmsSimulationDriver(DriverTemplate):
                         f"{self.options.integration_method.value}"
                     )
 
-                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider)
+                    solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec = (
+                        self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider))
 
                 else:
                     self.logger.add_info("Falling back to DAE-BackEuler method")

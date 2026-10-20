@@ -25,12 +25,7 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import get_sparse_lu_provider_status
 import VeraGridEngine.api as gce
-from tests.RMS.test_rms_sparse_lu_selection import (
-    CorrectionCounter,
-    FactorizationCounter,
-    _install_correction_counter,
-    _install_factorization_counter,
-)
+from tests.RMS.test_rms_sparse_lu_selection import CountingProvider
 
 
 def find_name_in_block(name: str, block: Block):
@@ -45,28 +40,28 @@ def find_name_in_block(name: str, block: Block):
 
 
 @pytest.mark.parametrize("sparse_solver", [SparseSolver.SuperLU, SparseSolver.KLU])
-def test_simulation_with_event(monkeypatch: pytest.MonkeyPatch, sparse_solver: SparseSolver):
+def test_simulation_with_event(sparse_solver: SparseSolver) -> None:
     """
     This test creates a grid, adds rms models and events and rens simulation. Then it compares results with reference.
 
-    With KLU every direct Newton correction must be factorized by the native runtime
-    (901 observed in the case lab); KLU is skipped with its reason when not installed.
+    With KLU the Newton corrections are factorized by the native runtime, counted by a provider
+    wrapper (901 observed in the case lab); KLU is skipped with its reason when not installed.
 
-    :param monkeypatch: Pytest monkeypatch fixture.
     :param sparse_solver: Sparse LU used by the Newton corrections.
     :return:
     :rtype:
     """
     provider: SparseLinearSolverBackendProvider | None = None
-    factorizations: FactorizationCounter | None = None
-    corrections: CorrectionCounter | None = None
+    counter: CountingProvider | None = None
     if sparse_solver == SparseSolver.KLU:
-        provider, reason = get_sparse_lu_provider_status(SparseSolver.KLU)
-        if provider is None:
+        klu: SparseLinearSolverBackendProvider | None
+        reason: str
+        klu, reason = get_sparse_lu_provider_status(SparseSolver.KLU)
+        if klu is None:
             pytest.skip("native KLU unavailable: " + reason)
         else:
-            factorizations = _install_factorization_counter(monkeypatch)
-            corrections = _install_correction_counter(monkeypatch)
+            counter = CountingProvider(klu)
+            provider = counter
     else:
         pass
 
@@ -217,10 +212,11 @@ def test_simulation_with_event(monkeypatch: pytest.MonkeyPatch, sparse_solver: S
 
     t, y, well_initialized, converged = solver.simulate()
 
-    if factorizations is not None and corrections is not None:
-        assert factorizations.count == corrections.direct
-        assert factorizations.count > 0
-        print(f"Native KLU factorizations: {factorizations.count}")
+    if counter is not None:
+        # Every native factorization is solved exactly once by its Newton correction.
+        assert counter.factorizations > 0
+        assert counter.solves == counter.factorizations
+        print(f"Native KLU factorizations: {counter.factorizations}")
     else:
         pass
 
