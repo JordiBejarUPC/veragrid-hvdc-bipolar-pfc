@@ -5,6 +5,7 @@
 import os
 import pandas as pd
 import numpy as np
+import pytest
 from pandas.testing import assert_frame_equal
 
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -19,9 +20,17 @@ from VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template import get_complet
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
-from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicIntegrationMethod, RmsInitializationMethod
+from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicIntegrationMethod, RmsInitializationMethod, SparseSolver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import get_sparse_lu_provider_status
 import VeraGridEngine.api as gce
+from tests.RMS.test_rms_sparse_lu_selection import (
+    CorrectionCounter,
+    FactorizationCounter,
+    _install_correction_counter,
+    _install_factorization_counter,
+)
 
 
 def find_name_in_block(name: str, block: Block):
@@ -35,12 +44,31 @@ def find_name_in_block(name: str, block: Block):
             return res
 
 
-def test_simulation_with_event():
+@pytest.mark.parametrize("sparse_solver", [SparseSolver.SuperLU, SparseSolver.KLU])
+def test_simulation_with_event(monkeypatch: pytest.MonkeyPatch, sparse_solver: SparseSolver):
     """
     This test creates a grid, adds rms models and events and rens simulation. Then it compares results with reference.
+
+    With KLU every direct Newton correction must be factorized by the native runtime
+    (901 observed in the case lab); KLU is skipped with its reason when not installed.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :param sparse_solver: Sparse LU used by the Newton corrections.
     :return:
     :rtype:
     """
+    provider: SparseLinearSolverBackendProvider | None = None
+    factorizations: FactorizationCounter | None = None
+    corrections: CorrectionCounter | None = None
+    if sparse_solver == SparseSolver.KLU:
+        provider, reason = get_sparse_lu_provider_status(SparseSolver.KLU)
+        if provider is None:
+            pytest.skip("native KLU unavailable: " + reason)
+        else:
+            factorizations = _install_factorization_counter(monkeypatch)
+            corrections = _install_correction_counter(monkeypatch)
+    else:
+        pass
 
     #########
     # retrieve reference results df
@@ -183,10 +211,18 @@ def test_simulation_with_event():
         t0=0,
         t_end=options.simulation_time,
         h=options.time_step,
-        max_iter=options.max_iter
+        max_iter=options.max_iter,
+        sparse_solver_backend_provider=provider,
     )
 
     t, y, well_initialized, converged = solver.simulate()
+
+    if factorizations is not None and corrections is not None:
+        assert factorizations.count == corrections.direct
+        assert factorizations.count > 0
+        print(f"Native KLU factorizations: {factorizations.count}")
+    else:
+        pass
 
     # The historical reference includes five internal variables that no longer
     # belong to the RMS DAE vector. Preserve the old CSV as a legacy artefact,

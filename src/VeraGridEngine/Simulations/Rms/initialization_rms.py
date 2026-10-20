@@ -21,6 +21,8 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import solve_sparse_system_once
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType
 
@@ -134,6 +136,7 @@ def solve_rms_newton_correction(
         jacobian: sp.csc_matrix,
         residual: Vec,
         reference_column: int | None,
+        sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
 ) -> Vec:
     """Solve one RMS Newton system while fixing an explicit gauge coordinate.
 
@@ -145,6 +148,8 @@ def solve_rms_newton_correction(
     :param jacobian: Newton Jacobian for the current residual vector.
     :param residual: Residual vector whose correction is required.
     :param reference_column: Optional Jacobian column of the fixed gauge value.
+    :param sparse_solver_backend_provider: Sparse LU provider for the direct
+        solves; None keeps SciPy spsolve.
     :return: Finite direct correction when the system is square or has one known
         gauge coordinate; otherwise the minimum-norm least-squares correction.
     """
@@ -153,7 +158,7 @@ def solve_rms_newton_correction(
     correction: Vec
 
     if row_count == column_count:
-        correction = sp.linalg.spsolve(jacobian, -residual)
+        correction = solve_sparse_system_once(jacobian, -residual, sparse_solver_backend_provider)
     else:
         has_single_reference_coordinate: bool = (
             row_count + 1 == column_count
@@ -200,12 +205,10 @@ def solve_rms_newton_correction(
             ).tocsc()
             equilibrated_residual: Vec = augmented_residual * row_scaling
 
-            # TODO: Try others like Pardiso
-            # try replacing by:
-            # from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_sparse_type, get_linear_solver
-            equilibrated_correction: Vec = sp.linalg.spsolve(
+            equilibrated_correction: Vec = solve_sparse_system_once(
                 equilibrated_jacobian,
                 -equilibrated_residual,
+                sparse_solver_backend_provider,
             )
             correction = column_scaling * equilibrated_correction
         else:

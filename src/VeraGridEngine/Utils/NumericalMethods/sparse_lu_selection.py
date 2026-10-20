@@ -21,15 +21,23 @@ from types import ModuleType
 from typing import Tuple
 import warnings
 
+import numpy as np
+from scipy.sparse import csc_matrix, spmatrix
+from scipy.sparse.linalg import MatrixRankWarning, spsolve
+
 import VeraGridEngine.Compilers.Gslv.activation as gslv_activation
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
+    SparseLinearFactorizationHandle,
+    SparseLinearSolverBackend,
+    SparseLinearSolverBackendProvider,
+)
 from VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend import (
     NativeLuRuntimeBackendProvider,
     load_native_lu_runtime,
     validate_native_lu_runtime,
 )
-from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.basic_structures import Logger, Vec
 from VeraGridEngine.enumerations import SparseSolver
 
 
@@ -120,3 +128,38 @@ def resolve_sparse_lu_provider(solver_type: SparseSolver, logger: Logger | None)
             logger.add_warning(message)
         result = SuperLUSparseBackendProvider()
     return result
+
+
+def solve_sparse_system_once(matrix: spmatrix, rhs: Vec, provider: SparseLinearSolverBackendProvider | None) -> Vec:
+    """
+    Solve one sparse linear system with the selected LU provider, keeping no state.
+
+    A provider that is None or reports SparseSolver.SuperLU solves exactly with
+    scipy.sparse.linalg.spsolve, including its in-place canonicalisation of
+    ``matrix``. Any other provider factorizes a canonical float64 copy, so
+    ``matrix`` is left untouched. A RuntimeError raised by the provider (for
+    example, KLU on a singular system) is reported as spsolve reports it: a
+    MatrixRankWarning and an all-NaN solution. Other exceptions propagate.
+
+    :param matrix: Square sparse system matrix.
+    :param rhs: Right-hand side vector.
+    :param provider: Selected sparse LU provider, or None for SciPy SuperLU.
+    :return: Solution vector.
+    """
+    if provider is None or provider.get_solver_type() == SparseSolver.SuperLU:
+        solution: Vec = spsolve(matrix, rhs)
+    else:
+        system: csc_matrix = csc_matrix(matrix).astype(np.float64, copy=True)
+        system.sum_duplicates()
+        system.sort_indices()
+        n_rows: int = int(system.shape[0])
+        backend: SparseLinearSolverBackend = provider.create_backend(system, system.data)
+        right_hand_side: Vec = np.ascontiguousarray(rhs, dtype=np.float64).ravel()
+        solution = np.zeros(n_rows, dtype=np.float64)
+        try:
+            handle: SparseLinearFactorizationHandle = backend.factorize(system, None)
+            handle.solve_into(right_hand_side, solution)
+        except RuntimeError:
+            warnings.warn("Matrix is exactly singular", MatrixRankWarning, stacklevel=2)
+            solution = np.full(n_rows, np.nan, dtype=np.float64)
+    return solution
