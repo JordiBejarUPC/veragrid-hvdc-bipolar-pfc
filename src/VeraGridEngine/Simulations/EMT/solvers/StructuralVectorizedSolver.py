@@ -22,7 +22,6 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     dense_lstsq_fallback,
     maybe_apply_backtracking,
     maybe_check_index1,
-    sparse_lsqr_fallback,
     with_newton_diagnostics,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
@@ -37,7 +36,10 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
     EagerEquationCompiler, EquationCompiler, MatrixVectorizedCompiler,
     _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
 )
-from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSparseFactorizationManager
+from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
+    StructuralCompiledSparseFactorizationManager,
+    _sparse_factor_manager_fallback,
+)
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -175,17 +177,6 @@ def _sparse_factor_manager_solve(manager: StructuralCompiledSparseFactorizationM
     :return: Solution vector.
     """
     return manager.solve(rhs)
-
-
-def _sparse_factor_manager_fallback(manager: StructuralCompiledSparseFactorizationManager, rhs: Vec) -> Vec:
-    """
-    Solve one sparse fallback least-squares system.
-
-    :param manager: Sparse factorization manager.
-    :param rhs: Right-hand side vector.
-    :return: Fallback solution vector.
-    """
-    return sparse_lsqr_fallback(manager.get_active_matrix(), rhs)
 
 
 def _sparse_factor_manager_matrix(manager: StructuralCompiledSparseFactorizationManager) -> csc_matrix:
