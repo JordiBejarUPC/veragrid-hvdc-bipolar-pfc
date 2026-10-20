@@ -24,7 +24,7 @@ and an explicit description of the comparison scope.
 | DIgSILENT PowerFactory | RMS time domain | Responses of an interconnected system containing standard dynamic models |
 | STAMP | RMS small signal | Eigenvalues of an equivalent WSCC dynamic model |
 | STAMP | EMT Floquet | Rightmost continuous-time exponents derived from Floquet multipliers |
-| PowerSimulationsDynamics.jl | RMS small signal | Matched modal spectra for three benchmark networks |
+| PowerSimulationsDynamics.jl | RMS small signal | Matched modal spectra for four benchmark networks |
 
 The comparisons do not claim that the programs use the same internal
 formulation. They test whether equivalent models produce consistent physical
@@ -295,6 +295,14 @@ can be transferred into VeraGrid before carrying out a study.
 STAMP provides a second independent implementation for modal validation. The
 comparison covers both an RMS equilibrium and an EMT periodic orbit.
 
+The saved nonlinear WSCC model inputs, STAMP eigenvalue CSV, and standalone
+benchmark runners are documented in
+[`benchmarks/stamp_wscc/README.md`](../../benchmarks/stamp_wscc/README.md).
+The runners load committed `.veragrid` grids and do not launch STAMP at run
+time. The EMT runner compares a fixed rightmost subset because its additional
+and strongly damped modes are not all directly comparable with STAMP's RMS
+reference.
+
 ### 3.1 RMS small-signal comparison
 
 The RMS benchmark uses a WSCC system with equivalent components, network data,
@@ -326,29 +334,55 @@ $$
 where $T$ is the periodic-orbit period. The resulting rightmost exponents are
 compared with the STAMP RMS eigenvalues.
 
-The physically important rightmost modes agree closely. Strongly damped,
-far-left EMT modes are less precise because their one-period multipliers are
-extremely small. This does not normally alter the stability conclusion. The
-full EMT model also contains additional modes associated with its three-phase
-and larger state-space representation; these have no one-to-one RMS
-counterpart and should not be forced into the matching set.
+The saved **nonlinear** EMT fixture in `benchmarks/stamp_wscc/` gives a maximum difference of about
+`0.00204 s^-1` over its 10 rightmost matched STAMP modes. Its first run had a
+larger `0.0819 s^-1` difference because the nonlinear EMT wrapper did not use
+the synchronous generator's speed as its frame reference; the corrected
+wrapper, grid, and periodic state now do. Strongly damped, far-left EMT modes
+are less precise because their one-period multipliers are extremely small.
+The full EMT model also contains three-phase modes with no one-to-one RMS
+counterpart.
 
-![VeraGrid EMT Floquet spectrum against the STAMP RMS reference](./figures/dynamics/Benchmarking/stamp_wscc_corrected_rms_emt_spectrum.png)
+![Corrected nonlinear VeraGrid EMT Floquet spectrum against the STAMP RMS reference](./figures/dynamics/Benchmarking/stamp_wscc_nonlinear_emt_spectrum.png)
 
-*Complete 124-state VeraGrid EMT Floquet spectrum and zoom of the rightmost
-modes against the 88-state RMS/STAMP reference. Additional EMT-only modes are
-retained in the complete-spectrum panel.*
+*Corrected nonlinear EMT run: 124 Floquet exponents and the 88 STAMP RMS
+reference modes. The left panel shows the visible range from `-2500` to
+`20 s^-1`; additional far-left EMT modes are outside that range. The right
+panel zooms in on the rightmost modes. The earlier file named
+`stamp_wscc_corrected_rms_emt_spectrum.png` was produced from the linearized
+converter model and is not this benchmark.*
 
 ## 4. PowerSimulationsDynamics.jl comparison
 
 The RMS small-signal comparison with PowerSimulationsDynamics.jl uses
-equivalent models, network data, and operating points for three systems:
+equivalent models, network data, and operating points for four systems:
+
+The committed `.veragrid` inputs, Julia reference CSVs, reproducible runner,
+package versions, and detailed comparison contract are documented in
+[`benchmarks/powersystems_julia/README.md`](../../benchmarks/powersystems_julia/README.md).
+The benchmark runs VeraGrid against saved Julia results; it does not require a
+Julia installation at run time.
 
 | Case | Finite modes in each program | Recorded modal agreement |
 |---|---:|---|
-| Two-bus single-machine infinite-bus | 2 | Maximum difference approximately $9.1\times10^{-5}\ \mathrm{s}^{-1}$ |
-| Three-bus system | 27 | Rightmost modes align; some internal modes show larger differences |
-| IEEE 9-bus system | 45 | Median difference approximately $2.4\times10^{-7}\ \mathrm{s}^{-1}$ |
+| Two-bus single-machine infinite-bus | 2 | Maximum difference approximately $1.23\times10^{-10}\ \mathrm{s}^{-1}$ |
+| Three-bus system | 27 | Rightmost difference $8.89\times10^{-8}\ \mathrm{s}^{-1}$; maximum difference $5.29\times10^{-6}\ \mathrm{s}^{-1}$ |
+| IEEE 9-bus system | 45 | Median difference approximately $2.4\times10^{-7}\ \mathrm{s}^{-1}$; maximum $1.12\times10^{-4}\ \mathrm{s}^{-1}$ |
+| WECC 240-bus system | 234 of 1,658 | Right-edge window $\operatorname{Re}(\lambda)\geq-0.1\ \mathrm{s}^{-1}$; maximum $7.64\times10^{-4}\ \mathrm{s}^{-1}$ |
+
+For WECC 240, the recorded after-first-run small-signal eigenanalysis took
+$3.15268\ \mathrm{s}$ in Julia and a median of $4.5152\ \mathrm{s}$ across 20
+VeraGrid runs on the same machine. VeraGrid therefore took $1.4321$ times as
+long for the eigenanalysis. Model construction, power flow, and initialization
+are reported separately by the executable benchmark.
+
+VeraGrid's sparse SSA variant requested 100 modes and took a median of
+$3.38921\ \mathrm{s}$ across 20 after-first-run measurements, compared with
+$4.5152\ \mathrm{s}$ for all 1,658 dense modes. This is a $1.3323$ times
+speedup. The sparse modes match the full Julia reference spectrum with a
+recorded maximum distance of $2.61\times10^{-6}\ \mathrm{s}^{-1}$. The Julia
+timing is for its dense full-spectrum analysis and is not used as a direct
+sparse timing comparison.
 
 Modes are paired by nearest distance in the complex plane. Equal finite-mode
 counts confirm that the compared state spaces have the same retained modal
