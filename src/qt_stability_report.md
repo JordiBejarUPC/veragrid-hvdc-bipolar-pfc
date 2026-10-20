@@ -2,6 +2,14 @@
 
 Date: 2026-09-07
 
+## Map-line plotting investigation (2026-10-19)
+
+A new map-line clean-crash report led to a focused lifecycle check; see the follow-up in `qt_window_lifecycle_report.md`. Closed PlotDialogue windows were retaining native children, and failed device-result extraction could leave an unregistered hidden plot. Both cleanup paths were fixed and covered by a spawned-process regression using the real map-line plotting callback.
+
+The local persistent crash log contained no recent fatal stack identifying this plotting failure. Its latest Python exception entries (2026-10-19 23:35) contained only `TypeError: only 0-dimensional arrays can be converted to Python scalars`, with no call site. These entries cannot establish the cause of the reported crash. `exception_hook()` was omitting traceback frames and never delegating to Python's default hook despite its docstring. It now logs the full traceback and delegates, so future Python failures retain their call sites and appear on stderr when available.
+
+The map plotting subprocess passed twelve open/modify/close cycles, failed-extraction cleanup, and parent destruction before presentation. No native crash was reproduced. This follow-up does not resolve the separate worker-thread findings below or establish that retained plot widgets caused memory corruption.
+
 ## Scope and interpretation
 
 This is a static audit of the main GUI, session ownership, worker-thread coordination, diagram lifetime, server integration, AI dialogue, file I/O, and adjacent Qt-facing code. No production code was changed and no crash was reproduced as part of this audit.
