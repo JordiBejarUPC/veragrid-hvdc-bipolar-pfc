@@ -594,9 +594,6 @@ class GraphsWidget(QtWidgets.QWidget):
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.DefaultContextMenu)
-        self.setToolTip(self.tr("Mouse wheel: zoom\nLeft drag: select zoom area\n"
-                                "Ctrl + left drag: pan\nRight-click: chart options\n"
-                                "Double-click: reset view"))
 
         # The axes and series are plain Python values, so QWidget owns every native object involved.
         self._stacked_enabled: bool = False
@@ -1684,16 +1681,17 @@ class GraphsWidget(QtWidgets.QWidget):
             return False
 
     def get_point_tooltip_at(self, position: QtCore.QPointF) -> str | None:
-        """Return tooltip text for the circular point below a widget position.
+        """Calculate line coordinates or return a labelled scatter point's tooltip.
 
         :param position: Pointer position in this widget's coordinates.
-        :return: Tooltip text, or ``None`` when no labelled point is nearby.
+        :return: Tooltip text, or ``None`` when no eligible series is nearby.
         """
         if self._content_type == ChartContentType.XY:
             plot_rect: QtCore.QRectF = self._get_plot_rect()
             if plot_rect.contains(position):
                 nearest_tooltip: str | None = None
-                nearest_distance_squared: float = 49.0
+                hover_distance: float = 5.0
+                nearest_distance_squared: float = hover_distance * hover_distance
                 series: ChartSeries
                 for series in self._series:
                     if (series.get_visible() and series.get_series_type() == ChartSeriesType.SCATTER
@@ -1715,6 +1713,56 @@ class GraphsWidget(QtWidgets.QWidget):
                                 nearest_distance_squared = distance_squared
                             else:
                                 pass
+                    elif series.get_visible() and series.get_series_type() == ChartSeriesType.LINE:
+                        x_data = series.get_x_data()
+                        y_data = series.get_y_data()
+                        x_min: float
+                        x_max: float
+                        y_min: float
+                        y_max: float
+                        x_min, x_max = self.axis_x.get_visual_range()
+                        y_min, y_max = self.axis_y.get_visual_range()
+                        start: int = 0
+                        stop: int = len(x_data)
+                        # Clip ordered series to the same pixel tolerance used for hover detection.
+                        if series.get_x_is_monotonic():
+                            pointer_x: float = x_min + (position.x() - plot_rect.left()) * (x_max - x_min) / plot_rect.width()
+                            tolerance: float = hover_distance * (x_max - x_min) / plot_rect.width()
+                            start = max(0, int(np.searchsorted(x_data, pointer_x - tolerance)) - 1)
+                            stop = min(stop, int(np.searchsorted(x_data, pointer_x + tolerance, side="right")) + 1)
+                        else:
+                            pass
+                        if stop - start >= 2:
+                            pixel_x: np.ndarray = plot_rect.left() + (x_data[start:stop] - x_min) * plot_rect.width() / (x_max - x_min)
+                            pixel_y: np.ndarray = plot_rect.bottom() - (y_data[start:stop] - y_min) * plot_rect.height() / (y_max - y_min)
+                            delta_x_values: np.ndarray = np.diff(pixel_x)
+                            delta_y_values: np.ndarray = np.diff(pixel_y)
+                            lengths_squared: np.ndarray = delta_x_values ** 2 + delta_y_values ** 2
+                            # Project onto each segment, clamping to its endpoints (including duplicate points).
+                            fractions: np.ndarray = np.clip(np.divide(
+                                (position.x() - pixel_x[:-1]) * delta_x_values +
+                                (position.y() - pixel_y[:-1]) * delta_y_values,
+                                lengths_squared, out=np.zeros_like(lengths_squared), where=lengths_squared > 0.0,
+                            ), 0.0, 1.0)
+                            distances: np.ndarray = (
+                                (pixel_x[:-1] + fractions * delta_x_values - position.x()) ** 2 +
+                                (pixel_y[:-1] + fractions * delta_y_values - position.y()) ** 2
+                            )
+                            segment_index: int = int(np.argmin(distances))
+                            if distances[segment_index] <= nearest_distance_squared:
+                                fraction: float = float(fractions[segment_index])
+                                data_index: int = start + segment_index
+                                x_value: float = float(x_data[data_index] + fraction * (x_data[data_index + 1] - x_data[data_index]))
+                                y_value: float = float(y_data[data_index] + fraction * (y_data[data_index + 1] - y_data[data_index]))
+                                nearest_tooltip = "{}\nx: {}\ny: {}".format(
+                                    series.get_name(), format_chart_value(x_value, self._x_is_datetime),
+                                    format_chart_value(y_value, self._y_is_datetime),
+                                )
+                                nearest_distance_squared = float(distances[segment_index])
+                            else:
+                                pass
+                        else:
+                            pass
                     else:
                         pass
                 return nearest_tooltip
@@ -2000,7 +2048,8 @@ class GraphsWidget(QtWidgets.QWidget):
         elif self._can_mutate():
             point_tooltip: str | None = self.get_point_tooltip_at(position=event.position())
             if point_tooltip is not None:
-                QtWidgets.QToolTip.showText(event.globalPosition().toPoint(), point_tooltip, self)
+                QtWidgets.QToolTip.showText(event.globalPosition().toPoint(), point_tooltip,
+                                           self, QtCore.QRect(), 3000)
             else:
                 QtWidgets.QToolTip.hideText()
             event.accept()
@@ -2032,6 +2081,15 @@ class GraphsWidget(QtWidgets.QWidget):
             event.accept()
         else:
             event.ignore()
+
+    def hideEvent(self, event: QtGui.QHideEvent) -> None:
+        """Dismiss hover text when closing the chart or switching plot tabs.
+
+        :param event: Qt hide event delivered by Qt Widgets.
+        :return: None.
+        """
+        QtWidgets.QToolTip.hideText()
+        QtWidgets.QWidget.hideEvent(self, event)
 
     def leaveEvent(self, event: QtCore.QEvent) -> None:
         """Hide a point tooltip after the pointer leaves this chart widget.
