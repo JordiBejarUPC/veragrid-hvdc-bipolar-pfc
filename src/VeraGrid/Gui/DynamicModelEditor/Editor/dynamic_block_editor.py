@@ -2207,12 +2207,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     else:
                         pass
 
+            else:
+                # for emt is necessary to check if bus variables might be different
+                pass
+
 
         else:
-            # requires_connection_bootstrap: bool = dialog_models.block_requires_editor_connection_bootstrap(
-            # self.main_block)
 
-            # if not self.main_block.empty() and not self.main_block.diagram.node_data and not requires_connection_bootstrap:
             if not self.main_block.empty() and not self.main_block.diagram.node_data:
                 if self.main_block.children:
                     # when we open a prebuild model for the first time
@@ -7846,7 +7847,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if Vf_dc is not None:
                     # Vf_dc is the variable from the original model, we have to make a coppy to add it to the working model
                     Vf_dc_working_block = self.var_factory.add_var(
-                        name=Vf_dc.name,
+                        name="Vf_dc",
                         reference=Vf_dc.ref,
                         network_conn=Vf_dc.network_conn,
                         # non_mutable_uid=Vf_dc.non_mutable_uid,
@@ -7867,7 +7868,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 # Vmf and Vaf are the variables from the original model, we have to make a coppy to add it to the working model
                 if Vmf is not None:
                     Vmf_working_block = self.var_factory.add_var(
-                        name=Vmf.name,
+                        name="Vmf",
                         reference=Vmf.ref,
                         network_conn=Vmf.network_conn,
                         # non_mutable_uid=Vmf.non_mutable_uid,
@@ -7875,7 +7876,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
                 if Vaf is not None:
                     Vaf_working_block = self.var_factory.add_var(
-                        name=Vaf.name,
+                        name="Vaf",
                         reference=Vaf.ref,
                         network_conn=Vaf.network_conn,
                         # non_mutable_uid=Vaf.non_mutable_uid,
@@ -7906,7 +7907,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if Vt_dc is not None:
                     # Vt_dc is the variable from the original model, we have to make a coppy to add it to the working model
                     Vt_dc_working_block = self.var_factory.add_var(
-                        name=Vt_dc.name,
+                        name="Vt_dc",
                         reference=Vt_dc.ref,
                         network_conn=Vt_dc.network_conn,
                         # non_mutable_uid=Vt_dc.non_mutable_uid,
@@ -7928,7 +7929,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 # Vmt and Vat are the variables from the original model, we have to make a coppy to add it to the working model
                 if Vmt is not None:
                     Vmt_working_block = self.var_factory.add_var(
-                        name=Vmt.name,
+                        name="Vmt",
                         reference=Vmt.ref,
                         network_conn=Vmt.network_conn,
                         # non_mutable_uid=Vmt.non_mutable_uid,
@@ -7936,7 +7937,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
                 if Vat is not None:
                     Vat_working_block = self.var_factory.add_var(
-                        name=Vat.name,
+                        name="Vat",
                         reference=Vat.ref,
                         network_conn=Vat.network_conn,
                         # non_mutable_uid=Vat.non_mutable_uid,
@@ -8200,6 +8201,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
 
 
+
         elif isinstance(self.api_object, InjectionParent):
 
             # connect bus variables
@@ -8266,6 +8268,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
         else:
             pass
+
 
     def add_connection_vars(self, bus: ALL_DEV_TYPES) -> List[Var]:
         """
@@ -12949,17 +12952,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         con: BlockDiagramConnection
 
         self.scene.clear_block_items()
-        # if self.mode == DynamicSimulationMode.EMT:
-        #     # EMT persists one protected wrapper per authoritative network
-        #     # variable. Reconcile those individual identities before the
-        #     # diagram is materialized so every port retains its exact ref.
-        #     self._ensure_root_interface_wrapper_nodes_exist()
-        #     self._remove_stale_root_interface_duplicate_children()
-        #     self._refresh_interface_wrapper_scene_items()
-        # else:
-            # RMS connection nodes can represent grouped measurement ports and
-            # must retain their current multi-variable block representation.
-            # pass
 
         # Recreate every persisted node, repairing old wrapper identities in place.
         for uid, node in self.diagram.node_data.items():
@@ -12997,6 +12989,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                               BlockType.MEASUREMENTS_PLL]:
 
                 if block_model is not None:
+
+                    if self.mode == DynamicSimulationMode.EMT:
+                        self.ensure_correct_bus_variables(block_model)
+
                     measurements_item: graph.MeasurementsItem = graph.MeasurementsItem(
                         editor=self,
                         var_factory=self.var_factory,
@@ -13512,6 +13508,74 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 event.ignore()
         else:
             event.ignore()
+
+    def ensure_correct_bus_variables(self, block_model: Block):
+        # find # bus variables and check
+
+        bus_vars_list: List[Var] = list()
+        if isinstance(self.api_object, BranchParent):
+
+            # connect bus variables
+
+            # get bus variables for bus from
+            if self.api_object.bus_from.is_dc:
+                Vf_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
+                if Vf_dc is not None:
+                    bus_vars_list.append(Vf_dc)
+
+            else:
+                vf_N, vf_A, vf_B, vf_C = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
+                if vf_N is not None:
+                    bus_vars_list.append(vf_N)
+                if vf_A is not None:
+                    bus_vars_list.append(vf_A)
+                if vf_B is not None:
+                    bus_vars_list.append(vf_B)
+                if vf_C is not None:
+                    bus_vars_list.append(vf_C)
+
+            # get bus variables for bus to
+            if self.api_object.bus_to.is_dc:
+                Vt_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
+                if Vt_dc is not None:
+                    bus_vars_list.append(Vt_dc)
+
+
+            else:
+                vt_N, vt_A, vt_B, vt_C = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
+                if vt_N is not None:
+                    bus_vars_list.append(vt_N)
+                if vt_A is not None:
+                    bus_vars_list.append(vt_A)
+                if vt_B is not None:
+                    bus_vars_list.append(vt_B)
+                if vt_C is not None:
+                    bus_vars_list.append(vt_C)
+
+
+        elif isinstance(self.api_object, InjectionParent):
+
+            # connect bus variables
+
+            if self.api_object.bus.is_dc:
+                Vdc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus.emt_model)
+                if Vdc is not None:
+                    bus_vars_list.append(Vdc)
+
+
+            else:
+                v_N, v_A, v_B, v_C = get_bus_emt_algebraic_vars(self.api_object.bus.emt_model)
+                if v_N is not None:
+                    bus_vars_list.append(v_N)
+                if v_A is not None:
+                    bus_vars_list.append(v_A)
+                if v_B is not None:
+                    bus_vars_list.append(v_B)
+                if v_C is not None:
+                    bus_vars_list.append(v_C)
+
+        else:
+            pass
 
     def set_dark_mode(self) -> None:
         """
