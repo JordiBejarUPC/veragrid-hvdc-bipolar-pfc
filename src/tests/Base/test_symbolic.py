@@ -332,6 +332,21 @@ def test_eval_uid_duplicate_names() -> None:
     vals = {x1.uid: 2, x2.uid: 5}
     assert sym.eval_uid(expr, vals) == 12
 
+
+@pytest.mark.parametrize('exponent',(1.0,2.0,3.5))
+def test_parameter_exponent_derivative_at_zero(exponent: float) -> None:
+    """A constant-with-respect-to-state exponent must not create removable singularities.
+
+    :param exponent: Fixed positive exponent supplied through a parameter symbol.
+    """
+    state: sym.Var = sym.Var('flux')
+    parameter: sym.Var = sym.Var('exponent')
+    unrelated: sym.Var = sym.Var('other')
+    expression: sym.Expr = state**parameter
+    bindings: dict[int,float] = dict([(state.uid,0.0),(parameter.uid,exponent)])
+    assert expression.diff(state).simplify().eval_uid(bindings) == (1.0 if exponent == 1 else 0.0)
+    assert expression.diff(unrelated).simplify().eval_uid(bindings) == 0
+
 # -----------------------------------------------------------------------------
 # 3. Elementary functions – value & derivative
 # -----------------------------------------------------------------------------
@@ -821,6 +836,30 @@ def test_duplicate_block_preserves_expression_only_external_variables() -> None:
     assert copied_value is not measured_value
     assert copied_block.algebraic_eqs[0].left is copied_value
     assert copied_block.algebraic_eqs[0].right is external_bus_voltage
+
+
+def test_runtime_duplication_retains_only_explicit_external_network_edges() -> None:
+    """Runtime copies may keep remote measurements while editor copies stay isolated.
+
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    remote: sym.Var = factory.add_var('remote_bus_voltage')
+    ordinary: sym.Var = factory.add_var('unrelated_controller_signal')
+    measured: sym.Var = factory.add_var('measurement_input')
+    unshared: sym.Var = factory.add_var('ordinary_input')
+    output: sym.Var = factory.add_var('measured_output')
+    source: Block = Block(in_vars=list((measured,unshared)),algebraic_vars=list((output,)),
+        algebraic_eqs=list((output-measured-unshared,)),out_vars=list((output,)))
+    factory.add_network_connection(measured,remote)
+    factory.add_connection(unshared,ordinary)
+    isolated: Block = duplicate_block(source,factory)
+    runtime: Block = duplicate_block(source,factory,preserve_external_network_connections=True)
+    assert isolated.in_vars[0].uid != remote.uid
+    assert runtime.in_vars[0].uid == remote.uid
+    assert runtime.in_vars[1].uid != ordinary.uid
+    assert runtime.algebraic_vars[0].uid != output.uid
+    assert measured.uid == remote.uid
 
 
 def test_block_diagram_parse_accepts_empty_legacy_payload() -> None:

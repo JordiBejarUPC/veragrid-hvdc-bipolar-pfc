@@ -1,0 +1,4 @@
+# Preserve the exact retrieved bytes of archived reference pages.
+*.html -text -diff
+# SVG references are also original downloaded evidence.
+*.svg -text -diff
