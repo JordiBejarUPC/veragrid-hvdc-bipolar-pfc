@@ -79,7 +79,7 @@ from VeraGrid.Gui.GridMerge.grid_diff import GridDiffDialogue
 from VeraGrid.Gui.GridMerge.grid_merge import GridMergeDialogue
 from VeraGrid.Gui.GridReduce.grid_reduce import GridReduceDialogue
 from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
-from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+from VeraGrid.Gui.Main.SubClasses.io import IoMain
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.Main.object_select_window import ObjectSelectWindow
 from VeraGrid.Gui.ProceduralGrid.map_warning import MapWarningDialog
@@ -380,6 +380,11 @@ class FakeIoApp:
     __slots__ = (
         "circuit",
         "current_boundary_set",
+        "psse_export_dialogue",
+        "dgs_export_dialogue",
+        "matpower_export_dialogue",
+        "ucte_export_dialogue",
+        "cgmes_dialogue",
         "file_name",
         "project_directory",
         "server_driver",
@@ -394,6 +399,11 @@ class FakeIoApp:
         :param circuit: Circuit exposed to dialogs.
         :return: None.
         """
+        self.psse_export_dialogue: PsseExportDialogue | None = None
+        self.dgs_export_dialogue: DgsExportDialogue | None = None
+        self.matpower_export_dialogue: MatpowerExportDialogue | None = None
+        self.ucte_export_dialogue: UcteExportDialogue | None = None
+        self.cgmes_dialogue: CgmesExportDialogue | None = None
         self.circuit: vge.MultiCircuit = circuit
         self.current_boundary_set: Set[object] = set()
         self.file_name: str = ""
@@ -2058,46 +2068,47 @@ def test_modeless_export_dialogues_reuse_live_windows(qt_app: QtWidgets.QApplica
     :return: None.
     """
     app: QtWidgets.QApplication = qt_app
-    gui: VeraGridMainGUI = VeraGridMainGUI()
+    # Exercise the real export actions without starting unrelated maps or user settings.
+    gui: FakeIoApp = FakeIoApp(circuit=vge.MultiCircuit())
 
     try:
-        gui.export_psse()
+        IoMain.export_psse(gui)
         app.processEvents()
         psse_dialog: PsseExportDialogue | None = gui.psse_export_dialogue
         assert is_dialog_available(dialog=psse_dialog)
-        gui.export_psse()
+        IoMain.export_psse(gui)
         app.processEvents()
         assert gui.psse_export_dialogue is psse_dialog
 
-        gui.export_power_factory()
+        IoMain.export_power_factory(gui)
         app.processEvents()
         dgs_dialog: DgsExportDialogue | None = gui.dgs_export_dialogue
         assert is_dialog_available(dialog=dgs_dialog)
-        gui.export_power_factory()
+        IoMain.export_power_factory(gui)
         app.processEvents()
         assert gui.dgs_export_dialogue is dgs_dialog
 
-        gui.export_matpower()
+        IoMain.export_matpower(gui)
         app.processEvents()
         matpower_dialog: MatpowerExportDialogue | None = gui.matpower_export_dialogue
         assert is_dialog_available(dialog=matpower_dialog)
-        gui.export_matpower()
+        IoMain.export_matpower(gui)
         app.processEvents()
         assert gui.matpower_export_dialogue is matpower_dialog
 
-        gui.export_ucte()
+        IoMain.export_ucte(gui)
         app.processEvents()
         ucte_dialog: UcteExportDialogue | None = gui.ucte_export_dialogue
         assert is_dialog_available(dialog=ucte_dialog)
-        gui.export_ucte()
+        IoMain.export_ucte(gui)
         app.processEvents()
         assert gui.ucte_export_dialogue is ucte_dialog
 
-        gui.export_cgmes()
+        IoMain.export_cgmes(gui)
         app.processEvents()
         cgmes_dialog: CgmesExportDialogue | None = gui.cgmes_dialogue
         assert is_dialog_available(dialog=cgmes_dialog)
-        gui.export_cgmes()
+        IoMain.export_cgmes(gui)
         app.processEvents()
         assert gui.cgmes_dialogue is cgmes_dialog
     finally:
@@ -2121,11 +2132,4 @@ def test_modeless_export_dialogues_reuse_live_windows(qt_app: QtWidgets.QApplica
             close_dialog_for_smoke(dialog=gui.cgmes_dialogue, app=app, close_extra_widgets=False)
         else:
             pass
-        if is_dialog_available(dialog=gui):
-            gui.hide()
-            gui.stop_all_threads()
-            delete_dialog_safely(dialog=gui)
-        else:
-            pass
-        close_extra_top_level_widgets(app=app, primary_dialog=gui)
         collect_qt_deletes(app=app)

@@ -140,6 +140,7 @@ def _build_rl_line_emt_template(
         R_par: vf.add_const(float(R_pu)),
         X_par: vf.add_const(float(X_pu)),
     }
+    templ.block.init_eqs = {i_ser_A: if_A, i_ser_B: if_B, i_ser_C: if_C}
     templ.block.diff_init_eqs = {
         di_A: omega_base * (vf_A - vt_A - R_par * i_ser_A) / X_par,
         di_B: omega_base * (vf_B - vt_B - R_par * i_ser_B) / X_par,
@@ -234,6 +235,7 @@ def _build_dc_fed_gfm_island() -> tuple:
         control1_val=1.0,
         control2_val=0.0,
     )
+    vsc.alpha1 = vsc.alpha2 = vsc.alpha3 = 0.0  # Match the lossless EMT converter.
     grid.add_vsc(vsc)
 
     filter_R_pu: float = 0.01
@@ -317,7 +319,7 @@ def _build_dc_fed_gfm_island() -> tuple:
 
     dc_src_mdl = get_dc_voltage_source_emt_template(
         vf=grid.var_factory,
-        source_voltage_value=1.0,
+        source_voltage_value=None,
         source_conductance_value=200.0,
         name="DC_Gen",
     ).block
@@ -409,8 +411,8 @@ def _build_dc_fed_gfm_island() -> tuple:
 def _match_bergeron_periodic_point(grid: Any, pf: Any, h: float) -> tuple:
     """Replace the PF pi-line point by this island's Bergeron 50 Hz point.
 
-    The Bergeron delay is rounded to whole EMT steps. Its effective
-    fundamental admittance therefore differs from the static pi line.
+    The Bergeron recurrence includes modal propagation and interpolation. Its
+    effective fundamental admittance differs from the static pi line.
     This small island is linear, so a complex nodal solve gives its exact
     periodic EMT operating point without a settling simulation.
     """
@@ -421,22 +423,7 @@ def _match_bergeron_periodic_point(grid: Any, pf: Any, h: float) -> tuple:
     )
     n = rt.m
     eye = np.eye(n)
-    conductance = rt.Gc_red
-    reflection = rt.H_red
-    delay = np.exp(-1j * 2.0 * np.pi * grid.fBase * rt.n_delay * h)
-    plus = 0.5 * (eye + reflection)
-    minus = 0.5 * (eye - reflection)
-    current_matrix = np.block([
-        [eye + delay * minus, delay * plus],
-        [delay * plus, eye + delay * minus],
-    ])
-    voltage_matrix = np.block([
-        [conductance - delay * minus @ conductance,
-         -delay * plus @ conductance],
-        [-delay * plus @ conductance,
-         conductance - delay * minus @ conductance],
-    ])
-    line_y = np.linalg.solve(current_matrix, voltage_matrix)
+    line_y = rt.get_terminal_admittance(grid.fBase)
 
     internal_idx = grid.buses.index(grid.lines[0].bus_from)
     ac1_idx = grid.buses.index(line.bus_from)

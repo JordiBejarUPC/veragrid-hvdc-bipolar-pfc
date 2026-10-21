@@ -23,11 +23,10 @@ class SpecialConfigTabWidget(QtWidgets.QWidget):
 
     draftChanged = Signal()
 
-    __slots__ = (
-        "_builder",
-        "_tab_title",
-        "_prepared_to_delete",
-    )
+    # Shiboken 6.10.3 clears only the concrete class's slot count when allocating
+    # a wrapper, leaving inherited slots uninitialized. Keep shared attributes
+    # in QWidget's instance dictionary; concrete tabs can still declare slots.
+    __slots__ = ()
 
     def __init__(self,
                  builder: TemplateDefinition,

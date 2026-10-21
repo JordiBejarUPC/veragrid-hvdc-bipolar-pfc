@@ -322,7 +322,7 @@ class ClusterManager:
         :param client: Asynchronous HTTP client.
         :return: None.
         """
-        probe_url: str = f"{node.get_url()}/api/circuits"
+        probe_url: str = f"{node.get_url()}/admin/login"
         start_time: float = time.perf_counter()
 
         try:

@@ -26,7 +26,7 @@ class PiLineEmtTemplate(TemplateDefinition):
                 TemplateProp(name="phC", units="", descr="Whether phase C is active.", tpe=bool, value=True),
                 TemplateProp(name="name", units="", descr="Symbolic block name.", tpe=str, value="Pi"),
                 TemplateProp(name="G_damp", units="pu", descr="Terminal numerical damping conductance.",
-                             tpe=float, value=1.0e-5),
+                             tpe=float, value=0.0),
             ]
         )
 
@@ -48,7 +48,7 @@ def get_pi_line_emt_template(vf: VarFactory,
                              phB: bool = True,
                              phC: bool = True,
                              name: str = "Pi",
-                             numerical_damping_conductance: float = 1.0e-5) -> EmtModelTemplate:
+                             numerical_damping_conductance: float = 0.0) -> EmtModelTemplate:
     """
     Build the EMT pi-line template with explicit API-mapped parameters.
 
@@ -64,8 +64,8 @@ def get_pi_line_emt_template(vf: VarFactory,
     :param phC: Bool. True if the line has phase C, else False.
     :param name: Symbolic model name.
     :param numerical_damping_conductance: Optional terminal shunt conductance
-        used for numerical damping. Set to zero when exact agreement with a
-        power-flow line model without that shunt is required.
+        used for numerical damping. Defaults to zero so the EMT line and
+        power-flow line have the same physical shunt.
     :return: EMT pi-line model template.
     :raises ValueError: If the line has no active phases.
     """

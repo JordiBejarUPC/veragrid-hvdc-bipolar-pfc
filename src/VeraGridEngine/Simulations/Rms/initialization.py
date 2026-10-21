@@ -179,9 +179,9 @@ def get_pseudo_transient_freeze_references(mdl: Block) -> list[VarPowerFlowRefer
             VarPowerFlowReferenceType.Iit,
         ]
     else:
-        # Injection-like models use the single bus voltage/angle and net injection
-        # powers as PF anchors. Currents remain local unknowns because they must
-        # satisfy model equations such as Pdc = Idc * Vdc.
+        # Injection-like models initialize at the solved power-flow operating
+        # point. Active/reactive power and terminal voltage/angle are therefore
+        # fixed boundary values throughout the local pseudo-transient solve.
         pf_var_references = [
             VarPowerFlowReferenceType.P,
             VarPowerFlowReferenceType.Q,
@@ -1046,7 +1046,6 @@ class PseudoTransientInitProblem:
         """
         # Collect all equations
         all_eqs = list(self.block.state_eqs) + list(self.block.algebraic_eqs) + list(self._equilibrium_reference_eqs)
-        
         # Compile RHS function
         if all_eqs:
             self._rhs_fn = SymbolicVector(
@@ -1476,6 +1475,10 @@ def init_pseudo_transient(mdl: Block,
     # Freeze PF anchors in this local model. Branch-like models freeze terminal
     # quantities only, while injection-like models freeze their bus injection.
     pf_var_references: list[VarPowerFlowReferenceType] = get_pseudo_transient_freeze_references(mdl=mdl_work)
+    has_explicit_init_eqs: bool = any(
+        len(blk.init_eqs) > 0 for blk in mdl_work.get_all_blocks()
+    )
+    fixed_pf_var_uids: set[int] = set()
     for pf_ref in pf_var_references:
         if pf_ref not in mdl_work.external_mapping:
             continue
@@ -1501,6 +1504,16 @@ def init_pseudo_transient(mdl: Block,
                         pass
                 else:
                     pass
+
+            if (
+                has_explicit_init_eqs
+                and pf_ref in (VarPowerFlowReferenceType.P, VarPowerFlowReferenceType.Q)
+            ):
+                # Generator/load power remains part of the square physical
+                # residual, but pseudo-transient must not move the solved power
+                # flow operating point. The solver applies a fixed-variable mask.
+                fixed_pf_var_uids.add(pf_var.uid)
+                continue
 
             for blk in mdl_work.get_all_blocks():
                 remove_alg_idx = [i for i, v in enumerate(blk.algebraic_vars)
@@ -1551,7 +1564,7 @@ def init_pseudo_transient(mdl: Block,
             else:
                 pass
 
-    ordered_init_update_eqs: Dict[Var, Expr | Const] = _build_ordered_init_update_eqs(mdl=mdl_work)
+    ordered_init_update_eqs: Dict[Var, Expr | Const] = dict()
     locked_event_parameter_uids: set[int] = set()
     for blk in mdl_work.get_all_blocks():
         for event_var, event_value in blk.event_dict.items():
@@ -1573,8 +1586,19 @@ def init_pseudo_transient(mdl: Block,
             if isinstance(var, Var) and (not isinstance(value, Const) or value.value is None)
         ]
         for var, event_expression in initializable_event_parameters:
-            ordered_expr: Expr | Const | None = ordered_init_update_eqs.get(var, None)
-            if isinstance(event_expression, Const):
+            event_idx: int | None = uid2idx_event_params.get(var.uid, None)
+            seeded_event_expression: Expr | Const | None = (
+                event_parameters_eqs[event_idx]
+                if event_idx is not None and 0 <= event_idx < len(event_parameters_eqs)
+                else None
+            )
+            if (
+                isinstance(seeded_event_expression, Const)
+                and seeded_event_expression.value is not None
+            ):
+                blk.event_dict[var] = Const(float(seeded_event_expression.value))
+                continue
+            elif isinstance(event_expression, Const):
                 update_expr: Expr | None = _find_equilibrium_reference_update_eq(
                     mdl=mdl_work,
                     ref_var=var,
@@ -1584,10 +1608,7 @@ def init_pseudo_transient(mdl: Block,
                 else:
                     pass
             else:
-                if isinstance(ordered_expr, Expr):
-                    initialization_expression: Expr = ordered_expr
-                else:
-                    initialization_expression = event_expression
+                initialization_expression: Expr = event_expression
                 blk.algebraic_eqs.append((var - initialization_expression).simplify())
 
             event_is_algebraic: bool = any(
@@ -1638,7 +1659,7 @@ def init_pseudo_transient(mdl: Block,
         max_iter=1000,
         verbose=verbose,
         reference_error_tol=-1,
-        fixed_var_uids=[],
+        fixed_var_uids=list(fixed_pf_var_uids),
         options=pseudo_transient_options,
     )
 
@@ -1646,14 +1667,10 @@ def init_pseudo_transient(mdl: Block,
     # This is only a seed; delta remains a solved state afterwards.
     delta_seed = pseudo_transient_options.delta_seed
 
-    def _enforce_delta_seed(x_vec: np.ndarray) -> np.ndarray:
-        if delta_seed is None:
-            return x_vec
-        x_out = np.array(x_vec, dtype=float, copy=True)
-        for local_idx, var in enumerate(local_vars):
-            if local_idx < len(x_out) and isinstance(var, Var) and var.name.lower().startswith("delta"):
-                x_out[local_idx] = delta_seed
-        return x_out
+    delta_indices: np.ndarray = np.array([
+        index for index, variable in enumerate(local_vars)
+        if isinstance(variable, Var) and variable.name.lower().startswith("delta")
+    ], dtype=int)
 
     # Reuse caller-owned values by UID, not global array position: promoted
     # references can occupy local slots outside the global system mapping.
@@ -1668,6 +1685,11 @@ def init_pseudo_transient(mdl: Block,
             # Structural zero is a trial coordinate, never persisted as a
             # supplied physical datum; the solver must still determine it.
             pass
+
+    fixed_local_indices: np.ndarray = np.array([
+        index for index, variable in enumerate(local_vars)
+        if variable.uid in fixed_pf_var_uids
+    ], dtype=int)
 
     # The caller owns required accuracy; an undocumented floor can accept
     # recovered states that the assembled network cannot keep fixed consistently.
@@ -1687,7 +1709,11 @@ def init_pseudo_transient(mdl: Block,
             # A rejected supplied point retains the existing random backup,
             # without adding a fifty-first attempt or reseeding the generator.
             x0 = np.random.rand(problem.get_all_vars_number())
-        x0 = _enforce_delta_seed(x0)
+        if delta_seed is not None:
+            x0[delta_indices] = delta_seed
+        else:
+            pass
+        x0[fixed_local_indices] = initial_seed[fixed_local_indices]
 
         if verbose and max_attempts > 1:
             print(f"[PseudoTransientInit] initialization attempt {attempt_idx + 1}/{max_attempts}")
@@ -1801,6 +1827,7 @@ def init_pseudo_transient(mdl: Block,
             base_inf = rhs_inf
             for _ in range(8):
                 x_try = x_nr - alpha * np.asarray(delta, dtype=float)
+                x_try[fixed_local_indices] = initial_seed[fixed_local_indices]
 
                 dx_try = dx_newton
                 if dx_newton.size > 0:

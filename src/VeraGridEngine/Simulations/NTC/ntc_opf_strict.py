@@ -16,6 +16,8 @@ from VeraGridEngine.enumerations import MIPSolvers, MIPFramework, ZonalGrouping
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -33,6 +35,7 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnal
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_driver import compute_alpha, compute_alpha_n1, \
     compute_dP
 from VeraGridEngine.Simulations.NTC.ntc_opf import (add_corrective_contingency_formulation,
+                                                    apply_opf_dispatch,
                                                     get_contingency_monitorable_branches,
                                                     compute_vsc_pmode3_saturation_rates,
                                                     fill_worst_contingency_per_branch,
@@ -851,15 +854,10 @@ def add_linear_branches_formulation(t_idx: int,
                     name=join("dc_flow_", [t_idx, m], "_")
                 )
 
-                # DC Branch
-                # compute the branch susceptance
-                if branch_data_t.R[m] == 0.0:
-                    bk = 1e-6  # setting a value too low will "break" the linear solver
-                else:
-                    bk = 1.0 / branch_data_t.R[m]
-
+                # DC Branch: R x P = ΔV. Dividing by R instead puts 1/R in the matrix, and HiGHS
+                # rejects entries above 1e15 (this fixes an ideal cable as it has an R of 1e-20) 
                 prob.add_cst(
-                    cst=branch_vars.flows[t_idx, m] == bk * (bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to]),
+                    cst=branch_data_t.R[m] * branch_vars.flows[t_idx, m] == bus_vars.Vm[t_idx, fr] - bus_vars.Vm[t_idx, to],
                     name=join("dc_flows_", [t_idx, m], "_")
                 )
 
@@ -1522,7 +1520,9 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
                               progress_func: Union[None, Callable[[float], None]] = None,
                               verbose: int = 0,
                               robust: bool = False,
-                              mip_framework: MIPFramework = MIPFramework.PuLP) -> Tuple[NtcVars, LpModel]:
+                              mip_framework: MIPFramework = MIPFramework.PuLP,
+                              opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults | None = None,
+                              opf_t_idx: int | None = None) -> Tuple[NtcVars, LpModel]:
     """
 
     :param grid: MultiCircuit instance
@@ -1546,6 +1546,9 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
     :param progress_func: function to report progress
     :param verbose: Verbosity level
     :param robust: Robust optimization?
+    :param mip_framework: MIPFramework to use
+    :param opf_results: OPF results to initialize the NTC
+    :param opf_t_idx: Row of time series OPF results that belongs to t, or None for snapshots
     :return: NtcVars class with the results
     """
     mode_2_int = {
@@ -1585,6 +1588,10 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
                                                         bus_dict=bus_dict,
                                                         areas_dict=areas_dict,
                                                         logger=logger)
+    if opf_results is not None:
+        apply_opf_dispatch(nc=nc, opf_results=opf_results, opf_t_idx=opf_t_idx)
+    else:
+        pass  # start from the grid values
 
     # The N-1 report divides by these ratings even when no contingency row enters the LP
     # so copy them unconditionally
@@ -1898,6 +1905,13 @@ def run_linear_ntc_opf_strict(grid: MultiCircuit,
         solved_flows=solved_flows,
         corrective_addons_mw=corrective_addons_mw,
     )
+
+    # The compact states and their coordinator reference each other through a numpy object
+    # array, which the garbage collector cannot traverse
+    if controlled_states is not None:
+        controlled_states.states.fill(None)
+    else:
+        pass  # no compact contingency states to release
 
     # fill the power shift
     vars_v.power_shift = vars_v.bus_vars.delta_p[:, bus_a1_idx]

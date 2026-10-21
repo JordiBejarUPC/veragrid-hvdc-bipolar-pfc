@@ -702,14 +702,22 @@ def test_corrected_shunt_block_roundtrip_preserves_physical_contract(resistive: 
     owner: Block = restored if combined else restored.children[0]
     assert owner.external_mapping[VarPowerFlowReferenceType.VmSizing].uid == vnom.uid
     bindings: dict[int, float] = dict()
-    bindings[vnom.uid] = 1.03
+    sizing_voltage_uids: set[int] = {vnom.uid}
+    for reference in (VarPowerFlowReferenceType.Vm_A, VarPowerFlowReferenceType.Vm_B, VarPowerFlowReferenceType.Vm_C):
+        phase_voltage: Var | None = owner.external_mapping.get(reference)
+        if phase_voltage is not None:
+            sizing_voltage_uids.add(phase_voltage.uid)
+        else:
+            pass
+    for voltage_uid in sizing_voltage_uids:
+        bindings[voltage_uid] = 1.03
     parameter: Var
     for parameter in owner.parameters:
         bindings[parameter.uid] = 2.0 * np.pi * 50.0 if parameter.name.startswith("w_base_") else (-0.04 if capacitive else 0.1)
     component: Var
     expression: Expr
     for component, expression in owner.event_dict.items():
-        if component.uid == vnom.uid:
+        if component.uid in sizing_voltage_uids:
             pass
         else:
             value: float = float(expression.eval_uid(bindings))
@@ -721,7 +729,7 @@ def test_corrected_shunt_block_roundtrip_preserves_physical_contract(resistive: 
     legacy_vnom: Var = template.block.external_mapping[VarPowerFlowReferenceType.VmSizing]
     legacy_parameter: Var = next(variable for variable in legacy_owner.parameters if not variable.name.startswith("w_base_"))
     for component in tuple(legacy_owner.event_dict):
-        if component.uid == legacy_vnom.uid:
+        if component.uid in sizing_voltage_uids:
             pass
         elif resistive:
             legacy_owner.event_dict[component] = legacy_vnom ** 2 / max(legacy_parameter, 1e-9)

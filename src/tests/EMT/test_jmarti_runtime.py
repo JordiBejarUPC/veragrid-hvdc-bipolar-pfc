@@ -1353,8 +1353,16 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         private_mode: JMartiModeRuntimeData = retimed.runtime_data.get_mode_data()[mode_index]
         np.testing.assert_array_equal(private_mode.get_yc_poles_s(), original_mode.get_yc_poles_s())
         np.testing.assert_array_equal(private_mode.get_yc_residues(), original_mode.get_yc_residues())
-        np.testing.assert_allclose(private_mode.get_yc_alpha(), np.exp(original_mode.get_yc_poles_s() * retimed.h), rtol=0.0, atol=1e-15)
-        assert private_mode.get_yc_constant_term() == original_mode.get_yc_constant_term()
+        poles: np.ndarray = original_mode.get_yc_poles_s()
+        residues: np.ndarray = original_mode.get_yc_residues()
+        denominator: np.ndarray = 1.0 - 0.5 * retimed.h * poles
+        expected_alpha: np.ndarray = (1.0 + 0.5 * retimed.h * poles) / denominator
+        np.testing.assert_allclose(private_mode.get_yc_alpha(), expected_alpha, rtol=0.0, atol=1e-15)
+        np.testing.assert_allclose(private_mode.get_yc_beta(), retimed.h * residues / denominator ** 2,
+                                   rtol=0.0, atol=1e-15)
+        # These source records use ZOH coefficients and continuous direct terms.
+        expected_direct: complex = original_mode.get_yc_constant_term() + np.sum(0.5 * retimed.h * residues / denominator)
+        np.testing.assert_allclose(private_mode.get_yc_constant_term(), expected_direct, rtol=0.0, atol=1e-15)
     # An intentional tiny imaginary direct coefficient cannot authorize deleting
     # the imaginary target coordinates, even near the singular B=1 boundary.
     if runtime.coupling_block is not None:

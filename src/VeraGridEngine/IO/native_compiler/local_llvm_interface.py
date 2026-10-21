@@ -10,7 +10,6 @@ import subprocess
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Utils.Compiler.interface import ClangHandler, ensure_output_directory
 from VeraGridEngine.enumerations import NativeCompilerFramework
-from VeraGridEngine.Utils.Compiler.library_inspection import CompilerInspectionTool
 from VeraGridEngine.IO.native_compiler.compiler_interface import (
     NativeCompilerSelection,
     NativeCompilerToolset,
@@ -36,9 +35,9 @@ def resolve_local_llvm_toolset(selection: NativeCompilerSelection) -> NativeComp
         raise ValueError("LOCAL_LLVM requires an explicit absolute binary root")
     package_platform, package_arch, target_triple, library_suffix, linker_name = _native_host_contract()
     if package_platform == "win":
-        tool_names: tuple[str, ...] = ("clang.exe", linker_name, "llvm-nm.exe", "llvm-objdump.exe")
+        tool_names: tuple[str, ...] = ("clang.exe", linker_name)
     else:
-        tool_names = ("clang", linker_name, "llvm-nm", "llvm-objdump")
+        tool_names = ("clang", linker_name)
     tools, tool_hashes = _trusted_tool_paths(binary_root, tool_names)
     if package_platform == "win":
         if selection.support_root is not None:
@@ -107,8 +106,6 @@ def resolve_local_llvm_toolset(selection: NativeCompilerSelection) -> NativeComp
         sdk_root=sdk_root,
         compiler_path=tools[0],
         linker_path=tools[1],
-        nm_path=tools[2],
-        objdump_path=tools[3],
         package_platform=package_platform,
         package_arch=package_arch,
         target_triple=target_triple,
@@ -199,14 +196,6 @@ class LocalLlvmCompilerHandler(ClangHandler):
             return str(output)
         else:
             return ""
-
-    def _get_export_inspector(self) -> tuple[CompilerInspectionTool, Path]:
-        """Supply the authenticated LLVM inspector to the common static path.
-
-        :return: Existing LLVM objdump protocol and authenticated executable.
-        """
-        self._toolset.assert_unchanged()
-        return CompilerInspectionTool.OBJDUMP, self._toolset.objdump_path
 
     def get_native_framework(self) -> NativeCompilerFramework:
         """Identify the selected provider independently of executable metadata.

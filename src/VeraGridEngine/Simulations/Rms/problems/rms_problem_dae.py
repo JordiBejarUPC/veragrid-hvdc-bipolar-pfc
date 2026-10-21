@@ -1114,6 +1114,48 @@ class RmsProblemDae(RmsProblemTemplate):
                         raise RuntimeError(explicit_initialization_result.message)
 
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
+                    if isinstance(elm, InjectionParent):
+                        self._seed_rms_input_initialization_from_single_bus_model(
+                            mdl=elm.rms_model,
+                            bus_model=elm.bus.rms_model,
+                        )
+                    elif isinstance(elm, BranchParent):
+                        self._seed_rms_input_initialization_from_branch_bus_models(
+                            mdl=elm.rms_model,
+                            bus_from_model=elm.bus_from.rms_model,
+                            bus_to_model=elm.bus_to.rms_model,
+                        )
+
+                    diff_sys_vars: Dict[int, Var] = {
+                        diff_var.uid: diff_var for diff_var in self._diff_vars
+                    }
+                    rms_compiler_init = RMSCompiler(
+                        variables=list(self.sys_vars.values()),
+                        diff_vars=list(diff_sys_vars.values()),
+                        v_params=self._variable_parameters,
+                        c_params=self._constant_parameters,
+                        compiler_names_dict=self._compiler_names_dict,
+                    )
+                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    self.init_guess, diff_init_guess_common = init_explicit_common(
+                        mdl=elm.rms_model,
+                        sys_vars=self.sys_vars,
+                        sys_diff_vars=diff_sys_vars,
+                        variable_parameters=self._variable_parameters,
+                        event_parameters_eqs=self._event_parameters_eqs0,
+                        constant_parameters=self._constant_parameters,
+                        event_param_init_dict=self.event_params_init_dict,
+                        init_guess=self.init_guess,
+                        diff_init_guess=diff_init_guess_common,
+                        uid2idx_vars=self.uid2idx_vars,
+                        uid2idx_diff=self._uid2idx_diff,
+                        uid2idx_params=self._uid2idx_params,
+                        uid2idx_event_params=self._uid2idx_event_params,
+                        params_array=self._parameters_values,
+                        compile_single_equation=compile_single_equation,
+                        external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
+                        verbose=bool(self.options.verbose > 0),
+                    )
                     self.init_guess = _run_rms_model_pseudo_transient(
                         auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
                         mdl=elm.rms_model,
@@ -1306,8 +1348,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         VARS_NAME=self.VARS_NAME,
                         DIFF_NAME=self.DIFF_NAME,
                         CONSTANT_PARAMS_NAME=self.CONSTANT_PARAMS_NAME,
-                        max_iter=100,
-                        tol=min(1e-5, self.options.tolerance),
+                        max_iter=self.options.max_iter,
+                        tol=self.options.tolerance,
                         verbose=bool(self.options.verbose > 0),
                     )
 

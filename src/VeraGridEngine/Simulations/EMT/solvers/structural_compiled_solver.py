@@ -31,7 +31,11 @@ from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnO
 from VeraGridEngine.Utils.Symbolic.jit_compiler import (
     EagerEquationCompiler, _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
 )
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import (
+    SuperLUSparseBackendProvider,
+    _permute_csc_data_by_columns,
+    _scatter_permuted_solution_to_original_order,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
     SparseLinearFactorizationHandle,
     SparseLinearSolverBackend,
@@ -333,30 +337,6 @@ def _sparse_factor_manager_matrix(factor_manager: "StructuralCompiledSparseFacto
     :return: Active sparse Jacobian matrix.
     """
     return factor_manager.get_active_matrix()
-
-
-def _build_permute_csc_signature() -> Any:
-    """
-    Return the eager signature of the CSC permutation helper.
-
-    :return: Eager helper signature.
-    :rtype: Any
-    """
-    float64_vector_tpe: Any = types.Array(types.float64, 1, "C")
-    int32_vector_tpe: Any = types.Array(types.int32, 1, "C")
-    return types.void(float64_vector_tpe, int32_vector_tpe, int32_vector_tpe, int32_vector_tpe, float64_vector_tpe)
-
-
-def _build_scatter_permuted_solution_signature() -> Any:
-    """
-    Return the eager signature of the solution scatter helper.
-
-    :return: Eager helper signature.
-    :rtype: Any
-    """
-    float64_vector_tpe: Any = types.Array(types.float64, 1, "C")
-    int32_vector_tpe: Any = types.Array(types.int32, 1, "C")
-    return types.void(float64_vector_tpe, int32_vector_tpe, float64_vector_tpe)
 
 
 def _get_runtime_uid(var_obj: Var) -> int:
@@ -922,71 +902,6 @@ def _max_abs_diff_vectors(left_values: Float64Vector, right_values: Float64Vecto
     return max_value
 
 
-
-
-@nb.jit(_build_permute_csc_signature(), cache=True, fastmath=True)
-def _permute_csc_data_by_columns(
-        source_data: Float64Vector,
-        source_indptr: Int32Vector,
-        column_perm: Int32Vector,
-        target_indptr: Int32Vector,
-        target_data: Float64Vector,
-) -> None:
-    """
-    Reorder CSC numeric values according to a persistent column permutation.
-
-    :param source_data: Numeric values in the original column order.
-    :type source_data: Float64Vector
-    :param source_indptr: Original CSC column pointer.
-    :type source_indptr: Int32Vector
-    :param column_perm: Persistent destination-to-source column permutation.
-    :type column_perm: Int32Vector
-    :param target_indptr: Target CSC column pointer.
-    :type target_indptr: Int32Vector
-    :param target_data: Destination numeric buffer.
-    :type target_data: Float64Vector
-    :return: None
-    :rtype: None
-    """
-    dst_col: int = 0
-
-    while dst_col < column_perm.shape[0]:
-        src_col: int = int(column_perm[dst_col])
-        src_ptr_0: int = int(source_indptr[src_col])
-        src_ptr_1: int = int(source_indptr[src_col + 1])
-        dst_ptr_0: int = int(target_indptr[dst_col])
-        local_index: int = 0
-
-        while src_ptr_0 + local_index < src_ptr_1:
-            target_data[dst_ptr_0 + local_index] = source_data[src_ptr_0 + local_index]
-            local_index += 1
-
-        dst_col += 1
-
-
-@nb.jit(_build_scatter_permuted_solution_signature(), cache=True, fastmath=True)
-def _scatter_permuted_solution_to_original_order(
-        permuted_solution: Float64Vector,
-        inverse_column_perm: Int32Vector,
-        out_solution: Float64Vector,
-) -> None:
-    """
-    Scatter a solution computed on a column-permuted system back to original order.
-
-    :param permuted_solution: Solution in the permuted variable order.
-    :type permuted_solution: Float64Vector
-    :param inverse_column_perm: Mapping from original index to permuted index.
-    :type inverse_column_perm: Int32Vector
-    :param out_solution: Destination vector in original solver order.
-    :type out_solution: Float64Vector
-    :return: None
-    :rtype: None
-    """
-    var_index: int = 0
-
-    while var_index < out_solution.shape[0]:
-        out_solution[var_index] = permuted_solution[int(inverse_column_perm[var_index])]
-        var_index += 1
 
 
 def _warmup_compiled_numba_helpers() -> None:
@@ -2178,8 +2093,10 @@ class StructuralCompiledSparseFactorizationManager:
         :return: Solution buffer in original solver order.
         :rtype: Vec
         """
-        active_matrix: csc_matrix = self.get_active_matrix()
-        raw_solution: Vec = np.asarray(sparse_lsqr_fallback(active_matrix, rhs), dtype=np.float64)
+        # The active matrix may be column-permuted by the backend; the base shell
+        # shares the factorised Jacobian values in original order, so the
+        # least-squares solution needs no backend-specific un-permutation.
+        raw_solution: Vec = np.asarray(sparse_lsqr_fallback(self._base_matrix, rhs), dtype=np.float64)
         self._stats["fallback_solves"] += 1.0
 
         self._solution_buffer[:] = raw_solution
@@ -2269,6 +2186,7 @@ class StructuralCompiledSolver:
         "_backend_build_stats",
         "_newton_max_iter",
         "_newton_tolerance",
+        "_use_compiled_runtime_parameters",
         "_newton_diag_config",
         "_sparse_factorization_manager",
         "_sparse_solver_backend_provider",
@@ -2294,6 +2212,7 @@ class StructuralCompiledSolver:
             progress_signal: DummySignal | None = None,
             cancel_checker: Callable[[], bool] | None = None,
             newton_tolerance: float = 1.0e-6,
+            use_compiled_runtime_parameters: bool = True,
     ) -> None:
         """
         Create the structural compiled EMT solver.
@@ -2319,6 +2238,9 @@ class StructuralCompiledSolver:
         :type newton_max_iter: int
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :type newton_tolerance: float
+        :param use_compiled_runtime_parameters: Use the problem's compiled runtime-parameter evaluator, as solver_AD
+            does. Disable only to keep the interpreted evaluator.
+        :type use_compiled_runtime_parameters: bool
         :param auto_build: Whether to build the vectorized backend during construction.
         :type auto_build: bool
         :param warmup_policy: Warmup policy used during backend build.
@@ -2342,6 +2264,7 @@ class StructuralCompiledSolver:
         self._newton_tolerance: float = float(newton_tolerance)
         if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
             raise ValueError("newton_tolerance must be finite and greater than zero.")
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self._warmup_policy = warmup_policy
         self._sparse_solver_backend_provider = sparse_solver_backend_provider
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -2799,6 +2722,14 @@ class StructuralCompiledSolver:
         """
         converged: bool = True
         well_initialized: bool = True
+
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as solver_AD does.
+        if self._use_compiled_runtime_parameters:
+            self._problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
 
         bdf2_startup_pending: bool = self._method == DynamicIntegrationMethod.DaeBDF2
         prepared_method: DynamicIntegrationMethod = (

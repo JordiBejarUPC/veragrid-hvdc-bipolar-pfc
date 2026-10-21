@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+from enum import Enum
+
 import numpy as np
 
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle import JMartiFitBundle
+
+
+class JMartiDiscretization(Enum):
+    """Convention used by stored modal coefficients and direct terms."""
+
+    ZeroOrderHold = "Zero-order hold"
+    Trapezoidal = "Trapezoidal"
 
 
 class JMartiModeRuntimeData:
@@ -67,10 +76,10 @@ class JMartiModeRuntimeData:
         :param hres_residues: Residues of ``Hres``.
         :param hres_constant_term: Constant term of ``Hres``.
         :param hres_proportional_term: Proportional term of ``Hres``.
-        :param yc_alpha: Exact discrete state-transition multipliers of ``Yc``.
-        :param yc_beta: Exact discrete input gains of ``Yc``.
-        :param hres_alpha: Exact discrete state-transition multipliers of ``Hres``.
-        :param hres_beta: Exact discrete input gains of ``Hres``.
+        :param yc_alpha: Trapezoidal discrete state-transition multipliers of ``Yc``.
+        :param yc_beta: Trapezoidal discrete input gains of ``Yc``.
+        :param hres_alpha: Trapezoidal discrete state-transition multipliers of ``Hres``.
+        :param hres_beta: Trapezoidal discrete input gains of ``Hres``.
         :return: None.
         """
         self._mode_index: int = int(mode_index)
@@ -188,7 +197,7 @@ class JMartiModeRuntimeData:
 
     def get_yc_alpha(self) -> np.ndarray:
         """
-        Return the exact discrete state-transition multipliers of ``Yc``.
+        Return the stored discrete state-transition multipliers of ``Yc``.
 
         :return: Complex transition multipliers.
         """
@@ -196,7 +205,7 @@ class JMartiModeRuntimeData:
 
     def get_yc_beta(self) -> np.ndarray:
         """
-        Return the exact discrete input gains of ``Yc``.
+        Return the stored discrete input gains of ``Yc``.
 
         :return: Complex input gains.
         """
@@ -204,7 +213,7 @@ class JMartiModeRuntimeData:
 
     def get_hres_alpha(self) -> np.ndarray:
         """
-        Return the exact discrete state-transition multipliers of ``Hres``.
+        Return the stored discrete state-transition multipliers of ``Hres``.
 
         :return: Complex transition multipliers.
         """
@@ -212,7 +221,7 @@ class JMartiModeRuntimeData:
 
     def get_hres_beta(self) -> np.ndarray:
         """
-        Return the exact discrete input gains of ``Hres``.
+        Return the stored discrete input gains of ``Hres``.
 
         :return: Complex input gains.
         """
@@ -232,6 +241,7 @@ class JMartiRuntimeData:
         '_modal_transform_inv',
         '_reference_frequency_hz',
         '_mode_data',
+        '_discretization',
     )
 
     def __init__(self,
@@ -241,7 +251,8 @@ class JMartiRuntimeData:
                  modal_transform: np.ndarray,
                  modal_transform_inv: np.ndarray,
                  reference_frequency_hz: float,
-                 mode_data: tuple[JMartiModeRuntimeData, ...]) -> None:
+                 mode_data: tuple[JMartiModeRuntimeData, ...],
+                 discretization: JMartiDiscretization = JMartiDiscretization.ZeroOrderHold) -> None:
         """
         Store one runtime-ready JMARTI dataset.
 
@@ -252,6 +263,7 @@ class JMartiRuntimeData:
         :param modal_transform_inv: Inverse frozen modal transform.
         :param reference_frequency_hz: Frequency used to freeze the modal basis.
         :param mode_data: Discrete modal runtime data.
+        :param discretization: Stored coefficient convention; legacy records use ZOH.
         :return: None.
         """
         self._time_step_s: float = float(time_step_s)
@@ -261,6 +273,14 @@ class JMartiRuntimeData:
         self._modal_transform_inv: np.ndarray = np.asarray(modal_transform_inv, dtype=np.complex128)
         self._reference_frequency_hz: float = float(reference_frequency_hz)
         self._mode_data: tuple[JMartiModeRuntimeData, ...] = mode_data
+        self._discretization: JMartiDiscretization = discretization
+
+    def get_discretization(self) -> JMartiDiscretization:
+        """Return the stored coefficient convention.
+
+        :return: Discretization used for the modal coefficients and direct terms.
+        """
+        return self._discretization
 
     def get_time_step_s(self) -> float:
         """
@@ -327,32 +347,21 @@ class JMartiRuntimeData:
         return int(len(self._mode_data))
 
 
-def _build_exact_discrete_coefficients(poles_s: np.ndarray,
-                                       residues: np.ndarray,
-                                       time_step_s: float) -> tuple[np.ndarray, np.ndarray]:
+def _build_trapezoidal_discrete_coefficients(poles_s: np.ndarray,
+                                            residues: np.ndarray,
+                                            time_step_s: float) -> tuple[np.ndarray, np.ndarray, complex]:
+    """Convert pole-residue filters to a trapezoidal companion realization.
+
+    The runtime stores history states with transfer beta / (z - alpha).
+    Trapezoidal integration also contributes an instantaneous input term;
+    return it separately so it enters the Norton conductance as well as the
+    propagation filter. Omitting this term would introduce a sample lag.
     """
-    Convert one first-order pole-residue family into exact discrete coefficients.
-
-    :param poles_s: Continuous-time poles.
-    :param residues: Continuous-time residues used as input gains.
-    :param time_step_s: EMT time step in seconds.
-    :return: Tuple ``(alpha, beta)``.
-    """
-    alpha: np.ndarray = np.exp(poles_s * time_step_s)
-    beta: np.ndarray = np.zeros(poles_s.size, dtype=np.complex128)
-    non_zero_mask: np.ndarray = poles_s != 0.0
-
-    if np.any(non_zero_mask):
-        beta[non_zero_mask] = residues[non_zero_mask] * np.expm1(poles_s[non_zero_mask] * time_step_s) / poles_s[non_zero_mask]
-    else:
-        pass
-
-    if np.any(~non_zero_mask):
-        beta[~non_zero_mask] = residues[~non_zero_mask] * time_step_s
-    else:
-        pass
-
-    return alpha, beta
+    denominator = 1.0 - 0.5 * time_step_s * poles_s
+    alpha = (1.0 + 0.5 * time_step_s * poles_s) / denominator
+    beta = time_step_s * residues / denominator**2
+    direct_term = complex(np.sum(0.5 * time_step_s * residues / denominator))
+    return alpha, beta, direct_term
 
 
 def _build_delay_step_decomposition(tau_s: float, time_step_s: float) -> tuple[int, float]:
@@ -372,7 +381,9 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle | JMartiRuntimeData,
                               time_step_s: float) -> JMartiRuntimeData:
     """Build a private timestep-specific record from declared continuous data.
 
-    Data overrides retain their own physical coefficients when retimed. Their
+    New records use trapezoidal coefficients. Data overrides retain their
+    physical coefficients when retimed; their declared method determines how
+    to recover the continuous direct term. Their
     original discrete arrays must agree with their continuous metadata within
     componentwise floating-point operation bounds; no fit fallback is inferred.
 
@@ -475,69 +486,89 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle | JMartiRuntimeData,
                     pass
                 else:
                     raise ValueError("JMARTI discrete family does not match continuous metadata")
-                # Compare each real/imaginary component. In particular a tiny
-                # intentional quadrature must not disappear into a unit floor.
-                pole_index: int
-                for pole_index in range(poles.size):
-                    pole: complex = complex(poles[pole_index])
-                    residue: complex = complex(residues[pole_index])
-                    declared_a: complex = complex(alpha[pole_index])
-                    declared_b: complex = complex(beta[pole_index])
-                    q: complex = pole * source_h
-                    x: float = q.real
-                    y: float = q.imag
-                    exponential: float = float(np.exp(x))
-                    cosine: float = float(np.cos(y))
-                    sine: float = float(np.sin(y))
-                    expected_a: complex = complex(np.exp(q))
-                    a_scale: np.ndarray = np.array((
-                        exponential * (abs(cosine) * (1.0 + abs(x)) + abs(sine) * abs(y)),
-                        exponential * (abs(sine) * (1.0 + abs(x)) + abs(cosine) * abs(y)),
-                    ))
-                    a_bound: np.ndarray = gamma * (a_scale + np.array((abs(declared_a.real), abs(declared_a.imag)))) + underflow
-                    a_delta: complex = declared_a - expected_a
-                    if np.isfinite(a_bound).all() and np.all(np.array((abs(a_delta.real), abs(a_delta.imag))) <= a_bound):
-                        pass
-                    else:
-                        raise ValueError("JMARTI alpha contradicts declared continuous poles")
-                    beta_valid: bool = False
-                    spelling: int
-                    for spelling in range(2):
-                        expected_b: complex
-                        b_bound: np.ndarray
-                        if pole == 0.0 or (spelling == 1 and abs(pole) <= 1.0e-20):
-                            expected_b = residue * source_h
-                            b_bound = gamma * np.array((abs(expected_b.real) + abs(declared_b.real), abs(expected_b.imag) + abs(declared_b.imag))) + underflow
-                        else:
-                            z: complex
-                            z_bound: np.ndarray
-                            if spelling == 0:
-                                z = complex(np.expm1(q))
-                                z_bound = gamma * np.array((
-                                    abs(np.expm1(x) * cosine) + 2.0 * np.sin(y / 2.0) ** 2 + exponential * (abs(x * cosine) + abs(y * sine)),
-                                    exponential * (abs(sine) * (1.0 + abs(x)) + abs(y * cosine)),
-                                )) + underflow
+                if fit_bundle.get_discretization() == JMartiDiscretization.Trapezoidal:
+                    expected_alpha, expected_beta, direct_increment = _build_trapezoidal_discrete_coefficients(
+                        poles, residues, source_h,
+                    )
+                    # Compare each component: a large real part cannot hide an
+                    # inconsistent imaginary coefficient in restart metadata.
+                    for declared, expected in ((alpha, expected_alpha), (beta, expected_beta)):
+                        for actual_component, expected_component in (
+                                (declared.real, expected.real), (declared.imag, expected.imag)):
+                            bound: np.ndarray = gamma * (np.abs(actual_component) + np.abs(expected_component)) + underflow
+                            if np.all(np.abs(actual_component - expected_component) <= bound):
+                                pass
                             else:
-                                z = declared_a - 1.0
-                                z_bound = gamma * np.array((abs(z.real), abs(z.imag))) + underflow
-                            scale_p: float = max(abs(pole.real), abs(pole.imag))
-                            normalized: complex = pole / scale_p
-                            denominator: float = normalized.real ** 2 + normalized.imag ** 2
-                            ur: float = abs(residue.real * z.real) + abs(residue.imag * z.imag)
-                            ui: float = abs(residue.real * z.imag) + abs(residue.imag * z.real)
-                            er: float = abs(residue.real) * z_bound[0] + abs(residue.imag) * z_bound[1] + gamma * ur + underflow
-                            ei: float = abs(residue.real) * z_bound[1] + abs(residue.imag) * z_bound[0] + gamma * ui + underflow
-                            terms: np.ndarray = np.array((ur * abs(normalized.real) + ui * abs(normalized.imag), ui * abs(normalized.real) + ur * abs(normalized.imag))) / (scale_p * denominator)
-                            propagated: np.ndarray = np.array((er * abs(normalized.real) + ei * abs(normalized.imag), ei * abs(normalized.real) + er * abs(normalized.imag))) / (scale_p * denominator)
-                            expected_b = residue * z / pole
-                            b_bound = (1.0 + gamma) * propagated + gamma * (terms + np.array((abs(declared_b.real), abs(declared_b.imag)))) + underflow
-                        b_delta: complex = declared_b - expected_b
-                        beta_valid = beta_valid or bool(np.isfinite(b_bound).all() and np.isfinite(expected_b)
-                            and np.all(np.array((abs(b_delta.real), abs(b_delta.imag))) <= b_bound))
-                    if beta_valid:
-                        pass
+                                raise ValueError("JMARTI trapezoidal coefficients contradict declared poles/residues")
+                    # Recover the continuous direct term before changing h.
+                    if family_index == 0:
+                        direct_y -= direct_increment
                     else:
-                        raise ValueError("JMARTI beta contradicts declared continuous poles/residues")
+                        direct_h -= direct_increment
+                elif fit_bundle.get_discretization() == JMartiDiscretization.ZeroOrderHold:
+                    pole_index: int
+                    for pole_index in range(poles.size):
+                        pole: complex = complex(poles[pole_index])
+                        residue: complex = complex(residues[pole_index])
+                        declared_a: complex = complex(alpha[pole_index])
+                        declared_b: complex = complex(beta[pole_index])
+                        q: complex = pole * source_h
+                        x: float = q.real
+                        y: float = q.imag
+                        exponential: float = float(np.exp(x))
+                        cosine: float = float(np.cos(y))
+                        sine: float = float(np.sin(y))
+                        expected_a: complex = complex(np.exp(q))
+                        a_scale: np.ndarray = np.array((
+                            exponential * (abs(cosine) * (1.0 + abs(x)) + abs(sine) * abs(y)),
+                            exponential * (abs(sine) * (1.0 + abs(x)) + abs(cosine) * abs(y)),
+                        ))
+                        a_bound: np.ndarray = gamma * (a_scale + np.array((abs(declared_a.real), abs(declared_a.imag)))) + underflow
+                        a_delta: complex = declared_a - expected_a
+                        if np.isfinite(a_bound).all() and np.all(np.array((abs(a_delta.real), abs(a_delta.imag))) <= a_bound):
+                            pass
+                        else:
+                            raise ValueError("JMARTI alpha contradicts declared continuous poles")
+                        beta_valid: bool = False
+                        spelling: int
+                        for spelling in range(2):
+                            expected_b: complex
+                            b_bound: np.ndarray
+                            if pole == 0.0 or (spelling == 1 and abs(pole) <= 1.0e-20):
+                                expected_b = residue * source_h
+                                b_bound = gamma * np.array((abs(expected_b.real) + abs(declared_b.real), abs(expected_b.imag) + abs(declared_b.imag))) + underflow
+                            else:
+                                z: complex
+                                z_bound: np.ndarray
+                                if spelling == 0:
+                                    z = complex(np.expm1(q))
+                                    z_bound = gamma * np.array((
+                                        abs(np.expm1(x) * cosine) + 2.0 * np.sin(y / 2.0) ** 2 + exponential * (abs(x * cosine) + abs(y * sine)),
+                                        exponential * (abs(sine) * (1.0 + abs(x)) + abs(y * cosine)),
+                                    )) + underflow
+                                else:
+                                    z = declared_a - 1.0
+                                    z_bound = gamma * np.array((abs(z.real), abs(z.imag))) + underflow
+                                scale_p: float = max(abs(pole.real), abs(pole.imag))
+                                normalized: complex = pole / scale_p
+                                denominator: float = normalized.real ** 2 + normalized.imag ** 2
+                                ur: float = abs(residue.real * z.real) + abs(residue.imag * z.imag)
+                                ui: float = abs(residue.real * z.imag) + abs(residue.imag * z.real)
+                                er: float = abs(residue.real) * z_bound[0] + abs(residue.imag) * z_bound[1] + gamma * ur + underflow
+                                ei: float = abs(residue.real) * z_bound[1] + abs(residue.imag) * z_bound[0] + gamma * ui + underflow
+                                terms: np.ndarray = np.array((ur * abs(normalized.real) + ui * abs(normalized.imag), ui * abs(normalized.real) + ur * abs(normalized.imag))) / (scale_p * denominator)
+                                propagated: np.ndarray = np.array((er * abs(normalized.real) + ei * abs(normalized.imag), ei * abs(normalized.real) + er * abs(normalized.imag))) / (scale_p * denominator)
+                                expected_b = residue * z / pole
+                                b_bound = (1.0 + gamma) * propagated + gamma * (terms + np.array((abs(declared_b.real), abs(declared_b.imag)))) + underflow
+                            b_delta: complex = declared_b - expected_b
+                            beta_valid = beta_valid or bool(np.isfinite(b_bound).all() and np.isfinite(expected_b)
+                                and np.all(np.array((abs(b_delta.real), abs(b_delta.imag))) <= b_bound))
+                        if beta_valid:
+                            pass
+                        else:
+                            raise ValueError("JMARTI beta contradicts declared continuous poles/residues")
+                else:
+                    raise ValueError("JMARTI runtime discretization is unsupported")
             else:
                 pass
         if source is not None:
@@ -589,11 +620,12 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle | JMartiRuntimeData,
         by: np.ndarray
         ah: np.ndarray
         bh: np.ndarray
-        ay, by = _build_exact_discrete_coefficients(poles_y, residues_y, h)
-        ah, bh = _build_exact_discrete_coefficients(poles_h, residues_h, h)
+        ay, by, direct_y_increment = _build_trapezoidal_discrete_coefficients(poles_y, residues_y, h)
+        ah, bh, direct_h_increment = _build_trapezoidal_discrete_coefficients(poles_h, residues_h, h)
         if np.isfinite(ay).all() and np.isfinite(by).all() and np.isfinite(ah).all() and np.isfinite(bh).all():
             records[index] = JMartiModeRuntimeData(index, tau, lag, residual, poles_y, residues_y,
-                direct_y, proportional_y, poles_h, residues_h, direct_h, proportional_h, ay, by, ah, bh)
+                direct_y + direct_y_increment, proportional_y, poles_h, residues_h,
+                direct_h + direct_h_increment, proportional_h, ay, by, ah, bh)
         else:
             raise ValueError("JMARTI private discrete coefficients are not finite")
     first_record: JMartiModeRuntimeData | None = records[0]
@@ -609,7 +641,8 @@ def build_jmarti_runtime_data(fit_bundle: JMartiFitBundle | JMartiRuntimeData,
         else:
             raise ValueError("JMARTI private conversion did not produce every modal record")
     return JMartiRuntimeData(h, fit_bundle.get_line_length_m(), fit_bundle.get_phase_labels(),
-        transform, inverse, fit_bundle.get_reference_frequency_hz(), tuple(final_records))
+        transform, inverse, fit_bundle.get_reference_frequency_hz(), tuple(final_records),
+        JMartiDiscretization.Trapezoidal)
 
 
 def is_jmarti_phase_real_runtime_data(data: JMartiRuntimeData) -> bool:

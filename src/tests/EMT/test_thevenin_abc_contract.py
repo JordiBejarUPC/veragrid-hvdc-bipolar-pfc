@@ -175,7 +175,12 @@ def _build_source_case(
     tower.add_wire_relationship(wire, xpos=8.0, ypos=25.0, phase=3)
     tower.compute()
     line: gce.Line = gce.Line(name="Line", bus_from=source, bus_to=demand, rate=200.0)
-    line.apply_template(tower, grid.Sbase, grid.fBase)
+    if three_phase:
+        line.apply_template(tower, grid.Sbase, grid.fBase)
+    else:
+        # Balanced PF and EMT must describe the same sequence-derived line.
+        line.R = 0.01
+        line.X = 0.1
     generator: gce.Generator = gce.Generator(name="Source", vset=1.02, Snom=200.0,
         r1=0.01, x1=0.25, r0=0.04, x0=0.6, r2=0.01, x2=0.25)
     p: tuple[float, float, float] = (12.0, 8.0, 5.0) if three_phase else (10.0, 10.0, 10.0)
@@ -509,10 +514,8 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
     mapping: dict[Var, Const] = dict()
     for generator in (first, second):
         assign_static_api_object_mapping_for_device(grid, generator, generator.emt_model, mapping, Logger())
-    scratch: EmtInjectionOperatingPoint = EmtInjectionOperatingPoint(len(injections))
     sentinel: np.ndarray = np.full((len(injections), 4), 0.3 + 0.2j)
-    for index in range(len(injections)):
-        scratch.set_ac_seed(index, sentinel[index])
+    scratch: np.ndarray = sentinel.copy()
     # Both unsupported unit/capability flags must reject every member atomically.
     second.use_reactive_power_curve = True
     assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
@@ -523,7 +526,7 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
         grid.Sbase, mapping, scratch)
     second.use_kw = False
     for index in range(len(injections)):
-        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+        np.testing.assert_array_equal(scratch[index], sentinel[index])
     # Preserve legacy allocation for every unsupported complete-group shape.
     second.active = False
     assert not problem._try_seed_colocated_balanced_pv_sources(grid, 1, injections, source_indices, residual,
@@ -571,7 +574,7 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
                 else:
                     pass
     for index in range(len(injections)):
-        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+        np.testing.assert_array_equal(scratch[index], sentinel[index])
     # A changed consumed voltage/current/phasor UID is not a compatible wrapper.
     ref: VarPowerFlowReferenceType
     for ref in (VarPowerFlowReferenceType.i_A, VarPowerFlowReferenceType.v_A, VarPowerFlowReferenceType.UR_A):
@@ -599,7 +602,7 @@ def test_source_native_colocated_pv_initialization(method: EmtInitializationMeth
         grid.Sbase, mapping, scratch)
     first.emt_model.differential_eqs = legacy_equations
     for index in range(len(injections)):
-        np.testing.assert_array_equal(scratch.get_ac_seed(index), sentinel[index])
+        np.testing.assert_array_equal(scratch[index], sentinel[index])
     # Check both applicability tolerances on the representable inside/outside
     # boundary. Static limits/units and the solved snapshot remain untouched.
     voltage_offset: float

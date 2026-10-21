@@ -367,30 +367,6 @@ def test_emt_api_runtime_seed_does_not_mutate_event_dict() -> None:
     assert parameter.uid not in problem._temp_post_init_guess
 
 
-def test_emt_internal_runtime_seed_does_not_mutate_event_dict() -> None:
-    """Keep an internal device-derived runtime value outside the source Block.
-
-    :return: None.
-    """
-    parameter: Var = Var("sbase")
-    fallback: Const = Const(1.0)
-    block: Block = Block(
-        name="runtime owner",
-        event_dict=dict(((parameter, fallback),)),
-    )
-    problem: EmtProblemDae = _build_runtime_seed_test_problem()
-
-    problem.set_internal_runtime_if_exists(
-        mdl=block,
-        var_name="sbase",
-        value=100.0,
-    )
-
-    assert block.event_dict[parameter] is fallback
-    assert problem._temp_init_guess[parameter.uid] == pytest.approx(100.0)
-    assert parameter.uid not in problem._temp_post_init_guess
-
-
 def test_emt_external_runtime_seed_does_not_mutate_event_dict() -> None:
     """Keep a PF-derived external runtime value outside the source Block.
 

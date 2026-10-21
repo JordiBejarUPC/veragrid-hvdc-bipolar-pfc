@@ -3,6 +3,8 @@
  * Powered by MapLibre GL / Mapbox GL (Zero Build Step / Pure Vanilla JS ES Module)
  */
 
+import { escapeHtml } from './html.js';
+
 export class GisMapController {
     constructor(containerId, options = {}) {
         this.containerId = containerId;
@@ -16,6 +18,8 @@ export class GisMapController {
         this.coordInfoEl = document.getElementById('map-coord-info');
 
         this.onLoadDemoRequested = options.onLoadDemoRequested || null;
+        this.onDeviceSelected = options.onDeviceSelected || null;
+        this.onBusMoved = options.onBusMoved || null;
         this.onCircuitUpdated = options.onCircuitUpdated || null;
 
         this.map = null;
@@ -214,6 +218,30 @@ export class GisMapController {
         // Hover & click handlers on buses
         if (!this.layerListenersAttached) {
             this.layerListenersAttached = true;
+            this.map.on('dblclick', 'grid-buses', event => {
+                event.preventDefault();
+                if (this.onDeviceSelected && event.features.length) {
+                    this.onDeviceSelected('BusDevice', event.features[0].properties.idtag);
+                }
+            });
+            // Shift-drag edits a bus position without changing normal map navigation.
+            this.map.on('mousedown', 'grid-buses', event => {
+                if (!event.originalEvent.shiftKey || !this.onBusMoved || !event.features.length) return;
+                event.preventDefault();
+                const idtag = event.features[0].properties.idtag;
+                this.map.dragPan.disable();
+                document.addEventListener('mouseup', end => {
+                    this.map.dragPan.enable();
+                    const bounds = this.map.getCanvas().getBoundingClientRect();
+                    const x = end.clientX - bounds.left;
+                    const y = end.clientY - bounds.top;
+                    if (x >= 0 && y >= 0 && x <= bounds.width && y <= bounds.height) {
+                        const coordinate = this.map.unproject([x, y]);
+                        this.onBusMoved(idtag, coordinate.lng, coordinate.lat);
+                    }
+                }, {once: true});
+            });
+
 
             this.map.on('mouseenter', 'grid-buses', (e) => {
                 this.map.getCanvas().style.cursor = 'pointer';
@@ -269,8 +297,8 @@ export class GisMapController {
 
         const html = `
             <div style="font-size: 12px; line-height: 1.45; color: #111827; min-width: 170px;">
-                <strong style="font-size: 13px; color: #0f172a;">Substation: ${props.name}</strong><br>
-                <span style="color: #64748b;">Nominal: <strong style="color: #334155;">${props.vnom} kV</strong></span><br>
+                <strong style="font-size: 13px; color: #0f172a;">Substation: ${escapeHtml(props.name)}</strong><br>
+                <span style="color: #64748b;">Nominal: <strong style="color: #334155;">${escapeHtml(props.vnom)} kV</strong></span><br>
                 <span style="color: #64748b;">Type: <strong style="color: #334155;">${props.is_slack ? 'Slack Bus' : 'Standard Bus'}</strong></span><br>
                 <span style="font-size: 10px; color: #94a3b8;">GPS: [${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}]</span>
                 ${resultsHtml}
@@ -322,10 +350,10 @@ export class GisMapController {
 
         const html = `
             <div style="font-size: 12px; line-height: 1.45; color: #111827; min-width: 170px;">
-                <strong style="font-size: 13px; color: #0f172a;">${props.type || 'Branch'}: ${props.name}</strong><br>
-                <span style="color: #64748b;">From: <strong style="color: #334155;">${props.from_bus}</strong></span><br>
-                <span style="color: #64748b;">To: <strong style="color: #334155;">${props.to_bus}</strong></span><br>
-                <span style="color: #64748b;">Rating: <strong style="color: #334155;">${props.rate} MVA</strong></span>
+                <strong style="font-size: 13px; color: #0f172a;">${escapeHtml(props.type || 'Branch')}: ${escapeHtml(props.name)}</strong><br>
+                <span style="color: #64748b;">From: <strong style="color: #334155;">${escapeHtml(props.from_bus)}</strong></span><br>
+                <span style="color: #64748b;">To: <strong style="color: #334155;">${escapeHtml(props.to_bus)}</strong></span><br>
+                <span style="color: #64748b;">Rating: <strong style="color: #334155;">${escapeHtml(props.rate)} MVA</strong></span>
                 ${resultsHtml}
             </div>
         `;
@@ -493,7 +521,8 @@ export class GisMapController {
         }
     }
 
-    setData(geoJson) {
+    setData(geoJson, fit = true) {
+        this.fitAfterUpdate = fit;
         this.currentGeoJson = geoJson;
         if (this.mapReady) {
             this.renderGeoJson(geoJson);
@@ -547,7 +576,7 @@ export class GisMapController {
             labSrc.setData(geoJson);
         }
 
-        this.fitNetworkToView();
+        if (this.fitAfterUpdate !== false) this.fitNetworkToView();
     }
 
     fitNetworkToView() {

@@ -89,8 +89,8 @@ def get_generator_thevenin_rl_emt_template_with_ref(
 
     * ``theta = phi_v + delta``
 
-    so that the passive Thevenin source starts exactly from the PF operating
-    point used by the legacy EMT examples.
+    This preserves the PF operating point only when the required internal EMF
+    is balanced. The unbalanced variant reconstructs each phase independently.
 
     :param vf: EMT variable factory.
     :param name: Symbolic block name.
@@ -452,3 +452,18 @@ class TheveninSourceEmtTemplate(TemplateDefinition):
         name: str = self.get_value("name")
         source_voltage_mode: TheveninSourceVoltageMode = self.get_value("source_voltage_mode")
         return get_generator_thevenin_rl_emt_template_with_ref(self.vf, name, source_voltage_mode)
+
+
+def get_generator_unbalanced_thevenin_rl_emt_template(
+        vf: VarFactory,
+        name: str = "emt_unbalanced_thevenin_eq_generator_template",
+) -> EmtModelTemplate:
+    """Build the phase-resolved variant using the common source equations.
+
+    :param vf: Factory owning the model.
+    :param name: Model name.
+    :return: Source with independent internal phase voltages.
+    """
+    return get_generator_thevenin_rl_emt_template_with_ref(
+        vf=vf, name=name, source_voltage_mode=TheveninSourceVoltageMode.Phase,
+    )

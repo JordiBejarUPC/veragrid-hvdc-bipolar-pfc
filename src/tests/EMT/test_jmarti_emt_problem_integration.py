@@ -472,15 +472,27 @@ def _build_jmarti_coupled_network_case(
         tau: float = mode.get_tau_s()
         lag = int(np.floor(tau / h))
         fraction = (tau - lag * h) / h
-        alpha_y = np.exp(mode.get_yc_poles_s() * h)
-        alpha_h = np.exp(mode.get_hres_poles_s() * h)
-        beta_y = mode.get_yc_residues() * np.expm1(mode.get_yc_poles_s() * h) / mode.get_yc_poles_s()
-        beta_h = mode.get_hres_residues() * np.expm1(mode.get_hres_poles_s() * h) / mode.get_hres_poles_s()
+        direct_y: complex = mode.get_yc_constant_term()
+        direct_h: complex = mode.get_hres_constant_term()
+        if fitted or source_h != h:
+            # Fit conversion and retiming use the retained trapezoidal kernel.
+            denominator_y: np.ndarray = 1.0 - 0.5 * h * mode.get_yc_poles_s()
+            denominator_h: np.ndarray = 1.0 - 0.5 * h * mode.get_hres_poles_s()
+            alpha_y = (1.0 + 0.5 * h * mode.get_yc_poles_s()) / denominator_y
+            alpha_h = (1.0 + 0.5 * h * mode.get_hres_poles_s()) / denominator_h
+            beta_y = h * mode.get_yc_residues() / denominator_y ** 2
+            beta_h = h * mode.get_hres_residues() / denominator_h ** 2
+            direct_y += np.sum(0.5 * h * mode.get_yc_residues() / denominator_y)
+            direct_h += np.sum(0.5 * h * mode.get_hres_residues() / denominator_h)
+        else:
+            # Unretimed legacy records retain their declared ZOH realization.
+            alpha_y, beta_y = mode.get_yc_alpha(), mode.get_yc_beta()
+            alpha_h, beta_h = mode.get_hres_alpha(), mode.get_hres_beta()
         for sign_index in range(2):
             z: complex = advance if sign_index == 0 else advance.conjugate()
             delay: complex = z ** (-lag) * (1.0 - fraction + fraction / z)
-            y_sign[sign_index, mode_index] = mode.get_yc_constant_term() + np.sum(beta_y / (z - alpha_y))
-            propagation_sign[sign_index, mode_index] = delay * (mode.get_hres_constant_term() + np.sum(beta_h / (z - alpha_h)))
+            y_sign[sign_index, mode_index] = direct_y + np.sum(beta_y / (z - alpha_y))
+            propagation_sign[sign_index, mode_index] = delay * (direct_h + np.sum(beta_h / (z - alpha_h)))
     y_plus: np.ndarray = transform @ np.diag(y_sign[0]) @ inverse
     y_minus: np.ndarray = transform @ np.diag(y_sign[1]) @ inverse
     p_plus: np.ndarray = transform @ np.diag(propagation_sign[0]) @ inverse
@@ -1058,10 +1070,10 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
         original_mode: JMartiModeRuntimeData = runtime.runtime_data.get_mode_data()[mode_index]
         np.testing.assert_array_equal(mode.get_yc_poles_s(), original_mode.get_yc_poles_s())
         np.testing.assert_array_equal(mode.get_yc_residues(), original_mode.get_yc_residues())
-        np.testing.assert_allclose(mode.get_yc_alpha(), np.exp(original_mode.get_yc_poles_s() * rebind_h), rtol=0.0, atol=1e-12)
-        np.testing.assert_allclose(mode.get_yc_beta(), original_mode.get_yc_residues() * np.expm1(original_mode.get_yc_poles_s() * rebind_h) / original_mode.get_yc_poles_s(), rtol=0.0, atol=1e-12)
-        np.testing.assert_allclose(mode.get_hres_alpha(), np.exp(original_mode.get_hres_poles_s() * rebind_h), rtol=0.0, atol=1e-12)
-        np.testing.assert_allclose(mode.get_hres_beta(), original_mode.get_hres_residues() * np.expm1(original_mode.get_hres_poles_s() * rebind_h) / original_mode.get_hres_poles_s(), rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(mode.get_yc_alpha(), (1.0 + 0.5 * rebind_h * original_mode.get_yc_poles_s()) / (1.0 - 0.5 * rebind_h * original_mode.get_yc_poles_s()), rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(mode.get_yc_beta(), rebind_h * original_mode.get_yc_residues() / (1.0 - 0.5 * rebind_h * original_mode.get_yc_poles_s()) ** 2, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(mode.get_hres_alpha(), (1.0 + 0.5 * rebind_h * original_mode.get_hres_poles_s()) / (1.0 - 0.5 * rebind_h * original_mode.get_hres_poles_s()), rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(mode.get_hres_beta(), rebind_h * original_mode.get_hres_residues() / (1.0 - 0.5 * rebind_h * original_mode.get_hres_poles_s()) ** 2, rtol=0.0, atol=1e-12)
         assert mode.get_delay_step_count() == int(np.floor(original_mode.get_tau_s() / rebind_h))
         assert mode.get_residual_delay_s() == pytest.approx(original_mode.get_tau_s() - mode.get_delay_step_count() * rebind_h, rel=0.0, abs=1e-15)
     if case == JMartiCouplingTestCase.PRODUCTIVE_FIT_SHORT_DIRECT:

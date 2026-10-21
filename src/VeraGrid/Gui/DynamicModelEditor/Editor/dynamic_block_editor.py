@@ -86,6 +86,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     LibraryDeviceTemplateSpec,
     LibraryTreeFilterProxyModel,
     build_dynamic_library_device_template,
+    get_catalogue_template_block_type,
     is_supported_library_payload,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
@@ -5582,6 +5583,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             item_name=template.name,
             x_pos=x_pos,
             y_pos=y_pos,
+            block_type=get_catalogue_template_block_type(template=template, mode=self.mode),
         )
 
     @QtCore.Slot()

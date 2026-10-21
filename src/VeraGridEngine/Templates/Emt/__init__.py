@@ -23,7 +23,9 @@ from VeraGridEngine.Templates.Emt.stamp_synchronous_generator_emt_template impor
 from VeraGridEngine.Templates.Emt.load_exponential_emt_template import get_exponential_load_emt
 from VeraGridEngine.Templates.Emt.load_zip_emt_template import get_load_ZIP_emt_template
 from VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template import (
-    get_generator_thevenin_rl_emt_template_with_ref, TheveninSourceEmtTemplate,
+    get_generator_thevenin_rl_emt_template_with_ref,
+    get_generator_unbalanced_thevenin_rl_emt_template,
+    TheveninSourceEmtTemplate,
 )
 from VeraGridEngine.Templates.Emt.converter_emt_template import get_emt_ideal_converter, get_full_pseudo_emt_converter
 from VeraGridEngine.Templates.Emt.converter_switched_emt_template import get_switched_emt_converter

@@ -210,7 +210,7 @@ def test_pi_line_pf_pf3_startup_and_steps(balanced_pf: bool, reverse: bool, freq
 
 
 def test_pi_line_port_damping_and_legacy_mapping(tmp_path: Path) -> None:
-    """Keep default port damping and preserve saved no-tap Blocks on load/copy.
+    """Keep the zero default port damping and preserve saved no-tap Blocks on load/copy.
 
     :param tmp_path: Native archive output directory.
     :return: None.
@@ -232,7 +232,7 @@ def test_pi_line_port_damping_and_legacy_mapping(tmp_path: Path) -> None:
             damping = float(value.value)
         else:
             pass
-    assert damping == 1.0e-5
+    assert damping == 0.0
     # A recorded Block owns its original equations and declared slots.
     legacy: EmtModelTemplate = EmtModelTemplate(name="recorded untapped line")
     old_voltage: Var = grid.var_factory.add_var("old_voltage")

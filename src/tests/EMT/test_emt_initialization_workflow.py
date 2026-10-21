@@ -495,6 +495,7 @@ def build_two_bus_real_emt_case(
         initialization_method: EmtInitializationMethod = EmtInitializationMethod.Auto,
         balanced_pf: bool = False,
         physical_conductance: float | None = None,
+        numerical_damping_conductance: float = 0.0,
         source_voltage_mode: TheveninSourceVoltageMode = TheveninSourceVoltageMode.Balanced,
         load_q: float = 0.0,
         system_base: float = 2.0,
@@ -511,6 +512,7 @@ def build_two_bus_real_emt_case(
     :param initialization_method: EMT initialization method to use.
     :param balanced_pf: Use balanced rather than three-phase power flow.
     :param physical_conductance: Optional total shunt G for a diagonal physical pi fixture.
+    :param numerical_damping_conductance: Optional EMT-only terminal shunt.
     :param source_voltage_mode: Explicit internal-voltage capability for the benchmark source.
     :param load_q: Total physical load reactive power in MVAr.
     :param system_base: Common three-phase power base in MVA.
@@ -570,13 +572,11 @@ def build_two_bus_real_emt_case(
     for bus in grid.buses:
         get_bus_emt_template(grid, bus)
 
-    gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(
-        vf=grid.var_factory, source_voltage_mode=source_voltage_mode).block
-    line_mdl = get_pi_line_emt_template(vf = grid.var_factory, phN = False, phA = True, phB = True, phC = True).block
-    if physical_conductance is None:
-        pass
-    else:
-        line_mdl.set_parameter_in_model(var_name="G_damp", new_value=0.0)
+    gen_mdl = get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory, source_voltage_mode=source_voltage_mode).block
+    line_mdl = get_pi_line_emt_template(
+        vf=grid.var_factory, phN=False, phA=True, phB=True, phC=True,
+        numerical_damping_conductance=numerical_damping_conductance,
+    ).block
     if zip_load:
         load_mdl = get_load_ZIP_emt_template(vf=grid.var_factory, phA=True, phB=True, phC=True).block
     else:
@@ -591,7 +591,7 @@ def build_two_bus_real_emt_case(
         retry_with_other_methods=False,
         verbose=0,
         initialize_with_existing_solution=True,
-        tolerance=1e-10 if load_q != 0.0 or system_base != 2.0 else 1e-6,
+        tolerance=1e-10,
         max_iter=25,
         control_q=False,
         control_taps_modules=True,
@@ -958,7 +958,31 @@ def test_consistent_newton_uses_state_equilibrium_for_unresolved_states() -> Non
     assert abs(dx0[idx_dx] - 0.0) < 1e-9
 
 
-def test_pseudo_transient_method_converges_on_simple_problem() -> None:
+@pytest.mark.parametrize("method", [EmtInitializationMethod.ConsistentNewton, EmtInitializationMethod.PseudoTransient])
+@pytest.mark.parametrize("fix_seeded_states", [True, False])
+@pytest.mark.parametrize("use_init_equation", [True, False])
+def test_global_initialization_can_release_seeded_states(
+    method: EmtInitializationMethod, fix_seeded_states: bool, use_init_equation: bool,
+) -> None:
+    """A seed can be a fixed value or a starting guess for either global solver."""
+    if use_init_equation:
+        problem, context = build_pf_seed_vs_explicit_seed_problem()
+        solved_value = 5.0
+    else:
+        problem, context = build_unresolved_state_problem()
+        problem.init_guess[context.get_x_var().uid] = 1.0
+        solved_value = 3.0
+    options = EmtOptions(
+        initialization_method=method, init_fix_seeded_states=fix_seeded_states,
+        init_newton_tol=1e-8, init_ptc_max_iter=80,
+    )
+    report = run_emt_native_initialization(problem, options)
+    assert report.status == EmtInitializationStatus.RESOLVED
+    value = problem.get_x0()[problem.get_var_idx(context.get_x_var())]
+    assert abs(value - (1.0 if fix_seeded_states else solved_value)) < 1e-7
+
+
+def test_pseudo_transient_formulations_converge_on_simple_problem() -> None:
     """
     Test that the native PseudoTransient helper converges on a simple problem.
 
@@ -966,9 +990,32 @@ def test_pseudo_transient_method_converges_on_simple_problem() -> None:
     pure PseudoTransient skips explicit initialization and avoids Newton are
     covered separately below.
     """
+    reports = list()
+    for use_backward_euler_residual in (False, True):
+        problem, _ = build_unresolved_state_problem()
+        options = EmtOptions(
+            initialization_method=EmtInitializationMethod.PseudoTransient,
+            init_newton_tol=1e-8,
+            init_ptc_max_iter=80,
+            init_ptc_backward_euler_residual=use_backward_euler_residual,
+        )
+
+        report = run_emt_native_initialization(problem, options)
+
+        assert report.status == EmtInitializationStatus.RESOLVED
+        assert report.method_used == EmtInitializationMethod.PseudoTransient
+        assert report.final_residual_inf <= options.init_newton_tol
+        reports.append(report)
+
+    assert reports[0].pseudo_transient_steps < reports[1].pseudo_transient_steps
+
+
+def test_auto_uses_global_pseudo_transient_after_newton_failure() -> None:
+    """Auto must retain the global PTC fallback when its Newton stage cannot run."""
     problem, _ = build_unresolved_state_problem()
     options = EmtOptions(
-        initialization_method=EmtInitializationMethod.PseudoTransient,
+        initialization_method=EmtInitializationMethod.Auto,
+        init_newton_max_iter=0,
         init_newton_tol=1e-8,
         init_ptc_max_iter=80,
     )
@@ -977,7 +1024,8 @@ def test_pseudo_transient_method_converges_on_simple_problem() -> None:
 
     assert report.status == EmtInitializationStatus.RESOLVED
     assert report.method_used == EmtInitializationMethod.PseudoTransient
-    assert report.final_residual_inf <= options.init_newton_tol
+    assert report.newton_iterations == 0
+    assert report.pseudo_transient_steps > 0
 
 
 def test_explicit_mode_runs_only_explicit_in_problem_build() -> None:
@@ -1009,10 +1057,15 @@ def test_three_phase_line_current_seed_uses_pf_branch_flow() -> None:
     )
     pf = problem.power_flow_results_3ph
     line = context.get_grid().lines[0]
-    for phase in ("A", "B", "C"):
-        current_var = line.emt_model.E(getattr(VarPowerFlowReferenceType, f"if_{phase}"))
-        voltage = getattr(pf, f"voltage_{phase}")[0]
-        power = getattr(pf, f"Sf_{phase}")[0] / context.get_grid().Sbase
+    phase_data = (
+        (VarPowerFlowReferenceType.if_A, pf.voltage_A, pf.Sf_A),
+        (VarPowerFlowReferenceType.if_B, pf.voltage_B, pf.Sf_B),
+        (VarPowerFlowReferenceType.if_C, pf.voltage_C, pf.Sf_C),
+    )
+    for current_ref, voltages, powers in phase_data:
+        current_var = line.emt_model.E(current_ref)
+        voltage = voltages[0]
+        power = powers[0] / context.get_grid().Sbase
         expected = np.sqrt(2.0) * np.imag(3.0 * np.conj(power / voltage))
         assert np.isclose(problem.get_x0()[problem.get_var_idx(current_var)], expected, atol=1e-8)
 
@@ -1150,12 +1203,65 @@ def test_consistent_newton_solution_survives_pf_post_init_replay() -> None:
             zip_load=True,
             initialization_method=EmtInitializationMethod.ConsistentNewton,
             balanced_pf=balanced_pf,
+            physical_conductance=0.003 if balanced_pf else None,
         )
 
         assert problem.initialization_report is not None
         assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
         assert problem.initialization_report.final_residual_inf < 1.0e-8
         assert evaluate_algebraic_residual_inf(problem) < 1.0e-8
+
+
+def test_untransposed_tower_uses_pf3_and_reaches_periodic_emt_voltage() -> None:
+    """The tower's coupled phases need PF3 and a consistent EMT solve."""
+    problem, context = build_two_bus_real_emt_case(
+        zip_load=False,
+        initialization_method=EmtInitializationMethod.Auto,
+    )
+    assert problem.power_flow_results_3ph is context.get_pf_results()
+    assert problem.power_flow_results is None
+    assert context.get_pf_results().converged
+    assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+    assert evaluate_algebraic_residual_inf(problem) < 1.0e-8
+
+    problem.set_events_group(emt_events_group=EmtEventsGroup())
+    solver = build_emt_solver(
+        options=problem.options,
+        problem=problem,
+        t0=0.0,
+        t_end=0.06,
+        h=5.0e-6,
+        method=DynamicIntegrationMethod.DaeTrapezoidal,
+    )
+    times, values, _, initialized, converged = solver.simulate(boundary_updater=problem)
+    assert initialized and converged
+    voltage_indices = np.array([
+        problem.get_var_idx(var)
+        for var in problem.get_algebraic_vars()
+        if var.name.startswith("v_")
+    ])
+    assert len(voltage_indices) == 6
+    previous_cycle = int(np.argmin(np.abs(times - 0.04)))
+    assert np.max(np.abs(values[-1, voltage_indices] - values[previous_cycle, voltage_indices])) < 1.0e-6
+
+
+def test_pf3_explicit_tower_seed_reports_its_actual_algebraic_residual() -> None:
+    """Default PI data match PF3; an optional extra shunt remains visible."""
+    matched, _ = build_two_bus_real_emt_case(
+        zip_load=True, initialization_method=EmtInitializationMethod.Explicit,
+    )
+    matched_residual = evaluate_algebraic_residual_inf(matched)
+    assert matched_residual < 1.0e-9
+    assert np.isclose(matched.initialization_report.final_residual_inf, matched_residual)
+
+    damped, _ = build_two_bus_real_emt_case(
+        zip_load=True, initialization_method=EmtInitializationMethod.Explicit,
+        numerical_damping_conductance=1.0e-5,
+    )
+    damped_residual = evaluate_algebraic_residual_inf(damped)
+    assert damped_residual > 1.0e-5
+    assert np.isclose(damped.initialization_report.final_residual_inf, damped_residual)
+    assert "algebraic residual" in damped.initialization_report.message
 
 
 def test_pi_line_matrix_parameters_receive_compiler_names() -> None:
@@ -1273,6 +1379,7 @@ def test_balanced_zip_load_is_initialized_by_its_model_equations() -> None:
         zip_load=True,
         initialization_method=EmtInitializationMethod.Explicit,
         balanced_pf=True,
+        physical_conductance=0.003,
     )
     model = context.get_grid().loads[0].emt_model
     variables = {
