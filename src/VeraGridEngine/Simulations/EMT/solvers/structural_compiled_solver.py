@@ -2186,6 +2186,7 @@ class StructuralCompiledSolver:
         "_backend_build_stats",
         "_newton_max_iter",
         "_newton_tolerance",
+        "_use_compiled_runtime_parameters",
         "_newton_diag_config",
         "_sparse_factorization_manager",
         "_sparse_solver_backend_provider",
@@ -2211,6 +2212,7 @@ class StructuralCompiledSolver:
             progress_signal: DummySignal | None = None,
             cancel_checker: Callable[[], bool] | None = None,
             newton_tolerance: float = 1.0e-6,
+            use_compiled_runtime_parameters: bool = True,
     ) -> None:
         """
         Create the structural compiled EMT solver.
@@ -2236,6 +2238,9 @@ class StructuralCompiledSolver:
         :type newton_max_iter: int
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :type newton_tolerance: float
+        :param use_compiled_runtime_parameters: Use the problem's compiled runtime-parameter evaluator, as solver_AD
+            does. Disable only to keep the interpreted evaluator.
+        :type use_compiled_runtime_parameters: bool
         :param auto_build: Whether to build the vectorized backend during construction.
         :type auto_build: bool
         :param warmup_policy: Warmup policy used during backend build.
@@ -2259,6 +2264,7 @@ class StructuralCompiledSolver:
         self._newton_tolerance: float = float(newton_tolerance)
         if not np.isfinite(self._newton_tolerance) or self._newton_tolerance <= 0.0:
             raise ValueError("newton_tolerance must be finite and greater than zero.")
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self._warmup_policy = warmup_policy
         self._sparse_solver_backend_provider = sparse_solver_backend_provider
         self._newton_diag_config = newton_diag_config or NewtonDiagnosticsConfig(
@@ -2716,6 +2722,14 @@ class StructuralCompiledSolver:
         """
         converged: bool = True
         well_initialized: bool = True
+
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as solver_AD does.
+        if self._use_compiled_runtime_parameters:
+            self._problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
 
         bdf2_startup_pending: bool = self._method == DynamicIntegrationMethod.DaeBDF2
         prepared_method: DynamicIntegrationMethod = (
