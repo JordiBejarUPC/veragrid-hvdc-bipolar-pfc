@@ -4933,6 +4933,25 @@ class ExpressionAffinity(Enum):
         return str(self)
 
 
+class ResidualRowAffinityCode(IntEnum):
+    """
+    Versioned integer codes of ExpressionAffinity in exported residual row maps.
+
+    The values are part of the interchange schema veragrid-emt-residual-row-map-v1
+    and must never be renumbered.
+    """
+    __slots__ = tuple()
+
+    CONSTANT = 0
+    EXCITATION = 1
+    AFFINE = 2
+    NONLINEAR = 3
+
+    def __str__(self) -> str:
+        """Return the enum name as text."""
+        return str(self.name)
+
+
 class RmsProblemTypes(Enum):
     Tensygrid = "Tensygrid"
     PowerBalance = "RmsProblemDae"
