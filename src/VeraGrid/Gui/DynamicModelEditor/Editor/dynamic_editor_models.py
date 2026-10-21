@@ -32,7 +32,6 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_vars_uid
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
-    emt_bus_shell_matches_grid_topology,
     reconcile_saved_emt_model_against_current_topology,
     synchronize_emt_bus_shell_with_grid,
 )
@@ -271,7 +270,7 @@ def block_requires_editor_connection_bootstrap(block: Block) -> bool:
         return False
 
 
-def _initialize_editor_assigned_rms_bus_model(bus: Bus, var_factory: VarFactory) -> None:
+def initialize_editor_assigned_rms_bus_model(bus: Bus, var_factory: VarFactory) -> None:
     """Create a missing RMS bus shell used by an editor-assigned model.
 
     :param bus: Connected network bus.
@@ -284,10 +283,10 @@ def _initialize_editor_assigned_rms_bus_model(bus: Bus, var_factory: VarFactory)
         pass
 
 
-def _initialize_editor_assigned_emt_bus_model(bus: Bus,
-                                              api_object: ALL_DEV_TYPES,
-                                              circuit: MultiCircuit | None,
-                                              var_factory: VarFactory) -> None:
+def initialize_editor_assigned_emt_bus_model(bus: Bus,
+                                             api_object: ALL_DEV_TYPES,
+                                             circuit: MultiCircuit | None,
+                                             var_factory: VarFactory) -> None:
     """Create or reconcile one EMT bus shell before editor attachment.
 
     :param bus: Connected network bus.
@@ -296,56 +295,15 @@ def _initialize_editor_assigned_emt_bus_model(bus: Bus,
     :param var_factory: Shared symbolic variable factory.
     :return: None.
     """
-    if circuit is not None:
-        branch_shell_requires_check: bool = (
-            isinstance(api_object, BranchParent)
-            and not bus.emt_model.empty()
-            and not bus.is_emt_model_grid_synchronized()
-        )
-        if branch_shell_requires_check:
-            try:
-                get_bus_emt_algebraic_vars(bus.emt_model)
-            except (AttributeError, TypeError, ValueError):
-                synchronize_emt_bus_shell_with_grid(bus=bus,
-                                                    grid=circuit,
-                                                    var_factory=var_factory,
-                                                    device_to_skip=api_object)
-            else:
-                if emt_bus_shell_matches_grid_topology(bus=bus, grid=circuit):
-                    bus.mark_emt_model_grid_synchronized()
-                else:
-                    pass
-        else:
-            synchronize_emt_bus_shell_with_grid(bus=bus,
-                                                grid=circuit,
-                                                var_factory=var_factory,
-                                                device_to_skip=api_object)
-    else:
-        invalid_shell: bool = bus.emt_model.empty()
-        if not invalid_shell:
-            try:
-                get_bus_emt_algebraic_vars(bus.emt_model)
-            except (AttributeError, TypeError, ValueError):
-                invalid_shell = True
-            else:
-                pass
-        else:
-            pass
 
-        if invalid_shell:
-            phase_mask: list[bool]
-            if bus.is_dc:
-                phase_mask = list((False, False, False, False))
-            else:
-                phase_mask = list((False, True, True, True))
-            bus.emt_model = BusEmtTemplate(
-                vf=var_factory,
-                mask=phase_mask,
-                is_dc=bus.is_dc,
-                name=f"{bus.name}_emt_template",
-            ).block
-        else:
-            pass
+    if circuit is not None:
+        synchronize_emt_bus_shell_with_grid(bus=bus,
+                                            grid=circuit,
+                                            var_factory=var_factory,
+                                            device_to_skip=api_object)
+    else:
+        pass
+
 
 
 def initialize_connected_bus_models_for_editor_assignment(api_object: ALL_DEV_TYPES,
@@ -365,27 +323,29 @@ def initialize_connected_bus_models_for_editor_assignment(api_object: ALL_DEV_TY
         if bus is None:
             pass
         elif mode == DynamicSimulationMode.RMS:
-            _initialize_editor_assigned_rms_bus_model(bus=bus, var_factory=var_factory)
+            initialize_editor_assigned_rms_bus_model(bus=bus, var_factory=var_factory)
         elif mode == DynamicSimulationMode.EMT:
-            _initialize_editor_assigned_emt_bus_model(bus=bus,
-                                                      api_object=api_object,
-                                                      circuit=circuit,
-                                                      var_factory=var_factory)
+            if circuit is not None:
+                synchronize_emt_bus_shell_with_grid(bus=bus,
+                                                    grid=circuit,
+                                                    var_factory=var_factory,
+                                                    device_to_skip=api_object)
         else:
             raise ValueError(f"Unsupported dynamic editor mode {mode}")
     elif isinstance(api_object, BranchParent):
         if mode == DynamicSimulationMode.RMS:
-            _initialize_editor_assigned_rms_bus_model(bus=api_object.bus_from, var_factory=var_factory)
-            _initialize_editor_assigned_rms_bus_model(bus=api_object.bus_to, var_factory=var_factory)
+            initialize_editor_assigned_rms_bus_model(bus=api_object.bus_from, var_factory=var_factory)
+            initialize_editor_assigned_rms_bus_model(bus=api_object.bus_to, var_factory=var_factory)
         elif mode == DynamicSimulationMode.EMT:
-            _initialize_editor_assigned_emt_bus_model(bus=api_object.bus_from,
-                                                      api_object=api_object,
-                                                      circuit=circuit,
-                                                      var_factory=var_factory)
-            _initialize_editor_assigned_emt_bus_model(bus=api_object.bus_to,
-                                                      api_object=api_object,
-                                                      circuit=circuit,
-                                                      var_factory=var_factory)
+            if circuit is not None:
+                synchronize_emt_bus_shell_with_grid(bus=api_object.bus_from,
+                                                    grid=circuit,
+                                                    var_factory=var_factory,
+                                                    device_to_skip=api_object)
+                synchronize_emt_bus_shell_with_grid(bus=api_object.bus_to,
+                                                    grid=circuit,
+                                                    var_factory=var_factory,
+                                                    device_to_skip=api_object)
             if not api_object.emt_model.empty() and circuit is not None:
                 reconcile_saved_emt_model_against_current_topology(device=api_object,
                                                                    grid=circuit,

@@ -289,21 +289,6 @@ def get_structural_port_key(variable: Var) -> tuple[str, str]:
     else:
         return "name", variable.name
 
-
-def build_port_index_by_key(variables: List[Var]) -> Dict[tuple[str, str], int]:
-    """Index one ordered port list by semantic key.
-
-    :param variables: Ordered input or output variables.
-    :return: Semantic-key to port-index lookup.
-    """
-    result: Dict[tuple[str, str], int] = dict()
-    port_index: int
-    variable: Var
-    for port_index, variable in enumerate(variables):
-        result[get_structural_port_key(variable)] = port_index
-    return result
-
-
 def build_integrator_port_keys(block: Block, is_input: bool) -> List[tuple[str, str]]:
     """Build stable keys for the ports of one configurable integrator.
 
@@ -1313,19 +1298,6 @@ def get_root_interface_container_port_reference(
         return None
 
 
-def _get_port_direction(is_output: bool) -> str:
-    """
-    Return the serialized port-direction label.
-
-    :param is_output: Whether the port is one output.
-    :return: ``output`` or ``input``.
-    """
-    if is_output:
-        return "output"
-    else:
-        return "input"
-
-
 def resolve_unique_root_interface_var(
         root_vars: List[Var],
         wrapper_var: Var | None,
@@ -1762,55 +1734,6 @@ def build_expected_root_interface_ref_order(block_type: BlockType,
     else:
         return list()
 
-
-def register_legacy_interface_uid_alias(
-        aliases: Dict[int, int | None],
-        old_uid: int | None,
-        repaired_uid: int,
-) -> None:
-    """
-    Register one unambiguous legacy interface UID replacement.
-
-    :param aliases: Legacy-to-current UID lookup table.
-    :param old_uid: Legacy UID observed in persisted data.
-    :param repaired_uid: Current diagram-node UID.
-    :return: None.
-    """
-    if old_uid is None or old_uid == repaired_uid:
-        pass
-    elif old_uid not in aliases:
-        aliases[old_uid] = repaired_uid
-    elif aliases[old_uid] != repaired_uid:
-        aliases[old_uid] = None
-    else:
-        pass
-
-
-def synchronize_matching_mapping_var_name(
-        block_model: Block | None,
-        reference_var: Var,
-        new_name: str,
-) -> None:
-    """
-    Rename matching mapped variables in one bus-side symbolic block.
-
-    :param block_model: RMS or EMT bus model, or ``None``.
-    :param reference_var: Renamed editor-side interface variable.
-    :param new_name: New symbolic name.
-    :return: None.
-    """
-    if block_model is not None:
-        mapped_var: Var | None
-        for mapped_var in block_model.external_mapping.values():
-            if (mapped_var is not None
-                    and mapped_var.non_mutable_uid == reference_var.non_mutable_uid):
-                mapped_var.set_name(new_name)
-            else:
-                pass
-    else:
-        pass
-
-
 class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     """
     DynamicModelEditorGUI
@@ -2075,30 +1998,30 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if self.is_root_editor:
             if self.mode == DynamicSimulationMode.RMS:
                 if isinstance(self.api_object, InjectionParent):
-                    dialog_models._initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus,
-                                                                            var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus,
+                                                                           var_factory=self.var_factory)
                 elif isinstance(self.api_object, BranchParent):
-                    dialog_models._initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_from,
-                                                                            var_factory=self.var_factory)
-                    dialog_models._initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_to,
-                                                                            var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_from,
+                                                                           var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_to,
+                                                                           var_factory=self.var_factory)
                 else:
                     pass
             elif self.mode == DynamicSimulationMode.EMT:
                 if isinstance(self.api_object, InjectionParent):
-                    dialog_models._initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus,
-                                                                            api_object=self.api_object,
-                                                                            circuit=self.circuit,
-                                                                            var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus,
+                                                                           api_object=self.api_object,
+                                                                           circuit=self.circuit,
+                                                                           var_factory=self.var_factory)
                 elif isinstance(self.api_object, BranchParent):
-                    dialog_models._initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_from,
-                                                                            api_object=self.api_object,
-                                                                            circuit=self.circuit,
-                                                                            var_factory=self.var_factory)
-                    dialog_models._initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_to,
-                                                                            api_object=self.api_object,
-                                                                            circuit=self.circuit,
-                                                                            var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_from,
+                                                                           api_object=self.api_object,
+                                                                           circuit=self.circuit,
+                                                                           var_factory=self.var_factory)
+                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_to,
+                                                                           api_object=self.api_object,
+                                                                           circuit=self.circuit,
+                                                                           var_factory=self.var_factory)
                 else:
                     pass
             else:
@@ -3494,13 +3417,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             list((360,)),
             Qt.Orientation.Horizontal,
         )
-
-    def get_library_dock_widget(self) -> QtWidgets.QDockWidget | None:
-        """Return the fixed Library dock owned by this editor.
-
-        :return: Library dock, or ``None`` after editor teardown.
-        """
-        return self._library_dock
 
     def center_block_properties_dialogue(
             self,
@@ -4907,45 +4823,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
         self._refresh_all_variable_displays()
-
-    def _restore_missing_decomposed_layout_connections(self) -> None:
-        """
-        Restore arrows omitted by legacy decomposed equation diagrams.
-
-        A previous editor path persisted every ELK-generated node but created
-        its edges only as temporary scene items. The subsequent scene rebuild
-        erased those arrows, leaving a recognizable diagram with generated
-        block types and no persisted branches. Recompute only the edges while
-        retaining every saved node position.
-
-        :return: None.
-        """
-        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-        child_block: Block
-        scene_item: QGraphicsItem | None
-
-        for child_block in self.main_block.children:
-            scene_item = self.get_scene_item_by_block_uid(child_block.uid)
-            if isinstance(scene_item, (
-                    graph.BlockItem,
-                    graph.MeasurementsItem,
-                    graph.GenericBlockItem,
-                    graph.RoundBaseArithmeticOpItem,
-                    graph.RectBaseArithmeticOpItem,
-                    graph.PairedItem,
-            )):
-                items_by_uid[child_block.uid] = scene_item
-            else:
-                pass
-
-        layout_graph: SugiyamaGraph = self._build_elk_layout_graph(
-            child_blocks=self.main_block.children,
-            input_output_blocks=list(),
-        )
-        self._connect_items_from_layout(
-            items_by_uid=items_by_uid,
-            layout_graph=layout_graph,
-        )
 
     def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
         """
@@ -6802,387 +6679,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         )
         upsert_dynamic_connection_intent(block=self.main_block, intent=entry)
 
-    def _record_template_root_interface_connection_intents(self) -> None:
-        """
-        Record template-derived root-interface intents for currently active template links.
-
-        :return: None.
-        """
-        if self.mode != DynamicSimulationMode.EMT or not self.is_root_editor:
-            return
-        else:
-            pass
-
-        if self.api_object.emt_template is None:
-            return
-        else:
-            pass
-
-        child_block: Block
-        input_var: Var
-        output_var: Var
-        existing_entry: DynamicConnectionIntent | None
-        new_entry: DynamicConnectionIntent
-
-        for child_block in self.main_block.children:
-            if get_root_interface_container_type(
-                    block_model=child_block,
-                    diagram=self.diagram,
-            ) is not None:
-                pass
-            else:
-                for input_var in child_block.in_vars:
-                    if input_var.ref is None:
-                        pass
-                    else:
-                        existing_entry = find_matching_dynamic_connection_intent(
-                            block=self.main_block,
-                            origin=DynamicConnectionIntentOrigin.TEMPLATE_DERIVED,
-                            root_reference=input_var.ref,
-                            direction=DynamicConnectionIntentDirection.INPUT,
-                            internal_block_uid=child_block.uid,
-                            internal_variable_uid=input_var.non_mutable_uid,
-                        )
-                        if existing_entry is None:
-                            new_entry = DynamicConnectionIntent(
-                                origin=DynamicConnectionIntentOrigin.TEMPLATE_DERIVED,
-                                root_reference=input_var.ref,
-                                direction=DynamicConnectionIntentDirection.INPUT,
-                                internal_block_uid=child_block.uid,
-                                internal_variable_uid=input_var.non_mutable_uid,
-                                suppressed=False,
-                            )
-                            upsert_dynamic_connection_intent(block=self.main_block, intent=new_entry)
-                        else:
-                            pass
-
-                for output_var in child_block.out_vars:
-                    if output_var.ref is None:
-                        pass
-                    else:
-                        existing_entry = find_matching_dynamic_connection_intent(
-                            block=self.main_block,
-                            origin=DynamicConnectionIntentOrigin.TEMPLATE_DERIVED,
-                            root_reference=output_var.ref,
-                            direction=DynamicConnectionIntentDirection.OUTPUT,
-                            internal_block_uid=child_block.uid,
-                            internal_variable_uid=output_var.non_mutable_uid,
-                        )
-                        if existing_entry is None:
-                            new_entry = DynamicConnectionIntent(
-                                origin=DynamicConnectionIntentOrigin.TEMPLATE_DERIVED,
-                                root_reference=output_var.ref,
-                                direction=DynamicConnectionIntentDirection.OUTPUT,
-                                internal_block_uid=child_block.uid,
-                                internal_variable_uid=output_var.non_mutable_uid,
-                                suppressed=False,
-                            )
-                            upsert_dynamic_connection_intent(block=self.main_block, intent=new_entry)
-                        else:
-                            pass
-
-        normalize_dynamic_connection_intents(self.main_block)
-
-    def _rematerialize_root_interface_intents(self) -> bool:
-        """
-        Rebuild active root-interface wires from persisted intent records.
-
-        :return: ``True`` when any connection item was created.
-        """
-        if self.mode != DynamicSimulationMode.EMT or not self.is_root_editor:
-            return False
-        else:
-            pass
-
-        changed: bool = False
-        entry: DynamicConnectionIntent
-        direction: DynamicConnectionIntentDirection
-        child_block: Block | None
-        wrapper_block: Block | None
-        wrapper_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | None
-        internal_item: graph.BlockItem | graph.GenericBlockItem | None
-        source_port: graph.PortItem | None
-        target_port: graph.PortItem | None
-        interface_reference: VarPowerFlowReferenceType | None
-        candidate_block_type: BlockType
-        internal_port_index: int | None
-        wrapper_port_index: int | None
-        matching_endpoint_count: int
-        child_candidate: Block
-        candidate_vars: List[Var]
-        candidate_port_index: int
-        candidate_var: Var
-        candidate_semantic_reference: VarPowerFlowReferenceType | None
-
-        for entry in self.main_block.connection_intents:
-            if entry.is_suppressed():
-                pass
-            else:
-                direction = entry.get_direction()
-                interface_reference = entry.get_root_reference()
-                child_block = self.get_block_from_main_block(entry.get_internal_block_uid())
-                source_port = None
-                target_port = None
-                wrapper_block = None
-                wrapper_port_index = None
-
-                if child_block is None:
-                    pass
-                else:
-                    internal_port_index = self._find_intent_internal_port_index(
-                        child_block=child_block,
-                        direction=direction,
-                        internal_variable_uid=entry.get_internal_variable_uid(),
-                        fallback_reference=interface_reference,
-                    )
-                    if internal_port_index is None:
-                        pass
-                    else:
-                        if direction == DynamicConnectionIntentDirection.INPUT:
-                            current_internal_var: Var = child_block.in_vars[internal_port_index]
-                        else:
-                            current_internal_var = child_block.out_vars[internal_port_index]
-                        if current_internal_var.non_mutable_uid != entry.get_internal_variable_uid():
-                            entry.set_internal_variable_uid(current_internal_var.non_mutable_uid)
-                        else:
-                            pass
-                        interface_reference = self._resolve_persisted_intent_interface_reference(
-                            persisted_reference=interface_reference,
-                            child_block=child_block,
-                            direction=direction,
-                            internal_variable_uid=entry.get_internal_variable_uid(),
-                        )
-                        if interface_reference is not None:
-                            entry.set_root_reference(root_reference=interface_reference)
-                        else:
-                            pass
-
-                        if direction == DynamicConnectionIntentDirection.INPUT:
-                            candidate_block_type = BlockType.INPUT_CONN
-                        else:
-                            candidate_block_type = BlockType.OUTPUT_CONN
-
-                        matching_endpoint_count = 0
-                        for child_candidate in self.main_block.children:
-                            if get_root_interface_container_type(
-                                    block_model=child_candidate,
-                                    diagram=self.diagram,
-                            ) == candidate_block_type:
-                                if candidate_block_type == BlockType.INPUT_CONN:
-                                    candidate_vars = child_candidate.out_vars
-                                else:
-                                    candidate_vars = child_candidate.in_vars
-
-                                candidate_semantic_reference = self._get_semantic_root_interface_reference(
-                                    wrapper_block=child_candidate,
-                                    block_type=candidate_block_type,
-                                )
-
-                                for candidate_port_index, candidate_var in enumerate(candidate_vars):
-                                    if (
-                                            candidate_var.ref == interface_reference
-                                            or (
-                                                len(candidate_vars) == 1
-                                                and candidate_semantic_reference == interface_reference
-                                            )
-                                    ):
-                                        wrapper_block = child_candidate
-                                        wrapper_port_index = candidate_port_index
-                                        matching_endpoint_count += 1
-                                    else:
-                                        pass
-                            else:
-                                pass
-
-                        # A duplicated semantic endpoint is unsafe to replay because
-                        # the persisted intent cannot choose between its candidates.
-                        if matching_endpoint_count != 1:
-                            wrapper_block = None
-                            wrapper_port_index = None
-                        else:
-                            pass
-
-                        if wrapper_block is None or wrapper_port_index is None:
-                            pass
-                        else:
-                            wrapper_item = self.get_scene_item_by_block_uid(wrapper_block.uid)
-                            internal_item = self.get_scene_item_by_block_uid(child_block.uid)
-                            if wrapper_item is None or internal_item is None:
-                                pass
-                            else:
-                                if direction == DynamicConnectionIntentDirection.INPUT:
-                                    if wrapper_port_index < len(wrapper_item.outputs) and internal_port_index < len(
-                                            internal_item.inputs):
-                                        source_port = wrapper_item.outputs[wrapper_port_index]
-                                        target_port = internal_item.inputs[internal_port_index]
-                                    else:
-                                        pass
-                                else:
-                                    if wrapper_port_index < len(wrapper_item.inputs) and internal_port_index < len(
-                                            internal_item.outputs):
-                                        source_port = internal_item.outputs[internal_port_index]
-                                        target_port = wrapper_item.inputs[wrapper_port_index]
-                                    else:
-                                        pass
-
-                                if source_port is None or target_port is None:
-                                    pass
-                                elif self._connection_exists_between_ports(source_port, target_port):
-                                    pass
-                                else:
-                                    self.attach_new_connection_item(
-                                        item=graph.ConnectionItem(source_port=source_port,
-                                                                  target_port=target_port,
-                                                                  diagram=self.diagram,
-                                                                  editor=self),
-                                        refresh_variable_displays=False,
-                                    )
-                                    changed = True
-
-        normalize_dynamic_connection_intents(self.main_block)
-        if changed:
-            self._refresh_all_variable_displays()
-        else:
-            pass
-        return changed
-
-    def _find_intent_internal_port_index(self,
-                                         child_block: Block,
-                                         direction: DynamicConnectionIntentDirection,
-                                         internal_variable_uid: int,
-                                         fallback_reference: VarPowerFlowReferenceType | None = None) -> int | None:
-        """
-        Find the current graphical port position from a stable variable UID.
-
-        :param child_block: Internal block targeted by the intent.
-        :param direction: Connection direction.
-        :param internal_variable_uid: Non-mutable UID of the target variable.
-        :param fallback_reference: Semantic reference used after a generated port is recreated.
-        :return: Current port index or ``None`` when the variable is unavailable.
-        """
-        variables: List[Var]
-        port_index: int
-        candidate_var: Var
-
-        if direction == DynamicConnectionIntentDirection.INPUT:
-            variables = child_block.in_vars
-        else:
-            variables = child_block.out_vars
-
-        for port_index, candidate_var in enumerate(variables):
-            if candidate_var.non_mutable_uid == internal_variable_uid:
-                return port_index
-            else:
-                pass
-
-        matching_reference_index: int | None = None
-        matching_reference_count: int = 0
-        if fallback_reference is not None:
-            for port_index, candidate_var in enumerate(variables):
-                if candidate_var.ref == fallback_reference:
-                    matching_reference_index = port_index
-                    matching_reference_count += 1
-                else:
-                    pass
-        else:
-            pass
-
-        if matching_reference_count == 1:
-            return matching_reference_index
-        else:
-            return None
-
-    def _resolve_persisted_intent_interface_reference(
-            self,
-            persisted_reference: VarPowerFlowReferenceType,
-            child_block: Block,
-            direction: DynamicConnectionIntentDirection,
-            internal_variable_uid: int,
-    ) -> VarPowerFlowReferenceType | None:
-        """
-        Resolve one persisted intent to the current side-specific root reference.
-
-        Older branch-editor user intents may store a shared bus reference such
-        as ``v_A``. The connected internal Pi/template port still carries the
-        unambiguous side-specific reference, so it can upgrade the intent to
-        ``vf_A`` or ``vt_A`` during reopen.
-
-        :param persisted_reference: Reference stored in the intent record.
-        :param child_block: Internal block targeted by the intent.
-        :param direction: Internal port direction.
-        :param internal_variable_uid: Internal variable non-mutable UID.
-        :return: Current root-interface reference, or ``None`` when unavailable.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        available_refs: set[VarPowerFlowReferenceType]
-        internal_var: Var | None = None
-        internal_port_index: int | None
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-        available_refs = set(expected_inputs_by_ref.keys()) | set(expected_outputs_by_ref.keys())
-
-        if persisted_reference in available_refs:
-            return persisted_reference
-        else:
-            pass
-
-        if not isinstance(self.api_object, BranchParent):
-            return None
-        else:
-            internal_port_index = self._find_intent_internal_port_index(
-                child_block=child_block,
-                direction=direction,
-                internal_variable_uid=internal_variable_uid,
-                fallback_reference=persisted_reference,
-            )
-
-        if internal_port_index is None:
-            pass
-        elif direction == DynamicConnectionIntentDirection.INPUT:
-            internal_var = child_block.in_vars[internal_port_index]
-        else:
-            internal_var = child_block.out_vars[internal_port_index]
-
-        if internal_var is not None and internal_var.ref in available_refs:
-            return internal_var.ref
-        else:
-            return None
-
-    def _canonicalize_persisted_root_interface_intents(self) -> None:
-        """
-        Upgrade legacy root-interface intents before graphical connection replay.
-
-        Earlier editor builds recorded the graphical port direction instead of
-        the root contract direction and persisted shared branch voltage refs.
-        Canonicalizing before ``rebuild_scene_from_diagram`` prevents restored
-        wires from appending a second, corrected record beside each legacy one.
-
-        :return: None.
-        """
-        entry: DynamicConnectionIntent
-        child_block: Block | None
-        canonical_reference: VarPowerFlowReferenceType | None
-
-        normalize_dynamic_connection_intents(self.main_block)
-
-        for entry in self.main_block.connection_intents:
-            child_block = self.get_block_from_main_block(entry.get_internal_block_uid())
-            if child_block is None:
-                pass
-            else:
-                canonical_reference = self._resolve_persisted_intent_interface_reference(
-                    persisted_reference=entry.get_root_reference(),
-                    child_block=child_block,
-                    direction=entry.get_direction(),
-                    internal_variable_uid=entry.get_internal_variable_uid(),
-                )
-                if canonical_reference is not None:
-                    entry.set_root_reference(root_reference=canonical_reference)
-                else:
-                    pass
-
-        normalize_dynamic_connection_intents(self.main_block)
 
     def supports_routing_graph_connection(self, item: graph.ConnectionItem) -> bool:
         """
@@ -8087,9 +7583,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 Vf_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
 
                 if Vf_dc is not None:
-                    self.main_block.in_vars.append(Vf_dc)
+                    # Keep the bus identity while giving the working block its own variable.
+                    Vf_dc_working_block: Var = self.var_factory.add_var(
+                        name="Vf_dc",
+                        reference=Vf_dc.ref,
+                        network_conn=Vf_dc.network_conn,
+                        uid=Vf_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vf_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vdc, Vf_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vdc, Vf_dc_working_block),)))
                     # add connection variables (currents)
                     If_dc = self.var_factory.add_var('net_conn_If_dc', VarPowerFlowReferenceType.If_dc, True)
                     self.main_block.out_vars.append(If_dc)
@@ -8100,9 +7603,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 vf_N, vf_A, vf_B, vf_C = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
 
                 if vf_N is not None:
-                    self.main_block.in_vars.append(vf_N)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vf_N_working_block: Var = self.var_factory.add_var(
+                        name="vf_N",
+                        reference=vf_N.ref,
+                        network_conn=vf_N.network_conn,
+                        uid=vf_N.uid,
+                    )
+                    self.main_block.in_vars.append(vf_N_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vf_N, vf_N),)))
+                        dict(((VarPowerFlowReferenceType.vf_N, vf_N_working_block),)))
                     # add connection variables (currents)
                     if_N = self.var_factory.add_var('net_conn_if_N', VarPowerFlowReferenceType.if_N, True)
                     self.main_block.out_vars.append(if_N)
@@ -8110,9 +7620,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vf_A is not None:
-                    self.main_block.in_vars.append(vf_A)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vf_A_working_block: Var = self.var_factory.add_var(
+                        name="vf_A",
+                        reference=vf_A.ref,
+                        network_conn=vf_A.network_conn,
+                        uid=vf_A.uid,
+                    )
+                    self.main_block.in_vars.append(vf_A_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vf_A, vf_A),)))
+                        dict(((VarPowerFlowReferenceType.vf_A, vf_A_working_block),)))
                     # add connection variables (currents)
                     if_A = self.var_factory.add_var('net_conn_if_A', VarPowerFlowReferenceType.if_A, True)
                     self.main_block.out_vars.append(if_A)
@@ -8120,9 +7637,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vf_B is not None:
-                    self.main_block.in_vars.append(vf_B)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vf_B_working_block: Var = self.var_factory.add_var(
+                        name="vf_B",
+                        reference=vf_B.ref,
+                        network_conn=vf_B.network_conn,
+                        uid=vf_B.uid,
+                    )
+                    self.main_block.in_vars.append(vf_B_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vf_B, vf_B),)))
+                        dict(((VarPowerFlowReferenceType.vf_B, vf_B_working_block),)))
                     # add connection variables (currents)
                     if_B = self.var_factory.add_var('net_conn_if_B', VarPowerFlowReferenceType.if_B, True)
                     self.main_block.out_vars.append(if_B)
@@ -8130,9 +7654,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vf_C is not None:
-                    self.main_block.in_vars.append(vf_C)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vf_C_working_block: Var = self.var_factory.add_var(
+                        name="vf_C",
+                        reference=vf_C.ref,
+                        network_conn=vf_C.network_conn,
+                        uid=vf_C.uid,
+                    )
+                    self.main_block.in_vars.append(vf_C_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vf_C, vf_C),)))
+                        dict(((VarPowerFlowReferenceType.vf_C, vf_C_working_block),)))
                     # add connection variables (currents)
                     if_C = self.var_factory.add_var('net_conn_if_C', VarPowerFlowReferenceType.if_C, True)
                     self.main_block.out_vars.append(if_C)
@@ -8145,9 +7676,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 Vt_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
 
                 if Vt_dc is not None:
-                    self.main_block.in_vars.append(Vt_dc)
+                    # Keep the bus identity while giving the working block its own variable.
+                    Vt_dc_working_block: Var = self.var_factory.add_var(
+                        name="Vt_dc",
+                        reference=Vt_dc.ref,
+                        network_conn=Vt_dc.network_conn,
+                        uid=Vt_dc.uid,
+                    )
+                    self.main_block.in_vars.append(Vt_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc),)))
+                        dict(((VarPowerFlowReferenceType.Vt_dc, Vt_dc_working_block),)))
                     # add connection variables (currents)
                     It_dc = self.var_factory.add_var('net_conn_It_dc', VarPowerFlowReferenceType.It_dc, True)
                     self.main_block.out_vars.append(It_dc)
@@ -8159,9 +7697,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 vt_N, vt_A, vt_B, vt_C = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
 
                 if vt_N is not None:
-                    self.main_block.in_vars.append(vt_N)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vt_N_working_block: Var = self.var_factory.add_var(
+                        name="vt_N",
+                        reference=vt_N.ref,
+                        network_conn=vt_N.network_conn,
+                        uid=vt_N.uid,
+                    )
+                    self.main_block.in_vars.append(vt_N_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vt_N, vt_N),)))
+                        dict(((VarPowerFlowReferenceType.vt_N, vt_N_working_block),)))
                     # add connection variables (currents)
                     it_N = self.var_factory.add_var('net_conn_it_N', VarPowerFlowReferenceType.it_N, True)
                     self.main_block.out_vars.append(it_N)
@@ -8169,9 +7714,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vt_A is not None:
-                    self.main_block.in_vars.append(vt_A)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vt_A_working_block: Var = self.var_factory.add_var(
+                        name="vt_A",
+                        reference=vt_A.ref,
+                        network_conn=vt_A.network_conn,
+                        uid=vt_A.uid,
+                    )
+                    self.main_block.in_vars.append(vt_A_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vt_A, vt_A),)))
+                        dict(((VarPowerFlowReferenceType.vt_A, vt_A_working_block),)))
                     # add connection variables (currents)
                     it_A = self.var_factory.add_var('net_conn_it_A', VarPowerFlowReferenceType.it_A, True)
                     self.main_block.out_vars.append(it_A)
@@ -8179,9 +7731,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vt_B is not None:
-                    self.main_block.in_vars.append(vt_B)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vt_B_working_block: Var = self.var_factory.add_var(
+                        name="vt_B",
+                        reference=vt_B.ref,
+                        network_conn=vt_B.network_conn,
+                        uid=vt_B.uid,
+                    )
+                    self.main_block.in_vars.append(vt_B_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vt_B, vt_B),)))
+                        dict(((VarPowerFlowReferenceType.vt_B, vt_B_working_block),)))
                     # add connection variables (currents)
                     it_B = self.var_factory.add_var('net_conn_it_B', VarPowerFlowReferenceType.it_B, True)
                     self.main_block.out_vars.append(it_B)
@@ -8189,9 +7748,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if vt_C is not None:
-                    self.main_block.in_vars.append(vt_C)
+                    # Keep the bus identity while giving the working block its own variable.
+                    vt_C_working_block: Var = self.var_factory.add_var(
+                        name="vt_C",
+                        reference=vt_C.ref,
+                        network_conn=vt_C.network_conn,
+                        uid=vt_C.uid,
+                    )
+                    self.main_block.in_vars.append(vt_C_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.vt_C, vt_C),)))
+                        dict(((VarPowerFlowReferenceType.vt_C, vt_C_working_block),)))
                     # add connection variables (currents)
                     it_C = self.var_factory.add_var('net_conn_it_C', VarPowerFlowReferenceType.it_C, True)
                     self.main_block.out_vars.append(it_C)
@@ -8210,9 +7776,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 Vdc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus.emt_model)
 
                 if Vdc is not None:
-                    self.main_block.in_vars.append(Vdc)
+                    # Keep the bus identity while giving the working block its own variable.
+                    Vdc_working_block: Var = self.var_factory.add_var(
+                        name="Vdc",
+                        reference=Vdc.ref,
+                        network_conn=Vdc.network_conn,
+                        uid=Vdc.uid,
+                    )
+                    self.main_block.in_vars.append(Vdc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vdc, Vdc),)))
+                        dict(((VarPowerFlowReferenceType.Vdc, Vdc_working_block),)))
                     # add connection variables (currents)
                     Idc = self.var_factory.add_var('net_conn_Idc', VarPowerFlowReferenceType.Idc, True)
                     self.main_block.out_vars.append(Idc)
@@ -8223,9 +7796,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 v_N, v_A, v_B, v_C = get_bus_emt_algebraic_vars(self.api_object.bus.emt_model)
 
                 if v_N is not None:
-                    self.main_block.in_vars.append(v_N)
+                    # Keep the bus identity while giving the working block its own variable.
+                    v_N_working_block: Var = self.var_factory.add_var(
+                        name="v_N",
+                        reference=v_N.ref,
+                        network_conn=v_N.network_conn,
+                        uid=v_N.uid,
+                    )
+                    self.main_block.in_vars.append(v_N_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.v_N, v_N),)))
+                        dict(((VarPowerFlowReferenceType.v_N, v_N_working_block),)))
                     # add connection variables
                     i_N = self.var_factory.add_var('net_conn_i_N', VarPowerFlowReferenceType.i_N, True)
                     self.main_block.out_vars.append(i_N)
@@ -8234,9 +7814,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if v_A is not None:
-                    self.main_block.in_vars.append(v_A)
+                    # Keep the bus identity while giving the working block its own variable.
+                    v_A_working_block: Var = self.var_factory.add_var(
+                        name="v_A",
+                        reference=v_A.ref,
+                        network_conn=v_A.network_conn,
+                        uid=v_A.uid,
+                    )
+                    self.main_block.in_vars.append(v_A_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.v_A, v_A),)))
+                        dict(((VarPowerFlowReferenceType.v_A, v_A_working_block),)))
                     # add connection variables
                     i_A = self.var_factory.add_var('net_conn_i_A', VarPowerFlowReferenceType.i_A, True)
                     self.main_block.out_vars.append(i_A)
@@ -8245,9 +7832,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if v_B is not None:
-                    self.main_block.in_vars.append(v_B)
+                    # Keep the bus identity while giving the working block its own variable.
+                    v_B_working_block: Var = self.var_factory.add_var(
+                        name="v_B",
+                        reference=v_B.ref,
+                        network_conn=v_B.network_conn,
+                        uid=v_B.uid,
+                    )
+                    self.main_block.in_vars.append(v_B_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.v_B, v_B),)))
+                        dict(((VarPowerFlowReferenceType.v_B, v_B_working_block),)))
                     # add connection variables
                     i_B = self.var_factory.add_var('net_conn_i_B', VarPowerFlowReferenceType.i_B, True)
                     self.main_block.out_vars.append(i_B)
@@ -8256,9 +7850,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
                 if v_C is not None:
-                    self.main_block.in_vars.append(v_C)
+                    # Keep the bus identity while giving the working block its own variable.
+                    v_C_working_block: Var = self.var_factory.add_var(
+                        name="v_C",
+                        reference=v_C.ref,
+                        network_conn=v_C.network_conn,
+                        uid=v_C.uid,
+                    )
+                    self.main_block.in_vars.append(v_C_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.v_C, v_C),)))
+                        dict(((VarPowerFlowReferenceType.v_C, v_C_working_block),)))
                     # add connection variables
                     i_C = self.var_factory.add_var('net_conn_i_C', VarPowerFlowReferenceType.i_C, True)
                     self.main_block.out_vars.append(i_C)
@@ -8853,197 +8454,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return False
 
-    def _remove_legacy_root_self_nodes(self) -> bool:
-        """
-        Remove persisted diagram nodes that incorrectly represent the container.
-
-        Root editor containers are never operations. An empty non-root leaf is
-        also only an editable boundary: older editor versions persisted a copy
-        of that leaf between its own ports, which made an empty ``Generic``
-        appear to contain itself. Removing that stale node also migrates files
-        saved while that regression was present.
-
-        :return: ``True`` when any invalid self node or connection was removed.
-        """
-        node_uids_to_remove: list[int] = list()
-        node_uid: int
-        node: BlockDiagramNode
-        changed: bool = False
-        block_type: BlockType | None
-
-        remove_self_nodes: bool = self.is_root_editor or (
-                not self.main_block.children
-                and not block_has_internal_equation_content(self.main_block)
-        )
-        if not remove_self_nodes:
-            return False
-        else:
-            pass
-
-        for node_uid, node in self.diagram.node_data.items():
-            if node.tpe in BlockType.__members__:
-                block_type = BlockType[node.tpe]
-            else:
-                block_type = None
-
-            if block_type in set((BlockType.INPUT_CONN, BlockType.OUTPUT_CONN,)):
-                pass
-            elif node.device_uid == self.main_block.uid:
-                node_uids_to_remove.append(node_uid)
-            else:
-                pass
-
-        connection_uids_to_remove: list[int] = list()
-        connection_uid: int
-        connection_record: BlockDiagramConnection
-        for connection_uid, connection_record in self.diagram.con_data.items():
-            if connection_record.from_uid in node_uids_to_remove or connection_record.to_uid in node_uids_to_remove:
-                connection_uids_to_remove.append(connection_uid)
-            else:
-                pass
-
-        for connection_uid in connection_uids_to_remove:
-            changed = self._remove_persisted_root_interface_connection_by_uid(connection_uid=connection_uid) or changed
-
-        for node_uid in node_uids_to_remove:
-            del self.diagram.node_data[node_uid]
-            changed = True
-
-        return changed
-
-    def _remove_root_interface_wrapper_connections_for_uid(self, wrapper_uid: int) -> None:
-        """
-        Remove every persisted wire connected to one root-interface wrapper.
-
-        :param wrapper_uid: Wrapper block UID and diagram-node UID.
-        :return: None.
-        """
-        connection_items: list[graph.ConnectionItem] = list()
-        scene_item: QGraphicsItem
-        connection_item: graph.ConnectionItem
-
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, graph.ConnectionItem):
-                if scene_item.con_uid in self.diagram.con_data:
-                    connection_record = self.diagram.con_data[scene_item.con_uid]
-                    if connection_record.from_uid == wrapper_uid or connection_record.to_uid == wrapper_uid:
-                        connection_items.append(scene_item)
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                pass
-
-        for connection_item in connection_items:
-            self.remove_connection_item(connection_item)
-
-        stale_connection_uids: list[int] = list()
-        connection_uid: int
-        connection_record: BlockDiagramConnection
-        for connection_uid, connection_record in self.diagram.con_data.items():
-            if connection_record.from_uid == wrapper_uid or connection_record.to_uid == wrapper_uid:
-                stale_connection_uids.append(connection_uid)
-            else:
-                pass
-
-        for connection_uid in stale_connection_uids:
-            self._remove_persisted_root_interface_connection_by_uid(connection_uid=connection_uid)
-
-    def _remove_persisted_root_interface_connection_by_uid(self, connection_uid: int) -> bool:
-        """
-        Remove one persisted root-interface wire symbolically without a live scene item.
-
-        :param connection_uid: Persisted diagram connection UID.
-        :return: ``True`` when one persisted connection was removed.
-        """
-        connection_record: BlockDiagramConnection | None = self.diagram.con_data.get(connection_uid, None)
-        source_block: Block | None
-        target_block: Block | None
-        source_block_item: graph.BlockItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem | graph.PairedItem | None
-        target_block_item: graph.BlockItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.UnOpItem | graph.PairedItem | None
-        source_port: graph.PortItem | None = None
-        target_port: graph.PortItem | None = None
-        removed: bool = False
-
-        if connection_record is None:
-            return False
-        else:
-            pass
-
-        source_block = self.get_block_from_main_block(connection_record.from_uid)
-        target_block = self.get_block_from_main_block(connection_record.to_uid)
-
-        if source_block is not None and 0 <= connection_record.port_number_from < len(source_block.out_vars):
-            source_block_item = self.get_scene_item_by_block_uid(source_block.uid)
-            if source_block_item is not None and connection_record.port_number_from < len(source_block_item.outputs):
-                source_port = source_block_item.outputs[connection_record.port_number_from]
-            else:
-                pass
-        else:
-            pass
-
-        if target_block is not None and 0 <= connection_record.port_number_to < len(target_block.in_vars):
-            target_block_item = self.get_scene_item_by_block_uid(target_block.uid)
-            if target_block_item is not None and connection_record.port_number_to < len(target_block_item.inputs):
-                target_port = target_block_item.inputs[connection_record.port_number_to]
-            else:
-                pass
-        else:
-            pass
-
-        if source_port is not None and target_port is not None:
-            self._unregister_symbolic_connection_between_ports(source_port, target_port)
-        else:
-            pass
-
-        del self.diagram.con_data[connection_uid]
-        if self._qt_routing_session is not None:
-            self._qt_routing_session.remove_connection(connection_uid)
-        else:
-            pass
-
-        removed = True
-        return removed
-
-    def _remove_root_interface_wrapper_by_uid(self, wrapper_uid: int) -> bool:
-        """
-        Remove one protected root-interface wrapper block and diagram node.
-
-        :param wrapper_uid: Wrapper block UID and diagram-node UID.
-        :return: ``True`` when the wrapper existed and was removed.
-        """
-        child_block: Block
-        kept_children: list[Block] = list()
-        wrapper_removed: bool = False
-        scene_item: QGraphicsItem
-
-        self._remove_root_interface_wrapper_connections_for_uid(wrapper_uid=wrapper_uid)
-
-        for child_block in self.main_block.children:
-            if child_block.uid == wrapper_uid:
-                wrapper_removed = True
-            else:
-                kept_children.append(child_block)
-        self.main_block.children = kept_children
-
-        if wrapper_uid in self.diagram.node_data:
-            del self.diagram.node_data[wrapper_uid]
-            wrapper_removed = True
-        else:
-            pass
-
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, graph.ProtectedConnectionBlockItem):
-                if scene_item.subsys is not None and scene_item.subsys.uid == wrapper_uid:
-                    self.scene.remove_block_item(block_uid=wrapper_uid, item=scene_item)
-                else:
-                    pass
-            else:
-                pass
-
-        return wrapper_removed
-
     def _get_semantic_root_interface_reference(
             self,
             wrapper_block: Block,
@@ -9123,443 +8533,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
-    def _find_protected_wrapper_blocks_by_ref(self) -> tuple[
-        dict[VarPowerFlowReferenceType, Block], dict[VarPowerFlowReferenceType, Block]]:
-        """
-        Index live protected wrapper child blocks by root-interface reference.
-
-        :return: ``(input_wrappers_by_ref, output_wrappers_by_ref)``.
-        """
-        input_wrappers_by_ref: dict[VarPowerFlowReferenceType, Block] = dict()
-        output_wrappers_by_ref: dict[VarPowerFlowReferenceType, Block] = dict()
-        child_block: Block
-        semantic_reference: VarPowerFlowReferenceType | None
-
-        for child_block in self.main_block.children:
-            if not is_root_interface_wrapper_block(block_model=child_block,
-                                                   diagram=self.diagram):
-                pass
-            elif len(child_block.out_vars) == 1 and len(child_block.in_vars) == 0:
-                semantic_reference = self._get_semantic_root_interface_reference(
-                    wrapper_block=child_block,
-                    block_type=BlockType.INPUT_CONN,
-                )
-                if semantic_reference is not None:
-                    input_wrappers_by_ref[semantic_reference] = child_block
-                else:
-                    pass
-            elif len(child_block.in_vars) == 1 and len(child_block.out_vars) == 0:
-                semantic_reference = self._get_semantic_root_interface_reference(
-                    wrapper_block=child_block,
-                    block_type=BlockType.OUTPUT_CONN,
-                )
-                if semantic_reference is not None:
-                    output_wrappers_by_ref[semantic_reference] = child_block
-                else:
-                    pass
-            else:
-                pass
-
-        return input_wrappers_by_ref, output_wrappers_by_ref
-
-    def _remove_stale_root_interface_duplicate_children(self) -> bool:
-        """
-        Remove leaked non-wrapper root-interface child shells from the root block.
-
-        Some reopen paths can keep stale one-port child shells such as ``v_A`` or
-        ``net_conn_i_A`` in ``main_block.children`` even though the authoritative
-        root interface is already represented by protected wrappers. Those leaked
-        shells are not real internal dynamic-model blocks and must not appear as
-        regular rectangles on the canvas.
-
-        :return: ``True`` when any leaked child shell was removed.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        kept_children: List[Block] = list()
-        child_block: Block
-        interface_var: Var | None
-        changed: bool = False
-        node_uid_to_remove: List[int] = list()
-        node_uid: int
-        node: BlockDiagramNode
-
-        if not self.is_root_editor:
-            return False
-        else:
-            pass
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-
-        for child_block in self.main_block.children:
-            interface_var = get_single_interface_var(child_block)
-
-            if is_root_interface_wrapper_block(block_model=child_block,
-                                               diagram=self.diagram):
-                kept_children.append(child_block)
-            elif interface_var is None or interface_var.ref is None:
-                kept_children.append(child_block)
-            elif len(child_block.children) > 0:
-                kept_children.append(child_block)
-            elif len(child_block.algebraic_vars) > 0:
-                kept_children.append(child_block)
-            elif len(child_block.state_vars) > 0:
-                kept_children.append(child_block)
-            elif len(child_block.diff_vars) > 0:
-                kept_children.append(child_block)
-            elif len(child_block.parameters) > 0:
-                kept_children.append(child_block)
-            elif len(child_block.out_vars) == 1 and len(child_block.in_vars) == 0:
-                if interface_var.ref in expected_inputs_by_ref:
-                    changed = True
-                    node_uid_to_remove.append(child_block.uid)
-                else:
-                    kept_children.append(child_block)
-            elif len(child_block.in_vars) == 1 and len(child_block.out_vars) == 0:
-                if interface_var.ref in expected_outputs_by_ref:
-                    changed = True
-                    node_uid_to_remove.append(child_block.uid)
-                else:
-                    kept_children.append(child_block)
-            else:
-                kept_children.append(child_block)
-
-        self.main_block.children = kept_children
-
-        for node_uid in node_uid_to_remove:
-            if node_uid in self.diagram.node_data:
-                del self.diagram.node_data[node_uid]
-            else:
-                pass
-
-        if changed:
-            stale_connection_uids: List[int] = list()
-            connection_uid: int
-            connection_record: BlockDiagramConnection
-            for connection_uid, connection_record in self.diagram.con_data.items():
-                if connection_record.from_uid in node_uid_to_remove or connection_record.to_uid in node_uid_to_remove:
-                    stale_connection_uids.append(connection_uid)
-                else:
-                    pass
-
-            for connection_uid in stale_connection_uids:
-                self._remove_persisted_root_interface_connection_by_uid(connection_uid=connection_uid)
-        else:
-            pass
-
-        return changed
-
-    def _ensure_root_interface_wrapper_blocks_exist(self,
-                                                    create_missing: bool = True) -> bool:
-        """
-        Ensure every authoritative root EMT ref has one wrapper child block.
-
-        :param create_missing: Whether missing wrapper blocks may be created.
-        :return: ``True`` when any wrapper block was created.
-        """
-        changed: bool = False
-        input_wrappers_by_ref: dict[VarPowerFlowReferenceType, Block]
-        output_wrappers_by_ref: dict[VarPowerFlowReferenceType, Block]
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        root_var: Var
-        wrapper_block: Block
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-        input_wrappers_by_ref, output_wrappers_by_ref = self._find_protected_wrapper_blocks_by_ref()
-        preserved_non_wrapper_children: list[Block] = list()
-        unresolved_wrapper_children: list[Block] = list()
-        ordered_wrapper_children: list[Block] = list()
-        child_block: Block
-        seen_wrapper_ids: set[int] = set()
-        reference: VarPowerFlowReferenceType
-        root_var_candidate: Var
-
-        for reference, root_var in expected_inputs_by_ref.items():
-            for root_var_candidate in self.main_block.in_vars:
-                if root_var_candidate.ref == reference:
-                    root_var = root_var_candidate
-                    break
-                else:
-                    pass
-
-            if reference not in input_wrappers_by_ref and create_missing:
-                wrapper_block = Block(name=root_var.name)
-                wrapper_block.out_vars = list((root_var,))
-                self.main_block.add(wrapper_block)
-                self.diagram.add_node(name=wrapper_block.name,
-                                      x=100.0,
-                                      y=100.0 + (100.0 * len(input_wrappers_by_ref)),
-                                      tpe=BlockType.INPUT_CONN.name,
-                                      device_uid=wrapper_block.uid)
-                input_wrappers_by_ref[reference] = wrapper_block
-                changed = True
-            else:
-                pass
-
-        for reference, root_var in expected_outputs_by_ref.items():
-            for root_var_candidate in self.main_block.out_vars:
-                if root_var_candidate.ref == reference:
-                    root_var = root_var_candidate
-                    break
-                else:
-                    pass
-
-            if reference not in output_wrappers_by_ref and create_missing:
-                wrapper_block = Block(name=root_var.name)
-                wrapper_block.in_vars = list((root_var,))
-                self.main_block.add(wrapper_block)
-                self.diagram.add_node(name=wrapper_block.name,
-                                      x=1020.0,
-                                      y=100.0 + (100.0 * len(output_wrappers_by_ref)),
-                                      tpe=BlockType.OUTPUT_CONN.name,
-                                      device_uid=wrapper_block.uid)
-                output_wrappers_by_ref[reference] = wrapper_block
-                changed = True
-            else:
-                pass
-
-        for child_block in self.main_block.children:
-            if not is_root_interface_wrapper_block(block_model=child_block,
-                                                   diagram=self.diagram):
-                preserved_non_wrapper_children.append(child_block)
-            else:
-                pass
-
-        for reference in sorted(input_wrappers_by_ref.keys(), key=get_reference_sort_key):
-            if id(input_wrappers_by_ref[reference]) in seen_wrapper_ids:
-                changed = True
-            else:
-                ordered_wrapper_children.append(input_wrappers_by_ref[reference])
-                seen_wrapper_ids.add(id(input_wrappers_by_ref[reference]))
-
-        for reference in sorted(output_wrappers_by_ref.keys(), key=get_reference_sort_key):
-            if id(output_wrappers_by_ref[reference]) in seen_wrapper_ids:
-                changed = True
-            else:
-                ordered_wrapper_children.append(output_wrappers_by_ref[reference])
-                seen_wrapper_ids.add(id(output_wrappers_by_ref[reference]))
-
-        for child_block in self.main_block.children:
-            if not is_root_interface_wrapper_block(block_model=child_block,
-                                                   diagram=self.diagram):
-                pass
-            elif id(child_block) in seen_wrapper_ids:
-                pass
-            elif len(child_block.out_vars) == 1 and len(child_block.in_vars) == 0:
-                reference = self._get_semantic_root_interface_reference(
-                    wrapper_block=child_block,
-                    block_type=BlockType.INPUT_CONN,
-                )
-                if reference is None:
-                    unresolved_wrapper_children.append(child_block)
-                    seen_wrapper_ids.add(id(child_block))
-                else:
-                    changed = True
-            elif len(child_block.in_vars) == 1 and len(child_block.out_vars) == 0:
-                reference = self._get_semantic_root_interface_reference(
-                    wrapper_block=child_block,
-                    block_type=BlockType.OUTPUT_CONN,
-                )
-                if reference is None:
-                    unresolved_wrapper_children.append(child_block)
-                    seen_wrapper_ids.add(id(child_block))
-                else:
-                    changed = True
-            else:
-                unresolved_wrapper_children.append(child_block)
-                seen_wrapper_ids.add(id(child_block))
-
-        self.main_block.children = (
-                preserved_non_wrapper_children
-                + ordered_wrapper_children
-                + unresolved_wrapper_children
-        )
-
-        return changed
-
-    def _refresh_interface_wrapper_scene_items(self) -> None:
-        """
-        Refresh visible protected-wrapper names and tooltips after reconciliation.
-
-        :return: None.
-        """
-        scene_item: QGraphicsItem
-
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, graph.ProtectedConnectionBlockItem):
-                scene_item.refresh_block_name()
-                scene_item.refresh_port_metadata()
-            else:
-                pass
-
-    def _ensure_root_interface_wrapper_nodes_exist(self) -> bool:
-        """
-        Materialize missing protected-wrapper child blocks and diagram nodes.
-
-        Newly added derived root EMT refs must exist as protected connection ovals
-        before the scene rebuild runs, even when the saved diagram came from an
-        older smaller topology.
-
-        :return: ``True`` when any wrapper child or node was created.
-        """
-        changed: bool = False
-        interface_input_wrappers: dict[VarPowerFlowReferenceType, Block]
-        interface_output_wrappers: dict[VarPowerFlowReferenceType, Block]
-        reference: VarPowerFlowReferenceType
-        root_var: Var
-        existing_y_values: list[float] = list()
-        next_input_y: float
-        next_output_y: float
-        wrapper_block: Block | None
-        node_uid: int
-        node: BlockDiagramNode
-        kept_non_interface_nodes: list[tuple[int, BlockDiagramNode]] = list()
-        wrapper_block_for_node: Block | None
-        interface_var: Var | None
-        existing_input_positions: dict[VarPowerFlowReferenceType, tuple[float, float]] = dict()
-        existing_output_positions: dict[VarPowerFlowReferenceType, tuple[float, float]] = dict()
-        existing_input_node_uids: dict[VarPowerFlowReferenceType, int] = dict()
-        existing_output_node_uids: dict[VarPowerFlowReferenceType, int] = dict()
-        rebuilt_node_data: dict[int, BlockDiagramNode] = dict()
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        ordered_input_refs: list[VarPowerFlowReferenceType]
-        ordered_output_refs: list[VarPowerFlowReferenceType]
-
-        if not self.is_root_editor:
-            return False
-        else:
-            pass
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-        ordered_input_refs = build_expected_root_interface_ref_order(block_type=BlockType.INPUT_CONN,
-                                                                     input_refs=expected_inputs_by_ref,
-                                                                     output_refs=expected_outputs_by_ref)
-        ordered_output_refs = build_expected_root_interface_ref_order(block_type=BlockType.OUTPUT_CONN,
-                                                                      input_refs=expected_inputs_by_ref,
-                                                                      output_refs=expected_outputs_by_ref)
-
-        changed = self._ensure_root_interface_wrapper_blocks_exist(create_missing=True) or changed
-        interface_input_wrappers, interface_output_wrappers = self._find_protected_wrapper_blocks_by_ref()
-
-        for node_uid, node in self.diagram.node_data.items():
-            if node.tpe in set((BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name,)):
-                existing_y_values.append(node.y)
-                wrapper_block_for_node = self.get_block_from_main_block(node.device_uid)
-                if wrapper_block_for_node is None and node.device_uid != node_uid:
-                    wrapper_block_for_node = self.get_block_from_main_block(node_uid)
-                else:
-                    pass
-
-                if wrapper_block_for_node is None:
-                    reference = None
-                elif node.tpe == BlockType.INPUT_CONN.name:
-                    reference = self._get_semantic_root_interface_reference(
-                        wrapper_block=wrapper_block_for_node,
-                        block_type=BlockType.INPUT_CONN,
-                    )
-                else:
-                    reference = self._get_semantic_root_interface_reference(
-                        wrapper_block=wrapper_block_for_node,
-                        block_type=BlockType.OUTPUT_CONN,
-                    )
-
-                if reference is not None:
-                    if node.tpe == BlockType.INPUT_CONN.name:
-                        existing_input_positions[reference] = (node.x, node.y)
-                        existing_input_node_uids[reference] = node_uid
-                    else:
-                        existing_output_positions[reference] = (node.x, node.y)
-                        existing_output_node_uids[reference] = node_uid
-                else:
-                    pass
-            else:
-                kept_non_interface_nodes.append((node_uid, node))
-
-        if len(existing_y_values) > 0:
-            next_input_y = min(existing_y_values)
-            next_output_y = max(existing_y_values)
-        else:
-            next_input_y = 100.0
-            next_output_y = 100.0
-
-        for reference in sorted(expected_inputs_by_ref.keys(), key=get_reference_sort_key):
-            root_var = expected_inputs_by_ref[reference]
-            wrapper_block = interface_input_wrappers.get(reference, None)
-            if wrapper_block is None:
-                wrapper_block = Block(name=root_var.name)
-                wrapper_block.out_vars = list((root_var,))
-                self.main_block.add(wrapper_block)
-                changed = True
-            elif wrapper_block.uid != existing_input_node_uids.get(reference, wrapper_block.uid):
-                changed = True
-            else:
-                pass
-
-            wrapper_block.out_vars = list((root_var,))
-            wrapper_block.in_vars = list()
-            wrapper_block.set_name(root_var.name)
-
-            stored_position = existing_input_positions.get(reference, None)
-            if stored_position is None:
-                node_x = 100.0
-                node_y = next_input_y
-            else:
-                node_x, node_y = stored_position
-            self.diagram.add_node(name=wrapper_block.name,
-                                  x=node_x,
-                                  y=node_y,
-                                  tpe=BlockType.INPUT_CONN.name,
-                                  device_uid=wrapper_block.uid)
-            rebuilt_node_data[wrapper_block.uid] = self.diagram.node_data[wrapper_block.uid]
-            next_input_y += 100.0
-
-        expected_output_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        for root_var in self.main_block.out_vars:
-            if root_var.ref is not None:
-                expected_output_by_ref[root_var.ref] = root_var
-            else:
-                pass
-
-        for reference in sorted(expected_outputs_by_ref.keys(), key=get_reference_sort_key):
-            root_var = expected_output_by_ref[reference]
-            wrapper_block = interface_output_wrappers.get(reference, None)
-            if wrapper_block is None:
-                wrapper_block = Block(name=root_var.name)
-                wrapper_block.in_vars = list((root_var,))
-                self.main_block.add(wrapper_block)
-                changed = True
-            elif wrapper_block.uid != existing_output_node_uids.get(reference, wrapper_block.uid):
-                changed = True
-            else:
-                pass
-
-            wrapper_block.in_vars = list((root_var,))
-            wrapper_block.out_vars = list()
-            wrapper_block.set_name(root_var.name)
-
-            stored_position = existing_output_positions.get(reference, None)
-            if stored_position is None:
-                node_x = 1020.0
-                node_y = next_output_y
-            else:
-                node_x, node_y = stored_position
-            self.diagram.add_node(name=wrapper_block.name,
-                                  x=node_x,
-                                  y=node_y,
-                                  tpe=BlockType.OUTPUT_CONN.name,
-                                  device_uid=wrapper_block.uid)
-            rebuilt_node_data[wrapper_block.uid] = self.diagram.node_data[wrapper_block.uid]
-            next_output_y += 100.0
-
-        self.diagram.node_data = dict()
-        for node_uid, node in kept_non_interface_nodes:
-            self.diagram.node_data[node_uid] = node
-        self.diagram.node_data.update(rebuilt_node_data)
-
-        return changed
-
     def _materialize_missing_root_interface_scene_items(
             self,
             uid_to_blockitem: Dict[
@@ -9636,523 +8609,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         block_item.setPos(QPointF(node.x, node.y))
                         uid_to_blockitem[node_uid] = block_item
 
-    def _disconnect_all_root_interface_wires(self) -> bool:
-        """
-        Remove every connection incident to any protected root-interface wrapper.
-
-        :return: ``True`` when any live or persisted root-interface connection was removed.
-        """
-        wrapper_uids: set[int] = set()
-        child_block: Block
-        connection_uids_to_remove: list[int] = list()
-        connection_uid: int
-        connection_record: BlockDiagramConnection
-        changed: bool = False
-
-        for child_block in self.main_block.children:
-            if is_root_interface_wrapper_block(block_model=child_block,
-                                               diagram=self.diagram):
-                wrapper_uids.add(child_block.uid)
-            else:
-                pass
-
-        for child_block in self.main_block.children:
-            if child_block.uid in wrapper_uids:
-                changed = self._remove_root_interface_wrapper_connections_for_uid(child_block.uid) or changed
-            else:
-                pass
-
-        for connection_uid, connection_record in self.diagram.con_data.items():
-            if connection_record.from_uid in wrapper_uids or connection_record.to_uid in wrapper_uids:
-                connection_uids_to_remove.append(connection_uid)
-            else:
-                pass
-
-        for connection_uid in connection_uids_to_remove:
-            changed = self._remove_persisted_root_interface_connection_by_uid(connection_uid=connection_uid) or changed
-
-        return changed
-
-    def _rebuild_full_root_emt_interface_from_current_topology(self) -> bool:
-        """
-        Replace the full root EMT network interface from current synchronized bus shells.
-
-        :return: ``True`` when the root contract changed.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        current_input_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        current_output_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        interface_input_wrappers: dict[VarPowerFlowReferenceType, Block]
-        interface_output_wrappers: dict[VarPowerFlowReferenceType, Block]
-        changed: bool = False
-        reference: VarPowerFlowReferenceType
-        root_var: Var
-        mapping_key: VarPowerFlowReferenceType
-        has_unpersisted_template_terminal_child: bool = False
-        child_block: Block
-        child_input: Var
-        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
-            for child_block in self.main_block.children:
-                for child_input in child_block.in_vars:
-                    if child_input.ref in (
-                            VarPowerFlowReferenceType.vf_N,
-                            VarPowerFlowReferenceType.vf_A,
-                            VarPowerFlowReferenceType.vf_B,
-                            VarPowerFlowReferenceType.vf_C,
-                            VarPowerFlowReferenceType.Vf_dc,
-                            VarPowerFlowReferenceType.vt_N,
-                            VarPowerFlowReferenceType.vt_A,
-                            VarPowerFlowReferenceType.vt_B,
-                            VarPowerFlowReferenceType.vt_C,
-                            VarPowerFlowReferenceType.Vt_dc,
-                    ):
-                        has_unpersisted_template_terminal_child = True
-                    else:
-                        pass
-        else:
-            pass
-        is_template_backed_branch: bool = (
-                isinstance(self.api_object, BranchParent)
-                and (
-                        self.api_object.emt_template is not None
-                        or has_unpersisted_template_terminal_child
-                )
-        )
-
-        expected_inputs_by_ref, expected_outputs_by_ref = build_expected_root_emt_interface_for_device(self.api_object)
-
-        for root_var in self.main_block.in_vars:
-            if root_var.ref is not None:
-                current_input_by_ref[root_var.ref] = root_var
-            else:
-                pass
-
-        for root_var in self.main_block.out_vars:
-            if root_var.ref is not None:
-                current_output_by_ref[root_var.ref] = root_var
-            else:
-                pass
-
-        self._ensure_root_interface_wrapper_blocks_exist(create_missing=False)
-        interface_input_wrappers, interface_output_wrappers = self._find_protected_wrapper_blocks_by_ref()
-
-        changed = self._disconnect_all_root_interface_wires() or changed
-
-        for reference in list(current_input_by_ref.keys()):
-            if reference not in expected_inputs_by_ref:
-                wrapper_block = interface_input_wrappers.get(reference, None)
-                if wrapper_block is not None:
-                    changed = self._remove_root_interface_wrapper_by_uid(wrapper_uid=wrapper_block.uid) or changed
-                else:
-                    pass
-                self._remove_root_connection_var(connection_var=current_input_by_ref[reference], direction="input")
-                changed = True
-            else:
-                pass
-
-        for reference in list(current_output_by_ref.keys()):
-            if reference not in expected_outputs_by_ref:
-                wrapper_block = interface_output_wrappers.get(reference, None)
-                if wrapper_block is not None:
-                    changed = self._remove_root_interface_wrapper_by_uid(wrapper_uid=wrapper_block.uid) or changed
-                else:
-                    pass
-                self._remove_root_connection_var(connection_var=current_output_by_ref[reference], direction="output")
-                changed = True
-            else:
-                pass
-
-        rebuilt_input_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        if is_template_backed_branch:
-            rebuilt_inputs: list[Var] = list()
-            for reference, authoritative_bus_input in expected_inputs_by_ref.items():
-                existing_input: Var | None = current_input_by_ref.get(reference, None)
-                if existing_input is None:
-                    rebuilt_input: Var = self.var_factory.add_var(
-                        name=reference.name,
-                        reference=reference,
-                    )
-                    changed = True
-                else:
-                    rebuilt_input = existing_input
-
-                # A template-backed branch owns distinct vf/vt endpoints. The
-                # bus v_* variable remains the physical source for each one.
-                self.var_factory.add_connections(
-                    vars_to_subs=list((rebuilt_input,)),
-                    incoming_vars=list((authoritative_bus_input,)),
-                )
-                rebuilt_inputs.append(rebuilt_input)
-                rebuilt_input_by_ref[reference] = rebuilt_input
-            self.main_block.in_vars = rebuilt_inputs
-        else:
-            self.main_block.in_vars = [
-                expected_inputs_by_ref[reference]
-                for reference in expected_inputs_by_ref.keys()
-            ]
-            for reference, authoritative_input in expected_inputs_by_ref.items():
-                rebuilt_input_by_ref[reference] = authoritative_input
-
-        rebuilt_outputs: list[Var] = list()
-        for reference in expected_outputs_by_ref.keys():
-            existing_output: Var | None = current_output_by_ref.get(reference, None)
-            if existing_output is not None:
-                existing_output._network_conn = True
-                rebuilt_outputs.append(existing_output)
-            else:
-                rebuilt_outputs.append(self.var_factory.add_var(name=build_expected_root_emt_output_name(reference),
-                                                                reference=reference,
-                                                                network_conn=True))
-                changed = True
-        self.main_block.out_vars = rebuilt_outputs
-
-        for mapping_key in list(self.main_block.external_mapping.keys()):
-            if isinstance(mapping_key, VarPowerFlowReferenceType) and self._is_emt_interface_reference(mapping_key):
-                del self.main_block.external_mapping[mapping_key]
-            else:
-                pass
-
-        for reference, rebuilt_input in rebuilt_input_by_ref.items():
-            self.main_block.external_mapping[reference] = rebuilt_input
-
-        for root_var in self.main_block.out_vars:
-            if root_var.ref is not None:
-                self.main_block.external_mapping[root_var.ref] = root_var
-            else:
-                pass
-
-        for reference, rebuilt_input in rebuilt_input_by_ref.items():
-            wrapper_block = interface_input_wrappers.get(reference, None)
-            if wrapper_block is not None:
-                wrapper_block.out_vars = list((rebuilt_input,))
-                wrapper_block.in_vars = list()
-                wrapper_block.set_name(rebuilt_input.name)
-            else:
-                pass
-
-        for reference in expected_outputs_by_ref.keys():
-            wrapper_block = interface_output_wrappers.get(reference, None)
-            current_output = self.main_block.external_mapping.get(reference, None)
-            if wrapper_block is not None and current_output is not None:
-                wrapper_block.in_vars = list((current_output,))
-                wrapper_block.out_vars = list()
-                wrapper_block.set_name(current_output.name)
-            else:
-                pass
-
-        # The wrapper maps captured before reconciliation can reference blocks that
-        # were removed or replaced during the same shrink/expand cycle. Rebuild the
-        # authoritative wrapper index before regenerating wrapper nodes.
-        self._ensure_root_interface_wrapper_blocks_exist(create_missing=True)
-        changed = self._ensure_root_interface_wrapper_nodes_exist() or changed
-        self._materialize_missing_non_interface_diagram_nodes()
-        self._refresh_interface_wrapper_scene_items()
-        return changed
-
-    def _branch_root_contract_is_stale_against_expected_topology(self) -> bool:
-        """
-        Return whether the branch root working copy differs from the authoritative live contract.
-
-        :return: ``True`` when the branch root contract must be rebuilt from authoritative refs.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        current_input_refs: set[VarPowerFlowReferenceType] = set()
-        current_output_refs: set[VarPowerFlowReferenceType] = set()
-        root_var: Var
-
-        if not isinstance(self.api_object, BranchParent):
-            return False
-        elif self.mode != DynamicSimulationMode.EMT:
-            return False
-        else:
-            pass
-
-        expected_inputs_by_ref, expected_outputs_by_ref = build_expected_root_emt_interface_for_device(self.api_object)
-
-        for root_var in self.main_block.in_vars:
-            if root_var.ref is None:
-                pass
-            else:
-                current_input_refs.add(root_var.ref)
-
-        for root_var in self.main_block.out_vars:
-            if root_var.ref is None:
-                pass
-            else:
-                current_output_refs.add(root_var.ref)
-
-        if current_input_refs != set(expected_inputs_by_ref.keys()):
-            return True
-        elif current_output_refs != set(expected_outputs_by_ref.keys()):
-            return True
-        else:
-            return False
-
-    def reconcile_root_emt_topology_now(self) -> bool:
-        """
-        Synchronize live bus shells and reconcile the current root EMT working copy.
-
-        :return: ``True`` when the working root contract changed structurally.
-        """
-        topology_changed: bool = False
-
-        if not self.is_root_editor or self.mode != DynamicSimulationMode.EMT:
-            return False
-        else:
-            pass
-
-        dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
-                                                                            circuit=self.circuit,
-                                                                            var_factory=self.var_factory,
-                                                                            mode=self.mode)
-        topology_changed = self._reconcile_root_emt_interface_from_current_topology()
-
-        if topology_changed:
-            self.has_unapplied_changes = True
-            self.changes_applied = False
-        else:
-            pass
-
-        return topology_changed
-
-    def _reconcile_root_emt_interface_from_current_topology(self) -> bool:
-        """
-        Reconcile the working-copy EMT root interface against the live bus shells.
-
-        :return: ``True`` when the working model or diagram changed structurally.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        current_input_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        current_output_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
-        interface_input_wrappers: dict[VarPowerFlowReferenceType, Block]
-        interface_output_wrappers: dict[VarPowerFlowReferenceType, Block]
-        changed: bool = False
-        created_initial_authoritative_interface: bool = False
-        root_var: Var
-        reference: VarPowerFlowReferenceType
-        has_unpersisted_template_terminal_child: bool = False
-        child_block: Block
-        child_input: Var
-        if isinstance(self.api_object, BranchParent) and not self.main_block.diagram.node_data:
-            for child_block in self.main_block.children:
-                for child_input in child_block.in_vars:
-                    if child_input.ref in (
-                            VarPowerFlowReferenceType.vf_N,
-                            VarPowerFlowReferenceType.vf_A,
-                            VarPowerFlowReferenceType.vf_B,
-                            VarPowerFlowReferenceType.vf_C,
-                            VarPowerFlowReferenceType.Vf_dc,
-                            VarPowerFlowReferenceType.vt_N,
-                            VarPowerFlowReferenceType.vt_A,
-                            VarPowerFlowReferenceType.vt_B,
-                            VarPowerFlowReferenceType.vt_C,
-                            VarPowerFlowReferenceType.Vt_dc,
-                    ):
-                        has_unpersisted_template_terminal_child = True
-                    else:
-                        pass
-        else:
-            pass
-        is_template_backed_branch: bool = (
-                isinstance(self.api_object, BranchParent)
-                and (
-                        self.api_object.emt_template is not None
-                        or has_unpersisted_template_terminal_child
-                )
-        )
-
-        if not self.is_root_editor or self.mode != DynamicSimulationMode.EMT:
-            return False
-        else:
-            pass
-
-        if self._branch_root_contract_is_stale_against_expected_topology():
-            return self._rebuild_full_root_emt_interface_from_current_topology()
-        else:
-            pass
-
-        expected_inputs_by_ref, expected_outputs_by_ref = build_expected_root_emt_interface_for_device(self.api_object)
-
-        for root_var in self.main_block.in_vars:
-            if root_var.ref is not None:
-                current_input_by_ref[root_var.ref] = root_var
-            else:
-                pass
-
-        for root_var in self.main_block.out_vars:
-            if root_var.ref is not None:
-                current_output_by_ref[root_var.ref] = root_var
-            else:
-                pass
-
-        interface_input_wrappers, interface_output_wrappers = self._find_protected_wrapper_blocks_by_ref()
-
-        if len(current_input_by_ref) == 0 and len(current_output_by_ref) == 0 and len(
-                interface_input_wrappers) == 0 and len(interface_output_wrappers) == 0:
-            created_initial_authoritative_interface = True
-        else:
-            pass
-
-        removed_input_refs: list[VarPowerFlowReferenceType] = sorted(
-            [ref for ref in current_input_by_ref.keys() if ref not in expected_inputs_by_ref],
-            key=get_reference_sort_key)
-        removed_output_refs: list[VarPowerFlowReferenceType] = sorted(
-            [ref for ref in current_output_by_ref.keys() if ref not in expected_outputs_by_ref],
-            key=get_reference_sort_key)
-        added_input_refs: list[VarPowerFlowReferenceType] = sorted(
-            [ref for ref in expected_inputs_by_ref.keys() if ref not in current_input_by_ref],
-            key=get_reference_sort_key)
-        added_output_refs: list[VarPowerFlowReferenceType] = sorted(
-            [ref for ref in expected_outputs_by_ref.keys() if ref not in current_output_by_ref],
-            key=get_reference_sort_key)
-
-        if len(removed_input_refs) > 0 or len(removed_output_refs) > 0:
-            return self._rebuild_full_root_emt_interface_from_current_topology()
-        else:
-            pass
-
-        missing_input_wrapper_refs: list[VarPowerFlowReferenceType] = [
-            ref for ref in expected_inputs_by_ref.keys()
-            if not created_initial_authoritative_interface and interface_input_wrappers.get(ref, None) is None
-        ]
-        missing_output_wrapper_refs: list[VarPowerFlowReferenceType] = [
-            ref for ref in expected_outputs_by_ref.keys()
-            if not created_initial_authoritative_interface and interface_output_wrappers.get(ref, None) is None
-        ]
-
-        for reference in removed_input_refs:
-            wrapper_block = interface_input_wrappers.get(reference, None)
-            if wrapper_block is not None:
-                changed = self._remove_root_interface_wrapper_by_uid(wrapper_uid=wrapper_block.uid) or changed
-            else:
-                pass
-
-            self._remove_root_connection_var(connection_var=current_input_by_ref[reference], direction="input")
-            changed = True
-
-        for reference in removed_output_refs:
-            wrapper_block = interface_output_wrappers.get(reference, None)
-            if wrapper_block is not None:
-                changed = self._remove_root_interface_wrapper_by_uid(wrapper_uid=wrapper_block.uid) or changed
-            else:
-                pass
-
-            self._remove_root_connection_var(connection_var=current_output_by_ref[reference], direction="output")
-            changed = True
-
-        for reference, authoritative_input in expected_inputs_by_ref.items():
-            existing_input: Var | None = current_input_by_ref.get(reference, None)
-            if is_template_backed_branch:
-                if existing_input is None:
-                    root_input: Var = self.var_factory.add_var(
-                        name=reference.name,
-                        reference=reference,
-                    )
-                    self.main_block.in_vars.append(root_input)
-                    self.main_block.external_mapping[reference] = root_input
-                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
-                                                                                                    None) is None:
-                        wrapper_block = Block(name=root_input.name)
-                        wrapper_block.out_vars = list((root_input,))
-                        self.main_block.add(wrapper_block)
-                        interface_input_wrappers[reference] = wrapper_block
-                    else:
-                        pass
-                    changed = True
-                else:
-                    root_input = existing_input
-                    self.main_block.external_mapping[reference] = root_input
-
-                # Only direct branch templates expose side-specific vf/vt root
-                # variables that must remain separate from the bus identity.
-                self.var_factory.add_connections(
-                    vars_to_subs=list((root_input,)),
-                    incoming_vars=list((authoritative_input,)),
-                )
-            else:
-                if existing_input is None:
-                    root_input = authoritative_input
-                    self.main_block.in_vars.append(root_input)
-                    self.main_block.external_mapping[reference] = root_input
-                    if not created_initial_authoritative_interface and interface_input_wrappers.get(reference,
-                                                                                                    None) is None:
-                        wrapper_block = Block(name=root_input.name)
-                        wrapper_block.out_vars = list((root_input,))
-                        self.main_block.add(wrapper_block)
-                        interface_input_wrappers[reference] = wrapper_block
-                    else:
-                        pass
-                    changed = True
-                else:
-                    if existing_input is authoritative_input:
-                        pass
-                    else:
-                        if reference in missing_input_wrapper_refs:
-                            self.main_block.update_model(existing_input, authoritative_input)
-                            rehash_block_tree_var_keyed_dicts(root_block=self.root_block)
-                            changed = True
-                        else:
-                            pass
-                    root_input = authoritative_input
-                    self.main_block.external_mapping[reference] = root_input
-
-            wrapper_block = interface_input_wrappers.get(reference, None)
-            if wrapper_block is not None:
-                wrapper_block.out_vars = list((root_input,))
-                wrapper_block.in_vars = list()
-                wrapper_block.set_name(root_input.name)
-            else:
-                pass
-
-        for reference, authoritative_output in expected_outputs_by_ref.items():
-            existing_output: Var | None = current_output_by_ref.get(reference, None)
-            if existing_output is None:
-                new_output_name: str = build_expected_root_emt_output_name(reference=reference)
-                new_output: Var = self.var_factory.add_var(name=new_output_name,
-                                                           reference=reference,
-                                                           network_conn=True)
-                self.main_block.out_vars.append(new_output)
-                self.main_block.external_mapping[reference] = new_output
-                if not created_initial_authoritative_interface and interface_output_wrappers.get(reference,
-                                                                                                 None) is None:
-                    wrapper_block = Block(name=new_output.name)
-                    wrapper_block.in_vars = list((new_output,))
-                    self.main_block.add(wrapper_block)
-                    interface_output_wrappers[reference] = wrapper_block
-                else:
-                    pass
-                changed = True
-            else:
-                existing_output._network_conn = True
-                self.main_block.external_mapping[reference] = existing_output
-                wrapper_block = interface_output_wrappers.get(reference, None)
-                if wrapper_block is not None:
-                    wrapper_block.in_vars = list((existing_output,))
-                    wrapper_block.out_vars = list()
-                    wrapper_block.set_name(existing_output.name)
-                else:
-                    pass
-
-        if len(added_input_refs) > 0 or len(added_output_refs) > 0:
-            changed = True
-            changed = self._ensure_root_interface_wrapper_nodes_exist() or changed
-            self._materialize_missing_non_interface_diagram_nodes()
-        elif len(missing_input_wrapper_refs) > 0 or len(missing_output_wrapper_refs) > 0:
-            changed = True
-            self._materialize_missing_non_interface_diagram_nodes()
-        else:
-            pass
-
-        self._refresh_interface_wrapper_scene_items()
-
-        if created_initial_authoritative_interface:
-            return False
-        else:
-            return changed
-
     def _remove_shared_branch_emt_root_refs(self) -> None:
         """
         Remove shared AC EMT root refs from one branch root contract.
@@ -10210,709 +8666,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-    def _is_emt_interface_reference(self, reference: VarPowerFlowReferenceType | None) -> bool:
-        """
-        Return whether one reference belongs to the EMT AC editor interface.
-
-        The pruning step must only touch EMT phase-interface variables. Other
-        references, such as RMS quantities, DC quantities, parameters, or user
-        internals, must remain untouched when the editor applies the model.
-
-        :param reference: Reference carried by one root-interface variable.
-        :return: ``True`` when the reference is one EMT AC interface key.
-        """
-        emt_interface_refs: set[VarPowerFlowReferenceType] = set()
-        is_interface_reference: bool = False
-
-        emt_interface_refs.add(VarPowerFlowReferenceType.v_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.v_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.v_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.v_C)
-        emt_interface_refs.add(VarPowerFlowReferenceType.i_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.i_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.i_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.i_C)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vf_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vf_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vf_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vf_C)
-        emt_interface_refs.add(VarPowerFlowReferenceType.if_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.if_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.if_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.if_C)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vt_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vt_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vt_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.vt_C)
-        emt_interface_refs.add(VarPowerFlowReferenceType.it_N)
-        emt_interface_refs.add(VarPowerFlowReferenceType.it_A)
-        emt_interface_refs.add(VarPowerFlowReferenceType.it_B)
-        emt_interface_refs.add(VarPowerFlowReferenceType.it_C)
-
-        if reference is not None:
-            if reference in emt_interface_refs:
-                is_interface_reference = True
-            else:
-                is_interface_reference = False
-        else:
-            is_interface_reference = False
-
-        return is_interface_reference
-
-    def _materialize_missing_non_interface_diagram_nodes(self) -> None:
-        """
-        Add laid-out diagram nodes for non-interface blocks missing from the diagram.
-
-        Template-assigned models can exist as symbolic children without any saved
-        diagram node positions. Missing siblings are passed through the same
-        connection-aware layered layout as a wholly empty diagram instead of
-        sharing the old ``(0, 0)`` fallback position.
-
-        :return: None.
-        """
-        existing_node_uids: set[int] = set(self.diagram.node_data.keys())
-        child_block: Block
-        materializable_blocks: List[Block] = list()
-        missing_blocks: List[Block] = list()
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        interface_var: Var | None
-        layout_blocks: List[Block]
-        layout_graph: SugiyamaGraph
-        layout_result: EngineResult
-        block_positions: Dict[int, Tuple[float, float]]
-        existing_materialized_uids: set[int]
-        layout_offset_x: float = 0.0
-        layout_offset_y: float = 0.0
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-
-        for child_block in self.main_block.children:
-            interface_var = get_single_interface_var(child_block)
-            if is_root_interface_wrapper_block(block_model=child_block,
-                                               diagram=self.diagram):
-                # Derived root interface wrappers are rebuilt through the dedicated
-                # protected-wrapper path and must not be materialized as generic blocks.
-                pass
-            elif self.is_root_editor and interface_var is not None and interface_var.ref is not None:
-                if len(child_block.out_vars) == 1 and len(child_block.in_vars) == 0:
-                    if interface_var.ref in expected_inputs_by_ref:
-                        pass
-                    else:
-                        materializable_blocks.append(child_block)
-                elif len(child_block.in_vars) == 1 and len(child_block.out_vars) == 0:
-                    if interface_var.ref in expected_outputs_by_ref:
-                        pass
-                    else:
-                        materializable_blocks.append(child_block)
-                else:
-                    materializable_blocks.append(child_block)
-            else:
-                materializable_blocks.append(child_block)
-
-        missing_blocks = [
-            block_model for block_model in materializable_blocks
-            if block_model.uid not in existing_node_uids
-        ]
-        if len(missing_blocks) == 0:
-            return
-        else:
-            pass
-
-        existing_materialized_uids = set(
-            block_model.uid for block_model in materializable_blocks
-            if block_model.uid in existing_node_uids
-        )
-        if len(existing_materialized_uids) == 0:
-            layout_blocks = materializable_blocks
-        else:
-            # Existing nodes are user-owned positions. Lay out only newly
-            # materialized siblings in a separate column to their right.
-            layout_blocks = missing_blocks
-
-        layout_graph = self._build_elk_layout_graph(
-            child_blocks=layout_blocks,
-            input_output_blocks=list(),
-        )
-        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-        block_positions = {
-            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-            for node in layout_result.graph.children
-        }
-
-        if len(existing_materialized_uids) > 0:
-            existing_nodes: List[BlockDiagramNode] = [
-                self.diagram.node_data[node_uid]
-                for node_uid in existing_materialized_uids
-            ]
-            minimum_layout_x: float = min(position[0] for position in block_positions.values())
-            minimum_layout_y: float = min(position[1] for position in block_positions.values())
-            layout_offset_x = max(node.x for node in existing_nodes) + 320.0 - minimum_layout_x
-            layout_offset_y = min(node.y for node in existing_nodes) - minimum_layout_y
-        else:
-            pass
-
-        for child_block in missing_blocks:
-            child_position: Tuple[float, float] = block_positions.get(child_block.uid, (0.0, 0.0))
-            self.generate_block_item_for_block(
-                child_block,
-                x_pos=child_position[0] + layout_offset_x,
-                y_pos=child_position[1] + layout_offset_y,
-            )
-
-    def _rebuild_missing_non_interface_connections(
-            self,
-            rebuild_interface_connections: bool,
-    ) -> None:
-        """
-        Recreate inferred symbolic wires after auto-materializing missing blocks.
-
-        Symbolic connections between real model siblings remain authoritative on
-        every reopen. Root-interface connections are inferred only for a fresh
-        no-diagram bootstrap so explicitly partial user wiring stays partial.
-
-        :param rebuild_interface_connections: Whether fresh root wrappers should
-            also be connected to matching model ports.
-        :return: None.
-        """
-        items_list: list[graph.DynamicBlockGraphicsItem] = self._collect_non_interface_scene_items()
-
-        if len(items_list) > 0:
-            self._rebuild_visible_symbolic_connections(items_list)
-            if rebuild_interface_connections:
-                self._rebuild_editor_interface_graphical_connections(items_list)
-            else:
-                pass
-            self._refresh_all_variable_displays()
-        else:
-            pass
-
-    def _collect_non_interface_scene_items(self) -> list[graph.DynamicBlockGraphicsItem]:
-        """
-        Return the visible non-interface block items in the scene.
-
-        The reconnect pass operates only on real model blocks. The protected
-        editor interface wrappers are intentionally excluded from this list.
-
-        Arithmetic and unary decomposition items must be included because ELK
-        equation diagrams consist primarily of those specialized item types.
-
-        :return: Block items excluding editor interface wrappers.
-        """
-        items_list: list[graph.DynamicBlockGraphicsItem] = list()
-        scene_item: QGraphicsItem
-        node_data: BlockDiagramNode | None
-
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, (
-                    graph.BlockItem,
-                    graph.GenericBlockItem,
-                    graph.RoundBaseArithmeticOpItem,
-                    graph.RectBaseArithmeticOpItem,
-                    graph.PairedItem,
-            )):
-                if scene_item.subsys is not None:
-                    node_data: BlockDiagramNode | None = self.diagram.node_data.get(scene_item.subsys.uid, None)
-                else:
-                    node_data = None
-
-                if node_data is None:
-                    pass
-                elif node_data.tpe in set((BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name,)):
-                    pass
-                else:
-                    items_list.append(scene_item)
-            else:
-                pass
-
-        return items_list
-
-    def _rebuild_visible_symbolic_connections(self, items_list: List[graph.DynamicBlockGraphicsItem]) -> None:
-        """
-        Recreate missing symbolic wires between all visible non-interface blocks.
-
-        The saved diagram may miss some graphical arrows even when the symbolic
-        block graph still carries enough metadata to infer them. Re-run the
-        visible block-pair connection discovery so the scene reflects the actual
-        symbolic connectivity.
-
-        :param items_list: Visible non-interface block items.
-        :return: None.
-        """
-        item_source: graph.DynamicBlockGraphicsItem
-        item_target: graph.DynamicBlockGraphicsItem
-        pairs: list[tuple[Var, Var]]
-        power_flow_pairs: list[tuple[Var, Var]]
-
-        for item_source in items_list:
-            if item_source.subsys is None:
-                pass
-            else:
-                for item_target in items_list:
-                    if item_target.subsys is None:
-                        pass
-                    else:
-                        if item_source.subsys.uid == item_target.subsys.uid:
-                            pass
-                        else:
-                            pairs, power_flow_pairs = find_connections(item_source.subsys, item_target.subsys)
-                            self._create_missing_connection_items(item_source, item_target, pairs)
-                            self._create_missing_connection_items(item_source, item_target, power_flow_pairs)
-
-                            pairs, power_flow_pairs = find_connections(item_target.subsys, item_source.subsys)
-                            self._create_missing_connection_items(item_target, item_source, pairs)
-                            self._create_missing_connection_items(item_target, item_source, power_flow_pairs)
-
-    def _rebuild_editor_interface_graphical_connections(self, items_list: List[graph.DynamicBlockGraphicsItem]) -> None:
-        """
-        Recreate visible wires between editor interface blocks and visible model blocks.
-
-        Device-level EMT interfaces retain their topology-aware reference
-        translation. Nested RMS and atomic DAE editors additionally match ports
-        by their stable structural key, allowing ordinary shared-reference and
-        named signals to reconnect to their boundary wrappers after reopen.
-
-        :param items_list: Visible non-interface block items.
-        :return: None.
-        """
-        # In an RMS root editor, wires between the device connection variables
-        # and a block dropped from the Library are exclusively user-authored.
-        # Only nested editors may infer their own boundary-to-equation wiring.
-        # Fresh complete root models are bootstrapped separately by their ELK
-        # layout, so this guard does not remove template-defined connections.
-        if self.is_root_editor and self.mode == DynamicSimulationMode.RMS:
-            return
-        else:
-            pass
-
-        interface_inputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-        interface_outputs_by_ref: Dict[VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem] = dict()
-        interface_inputs_by_key: Dict[tuple[str, str], graph.ProtectedConnectionBlockItem] = dict()
-        interface_outputs_by_key: Dict[tuple[str, str], graph.ProtectedConnectionBlockItem] = dict()
-        scene_item: QGraphicsItem
-        node_data: BlockDiagramNode | None
-        reference_var: Var | None
-        block_item: graph.DynamicBlockGraphicsItem
-        input_index: int
-        output_index: int
-        input_var: Var
-        output_var: Var
-        protected_item: graph.ProtectedConnectionBlockItem | None
-        branch_input_refs: set[VarPowerFlowReferenceType] = set(list(
-            (VarPowerFlowReferenceType.vf_N, VarPowerFlowReferenceType.vf_A, VarPowerFlowReferenceType.vf_B,
-             VarPowerFlowReferenceType.vf_C, VarPowerFlowReferenceType.Vf_dc, VarPowerFlowReferenceType.vt_N,
-             VarPowerFlowReferenceType.vt_A, VarPowerFlowReferenceType.vt_B, VarPowerFlowReferenceType.vt_C,
-             VarPowerFlowReferenceType.Vt_dc,)))
-        branch_output_refs: set[VarPowerFlowReferenceType] = set(list(
-            (VarPowerFlowReferenceType.if_N, VarPowerFlowReferenceType.if_A, VarPowerFlowReferenceType.if_B,
-             VarPowerFlowReferenceType.if_C, VarPowerFlowReferenceType.If_dc, VarPowerFlowReferenceType.it_N,
-             VarPowerFlowReferenceType.it_A, VarPowerFlowReferenceType.it_B, VarPowerFlowReferenceType.it_C,
-             VarPowerFlowReferenceType.It_dc,)))
-
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, graph.ProtectedConnectionBlockItem) and scene_item.subsys is not None:
-                node_data = self.diagram.node_data.get(scene_item.subsys.uid, None)
-
-                if node_data is None:
-                    pass
-                elif node_data.tpe == BlockType.INPUT_CONN.name:
-                    if len(scene_item.subsys.out_vars) > 0:
-                        reference_var = scene_item.subsys.out_vars[0]
-                    else:
-                        reference_var = None
-
-                    if isinstance(reference_var, Var) and isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                        interface_inputs_by_ref[reference_var.ref] = scene_item
-                    else:
-                        pass
-                    if isinstance(reference_var, Var):
-                        interface_inputs_by_key[get_structural_port_key(reference_var)] = scene_item
-                    else:
-                        pass
-                elif node_data.tpe == BlockType.OUTPUT_CONN.name:
-                    if len(scene_item.subsys.in_vars) > 0:
-                        reference_var = scene_item.subsys.in_vars[0]
-                    else:
-                        reference_var = None
-
-                    if isinstance(reference_var, Var) and isinstance(reference_var.ref, VarPowerFlowReferenceType):
-                        interface_outputs_by_ref[reference_var.ref] = scene_item
-                    else:
-                        pass
-                    if isinstance(reference_var, Var):
-                        interface_outputs_by_key[get_structural_port_key(reference_var)] = scene_item
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                pass
-
-        for block_item in items_list:
-            if block_item.subsys is None:
-                pass
-            else:
-                for input_index, input_var in enumerate(block_item.subsys.in_vars):
-                    if isinstance(input_var.ref, VarPowerFlowReferenceType):
-                        if isinstance(self.api_object, BranchParent) and input_var.ref in branch_input_refs:
-                            protected_item = interface_inputs_by_ref.get(input_var.ref, None)
-                        else:
-                            protected_item = self._get_editor_interface_input_item_for_ref(
-                                interface_inputs_by_ref=interface_inputs_by_ref,
-                                model_ref=input_var.ref,
-                            )
-                        if protected_item is None:
-                            protected_item = interface_inputs_by_key.get(get_structural_port_key(input_var), None)
-                        else:
-                            pass
-                        if protected_item is not None and len(protected_item.outputs) > 0 and input_index < len(
-                                block_item.inputs):
-                            if self._connection_exists_between_ports(protected_item.outputs[0],
-                                                                     block_item.inputs[input_index]):
-                                pass
-                            else:
-                                connection_item: graph.ConnectionItem = graph.ConnectionItem(
-                                    source_port=protected_item.outputs[0],
-                                    target_port=block_item.inputs[input_index],
-                                    diagram=self.diagram,
-                                    editor=self,
-                                )
-                                self.attach_new_connection_item(
-                                    item=connection_item,
-                                    refresh_variable_displays=False,
-                                )
-                        else:
-                            pass
-                    else:
-                        protected_item = interface_inputs_by_key.get(get_structural_port_key(input_var), None)
-                        if protected_item is not None and len(protected_item.outputs) > 0 and input_index < len(
-                                block_item.inputs):
-                            if self._connection_exists_between_ports(protected_item.outputs[0],
-                                                                     block_item.inputs[input_index]):
-                                pass
-                            else:
-                                connection_item = graph.ConnectionItem(
-                                    source_port=protected_item.outputs[0],
-                                    target_port=block_item.inputs[input_index],
-                                    diagram=self.diagram,
-                                    editor=self,
-                                )
-                                self.attach_new_connection_item(
-                                    item=connection_item,
-                                    refresh_variable_displays=False,
-                                )
-                        else:
-                            pass
-
-                for output_index, output_var in enumerate(block_item.subsys.out_vars):
-                    if isinstance(output_var.ref, VarPowerFlowReferenceType):
-                        if isinstance(self.api_object, BranchParent) and output_var.ref in branch_output_refs:
-                            protected_item = interface_outputs_by_ref.get(output_var.ref, None)
-                        else:
-                            protected_item = self._get_editor_interface_output_item_for_ref(
-                                interface_outputs_by_ref=interface_outputs_by_ref,
-                                model_ref=output_var.ref,
-                            )
-                        if protected_item is None:
-                            protected_item = interface_outputs_by_key.get(get_structural_port_key(output_var), None)
-                        else:
-                            pass
-                        if protected_item is not None and len(protected_item.inputs) > 0 and output_index < len(
-                                block_item.outputs):
-                            if self._connection_exists_between_ports(block_item.outputs[output_index],
-                                                                     protected_item.inputs[0]):
-                                pass
-                            else:
-                                connection_item = graph.ConnectionItem(
-                                    source_port=block_item.outputs[output_index],
-                                    target_port=protected_item.inputs[0],
-                                    diagram=self.diagram,
-                                    editor=self,
-                                )
-                                self.attach_new_connection_item(
-                                    item=connection_item,
-                                    refresh_variable_displays=False,
-                                )
-                        else:
-                            pass
-                    else:
-                        protected_item = interface_outputs_by_key.get(get_structural_port_key(output_var), None)
-                        if protected_item is not None and len(protected_item.inputs) > 0 and output_index < len(
-                                block_item.outputs):
-                            if self._connection_exists_between_ports(block_item.outputs[output_index],
-                                                                     protected_item.inputs[0]):
-                                pass
-                            else:
-                                connection_item = graph.ConnectionItem(
-                                    source_port=block_item.outputs[output_index],
-                                    target_port=protected_item.inputs[0],
-                                    diagram=self.diagram,
-                                    editor=self,
-                                )
-                                self.attach_new_connection_item(
-                                    item=connection_item,
-                                    refresh_variable_displays=False,
-                                )
-                        else:
-                            pass
-
-    def _get_editor_interface_input_item_for_ref(self,
-                                                 interface_inputs_by_ref: Dict[
-                                                     VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem],
-                                                 model_ref: VarPowerFlowReferenceType) -> graph.ProtectedConnectionBlockItem | None:
-        """
-        Resolve one editor input wrapper for one model-side EMT input reference.
-
-        :param interface_inputs_by_ref: Editor input wrappers keyed by editor EMT ref.
-        :param model_ref: Model-side EMT input ref.
-        :return: Matching editor input wrapper or ``None``.
-        """
-        if isinstance(self.api_object, BranchParent):
-            ac_side_is_from: bool = False
-            ac_side_is_to: bool = False
-
-            if self.api_object.device_type == DeviceType.VscDevice:
-                if self.api_object.bus_from.is_dc:
-                    ac_side_is_to = True
-                else:
-                    if self.api_object.bus_to.is_dc:
-                        ac_side_is_from = True
-                    else:
-                        ac_side_is_from = True
-            else:
-                if model_ref in list(
-                        (VarPowerFlowReferenceType.vf_N, VarPowerFlowReferenceType.vf_A, VarPowerFlowReferenceType.vf_B,
-                         VarPowerFlowReferenceType.vf_C, VarPowerFlowReferenceType.Vf_dc,)):
-                    ac_side_is_from = True
-                elif model_ref in list(
-                        (VarPowerFlowReferenceType.vt_N, VarPowerFlowReferenceType.vt_A, VarPowerFlowReferenceType.vt_B,
-                         VarPowerFlowReferenceType.vt_C, VarPowerFlowReferenceType.Vt_dc,)):
-                    ac_side_is_to = True
-                else:
-                    ac_side_is_from = True
-
-            if model_ref == VarPowerFlowReferenceType.v_N:
-                if ac_side_is_to:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_N, None)
-                elif ac_side_is_from:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_N, None)
-                else:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_N, None)
-            elif model_ref == VarPowerFlowReferenceType.v_A:
-                if ac_side_is_to:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_A, None)
-                elif ac_side_is_from:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_A, None)
-                else:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_A, None)
-            elif model_ref == VarPowerFlowReferenceType.vf_N:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_N, None)
-            elif model_ref == VarPowerFlowReferenceType.vf_A:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_A, None)
-            elif model_ref == VarPowerFlowReferenceType.vf_B:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_B, None)
-            elif model_ref == VarPowerFlowReferenceType.vf_C:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_C, None)
-            elif model_ref == VarPowerFlowReferenceType.vt_N:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_N, None)
-            elif model_ref == VarPowerFlowReferenceType.vt_A:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_A, None)
-            elif model_ref == VarPowerFlowReferenceType.vt_B:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_B, None)
-            elif model_ref == VarPowerFlowReferenceType.vt_C:
-                return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_C, None)
-            elif model_ref == VarPowerFlowReferenceType.v_B:
-                if ac_side_is_to:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_B, None)
-                elif ac_side_is_from:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_B, None)
-                else:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_B, None)
-            elif model_ref == VarPowerFlowReferenceType.v_C:
-                if ac_side_is_to:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vt_C, None)
-                elif ac_side_is_from:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_C, None)
-                else:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.vf_C, None)
-            elif model_ref == VarPowerFlowReferenceType.Vdc:
-                if self.api_object.bus_from.is_dc:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.Vf_dc, None)
-                elif self.api_object.bus_to.is_dc:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.Vt_dc, None)
-                else:
-                    return interface_inputs_by_ref.get(VarPowerFlowReferenceType.Vdc, None)
-            else:
-                return interface_inputs_by_ref.get(model_ref, None)
-        else:
-            return interface_inputs_by_ref.get(model_ref, None)
-
-    def _get_editor_interface_output_item_for_ref(self,
-                                                  interface_outputs_by_ref: Dict[
-                                                      VarPowerFlowReferenceType, graph.ProtectedConnectionBlockItem],
-                                                  model_ref: VarPowerFlowReferenceType) -> graph.ProtectedConnectionBlockItem | None:
-        """
-        Resolve one editor output wrapper for one model-side EMT output reference.
-
-        :param interface_outputs_by_ref: Editor output wrappers keyed by editor EMT ref.
-        :param model_ref: Model-side EMT output ref.
-        :return: Matching editor output wrapper or ``None``.
-        """
-        if isinstance(self.api_object, BranchParent):
-            ac_side_is_from: bool = False
-            ac_side_is_to: bool = False
-
-            if self.api_object.device_type == DeviceType.VscDevice:
-                if self.api_object.bus_from.is_dc:
-                    ac_side_is_to = True
-                else:
-                    if self.api_object.bus_to.is_dc:
-                        ac_side_is_from = True
-                    else:
-                        ac_side_is_from = True
-            else:
-                if model_ref in list(
-                        (VarPowerFlowReferenceType.if_N, VarPowerFlowReferenceType.if_A, VarPowerFlowReferenceType.if_B,
-                         VarPowerFlowReferenceType.if_C, VarPowerFlowReferenceType.If_dc,)):
-                    ac_side_is_from = True
-                elif model_ref in list(
-                        (VarPowerFlowReferenceType.it_N, VarPowerFlowReferenceType.it_A, VarPowerFlowReferenceType.it_B,
-                         VarPowerFlowReferenceType.it_C, VarPowerFlowReferenceType.It_dc,)):
-                    ac_side_is_to = True
-                else:
-                    ac_side_is_from = True
-
-            if model_ref == VarPowerFlowReferenceType.i_N:
-                if ac_side_is_to:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_N, None)
-                elif ac_side_is_from:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_N, None)
-                else:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_N, None)
-            elif model_ref == VarPowerFlowReferenceType.i_A:
-                if ac_side_is_to:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_A, None)
-                elif ac_side_is_from:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_A, None)
-                else:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_A, None)
-            elif model_ref == VarPowerFlowReferenceType.if_N:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_N, None)
-            elif model_ref == VarPowerFlowReferenceType.if_A:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_A, None)
-            elif model_ref == VarPowerFlowReferenceType.if_B:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_B, None)
-            elif model_ref == VarPowerFlowReferenceType.if_C:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_C, None)
-            elif model_ref == VarPowerFlowReferenceType.it_N:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_N, None)
-            elif model_ref == VarPowerFlowReferenceType.it_A:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_A, None)
-            elif model_ref == VarPowerFlowReferenceType.it_B:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_B, None)
-            elif model_ref == VarPowerFlowReferenceType.it_C:
-                return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_C, None)
-            elif model_ref == VarPowerFlowReferenceType.i_B:
-                if ac_side_is_to:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_B, None)
-                elif ac_side_is_from:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_B, None)
-                else:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_B, None)
-            elif model_ref == VarPowerFlowReferenceType.i_C:
-                if ac_side_is_to:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.it_C, None)
-                elif ac_side_is_from:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_C, None)
-                else:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.if_C, None)
-            elif model_ref == VarPowerFlowReferenceType.Idc:
-                if self.api_object.bus_from.is_dc:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.If_dc, None)
-                elif self.api_object.bus_to.is_dc:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.It_dc, None)
-                else:
-                    return interface_outputs_by_ref.get(VarPowerFlowReferenceType.Idc, None)
-            else:
-                return interface_outputs_by_ref.get(model_ref, None)
-        else:
-            return interface_outputs_by_ref.get(model_ref, None)
-
-    def _create_missing_connection_items(self,
-                                         item_source: graph.DynamicBlockGraphicsItem,
-                                         item_dest: graph.DynamicBlockGraphicsItem,
-                                         pairs: List[tuple[Var, Var]]) -> None:
-        """
-        Create only the currently missing connection items for one block pair.
-
-        :param item_source: Source block item.
-        :param item_dest: Destination block item.
-        :param pairs: Candidate variable pairs.
-        :return: None.
-        """
-        source_var: Var
-        target_var: Var
-        source_port: graph.PortItem | None
-        target_port: graph.PortItem | None
-        port: graph.PortItem
-
-        for source_var, target_var in pairs:
-            source_port = self._find_output_port_for_var(item_source=item_source, source_var=source_var)
-            target_port = self._find_input_port_for_var(item_dest=item_dest, target_var=target_var)
-
-            if source_port is not None and target_port is not None:
-                if self._connection_exists_between_ports(source_port, target_port):
-                    pass
-                else:
-                    connection = graph.ConnectionItem(
-                        source_port=source_port,
-                        target_port=target_port,
-                        diagram=self.diagram,
-                        editor=self,
-                    )
-                    self.attach_new_connection_item(
-                        item=connection,
-                        refresh_variable_displays=False,
-                    )
-            else:
-                pass
-
-    def _find_output_port_for_var(self,
-                                  item_source: graph.DynamicBlockGraphicsItem,
-                                  source_var: Var) -> graph.PortItem | None:
-        """
-        Find the visible output port corresponding to one symbolic variable.
-
-        :param item_source: Source item.
-        :param source_var: Source variable.
-        :return: Matching output port or ``None``.
-        """
-        port: graph.PortItem
-        for port in item_source.outputs:
-            if vars_match_for_visible_connection(port.base_var, source_var):
-                return port
-            else:
-                pass
-        return None
-
-    def _find_input_port_for_var(self,
-                                 item_dest: graph.DynamicBlockGraphicsItem,
-                                 target_var: Var) -> graph.PortItem | None:
-        """
-        Find the visible input port corresponding to one symbolic variable.
-
-        :param item_dest: Destination item.
-        :param target_var: Target variable.
-        :return: Matching input port or ``None``.
-        """
-        port: graph.PortItem
-        for port in item_dest.inputs:
-            if vars_match_for_visible_connection(port.base_var, target_var):
-                return port
-            else:
-                pass
-        return None
-
     def _connection_exists_between_ports(
             self,
             source_port: graph.PortItem | graph.BranchingItem,
@@ -10938,84 +8691,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         return False
-
-    def _repair_saved_branch_template_root_wires(self) -> None:
-        """
-        Repair persisted root-interface wires for saved branch EMT template editors.
-
-        Older saved branch EMT diagrams can reopen with persisted root-interface
-        connections bound to the wrong side. Replaying those saved branches as-is
-        preserves the wrong wiring. This repair pass removes persisted branch
-        template wires between root wrappers and visible internal blocks, then
-        rebuilds them by exact side-specific EMT refs.
-
-        :return: None.
-        """
-        wrapper_uids: set[int] = set()
-        child_block: Block
-        scene_item: object
-        items_list: list[graph.GenericBlockItem]
-        connection_uid: int
-        connection_record: BlockDiagramConnection
-        stale_connection_uids: list[int] = list()
-
-        for child_block in self.main_block.children:
-            if is_root_interface_wrapper_block(block_model=child_block,
-                                               diagram=self.diagram):
-                wrapper_uids.add(child_block.uid)
-            else:
-                pass
-
-        for connection_uid, connection_record in self.diagram.con_data.items():
-            if connection_record.from_uid in wrapper_uids or connection_record.to_uid in wrapper_uids:
-                stale_connection_uids.append(connection_uid)
-            else:
-                pass
-
-        for connection_uid in stale_connection_uids:
-            self._remove_persisted_root_interface_connection_by_uid(connection_uid=connection_uid)
-
-        items_list = self._collect_non_interface_scene_items()
-        if len(items_list) > 0:
-            self._rebuild_editor_interface_graphical_connections(items_list)
-        else:
-            pass
-
-    def add_api_obj_mapping(self) -> None:
-
-        # Todo: add static_parameters_maping logic to add this depending on the type of device
-        """
-        Adds API object mapping for the main block based on the device type.
-
-        This method checks the device type of the API object. If it matches the
-        `DeviceType.LineDevice`, it performs the following actions:
-        - Creates three new variables: g, b, and bsh using the variable factory.
-        - Assigns constant values to these variables as parameters for the main block.
-        - Maps the power flow reference type parameters to the corresponding newly
-          created variables within the main block's API object mapping.
-
-        :raises RuntimeError: Raised if required attributes or methods are missing.
-        :return: None
-        """
-        if self.mode == DynamicSimulationMode.EMT:
-            return
-        else:
-            pass
-
-        if isinstance(self.api_object, BranchParent):
-            g = self.var_factory.add_var("g")
-            b = self.var_factory.add_var("b")
-            bsh = self.var_factory.add_var("bsh")
-
-            self.main_block.parameters[g] = self.var_factory.add_const(0.029585)
-            self.main_block.parameters[b] = self.var_factory.add_const(0.0710059)
-            self.main_block.parameters[bsh] = self.var_factory.add_const(0.03)
-
-            self.main_block.api_obj_mapping = dict(
-                ((ParamPowerFlowReferenceType.g, g), (ParamPowerFlowReferenceType.b, b),
-                 (ParamPowerFlowReferenceType.bsh, bsh),))
-        else:
-            pass
 
     def get_block_from_main_block(self, device_uid: int) -> Block | None:
         """
@@ -11403,50 +9078,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         return wrapper_block
-
-    def _get_root_interface_index_from_expected_order(self,
-                                                      block_type: BlockType,
-                                                      node_uid: int) -> int | None:
-        """
-        Return the authoritative wrapper index for one persisted wrapper node UID.
-
-        :param block_type: Wrapper direction.
-        :param node_uid: Persisted wrapper node UID.
-        :return: Current authoritative index or ``None``.
-        """
-        expected_inputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        expected_outputs_by_ref: dict[VarPowerFlowReferenceType, Var]
-        ordered_refs: list[VarPowerFlowReferenceType]
-        wrapper_nodes: list[tuple[int, BlockDiagramNode]] = list()
-        current_index: int
-        current_node_uid: int
-        current_node: BlockDiagramNode
-
-        expected_inputs_by_ref, expected_outputs_by_ref = self._build_expected_root_interface_for_current_mode()
-        ordered_refs = build_expected_root_interface_ref_order(block_type=block_type,
-                                                               input_refs=expected_inputs_by_ref,
-                                                               output_refs=expected_outputs_by_ref)
-
-        for current_node_uid, current_node in self.diagram.node_data.items():
-            if block_type == BlockType.INPUT_CONN and current_node.tpe == BlockType.INPUT_CONN.name:
-                wrapper_nodes.append((current_node_uid, current_node))
-            elif block_type == BlockType.OUTPUT_CONN and current_node.tpe == BlockType.OUTPUT_CONN.name:
-                wrapper_nodes.append((current_node_uid, current_node))
-            else:
-                pass
-
-        wrapper_nodes.sort(key=get_block_diagram_node_position_sort_key)
-
-        for current_index, (current_node_uid, _current_node) in enumerate(wrapper_nodes):
-            if current_node_uid == node_uid:
-                if current_index < len(ordered_refs):
-                    return current_index
-                else:
-                    return None
-            else:
-                pass
-
-        return None
 
     def refresh_editor_block_name_displays(self,
                                            block: Block) -> None:
@@ -12363,12 +9994,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # the editor-owned root. Synchronize only their external device
             # interface; static API mappings remain on their declaring blocks.
             synchronize_saved_rms_root_mappings_from_children(device=self.api_object)
-            # Rebuild the connected bus helper models so the saved block stays
-            # consistent with the rest of the dynamic network representation.
-            dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
-                                                                                circuit=self.circuit,
-                                                                                var_factory=persistent_var_factory,
-                                                                                mode=self.mode)
+
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False
@@ -12417,10 +10043,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             register_saved_emt_model_vars_for_device(device=self.api_object,
                                                      var_factory=persistent_var_factory)
 
-            dialog_models.initialize_connected_bus_models_for_editor_assignment(api_object=self.api_object,
-                                                                                circuit=self.circuit,
-                                                                                var_factory=persistent_var_factory,
-                                                                                mode=self.mode)
+
             attach_emt_model_to_buses(device=self.api_object,
                                       model=self.api_object.emt_model,
                                       var_factory=persistent_var_factory)

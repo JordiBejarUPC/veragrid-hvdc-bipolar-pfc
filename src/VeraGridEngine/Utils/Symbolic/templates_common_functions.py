@@ -1347,7 +1347,7 @@ def _build_bus_shell_voltage_mapping(bus: Any) -> Dict[VarPowerFlowReferenceType
     return voltage_mapping
 
 
-def _detect_bus_shell_ac_mask(model: Block) -> List[bool] | None:
+def _detect_bus_shell_ac_mask(bus_model: Block) -> List[bool] | None:
     """
     Detect the AC phase mask represented by one EMT bus shell.
 
@@ -1355,23 +1355,24 @@ def _detect_bus_shell_ac_mask(model: Block) -> List[bool] | None:
     :return: Mask ordered as ``[N, A, B, C]``, or ``None`` when malformed.
     """
     try:
-        get_bus_emt_algebraic_vars(model)
+        get_bus_emt_algebraic_vars(bus_model)
     except (AttributeError, TypeError, ValueError):
         return None
     else:
         pass
 
     return list([
-        model.external_mapping.get(VarPowerFlowReferenceType.v_N, None) is not None,
-        model.external_mapping.get(VarPowerFlowReferenceType.v_A, None) is not None,
-        model.external_mapping.get(VarPowerFlowReferenceType.v_B, None) is not None,
-        model.external_mapping.get(VarPowerFlowReferenceType.v_C, None) is not None,
+        bus_model.external_mapping.get(VarPowerFlowReferenceType.v_N, None) is not None,
+        bus_model.external_mapping.get(VarPowerFlowReferenceType.v_A, None) is not None,
+        bus_model.external_mapping.get(VarPowerFlowReferenceType.v_B, None) is not None,
+        bus_model.external_mapping.get(VarPowerFlowReferenceType.v_C, None) is not None,
     ])
 
 
 def _bus_shell_matches_expected_voltage_contract(bus: Any,
                                                  model: Block,
-                                                 expected_mask: List[bool] | None) -> bool:
+                                                 expected_mask: List[bool] | None,
+                                                 old_mask: List[bool] | None) -> bool:
     """
     Check whether one EMT bus shell exposes the expected voltage contract.
 
@@ -1395,36 +1396,15 @@ def _bus_shell_matches_expected_voltage_contract(bus: Any,
         else:
             return True
     else:
-        detected_mask: List[bool] | None = _detect_bus_shell_ac_mask(model=model)
-        if detected_mask is None or expected_mask is None:
+
+        if old_mask is None or expected_mask is None:
             return False
         elif model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None) is not None:
             return False
-        elif detected_mask != expected_mask:
+        elif old_mask != expected_mask:
             return False
         else:
             return True
-
-
-def emt_bus_shell_matches_grid_topology(bus: Any, grid: Any) -> bool:
-    """
-    Check whether one existing EMT bus shell matches the current static topology.
-
-    :param bus: Bus that owns the EMT shell.
-    :param grid: Circuit used to derive the authoritative phase mask.
-    :return: ``True`` when the existing shell matches the current grid contract.
-    """
-    expected_mask: List[bool] | None
-
-    if bus.is_dc:
-        expected_mask = None
-    else:
-        expected_mask = get_bus_mask(grid=grid, bus=bus)
-
-    return _bus_shell_matches_expected_voltage_contract(bus=bus,
-                                                        model=bus.emt_model,
-                                                        expected_mask=expected_mask)
-
 
 def _cleanup_bus_shell_var_factory_state(model: Block,
                                          var_factory: VarFactory) -> None:
@@ -1488,79 +1468,30 @@ def synchronize_emt_bus_shell_with_grid(bus: Any,
     rebuild_required: bool = False
     connected_devices: List[Any] = list()
     record: EmtBusConnectedModelRecord
-    model: Block = bus.emt_model
 
+
+    # check if the bus has changed and static model does not meet dynamic model
+
+    # find current and old bus mask
     if bus.is_dc:
         expected_mask = None
     else:
         expected_mask = get_bus_mask(grid=grid, bus=bus)
 
-    if model.empty():
+    if bus.emt_model.empty():
         rebuild_required = True
     else:
-        old_mask = _detect_bus_shell_ac_mask(model=model)
+        old_mask = _detect_bus_shell_ac_mask(bus_model=bus.emt_model)
         if _bus_shell_matches_expected_voltage_contract(bus=bus,
-                                                       model=model,
-                                                       expected_mask=expected_mask):
+                                                       model=bus.emt_model,
+                                                       expected_mask=expected_mask,
+                                                       old_mask = old_mask):
             rebuild_required = False
         else:
             rebuild_required = True
 
+    # in case we need to rebuild emt model for bus, look for emt models connected to the bus
     if rebuild_required:
-        for record in bus.get_emt_models_connected():
-            if record.get_device() in connected_devices:
-                pass
-            else:
-                connected_devices.append(record.get_device())
-
-        if not model.empty():
-            _cleanup_bus_shell_var_factory_state(model=model, var_factory=var_factory)
-        else:
-            pass
-
-        get_bus_emt_template(grid=grid, bus=bus)
-        reconnect_registered_emt_models_for_bus(bus=bus,
-                                                var_factory=var_factory,
-                                                device_to_skip=device_to_skip)
-        connect_pending_injection_bus_variables_emt(bus=bus,
-                                                    var_factory=var_factory)
-
-        for record in bus.get_emt_models_connected():
-            if record.get_device() in connected_devices:
-                pass
-            else:
-                connected_devices.append(record.get_device())
-
-        for device in connected_devices:
-            if device_to_skip is not None:
-                if device is device_to_skip:
-                    pass
-                else:
-                    if _has_materialized_emt_model(device=device):
-                        unify_saved_emt_model_root_contract(device=device)
-                        synchronize_saved_emt_root_contract_identity(device=device)
-                        synchronize_saved_emt_root_contract_from_bus(device=device)
-                    else:
-                        pass
-            else:
-                if _has_materialized_emt_model(device=device):
-                    unify_saved_emt_model_root_contract(device=device)
-                    synchronize_saved_emt_root_contract_identity(device=device)
-                    synchronize_saved_emt_root_contract_from_bus(device=device)
-                else:
-                    pass
-
-        bus.mark_emt_model_grid_synchronized()
-        return EmtBusShellSyncResult(changed=True,
-                                     old_mask=old_mask,
-                                     new_mask=expected_mask,
-                                     voltage_vars=_build_bus_shell_voltage_mapping(bus=bus))
-    else:
-        bus.mark_emt_model_grid_synchronized()
-        return EmtBusShellSyncResult(changed=False,
-                                     old_mask=old_mask,
-                                     new_mask=expected_mask,
-                                     voltage_vars=_build_bus_shell_voltage_mapping(bus=bus))
 
 
 def _has_materialized_emt_model(device: Any) -> bool:
