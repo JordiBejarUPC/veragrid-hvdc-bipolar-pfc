@@ -52,12 +52,14 @@ class IeeestParameters:
 
 
 def polynomial_measurement_filter(builder: ControlRealization, signal: Var,
-                                  coefficients: tuple[float, float, float, float, float, float]) -> Var:
+                                  coefficients: tuple[float, float, float, float, float, float],
+                                  prefix: str = '') -> Var:
     """Realize a proper fourth-order rational measurement filter exactly.
 
     :param builder: Owning controller graph and symbol factory.
     :param signal: Measured operating signal and equilibrium value.
     :param coefficients: A1..A6 for (1+A5*s+A6*s²)/((1+A1*s+A2*s²)*(1+A3*s+A4*s²)).
+    :param prefix: Optional physical-stage namespace for multiple filters in one controller.
     :return: Filter output, with zero coefficients removing states structurally.
     :raises ValueError: Negative denominator coefficients or an improper transfer.
     """
@@ -71,7 +73,7 @@ def polynomial_measurement_filter(builder: ControlRealization, signal: Var,
         raise ValueError('Measurement-filter denominator coefficients must be nonnegative')
     else:
         pass
-    symbols: tuple[Var, ...] = tuple(builder.parameter('A'+str(index+1), value)
+    symbols: tuple[Var, ...] = tuple(builder.parameter(prefix+'A'+str(index+1), value)
                                     for index, value in enumerate(coefficients))
     p1: Var = symbols[0]
     p2: Var = symbols[1]
@@ -86,11 +88,11 @@ def polynomial_measurement_filter(builder: ControlRealization, signal: Var,
     if numerator_order > order:
         raise ValueError('Measurement filter must be proper; no numerical differentiator is substituted')
     elif order == 0:
-        return builder.algebraic('FilteredInputPu', signal, signal)
+        return builder.algebraic(prefix+'FilteredInputPu', signal, signal)
     else:
         # A derivative chain avoids factoring quadratic roots and works for
         # repeated poles, complex poles and exact first-order reductions.
-        states: tuple[Var, ...] = tuple(builder.vf.add_var('FilterState'+str(index)+'_'+builder.name)
+        states: tuple[Var, ...] = tuple(builder.vf.add_var(prefix+'FilterState'+str(index)+'_'+builder.name)
                                         for index in range(order))
         forcing: Expr = signal-states[0]
         for index in range(1, order):
@@ -108,7 +110,7 @@ def polynomial_measurement_filter(builder: ControlRealization, signal: Var,
             output = output+p6*(states[2] if order > 2 else last_derivative)
         else:
             pass
-        return builder.algebraic('FilteredInputPu', output, signal)
+        return builder.algebraic(prefix+'FilteredInputPu', output, signal)
 
 
 def build_ieeest_template(vf: VarFactory, name: str | None = None,

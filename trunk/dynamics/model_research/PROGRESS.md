@@ -154,3 +154,181 @@ Archive checks confirm 21 readable PDFs and two HTML snapshots with recorded
 hashes/bytes and resolved local research links. The newly archived HTML retains
 its exact bytes in Git. The explicit binding registry has 65 identifiers. New
 files are staged; no commit was created. Working/staged whitespace checks passed.
+
+
+## 2026-10-21 — whole deadband-governor family
+
+Current coverage: **73/445 reviewed source bindings**, **129 native catalogue
+entries**, 372 pending. Added four native family entries and eight explicit
+source bindings: GASTD/GASTDU, IEESGOD/IEESGODU, HYGOVD/HYGOVDU and TGOV1D/TGOV1DU.
+
+Replaced the incorrect HYGOV helper with the documented filtered PI governor and
+nonlinear water column. Total desired-gate velocity/travel limits precede the
+gate servo. Reference units, raw-speed damping and base conversions are explicit.
+A common physical deadband stage preserves exact zero-band Jacobians. Source
+header typos and the TGOV1D base-footnote inconsistency are recorded in the new
+family research note. Four public reference pages were downloaded and hashed.
+
+Created an executable coverage ledger for **all 445** distinct main/legacy
+identifiers. It separates native-catalogue availability, reviewed source binding
+and actual parser-profile layouts. All pending identifiers remain visible;
+native existence and schema-only coverage do not count as reviewed import.
+
+Checks: 40 independent native checks passed; 222 focused family/import/persistence/
+catalogue checks passed. An initial existing regression selection passed 272
+checks. Broad RMS/PSSe/catalogue/symbolic regression passed: **2,491 tests in 336.00 s**. Native HYGOV
+reference units changed to match the physical speed/load reference; previously
+saved declarative graphs are not rewritten.
+
+## 2026-10-21 — PID rotating and compound-source excitation
+
+Coverage reached **76/445 bindings** with **132 native catalogue entries**.
+Added ESAC8B, EXST2A and ESST2A. Corrected EXST2 from multiplicative to additive
+bridge forcing after reading the 33.10 figure and explicit PAGV2 35.2 section
+17.5.13 distinction. The shared physical builder now selects an explicit coupling
+enum, and the gated variant connects its pre-regulator minimum-excitation input
+without folding it into an additive stabilizer bias.
+
+ESAC8B has explicit parallel PID, integral windup behind the limited amplifier,
+quadratic field losses and a nonnegative field stop. Proportional-only and
+permitted zero-time stages have exact initializers/equations. Source zero KE or
+VRMAX calibration is rejected pending an established model-specific rule.
+Compound-source KI=0 with nonzero KP also requests unreviewed calibration and
+now blocks activation; the documented KP=KI=0 unit supply remains supported.
+
+Focused native/import/catalogue/persistence checks passed **211 tests**.
+Separate stabilizer/minimum-excitation connection checks passed **6 tests**.
+An initial connection fixture had six values for a five-CON stabilizer; the
+fixture was corrected before those successful connection checks. The broad regression passed **2,596 tests in 384.52 s** before the subsequent
+static-feedback/limited-PI additions. Four additional public reference pages were
+archived with exact hashes, plus the next static-feedback reference; all 32
+source payloads (21 PDFs, 11 HTML snapshots) pass hash/size/PDF-readability checks.
+No source-simulator runtime equivalence is claimed.
+
+
+## 2026-10-21 — static feedback and release-specific parallel PI excitation
+
+Coverage is **78/445 source bindings**, **133 native catalogue entries**,
+367 pending. Added BBSEX1 binding and replaced its earlier generated native
+builder with explicit bounded feedback, both supplementary routes, actual
+terminal-voltage field capability and correct frozen auxiliary initialization.
+Fresh native port order changed and is documented in EXCITERS.md; old saved
+graphs are not rewritten. Added a distinct native BUDCZT model and per-release
+source schemas; the supplied 33/35 TA/TE ordering disagreement is explicit,
+profile 34 remains unsupported for this model, and 36 inherits 35 provisionally.
+
+Focused native/source/persistence/catalogue checks passed **188 tests**, including
+independent transfer functions, zero-time stages, separate limiter recovery,
+nonzero auxiliary bias, actual-machine equilibrium and explicit source time
+identity checks. An initial duplicate catalogue registration was removed before
+these successful checks; BBSEX1 was already a native catalogue identifier.
+The ledger now records ordered field names, not just equal CON/ICON counts.
+
+Downloaded the 186-page primary NEPLAN exciter guide and archived the static
+feedback simulator reference. The guide independently corroborates the two
+physical topologies; a differing public static-feedback diagram is explicitly
+identified and not silently substituted. The archive now has 22 PDFs and 11 HTML
+snapshots. No source-simulator runtime or native-export comparison was performed.
+
+
+## 2026-10-21 — cascaded/PID hydraulic families and narrower verification
+
+Added HYGOV2/HYGOV2D/HYGOV2DU and PIDGOV/PIDGOVD/PIDGOVDU: coverage is now
+**84/445 bindings**, **137 native catalogue entries**, 361 pending. Separate
+physical kernels retain distinct PI/PID loops, droop-feedback placement,
+linear water dynamics, gate motion and curve-based turbine behavior. Legacy
+calling/allocation contracts and direct deadband feedback ICONs remain explicit.
+The PID curve endpoint convention and lack of runtime confirmation are recorded
+in HYDRAULIC_GOVERNORS.md, alongside source/version/base restrictions.
+
+The prior full regression passed **2,681 tests in 373.09 s** before this batch.
+Cascaded-hydro focused checks passed **168 tests in 6.98 s**. Hydraulic-PID new
+family checks passed 58 tests initially; four assertions used a nonexistent
+header-property spelling. Correcting the fixture produced **12 passing targeted
+contract checks**, with the already-passing native/import cases retained.
+
+The user explicitly requested stopping full-suite runs for each model and
+increasing implementation throughput. No broad regression was launched for
+these additions; future per-family verification stays focused. Added the
+99-page NEPLAN turbine-governor and 41-page stabilizer guides, plus two public
+hydraulic family reference pages, to the exact-byte source archive.
+
+
+## 2026-10-21 — four-phase/quadratic stabilizers and terminal-fed excitation
+
+Added PSS2C, PSS3B and ESST1A source bindings: **87/445 reviewed identifiers**,
+**138 native catalogue entries**, 358 pending. Replaced the generated PSS2C and
+PSS3B native builders with explicit shared ramp/polynomial realizations; removed
+about 1,400 generated lines. Current fresh-construction port contracts and
+hysteresis/measurement restrictions are documented in STABILIZERS.md.
+
+ESST1A preserves all six UEL/stabilizer insertion combinations, dual phase
+compensation, delivered-field feedback, current limiting and terminal-fed
+capability. Initialization uses actual field current and independent auxiliary
+biases. The native crossed-bound priority is explicit and remains unverified
+against the source runtime; see EXCITERS.md.
+
+Only focused checks were run: **204 new/affected stabilizer checks passed in
+5.33 s**, then **48 terminal-fed excitation checks passed in 6.59 s**. The prior
+2,681-case broad regression is historical evidence only. Three more public
+reference pages were archived; the archive now contains **24 PDFs and 16 HTML
+snapshots**, all verified against their recorded byte counts and SHA-256 hashes.
+
+
+## 2026-10-21 — classical compound-transformer excitation pair
+
+Added IEEET3 and IEEEX3 with one shared physical kernel and explicit distinct
+forcing-capability locations. Coverage is **89/445 reviewed source bindings**,
+**140 native catalogue entries**, 356 pending. The native loaded-voltage formula
+uses a direct safe radicand instead of normalized division at zero potential.
+Source KI=0 automatic design calibration is rejected; supplied positive gain,
+actual machine phasors/current bases and auxiliary initialization are explicit.
+
+**30 focused new-family tests passed in 4.96 s**. No broad regression was rerun.
+Two additional public reference pages were archived with exact hashes/bytes;
+the archive now contains **24 PDFs and 18 HTML snapshots**. All new files remain
+staged as requested; no commit has been created.
+
+
+## 2026-10-21 — selected excitation gates and motor-operated field control
+
+Added DC1C/DC2C, AC4C and DC3A with distinct native builders and reviewed release
+contracts. Coverage is **93/445 reviewed bindings**, **143 native catalogue
+entries**, 352 pending. DC1C replaces an existing generated catalogue builder;
+the other three add native entries. Shared physical kernels preserve separate
+regulator/field stops, high-then-low takeover priority, supply scaling and exact
+rheostat threshold behavior. New docstrings describe physical equations and
+ports without source-platform attribution. Earlier release contracts are only
+inherited where supplied early/modern sheets agree.
+
+Following the user's throughput instruction, checks are restricted to changed
+families. The bounded rotating additions passed 43 checks, with 16 additional
+checks restricted to their shared-kernel kinds. Controlled-bridge additions and
+the affected bridge family passed 43 checks. No full regression was rerun.
+Three public reference pages were archived with exact bytes/SHA hashes; they
+include extra options and an additive OEL sign difference, documented explicitly
+rather than treated as source equivalence. Archive: 24 PDFs and 21 HTML snapshots.
+
+
+## 2026-10-21 — bounded terminal-fed PID excitation
+
+Added DC4B with explicit matching 33/35 source contracts and native physical
+builder. Coverage is **94/445 reviewed bindings**, **144 native catalogue
+entries**, 351 pending. Shared PID/rotating-field stages retain ESAC8B's unlimited
+integral behavior while DC4B stops outward integral motion at total PID bounds,
+uses terminal-powered amplification and adds delivered-field rate feedback.
+All limiter selections and actual terminal-voltage initialization are explicit.
+
+46 focused new/affected native/source checks passed in 4.81 s; six selected
+catalogue persistence checks passed in 2.63 s. DC3A's 13 affected shared-kernel
+checks and nine additional source/field-stop checks also passed. One combined
+independent reference page was downloaded with exact bytes/hash; alternate
+parameter order and platform autocorrection are not silently imported. Archive:
+24 PDFs plus 22 HTML snapshots. No full regression was rerun.
+
+The affected existing ESAC8B source adapter passed 18 checks in 4.66 s after
+the shared-stage extraction; no unrelated test families were run.
+
+One additional DC4B zero-time reduction and field-stop recovery check passed
+in 2.71 s. The ledger and all 46 archived-source hashes were verified; new
+model, source, documentation and focused-check files are staged without a commit.

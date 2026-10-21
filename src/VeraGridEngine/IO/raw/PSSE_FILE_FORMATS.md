@@ -145,9 +145,12 @@ not modified by import.
 | GENSAL | Salient-pole synchronous machine | Uses the native five-state machine with an explicit network bridge; it is not replaced by GENROU. |
 | GENSAE | Salient-pole machine with two-axis power-law saturation | Five genuine differential states. A single quadrature subtransient-flux state consumes the resultant-flux saturation factor; no quadrature transient circuit or small replacement time constant. Both zeros disable saturation; single-zero pairs are rejected. |
 | TGOV1 | Turbine governor | Converts droop, power limits and damping to the connected machine/system bases. |
-| HYGOV | Hydraulic governor | Connects machine-base internal signals to the native host with explicit scaling and equilibrium initialization. |
+| HYGOV | Nonlinear hydraulic governor | Correct filtered PI output includes proportional and integral rates, with total-demand velocity/travel stops before the gate servo. Exact head=(flow/gate)^2; speed/load reference is in speed units and initializes from loss-adjusted mechanical power. |
 | IEEEG3 | Pilot-valve hydraulic governor | Four states, separate velocity/position stops, permanent/transient gate droop and linearized hydraulic inverse response. Reviewed fourteen-constant layout in both supplied libraries. |
 | IEEEG3D | Deadband pilot-valve hydraulic governor | Direct seventeen-constant assignment is reviewed in the 35 profile and inherited by 36. Asymmetric continuous deadband and explicit TRATE base conversion; zero rating selects MBASE. The 33.10 USRMDL/IEEEG3DU wrapper is reviewed separately with exact allocation checks; 34 direct layout is unverified and retained as unsupported. |
+| HYGOV2 / HYGOV2D / HYGOV2DU | Cascaded-PI hydraulic governor | Explicit speed PI, governor PI, gate-velocity compensation, permanent/transient gate droop, rate/travel stops and linear inverse-response water column. Six states with enabled speed integral gain; zero permanent droop is supported. Direct parent in 33–35; direct deadband variant in 35; exact 33 wrapper allocation is NI=0/NC=19/NS=6/NV=2. Turbine rating/base and actual initial power are explicit. Water constants remain operating-point-specific. |
+| PIDGOV / PIDGOVD / PIDGOVDU | Hydraulic PID with calibrated gate/power characteristic | Electrical-power or gate feedback, droop-path transducer, separately filtered PI/derivative, two controller filters, signed gate velocities/travel stops, monotone four-point characteristic/inverse, fixed water-column response and raw-speed damping. Direct parent retains one feedback ICON; 35 deadband variant retains it and adds three CONs; exact 33 wrapper allocation is NI=1/NC=23/NS=7/NV=2. Native curve extends its outer linear segments; runtime equivalence of extrapolation remains unverified. |
+| GASTD / IEESGOD / HYGOVD / TGOV1D | Asymmetric-deadband gas, steam and hydro governors | Direct layouts are reviewed in 35 and provisionally inherited by 36; profile-33 GASTDU/IEESGODU/HYGOVDU/TGOV1DU have distinct exact user-allocation contracts. Positive TRATE selects turbine base, zero machine base. Raw-speed damping remains outside control deadbands. See the family note for hydraulic correction and TGOV1D base-footnote interpretation. |
 | GGOV1 / GGOV1D | Tracked fuel-valve governor and turbine | Explicit signed droop selection, fuel-speed scaling, PID/tracked load PI, finite valve/load-output slew limits, electrical reset and turbine-base conversion. GGOV1D direct layout is reviewed for 35 and provisionally inherited by 36; older wrappers remain distinct. Zero TENG/KA, positive KPGOV/KPLOAD/KILOAD/TFLOAD, and fixed load cap are required. Unsupported configurations block the complete host. Native builder now exposes four physical inputs; old saved graphs retain their prior equations. |
 | IEEEG1 | Multi-stage steam turbine governor | Twenty constants plus an explicit second-machine bus/character-ID header. Valve rate and position stops, exact zero-time steam stages and separate shaft outputs. Import currently requires JBUS=0 and zero second-shaft fractions; cross-compound records inhibit activation of both exact machine identities. |
 | IEEEG1D | Steam governor with asymmetric speed deadband | Direct 35 layout adds deadband and turbine rating; 36 inherits this profile provisionally. The 33.10 IEEEG1SDU wrapper is reviewed separately; other wrappers remain unsupported. Same single-shaft restriction; positive TRATE selects turbine MW base, zero selects machine MVA base. |
@@ -156,7 +159,18 @@ not modified by import.
 | LCFB1 | Outer turbine load controller | Seven constants and two flags; measured-power control must be enabled, frequency bias is optional. Currently connects to a field-dynamic machine and single-shaft IEEEG1. Electrical setpoint, mechanical operating point and valve-reference units are initialized separately, including nonunit steam-fraction sums. Power-disabled operation and other governor hosts remain unsupported. |
 | SEXS | Simplified exciter | Maps the source lead-lag ratio to the native parameters and connects the voltage reference. |
 | EXST1 | Static exciter | Supports reviewed zero-lag cases by using algebraic equations instead of arbitrary small time constants. |
-| EXST2 | Compound-source static exciter | Terminal voltage/current supply, five-region rectifier loading, regulator and field limits; zero TR/TA stages become algebraic. KP=KI=0 selects independent supply. |
+| EXST2 / EXST2A / ESST2A | Distinct compound-source static exciters | EXST2 **adds** bridge forcing to regulator output; EXST2A multiplies them; ESST2A adds a pre-regulator high-value UEL gate to the multiplicative structure. Five-region rectifier loading, bounded field and exact zero-time stages. KP=KI=0 selects unit independent supply; KI=0 with nonzero KP requests unreviewed initialization calibration and blocks activation. |
+| BBSEX1 | Static excitation with bounded regulator feedback | Explicit zero/nonzero supplementary routing, positive-feedback realization of regulator lead/lag, fixed internal limits and actual terminal-voltage-scaled field limits. Uses the supplied 33.10/35.2 diagrams; an independent simulator diagram with different routing/filtering is not substituted. Native fresh construction now has an explicit terminal-voltage port; saved graphs retain their own equations. |
+| BUDCZT | Independently limited parallel PI excitation | Separate integral/total-PI limits and actuator/exciter states. Explicit release-owned TA/TE orders: 33 J+5=TA/J+6=TE; 35 J+5=TE/J+6=TA. Profile 34 stays unsupported because its order is unverified; 36 provisionally inherits 35. Ordering follows supplied sheets; native export confirmation remains pending. |
+| ESST1A | Terminal-fed static excitation with selectable gates | Two explicit UEL/VOS ICONs and eighteen constants match the supplied 33/35 sheets. Three UEL locations, two stabilizer summations, two phase compensators, field-current limiting, delivered-field rate feedback and actual terminal-voltage capability. Source OEL conversion remains pending; an absent gate uses exact bypass. Native crossed-capability convention applies the commutation ceiling last; source-runtime priority in that region is unverified. |
+| PSS2C | Four-phase dual-input ramp tracking | Six ICONs and twenty-nine CONs are reviewed in 35, provisionally inherited by 36; earlier layouts remain unsupported. Four phase stages and actual M*N ramp memories. Requires PSSON<0, positive first washouts and reviewed speed/power/voltage selectors; hysteresis and compensated-frequency input remain unsupported. |
+| PSS3B | Quadratic dual-input stabilizer | Four ICONs and seventeen CONs match both supplied releases. Independent signed input gains/lags/washouts, optional common washout and two exact quadratic phase ratios. Zero-time bypasses preserve actual constant bias. Uses reviewed selected-measurement infrastructure; other measurement types remain unsupported. |
+| DC1C / DC2C | Bounded rotating excitation with selectable limiter routing | Explicit profile-35 seventeen-CON/two-ICON layouts; provisional 36 inheritance, earlier profiles unsupported. Separate field-memory upper/lower stops, quadratic saturation, phase compensation and field-rate feedback. DC2C scales regulator capability with terminal voltage. Either saturation-sample order is accepted for explicit capability. Automatic KE/capability selectors remain unsupported. |
+| AC4C | Controlled bridge with selectable limiter routing | Explicit profile-35 ten-CON/two-ICON layout, provisional 36 inheritance. Error clipping precedes phase compensation, then selectable UEL high/OEL low gates. Non-windup amplifier capability is VRMIN to VRMAX-KC*Ifd. Absent gates bypass their exact pre-gate demand; source OEL controllers remain unreviewed. |
+| DC4B | Bounded PID rotating excitation | Eighteen constants and OEL/UEL selectors match supplied 33/35 layouts. Limited total PID demand stops only outward integral motion; derivative/proportional paths remain responsive. High/low takeover gates precede terminal-powered non-windup amplification, saturated rotating field, lower field stop and delivered-field washout. Initial actual terminal supply is stored independently from compensated sensing. |
+| DC3A | Motor-driven rheostat excitation | Twelve ordered constants agree in supplied 33/35 sheets. Range-normalized bounded rheostat travel and parallel strict-threshold rapid forcing feed a saturated rotating field with a separate VEMIN memory stop. Positive sensing time adds a third state; TR=0 removes sensing memory exactly. |
+| IEEET3 / IEEEX3 | Loaded compound-transformer excitation | Twelve constants with explicit KP/KI, the phasor transformer source and square-root field-current loading. IEEET3 clips total forcing; IEEEX3 clips transformer supply before adding regulator forcing. Four states with positive sensing/regulator times; exact zero-time stages, field washout and lower field stop. Source KI=0 requests unreviewed design calibration and remains unsupported. |
+| ESAC8B | PID-controlled rotating exciter | Fifteen ordered constants; parallel PID, limited amplifier, saturated nonnegative field circuit, explicit KE/VRMAX only. Zero KE/VRMAX source calibration selectors remain unsupported. PID integral windup is retained; zero KI/KD/TR/TA select exact structural bypasses. This is distinct from native AC8B. |
 | SCRX | Controlled-rectifier exciter | Live terminal-bus or independent supply and reverse-current crowbar discharge, with separate sensed/terminal voltages. Zero TE removes the regulator state exactly; TB must remain positive. |
 | ESST3A | Static exciter | Only the reviewed `TA=0` structure is activated; the adapter supplies the required regulator limits and current scaling. |
 | EXAC1 | AC exciter | Explicitly binds live field-current terms and initialization to the host machine. |
@@ -210,7 +224,7 @@ constant-emf machines cannot host these excitation controllers. The classical
 governor assembly currently supports TGOV1; other reviewed governors attach to
 the supported field-dynamic machines.
 
-Forty-four new native templates have physical descriptions of equations, units,
+Forty-eight new native templates have physical descriptions of equations, units,
 ports, state structure, limits and initialization in their builder docstrings.
 They are registered in the native engine catalogue and the dynamic editor. Source
 record layouts and identifiers remain in the import layer.
@@ -298,7 +312,7 @@ remain explicit coverage gaps rather than silently chosen behavior.
 This is the mapping backlog, not a list of implemented VeraGrid bindings. It
 covers **407 distinct model identifiers in the supplied PSS/E 35.2 main Model
 Library**, plus **38 additional legacy identifiers in the supplied 33.10 library**:
-**445 identifiers across those two main-library snapshots**. The 65 reviewed
+**445 identifiers across those two main-library snapshots**. The 94 reviewed
 bindings are included in those totals. A native template may already exist for a
 pending model; it still needs its PSS/E schema, parameter/base mapping, connections
 and validation before moving to the reviewed column.
@@ -328,11 +342,11 @@ unconditional per-device assignment.
 | --- | --- | --- |
 | Generator Models | `GENCLS`, `GENROE`, `GENROU`, `GENSAE`, `GENSAL`, `GENTRA` | `CBEST`, `CDSMS1`, `CGEN1`, `CIMTR1`, `CIMTR2`, `CIMTR3`, `CIMTR4`, `CSMEST`, `CSTATT`, `CSVGN1`, `CSVGN3`, `CSVGN4`, `CSVGN5`, `CSVGN6`, `FRECHG`, `GENDCO`, `GENTPJ1`, `PLBVF1` |
 | Compensator Models | `COMP`, `IEEEVC`, `REMCMP` | `CCOMP4A` (native template; import pending), `COMPCC` (native template; import pending) |
-| Stabilizer Models | `IEE2ST`, `IEEEST` (reviewed selectors only), `PSS2A`, `PSS2B` (reviewed selectors only), `STAB1`, `STAB2A`, `STAB3`, `STAB4`, `STABNI` | `BEPSST`, `IVOST`, `OSTB2T`, `OSTB5T`, `PSS1A` (documented through IEEEST), `PSS2C`, `PSS3B`, `PSS4B`, `PSS6C`, `PSS7C`, `PTIST1`, `PTIST3`, `ST2CUT`, `STBSVC`, `SYNAXBU1` |
+| Stabilizer Models | `IEE2ST`, `IEEEST` (reviewed selectors only), `PSS2A`, `PSS2B` (reviewed selectors only), `STAB1`, `STAB2A`, `STAB3`, `STAB4`, `STABNI`, `PSS2C`, `PSS3B` | `BEPSST`, `IVOST`, `OSTB2T`, `OSTB5T`, `PSS1A` (documented through IEEEST), `PSS4B`, `PSS6C`, `PSS7C`, `PTIST1`, `PTIST3`, `ST2CUT`, `STBSVC`, `SYNAXBU1` |
 | Minimum Excitation Limiter Models | `MNLEX1`, `MNLEX2`, `MNLEX3` | `UEL1`, `UEL2`, `UEL2C` |
 | Maximum Excitation Limiter Models | — | `BASOELU2`, `MAXEX1`, `MAXEX2`, `OEL2C`, `OEL5CU1` |
-| Excitation System Models | `ESAC1A`, `ESAC2A`, `ESAC3A`, `ESAC4A`, `ESAC5A`, `ESDC1A`, `ESDC2A`, `ESST3A`, `EXAC1`, `EXAC1A`, `EXAC2`, `EXAC3`, `EXAC4`, `EXBAS`, `EXDC2`, `EXST1`, `EXST2`, `IEEET1`, `IEEET2`, `IEET1A`, `IEEEX1`, `IEEEX2`, `IEEX2A`, `SCRX`, `SEXS`, `IEEET4`, `IEEET5`, `IEEEX4`, `IEET5A` | `AC1C`, `AC2C`, `AC3C`, `AC4C`, `AC5C`, `AC6A`, `AC6C`, `AC6C2`, `AC7B`, `AC7C`, `AC8B`, `AC8BBU2`, `AC8C`, `AC9C`, `AC11C`, `BBSEX1`, `BUDCZT`, `CELIN`, `DC1C`, `DC2C`, `DC3A`, `DC4B`, `DC4C`, `EMAC1T`, `ESAC6A`, `ESAC8B`, `ESST1A`, `ESST2A`, `ESST4B`, `ESURRY`, `EX2000`, `EXELI`, `EXNEBB`, `EXNI`, `EXPIC1`, `EXST2A`, `EXST3`, `IEEET3`, `IEEEX3`, `IEET1B`, `IVOEX`, `OEX12T`, `OEX3T`, `REXSY1`, `REXSYS`, `ST1C`, `ST4C`, `ST5B`, `ST5C`, `ST6B`, `ST6C`, `ST7B`, `ST7C`, `ST8C`, `ST9C`, `ST10C`, `URHIDT`, `URST5T` |
-| Turbine-Governor Models | `GAST`, `GGOV1`, `GGOV1D` (restricted configurations), `HYGOV`, `IEEEG1`, `IEEEG1D`, `IEEEG2`, `IEEEG3`, `IEEEG3D`, `IEESGO`, `TGOV1` | `BBGOV1`, `CRCMGV`, `DEGOV`, `DEGOV1`, `DEGOV1D`, `GAST2A`, `GAST2ADU`, `GASTD`, `GASTWD`, `GASTWDD`, `GOVSTEAMEUU`, `HYGOV2`, `HYGOV2D`, `HYGOVD`, `HYGOVM`, `HYGOVR1`, `HYGOVT`, `HYG3`, `H6E1`, `IEESGOD`, `IVOGO`, `PIDGOV`, `PIDGOVD`, `PWTBD1`, `SGT8HM1`, `SGT8HS1`, `SGT2E1`, `SITGT1`, `SHAF25`, `TGOV1D`, `TGOV2`, `TGOV3`, `TGOV3D`, `TGOV4`, `TGOV5`, `TURCZT`, `TWDM1T`, `TWDM2T`, `URCSCT`, `URGS3T`, `WEHGOV`, `WESGOV`, `WESGOVD`, `WPIDHY`, `WPIDHYDU`, `WSHYDD`, `WSHYGP`, `WSIEG1` |
+| Excitation System Models | `ESAC1A`, `ESAC2A`, `ESAC3A`, `ESAC4A`, `ESAC5A`, `ESDC1A`, `ESDC2A`, `ESST3A`, `EXAC1`, `EXAC1A`, `EXAC2`, `EXAC3`, `EXAC4`, `EXBAS`, `EXDC2`, `EXST1`, `EXST2`, `IEEET1`, `IEEET2`, `IEET1A`, `IEEEX1`, `IEEEX2`, `IEEX2A`, `SCRX`, `SEXS`, `IEEET4`, `IEEET5`, `IEEEX4`, `IEET5A`, `ESAC8B`, `EXST2A`, `ESST2A`, `BBSEX1`, `BUDCZT`, `ESST1A`, `IEEET3`, `IEEEX3`, `DC1C`, `DC2C`, `AC4C`, `DC3A`, `DC4B` | `AC1C`, `AC2C`, `AC3C`, `AC5C`, `AC6A`, `AC6C`, `AC6C2`, `AC7B`, `AC7C`, `AC8B`, `AC8BBU2`, `AC8C`, `AC9C`, `AC11C`, `CELIN`, `DC4C`, `EMAC1T`, `ESAC6A`, `ESST4B`, `ESURRY`, `EX2000`, `EXELI`, `EXNEBB`, `EXNI`, `EXPIC1`, `EXST3`, `IEET1B`, `IVOEX`, `OEX12T`, `OEX3T`, `REXSY1`, `REXSYS`, `ST1C`, `ST4C`, `ST5B`, `ST5C`, `ST6B`, `ST6C`, `ST7B`, `ST7C`, `ST8C`, `ST9C`, `ST10C`, `URHIDT`, `URST5T` |
+| Turbine-Governor Models | `GASTD`, `IEESGOD`, `HYGOVD`, `TGOV1D`, `GAST`, `GGOV1`, `GGOV1D` (restricted configurations), `HYGOV`, `IEEEG1`, `IEEEG1D`, `IEEEG2`, `IEEEG3`, `IEEEG3D`, `IEESGO`, `TGOV1`, `HYGOV2`, `HYGOV2D`, `PIDGOV`, `PIDGOVD` | `BBGOV1`, `CRCMGV`, `DEGOV`, `DEGOV1`, `DEGOV1D`, `GAST2A`, `GAST2ADU`, `GASTWD`, `GASTWDD`, `GOVSTEAMEUU`, `HYGOVM`, `HYGOVR1`, `HYGOVT`, `HYG3`, `H6E1`, `IVOGO`, `PWTBD1`, `SGT8HM1`, `SGT8HS1`, `SGT2E1`, `SITGT1`, `SHAF25`, `TGOV2`, `TGOV3`, `TGOV3D`, `TGOV4`, `TGOV5`, `TURCZT`, `TWDM1T`, `TWDM2T`, `URCSCT`, `URGS3T`, `WEHGOV`, `WESGOV`, `WESGOVD`, `WPIDHY`, `WPIDHYDU`, `WSHYDD`, `WSHYGP`, `WSIEG1` |
 | Turbine Load Controller Models | `LCFB1` (enabled measured-power loop with single-shaft IEEEG1) | — |
 | Load Characteristic Models | — | `ACMTBLU1`, `ACMTOWU1`, `ACMTZNU1`, `ACMTARU1`, `ACMTALU1`, `CIM5BL`, `CIM5OW`, `CIM5ZN`, `CIM5AR`, `CIM5AL`, `CIM6BL`, `CIM6OW`, `CIM6ZN`, `CIM6AR`, `CIM6AL`, `CIMWBL`, `CIMWOW`, `CIMWZN`, `CIMWAR`, `CIMWAL`, `CLODBL`, `CLODOW`, `CLODZN`, `CLODAR`, `CLODAL`, `CMLDBLU2`, `CMLDOWU2`, `CMLDZNU2`, `CMLDARU2`, `CMLDALU2`, `CMLDBLDGU2`, `CMLDOWDGU2`, `CMLDZNDGU2`, `CMLDARDGU2`, `CMLDALDGU2`, `EXTLBL`, `EXTLOW`, `EXTLZN`, `EXTLAR`, `EXTLAL`, `IEELBL`, `IEELOW`, `IEELZN`, `IEELAR`, `IEELAL`, `LDFRBL`, `LDFROW`, `LDFRZN`, `LDFRAR`, `LDFRAL` |
 | Load Relay Models | — | `DLSHBL`, `DLSHOW`, `DLSHZN`, `DLSHAR`, `DLSHAL`, `LDS3BL`, `LDS3OW`, `LDS3ZN`, `LDS3AR`, `LDS3AL`, `LDSHBL`, `LDSHOW`, `LDSHZN`, `LDSHAR`, `LDSHAL`, `LDSTBL`, `LDSTOW`, `LDSTZN`, `LDSTAR`, `LDSTAL`, `LVS3BL`, `LVS3OW`, `LVS3ZN`, `LVS3AR`, `LVS3AL`, `LVSHBL`, `LVSHOW`, `LVSHZN`, `LVSHAR`, `LVSHAL`, `UVUFBLU1`, `UVUFOWU1`, `UVUFZNU1`, `UVUFARU1`, `UVUFALU1` |
@@ -371,18 +385,18 @@ as an alias.
 #### Additional legacy names: PSS/E 33.10
 
 These 38 names do not occur in the 35.2 main-library inventory above. They are
-separate source identifiers; three governor wrappers now have reviewed profile-33 bindings. Similar modern names are not proof of an
+separate source identifiers; nine governor wrappers now have reviewed profile-33 bindings. Similar modern names are not proof of an
 alias or identical ICON/CON layout; any rename/equivalence must be established
 from the applicable data sheets and source exports.
 
-Reviewed legacy names: `GGOV1DU`, `IEEEG1SDU`, `IEEEG3DU` (explicit profile-33 wrappers).
+Reviewed legacy names: `GGOV1DU`, `IEEEG1SDU`, `IEEEG3DU`, `GASTDU`, `IEESGODU`, `HYGOVDU`, `TGOV1DU`, `HYGOV2DU`, `PIDGOVDU` (explicit profile-33 wrappers).
 
 | Model family in 33.10 | Additional pending identifiers |
 | --- | --- |
 | Generator | `GENTPJU1`, `PLBVFU1` |
 | Compensator | `CCOMP4U1` |
 | Excitation System | `USAC6AU` |
-| Turbine-Governor | `DEGOVIDU`, `GASTDU`, `GASTWDDU`, `HYGOV2DU`, `HYGOVDU`, `HYGOVRU`, `IEESGODU`, `PIDGOVDU`, `PWTBDU1`, `TGOV1DU`, `TGOV3DU`, `WESGOVDU` |
+| Turbine-Governor | `DEGOVIDU`, `GASTWDDU`, `HYGOVRU`, `PWTBDU1`, `TGOV3DU`, `WESGOVDU` |
 | Load Characteristic | `CMLDALU1`, `CMLDARU1`, `CMLDBLU1`, `CMLDOWU1`, `CMLDZNU1` |
 | VSC dc Line | `HVDCPLU1` |
 | FACTS Device | `SVSMO3U2` |
@@ -568,9 +582,9 @@ model name, and never hide unsupported source semantics inside native devices.
 The maintained [research folder](../../../../trunk/dynamics/model_research/README.md)
 contains the impact-based backlog, downloaded public technical reports and papers,
 checksums, exact URLs, release distinctions and implementation/test evidence.
-Current reviewed coverage is 65/445 identifiers; 380 inventory entries remain
+Current reviewed coverage is 94/445 identifiers; 351 inventory entries remain
 pending. Downloaded documents and existing native templates do not count as
-reviewed import bindings. Native catalogue size is 125 entries, including models
+reviewed import bindings. Native catalogue size is 144 entries, including models
 without reviewed DYR mappings.
 
 Fuel-governor equation derivation and compatibility limits are maintained in the
@@ -583,3 +597,18 @@ records exact IC/IT/NI/NC/NS/NV contracts, profile boundaries and documentation
 discrepancies. Unsupported IC=11 records inhibit both exact parsed machine
 identities, including named buses and leading-zero LP unit IDs. Unknown user
 subroutines are not activated merely because their names match native models.
+
+The [deadband governor family review](../../../../trunk/dynamics/model_research/DEADBAND_GOVERNORS.md)
+records eight additional direct/legacy bindings and the corrected nonlinear
+hydro-governor equations. The [complete CSV ledger](../../../../trunk/dynamics/model_research/MODEL_COVERAGE.csv)
+contains every one of the 445 source identifiers, independent native-catalogue
+availability, explicit binding status and all four parser-profile layouts.
+Regenerate/check it with the research-folder update_coverage.py script.
+
+The [exciter family research note](../../../../trunk/dynamics/model_research/EXCITERS.md)
+records the PID derivation, the corrected additive EXST2 coupling, the two
+multiplicative variants, source calibration restrictions and independent checks.
+
+The [cascaded/PID hydraulic family note](../../../../trunk/dynamics/model_research/HYDRAULIC_GOVERNORS.md)
+records control-loop equations, source allocation contracts, water-model limits,
+curve conventions, power bases and focused verification evidence.

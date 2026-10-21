@@ -156,7 +156,7 @@ The reviewed native mappings are:
 
 dyr_to_veragrid binds explicit, named CON fields to existing native RMS equations
 for GENCLS, GENROU, GENROE, GENSAL, GENTRA, TGOV1, HYGOV, GAST, IEESGO, IEEEG2, SEXS, EXST1,
-EXST2, ESST3A, EXAC1, SCRX, STAB1, STAB2A, STAB3, STAB4, STABNI, COMP, IEEEVC, REMCMP,
+EXST2, EXST2A, ESST2A, ESAC8B, ESST3A, EXAC1, SCRX, STAB1, STAB2A, STAB3, STAB4, STABNI, COMP, IEEEVC, REMCMP,
 MNLEX1, MNLEX2 and MNLEX3.
 The reviewed DC excitation family also includes IEEET1, IEEEX1, ESDC1A, ESDC2A,
 EXDC2, IEEET2, IEEEX2 and IEEX2A. Its native structures distinguish additive UEL
@@ -174,7 +174,16 @@ constant controls source network iteration and is retained in the source record;
 it is not a physical parameter in the native simultaneous DAE solution. The
 equation and iteration distinction follows PAGV2 35.2 sections 15.4.3 and 15.4.5,
 including figure 15.5. EXST2 retains compound-source rectifier loading and field
-limits, with algebraic zero-time transducer/regulator stages.
+limits, with algebraic zero-time transducer/regulator stages. Its regulator
+output adds to bridge forcing; EXST2A multiplies them and ESST2A adds a high-value
+UEL gate. The layouts have thirteen CONs in both supplied 33.10/35.2 libraries;
+34 inherits the unchanged layout and 36 is provisional. A zero KI with nonzero KP
+requests automatic compounding calibration and is not activated. KP=KI=0 retains
+the explicitly documented unit supply. ESAC8B has fifteen CONs and distinct PID
+rotating-exciter equations. Zero KE/VRMAX automatic calibration is unreviewed;
+explicit coefficients, proportional-only operation and exact zero-time stages
+are supported. Source identifiers never select a different physical structure
+through an implicit alias. See model_research/EXCITERS.md for equation authorities.
 SCRX uses separate live sensed and terminal voltages, independent/bus-fed source
 selection and reverse-current crowbar discharge. TE=0 removes the regulator
 state; the remaining TB phase-compensation lag must be positive. These equations
@@ -425,3 +434,63 @@ leading zeros. Unsupported shared-governor records inhibit both named machines;
 unrelated units at either bus remain independent. Known exact unsupported machine
 targets inhibit their own host, including named-bus records. Other unresolved
 records retain the prior conservative bus/source-level behavior.
+
+
+Gas, steam and nonlinear hydraulic deadband family
+------------------------------------------------
+
+Direct 35/36 schemas now include GASTD (12 CON), IEESGOD (14), HYGOVD (15) and
+TGOV1D (10). Profile 33 separately reviews GASTDU (5,0,0,12,3,2), IEESGODU
+(5,0,0,14,5,2), HYGOVDU (5,0,0,15,4,3) and TGOV1DU (5,0,0,10,2,2).
+Source names, payloads and allocation contracts remain intact. Printed URSMDL
+and HYDGOVDU examples are documented errors, not automatic parser aliases.
+
+Shared native control deadbands precede the governor loop while mechanical
+damping retains raw speed deviation. The corrected HYGOV kernel uses a filtered
+PI output with total desired-gate velocity/travel limits, actual-gate feedback,
+a separate gate servo and exact head=(flow/gate)^2. Its reference is in speed
+units and initializes as R*(Pm0/At+qNL), with positive operating gate required.
+Positive TRATE selects turbine base and zero selects machine MVA; the conflicting
+TGOV1D footnote and all compatibility decisions are recorded in DEADBAND_GOVERNORS.md.
+MODEL_COVERAGE.csv and its update/check script track all 445 source identifiers.
+
+The BBSEX1 source binding uses explicit bounded-regulator feedback and the supplied
+zero/nonzero switch routing. Its native builder now exposes separate sensed and
+terminal voltage ports; saved declarative graphs are not rewritten. BUDCZT has
+release-owned layouts: supplied 33.10 places TA before TE, supplied 35.2 reverses
+them. Profile 34 declines this ambiguous model, and 36 inherits 35 provisionally.
+Its separate PI-memory, total-PI and field limits are not replaced by a single
+limiter. The executable model coverage ledger now includes ordered ICON/CON
+field names so equal-sized release layouts cannot hide a changed assignment.
+
+HYGOV2/HYGOV2D and PIDGOV/PIDGOVD use distinct physical hydraulic kernels. Their
+profile-33 HYGOV2DU/PIDGOVDU wrappers preserve exact calling/allocation contracts,
+including the PID feedback ICON. Direct deadband variants remain profile-35
+layouts with provisional 36 inheritance. Parent layouts match the supplied
+33.10/35.2 sheets and are inherited by 34. Gate/power characteristic inversion,
+independent initial mechanical/electrical power, isochronous references, turbine
+ratings and raw-speed damping are explicit. Native PID curve extrapolation uses
+the outer linear segments and is documented; source-runtime extrapolation has
+not been compared. See model_research/HYDRAULIC_GOVERNORS.md.
+
+PSS2C has an explicit profile-35 six-ICON/twenty-nine-CON layout, with provisional
+36 inheritance; its continuous mapping requires PSSON<0 and supported selected
+measurements/first washouts. PSS3B matches the supplied four-ICON/seventeen-CON
+33/35 layouts and reuses exact quadratic polynomial stages. ESST1A matches both
+supplied two-ICON/eighteen-CON layouts and preserves all UEL/VOS signal locations.
+IEEET3/IEEEX3 have distinct total-forcing/supply capability locations and a shared
+square-root transformer-loading law; their explicit twelve-CON layouts are
+reviewed, with source KI=0 calibration still unsupported. Native crossed-field
+capability and turbine-curve extrapolation conventions are documented in the
+research notes; they are not presented as source-runtime equivalence evidence.
+
+DC1C/DC2C and AC4C have explicit profile-35 ICON layouts with provisional 36
+inheritance, without inferring unsupported 33/34 contracts. DC3A has matching
+supplied 33/35 twelve-CON layouts. Their physical limiter locations, rheostat
+threshold equality and field-memory stops remain explicit; automatic bounded
+rotating-exciter calibration and source OEL controllers are still unsupported.
+
+DC4B preserves the matching supplied 33/35 eighteen-CON/two-ICON source layouts,
+with profile-34 inheritance and provisional 36 support. Its bounded PID memory,
+terminal-scaled amplifier capability, limiter locations and actual terminal-voltage
+initialization remain separate from the unlimited ESAC8B PID arrangement.

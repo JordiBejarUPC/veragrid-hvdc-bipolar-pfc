@@ -42,3 +42,17 @@ PSS2A/PSS2B and single-shaft IEEEG1/IEEEG1D are reviewed. LCFB1 is connected to
 its reviewed IEEEG1 host. GGOV1/direct-35 GGOV1D now have tracked native kernels
 and bindings with explicit acceleration/delay/gain restrictions; see GGOV1.md.
 Renewable converter/network integration remains the first large pending family.
+
+The reviewed deadband-governor family is complete within its recorded restrictions.
+Exciter additions now include PID rotating excitation, all three compound-source
+couplings, explicit static-feedback routing and release-specific bounded PI
+excitation; see [EXCITERS.md](EXCITERS.md). The downloaded
+[NEPLAN exciter guide](sources/neplan_2015_exciter_block_diagrams.pdf) adds 186
+pages of independent diagrams for the remaining excitation families.
+
+ESST1A is implemented within the restrictions recorded in EXCITERS.md, as are
+DC1C/DC2C, AC4C and DC3A. ESST1A's extreme crossed-capability source convention
+still needs resolution before declaring fault-response equivalence. Next
+excitation research targets newer brushless families; DC4B bounded PID output,
+terminal-fed amplification and distinct limiter selections are now implemented. Native
+catalogue presence alone never activates a source binding.

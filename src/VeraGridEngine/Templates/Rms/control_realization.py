@@ -176,6 +176,27 @@ class ControlRealization:
             memory: Var = self.lag(name + 'Memory', signal, time, time_value, initial_input)
             return self.algebraic(name, high_frequency_gain * (signal - memory), Const(0.0))
 
+    def speed_deviation(self, speed: Expr, lower: float = 0.0, upper: float = 0.0) -> Var:
+        """Measure shaft-speed deviation through an optional continuous asymmetric deadband.
+
+        :param speed: Absolute per-unit shaft speed, nominally one.
+        :param lower: Nonpositive underspeed pickup threshold.
+        :param upper: Nonnegative overspeed pickup threshold.
+        :return: Excess deviation outside each threshold, zero inside the band.
+        :raises ValueError: Nonfinite thresholds or a band not containing nominal speed.
+        """
+        if not math.isfinite(lower) or not math.isfinite(upper) or not lower <= 0 <= upper:
+            raise ValueError('Speed deadband requires finite thresholds containing zero')
+        else:
+            low: Var = self.parameter('DBL', lower)
+            high: Var = self.parameter('DBH', upper)
+            deviation: Expr = speed-Const(1.)
+            if lower == 0 and upper == 0:
+                return self.algebraic('ControlledSpeedDeviationPu', deviation, Const(0.))
+            else:
+                return self.algebraic('ControlledSpeedDeviationPu',
+                    sym.max(deviation-high,Const(0.))+sym.min(deviation-low,Const(0.)),Const(0.))
+
     def finish(self, outputs: tuple[Var, ...], description: str) -> RmsModelTemplate:
         """Close the public output surface without fixing the open input ports.
 

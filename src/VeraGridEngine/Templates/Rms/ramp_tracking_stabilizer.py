@@ -16,6 +16,7 @@ class RampStabilizerKind(Enum):
 
     TWO_PHASE = 1
     LIMITED_THREE_PHASE = 2
+    LIMITED_FOUR_PHASE = 3
 
 
 class StabilizerInterface(Enum):
@@ -29,7 +30,7 @@ class RampStabilizerParameters:
     """Physical washout, transducer, ramp-tracking, phase and limiter settings."""
 
     __slots__ = ('washout_times', 'transducer_times', 'ks1', 'ks2', 'ks3', 't8', 't9',
-                 'ramp_m', 'ramp_n', 'phase_times', 'upper', 'lower', 'input_limits')
+                 'ramp_m', 'ramp_n', 'phase_times', 'upper', 'lower', 'input_limits', 'fourth_phase')
 
     def __init__(self, washout_times: tuple[float, float, float, float] = (10.0, 10.0, 10.0, 10.0),
                  transducer_times: tuple[float, float] = (.02, .02), ks1: float = 10.0,
@@ -37,7 +38,8 @@ class RampStabilizerParameters:
                  ramp_m: int = 1, ramp_n: int = 1,
                  phase_times: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] =
                  ((.2, .05), (.2, .05), (.1, .05)), upper: float = .1, lower: float = -.1,
-                 input_limits: tuple[tuple[float, float], tuple[float, float]] = ((-10.0, 10.0), (-10.0, 10.0))) -> None:
+                 input_limits: tuple[tuple[float, float], tuple[float, float]] = ((-10.0, 10.0), (-10.0, 10.0)),
+                 fourth_phase: tuple[float,float] = (.1,.05)) -> None:
         """Store one dual-input damping controller's construction settings.
 
         :param washout_times: First/second washout times on each path, in seconds; zero second times bypass.
@@ -53,6 +55,7 @@ class RampStabilizerParameters:
         :param upper: Supplementary-voltage upper bound.
         :param lower: Supplementary-voltage lower bound.
         :param input_limits: Lower/upper bounds on both raw selected measurements in the limited variant.
+        :param fourth_phase: Additional lead/lag pair for the four-phase structure.
         """
         self.washout_times: tuple[float, float, float, float] = washout_times
         self.transducer_times: tuple[float, float] = transducer_times
@@ -67,6 +70,7 @@ class RampStabilizerParameters:
         self.upper: float = upper
         self.lower: float = lower
         self.input_limits: tuple[tuple[float, float], tuple[float, float]] = input_limits
+        self.fourth_phase: tuple[float,float] = fourth_phase
 
 
 def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabilizerKind,
@@ -79,9 +83,9 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
     outputs are A and B, the signal before output gain is R*(A+KS3*B)-B, where
     R=[(1+s*T8)/(1+s*T9)^M]^N. Each repeated section has one numerator lead
     and M denominator memories; no unrequested padded states are constructed.
-    M=0 forces a bypass, as does N=0. Output gain precedes two or three phase
-    compensators and supplementary-voltage clipping. The three-phase variant
-    also clips each raw selected measurement before its washouts.
+    M=0 forces a bypass, as does N=0. Output gain precedes two, three or four phase
+    compensators and supplementary-voltage clipping. The input-limited variants
+    also clip each raw selected measurement before its washouts.
 
     Zero second-washout times, zero transducer times and zero phase pairs are
     exact bypasses. First washout times and the ramp denominator time are
@@ -106,7 +110,7 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
     p: RampStabilizerParameters = RampStabilizerParameters() if parameters is None else parameters
     groups: tuple[tuple[float, ...], ...] = (p.washout_times, p.transducer_times,
         (p.ks1, p.ks2, p.ks3, p.t8, p.t9, p.upper, p.lower), p.phase_times[0],
-        p.phase_times[1], p.phase_times[2], p.input_limits[0], p.input_limits[1])
+        p.phase_times[1], p.phase_times[2], p.input_limits[0], p.input_limits[1], p.fourth_phase)
     if not all(math.isfinite(value) for group in groups for value in group):
         raise ValueError('Ramp-tracking stabilizer coefficients must be finite')
     elif (not isinstance(p.ramp_m, int) or not isinstance(p.ramp_n, int) or
@@ -116,7 +120,7 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
         raise ValueError('First washout/ramp denominator times must be positive; optional times must be nonnegative')
     elif min(p.transducer_times) < 0 or p.lower >= p.upper:
         raise ValueError('Transducer times or output limits are invalid')
-    elif kind == RampStabilizerKind.LIMITED_THREE_PHASE and any(low >= high for low, high in p.input_limits):
+    elif kind != RampStabilizerKind.TWO_PHASE and any(low >= high for low, high in p.input_limits):
         raise ValueError('Each stabilizer input upper bound must exceed its lower bound')
     else:
         pass
@@ -145,7 +149,7 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
     signal: Var
     for index, signal in enumerate((signal1, signal2)):
         measured: Expr = signal
-        if kind == RampStabilizerKind.LIMITED_THREE_PHASE:
+        if kind != RampStabilizerKind.TWO_PHASE:
             low: Var = control.parameter('VS'+str(index+1)+'MIN', p.input_limits[index][0])
             high: Var = control.parameter('VS'+str(index+1)+'MAX', p.input_limits[index][1])
             measured = control.algebraic('ClippedSignal'+str(index+1)+'Pu', sym.hard_sat(signal, low, high),
@@ -170,12 +174,14 @@ def build_ramp_tracking_stabilizer(vf: VarFactory, name: str, kind: RampStabiliz
         for order in range(1, p.ramp_m):
             tracked = control.lag('Ramp'+str(repeat+1)+'Lag'+str(order)+'Pu', tracked, t9, p.t9, Const(0.0))
     phase: Var = control.algebraic('DampingDemandPu', ks1*(tracked-paths[1]), Const(0.0))
-    for index in range(3 if kind == RampStabilizerKind.LIMITED_THREE_PHASE else 2):
-        lead_name: str = ('T1', 'T3', 'T10')[index]
-        lag_name: str = ('T2', 'T4', 'T11')[index]
-        lead: Var = control.parameter(lead_name, p.phase_times[index][0])
-        lag: Var = control.parameter(lag_name, p.phase_times[index][1])
+    phase_count: int = 4 if kind == RampStabilizerKind.LIMITED_FOUR_PHASE else (3 if kind == RampStabilizerKind.LIMITED_THREE_PHASE else 2)
+    for index in range(phase_count):
+        lead_name: str = ('T1', 'T3', 'T10', 'T12')[index]
+        lag_name: str = ('T2', 'T4', 'T11', 'T13')[index]
+        phase_pair: tuple[float,float] = p.phase_times[index] if index < 3 else p.fourth_phase
+        lead: Var = control.parameter(lead_name, phase_pair[0])
+        lag: Var = control.parameter(lag_name, phase_pair[1])
         phase = control.lead_lag('Phase'+str(index+1)+'Pu', phase, lead, lag,
-                                p.phase_times[index][0], p.phase_times[index][1], Const(0.0))
+                                phase_pair[0], phase_pair[1], Const(0.0))
     output: Var = control.algebraic('VsPu', sym.hard_sat(phase, minimum, maximum), Const(0.0))
     return control.finish((output,), 'Dual-input stabilizer with explicitly ordered ramp tracking')

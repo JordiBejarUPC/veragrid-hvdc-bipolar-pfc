@@ -58,7 +58,7 @@ def test_dc_exciter_limit_scaling_uses_actual_terminal_voltage(kind: DcExciterKi
     values[block.in_vars[4].uid] = .2
     states: np.ndarray = np.asarray([values[variable.uid] for variable in block.state_vars])
     derivative, output = evaluate_controller(block,values,states,1.0)
-    regulator: float = 1.0 if kind in (DcExciterKind.DC2,DcExciterKind.DC2A) else 5.0
+    regulator: float = 1.0 if kind in (DcExciterKind.DC2,DcExciterKind.DC2A,DcExciterKind.BOUNDED_TERMINAL_SUPPLY) else 5.0
     assert derivative[-1] == pytest.approx((regulator-1.0)/.5)
     assert output == 1.0
 

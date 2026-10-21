@@ -31,7 +31,25 @@ class RawDyrV35(RawDyrV34):
         :param model: Source model identifier, case insensitive.
         :return: Explicit release schema or an unchanged inherited layout.
         """
-        if model.upper() == 'GGOV1D':
+        deadband_parents: dict[str,str] = dict(GASTD='GAST', IEESGOD='IEESGO', HYGOVD='HYGOV', HYGOV2D='HYGOV2', PIDGOVD='PIDGOV', TGOV1D='TGOV1')
+        parent_name: str | None = deadband_parents.get(model.upper(),None)
+        if parent_name is not None:
+            parent: DynamicModelSchema | None = super().get_model_schema(parent_name)
+            if parent is None:
+                return None
+            else:
+                return DynamicModelSchema(model.upper(),parent.parameters+('DBH','DBL','TRATE'),
+                    parent.icon_names,parent.character_icon_names,parent.signed_icon_names)
+        elif model.upper() == 'AC4C':
+            return DynamicModelSchema('AC4C',('TR','VIMAX','VIMIN','TC','TB','KA','TA','VRMAX','VRMIN','KC'),('OEL','UEL'))
+        elif model.upper() in ('DC1C','DC2C'):
+            return DynamicModelSchema(model.upper(),('TR','KA','TA','TB','TC','VRMAX','VRMIN','KE','TE','KF','TF','E1','SE1','E2','SE2','VEMAX','VEMIN'),('OEL','UEL'))
+        elif model.upper() == 'PSS2C':
+            return DynamicModelSchema('PSS2C',('TW1','TW2','T6','TW3','TW4','T7','KS2','KS3','T8','T9','KS1','T1','T2','T3','T4','T10','T11','VS1MAX','VS1MIN','VS2MAX','VS2MIN','VSTMAX','VSTMIN','T12','T13','PSSON','PSSOFF','XCOMP','TCOMP'),('ICS1','REMBUS1','ICS2','REMBUS2','M','N'))
+        elif model.upper() == 'BUDCZT':
+            # Model Library 35.2 section 6.17 puts TE before TA.
+            return DynamicModelSchema('BUDCZT',('KP','KA','KE','TR','TI','TE','TA','URMAX','URMIN','EFDMAX','EFDMIN'))
+        elif model.upper() == 'GGOV1D':
             base: DynamicModelSchema | None = super().get_model_schema('GGOV1')
             if base is None:
                 return None

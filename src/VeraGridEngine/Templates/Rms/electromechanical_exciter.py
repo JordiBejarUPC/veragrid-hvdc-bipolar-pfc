@@ -19,6 +19,7 @@ class ElectromechanicalExciterKind(Enum):
     INTEGRAL_RESET = 2
     NORMALIZED_RESET = 3
     LAG_OR_INTEGRAL = 4
+    BOUNDED_NORMALIZED_RESET = 5
 
 
 class ElectromechanicalExciterParameters:
@@ -125,7 +126,7 @@ def build_electromechanical_exciter(vf: VarFactory, name: str, kind: Electromech
     else:
         pass
     control: ControlRealization = ControlRealization(vf, name)
-    sensing_time: float = p.tr if kind == ElectromechanicalExciterKind.NORMALIZED_RESET else 0.0
+    sensing_time: float = p.tr if kind in (ElectromechanicalExciterKind.NORMALIZED_RESET, ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET) else 0.0
     tr: Var = control.parameter('TR', sensing_time)
     reset_time: Var = control.parameter('TRH', p.reset_time)
     deadband: Var = control.parameter('KR', p.reset_deadband)
@@ -173,7 +174,7 @@ def build_electromechanical_exciter(vf: VarFactory, name: str, kind: Electromech
         reset_derivative = (sym.heaviside(error-deadband)-sym.heaviside(-error-deadband))/reset_time
     elif kind == ElectromechanicalExciterKind.INTEGRAL_RESET:
         reset_derivative = error/reset_time
-    elif kind == ElectromechanicalExciterKind.NORMALIZED_RESET:
+    elif kind in (ElectromechanicalExciterKind.NORMALIZED_RESET, ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET):
         reset_derivative = (maximum-minimum)*sym.hard_sat(error,-fast_band,fast_band)/(fast_band*reset_time)
     elif p.reset_time == 0:
         reset_derivative = gain*error
@@ -191,7 +192,14 @@ def build_electromechanical_exciter(vf: VarFactory, name: str, kind: Electromech
     slow_forcing: Expr = sym.hard_sat(memory, minimum, maximum)
     regulator: Var = control.algebraic('RegulatorPu', slow_forcing+high_gate*(maximum-slow_forcing)
         +low_gate*(minimum-slow_forcing), initial_regulator)
-    control.differential(field, (regulator-ke*field-loss)/te, initial_field)
+    if kind == ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET:
+        # The lower field stop belongs to the field memory, rather than an external clip.
+        lower_field: Var = control.parameter('VEMIN', p.field_min)
+        field_derivative: Expr = (regulator-ke*field-loss)/te
+        field_derivative = (Const(1.0)-(Const(1.0)-sym.heaviside(field-lower_field))*sym.heaviside(-field_derivative))*field_derivative
+        control.differential(field, field_derivative, initial_field)
+    else:
+        control.differential(field, (regulator-ke*field-loss)/te, initial_field)
     delivered: Var
     if kind == ElectromechanicalExciterKind.LAG_OR_INTEGRAL:
         field_minimum: Var = control.parameter('EFDMIN', p.field_min)

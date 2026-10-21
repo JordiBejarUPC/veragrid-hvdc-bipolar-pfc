@@ -18,12 +18,13 @@ class GasGovernorParameters:
     """
 
     __slots__ = ('r', 't1', 't2', 't3', 'ambient_limit', 'temperature_gain',
-                 'valve_max', 'valve_min', 'damping')
+                 'valve_max', 'valve_min', 'damping', 'deadband_low', 'deadband_high')
 
     def __init__(self, r: float = 0.05, t1: float = 0.1, t2: float = 0.4,
                  t3: float = 3.0, ambient_limit: float = 1.0,
                  temperature_gain: float = 2.0, valve_max: float = 1.2,
-                 valve_min: float = 0.0, damping: float = 0.0) -> None:
+                 valve_min: float = 0.0, damping: float = 0.0,
+                 deadband_low: float = 0.0, deadband_high: float = 0.0) -> None:
         """Store physical settings for one gas-turbine governor.
 
         :param r: Positive permanent speed droop.
@@ -35,6 +36,8 @@ class GasGovernorParameters:
         :param valve_max: Upper non-windup fuel-valve limit.
         :param valve_min: Lower non-windup fuel-valve limit.
         :param damping: Nonnegative speed-dependent mechanical damping.
+        :param deadband_low: Nonpositive underspeed deadband threshold.
+        :param deadband_high: Nonnegative overspeed deadband threshold.
         """
         self.r: float = r
         self.t1: float = t1
@@ -45,6 +48,8 @@ class GasGovernorParameters:
         self.valve_max: float = valve_max
         self.valve_min: float = valve_min
         self.damping: float = damping
+        self.deadband_low: float = deadband_low
+        self.deadband_high: float = deadband_high
 
 
 def build_gast_template(vf: VarFactory, name: str | None = None,
@@ -89,12 +94,13 @@ def build_gast_template(vf: VarFactory, name: str | None = None,
     damping: Var = builder.parameter('Dturb', settings.damping)
     omega: Var = builder.input('OmegaPu', Const(1.0))
     pref: Var = builder.input('PRefPu', Const(0.5))
+    controlled_speed: Var = builder.speed_deviation(omega,settings.deadband_low,settings.deadband_high)
     equilibrium: Expr = sym.hard_sat(sym.min(pref, ambient), vmin, vmax)
     # Declare the thermal feedback before constructing the closed actuator loop.
     temperature: Var = vf.add_var(name=f'ExhaustTemperaturePu_{builder.name}')
     thermal: Expr = ambient + gain * (ambient - temperature)
     command_initial: Expr = sym.min(pref, ambient + gain * (ambient - equilibrium))
-    command: Var = builder.algebraic('FuelDemandPu', sym.min(pref - (omega - Const(1.0)) / r, thermal), command_initial)
+    command: Var = builder.algebraic('FuelDemandPu', sym.min(pref - controlled_speed / r, thermal), command_initial)
     valve: Var = builder.lag('ValvePu', command, t1, settings.t1, equilibrium, vmin, vmax)
     fuel: Var = builder.lag('FuelFlowPu', valve, t2, settings.t2, equilibrium)
     builder.block.state_vars.append(temperature)

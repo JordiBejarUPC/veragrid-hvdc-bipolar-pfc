@@ -266,6 +266,10 @@ class RawDyr:
         :return: Schema or None; never infer an unknown model's attachment type.
         """
         schemas: dict[str, DynamicModelSchema] = dict(
+            DC4B=DynamicModelSchema('DC4B',('TR','KP','KI','KD','TD','VRMAX','VRMIN','KA','TA','KE','TE','KF','TF','VEMIN','E1','SE1','E2','SE2'),('OEL','UEL')),
+            ESST1A=DynamicModelSchema('ESST1A',('TR','VIMAX','VIMIN','TC','TB','TC1','TB1','KA','TA','VAMAX','VAMIN','VRMAX','VRMIN','KC','KF','TF','KLR','ILR'),('UEL','VOS')),
+            PSS3B=DynamicModelSchema('PSS3B',('KS1','T1','TW1','KS2','T2','TW2','TW3','A1','A2','A3','A4','A5','A6','A7','A8','VSTMAX','VSTMIN'),('ICS1','REMBUS1','ICS2','REMBUS2')),
+            PIDGOV=DynamicModelSchema('PIDGOV',('RPERM','TREG','KP','KI','KD','TA','TB','DTURB','G0','G1','P1','G2','P2','P3','GMAX','GMIN','ATW','TW','VELMAX','VELMIN'),('FEEDBACK',)),
             GGOV1=DynamicModelSchema('GGOV1',
                 ('R', 'TPELEC', 'MAXERR', 'MINERR', 'KPGOV', 'KIGOV', 'KDGOV', 'TDGOV',
                  'VMAX', 'VMIN', 'TACT', 'KTURB', 'WFNL', 'TB', 'TC', 'TENG', 'TFLOAD',

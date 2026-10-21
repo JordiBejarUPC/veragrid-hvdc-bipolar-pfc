@@ -3,8 +3,9 @@
 ## Completed scope
 
 Three additional source identifiers now have reviewed bindings in profile 33:
-GGOV1DU, IEEEG1SDU and IEEEG3DU. Reviewed coverage is **65/445 identifiers**;
-380 remain pending. These reuse the existing physical governor kernels; the
+GGOV1DU, IEEEG1SDU and IEEEG3DU. That wrapper batch reached **65/445 identifiers**. Current coverage is
+maintained in README.md and MODEL_COVERAGE.csv; additional family wrappers are
+reviewed in DEADBAND_GOVERNORS.md. These reuse the existing physical governor kernels; the
 native catalogue remains **125 entries**. They are additional source bindings,
 not three new physical models.
 

@@ -13,13 +13,14 @@ class SteamGovernorParameters:
     """Speed-controller dynamics, turbine delays and mechanical-power fractions."""
 
     __slots__ = ('t1', 't2', 't3', 't4', 't5', 't6', 'gain', 'reheat_fraction',
-                 'low_pressure_fraction', 'power_max', 'power_min')
+                 'low_pressure_fraction', 'power_max', 'power_min', 'deadband_low', 'deadband_high')
 
     def __init__(self, t1: float = 0.1, t2: float = 0.0, t3: float = 0.2,
                  t4: float = 0.3, t5: float = 5.0, t6: float = 0.5,
                  gain: float = 20.0, reheat_fraction: float = 0.6,
                  low_pressure_fraction: float = 0.5, power_max: float = 1.2,
-                 power_min: float = 0.0) -> None:
+                 power_min: float = 0.0, deadband_low: float = 0.0,
+                 deadband_high: float = 0.0) -> None:
         """Store the settings for one steam turbine and speed controller.
 
         :param t1: Nonnegative controller denominator time constant in seconds.
@@ -33,6 +34,8 @@ class SteamGovernorParameters:
         :param low_pressure_fraction: Fraction of reheated power sent through the final stage.
         :param power_max: Upper valve-demand power limit in per unit.
         :param power_min: Lower valve-demand power limit in per unit.
+        :param deadband_low: Nonpositive underspeed deadband threshold.
+        :param deadband_high: Nonnegative overspeed deadband threshold.
         """
         self.t1: float = t1
         self.t2: float = t2
@@ -45,6 +48,8 @@ class SteamGovernorParameters:
         self.low_pressure_fraction: float = low_pressure_fraction
         self.power_max: float = power_max
         self.power_min: float = power_min
+        self.deadband_low: float = deadband_low
+        self.deadband_high: float = deadband_high
 
 
 def build_ieesgo_template(vf: VarFactory, name: str | None = None,
@@ -96,7 +101,8 @@ def build_ieesgo_template(vf: VarFactory, name: str | None = None,
     pmin: Var = builder.parameter('PMIN', settings.power_min)
     omega: Var = builder.input('OmegaPu', Const(1.0))
     pref: Var = builder.input('PRefPu', Const(0.5))
-    speed: Var = builder.lead_lag('SpeedCompensatedPu', gain * (omega - Const(1.0)),
+    controlled_speed: Var = builder.speed_deviation(omega,settings.deadband_low,settings.deadband_high)
+    speed: Var = builder.lead_lag('SpeedCompensatedPu', gain * controlled_speed,
         t2, t1, settings.t2, settings.t1, Const(0.0))
     correction: Var = builder.lag('GovernorCorrectionPu', speed, t3, settings.t3, Const(0.0))
     valve_initial: Expr = sym.hard_sat(pref, pmin, pmax)

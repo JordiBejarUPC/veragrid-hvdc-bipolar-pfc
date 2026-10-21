@@ -48,14 +48,14 @@ def test_commutation_limits_and_windup(kind: AlternatorRectifierKind, regulator:
         AlternatorRectifierParameters(tr=0,tb=0,tc=0,ka=10,ta=.1,vi_max=10,vi_min=-10,kc=.5)).block
     values: dict[int,float] = initialized_values(block)
     values[block.in_vars[1].uid] = 10 if regulator > 0 else -10
-    values[block.in_vars[3].uid] = -100
+    values[block.in_vars[3].uid] = -100 if kind == AlternatorRectifierKind.NONWINDUP_GATE else 0
     values[block.in_vars[4].uid] = 2
     derivative: np.ndarray
     output: float
     derivative, output = evaluate_controller(block,values,np.array([regulator]),1.0)
-    expected: float = 4 if regulator > 0 else (-5 if kind == AlternatorRectifierKind.NONWINDUP_GATE else -6)
+    expected: float = 4 if regulator > 0 else (-6 if kind == AlternatorRectifierKind.OUTPUT_CLIP else -5)
     assert output == expected
-    if kind == AlternatorRectifierKind.NONWINDUP_GATE:
+    if kind != AlternatorRectifierKind.OUTPUT_CLIP:
         assert derivative[0] == 0
     else:
         assert derivative[0] != 0

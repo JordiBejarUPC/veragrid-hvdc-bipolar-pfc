@@ -15,6 +15,14 @@ class AlternatorRectifierKind(Enum):
 
     OUTPUT_CLIP = 1
     NONWINDUP_GATE = 2
+    SELECTABLE_GATES = 3
+
+
+class RectifierLimiterLocation(Enum):
+    """Insert a supplementary limiter at the error sum or its takeover gate."""
+
+    SUMMATION = 1
+    TAKEOVER_GATE = 2
 
 
 class AlternatorRectifierParameters:
@@ -51,14 +59,18 @@ class AlternatorRectifierParameters:
 
 
 def build_alternator_rectifier(vf: VarFactory, name: str, kind: AlternatorRectifierKind,
-                                parameters: AlternatorRectifierParameters | None = None) -> RmsModelTemplate:
+                                parameters: AlternatorRectifierParameters | None = None,
+                                minimum_location: RectifierLimiterLocation = RectifierLimiterLocation.SUMMATION,
+                                maximum_location: RectifierLimiterLocation = RectifierLimiterLocation.SUMMATION) -> RmsModelTemplate:
     """Assemble an alternator-fed voltage regulator and controlled bridge.
 
     :param vf: Shared native symbolic factory.
     :param name: Unique instance label.
     :param kind: Explicit limiter placement and anti-windup structure.
     :param parameters: Physical coefficients or None for construction defaults.
-    :return: Five-input controller with field-voltage and pre-gate-demand outputs.
+    :param minimum_location: Minimum-excitation insertion for selectable gates.
+    :param maximum_location: Maximum-excitation insertion for selectable gates.
+    :return: Five- or six-input controller with field-voltage and pre-gate-demand outputs.
     :raises ValueError: Nonfinite coefficients, invalid bounds, gain or time constants.
     """
     p: AlternatorRectifierParameters = AlternatorRectifierParameters() if parameters is None else parameters
@@ -83,24 +95,37 @@ def build_alternator_rectifier(vf: VarFactory, name: str, kind: AlternatorRectif
     sensed: Var = control.input('UsPu', voltage_initial)
     reference: Var = control.input('UsRefPu', voltage_initial+field_initial/ka)
     supplementary: Var = control.input('VsPu', Const(0.0))
-    gated: bool = kind == AlternatorRectifierKind.NONWINDUP_GATE
+    selectable: bool = kind == AlternatorRectifierKind.SELECTABLE_GATES
+    nonwindup: bool = kind != AlternatorRectifierKind.OUTPUT_CLIP
+    gated: bool = kind == AlternatorRectifierKind.NONWINDUP_GATE or (selectable and minimum_location == RectifierLimiterLocation.TAKEOVER_GATE)
     underexcitation: Var = control.input('UelPu', field_initial/ka if gated else Const(0.0))
     field_current: Var = control.input('IfdPu', Const(1.0))
+    maximum_input: Var | None = control.input('OelPu', field_initial/ka if maximum_location == RectifierLimiterLocation.TAKEOVER_GATE else Const(0.0)) if selectable else None
     measured: Var = control.lag('MeasuredPu', sensed, tr, p.tr, voltage_initial)
     error: Expr = reference+supplementary-measured
     if gated:
         pass
     else:
         error = error+underexcitation
+    if maximum_input is not None and maximum_location == RectifierLimiterLocation.SUMMATION:
+        error = error+maximum_input
+    else:
+        pass
     clipped: Var = control.algebraic('LimitedErrorPu', sym.hard_sat(error, vi_min, vi_max), field_initial/ka)
     phase: Var = control.lead_lag('PhasePu', clipped, tc, tb, p.tc, p.tb, field_initial/ka)
     upper: Expr = vr_max-kc*field_current
-    lower: Expr = vr_min if gated else vr_min-kc*field_current
+    lower: Expr = vr_min if nonwindup else vr_min-kc*field_current
     demand: Expr = sym.max(phase, underexcitation) if gated else phase
-    if gated:
+    minimum_gate: Var | None = control.algebraic('MinimumGatePu', demand, field_initial/ka) if selectable else None
+    if maximum_input is not None and maximum_location == RectifierLimiterLocation.TAKEOVER_GATE:
+        demand = sym.min(demand, maximum_input)
+    else:
+        pass
+    if nonwindup:
         regulator: Var = control.lag('RegulatorPu', ka*demand, ta, p.ta, field_initial, lower, upper)
     else:
         # An external bridge clip does not stop the internal regulator memory.
         regulator = control.lag('RegulatorPu', ka*demand, ta, p.ta, field_initial)
     field: Var = control.algebraic('EfdPu', sym.hard_sat(regulator, lower, upper), field_initial)
-    return control.finish((field, phase), 'Alternator-fed controlled bridge with field-current-dependent voltage capability')
+    outputs: tuple[Var, ...] = (field, phase, minimum_gate) if minimum_gate is not None else (field, phase)
+    return control.finish(outputs, 'Alternator-fed controlled bridge with field-current-dependent voltage capability')

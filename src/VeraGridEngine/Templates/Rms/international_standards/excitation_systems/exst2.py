@@ -2,12 +2,21 @@
 """Static excitation with a compound source, commutation loading and field limits."""
 from __future__ import annotations
 
+from enum import Enum
+
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
 from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import _esst3a_fex
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
+
+
+class CompoundExciterKind(Enum):
+    """Explicit physical coupling and minimum-excitation signal location."""
+    ADDITIVE_BRIDGE = 1
+    MULTIPLICATIVE_BRIDGE = 2
+    GATED_MULTIPLICATIVE_BRIDGE = 3
 
 
 def build_exst2_template(vf: VarFactory, name: str | None = None,
@@ -17,7 +26,8 @@ def build_exst2_template(vf: VarFactory, name: str | None = None,
                          exciter_time: float = .5, rate_gain: float = .05,
                          rate_time: float = 1.0, potential_gain: float = 1.0,
                          current_gain: float = 0.0, commutation_gain: float = .1,
-                         field_max: float = 5.0, initial_field_voltage: float = 1.0) -> RmsModelTemplate:
+                         field_max: float = 5.0, initial_field_voltage: float = 1.0,
+                         kind: CompoundExciterKind = CompoundExciterKind.ADDITIVE_BRIDGE) -> RmsModelTemplate:
     """Build a static exciter with compound rectifier supply and bounded field voltage.
 
     The voltage error combines reference, sensed voltage and supplementary
@@ -27,7 +37,10 @@ def build_exst2_template(vf: VarFactory, name: str | None = None,
     characteristic: unity for nonpositive IN, a descending linear region up to
     0.433, a square-root region up to 0.75, a final linear region up to one,
     and zero beyond one. Bridge voltage ``VB = VE*FEX(IN)`` multiplies regulator
-    output before the field circuit ``TE*dEfd/dt = VR*VB - KE*Efd``.
+    output in the multiplicative structures, giving
+    ``TE*dEfd/dt = VR*VB - KE*Efd``. The additive structure instead sums bridge
+    voltage and regulator forcing: ``TE*dEfd/dt = VR + VB - KE*Efd``. These
+    couplings have different operating points and disturbance responses.
 
     Rectifier supply is exactly zero when VE is zero; the normalized loading
     calculation uses an explicit zero-denominator branch so a fault does not
@@ -37,7 +50,12 @@ def build_exst2_template(vf: VarFactory, name: str | None = None,
 
     Inputs, in order, are sensed ``VmPu``, ``VRefPu``, additive ``VsPu``, terminal
     phasor ``VrPu``, ``ViPu``, outgoing stator current ``IrPu``, ``IiPu`` and
-    normalized ``IfdPu``. Current and KI must share a declared base. Output
+    normalized ``IfdPu``. The gated structure appends a ninth voltage-error
+    minimum-excitation input and exposes the pre-gate error as a second output.
+    Its high-value gate follows the supplementary/feedback summation and precedes
+    the regulator. Connecting that input to the pre-gate output bypasses an absent
+    limiter exactly, without an arbitrary constant. Current and KI must share a
+    declared base. Output
     ``EfdPu`` uses the machine's excitation base. Four states represent sensed
     voltage, regulator, field-feedback memory and field voltage when TR/TA are
     positive; zero TR or TA removes the corresponding state exactly. The field
@@ -60,6 +78,7 @@ def build_exst2_template(vf: VarFactory, name: str | None = None,
     :param commutation_gain: Nonnegative rectifier-loading coefficient KC.
     :param field_max: Positive field-voltage upper limit EFDMAX.
     :param initial_field_voltage: Initial field voltage; host initialization replaces it.
+    :param kind: Additive or multiplicative bridge coupling and limiter structure.
     :return: Native static exciter with explicit compound-source and field dynamics.
     :raises ValueError: Nonfinite settings or invalid dynamics, gains or bounds.
     """
@@ -105,9 +124,18 @@ def build_exst2_template(vf: VarFactory, name: str | None = None,
     field: Var = vf.add_var(name=f'EfdPu_{builder.name}')
     measured: Var = builder.lag('MeasuredPu',measured_input,tr,transducer_time,measured_input)
     feedback: Var = builder.washout('FeedbackPu',field,tf,rate_time,kf/tf,field0)
-    regulator_initial: Expr = ke*field0/bridge
+    regulator_initial: Expr = ke*field0-bridge if kind == CompoundExciterKind.ADDITIVE_BRIDGE else ke*field0/bridge
     builder.block.init_eqs[reference] = measured_input+regulator_initial/ka
-    regulator: Var = builder.lag('RegulatorPu',ka*(reference-measured+supplement-feedback),
+    error: Var = builder.algebraic('ErrorPu',reference-measured+supplement-feedback,regulator_initial/ka)
+    demand: Expr
+    if kind == CompoundExciterKind.GATED_MULTIPLICATIVE_BRIDGE:
+        minimum: Var = builder.input('UelPu',regulator_initial/ka)
+        demand = sym.max(error,minimum)
+    else:
+        demand = error
+    regulator: Var = builder.lag('RegulatorPu',ka*demand,
         ta,regulator_time,regulator_initial,vrmin,vrmax)
-    builder.differential(field,(regulator*bridge-ke*field)/te,field0,Const(0.0),ceiling)
-    return builder.finish((field,),'Static exciter with compound rectifier supply, rate feedback and bounded field integration')
+    forcing: Expr = regulator+bridge if kind == CompoundExciterKind.ADDITIVE_BRIDGE else regulator*bridge
+    builder.differential(field,(forcing-ke*field)/te,field0,Const(0.0),ceiling)
+    outputs: tuple[Var,...] = (field,error) if kind == CompoundExciterKind.GATED_MULTIPLICATIVE_BRIDGE else (field,)
+    return builder.finish(outputs,'Static exciter with compound rectifier supply, rate feedback and bounded field integration')

@@ -50,3 +50,53 @@ cover the checks above, including all admissible M/N order products and separate
 input transfer functions. The catalogue builders retain their original three-port
 speed/reference/power interface; import explicitly selects two measured ports.
 Previously serialized declarative graphs are not rewritten by this change.
+
+
+## Four-phase and quadratic dual-input additions
+
+PSS2C follows ModelLibrary 35.2 section 3.10: six measurement/ramp ICONs and
+29 CONs. The schema is explicit in profile 35, provisionally inherited by 36;
+33/34 remain unsupported for that source identifier. Native construction reuses
+ramp tracking with an explicit fourth phase pair T12/T13 and identical raw-input
+limits. Source PSSON must be negative, explicitly disabling the power-dependent
+output logic. PSSON=0/positive is rejected rather than silently disabling a
+hysteresis controller. Compensated-frequency selector 7 and the earlier
+unreviewed frequency/accelerating-power/voltage-derivative selectors remain
+unsupported. First washouts must be positive in this continuous realization;
+optional second washouts, transducers and proper phase pairs retain exact
+bypasses. The printed CON description says Kw2 at J+1, while its diagram and
+model parameter are TW2; the named schema uses TW2.
+
+PSS3B follows 33.10 section 3.10 and 35.2 section 3.11, with four measurement
+ICONs and seventeen CONs. Each input passes through its signed gain and optional
+transducer/washout. After summation and optional common washout, the two phase
+ratios are `(1+A1*s+A2*s²)/(1+A3*s+A4*s²)` and
+`(1+A5*s+A6*s²)/(1+A7*s+A8*s²)`. The existing polynomial realization is reused
+with explicit stage namespaces, avoiding duplicate symbol names and supporting
+complex/repeated poles without factoring. Zero coefficients reduce order
+exactly; improper numerical differentiators are not substituted. Full channel
+bypasses preserve real steady bias, which the connected exciter initializes at
+its own reference. Nine states exist with all lags/washouts active; no common
+washout gives eight, and all measurement/washout bypasses leave four quadratic
+memories with their actual constant operating point.
+
+Both earlier generated native builders were replaced by these explicit physical
+realizations, deleting about 1,400 generated lines. Fresh PSS2C construction now
+uses the documented shaft/reference/power or selected-measurement interface;
+fresh PSS3B uses two selected measurements. Existing saved declarative graphs
+retain their original equations/ports. External code wiring freshly constructed
+older port indices must adopt the documented current interfaces.
+
+Independent references are the downloaded
+[NEPLAN stabilizer guide](sources/neplan_2015_stabilizer_models.pdf), printed page
+24 for the quadratic topology, and public
+[PSS2C](sources/powerworld_four_phase_stabilizer_reference.html) /
+[PSS3B](sources/powerworld_quadratic_dual_stabilizer_reference.html) pages. The
+PSS2C page's platform-specific Tpgfilt/activation settings are not invented as
+additional source CONs. Only the supplied 29-field source layout is parsed.
+
+Focused new/affected-family checks passed **204 tests in 5.33 s**. They cover
+separate input transfers, four-phase ramp order, quadratic complex/repeated
+poles, zero-time/DC-bias initialization, exact profile layouts, power-logic
+rejection and actual stored/runtime machine/exciter assembly. No full regression
+was rerun, following the user's throughput instruction.

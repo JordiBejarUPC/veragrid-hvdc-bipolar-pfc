@@ -70,3 +70,12 @@ Profile 33 now has separate GGOV1DU, IEEEG1SDU and IEEEG3DU source contracts.
 The physical kernels are reused with their reviewed base/deadband conversions;
 original USRMDL records remain intact. The source-table discrepancies and
 cross-compound identity correction are recorded in LEGACY_WRAPPERS.md.
+
+
+## Deadband family and nonlinear hydraulic correction
+
+GASTD, IEESGOD, HYGOVD and TGOV1D and their four profile-33 wrappers now have
+reviewed bindings. The shared HYGOV parent now implements the filtered PI output
+rate, actual-gate droop and nonlinear column rather than the previous reset-lag
+approximation. Reference units, source footnote/typo discrepancies and independent
+frequency-response evidence are documented in DEADBAND_GOVERNORS.md.

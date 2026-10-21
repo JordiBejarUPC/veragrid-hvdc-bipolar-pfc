@@ -21,13 +21,41 @@ class RawDyrV33(RawDyr):
         # POM 33.10 section 15.1.1 lists renewable IC codes 101 through 107.
         self.torque_model_support = FeatureSupport.NO
 
+    def get_model_schema(self, model: str) -> DynamicModelSchema | None:
+        """Own the release-specific actuator/exciter constant order.
+
+        :param model: Source model identifier, case insensitive.
+        :return: Explicit reviewed layout or unchanged common schema.
+        """
+        if model.upper() == 'BUDCZT':
+            # Model Library 33.10 section 6.4 puts TA before TE.
+            return DynamicModelSchema('BUDCZT',('KP','KA','KE','TR','TI','TA','TE','URMAX','URMIN','EFDMAX','EFDMIN'))
+        else:
+            return super().get_model_schema(model)
+
     def get_user_model_schema(self, name: str) -> UserDynamicModelSchema | None:
         """Select the explicitly reviewed 33.10 governor subroutine contracts.
 
         :param name: Exact source user-subroutine identifier, case insensitive.
         :return: Reviewed layout/allocation contract or None for unreviewed routines.
         """
-        if name.upper() == 'GGOV1DU':
+        contracts: dict[str,tuple[str,int,int]] = dict(TGOV1DU=('TGOV1',2,2), GASTDU=('GAST',3,2),
+            HYGOVDU=('HYGOV',4,3), HYGOV2DU=('HYGOV2',6,2), IEESGODU=('IEESGO',5,2))
+        contract: tuple[str,int,int] | None = contracts.get(name.upper(),None)
+        if contract is not None:
+            parent: DynamicModelSchema | None = self.get_model_schema(contract[0])
+            if parent is None:
+                return None
+            else:
+                return UserDynamicModelSchema(DynamicModelSchema(name.upper(),
+                    parent.parameters+('DBH','DBL','TRATE')),UserModelType.GOVERNOR,0,contract[1],contract[2])
+        elif name.upper() == 'PIDGOVDU':
+            pid: DynamicModelSchema | None = self.get_model_schema('PIDGOV')
+            if pid is None:
+                return None
+            else:
+                return UserDynamicModelSchema(DynamicModelSchema('PIDGOVDU',pid.parameters+('DBH','DBL','TRATE'),pid.icon_names),UserModelType.GOVERNOR,0,7,2)
+        elif name.upper() == 'GGOV1DU':
             base: DynamicModelSchema | None = self.get_model_schema('GGOV1')
             if base is None:
                 return None

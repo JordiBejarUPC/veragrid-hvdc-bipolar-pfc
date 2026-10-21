@@ -24,7 +24,7 @@ def test_electromechanical_equilibrium(kind: ElectromechanicalExciterKind, autom
         e1=.8, se1=.1, e2=1.2, se2=.4)
     block: Block = build_electromechanical_exciter(VarFactory(), 'mechanics', kind, p).block
     values: dict[int, float] = initialized_values(block)
-    assert len(block.state_vars) == (3 if kind == ElectromechanicalExciterKind.NORMALIZED_RESET else 2)
+    assert len(block.state_vars) == (3 if kind in (ElectromechanicalExciterKind.NORMALIZED_RESET,ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET) else 2)
     assert len(block.algebraic_vars) == len(block.algebraic_eqs)
     np.testing.assert_allclose([eq.eval_uid(values) for eq in block.state_eqs], 0, atol=1e-12)
     np.testing.assert_allclose([eq.eval_uid(values) for eq in block.algebraic_eqs], 0, atol=1e-12)
@@ -57,7 +57,7 @@ def test_electromechanical_transfer(kind: ElectromechanicalExciterKind, frequenc
         expected = 0j
     elif kind == ElectromechanicalExciterKind.INTEGRAL_RESET:
         expected = -1/(2*s*(1+.5*s))
-    elif kind == ElectromechanicalExciterKind.NORMALIZED_RESET:
+    elif kind in (ElectromechanicalExciterKind.NORMALIZED_RESET,ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET):
         expected = -8/(.125*2*s*(1+.5*s)*(1+sensing_time*s))
     elif zero_time:
         expected = -4/(s*(1+.5*s))
@@ -67,7 +67,7 @@ def test_electromechanical_transfer(kind: ElectromechanicalExciterKind, frequenc
 
 
 @pytest.mark.parametrize('kind', (ElectromechanicalExciterKind.DEADBAND_RESET,
-    ElectromechanicalExciterKind.INTEGRAL_RESET, ElectromechanicalExciterKind.NORMALIZED_RESET))
+    ElectromechanicalExciterKind.INTEGRAL_RESET, ElectromechanicalExciterKind.NORMALIZED_RESET, ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET))
 @pytest.mark.parametrize('error', (.0625, .125, .25, -.25))
 def test_electromechanical_reset_and_rapid_forcing(kind: ElectromechanicalExciterKind, error: float) -> None:
     """Independent relay slopes and equality conventions remain observable at exact binary thresholds.

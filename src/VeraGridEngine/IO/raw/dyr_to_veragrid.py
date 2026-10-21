@@ -33,6 +33,10 @@ from VeraGridEngine.Templates.Rms.international_standards import (
 )
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import (
     TrackedGovernorParameters, GovernorDroopFeedback, FuelFlowCharacteristic, build_ggov1_template)
+from VeraGridEngine.Templates.Rms.international_standards.governors.hygov2 import CascadedHydroGovernorParameters, build_hygov2_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.pidgov import HydroDroopFeedback, PidHydroGovernorParameters, build_pidgov_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import NonlinearHydroGovernorParameters, build_hygov_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1d import build_tgov1d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.gast import GasGovernorParameters, build_gast_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import SteamGovernorParameters, build_ieesgo_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab1 import build_stab1_template
@@ -46,7 +50,7 @@ from VeraGridEngine.Templates.Rms.international_standards.voltage_compensators.c
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex1 import build_mnlex1_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex2 import build_mnlex2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.mnlex3 import build_mnlex3_template
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exst2 import build_exst2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exst2 import CompoundExciterKind, build_exst2_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensae import build_gensae_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.scrx import build_scrx_template
@@ -55,15 +59,23 @@ from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3 impor
 from VeraGridEngine.Templates.Rms.ramp_tracking_stabilizer import RampStabilizerParameters, StabilizerInterface
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2a import build_pss2a_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2b import build_pss2b_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2c import build_pss2c_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss3b import QuadraticDualStabilizerParameters, build_pss3b_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1 import (
     MultiStageSteamGovernorParameters, build_ieeeg1_template)
 from VeraGridEngine.Templates.Rms.international_standards.governors.lcfb1 import (
     TurbineLoadControllerParameters, build_lcfb1_template)
-from VeraGridEngine.Templates.Rms.dc_exciter import DcExciterKind, DcExciterParameters, build_dc_exciter
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac8b import build_esac8b_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4b import build_dc4b_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esst1a import StaticMinimumExcitationLocation, StaticStabilizerLocation, TerminalFedExciterParameters, build_esst1a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.budczt import LimitedPiExciterParameters, build_budczt_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.bbsex1 import AuxiliaryVoltageLocation, FeedbackStaticExciterParameters, build_bbsex1_template
+from VeraGridEngine.Templates.Rms.thevenin_exciter import CompoundCapabilityLocation, TheveninExciterParameters, build_thevenin_exciter
+from VeraGridEngine.Templates.Rms.dc_exciter import DcExciterKind, DcExciterParameters, RotatingLimiterLocation, build_dc_exciter
 from VeraGridEngine.Templates.Rms.electromechanical_exciter import (
     ElectromechanicalExciterKind, ElectromechanicalExciterParameters, build_electromechanical_exciter)
 from VeraGridEngine.Templates.Rms.alternator_rectifier import (
-    AlternatorRectifierKind, AlternatorRectifierParameters, build_alternator_rectifier,
+    AlternatorRectifierKind, AlternatorRectifierParameters, RectifierLimiterLocation, build_alternator_rectifier,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
@@ -162,6 +174,20 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         IEEEG1D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG1D),
         IEEEG1SDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG1D),
         LCFB1=PsseDynamicBinding(PsseDynamicRole.TURBINE_LOAD_CONTROLLER, InternationalStandardModel.LCFB1),
+        GASTD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GASTD),
+        GASTDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.GASTD),
+        IEESGOD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEESGOD),
+        IEESGODU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEESGOD),
+        PIDGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.PIDGOV),
+        PIDGOVD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.PIDGOVD),
+        PIDGOVDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.PIDGOVD),
+        HYGOV2=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV2),
+        HYGOV2D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV2D),
+        HYGOV2DU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV2D),
+        HYGOVD=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVD),
+        HYGOVDU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOVD),
+        TGOV1D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV1D),
+        TGOV1DU=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.TGOV1D),
         TGOV1=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, None),
         IEEEG3=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG3),
         IEEEG3D=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG3D),
@@ -178,6 +204,8 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         STABNI=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STABNI),
         IEEEST=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.IEEEST),
         PSS2A=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS2A),
+        PSS3B=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS3B),
+        PSS2C=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS2C),
         PSS2B=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.PSS2B),
         IEE2ST=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.IEE2ST),
         COMP=PsseDynamicBinding(PsseDynamicRole.COMPENSATOR, InternationalStandardModel.COMP),
@@ -190,6 +218,8 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         HYGOV=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.HYGOV,
             (('R','Rperm'),('r','Rtemp'),('Tr','Tr'),('Tf','Tf'),('Tg','Tg'),('VELM','Velm'),('GMAX','Gmax'),('GMIN','Gmin'),('Tw','Tw'),('At','At'),('Dturb','Dturb'),('qNL','Qnl'))),
         EXST1=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
+        EXST2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXST2A),
+        ESST2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESST2A),
         EXST2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXST2),
         IEEET1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET1,dc_kind=DcExciterKind.TYPE1),
         IEET1A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEET1A,dc_kind=DcExciterKind.LIMITED_TYPE1),
@@ -197,6 +227,9 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
             electromechanical_kind=ElectromechanicalExciterKind.DEADBAND_RESET),
         IEEET5=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET5,
             electromechanical_kind=ElectromechanicalExciterKind.INTEGRAL_RESET),
+        DC4B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.DC4B),
+        DC3A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.DC3A,
+            electromechanical_kind=ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET),
         IEEEX4=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEEX4,
             electromechanical_kind=ElectromechanicalExciterKind.NORMALIZED_RESET),
         IEET5A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEET5A,
@@ -208,8 +241,17 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         IEEET2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET2,dc_kind=DcExciterKind.TYPE2),
         IEEEX2=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEEX2,dc_kind=DcExciterKind.COMPENSATED_TYPE2),
         IEEX2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEX2A,dc_kind=DcExciterKind.TYPE2A),
+        BBSEX1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.BBSEX1),
+        BUDCZT=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.BUDCZT),
+        ESST1A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESST1A),
+        IEEET3=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEET3),
+        IEEEX3=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEEX3),
+        DC1C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.DC1C,dc_kind=DcExciterKind.BOUNDED_FIXED_SUPPLY),
+        DC2C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.DC2C,dc_kind=DcExciterKind.BOUNDED_TERMINAL_SUPPLY),
+        ESAC8B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESAC8B),
         ESAC5A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESAC5A,dc_kind=DcExciterKind.BRUSHLESS),
         EXAC4=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.EXAC4),
+        AC4C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC4C),
         ESAC4A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ESAC4A),
         ESST3A=PsseDynamicBinding(PsseDynamicRole.EXCITER, None),
         SEXS=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.SEXS,
@@ -454,23 +496,42 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 block.algebraic_eqs.append(block.in_vars[1]-state)
             else:
                 pass
-    elif record.model.upper() == 'GAST':
+    elif dynamic_record_name(record) in ('TGOV1D','TGOV1DU'):
+        template = build_tgov1d_template(vf,name,Tgov1RmsParameters(1.,named_parameter(record,'R'),
+            named_parameter(record,'VMAX'),named_parameter(record,'VMIN'),named_parameter(record,'T1'),
+            named_parameter(record,'T2'),named_parameter(record,'T3'),named_parameter(record,'Dt')),
+            named_parameter(record,'DBL'),named_parameter(record,'DBH'))
+    elif dynamic_record_name(record) in ('HYGOV','HYGOVD','HYGOVDU'):
+        hydro_parameters: NonlinearHydroGovernorParameters = NonlinearHydroGovernorParameters(
+            permanent_droop=named_parameter(record,'R'),temporary_droop=named_parameter(record,'r'),
+            reset_time=named_parameter(record,'Tr'),filter_time=named_parameter(record,'Tf'),gate_time=named_parameter(record,'Tg'),
+            velocity=named_parameter(record,'VELM'),maximum=named_parameter(record,'GMAX'),minimum=named_parameter(record,'GMIN'),
+            water_time=named_parameter(record,'Tw'),gain=named_parameter(record,'At'),damping=named_parameter(record,'Dturb'),
+            no_load_flow=named_parameter(record,'qNL'),
+            deadband_low=named_parameter(record,'DBL') if dynamic_record_name(record) != 'HYGOV' else 0.,
+            deadband_high=named_parameter(record,'DBH') if dynamic_record_name(record) != 'HYGOV' else 0.)
+        template = build_hygov_template(vf,name,hydro_parameters)
+    elif dynamic_record_name(record) in ('GAST','GASTD','GASTDU'):
         template = build_gast_template(vf, name, GasGovernorParameters(
             r=named_parameter(record,'R'), t1=named_parameter(record,'T1'),
             t2=named_parameter(record,'T2'), t3=named_parameter(record,'T3'),
             ambient_limit=named_parameter(record,'AT'), temperature_gain=named_parameter(record,'KT'),
             valve_max=named_parameter(record,'VMAX'), valve_min=named_parameter(record,'VMIN'),
-            damping=named_parameter(record,'Dturb')))
-    elif record.model.upper() == 'IEESGO':
+            damping=named_parameter(record,'Dturb'),
+            deadband_low=named_parameter(record,'DBL') if dynamic_record_name(record) != 'GAST' else 0.,
+            deadband_high=named_parameter(record,'DBH') if dynamic_record_name(record) != 'GAST' else 0.))
+    elif dynamic_record_name(record) in ('IEESGO','IEESGOD','IEESGODU'):
         template = build_ieesgo_template(vf, name, SteamGovernorParameters(
             t1=named_parameter(record,'T1'), t2=named_parameter(record,'T2'),
             t3=named_parameter(record,'T3'), t4=named_parameter(record,'T4'),
             t5=named_parameter(record,'T5'), t6=named_parameter(record,'T6'),
             gain=named_parameter(record,'K1'), reheat_fraction=named_parameter(record,'K2'),
             low_pressure_fraction=named_parameter(record,'K3'), power_max=named_parameter(record,'PMAX'),
-            power_min=named_parameter(record,'PMIN')))
-    elif record.model.upper() in ('PSS2A','PSS2B'):
-        limited: bool = record.model.upper() == 'PSS2B'
+            power_min=named_parameter(record,'PMIN'),
+            deadband_low=named_parameter(record,'DBL') if dynamic_record_name(record) != 'IEESGO' else 0.,
+            deadband_high=named_parameter(record,'DBH') if dynamic_record_name(record) != 'IEESGO' else 0.))
+    elif record.model.upper() in ('PSS2A','PSS2B','PSS2C'):
+        limited: bool = record.model.upper() != 'PSS2A'
         ramp: RampStabilizerParameters = RampStabilizerParameters(
             washout_times=(named_parameter(record,'TW1'),named_parameter(record,'TW2'),
                            named_parameter(record,'TW3'),named_parameter(record,'TW4')),
@@ -483,9 +544,18 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                          (named_parameter(record,'T10'),named_parameter(record,'T11')) if limited else (0.0,0.0)),
             upper=named_parameter(record,'VSTMAX'),lower=named_parameter(record,'VSTMIN'),
             input_limits=((named_parameter(record,'VS1MIN'),named_parameter(record,'VS1MAX')),
-                          (named_parameter(record,'VS2MIN'),named_parameter(record,'VS2MAX'))) if limited else ((-10.0,10.0),(-10.0,10.0)))
-        template = (build_pss2b_template(vf,name,ramp,StabilizerInterface.SELECTED_SIGNALS) if limited else
+                          (named_parameter(record,'VS2MIN'),named_parameter(record,'VS2MAX'))) if limited else ((-10.0,10.0),(-10.0,10.0)),
+            fourth_phase=(named_parameter(record,'T12'),named_parameter(record,'T13')) if record.model.upper() == 'PSS2C' else (0.,0.))
+        template = build_pss2c_template(vf,name,ramp,StabilizerInterface.SELECTED_SIGNALS) if record.model.upper() == 'PSS2C' else (build_pss2b_template(vf,name,ramp,StabilizerInterface.SELECTED_SIGNALS) if limited else
                     build_pss2a_template(vf,name,ramp,StabilizerInterface.SELECTED_SIGNALS))
+    elif record.model.upper() == 'PSS3B':
+        template = build_pss3b_template(vf,name,QuadraticDualStabilizerParameters(
+            gains=(named_parameter(record,'KS1'),named_parameter(record,'KS2')),
+            transducer_times=(named_parameter(record,'T1'),named_parameter(record,'T2')),
+            washout_times=(named_parameter(record,'TW1'),named_parameter(record,'TW2'),named_parameter(record,'TW3')),
+            coefficients=(named_parameter(record,'A1'),named_parameter(record,'A2'),named_parameter(record,'A3'),named_parameter(record,'A4'),
+                named_parameter(record,'A5'),named_parameter(record,'A6'),named_parameter(record,'A7'),named_parameter(record,'A8')),
+            upper=named_parameter(record,'VSTMAX'),lower=named_parameter(record,'VSTMIN')))
     elif record.model.upper() == 'IEE2ST':
         template = build_iee2st_template(vf, name, Iee2stParameters(
             gains=(named_parameter(record,'K1'), named_parameter(record,'K2')),
@@ -546,33 +616,113 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             feedback_time=named_parameter(record,'TF2'),limiter_gain=named_parameter(record,'KM'),
             limiter_time=named_parameter(record,'TM'),maximum=named_parameter(record,'MELMAX'),
             reactive_intercept=named_parameter(record,'Q0'),slope=named_parameter(record,'B'))
-    elif record.model.upper() in ('EXAC4','ESAC4A'):
+    elif record.model.upper() == 'DC4B':
+        template = build_dc4b_template(vf,name,DcExciterParameters(
+            tr=named_parameter(record,'TR'),ka=named_parameter(record,'KA'),ta=named_parameter(record,'TA'),
+            vrmax=named_parameter(record,'VRMAX'),vrmin=named_parameter(record,'VRMIN'),
+            ke=named_parameter(record,'KE'),te=named_parameter(record,'TE'),kf=named_parameter(record,'KF'),tf=named_parameter(record,'TF'),
+            field_min=named_parameter(record,'VEMIN'),e1=named_parameter(record,'E1'),se1=named_parameter(record,'SE1'),
+            e2=named_parameter(record,'E2'),se2=named_parameter(record,'SE2')),
+            named_parameter(record,'KP'),named_parameter(record,'KI'),named_parameter(record,'KD'),named_parameter(record,'TD'),
+            RotatingLimiterLocation(record.icons[1]),RotatingLimiterLocation(record.icons[0]))
+    elif record.model.upper() in ('EXAC4','ESAC4A','AC4C'):
         template = build_alternator_rectifier(vf,name,
-            AlternatorRectifierKind.OUTPUT_CLIP if record.model.upper() == 'EXAC4' else AlternatorRectifierKind.NONWINDUP_GATE,
+            AlternatorRectifierKind.OUTPUT_CLIP if record.model.upper() == 'EXAC4' else (AlternatorRectifierKind.SELECTABLE_GATES if record.model.upper() == 'AC4C' else AlternatorRectifierKind.NONWINDUP_GATE),
             AlternatorRectifierParameters(tr=named_parameter(record,'TR'),
                 vi_max=named_parameter(record,'VIMAX'), vi_min=named_parameter(record,'VIMIN'),
                 tc=named_parameter(record,'TC'), tb=named_parameter(record,'TB'),
                 ka=named_parameter(record,'KA'), ta=named_parameter(record,'TA'),
                 vr_max=named_parameter(record,'VRMAX'), vr_min=named_parameter(record,'VRMIN'),
-                kc=named_parameter(record,'KC')))
+                kc=named_parameter(record,'KC')),
+            RectifierLimiterLocation(record.icons[1]) if record.model.upper() == 'AC4C' else RectifierLimiterLocation.SUMMATION,
+            RectifierLimiterLocation(record.icons[0]) if record.model.upper() == 'AC4C' else RectifierLimiterLocation.SUMMATION)
     elif binding.electromechanical_kind is not None:
         mechanism: ElectromechanicalExciterKind = binding.electromechanical_kind
         source_upper: float = named_parameter(record,'VRMAX')
         source_ke: float = named_parameter(record,'KE')
         mechanics: ElectromechanicalExciterParameters = ElectromechanicalExciterParameters(
-            tr=named_parameter(record,'TR') if mechanism == ElectromechanicalExciterKind.NORMALIZED_RESET else 0.0,
+            tr=named_parameter(record,'TR') if mechanism in (ElectromechanicalExciterKind.NORMALIZED_RESET,ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET) else 0.0,
             reset_time=named_parameter(record,'TRH'),
             reset_deadband=named_parameter(record,'KR') if mechanism == ElectromechanicalExciterKind.DEADBAND_RESET else 0.0,
-            fast_band=named_parameter(record,'KV'), regulator_max=None if source_upper == 0 else source_upper,
-            regulator_min=named_parameter(record,'VRMIN'), field_gain=None if source_ke == 0 else source_ke,
+            fast_band=named_parameter(record,'KV'), regulator_max=None if source_upper == 0 and mechanism != ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET else source_upper,
+            regulator_min=named_parameter(record,'VRMIN'), field_gain=None if source_ke == 0 and mechanism != ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET else source_ke,
             field_time=named_parameter(record,'TE'), e1=named_parameter(record,'E1'), se1=named_parameter(record,'SE1'),
             e2=named_parameter(record,'E2'), se2=named_parameter(record,'SE2'),
             gain=named_parameter(record,'KA') if mechanism == ElectromechanicalExciterKind.LAG_OR_INTEGRAL else 1.0,
-            field_min=named_parameter(record,'EFDMIN') if mechanism == ElectromechanicalExciterKind.LAG_OR_INTEGRAL else 0.0,
+            field_min=named_parameter(record,'EFDMIN') if mechanism == ElectromechanicalExciterKind.LAG_OR_INTEGRAL else (named_parameter(record,'VEMIN') if mechanism == ElectromechanicalExciterKind.BOUNDED_NORMALIZED_RESET else 0.0),
             field_max=named_parameter(record,'EFDMAX') if mechanism == ElectromechanicalExciterKind.LAG_OR_INTEGRAL else 5.0)
         template = build_electromechanical_exciter(vf,name,mechanism,mechanics)
+    elif dynamic_record_name(record) in ('PIDGOV','PIDGOVD','PIDGOVDU'):
+        pid_deadband: bool = dynamic_record_name(record) != 'PIDGOV'
+        if len(record.icons) != 1:
+            raise ValueError('Hydraulic PID feedback selection is missing')
+        else:
+            pass
+        template = build_pidgov_template(vf,name,PidHydroGovernorParameters(
+            droop=named_parameter(record,'RPERM'),detector_time=named_parameter(record,'TREG'),
+            kp=named_parameter(record,'KP'),ki=named_parameter(record,'KI'),kd=named_parameter(record,'KD'),
+            controller_time=named_parameter(record,'TA'),servo_time=named_parameter(record,'TB'),damping=named_parameter(record,'DTURB'),
+            g0=named_parameter(record,'G0'),g1=named_parameter(record,'G1'),p1=named_parameter(record,'P1'),
+            g2=named_parameter(record,'G2'),p2=named_parameter(record,'P2'),p3=named_parameter(record,'P3'),
+            gate_max=named_parameter(record,'GMAX'),gate_min=named_parameter(record,'GMIN'),
+            water_factor=named_parameter(record,'ATW'),water_time=named_parameter(record,'TW'),
+            opening_rate=named_parameter(record,'VELMAX'),closing_rate=named_parameter(record,'VELMIN'),feedback=HydroDroopFeedback(record.icons[0]),
+            deadband_low=named_parameter(record,'DBL') if pid_deadband else 0.,
+            deadband_high=named_parameter(record,'DBH') if pid_deadband else 0.))
+    elif dynamic_record_name(record) in ('HYGOV2','HYGOV2D','HYGOV2DU'):
+        cascaded_deadband: bool = dynamic_record_name(record) != 'HYGOV2'
+        template = build_hygov2_template(vf,name,CascadedHydroGovernorParameters(
+            kp=named_parameter(record,'KP'),ki=named_parameter(record,'KI'),ka=named_parameter(record,'KA'),
+            t1=named_parameter(record,'T1'),t2=named_parameter(record,'T2'),t3=named_parameter(record,'T3'),
+            t4=named_parameter(record,'T4'),t5=named_parameter(record,'T5'),t6=named_parameter(record,'T6'),
+            reset_time=named_parameter(record,'TR'),temporary_droop=named_parameter(record,'r'),
+            permanent_droop=named_parameter(record,'R'),gate_velocity=named_parameter(record,'VGMAX'),
+            gate_max=named_parameter(record,'GMAX'),gate_min=named_parameter(record,'GMIN'),power_gain=named_parameter(record,'PMAX'),
+            deadband_low=named_parameter(record,'DBL') if cascaded_deadband else 0.,
+            deadband_high=named_parameter(record,'DBH') if cascaded_deadband else 0.))
+    elif record.model.upper() == 'BUDCZT':
+        template = build_budczt_template(vf,name,LimitedPiExciterParameters(
+            kp=named_parameter(record,'KP'),ka=named_parameter(record,'KA'),ke=named_parameter(record,'KE'),
+            tr=named_parameter(record,'TR'),ti=named_parameter(record,'TI'),
+            ta=named_parameter(record,'TA'),te=named_parameter(record,'TE'),
+            regulator_max=named_parameter(record,'URMAX'),regulator_min=named_parameter(record,'URMIN'),
+            field_max=named_parameter(record,'EFDMAX'),field_min=named_parameter(record,'EFDMIN')))
+    elif record.model.upper() == 'ESST1A':
+        if len(record.icons) != 2:
+            raise ValueError('Terminal-fed static excitation requires UEL and stabilizer insertion flags')
+        else:
+            pass
+        template = build_esst1a_template(vf,name,TerminalFedExciterParameters(
+            tr=named_parameter(record,'TR'),vi_max=named_parameter(record,'VIMAX'),vi_min=named_parameter(record,'VIMIN'),
+            tc=named_parameter(record,'TC'),tb=named_parameter(record,'TB'),tc1=named_parameter(record,'TC1'),tb1=named_parameter(record,'TB1'),
+            ka=named_parameter(record,'KA'),ta=named_parameter(record,'TA'),va_max=named_parameter(record,'VAMAX'),va_min=named_parameter(record,'VAMIN'),
+            vr_max=named_parameter(record,'VRMAX'),vr_min=named_parameter(record,'VRMIN'),kc=named_parameter(record,'KC'),
+            kf=named_parameter(record,'KF'),tf=named_parameter(record,'TF'),klr=named_parameter(record,'KLR'),ilr=named_parameter(record,'ILR'),
+            minimum_location=StaticMinimumExcitationLocation(record.icons[0]),stabilizer_location=StaticStabilizerLocation(record.icons[1])))
+    elif record.model.upper() == 'BBSEX1':
+        template = build_bbsex1_template(vf,name,FeedbackStaticExciterParameters(
+            tr=named_parameter(record,'TF'),gain=named_parameter(record,'K'),
+            t1=named_parameter(record,'T1'),t2=named_parameter(record,'T2'),
+            t3=named_parameter(record,'T3'),t4=named_parameter(record,'T4'),
+            regulator_max=named_parameter(record,'VRMAX'),regulator_min=named_parameter(record,'VRMIN'),
+            field_max=named_parameter(record,'EFDMAX'),field_min=named_parameter(record,'EFDMIN'),
+            auxiliary_location=AuxiliaryVoltageLocation.FIELD_OUTPUT if named_parameter(record,'Switch') == 0 else AuxiliaryVoltageLocation.VOLTAGE_ERROR))
+    elif record.model.upper() == 'ESAC8B':
+        if named_parameter(record,'KE') == 0 or named_parameter(record,'VRMAX') == 0:
+            raise ValueError('ESAC8B automatic field/capability calibration has not been reviewed')
+        else:
+            pass
+        template = build_esac8b_template(vf,name,DcExciterParameters(
+            tr=named_parameter(record,'TR'),ka=named_parameter(record,'KA'),ta=named_parameter(record,'TA'),
+            vrmax=named_parameter(record,'VRMAX'),vrmin=named_parameter(record,'VRMIN'),
+            te=named_parameter(record,'TE'),ke=named_parameter(record,'KE'),
+            e1=named_parameter(record,'E1'),se1=named_parameter(record,'SE1'),
+            e2=named_parameter(record,'E2'),se2=named_parameter(record,'SE2')),
+            named_parameter(record,'KP'),named_parameter(record,'KI'),
+            named_parameter(record,'KD'),named_parameter(record,'TD'))
     elif binding.dc_kind is not None:
         kind: DcExciterKind = binding.dc_kind
+        bounded_rotating: bool = kind in (DcExciterKind.BOUNDED_FIXED_SUPPLY,DcExciterKind.BOUNDED_TERMINAL_SUPPLY)
         field_coefficient: float = named_parameter(record,'KE')
         upper_capability: float = named_parameter(record,'VRMAX')
         p: DcExciterParameters = DcExciterParameters(tr=0.0 if kind == DcExciterKind.LIMITED_TYPE1 else named_parameter(record,'TR'),
@@ -582,15 +732,25 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             vrmax=None if upper_capability == 0 else upper_capability,vrmin=named_parameter(record,'VRMIN'),
             ke=None if field_coefficient == 0 else field_coefficient,te=named_parameter(record,'TE'),
             kf=named_parameter(record,'KF1' if record.model.upper() == 'IEEEX1' else 'KF'),
-            tf=named_parameter(record,'TF' if kind in (DcExciterKind.TYPE1,DcExciterKind.LIMITED_TYPE1) else 'TF1'),
+            tf=named_parameter(record,'TF' if kind in (DcExciterKind.TYPE1,DcExciterKind.LIMITED_TYPE1,DcExciterKind.BOUNDED_FIXED_SUPPLY,DcExciterKind.BOUNDED_TERMINAL_SUPPLY) else 'TF1'),
             e1=named_parameter(record,'E1'),se1=named_parameter(record,'SE1'),
             e2=named_parameter(record,'EFDMAX' if kind == DcExciterKind.LIMITED_TYPE1 else 'E2'),
             se2=named_parameter(record,'SEMAX' if kind == DcExciterKind.LIMITED_TYPE1 else 'SE2'),
             tf2=named_parameter(record,'TF2') if kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.BRUSHLESS) else 1.0,
             tf3=named_parameter(record,'TF3') if kind == DcExciterKind.BRUSHLESS else 0.0,
-            field_min=named_parameter(record,'EFDMIN') if kind == DcExciterKind.LIMITED_TYPE1 else 0.0)
-        template = build_dc_exciter(vf,name,kind,p)
-    elif record.model.upper() == 'EXST2':
+            field_min=named_parameter(record,'VEMIN') if bounded_rotating else (named_parameter(record,'EFDMIN') if kind == DcExciterKind.LIMITED_TYPE1 else 0.0),
+            field_max=named_parameter(record,'VEMAX') if bounded_rotating else 999.)
+        template = build_dc_exciter(vf,name,kind,p,
+            RotatingLimiterLocation(record.icons[1]) if bounded_rotating else RotatingLimiterLocation.SUMMATION,
+            RotatingLimiterLocation(record.icons[0]) if bounded_rotating else RotatingLimiterLocation.SUMMATION)
+    elif record.model.upper() in ('IEEET3','IEEEX3'):
+        template = build_thevenin_exciter(vf,name,
+            CompoundCapabilityLocation.TOTAL_FORCING if record.model.upper() == 'IEEET3' else CompoundCapabilityLocation.COMPOUND_SUPPLY,
+            TheveninExciterParameters(tr=named_parameter(record,'TR'),ka=named_parameter(record,'KA'),ta=named_parameter(record,'TA'),
+                regulator_max=named_parameter(record,'VRMAX'),regulator_min=named_parameter(record,'VRMIN'),
+                te=named_parameter(record,'TE'),kf=named_parameter(record,'KF'),tf=named_parameter(record,'TF'),
+                kp=named_parameter(record,'KP'),ki=named_parameter(record,'KI'),supply_max=named_parameter(record,'VBMAX'),ke=named_parameter(record,'KE')))
+    elif record.model.upper() in ('EXST2','EXST2A','ESST2A'):
         template = build_exst2_template(vf,name,transducer_time=named_parameter(record,'TR'),
             regulator_gain=named_parameter(record,'KA'),regulator_time=named_parameter(record,'TA'),
             regulator_max=named_parameter(record,'VRMAX'),regulator_min=named_parameter(record,'VRMIN'),
@@ -598,7 +758,9 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             rate_gain=named_parameter(record,'KF'),rate_time=named_parameter(record,'TF'),
             potential_gain=named_parameter(record,'KP'),current_gain=named_parameter(record,'KI'),
             commutation_gain=named_parameter(record,'KC'),field_max=named_parameter(record,'EFDMAX'),
-            initial_field_voltage=0.0)
+            initial_field_voltage=0.0,
+            kind=CompoundExciterKind.ADDITIVE_BRIDGE if record.model.upper() == 'EXST2' else (
+                CompoundExciterKind.GATED_MULTIPLICATIVE_BRIDGE if record.model.upper() == 'ESST2A' else CompoundExciterKind.MULTIPLICATIVE_BRIDGE))
     elif record.model.upper() == 'COMP':
         template = build_comp_template(vf, name, reactance=named_parameter(record,'Xe'))
     elif binding.standard is not None:
@@ -790,7 +952,8 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     # Connections replace port references; capture the machine's operating-point
     # expression before the field port is rebound to the controller output.
     field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
-    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXAC4','ESAC4A') or dc_kind is not None or electromechanical_kind is not None else None
+    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3','EXAC4','ESAC4A','AC4C','ESAC8B','BBSEX1','BUDCZT','ESST1A','DC4B') or dc_kind is not None or electromechanical_kind is not None else None
+    pid_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('PIDGOV','PIDGOVD','PIDGOVDU') else None
     fuel_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[2],None) if model in ('GGOV1','GGOV1D','GGOV1DU') else None
     # OpenIPSL components carry stand-alone input guesses. They must not
     # overwrite the producing machine/bus initializer after port rebinding.
@@ -847,25 +1010,40 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         freeze_input(block,block.in_vars[1],vf,sym.Const(1.0))
         freeze_input(block,block.in_vars[2],vf,initial)
         freeze_named_parameter(block,'gov_Pm0Pu_'+controller.name,initial,vf)
-    elif model in ('GAST','IEESGO'):
+    elif model in ('GAST','GASTD','GASTDU','IEESGO','IEESGOD','IEESGODU','TGOV1D','TGOV1DU'):
+        family_ratio: float = base_ratio if model in ('GAST','IEESGO') else (named_parameter(record,'TRATE')/system_base if named_parameter(record,'TRATE') > 0 else base_ratio)
         vf.add_connection(block.in_vars[0], machine.out_vars[2])
-        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
+        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], family_ratio, vf)
         torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
-        freeze_input(block, block.in_vars[1], vf, torque / sym.Const(base_ratio))
-    elif model == 'HYGOV':
-        vf.add_connection(block.in_vars[0], machine.out_vars[2])
-        connect_scaled(template.block, machine.in_vars[2], block.out_vars[0], base_ratio, vf)
-        torque = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
-        initial: Expr = torque / sym.Const(base_ratio)
-        gate: Expr = initial / sym.Const(named_parameter(record,'At')) + sym.Const(named_parameter(record,'qNL'))
-        freeze_input(block, block.in_vars[1], vf, gate)
-        # Initialize the actual water-column/gate states, not library defaults.
-        for index in (1,2,3):
-            block.init_eqs[block.state_vars[index]] = gate
-        block.init_eqs[block.algebraic_vars[0]] = gate
-        block.init_eqs[block.algebraic_vars[1]] = sym.Const(0.0)
-        block.init_eqs[block.algebraic_vars[2]] = sym.Const(1.0)
-        block.init_eqs[block.out_vars[0]] = initial
+        freeze_input(block, block.in_vars[1], vf, torque / sym.Const(family_ratio))
+    elif model in ('PIDGOV','PIDGOVD','PIDGOVDU'):
+        pid_ratio: float = base_ratio if model == 'PIDGOV' else (named_parameter(record,'TRATE')/system_base if named_parameter(record,'TRATE') > 0 else base_ratio)
+        if pid_reference_initial is None:
+            raise ValueError('Hydraulic PID reference initialization is missing')
+        else:
+            pass
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+        connect_scaled(template.block,block.in_vars[2],machine.out_vars[0],1./pid_ratio,vf)
+        connect_scaled(template.block,machine.in_vars[2],block.out_vars[0],pid_ratio,vf)
+        pid_torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        freeze_named_parameter(block,'Pm0Pu_'+controller.name,pid_torque/Const(pid_ratio),vf)
+        freeze_named_parameter(block,'Pe0Pu_'+controller.name,machine.out_vars[0]/Const(pid_ratio),vf)
+        freeze_input(block,block.in_vars[1],vf,pid_reference_initial)
+    elif model in ('HYGOV2','HYGOV2D','HYGOV2DU'):
+        cascade_ratio: float = base_ratio if model == 'HYGOV2' else (named_parameter(record,'TRATE')/system_base if named_parameter(record,'TRATE') > 0 else base_ratio)
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+        connect_scaled(template.block,machine.in_vars[2],block.out_vars[0],cascade_ratio,vf)
+        cascade_torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        initial_cascade_power: Expr = cascade_torque/Const(cascade_ratio)
+        freeze_named_parameter(block,'Pm0Pu_'+controller.name,initial_cascade_power,vf)
+        freeze_input(block,block.in_vars[1],vf,Const(named_parameter(record,'R')/named_parameter(record,'PMAX'))*initial_cascade_power)
+    elif model in ('HYGOV','HYGOVD','HYGOVDU'):
+        hydro_ratio: float = base_ratio if model == 'HYGOV' else (named_parameter(record,'TRATE')/system_base if named_parameter(record,'TRATE') > 0 else base_ratio)
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+        connect_scaled(template.block,machine.in_vars[2],block.out_vars[0],hydro_ratio,vf)
+        hydro_torque: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        hydro_gate: Expr = hydro_torque/Const(hydro_ratio*named_parameter(record,'At'))+Const(named_parameter(record,'qNL'))
+        freeze_input(block,block.in_vars[1],vf,Const(named_parameter(record,'R'))*hydro_gate)
     elif model in ('EXST1','ESST3A'):
         vf.add_connection(machine.in_vars[3], block.out_vars[0])
         vf.add_connection(block.in_vars[0], machine.out_vars[3])
@@ -894,7 +1072,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
                         pass
         else:
             pass
-    elif model in ('EXAC4','ESAC4A'):
+    elif model in ('EXAC4','ESAC4A','AC4C'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Alternator-fed rectifier field/reference initialization is missing')
         else:
@@ -908,7 +1086,14 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             freeze_input(block,block.in_vars[2],vf,Const(0.0))
         else:
             vf.add_connection(block.in_vars[2],stabilizer.out_vars[0])
-        gated: bool = model == 'ESAC4A'
+        gated: bool = model == 'ESAC4A' or (model == 'AC4C' and record.icons[1] == 2)
+        if model == 'AC4C':
+            if record.icons[0] == 2:
+                vf.add_connection(block.in_vars[5],block.out_vars[2])
+            else:
+                freeze_input(block,block.in_vars[5],vf,Const(0.0))
+        else:
+            pass
         if underexcitation is not None:
             vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
         elif gated:
@@ -917,7 +1102,48 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             freeze_input(block,block.in_vars[3],vf,Const(0.0))
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial-stabilizer_bias
             if gated or underexcitation is None else controller_reference_initial-stabilizer_bias-underexcitation.out_vars[0])
-    elif dc_kind is not None or electromechanical_kind is not None:
+    elif model == 'ESST1A':
+        if field_initial is None or controller_reference_initial is None:
+            raise ValueError('Terminal-fed static exciter initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],sensed_voltage)
+        vf.add_connection(block.in_vars[4],machine.in_vars[0])
+        vf.add_connection(block.in_vars[5],machine.out_vars[3])
+        freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'Us0Pu_'+controller.name,sensed_voltage,vf)
+        freeze_named_parameter(block,'Ifd0Pu_'+controller.name,machine.out_vars[3],vf)
+        freeze_named_parameter(block,'Vs0Pu_'+controller.name,stabilizer_bias,vf)
+        freeze_named_parameter(block,'Uel0Pu_'+controller.name,Const(0.) if underexcitation is None else underexcitation.out_vars[0],vf)
+        bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
+        if underexcitation is not None:
+            vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
+        elif record.icons[0] == 1:
+            freeze_input(block,block.in_vars[3],vf,Const(0.))
+        else:
+            vf.add_connection(block.in_vars[3],block.out_vars[1 if record.icons[0] == 2 else 2])
+        vf.add_connection(block.in_vars[6],block.out_vars[3])
+        freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
+    elif model == 'BBSEX1':
+        if field_initial is None or controller_reference_initial is None:
+            raise ValueError('Static feedback exciter operating-point initialization is missing')
+        else:
+            pass
+        vf.add_connection(machine.in_vars[3],block.out_vars[0])
+        vf.add_connection(block.in_vars[0],sensed_voltage)
+        vf.add_connection(block.in_vars[4],machine.in_vars[0])
+        freeze_named_parameter(block,'Efd0Pu_'+controller.name,field_initial,vf)
+        freeze_named_parameter(block,'Us0Pu_'+controller.name,sensed_voltage,vf)
+        bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
+        if underexcitation is None:
+            freeze_input(block,block.in_vars[3],vf,Const(0.))
+        else:
+            vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
+        auxiliary_initial: Expr = stabilizer_bias if underexcitation is None else stabilizer_bias+underexcitation.out_vars[0]
+        freeze_named_parameter(block,'Aux0Pu_'+controller.name,auxiliary_initial,vf)
+        freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
+    elif dc_kind is not None or electromechanical_kind is not None or model in ('ESAC8B','BUDCZT','DC4B'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Rotating exciter operating-point initialization is missing')
         else:
@@ -931,7 +1157,12 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             freeze_input(block,block.in_vars[2],vf,sym.Const(0.0))
         else:
             vf.add_connection(block.in_vars[2],stabilizer.out_vars[0])
-        gated: bool = dc_kind in (DcExciterKind.DC1A,DcExciterKind.DC2A)
+        if model == 'DC4B':
+            freeze_named_parameter(block,'Vt0Pu_'+controller.name,machine.in_vars[0],vf)
+        else:
+            pass
+        bounded_rotating_host: bool = model == 'DC4B' or dc_kind in (DcExciterKind.BOUNDED_FIXED_SUPPLY,DcExciterKind.BOUNDED_TERMINAL_SUPPLY)
+        gated: bool = dc_kind in (DcExciterKind.DC1A,DcExciterKind.DC2A) or (bounded_rotating_host and record.icons[1] == 2)
         if underexcitation is not None:
             vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
         elif gated:
@@ -939,9 +1170,16 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             vf.add_connection(block.in_vars[3],block.out_vars[1])
         else:
             freeze_input(block,block.in_vars[3],vf,sym.Const(0.0))
+        if bounded_rotating_host:
+            if record.icons[0] == 2:
+                vf.add_connection(block.in_vars[5],block.out_vars[2])
+            else:
+                freeze_input(block,block.in_vars[5],vf,Const(0.))
+        else:
+            pass
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial-stabilizer_bias
             if gated or underexcitation is None else controller_reference_initial-stabilizer_bias-underexcitation.out_vars[0])
-    elif model == 'EXST2':
+    elif model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Static exciter field/reference initialization is missing')
         else:
@@ -955,9 +1193,17 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             template.block.algebraic_vars.append(port)
             template.block.algebraic_eqs.append(port-expression)
             template.block.init_eqs[port] = expression
-        bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,underexcitation)
-        freeze_input(block,block.in_vars[1],vf,controller_reference_initial-stabilizer_bias if underexcitation is None
-            else controller_reference_initial-stabilizer_bias-underexcitation.out_vars[0])
+        if model == 'ESST2A':
+            bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
+            if underexcitation is None:
+                vf.add_connection(block.in_vars[8],block.out_vars[1])
+            else:
+                vf.add_connection(block.in_vars[8],underexcitation.out_vars[0])
+            freeze_input(block,block.in_vars[1],vf,controller_reference_initial-stabilizer_bias)
+        else:
+            bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,underexcitation)
+            freeze_input(block,block.in_vars[1],vf,controller_reference_initial-stabilizer_bias if underexcitation is None
+                else controller_reference_initial-stabilizer_bias-underexcitation.out_vars[0])
     elif model == 'SCRX':
         if field_initial is None:
             raise ValueError('Static-exciter field initialization is missing')
@@ -1186,7 +1432,7 @@ def attach_stabilizer(context: PsseAuxiliaryConverter, template: RmsModelTemplat
     block: Block = controller.block
     for port in block.in_vars:
         block.init_eqs.pop(port,None)
-    if record.model.upper() in ('IEEEST', 'IEE2ST', 'PSS2A', 'PSS2B'):
+    if record.model.upper() in ('IEEEST', 'IEE2ST', 'PSS2A', 'PSS2B', 'PSS2C', 'PSS3B'):
         for index in range(1 if record.model.upper() == 'IEEEST' else 2):
             selection: PsseStabilizerInput = PsseStabilizerInput(record.icons[2*index])
             remote: int | str = record.icons[2*index+1]
@@ -1228,8 +1474,8 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
     model: str = dynamic_record_name(record)
     binding: PsseDynamicBinding | None = dynamic_binding(model)
     positive: tuple[str, ...] = ()
-    if model in ('IEEEST', 'IEE2ST', 'PSS2A', 'PSS2B'):
-        expected_icons: int = 2 if model == 'IEEEST' else (4 if model == 'IEE2ST' else 6)
+    if model in ('IEEEST', 'IEE2ST', 'PSS2A', 'PSS2B', 'PSS2C', 'PSS3B'):
+        expected_icons: int = 2 if model == 'IEEEST' else (4 if model in ('IEE2ST','PSS3B') else 6)
         if len(record.icons) != expected_icons:
             raise ValueError('Stabilizer has an incorrect integer signal-selection header')
         else:
@@ -1245,6 +1491,11 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
                 raise ValueError('Remote bus is not allowed for this stabilizer input')
             else:
                 pass
+    elif model in ('AC4C','DC4B'):
+        if len(record.icons) != 2 or any(flag not in (1,2) for flag in record.icons):
+            raise ValueError('Exciter OEL/UEL selectors must each be one or two')
+        else:
+            pass
     elif model == 'GENCLS':
         if named_parameter(record,'H') < 0:
             raise ValueError('Classical machine inertia cannot be negative')
@@ -1291,10 +1542,10 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Hydraulic turbine rating must be nonnegative; zero selects the machine base')
         else:
             pass
-    elif model == 'TGOV1':
+    elif model in ('TGOV1','TGOV1D','TGOV1DU'):
         positive = ('R','T1','T3')
-    elif model == 'HYGOV':
-        positive = ('R','Tr','Tf','Tg','Tw','At')
+    elif model in ('HYGOV','HYGOVD','HYGOVDU'):
+        positive = ('R','r','Tr','Tf','Tg','Tw','At')
     elif model == 'IEEEG2':
         positive = ('T3','T4')
         if named_parameter(record,'T1') < 0 or named_parameter(record,'T2') < 0 or named_parameter(record,'K') < 0:
@@ -1375,15 +1626,43 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Self-excited excitation requires positive supply gain/knee and nonnegative feedback/limiter settings')
         else:
             pass
+    elif model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3'):
+        if named_parameter(record,'KI') == 0 and named_parameter(record,'KP') != 0:
+            raise ValueError('Automatic compound current-source gain calibration has not been reviewed')
+        else:
+            pass
     elif model == 'IEEET4':
         if named_parameter(record,'KR') <= 0 or named_parameter(record,'KV') <= named_parameter(record,'KR'):
             raise ValueError('Reviewed relay reset requires 0 < KR < KV; zero-deadband substitutions are not inferred')
         else:
             pass
     elif binding is not None and binding.dc_kind is not None:
+        if binding.dc_kind in (DcExciterKind.BOUNDED_FIXED_SUPPLY,DcExciterKind.BOUNDED_TERMINAL_SUPPLY):
+            if len(record.icons) != 2 or any(selection not in (1,2) for selection in record.icons):
+                raise ValueError('Bounded rotating excitation requires explicit OEL/UEL flags one or two')
+            elif named_parameter(record,'KE') == 0 or named_parameter(record,'VRMAX') <= 0:
+                raise ValueError('Bounded rotating exciter automatic coefficient/capability calibration has not been reviewed')
+            else:
+                pass
+        else:
+            pass
         reserved_switch: float = next((parameter.value for parameter in record.parameters if parameter.name == 'Switch'),0.0)
         if reserved_switch != 0:
             raise ValueError('Only the documented zero reserved DC-exciter switch is reviewed')
+        else:
+            pass
+    else:
+        pass
+    if model == 'PSS2C':
+        if named_parameter(record,'PSSON') >= 0:
+            raise ValueError('Power-dependent stabilizer output hysteresis requires a reviewed discrete controller; PSSON must be negative')
+        else:
+            pass
+    else:
+        pass
+    if model in ('TGOV1D','TGOV1DU','GASTD','GASTDU','IEESGOD','IEESGODU','HYGOVD','HYGOVDU','HYGOV2D','HYGOV2DU','PIDGOVD','PIDGOVDU'):
+        if named_parameter(record,'TRATE') < 0:
+            raise ValueError('Turbine rating must be nonnegative; zero selects machine MVA')
         else:
             pass
     else:

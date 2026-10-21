@@ -39,8 +39,12 @@ def test_ramp_tracking_two_input_frequency_response(kind: RampStabilizerKind, m:
     s: complex = 2j*np.pi*frequency
     ramp: complex = 1 if m == 0 or n == 0 else ((1+.1*s)/(1+.2*s)**m)**n
     phase: complex = (1+.2*s)*(1+.1*s)/((1+.05*s)*(1+.03*s))
-    if kind == RampStabilizerKind.LIMITED_THREE_PHASE:
+    if kind != RampStabilizerKind.TWO_PHASE:
         phase *= (1+.04*s)/(1+.02*s)
+    else:
+        pass
+    if kind == RampStabilizerKind.LIMITED_FOUR_PHASE:
+        phase *= (1+.1*s)/(1+.05*s)
     else:
         pass
     expected: complex = (5*phase*ramp*3*s/((1+3*s)*(1+.02*s)) if path == 0 else
@@ -62,12 +66,17 @@ def test_ramp_tracking_equilibrium_and_state_count(kind: RampStabilizerKind, m: 
     p: RampStabilizerParameters = RampStabilizerParameters(
         washout_times=(3, 0 if bypass else 5, 4, 0 if bypass else 6),
         transducer_times=(0, 0) if bypass else (.02, .03), ramp_m=m, ramp_n=n,
-        phase_times=((0, 0), (0, 0), (0, 0)) if bypass else ((.2, .05), (.1, .03), (.04, .02)))
+        phase_times=((0, 0), (0, 0), (0, 0)) if bypass else ((.2, .05), (.1, .03), (.04, .02)),
+        fourth_phase=(0.,0.) if bypass else (.1,.05))
     block: Block = build_ramp_tracking_stabilizer(VarFactory(), 'tracking', kind, p).block
     block.init_eqs[block.in_vars[0]] = Const(.2)
     block.init_eqs[block.in_vars[1]] = Const(.4)
     values: dict[int, float] = initialized_values(block)
     expected: int = 2+m*n+(0 if bypass else (6 if kind == RampStabilizerKind.TWO_PHASE else 7))
+    if kind == RampStabilizerKind.LIMITED_FOUR_PHASE and not bypass:
+        expected += 1
+    else:
+        pass
     assert len(block.state_vars) == expected
     assert len(block.algebraic_vars) == len(block.algebraic_eqs)
     assert values[block.out_vars[0].uid] == 0

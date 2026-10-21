@@ -19,19 +19,21 @@ from VeraGridEngine.enumerations import InternationalStandardModel
     InternationalStandardModel.IEEEST,InternationalStandardModel.IEE2ST,InternationalStandardModel.COMP,
     InternationalStandardModel.COMPCC,InternationalStandardModel.CCOMP4A,InternationalStandardModel.REMCMP,
     InternationalStandardModel.MNLEX1,InternationalStandardModel.MNLEX2,InternationalStandardModel.MNLEX3,
-    InternationalStandardModel.EXST2,InternationalStandardModel.GENTRA,InternationalStandardModel.SCRX,
+    InternationalStandardModel.EXST2,InternationalStandardModel.EXST2A,InternationalStandardModel.ESST2A,InternationalStandardModel.GENTRA,InternationalStandardModel.SCRX,
     InternationalStandardModel.IEEET1,InternationalStandardModel.IEEEX1,InternationalStandardModel.ESDC1A,
     InternationalStandardModel.ESDC2A,InternationalStandardModel.EXDC2,InternationalStandardModel.GENROE,
     InternationalStandardModel.IEEET2,InternationalStandardModel.IEEEX2,InternationalStandardModel.IEEX2A,
-    InternationalStandardModel.ESAC5A,InternationalStandardModel.EXAC4,InternationalStandardModel.ESAC4A,
+    InternationalStandardModel.DC4B,InternationalStandardModel.DC3A,InternationalStandardModel.AC4C,InternationalStandardModel.DC1C,InternationalStandardModel.DC2C,InternationalStandardModel.IEEET3,InternationalStandardModel.IEEEX3,InternationalStandardModel.ESST1A,InternationalStandardModel.BUDCZT,InternationalStandardModel.BBSEX1,InternationalStandardModel.ESAC8B,InternationalStandardModel.ESAC5A,InternationalStandardModel.EXAC4,InternationalStandardModel.ESAC4A,
     InternationalStandardModel.GENSAE,InternationalStandardModel.EXAC1A,InternationalStandardModel.ESAC1A,
     InternationalStandardModel.EXAC2,InternationalStandardModel.EXAC3,InternationalStandardModel.IEET1A,
     InternationalStandardModel.IEEET4,InternationalStandardModel.IEEET5,InternationalStandardModel.IEEEX4,InternationalStandardModel.IEET5A,
     InternationalStandardModel.ESAC2A,InternationalStandardModel.ESAC3A,InternationalStandardModel.EXBAS,
     InternationalStandardModel.IEEEG3,InternationalStandardModel.IEEEG3D,
-    InternationalStandardModel.PSS2A,InternationalStandardModel.PSS2B,
+    InternationalStandardModel.PSS2A,InternationalStandardModel.PSS2B,InternationalStandardModel.PSS2C,InternationalStandardModel.PSS3B,
     InternationalStandardModel.IEEEG1,InternationalStandardModel.IEEEG1D,InternationalStandardModel.LCFB1,
-    InternationalStandardModel.GGOV1,InternationalStandardModel.GGOV1D))
+    InternationalStandardModel.GGOV1,InternationalStandardModel.GGOV1D,
+    InternationalStandardModel.GASTD,InternationalStandardModel.IEESGOD,InternationalStandardModel.HYGOV,
+    InternationalStandardModel.PIDGOV,InternationalStandardModel.PIDGOVD,InternationalStandardModel.HYGOVD,InternationalStandardModel.HYGOV2,InternationalStandardModel.HYGOV2D,InternationalStandardModel.TGOV1D))
 def test_native_control_graph_round_trip(model: InternationalStandardModel) -> None:
     """Restore actual states, expressions, initializers and ports through native JSON data."""
     source: Block = build_international_standard_template(model,VarFactory(),'persistent_control').block

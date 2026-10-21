@@ -1273,6 +1273,22 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "CIMW induction-motor RMS model for a dynamic load"
     elif model == InternationalStandardModel.GGOV1D:
         description = "Tracked fuel-valve governor with asymmetric speed deadband and turbine dynamics"
+    elif model == InternationalStandardModel.GASTD:
+        description = "GASTD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.IEESGOD:
+        description = "IEESGOD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.HYGOV2:
+        description = 'Cascaded PI hydraulic governor with gate motion limits and inverse-response water dynamics.'
+    elif model == InternationalStandardModel.PIDGOV:
+        description = 'Hydraulic PID regulation with selectable droop feedback and calibrated gate/power characteristic.'
+    elif model == InternationalStandardModel.PIDGOVD:
+        description = 'Deadbanded hydraulic PID regulation with raw-speed mechanical damping.'
+    elif model == InternationalStandardModel.HYGOV2D:
+        description = 'Cascaded PI hydraulic governor with asymmetric excess-speed deadband.'
+    elif model == InternationalStandardModel.HYGOVD:
+        description = "HYGOVD turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
+    elif model == InternationalStandardModel.TGOV1D:
+        description = "TGOV1D turbine-governor with asymmetric speed pickup and explicit turbine dynamics"
     elif model == InternationalStandardModel.GGOV1:
         description = "GGOV1 general-purpose turbine-governor model for synchronous generation"
     elif model == InternationalStandardModel.IEEEG3:
@@ -1316,7 +1332,6 @@ def build_international_standard_description(model: InternationalStandardModel) 
             InternationalStandardModel.AC7C,
             InternationalStandardModel.AC8B,
             InternationalStandardModel.AC8C,
-            InternationalStandardModel.BBSEX1,
             InternationalStandardModel.DC1A,
             InternationalStandardModel.DC1C,
             InternationalStandardModel.ESDC2A,
@@ -1354,6 +1369,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "PSS1A power-system stabilizer using rotor-speed deviation as its input"
     elif model == InternationalStandardModel.PSS1APGEN:
         description = "PSS1A power-system stabilizer using generator active power as its input"
+    elif model == InternationalStandardModel.PSS2C:
+        description = 'Continuously enabled four-phase dual-input ramp tracking with limited measurements.'
+    elif model == InternationalStandardModel.PSS3B:
+        description = 'Dual-input damping with optional washouts and two quadratic phase compensators.'
     elif model in tuple((InternationalStandardModel.PSS2A, InternationalStandardModel.PSS2B,
                          InternationalStandardModel.PSS2C)):
         description = f"{label} dual-input power-system stabilizer for damping electromechanical oscillations"
@@ -1376,10 +1395,30 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "Single-input stabilizer with polynomial filtering and terminal-voltage supervision"
     elif model == InternationalStandardModel.IEE2ST:
         description = "Dual-input stabilizer with independent transducers and three phase-compensation stages"
+    elif model == InternationalStandardModel.BBSEX1:
+        description = 'Static excitation with bounded regulator feedback and voltage-dependent field capability.'
+    elif model == InternationalStandardModel.BUDCZT:
+        description = 'Parallel PI excitation with bounded integral memory and separate actuator/exciter dynamics.'
+    elif model == InternationalStandardModel.ESST1A:
+        description = 'Terminal-fed static excitation with selectable limiter/stabilizer routing and field-current limiting.'
+    elif model == InternationalStandardModel.IEEET3:
+        description = 'Compound-transformer excitation with capability on total field forcing.'
+    elif model == InternationalStandardModel.IEEEX3:
+        description = 'Compound-transformer excitation with capability on rectified transformer supply.'
+    elif model == InternationalStandardModel.DC4B:
+        description = 'Terminal-fed bounded PID excitation with selectable limiter routing and field-rate feedback.'
+    elif model == InternationalStandardModel.DC3A:
+        description = 'Rheostat excitation with range-normalized motor travel, fast contacts and lower field stop.'
+    elif model == InternationalStandardModel.DC2C:
+        description = 'Bounded rotating excitation with terminal-fed regulation and selectable limiter takeover.'
+    elif model == InternationalStandardModel.ESAC8B:
+        description = 'PID voltage regulator with saturated rotating excitation and nonnegative field output.'
     elif model == InternationalStandardModel.ESAC5A:
         description = "Brushless exciter with independent regulator supply and shaped exciter-field feedback"
     elif model == InternationalStandardModel.EXAC4:
         description = "Alternator-fed controlled bridge with external current-dependent output clipping"
+    elif model == InternationalStandardModel.AC4C:
+        description = 'Controlled bridge with selectable excitation gates and current-dependent capability'
     elif model == InternationalStandardModel.ESAC4A:
         description = "Alternator-fed controlled bridge with non-windup regulation and a minimum-excitation gate"
     elif model == InternationalStandardModel.EXAC1A:
@@ -1412,6 +1451,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "Circular power-capability limiter with voltage scaling and internal rate feedback"
     elif model == InternationalStandardModel.MNLEX3:
         description = "Linear reactive-current capability limiter with field-voltage feedback"
+    elif model == InternationalStandardModel.EXST2A:
+        description = 'Multiplicative compound-source static exciter with field-voltage feedback.'
+    elif model == InternationalStandardModel.ESST2A:
+        description = 'Multiplicative compound-source static exciter with a minimum-excitation gate.'
     elif model == InternationalStandardModel.EXST2:
         description = "Static exciter with compound rectifier supply, commutation loading and bounded field voltage"
     elif model == InternationalStandardModel.REECB:
@@ -1506,7 +1549,10 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
 
     _append_international_standard_group(
         descriptors,
-        (InternationalStandardModel.GGOV1, InternationalStandardModel.GGOV1D, InternationalStandardModel.GOVHYDRO4,
+        (InternationalStandardModel.GASTD, InternationalStandardModel.IEESGOD, InternationalStandardModel.HYGOVD,
+         InternationalStandardModel.HYGOV2, InternationalStandardModel.HYGOV2D,
+         InternationalStandardModel.PIDGOV, InternationalStandardModel.PIDGOVD,
+         InternationalStandardModel.TGOV1D, InternationalStandardModel.GGOV1, InternationalStandardModel.GGOV1D, InternationalStandardModel.GOVHYDRO4,
          InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU,
          InternationalStandardModel.HYGOV, InternationalStandardModel.IEEEG1, InternationalStandardModel.IEEEG1D, InternationalStandardModel.LCFB1,
          InternationalStandardModel.IEEEG2, InternationalStandardModel.TGOV1,
@@ -1526,10 +1572,16 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.AC8B, InternationalStandardModel.AC8C,
          InternationalStandardModel.BBSEX1, InternationalStandardModel.DC1A,
          InternationalStandardModel.DC1C, InternationalStandardModel.ESDC2A,
-         InternationalStandardModel.EXAC1, InternationalStandardModel.EXST2, InternationalStandardModel.IEEET1,
+         InternationalStandardModel.EXAC1, InternationalStandardModel.EXST2,
+         InternationalStandardModel.EXST2A, InternationalStandardModel.ESST2A, InternationalStandardModel.IEEET1,
          InternationalStandardModel.IEEEX1, InternationalStandardModel.ESDC1A, InternationalStandardModel.EXDC2,
          InternationalStandardModel.ESAC5A,
-         InternationalStandardModel.EXAC4, InternationalStandardModel.ESAC4A,
+         InternationalStandardModel.ESAC8B,
+         InternationalStandardModel.DC2C, InternationalStandardModel.DC3A, InternationalStandardModel.DC4B,
+         InternationalStandardModel.IEEET3, InternationalStandardModel.IEEEX3,
+         InternationalStandardModel.ESST1A,
+         InternationalStandardModel.BUDCZT,
+         InternationalStandardModel.EXAC4, InternationalStandardModel.ESAC4A, InternationalStandardModel.AC4C,
          InternationalStandardModel.EXAC1A,
          InternationalStandardModel.ESAC1A,
          InternationalStandardModel.EXAC2,

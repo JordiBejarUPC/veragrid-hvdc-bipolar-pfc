@@ -2,10 +2,14 @@
 
 This folder records the evidence used to expand native RMS models and reviewed
 DYR import bindings. Work resumed on 2026-10-21 from **55 reviewed bindings**.
-Current coverage is **65 reviewed bindings** and **125 native catalogue entries**.
+Current coverage is **94 reviewed bindings** and **144 native catalogue entries**.
 A downloaded specification, a native template and an activated import binding
 are three different completion states.
 
+- [Complete coverage ledger](MODEL_COVERAGE.csv): all 445 source identifiers and live per-profile schema/binding status.
+- [Exciter families](EXCITERS.md): PID rotating excitation and distinct additive/multiplicative compound-source structures.
+- [Cascaded/PID hydraulic families](HYDRAULIC_GOVERNORS.md): six direct/legacy bindings, feedback selection, curve inversion and power bases.
+- [Deadband governor family](DEADBAND_GOVERNORS.md): eight direct/legacy bindings and corrected nonlinear hydraulic equations.
 - [Priorities](PRIORITIES.md): impact-based implementation order and its rationale.
 - [Sources](SOURCES.md): downloaded papers/specifications, exact URLs, retrieval
   times, byte counts and SHA-256 hashes.
@@ -30,3 +34,8 @@ copied into native models.
 
 The complete inventory and current import coverage remain in
 [PSSE_FILE_FORMATS.md](../../../src/VeraGridEngine/IO/raw/PSSE_FILE_FORMATS.md).
+
+Regenerate the executable coverage ledger with
+`.venv/bin/python trunk/dynamics/model_research/update_coverage.py` from the
+repository root; add `--check` to verify it against current bindings and schemas.
+An existing native catalogue entry does not promote a pending import binding.
