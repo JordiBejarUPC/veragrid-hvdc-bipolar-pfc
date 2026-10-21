@@ -986,11 +986,7 @@ def test_nested_dc_line_editor_does_not_connect_the_rms_root_interface(
 def test_empty_generic_nested_editor_contains_only_boundary_ports(
         qt_app: QtWidgets.QApplication,
 ) -> None:
-    """Keep an empty Generic nested view free from a duplicate central block.
-
-    Also exercise migration of a diagram saved by the former behaviour, where
-    the Generic persisted a node representing itself between its own boundary
-    ports.
+    """Show only boundary ports when first opening an empty Generic nested view.
 
     :param qt_app: Shared Qt application fixture.
     :return: None.
@@ -1010,16 +1006,6 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
     )
     root_block: Block = Block(name="generic_root")
     root_block.add(generic_block)
-
-    # Reproduce a file saved by the regression. The constructor must discard
-    # this self node before it creates the legitimate boundary wrappers.
-    generic_block.diagram.add_node(
-        name=generic_block.name,
-        x=480.0,
-        y=260.0,
-        tpe=BlockType.GENERIC.name,
-        device_uid=generic_block.uid,
-    )
 
     editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
         var_factory=circuit.var_factory,

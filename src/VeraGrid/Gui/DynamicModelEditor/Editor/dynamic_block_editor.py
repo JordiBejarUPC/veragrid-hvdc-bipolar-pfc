@@ -6890,7 +6890,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             refresh_variable_displays: bool = True,
     ) -> None:
         """
-        Restore one persisted connection graphically and symbolically.
+        Restore the graphics and routing of an existing symbolic connection.
 
         :param item: Connection item to restore.
         :param hydrate_graph_payload: Whether stored routing data must be imported.
@@ -6902,9 +6902,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         source_port: graph.PortItem | graph.BranchingItem = item.source_port
         target_port: graph.PortItem | graph.BranchingItem = item.target_port
 
-        # A visible restored wire must rebuild the same VarFactory edge as a live wire.
+        # The working factory already owns the symbolic edge; drawing it must not replay it.
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
-            self._register_symbolic_connection_between_ports(source_port, target_port)
             if refresh_variable_displays:
                 self._refresh_all_variable_displays()
             else:
