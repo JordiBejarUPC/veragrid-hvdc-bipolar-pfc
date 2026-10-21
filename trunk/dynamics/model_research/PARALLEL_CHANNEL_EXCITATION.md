@@ -58,15 +58,32 @@ provisional. Source parameters are TR, TC1, TB1, TC2, TB2, KR, VRMAX, VRMIN, T1,
 KC, TUC1, TUB1, TUC2, TUB2, TOC1, TOB1, TOC2, TOB2. KR must be positive, loading
 and times nonnegative, capabilities ordered and each compensation pair proper.
 
-Absent limiters connect to their exact moving pre-gate signals. Reviewed additive
-MNLEX controllers are not silently reinterpreted as compatible take-over
-operating-point controllers; such assemblies remain declined and retained in
-PsseCircuit.conversion_report. The native take-over ports remain available to
-compatible hosts. Source-specific attributes are not added to devices.
+Absent limiters connect to their exact moving pre-gate signals. An actual
+compatible MNLEX controller connects to the high-gate input with its own
+voltage-control units. A stored/cloned full-machine operating-point check with
+nonzero PSS/UEL bias confirms that path. The earlier blanket refusal of actual
+MNLEX take-over combinations was lifted; initial gate/capability feasibility
+remains required, as for every limited controller. Source provenance and outcomes
+remain in PsseCircuit.conversion_report rather than device attributes.
 
-ST5C is still pending. Its additional summation-point selections require an
-explicit source definition for channel activity under additive limiting. The
-fixed take-over model is not silently aliased to that broader configuration.
+ST5C is now reviewed for the supplied 35.2 section 6.78: eighteen CONs and
+OEL, UEL ICONs in that order, each one for signed reference summation or two
+for takeover. Earlier profiles are not backfilled; 36 inherits provisionally.
+The independent [MathWorks description](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html)
+explains dedicated-channel switching at alternate takeover locations; the
+[EMTP specification](https://emtp.com/documents/EMTP-Documentation/doc/toolboxes/exciters-governors/exciter-st5c.pdf) confirms the two physical
+locations. These independently support the interpretation that summed signals
+change common demand without selecting a limiter channel. Only a strict gate
+winner selects its dedicated channel, with OEL priority when both win.
+
+The shared native kernel retains all continuously evolving bounded memories.
+Reference initialization subtracts actual summed limiter and supplementary
+biases. Missing summed inputs are zero; missing gates follow moving pre-gate
+demand. A compatible real MNLEX controller is wired for either UEL location.
+Four independently calculated disturbed channel selections and eight stored/
+cloned actual-machine equilibria cover all four location pairs. No additional
+SCL port or undocumented source ICON is invented from broader implementations.
+
 Similarly, resolving this elementary block does not establish the separate
 AC6A/ESAC6A state-realization difference by itself.
 
@@ -78,7 +95,7 @@ reductions. Three-channel checks verify ordinary transfer, four take-over
 combinations including conflicting requests, evolving inactive memories and
 immediate terminal-capability collapse. Actual-machine checks cover early/modern
 records, stored/cloned graphs, nonzero supplementary bias and moving absent-gate
-bypass. A separate check declines unreviewed limiter operating points. Catalogue
+bypass. A separate full-machine check connects an actual compatible minimum limiter. Catalogue
 persistence and editor-safe interfaces are maintained with the new physical ports.
 Vendor executable switching trajectories and exact tie/boundary comparisons
 remain unverified; no blanket source-runtime equivalence is claimed.

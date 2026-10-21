@@ -20,6 +20,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc1
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc1c import build_dc1c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac1 import build_exac1_template
 from VeraGridEngine.Templates.Rms.international_standards.common.brushless_exciter import build_brushless_exciter_base
+from VeraGridEngine.Templates.Rms.international_standards.governors.ivogo import build_ivogo_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.degov import build_degov_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.degov1d import build_degov1d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.degov1 import build_degov1_template
@@ -71,6 +72,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oe
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel3c import build_oel3c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel4c import build_oel4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel5c import build_oel5c_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ivost import build_ivost_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1aomega import build_pss1aomega_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ieeest import build_ieeest_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.iee2st import build_iee2st_template
@@ -300,6 +302,8 @@ def build_international_standard_template(
         template = build_govsteam1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GOVSTEAMEU:
         template = build_govsteameu_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IVOGO:
+        template = build_ivogo_template(vf, name)
     elif model == InternationalStandardModel.DEGOV:
         template = build_degov_template(vf, name)
     elif model == InternationalStandardModel.DEGOV1D:
@@ -486,6 +490,8 @@ def build_international_standard_template(
         template = build_stab3_template(vf=vf, name=name)
     elif model == InternationalStandardModel.STAB4:
         template = build_stab4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IVOST:
+        template = build_ivost_template(vf, name)
     elif model == InternationalStandardModel.STABNI:
         template = build_stabni_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEST:

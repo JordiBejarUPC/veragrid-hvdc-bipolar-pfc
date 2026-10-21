@@ -92,11 +92,15 @@ def test_engine_legacy_turbine_base_equilibrium(runtime: bool) -> None:
     check_equilibrium('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',source,runtime,version=33)
 
 
-def test_engine_delay_runs_in_vectorized_rms_driver() -> None:
-    """A loaded network keeps its actual torque through startup and several combustion-delay intervals."""
+def test_governor_runs_in_vectorized_rms_driver(governor_source: str | None = None) -> None:
+    """A loaded network keeps actual power through compiled governor startup.
+
+    :param governor_source: Optional explicit assignment reused by other reviewed governor-family checks.
+    """
     case: PsseCircuit = make_raw_case()
+    source: str = engine_record('DEGOV1',1) if governor_source is None else governor_source
     assert case.add_auxiliary(parse_dyr("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38 /\n"+
-        engine_record('DEGOV1',1),version=35))
+        source,version=35))
     grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
     grid.add_rms_events_group(gce.RmsEventsGroup(name='baseline'))
     grid.add_load(grid.buses[1],gce.Load(name='load',P=10.,Q=2.))

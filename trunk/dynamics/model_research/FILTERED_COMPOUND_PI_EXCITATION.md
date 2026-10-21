@@ -69,12 +69,15 @@ retained but unused SCL selection. SCL signals are not connected because the
 source sheet explicitly says they are unused; a supplied unreviewed SCL model
 continues to block the machine through the normal assembly policy.
 
-The reviewed additive MNLEX controllers connect when UEL selection is 1.
-Selections 2/3 support exact absence bypass; an actual MNLEX controller is not
-silently treated as a reviewed take-over operating-point controller. Such an
-assembly is declined and retained in PsseCircuit.conversion_report. No dynamic
-source metadata is added to MultiCircuit or device classes. The native template
-still exposes selected take-over ports for compatible hosts.
+Compatible MNLEX controllers connect at the actual selected additive or take-over
+point. Native current/voltage units are preserved rather than changing their
+signal into another control quantity. The earlier blanket take-over restriction
+was lifted after complete-machine checks covered actual limiting signals at all
+three UEL locations, including compatible nonzero PSS bias and cloned graphs.
+As for all limited models, the initial gates and regulator/bridge capabilities
+must admit the requested power-flow operating point. Absent take-over controllers
+continue to use moving exact bypass. Source-specific outcomes remain owned by
+PsseCircuit.conversion_report, without adding metadata to device classes.
 
 Fresh native ST4C templates now expose ten inputs and five outputs with physical
 five-state equations. Previously saved serialized graphs are not rewritten.

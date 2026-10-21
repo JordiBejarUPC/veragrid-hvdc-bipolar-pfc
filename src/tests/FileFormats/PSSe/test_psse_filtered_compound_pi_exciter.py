@@ -51,19 +51,17 @@ def test_filtered_compound_actual_machine_equilibrium(minimum: int, maximum: int
     :param runtime: Stored or cloned graph.
     """
     auxiliary: str = filtered_compound_record(pss,minimum,maximum,source)+"\n1 'PSS3B' '01' 1 0 3 0 1 0 0 -.5 0 0 0 0 0 0 0 0 0 0 0 .1 -.1 /"
-    if minimum == 1:
-        auxiliary += "\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /"
-    else:
-        pass
+    auxiliary += "\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /"
     check_equilibrium('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',auxiliary,runtime)
 
 
-def test_filtered_compound_unreviewed_takeover_controller_blocks_assembly() -> None:
-    """An additive minimum limiter is not silently reused as a take-over operating-point controller."""
+def test_filtered_compound_takeover_controller_is_retained_in_assembly() -> None:
+    """A compatible actual minimum limiter remains part of the converted take-over chain."""
     case: PsseCircuit = make_raw_case()
     source: str = ("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38 /\n"+
-        filtered_compound_record(minimum=2)+"\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /")
+        filtered_compound_record(pss=2,minimum=2)+
+        "\n1 'PSS3B' '01' 1 0 3 0 1 0 0 -.5 0 0 0 0 0 0 0 0 0 0 0 .1 -.1 /\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /")
     assert case.add_auxiliary(parse_dyr(source,version=35))
     grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
-    assert grid.generators[0].rms_template is None
-    assert len(case.conversion_report.entries) == 3
+    assert grid.generators[0].rms_template is not None
+    assert len(case.conversion_report.entries) == 4

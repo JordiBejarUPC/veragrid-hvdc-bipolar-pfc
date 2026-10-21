@@ -79,3 +79,13 @@ reviewed bindings. The shared HYGOV parent now implements the filtered PI output
 rate, actual-gate droop and nonlinear column rather than the previous reset-lag
 approximation. Reference units, source footnote/typo discrepancies and independent
 frequency-response evidence are documented in DEADBAND_GOVERNORS.md.
+
+
+## Three-stage rational speed regulation
+
+IVOGO now shares only the physical rational-stage equations with IVOST. Its
+input, role, backward turbine-load initialization, reference offset and output
+units are different. Mechanical power and torque are separate native outputs;
+the source host connects torque after the explicit speed/base conversion.
+See [RATIONAL_FILTER_CONTROLS.md](RATIONAL_FILTER_CONTROLS.md) for source
+restrictions, frozen symbolic initial demands and loaded-network RMS evidence.

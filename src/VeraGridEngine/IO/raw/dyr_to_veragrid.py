@@ -31,6 +31,7 @@ from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import (
 from VeraGridEngine.Templates.Rms.international_standards import (
     build_international_standard_template, _normalize_imported_variable_names,
 )
+from VeraGridEngine.Templates.Rms.international_standards.governors.ivogo import build_ivogo_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.degov1 import DieselGovernorParameters, EngineDroopFeedback, build_degov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import (
     TrackedGovernorParameters, GovernorDroopFeedback, FuelFlowCharacteristic, build_ggov1_template)
@@ -40,6 +41,8 @@ from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1d import build_tgov1d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.gast import GasGovernorParameters, build_gast_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import SteamGovernorParameters, build_ieesgo_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ivost import build_ivost_template
+from VeraGridEngine.Templates.Rms.rational_controller import RationalStageParameters
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab1 import build_stab1_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab2a import build_stab2a_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab3 import build_stab3_template
@@ -74,8 +77,10 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac5
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.expic1 import PiCompoundFieldParameters, build_expic1_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exni import BridgeExcitationSupply, build_exni_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieet1b import RotatingRateFeedbackSignal, build_ieet1b_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st5c import build_st5c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st5b import ParallelChannelExciterParameters, build_st5b_template
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8b import PidBrushlessExciterParameters, build_ac8b_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8c import build_ac8c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8b import PidBrushlessExciterParameters, CompoundPidPowerCircuit, build_ac8b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4c import FilteredCompoundPiParameters, CompoundExcitationSource, CompoundSupplementLocation, build_st4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4b import CompoundPiExciterParameters, build_st4b_template
 from VeraGridEngine.Templates.Rms.self_feedback_exciter import ExcitationBridgeDynamics, ExcitationLimiterLocation, SelfFeedbackExciterParameters, build_self_feedback_exciter
@@ -214,6 +219,8 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         IEEEG2=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IEEEG2,
             (('K','gov_K'),('T1','gov_t1'),('T2','gov_t2'),('T3','gov_t3'),
              ('PMAX','gov_PMaxPu'),('PMIN','gov_PMinPu'),('T4','gov_t4'))),
+        IVOGO=PsseDynamicBinding(PsseDynamicRole.GOVERNOR, InternationalStandardModel.IVOGO),
+        IVOST=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.IVOST),
         STAB1=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB1),
         STAB2A=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB2A),
         STAB3=PsseDynamicBinding(PsseDynamicRole.STABILIZER, InternationalStandardModel.STAB3),
@@ -263,7 +270,9 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         IEEX2A=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.IEEX2A,dc_kind=DcExciterKind.TYPE2A),
         BBSEX1=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.BBSEX1),
         BUDCZT=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.BUDCZT),
+        ST5C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST5C),
         ST5B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST5B),
+        AC8C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC8C),
         AC8B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC8B),
         ST4C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST4C),
         ESST4B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST4B),
@@ -756,8 +765,8 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             e2=named_parameter(record,'E2'),se2=named_parameter(record,'SE2')),
             second_time=named_parameter(record,'TA2'),error_max=named_parameter(record,'VSMAX'),error_min=named_parameter(record,'VSMIN'),
             compensation=named_parameter(record,'Xe'),feedback_signal=RotatingRateFeedbackSignal(named_parameter(record,'Switch')))
-    elif record.model.upper() == 'ST5B':
-        template = build_st5b_template(vf,name,ParallelChannelExciterParameters(
+    elif record.model.upper() in ('ST5B','ST5C'):
+        parallel_parameters: ParallelChannelExciterParameters = ParallelChannelExciterParameters(
             tr=named_parameter(record,'TR'),
             tc1=named_parameter(record,'TC1'),
             tb1=named_parameter(record,'TB1'),
@@ -775,9 +784,12 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             toc1=named_parameter(record,'TOC1'),
             tob1=named_parameter(record,'TOB1'),
             toc2=named_parameter(record,'TOC2'),
-            tob2=named_parameter(record,'TOB2')))
-    elif record.model.upper() == 'AC8B':
-        template = build_ac8b_template(vf,name,PidBrushlessExciterParameters(
+            tob2=named_parameter(record,'TOB2'),
+            minimum_location=ExcitationLimiterLocation(record.icons[1]) if record.model.upper() == 'ST5C' else ExcitationLimiterLocation.REFERENCE_GATE,
+            maximum_location=ExcitationLimiterLocation(record.icons[0]) if record.model.upper() == 'ST5C' else ExcitationLimiterLocation.REFERENCE_GATE)
+        template = build_st5c_template(vf,name,parallel_parameters) if record.model.upper() == 'ST5C' else build_st5b_template(vf,name,parallel_parameters)
+    elif record.model.upper() in ('AC8B','AC8C'):
+        pid_brushless_parameters: PidBrushlessExciterParameters = PidBrushlessExciterParameters(
             tr=named_parameter(record,'TR'),
             kpr=named_parameter(record,'KPR'),
             kir=named_parameter(record,'KIR'),
@@ -798,7 +810,15 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             e1=named_parameter(record,'E1'),
             se1=named_parameter(record,'SE1'),
             e2=named_parameter(record,'E2'),
-            se2=named_parameter(record,'SE2')))
+            se2=named_parameter(record,'SE2'))
+        if record.model.upper() == 'AC8C':
+            template = build_ac8c_template(vf,name,pid_brushless_parameters,CompoundPidPowerCircuit(
+                kp=named_parameter(record,'KP'),ki=named_parameter(record,'KI'),xl=named_parameter(record,'XL'),
+                theta=named_parameter(record,'THETAP'),kc1=named_parameter(record,'KC1'),vbmax=named_parameter(record,'VBMAX'),
+                source=CompoundExcitationSource(record.icons[4]),minimum_location=ExcitationLimiterLocation(record.icons[1]),
+                maximum_location=ExcitationLimiterLocation(record.icons[0]),supplement_location=CompoundSupplementLocation(record.icons[3])))
+        else:
+            template = build_ac8b_template(vf,name,pid_brushless_parameters)
     elif record.model.upper() == 'ST4C':
         template = build_st4c_template(vf,name,FilteredCompoundPiParameters(
             tr=named_parameter(record,'TR'),
@@ -919,6 +939,22 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             initial_field_voltage=0.0,
             kind=CompoundExciterKind.ADDITIVE_BRIDGE if record.model.upper() == 'EXST2' else (
                 CompoundExciterKind.GATED_MULTIPLICATIVE_BRIDGE if record.model.upper() == 'ESST2A' else CompoundExciterKind.MULTIPLICATIVE_BRIDGE))
+    elif record.model.upper() in ('IVOST','IVOGO'):
+        rational_stages: tuple[RationalStageParameters,RationalStageParameters,RationalStageParameters] = (
+            RationalStageParameters(gain=named_parameter(record,'K1'),numerator=named_parameter(record,'A1'),
+                denominator=named_parameter(record,'A2'),lead=named_parameter(record,'T1'),lag=named_parameter(record,'T2'),
+                maximum=named_parameter(record,'MAX1'),minimum=named_parameter(record,'MIN1')),
+            RationalStageParameters(gain=named_parameter(record,'K3'),numerator=named_parameter(record,'A3'),
+                denominator=named_parameter(record,'A4'),lead=named_parameter(record,'T3'),lag=named_parameter(record,'T4'),
+                maximum=named_parameter(record,'MAX3'),minimum=named_parameter(record,'MIN3')),
+            RationalStageParameters(gain=named_parameter(record,'K5'),numerator=named_parameter(record,'A5'),
+                denominator=named_parameter(record,'A6'),lead=named_parameter(record,'T5'),lag=named_parameter(record,'T6'),
+                maximum=named_parameter(record,'MAX5'),minimum=named_parameter(record,'MIN5')),
+        )
+        if record.model.upper() == 'IVOST':
+            template = build_ivost_template(vf,name,rational_stages)
+        else:
+            template = build_ivogo_template(vf,name,rational_stages)
     elif record.model.upper() == 'COMP':
         template = build_comp_template(vf, name, reactance=named_parameter(record,'Xe'))
     elif binding.standard is not None:
@@ -1120,9 +1156,10 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     # Connections replace port references; capture the machine's operating-point
     # expression before the field port is rebound to the controller output.
     field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
-    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3','EXAC4','ESAC4A','AC4C','ESAC8B','BBSEX1','BUDCZT','ESST1A','ST1C','ST7B','ST7C','ST5B','AC8B','ST4C','ESST4B','IEET1B','EXNI','EXPIC1','DC4B') or dc_kind is not None or electromechanical_kind is not None else None
+    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3','EXAC4','ESAC4A','AC4C','ESAC8B','BBSEX1','BUDCZT','ESST1A','ST1C','ST7B','ST7C','ST5B','ST5C','AC8B','AC8C','ST4C','ESST4B','IEET1B','EXNI','EXPIC1','DC4B') or dc_kind is not None or electromechanical_kind is not None else None
     pid_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('PIDGOV','PIDGOVD','PIDGOVDU') else None
     fuel_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[2],None) if model in ('GGOV1','GGOV1D','GGOV1DU') else None
+    rational_reference: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model == 'IVOGO' else None
     engine_reference: Expr | Const | None = block.init_eqs.get(block.in_vars[2],None) if model in ('DEGOV','DEGOV1','DEGOV1D','DEGOV1DU') else None
     # OpenIPSL components carry stand-alone input guesses. They must not
     # overwrite the producing machine/bus initializer after port rebinding.
@@ -1151,6 +1188,16 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         freeze_named_parameter(block,'InitialMechanicalPowerPu_'+controller.name,fuel_initial/Const(fuel_ratio),vf)
         freeze_input(block,block.in_vars[2],vf,fuel_reference_initial)
         freeze_input(block,block.in_vars[3],vf,machine.out_vars[0]/Const(fuel_ratio))
+    elif model == 'IVOGO':
+        if rational_reference is None:
+            raise ValueError('Rational governor operating-point reference is missing')
+        else:
+            pass
+        rational_torque0: Var = machine.out_vars[3] if len(machine.out_vars) == 4 else machine.out_vars[4]
+        vf.add_connection(block.in_vars[0],machine.out_vars[2])
+        connect_scaled(template.block,machine.in_vars[2],block.out_vars[1],base_ratio,vf)
+        freeze_named_parameter(block,'InitialMechanicalPowerPu_'+controller.name,rational_torque0*machine.out_vars[2]/Const(base_ratio),vf)
+        freeze_input(block,block.in_vars[1],vf,rational_reference)
     elif model in ('DEGOV','DEGOV1','DEGOV1D','DEGOV1DU'):
         engine_rating: float = named_parameter(record,'TRATE') if model in ('DEGOV1D','DEGOV1DU') else 0.
         engine_ratio: float = engine_rating/system_base if engine_rating > 0 else base_ratio
@@ -1325,11 +1372,9 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         else:
             vf.add_connection(block.in_vars[3],underexcitation.out_vars[0])
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
-    elif model == 'ST5B':
+    elif model in ('ST5B','ST5C'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Parallel-channel field/reference initialization is missing')
-        elif underexcitation is not None:
-            raise ValueError('Parallel-channel take-over control requires a compatible reviewed limiter operating point')
         else:
             pass
         vf.add_connection(machine.in_vars[3],block.out_vars[0])
@@ -1342,8 +1387,19 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         freeze_named_parameter(block,'Vt0Pu_'+controller.name,machine.in_vars[0],vf)
         freeze_named_parameter(block,'Vs0Pu_'+controller.name,stabilizer_bias,vf)
         bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
-        vf.add_connection(block.in_vars[5],block.out_vars[1])
-        vf.add_connection(block.in_vars[6],block.out_vars[2])
+        if model == 'ST5C' and record.icons[1] == 1:
+            freeze_named_parameter(block,'Uel0Pu_'+controller.name,Const(0.) if underexcitation is None else underexcitation.out_vars[0],vf)
+            if underexcitation is None:
+                freeze_input(block,block.in_vars[5],vf,Const(0.))
+            else:
+                vf.add_connection(block.in_vars[5],underexcitation.out_vars[0])
+        else:
+            vf.add_connection(block.in_vars[5],block.out_vars[1] if underexcitation is None else underexcitation.out_vars[0])
+        if model == 'ST5C' and record.icons[0] == 1:
+            freeze_named_parameter(block,'Oel0Pu_'+controller.name,Const(0.),vf)
+            freeze_input(block,block.in_vars[6],vf,Const(0.))
+        else:
+            vf.add_connection(block.in_vars[6],block.out_vars[2])
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
     elif model == 'AC8B':
         if field_initial is None or controller_reference_initial is None:
@@ -1364,7 +1420,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             vf.add_connection(block.in_vars[4],underexcitation.out_vars[0])
         freeze_input(block,block.in_vars[5],vf,Const(0.))
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
-    elif model in ('ESST4B','EXPIC1','ST4C'):
+    elif model in ('ESST4B','EXPIC1','ST4C','AC8C'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Compound PI exciter operating-point initialization is missing')
         else:
@@ -1382,22 +1438,24 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             template.block.algebraic_eqs.append(port-expression)
             template.block.init_eqs[port] = expression
         bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
-        if underexcitation is None and model == 'ST4C' and record.icons[2] != 1:
-            vf.add_connection(block.in_vars[8],block.out_vars[1 if record.icons[2] == 2 else 3])
+        minimum_flag: int = record.icons[1] if model == 'AC8C' else record.icons[2] if model == 'ST4C' else 1
+        if underexcitation is None and model in ('ST4C','AC8C') and minimum_flag != 1:
+            vf.add_connection(block.in_vars[8],block.out_vars[1 if minimum_flag == 2 else 3])
         elif underexcitation is None:
             freeze_input(block,block.in_vars[8],vf,Const(0.))
         else:
             vf.add_connection(block.in_vars[8],underexcitation.out_vars[0])
-        if model == 'ST4C':
-            freeze_named_parameter(block,'Oel0Pu_'+controller.name,Const(0.),vf)
-            if record.icons[1] == 1:
-                freeze_input(block,block.in_vars[9],vf,Const(0.))
-            else:
-                vf.add_connection(block.in_vars[9],block.out_vars[2 if record.icons[1] == 2 else 4])
-            if underexcitation is not None and record.icons[2] != 1:
-                raise ValueError('Take-over minimum excitation requires a compatible reviewed limiter operating point')
+        if model in ('ST4C','AC8C'):
+            if model == 'AC8C':
+                freeze_named_parameter(block,'Ifd0Pu_'+controller.name,machine.out_vars[3],vf)
             else:
                 pass
+            maximum_flag: int = record.icons[0] if model == 'AC8C' else record.icons[1]
+            freeze_named_parameter(block,'Oel0Pu_'+controller.name,Const(0.),vf)
+            if maximum_flag == 1:
+                freeze_input(block,block.in_vars[9],vf,Const(0.))
+            else:
+                vf.add_connection(block.in_vars[9],block.out_vars[2 if maximum_flag == 2 else 4])
         elif model == 'ESST4B':
             vf.add_connection(block.in_vars[9],block.out_vars[1])
         else:
@@ -1786,6 +1844,10 @@ def attach_stabilizer(context: PsseAuxiliaryConverter, template: RmsModelTemplat
             template.block.init_eqs[voltage_port] = supervisory_voltage
         else:
             pass
+    elif record.model.upper() == 'IVOST':
+        # The source diagram consumes PELEC directly, without a machine-base conversion.
+        vf.add_connection(block.in_vars[0],machine.out_vars[0])
+        freeze_named_parameter(block,'InitialElectricalPowerPu_'+controller.name,machine.out_vars[0],vf)
     elif record.model.upper() == 'STAB1':
         vf.add_connection(block.in_vars[0],machine.out_vars[2])
     else:
@@ -1822,6 +1884,16 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
                 raise ValueError('Stabilizer frequency, accelerating-power and voltage-derivative measurements remain unreviewed')
             elif record.icons[index+1] != 0 and selection != PsseStabilizerInput.BUS_VOLTAGE:
                 raise ValueError('Remote bus is not allowed for this stabilizer input')
+            else:
+                pass
+    elif model in ('IVOST','IVOGO'):
+        for stage_index in (1,3,5):
+            if named_parameter(record,'A'+str(stage_index+1)) == 0 and named_parameter(record,'A'+str(stage_index)) == 0:
+                raise ValueError('Source zero-origin rational-stage cancellation requires a reviewed initialization convention')
+            elif named_parameter(record,'A'+str(stage_index+1)) == 0 and named_parameter(record,'K'+str(stage_index)) == 0:
+                raise ValueError('Source zero-gain free-integral initialization requires separate review')
+            elif stage_index != 5 and named_parameter(record,'A'+str(stage_index+1)) == 0 and named_parameter(record,'T'+str(stage_index)) > 0:
+                raise ValueError('Source bounded PI degeneration requires a reviewed anti-windup convention')
             else:
                 pass
     elif model in ('AC4C','DC4B'):
@@ -1921,10 +1993,18 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Zero-TF EXST1 needs KF=0 for disabled rate feedback')
         else:
             pass
-    elif model == 'ST5B':
+    elif model in ('ST5B','ST5C'):
         positive = ('KR',)
-    elif model == 'AC8B':
+        if model == 'ST5C' and (len(record.icons) != 2 or any(flag not in (1,2) for flag in record.icons)):
+            raise ValueError('Selectable parallel excitation requires OEL/UEL selectors one or two')
+        else:
+            pass
+    elif model in ('AC8B','AC8C'):
         positive = ('KA','KE','TE','VFEMAX')
+        if model == 'AC8C' and (len(record.icons) != 5 or any(flag not in (1,2,3) for flag in record.icons[:3]) or any(flag not in (1,2) for flag in record.icons[3:])):
+            raise ValueError('Compound PID excitation signal/source selectors are invalid')
+        else:
+            pass
     elif model == 'ST4C':
         positive = ('KPR','TG','VBMAX')
         if len(record.icons) != 5 or record.icons[0] not in (1,2) or any(flag not in (1,2,3) for flag in record.icons[1:4]) or record.icons[4] not in (1,2):

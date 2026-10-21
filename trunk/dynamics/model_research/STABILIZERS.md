@@ -100,3 +100,13 @@ separate input transfers, four-phase ramp order, quadratic complex/repeated
 poles, zero-time/DC-bias initialization, exact profile layouts, power-logic
 rejection and actual stored/runtime machine/exciter assembly. No full regression
 was rerun, following the user's throughput instruction.
+
+
+## Three-stage rational power damping
+
+IVOST now has a physical native builder and matching supplied 33/35 twenty-one-CON
+bindings, with inherited 34 and provisional 36. Electrical power feeds distinct
+tracked first/second stages and an externally clipped final stage. Washout,
+nonzero steady auxiliary bias and balanced integrators retain their own initial
+conditions. Source-specific ambiguous degenerations are explicitly declined.
+See [RATIONAL_FILTER_CONTROLS.md](RATIONAL_FILTER_CONTROLS.md).

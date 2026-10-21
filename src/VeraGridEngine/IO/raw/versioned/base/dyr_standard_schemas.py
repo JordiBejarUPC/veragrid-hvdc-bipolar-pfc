@@ -22,6 +22,8 @@ def standard_dyr_parameters(model: str) -> tuple[str, ...] | None:
         GAST=('R', 'T1', 'T2', 'T3', 'AT', 'KT', 'VMAX', 'VMIN', 'Dturb'),
         IEESGO=('T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'K1', 'K2', 'K3', 'PMAX', 'PMIN'),
         IEEEG2=('K', 'T1', 'T2', 'T3', 'PMAX', 'PMIN', 'T4'),
+        IVOGO=('K1','A1','A2','T1','T2','MAX1','MIN1','K3','A3','A4','T3','T4','MAX3','MIN3','K5','A5','A6','T5','T6','MAX5','MIN5'),
+        IVOST=('K1','A1','A2','T1','T2','MAX1','MIN1','K3','A3','A4','T3','T4','MAX3','MIN3','K5','A5','A6','T5','T6','MAX5','MIN5'),
         STAB1=('KoverT', 'T', 'T1overT3', 'T3', 'T2overT4', 'T4', 'HLIM'),
         STAB2A=('K2', 'T2', 'K3', 'T3', 'K4', 'K5', 'T5', 'HLIM'),
         STAB3=('Tt', 'TX1', 'TX2', 'KX', 'VLIM'),

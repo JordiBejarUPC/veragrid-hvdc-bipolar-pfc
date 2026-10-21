@@ -1305,6 +1305,8 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = f"{label} steam-turbine governor model for synchronous generation"
     elif model in (InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D):
         description = 'Electronic engine-speed governor with bounded fuel throttle and combustion transport delay'
+    elif model == InternationalStandardModel.IVOGO:
+        description = 'Three-stage rational speed governor with balanced integral load memories and separate power/torque outputs.'
     elif model == InternationalStandardModel.LCFB1:
         description = "Outer measured-power control with frequency bias and bounded governor-reference correction"
     elif model == InternationalStandardModel.IEEEG1D:
@@ -1383,6 +1385,8 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "Reference-subtracted power stabilizer with filtered derivative feedback"
     elif model == InternationalStandardModel.STAB4:
         description = "Power stabilizer with derivative reset, phase compensation and asymmetric voltage limits"
+    elif model == InternationalStandardModel.IVOST:
+        description = 'Electrical-power damping through three rational filters with distinct tracking and external output limits.'
     elif model == InternationalStandardModel.STABNI:
         description = "Power stabilizer with double reset and fourth-order shaping"
     elif model == InternationalStandardModel.IEEEST:
@@ -1570,7 +1574,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.PIDGOV, InternationalStandardModel.PIDGOVD,
          InternationalStandardModel.TGOV1D, InternationalStandardModel.GGOV1, InternationalStandardModel.GGOV1D, InternationalStandardModel.GOVHYDRO4,
          InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU,
-         InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D,
+         InternationalStandardModel.IVOGO, InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D,
          InternationalStandardModel.HYGOV, InternationalStandardModel.IEEEG1, InternationalStandardModel.IEEEG1D, InternationalStandardModel.LCFB1,
          InternationalStandardModel.IEEEG2, InternationalStandardModel.TGOV1,
          InternationalStandardModel.TGOV3, InternationalStandardModel.GAST, InternationalStandardModel.IEEEG3, InternationalStandardModel.IEEEG3D,
@@ -1640,7 +1644,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.PSS3C, InternationalStandardModel.PSS6C,
          InternationalStandardModel.PSSKUNDUR, InternationalStandardModel.STAB1,
          InternationalStandardModel.STAB2A, InternationalStandardModel.STAB3,
-         InternationalStandardModel.STAB4, InternationalStandardModel.STABNI,
+         InternationalStandardModel.STAB4, InternationalStandardModel.STABNI, InternationalStandardModel.IVOST,
          InternationalStandardModel.IEEEST, InternationalStandardModel.IEE2ST),
         "Power system stabilizers", "power_system_stabilizers", None)
     _append_international_standard_group(

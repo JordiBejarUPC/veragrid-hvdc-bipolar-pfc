@@ -7249,6 +7249,8 @@ class InternationalStandardModel(Enum):
     STAB3 = 'stab3'
     STAB4 = 'stab4'
     STABNI = 'stabni'
+    IVOST = 'ivost'
+    IVOGO = 'ivogo'
     IEEEST = 'ieeest'
     IEE2ST = 'iee2st'
     COMP = 'comp'

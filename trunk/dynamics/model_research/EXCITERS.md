@@ -750,5 +750,14 @@ ST5B now has a reviewed eight-state physical realization and matching supplied
 35.2 section 24.8's mathematical diagram: memory tracks clipped output through
 numerator time. The shared native stage and three-channel selector are tested
 independently. See [PARALLEL_CHANNEL_EXCITATION.md](PARALLEL_CHANNEL_EXCITATION.md).
-ST5C's additive channel-activity rules and AC6A/ESAC6A's distinct state conventions
+AC6A/ESAC6A's distinct state conventions
 remain separate questions; they are not promoted by this elementary-block result.
+
+ST5C now has an explicit modern two-ICON binding and shares the reviewed ST5B
+physical kernel. Signed sums do not activate dedicated limiter channels;
+strict takeover does. See PARALLEL_CHANNEL_EXCITATION.md for release evidence.
+
+AC8C now has a reviewed supplied-35 binding (36 provisional), selectable input/
+post-PID limiter gates and compound supply loaded by the exciter winding current
+equivalent. It shares AC8B's reviewed bounded PID and rotating-field equations.
+See COMPOUND_PID_EXCITATION.md for exact references and remaining restrictions.

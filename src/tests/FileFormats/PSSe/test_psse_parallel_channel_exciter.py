@@ -43,11 +43,14 @@ def test_parallel_channel_actual_machine_equilibrium(runtime: bool, version: int
     check_equilibrium('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',source,runtime,version=version)
 
 
-def test_parallel_channel_unreviewed_limiter_operating_point_blocks_assembly() -> None:
-    """An additive limiter is retained rather than silently reinterpreted as a take-over controller."""
+def test_parallel_channel_actual_minimum_limiter_equilibrium() -> None:
+    """An actual compatible minimum limiter connects at the specified take-over point."""
     case: PsseCircuit = make_raw_case()
     source: str = ("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38 /\n"+
-        parallel_channel_record()+"\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /")
+        parallel_channel_record()+
+        "\n1 'PSS3B' '01' 1 0 3 0 1 0 0 -.5 0 0 0 0 0 0 0 0 0 0 0 .1 -.1 /\n1 'MNLEX1' '01' .1 1 2 .2 .1 1 /")
     assert case.add_auxiliary(parse_dyr(source,version=35))
     grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
-    assert grid.generators[0].rms_template is None and len(case.conversion_report.entries) == 3
+    assert grid.generators[0].rms_template is not None and len(case.conversion_report.entries) == 4
+    check_equilibrium('GENROU','8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38',
+        source.split('\n',1)[1],True)

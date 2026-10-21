@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from VeraGridEngine.Templates.Rms.self_feedback_exciter import ExcitationLimiterLocation
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4c import CompoundExcitationSource, CompoundSupplementLocation
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
@@ -92,8 +94,44 @@ def initial_internal_exciter_voltage(field: Expr, loading: Expr) -> Expr:
     return positive*conducting+(Const(1.)-positive)*field
 
 
-def build_ac8b_template(vf: VarFactory, name: str | None = None,
-                        parameters: PidBrushlessExciterParameters | None = None) -> RmsModelTemplate:
+class CompoundPidPowerCircuit:
+    """Potential circuit and physical limiter insertion choices for rotating excitation."""
+    __slots__ = ('kp','ki','xl','theta','kc1','vbmax','source','minimum_location','maximum_location','supplement_location')
+
+    def __init__(self, kp: float = 1., ki: float = 0., xl: float = 0., theta: float = 0.,
+                 kc1: float = 0., vbmax: float = 5.,
+                 source: CompoundExcitationSource = CompoundExcitationSource.INDEPENDENT,
+                 minimum_location: ExcitationLimiterLocation = ExcitationLimiterLocation.REFERENCE_SUM,
+                 maximum_location: ExcitationLimiterLocation = ExcitationLimiterLocation.REFERENCE_SUM,
+                 supplement_location: CompoundSupplementLocation = CompoundSupplementLocation.ERROR_SUM) -> None:
+        """Store explicit supply and insertion settings.
+
+        :param kp: Potential voltage gain, positive for independent operation.
+        :param ki: Nonnegative compound current gain.
+        :param xl: Nonnegative potential-circuit reactance.
+        :param theta: Potential phase angle, degrees.
+        :param kc1: Nonnegative source-bridge commutation loading coefficient.
+        :param vbmax: Positive available exciter-field supply ceiling.
+        :param source: Terminal compound or independent potential.
+        :param minimum_location: Sum, input gate or post-PID gate.
+        :param maximum_location: Sum, input gate or post-PID gate.
+        :param supplement_location: Supplement before or after input minimum gate.
+        """
+        self.kp: float = kp
+        self.ki: float = ki
+        self.xl: float = xl
+        self.theta: float = theta
+        self.kc1: float = kc1
+        self.vbmax: float = vbmax
+        self.source: CompoundExcitationSource = source
+        self.minimum_location: ExcitationLimiterLocation = minimum_location
+        self.maximum_location: ExcitationLimiterLocation = maximum_location
+        self.supplement_location: CompoundSupplementLocation = supplement_location
+
+
+def build_pid_brushless_exciter(vf: VarFactory, name: str | None = None,
+                        parameters: PidBrushlessExciterParameters | None = None,
+                        circuit: CompoundPidPowerCircuit | None = None) -> RmsModelTemplate:
     """Build bounded PID regulation of a brushless rotating excitation machine.
 
     Sensed voltage opposes reference and additive stabilizing/minimum/maximum
@@ -135,6 +173,7 @@ def build_ac8b_template(vf: VarFactory, name: str | None = None,
     :param vf: Shared native symbolic factory.
     :param name: Optional unique controller label.
     :param parameters: Physical PID, winding, bridge and capability coefficients.
+    :param circuit: Optional compound supply and selectable limiter topology.
     :return: Native PID brushless excitation with explicit winding and diode bridge.
     :raises ValueError: Invalid coefficient domains or magnetic calibration.
     """
@@ -155,6 +194,19 @@ def build_ac8b_template(vf: VarFactory, name: str | None = None,
         raise ValueError('Magnetic saturation requires two positive samples or two disabled samples')
     elif p.se1 > 0 and (p.e1 <= 0 or p.e2 <= p.e1 or p.e2*p.se2 <= p.e1*p.se1):
         raise ValueError('Enabled magnetic saturation requires increasing voltage and excess-field samples')
+    else:
+        pass
+    if circuit is not None:
+        if not all(math.isfinite(value) for value in (circuit.kp,circuit.ki,circuit.xl,circuit.theta,circuit.kc1,circuit.vbmax)) or min(circuit.kp,circuit.ki,circuit.xl,circuit.kc1) < 0 or circuit.vbmax <= 0:
+            raise ValueError('Compound PID supply coefficients have invalid domains')
+        elif circuit.kp+circuit.ki == 0:
+            raise ValueError('Compound rotating-exciter supply cannot have identically zero potential')
+        elif circuit.source == CompoundExcitationSource.INDEPENDENT and circuit.kp <= 0:
+            raise ValueError('Independent rotating-exciter supply requires positive potential')
+        elif circuit.minimum_location not in tuple(ExcitationLimiterLocation) or circuit.maximum_location not in tuple(ExcitationLimiterLocation) or circuit.source not in tuple(CompoundExcitationSource) or circuit.supplement_location not in tuple(CompoundSupplementLocation):
+            raise ValueError('Compound PID circuit selections are invalid')
+        else:
+            pass
     else:
         pass
     c: ControlRealization = ControlRealization(vf,'AC8B' if name is None else name)
@@ -186,9 +238,23 @@ def build_ac8b_template(vf: VarFactory, name: str | None = None,
     sensed: Var = c.input('UsPu',voltage0)
     reference: Var = c.input('UsRefPu',voltage0)
     supplement: Var = c.input('VsPu',Const(0.))
+    vr: Var | None = None
+    vi: Var | None = None
+    ir: Var | None = None
+    ii: Var | None = None
+    if circuit is not None:
+        vr = c.input('VrPu',Const(1.))
+        vi = c.input('ViPu',Const(0.))
+        ir = c.input('IrPu',Const(.5))
+        ii = c.input('IiPu',Const(0.))
+    else:
+        pass
     current: Var = c.input('IfdPu',current0)
-    minimum: Var = c.input('UelPu',Const(0.))
-    maximum: Var = c.input('OelPu',Const(0.))
+    minimum0: Expr = c.parameter('Uel0Pu',0.) if circuit is not None else Const(0.)
+    maximum0: Expr = c.parameter('Oel0Pu',0.) if circuit is not None else Const(0.)
+    supplement0: Expr = c.parameter('Vs0Pu',0.) if circuit is not None else Const(0.)
+    minimum: Var = c.input('UelPu',minimum0)
+    maximum: Var = c.input('OelPu',maximum0)
     winding0: Expr = initial_internal_exciter_voltage(field0,kc*current0)
     winding: Var = vf.add_var('InternalVoltagePu_'+c.name)
     loss: Expr
@@ -203,22 +269,99 @@ def build_ac8b_template(vf: VarFactory, name: str | None = None,
         loss = coefficient*sym.max(winding-threshold,Const(0.))**2
         initial_loss = coefficient*sym.max(winding0-threshold,Const(0.))**2
     forcing0: Expr = ke*winding0+initial_loss+kd*current0
-    pid0: Expr = forcing0/ka
+    equivalent: Var = c.algebraic('CurrentEquivalentPu',ke*winding+loss+kd*current,forcing0)
+    supply: Expr = Const(1.)
+    if circuit is not None:
+        kp: Var = c.parameter('KP',circuit.kp)
+        ki: Var = c.parameter('KI',circuit.ki)
+        xl: Var = c.parameter('XL',circuit.xl)
+        theta: Var = c.parameter('THETAP',circuit.theta)
+        kc1: Var = c.parameter('KC1',circuit.kc1)
+        vbmax: Var = c.parameter('VBMAX',circuit.vbmax)
+        assert vr is not None and vi is not None and ir is not None and ii is not None
+        cosine: Expr = sym.cos(theta*Const(math.pi/180.))
+        sine: Expr = sym.sin(theta*Const(math.pi/180.))
+        real: Expr = kp*(cosine*(vr-xl*ii)-sine*(vi+xl*ir))-ki*ii
+        imag: Expr = kp*(sine*(vr-xl*ii)+cosine*(vi+xl*ir))+ki*ir
+        potential_expression: Expr = sym.sqrt(real**2+imag**2) if circuit.source == CompoundExcitationSource.TERMINAL else kp
+        potential: Var = c.algebraic('PotentialPu',potential_expression,potential_expression)
+        # The source bridge supplies the exciter field, so its load is VFE, not generator IFD.
+        supply_expression: Expr = sym.min(vbmax,potential*_esst3a_fex(sym.safe_divide(kc1*equivalent,potential,1.)))
+        supply = c.algebraic('SupplyPu',supply_expression,supply_expression)
+    else:
+        pass
+    regulator0: Expr = forcing0/supply
+    pid0: Expr = regulator0/ka
     error0: Expr = Const(0.) if p.kir > 0 else pid0/kpr
-    c.block.init_eqs[reference] = voltage0+error0-auxiliary0
+    if circuit is None:
+        c.block.init_eqs[reference] = voltage0+error0-auxiliary0
+    else:
+        c.block.init_eqs[reference] = voltage0+error0-supplement0-(minimum0 if circuit.minimum_location == ExcitationLimiterLocation.REFERENCE_SUM else Const(0.))-(maximum0 if circuit.maximum_location == ExcitationLimiterLocation.REFERENCE_SUM else Const(0.))
+        c.block.init_eqs[supplement] = supplement0
+        c.block.init_eqs[minimum] = (error0-(supplement0 if circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE else Const(0.)) if circuit.minimum_location == ExcitationLimiterLocation.REFERENCE_GATE else pid0 if circuit.minimum_location == ExcitationLimiterLocation.OUTPUT_GATE else minimum0)
+        c.block.init_eqs[maximum] = error0 if circuit.maximum_location == ExcitationLimiterLocation.REFERENCE_GATE else pid0 if circuit.maximum_location == ExcitationLimiterLocation.OUTPUT_GATE else maximum0
     measured: Var = c.lag('MeasuredPu',sensed,tr,p.tr,voltage0)
-    error: Expr = reference-measured+supplement+minimum+maximum
+    error: Expr = reference-measured
+    if circuit is None:
+        error = error+supplement+minimum+maximum
+    else:
+        error = error+(supplement if circuit.supplement_location == CompoundSupplementLocation.ERROR_SUM else Const(0.))+(minimum if circuit.minimum_location == ExcitationLimiterLocation.REFERENCE_SUM else Const(0.))+(maximum if circuit.maximum_location == ExcitationLimiterLocation.REFERENCE_SUM else Const(0.))
+    pre_minimum: Var = c.algebraic('PreMinimumInputPu',error,error0-(supplement0 if circuit is not None and circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE else Const(0.)))
+    if circuit is not None and circuit.minimum_location == ExcitationLimiterLocation.REFERENCE_GATE:
+        error = sym.max(error,minimum)
+    else:
+        pass
+    if circuit is not None and circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE:
+        error = error+supplement
+    else:
+        pass
+    pre_maximum: Var = c.algebraic('PreMaximumInputPu',error,error0)
+    if circuit is not None and circuit.maximum_location == ExcitationLimiterLocation.REFERENCE_GATE:
+        error = sym.min(error,maximum)
+    else:
+        pass
     derivative: Var = (c.washout('DerivativePu',error,tdr,p.tdr,kdr/tdr,error0)
         if p.kdr > 0 else c.algebraic('DerivativePu',Const(0.),Const(0.)))
     nonintegral: Expr = kpr*error+derivative
     integral: Var = (c.differential(vf.add_var('IntegralPu_'+c.name),kir*error,pid0,
         pidmin-nonintegral,pidmax-nonintegral) if p.kir > 0 else c.algebraic('IntegralPu',Const(0.),Const(0.)))
     pid: Var = c.algebraic('PidDemandPu',sym.hard_sat(nonintegral+integral,pidmin,pidmax),pid0)
-    regulator: Var = c.lag('RegulatorPu',ka*pid,ta,p.ta,forcing0,vrmin,vrmax)
-    equivalent: Var = c.algebraic('CurrentEquivalentPu',ke*winding+loss+kd*current,forcing0)
+    demand: Expr = pid
+    if circuit is not None and circuit.minimum_location == ExcitationLimiterLocation.OUTPUT_GATE:
+        demand = sym.max(demand,minimum)
+    else:
+        pass
+    pre_maximum_output: Var = c.algebraic('PreMaximumOutputPu',demand,pid0)
+    if circuit is not None and circuit.maximum_location == ExcitationLimiterLocation.OUTPUT_GATE:
+        demand = sym.min(demand,maximum)
+    else:
+        pass
+    regulator: Var = c.lag('RegulatorPu',ka*demand,ta,p.ta,regulator0,vrmin,vrmax)
     # This positive-resistance bound is exactly the VFE ceiling without dividing by VE or saturation.
     upper: Expr = (vfemax-kd*current-loss)/ke
-    c.differential(winding,(regulator-equivalent)/te,winding0,vemin,upper)
+    c.differential(winding,(regulator*supply-equivalent)/te,winding0,vemin,upper)
     delivered: Expr = winding*_esst3a_fex(sym.safe_divide(kc*current,winding,1.))
     field: Var = c.algebraic('EfdPu',delivered,field0)
-    return c.finish((field,equivalent,pid),'Bounded PID excitation with saturated rotating field and loaded diode rectification')
+    outputs: tuple[Var,...] = (field,equivalent,pid) if circuit is None else (field,pre_minimum,pre_maximum,pid,pre_maximum_output)
+    return c.finish(outputs,'Bounded PID excitation with saturated rotating field and loaded diode rectification')
+
+
+def build_ac8b_template(vf: VarFactory, name: str | None = None,
+                        parameters: PidBrushlessExciterParameters | None = None) -> RmsModelTemplate:
+    """Build bounded PID regulation with a fixed independent exciter-field supply.
+
+    Six inputs are sensed voltage, reference, supplement, field current and
+    additive minimum/maximum excitation. Outputs are field voltage, winding
+    current equivalent and PID demand. Five positive-time memories balance
+    actual winding losses at initialization; times are seconds and voltage/
+    current use compatible field bases. Directional integral and amplifier
+    stops preserve inward recovery. Loaded diode rectification and magnetic
+    saturation remain explicit. See :func:`build_pid_brushless_exciter`.
+
+    :param vf: Shared symbolic factory.
+    :param name: Optional controller label.
+    :param parameters: Physical PID, amplifier, winding and diode coefficients.
+    :return: Native fixed-supply rotating excitation controller.
+    :raises ValueError: Invalid coefficients or magnetic calibration.
+    """
+    return build_pid_brushless_exciter(vf,name,parameters)

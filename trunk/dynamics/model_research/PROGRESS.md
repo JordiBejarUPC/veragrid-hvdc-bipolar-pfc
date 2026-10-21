@@ -524,3 +524,59 @@ unreviewed take-over rejection and selected catalogue persistence then passed
 editor contract now includes ST5B's physical seven-input/six-output surface.
 Exact source switching-boundary trajectories remain unverified. ST5C additive
 channel-activity rules and AC6A/ESAC6A's distinct state conventions remain pending.
+
+
+## 2026-10-21 — rational damping/governor families and compatible take-over wiring
+
+Coverage: **112/445 reviewed inventory bindings**, **154 native catalogue entries**,
+333 pending. Added independent IVOST and IVOGO native builders around typed
+rational stages. The first two bounded stages track output, while the last uses
+external clipping. IVOST preserves actual electrical power and steady auxiliary
+bias. IVOGO solves initial load backward, stores load in integral memories and
+separates mechanical power from positive-speed shaft torque. Source-specific
+zero-origin, zero-gain free-integral and bounded positive-lead PI degenerations
+remain declined instead of being silently assigned a native convention.
+
+IVOST: **27 focused checks passed in 3.69 s**. IVOGO: **20 passed in 3.60 s**.
+A real loaded-network RMS-driver check plus the affected shared stabilizer
+transfer/limiting checks passed (**13 passed in 4.55 s**). Three source-degeneration
+whole-machine rejection cases passed in 2.58 s. Selected native catalogue
+persistence passed (**2 passed in 2.82 s**), and coverage/path/editor contracts
+passed (**3 passed in 3.07 s**). No broad regression suite was run.
+
+Revisited actual MNLEX take-over wiring at ST4C/ST5B. Their native gate interfaces
+accept compatible voltage-control signals, so a blanket model-name refusal was
+unnecessary. Actual limiter/PSS operating-point checks across all ST4C UEL
+locations and the ST5B high gate passed (**14 passed in 3.89 s**). The guard was
+lifted; genuine initial gate/capability feasibility remains required. Historical
+entries describe the earlier restricted state; current family notes are updated.
+
+Archived Cui, Zhang, Milano and Li's 2020 anti-windup PI numerical-analysis
+paper with exact hash/bytes. It informs numerical review rather than supplying
+third-party implementation code or establishing vendor-runtime conformance.
+
+## Selectable three-channel excitation — 113/445
+
+Replaced the generated ST5C graph with the shared physical three-channel kernel,
+explicit sum/gate choices and bias-aware initialization. Added only the reviewed
+35 schema (36 provisional), without backfilling 33/34. Archived two independent
+primary references with exact bytes and hashes. All four selector pairs pass
+independent disturbed channel tests and stored/cloned machine equilibrium with
+actual MNLEX and supplementary bias. The combined new/affected ST5B/ST5C batch
+passed 36 tests in 4.20 seconds. No broad suite or executable vendor comparison.
+
+## Compound-fed PID rotating excitation — 114/445
+
+Replaced the generated AC8C graph with an explicit compound circuit around the
+reviewed AC8B kernel. Both source options, all three limiter locations and both
+PSS locations are implemented. Source bridge loading uses exciter VFE; output
+bridge loading remains generator IFD. Added only the documented modern schema.
+Archived primary HTML/PDF and two original SVG diagrams with exact hashes.
+57 new focused checks, 23 AC8B regressions and 44 selected affected-family/
+nonlinear/persistence/editor checks passed. No broad suite or vendor trajectory
+comparison was run. Coverage: 114/445 reviewed, 331 pending, 154 native entries.
+
+AC8C follow-up: all six stored/cloned real-MNLEX checks passed (3.63 s);
+35/36 schema checks passed (2.53 s). Exact staged-byte audit verified 67
+archived payloads. The catalogue remains 154 native entries because ST5C and
+AC8C replace prior generated graphs rather than adding duplicate names.

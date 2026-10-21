@@ -552,8 +552,8 @@ potential is KP. PSS selection 2 adds between the input UEL and OEL gates.
 
 The source's SCL signals are explicitly documented as unused; their valid
 selection remains parsed source data. An absent take-over limiter bypasses its
-actual moving pre-gate signal. Additive MNLEX controllers connect only at the
-reviewed additive location; actual take-over MNLEX assemblies are declined.
+actual moving pre-gate signal. Compatible MNLEX controllers connect at the selected additive or take-over
+location; initial gates/capabilities must admit the operating point.
 See FILTERED_COMPOUND_PI_EXCITATION.md for equations and validation boundaries.
 
 Bounded PID brushless excitation
@@ -578,5 +578,31 @@ the appropriate output. Bounded stage memory tracks clipped output through
 its numerator time, following the documented mathematical elementary block.
 The final field lag/capability uses actual terminal magnitude, independently
 of compensated sensing. Absent limiters bypass moving pre-gate signals;
-unreviewed MNLEX take-over operating points remain declined. ST5C additive
+actual compatible MNLEX signals connect at the take-over point. Initial gate
+capabilities must admit the operating point. ST5C additive
 channel-activity configurations remain pending. See PARALLEL_CHANNEL_EXCITATION.md.
+
+Rational power damping and speed regulation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+IVOST/IVOGO have matching supplied 33/35 twenty-one-CON direct layouts; 34
+inherits that order and 36 is provisional. The first two rational stages track
+bounded output; the last clips unrestricted memory. IVOST uses actual electrical
+power and preserves its steady auxiliary bias. IVOGO balances turbine load
+backward through stable/integral stages, freezes symbolic initial demands and
+exposes separate mechanical power and torque. The machine receives torque after
+explicit speed/base conversion. Source zero-origin, free zero-gain integral and
+bounded positive-lead PI degenerations remain declined until their source
+initialization/anti-windup conventions are reviewed. See RATIONAL_FILTER_CONTROLS.md.
+
+ST5C adds the explicitly reviewed 35 eighteen-CON/two-ICON OEL/UEL layout; 36
+inherits provisionally. Each selector chooses signed reference summation or
+takeover. Only a strict gate winner activates its dedicated channel. Reference
+initialization includes actual summed auxiliary bias. Earlier source profiles
+remain unreviewed. Native devices retain no source provenance.
+
+AC8C has an explicit supplied-35 twenty-seven-CON/five-ICON contract; 36 is
+provisional and earlier layouts remain unreviewed. Its compound source bridge
+is loaded by exciter winding VFE, while the output bridge uses generator IFD.
+Limiter gates act before PID or between PID and amplifier. The source-declared
+unused SCL signals are not silently connected. See COMPOUND_PID_EXCITATION.md.
