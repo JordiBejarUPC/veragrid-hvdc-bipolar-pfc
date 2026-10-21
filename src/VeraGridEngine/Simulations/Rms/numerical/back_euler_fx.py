@@ -13,7 +13,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 
 
@@ -31,6 +32,8 @@ class BackEulerImplicitIntegration:
         "y",
         "tol",
         "_cancel_checker",
+        "_sparse_solver_backend_provider",
+        "_jacobian_assembler",
         "_timings",
     )
 
@@ -41,7 +44,8 @@ class BackEulerImplicitIntegration:
                  h: float,
                  max_iter: int,
                  tolerance: float = 1e-7,
-                 cancel_checker: Callable[[], bool] | None = None) -> None:
+                 cancel_checker: Callable[[], bool] | None = None,
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.
@@ -62,6 +66,8 @@ class BackEulerImplicitIntegration:
         :type tolerance: float
         :param cancel_checker: Optional cancellation callback checked at each macro time step.
         :type cancel_checker: Callable[[], bool] | None
+        :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
+        :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
         :return: None
         :rtype: None
         """
@@ -78,6 +84,9 @@ class BackEulerImplicitIntegration:
         self.y: Mat = np.empty((self.steps + 1, self.problem.get_all_vars_number()))
         self.tol: float = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
+        self._jacobian_assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -145,13 +154,9 @@ class BackEulerImplicitIntegration:
         j22_val: csc_matrix = self.problem.get_j22(x, dx, h)
         self._timings["jac_j22_time"] += time.time() - t0
 
-        I = sp.eye(m=self.problem.get_states_number(), n=self.problem.get_states_number())
-        j11: sp.csc_matrix = (I - h * j11_val).tocsc()
-        j12: sp.csc_matrix = - h * j12_val
-        j21: sp.csc_matrix = j21_val
-        j22: sp.csc_matrix = j22_val
-
-        J = pack_4_by_4_scipy(j11, j12, j21, j22)
+        # Same matrix as pack_4_by_4_scipy((I - h*J11).tocsc(), -h*J12, J21, J22), without rebuilding its pattern.
+        J: sp.csc_matrix = self._jacobian_assembler.assemble(self.problem.get_states_number(), h,
+                                                            j11_val, j12_val, j21_val, j22_val)
 
         return J
 
@@ -379,6 +384,7 @@ class BackEulerImplicitIntegration:
                                 jacobian=Jf,
                                 residual=rhs,
                                 reference_column=reference_column,
+                                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
                             )
                             linear_end = time.time()
                             timings["linear_solver_time"] += linear_end - linear_start

@@ -297,6 +297,7 @@ class EmtSimulationDriver(DriverTemplate):
                     newton_diag_config=newton_diag_config,
                     progress_signal=self.progress_signal,
                     cancel_checker=self.is_cancel,
+                    logger=self.logger,
                 )
 
                 native_session: ManufacturerNativeRuntimeSession | None = None

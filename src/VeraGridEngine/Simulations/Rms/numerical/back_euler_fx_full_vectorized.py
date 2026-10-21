@@ -16,6 +16,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     solve_rms_newton_correction,
 )
 from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 
 
@@ -33,6 +34,7 @@ class BackEulerImplicitIntegrationFullVec:
         "y",
         "tol",
         "_cancel_checker",
+        "_sparse_solver_backend_provider",
         "_timings",
         "_jacobian_may_reuse_residual_gather",
         "_residual_gather_dx_reference",
@@ -47,7 +49,8 @@ class BackEulerImplicitIntegrationFullVec:
                  h: float,
                  max_iter: int,
                  tolerance: float = 1e-7,
-                 cancel_checker: Callable[[], bool] | None = None) -> None:
+                 cancel_checker: Callable[[], bool] | None = None,
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.
@@ -64,6 +67,8 @@ class BackEulerImplicitIntegrationFullVec:
         :param max_iter: Maximum local Newton corrections; also the iteration
             limit passed to the existing initial projection.
         :type max_iter: int
+        :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
+        :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
         """
 
         # if not problem.is_initialized():
@@ -78,6 +83,7 @@ class BackEulerImplicitIntegrationFullVec:
         self.y: Mat = np.empty((self.steps + 1, self.problem.get_all_vars_number()))
         self.tol = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         self._state_identity: sp.csc_matrix | None = None
         if self.problem.get_states_number() > 0:
             self._state_identity = sp.eye(
@@ -410,6 +416,7 @@ class BackEulerImplicitIntegrationFullVec:
                                 jacobian=Jf,
                                 residual=rhs,
                                 reference_column=reference_column,
+                                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
                             )
                             linear_end = time.time()
                             timings["linear_solver_time"] += linear_end - linear_start

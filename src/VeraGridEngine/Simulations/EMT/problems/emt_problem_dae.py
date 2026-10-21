@@ -3490,6 +3490,9 @@ class EmtProblemDae(EmtProblemTemplate):
                     has_registered_injection_mapping: bool = (
                         inj_emt_model.uid in self._local_external_mapping_by_block_uid
                     )
+                    # Registration turns legacy hierarchy inputs referenced v_N into
+                    # the neutral terminal; unregistered fixtures mirror that here.
+                    injection_exposes_neutral_input: bool = False
                     if has_registered_injection_mapping:
                         pass
                     else:
@@ -3503,13 +3506,19 @@ class EmtProblemDae(EmtProblemTemplate):
                                     )
                                 else:
                                     pass
+                                if injection_in_var.ref == VarPowerFlowReferenceType.v_N:
+                                    injection_exposes_neutral_input = True
+                                else:
+                                    pass
 
                     # An internal star-point ground does not connect the bus
-                    # neutral. Only the external voltage mapping can declare
-                    # that conductor connected to this injection.
-                    if (injection_external_mapping is not None
-                            and injection_external_mapping.get(VarPowerFlowReferenceType.v_N) is not None
-                            and has_emt_internal_grounding_link(block=inj_emt_model)):
+                    # neutral. Only a neutral terminal (the external voltage
+                    # mapping, or a legacy v_N input of an unregistered model)
+                    # can declare that conductor connected to this injection.
+                    if (has_emt_internal_grounding_link(block=inj_emt_model)
+                            and ((injection_external_mapping is not None
+                                  and injection_external_mapping.get(VarPowerFlowReferenceType.v_N, None) is not None)
+                                 or injection_exposes_neutral_input)):
                         bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
                             f"internal_ground:{inj.idtag}"
                         )
@@ -5673,6 +5682,12 @@ class EmtProblemDae(EmtProblemTemplate):
             active_runtime_eqs[self._runtime_mode_slice]
         )
 
+        # The compiled kernel still belongs to the previous group. Disable and drop
+        # it before the initial runtime values of this group are evaluated below,
+        # so they come from this group's equations; it is rebuilt at the end.
+        self._runtime_parameter_kernel = None
+        self._runtime_parameter_kernel_enabled = False
+
         # Rebuild the unified event-equation vector without concatenating lists,
         # preserving the continuous-then-mode ordering expected by the solver.
         self._event_parameters_eqs = list(self._runtime_continuous_eqs)
@@ -7799,6 +7814,10 @@ class EmtProblemDae(EmtProblemTemplate):
             continuous_parameter_count: int = len(self._runtime_continuous_eqs)
             if runtime_idx < continuous_parameter_count:
                 self._runtime_continuous_eqs[runtime_idx] = resolved_expression
+                # The compiled kernel inlines the continuous equations it was generated
+                # from; drop it so the next compiled evaluation rebuilds it from the
+                # updated equation instead of returning the previous value.
+                self._runtime_parameter_kernel = None
             else:
                 mode_index: int = runtime_idx - continuous_parameter_count
                 if mode_index < len(self._runtime_mode_eqs):
