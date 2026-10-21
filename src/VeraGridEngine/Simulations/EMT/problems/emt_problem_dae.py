@@ -3490,6 +3490,9 @@ class EmtProblemDae(EmtProblemTemplate):
                     has_registered_injection_mapping: bool = (
                         inj_emt_model.uid in self._local_external_mapping_by_block_uid
                     )
+                    # Registration turns legacy hierarchy inputs referenced v_N into
+                    # the neutral terminal; unregistered fixtures mirror that here.
+                    injection_exposes_neutral_input: bool = False
                     if has_registered_injection_mapping:
                         pass
                     else:
@@ -3503,13 +3506,19 @@ class EmtProblemDae(EmtProblemTemplate):
                                     )
                                 else:
                                     pass
+                                if injection_in_var.ref == VarPowerFlowReferenceType.v_N:
+                                    injection_exposes_neutral_input = True
+                                else:
+                                    pass
 
                     # An internal star-point ground does not connect the bus
-                    # neutral. Only the external voltage mapping can declare
-                    # that conductor connected to this injection.
-                    if (injection_external_mapping is not None
-                            and injection_external_mapping.get(VarPowerFlowReferenceType.v_N) is not None
-                            and has_emt_internal_grounding_link(block=inj_emt_model)):
+                    # neutral. Only a neutral terminal (the external voltage
+                    # mapping, or a legacy v_N input of an unregistered model)
+                    # can declare that conductor connected to this injection.
+                    if (has_emt_internal_grounding_link(block=inj_emt_model)
+                            and ((injection_external_mapping is not None
+                                  and injection_external_mapping.get(VarPowerFlowReferenceType.v_N, None) is not None)
+                                 or injection_exposes_neutral_input)):
                         bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
                             f"internal_ground:{inj.idtag}"
                         )
