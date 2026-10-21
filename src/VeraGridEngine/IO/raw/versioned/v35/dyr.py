@@ -31,7 +31,7 @@ class RawDyrV35(RawDyrV34):
         :param model: Source model identifier, case insensitive.
         :return: Explicit release schema or an unchanged inherited layout.
         """
-        deadband_parents: dict[str,str] = dict(GASTD='GAST', IEESGOD='IEESGO', HYGOVD='HYGOV', HYGOV2D='HYGOV2', PIDGOVD='PIDGOV', TGOV1D='TGOV1')
+        deadband_parents: dict[str,str] = dict(DEGOV1D='DEGOV1', GASTD='GAST', IEESGOD='IEESGO', HYGOVD='HYGOV', HYGOV2D='HYGOV2', PIDGOVD='PIDGOV', TGOV1D='TGOV1')
         parent_name: str | None = deadband_parents.get(model.upper(),None)
         if parent_name is not None:
             parent: DynamicModelSchema | None = super().get_model_schema(parent_name)
@@ -40,6 +40,18 @@ class RawDyrV35(RawDyrV34):
             else:
                 return DynamicModelSchema(model.upper(),parent.parameters+('DBH','DBL','TRATE'),
                     parent.icon_names,parent.character_icon_names,parent.signed_icon_names)
+        elif model.upper() == 'ST4C':
+            return DynamicModelSchema('ST4C',('TR','KPR','KIR','VRMAX','VRMIN','KPM','KIM','VMMAX','VMMIN','TA','VAMAX','VAMIN','KG','TG','VGMAX','KP','KI','XL','THETAP','KC','VBMAX'),('PSS','OEL','UEL','SCL','SW1'))
+        elif model.upper() == 'ST7C':
+            return DynamicModelSchema('ST7C',('TR','TG','TF','VMAX','VMIN','KPA','VRMAX','VRMIN','KH','KL','TC','TB','KIA','TIA','TA'),('OEL','UEL'))
+        elif model.upper() == 'ST1C':
+            return DynamicModelSchema('ST1C',('TR','VIMAX','VIMIN','TC','TB','TC1','TB1','KA','TA','VAMAX','VAMIN','VRMAX','VRMIN','KC','KF','TF','KLR','ILR'),('UEL','VOS','OEL'))
+        elif model.upper() == 'AC5C':
+            return DynamicModelSchema('AC5C',('TR','KA','TA','VRMAX','VRMIN','KE','TE','KF','TF1','TF2','TF3','E1','SE1','E2','SE2','KC','KD','VFEMAX','VEMIN'),('OEL','UEL'))
+        elif model.upper() == 'AC1C':
+            return DynamicModelSchema('AC1C',('TR','TB','TC','KA','TA','VAMAX','VAMIN','TE','KF','TF','KC','KD','KE','E1','SE1','E2','SE2','VRMAX','VRMIN','VFEMAX','VEMIN'),('OEL','UEL'))
+        elif model.upper() == 'AC2C':
+            return DynamicModelSchema('AC2C',('TR','TB','TC','KA','TA','VAMAX','VAMIN','KB','VRMAX','VRMIN','TE','VFEMAX','KH','KF','TF','KC','KD','KE','E1','SE1','E2','SE2','VEMIN'),('OEL','UEL'))
         elif model.upper() == 'AC4C':
             return DynamicModelSchema('AC4C',('TR','VIMAX','VIMIN','TC','TB','KA','TA','VRMAX','VRMIN','KC'),('OEL','UEL'))
         elif model.upper() in ('DC1C','DC2C'):

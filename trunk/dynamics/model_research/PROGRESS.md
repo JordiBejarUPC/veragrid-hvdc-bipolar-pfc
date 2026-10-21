@@ -332,3 +332,195 @@ the shared-stage extraction; no unrelated test families were run.
 One additional DC4B zero-time reduction and field-stop recovery check passed
 in 2.71 s. The ledger and all 46 archived-source hashes were verified; new
 model, source, documentation and focused-check files are staged without a commit.
+
+
+## 2026-10-21 — selectable brushless excitation and shaped field feedback
+
+Added AC1C/AC2C/AC5C with explicit release-35 layouts and provisional 36 support.
+Coverage: **97/445 reviewed bindings**, **146 native catalogue entries**,
+348 pending. AC1C replaces an existing generated builder; AC2C and AC5C add
+catalogue entries. The winding, rectifier and current-ceiling stages are reused;
+limiter insertion, inner feedback and the AC5C feedback sensor/phase placement
+remain explicit. Positive physical source-domain restrictions are enforced.
+
+26 focused AC1C/AC2C source checks and 13 AC5C source checks passed. Ten native
+selection/current-stop checks passed after correcting test initialization and
+preserving explicit signal-equation form. Three catalogue persistence checks
+passed in 2.69 s. Independent feedback-transfer checks cover the distinct
+forward/inner/feedback arrangements. No full regression was run.
+
+Three primary public references were downloaded with exact hashes; archive now
+contains 24 PDFs and 25 HTML snapshots. AC3C remains unreviewed because the
+supplied table specifies 28 constants while its record example specifies 22;
+this conflict is documented rather than resolved by guessing.
+
+
+## 2026-10-21 — independent static limiter routing and output-feedback excitation
+
+Added ST1C, ST7B and ST7C reviewed source bindings. Coverage is now
+**100/445 reviewed bindings**, **146 native catalogue entries**, 345 pending.
+These three replace existing generated native builders, so catalogue size does
+not increase. Physical docstrings document actual ports, states, units,
+initialization and limiter order without source-platform attribution.
+
+ST1C passed 61 focused checks in 8.69 s; the affected existing ESST1A family
+passed 48 checks in 6.74 s. ST7B/ST7C passed 64 checks in 7.37 s, two zero-stage
+checks in 2.65 s and two nonzero stabilizer-bias checks in 2.97 s. Three selected
+persistence checks passed in 2.70 s. Distinct low/high gate order, actual terminal
+capability and ST7C firing memory are explicit. No full regression was run.
+
+Two public references were archived with exact hashes; ST7B download failure is
+recorded without a fake snapshot. Archive: 24 PDFs and 27 HTML snapshots.
+AC6A/ESAC6A remain unreviewed: the supplied documentation explicitly identifies
+a non-windup difference, so they are not aliased. AC6A also prints J+20 in its
+record example despite listing through J+22. ST5B/ST5C remain pending because
+bounded phase-channel selection must be established before activating a binding.
+
+
+## 2026-10-21 — compound-source cascaded voltage/field PI excitation
+
+Added ESST4B with a reviewed binding to the native ST4B physical controller.
+Coverage: **101/445 reviewed bindings**, **146 native catalogue entries**,
+344 pending. The existing generated ST4B builder was replaced, preserving saved
+declarative graphs. Separate total-PI antiwindup, compound transformer phase and
+leakage, live-current rectification, exact inner proportional feedback and
+actual operating-point biases are explicit. Potential-only source KI=0 is
+supported without inheriting unrelated source calibration rules.
+
+17 focused checks passed in 4.32 s; three pure-integral checks in 3.00 s; one
+potential-only source check in 2.96 s; two transformer-phasor/stop-recovery
+checks in 2.80 s; one selected persistence check in 2.73 s. No full suite was run.
+The public reference snapshot was added with exact bytes/hash. Archive now
+contains 24 PDFs plus 28 HTML snapshots; unsuccessful ST7B retrieval remains
+recorded separately. Package exports for new exciter builders were checked by
+constructing native models through the package interface.
+
+
+## 2026-10-21 — biased rotating excitation and bidirectional controlled bridge
+
+Added IEET1B and EXNI with matching supplied 33/35 source layouts and two new
+native physical builders. Coverage: **103/445 reviewed bindings**, **148 native
+catalogue entries**, 342 pending. IEET1B preserves current-magnitude compensation,
+initially frozen bias and source-specific feedback-switch semantics; a reversed
+switch-label table in another platform is documented. Automatic KE/capability
+calibration remains unsupported. EXNI is reviewed for bidirectional R=0 only;
+nonzero reverse-current resistance is explicitly rejected, not discarded.
+
+IEET1B passed 18 focused checks in 4.42 s and persistence in 2.85 s. EXNI passed
+17 initial focused checks and the corrected external-windup/recovery check in
+2.76 s; persistence passed in 2.61 s. The ST1C additive-OEL operating-point seed
+also passed its narrow check in 2.86 s. No full regression was run.
+One public IEET1B reference was downloaded; EXNI retrieval failure was recorded
+without a fake source. Archive: 24 PDFs plus 29 HTML snapshots. New files are
+staged as requested; no commit has been created.
+
+
+## 2026-10-21 — PI/compound-source excitation and exact field bypass
+
+Added EXPIC1 with twenty-four ordered constants and a native physical builder.
+Coverage: **104/445 reviewed bindings**, **149 native catalogue entries**,
+341 pending. Independent PI, regulator and field-forcing limits are preserved.
+The explicit unit-supply and TE=0 field-bypass cases are supported, as are proper
+zero-pole reductions. PSS/UEL initialization and stator-current bases reuse the
+reviewed host assembly.
+
+23 focused checks passed in 4.54 s, an independent-limit check in 2.84 s, and
+selected persistence in 2.89 s. No full regression was run. One independent
+reference was archived with exact bytes/hash; archive now has 24 PDFs and 30
+HTML snapshots. EMAC1T remains pending because its printed custom rectifier
+coefficients are inconsistent; no substitute curve is guessed.
+
+## 2026-10-21 — delayed engine governors and release-owned deadband wrappers
+
+Coverage is **107/445 reviewed inventory bindings**, **152 native catalogue
+entries**, 338 pending. Added DEGOV, DEGOV1 and DEGOV1D native builders and
+conversion, plus the explicitly allocated 33-only DEGOV1DU wrapper. The 33
+heading spelling DEGOVIDU remains pending instead of being invented as a callable
+alias. Five physical controller/actuator memories, external throttle saturation,
+transport history, both droop measurements, asymmetric speed deadband and
+machine/turbine/network bases are explicit. Native torque and power outputs are
+separate. No source metadata was added to circuit-device classes.
+
+The existing accepted-boundary transport-delay primitive is reused. A loaded
+network driver test exposed the importance of seeding its retained mode from the
+actual initialized torque, rather than the standalone default. Both mode default
+and initialization now reference that physical operating point. The importer
+captures the reference before removing standalone port initializers. Source
+layouts distinguish direct 35 deadband records from the explicit 33 USRMDL
+contract; later wrapper payloads remain unreviewed.
+
+Focused family validation: **45 passed in 5.29 s** across the new native and source
+family files. This includes independent transfer responses, limit/deadband
+behavior, compiled/interpreted delay history, three catalogue JSON round trips,
+source rejection, stored/cloned machine equilibria and a loaded-network vectorized
+RMS-driver run over three delay intervals. Two selected catalogue coverage/path
+checks passed in 2.74 s. No full regression suite was run.
+
+Archived a primary marine-diesel modeling article, an independent simulator
+reference and a two-page governor diagram, with exact byte/hash evidence. Next
+research includes the distinct filtered inner-loop static exciter ST4C; its public
+diagram is downloaded. The requested doctoral thesis download failed and that
+failure is recorded. See DELAYED_ENGINE_GOVERNORS.md for equations, release
+contracts, held-history numerical resolution and unverified vendor transient
+comparisons.
+
+
+## 2026-10-21 — filtered cascaded PI static excitation
+
+Coverage: **108/445 reviewed inventory bindings**, **152 native catalogue entries**,
+337 pending. Replaced the generated ST4C graph with a physical two-PI realization,
+a separate bounded firing lag and capped filtered bridge feedback. Terminal and
+independent KP potential sources retain loaded rectification. The modern layout
+is release-owned; earlier profiles and actual unreviewed take-over MNLEX
+assemblies remain blocked. Source SCL signals are explicitly unused by the supplied
+sheet and are not silently connected to other native signals.
+
+Initial new-family run: **34 passed in 4.21 s**. Twelve additional disturbed-gate
+checks passed; a corrected stop-recovery fixture and selected catalogue persistence
+then passed together (**2 passed in 2.70 s**). A further check verifies rejection
+of an unreviewed take-over-controller assembly. The engine-family editor contract
+passed in 2.72 s after updating the stale AC1C port expectation to its new physical
+interface and adding the three engine governors. No broad regression was run.
+
+Two independent ST4C specification artifacts were archived with exact bytes/hashes.
+The UCD doctoral thesis could not be downloaded from either institutional URL;
+failures are recorded and no payload was counted. Physical equation/diagram
+references were used without copying third-party implementation code.
+
+
+## 2026-10-21 — bounded PID brushless excitation
+
+Coverage: **109/445 reviewed inventory bindings**, **152 native catalogue entries**,
+336 pending. AC8B now has physical PID/amplifier capability separation, rotating
+winding saturation/demagnetization, current-dependent upper stop and loaded diode
+rectification. An analytic initial inverse preserves all three conducting regions.
+It is not aliased to the separate ESAC8B DC-field model. Supplied 33/35 layouts
+match; source-specific provenance remains in IO.
+
+**20 new-family checks passed in 3.07 s**. Magnetic-sample, independent-stop and
+selected catalogue persistence checks then passed (**5 passed in 2.86 s**). The
+editor contract was expanded for the fresh AC8B/ST4C interfaces. No broad suite
+was run. Exact rounded commutation transition/gap cases and vendor executable
+trajectories remain unverified; they are explicitly documented in the family note.
+
+Archived the independent AC8B reference and the RTE ST6C physical SVG diagram.
+ST6B/ST6C remain pending due to unresolved source-specific supply/diagram detail;
+their uncertainties are documented in EXCITERS.md rather than guessed.
+
+
+## 2026-10-21 — bounded lead-lag tracking and parallel-channel excitation
+
+Coverage: **110/445 reviewed inventory bindings**, **152 native catalogue entries**,
+335 pending. ST5B now preserves all three continuously evolving compensation
+channels, actual high/low take-over selection and terminal-dependent field
+capability. Bounded-stage memory follows clipped output through numerator time;
+this is derived from supplied mathematical block diagrams without copying
+implementation-program examples. The shared primitive also handles exact
+zero-time reductions.
+
+**20 focused family checks passed in 3.27 s**. Static compensation reduction,
+unreviewed take-over rejection and selected catalogue persistence then passed
+(**3 passed in 2.79 s**). No broad regression suite was run. The fresh native
+editor contract now includes ST5B's physical seven-input/six-output surface.
+Exact source switching-boundary trajectories remain unverified. ST5C additive
+channel-activity rules and AC6A/ESAC6A's distinct state conventions remain pending.

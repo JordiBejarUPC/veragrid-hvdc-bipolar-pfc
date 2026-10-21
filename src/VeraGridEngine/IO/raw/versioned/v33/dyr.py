@@ -49,6 +49,13 @@ class RawDyrV33(RawDyr):
             else:
                 return UserDynamicModelSchema(DynamicModelSchema(name.upper(),
                     parent.parameters+('DBH','DBL','TRATE')),UserModelType.GOVERNOR,0,contract[1],contract[2])
+        elif name.upper() == 'DEGOV1DU':
+            engine: DynamicModelSchema | None = self.get_model_schema('DEGOV1')
+            if engine is None:
+                return None
+            else:
+                return UserDynamicModelSchema(DynamicModelSchema('DEGOV1DU',
+                    engine.parameters+('DBH','DBL','TRATE'),engine.icon_names),UserModelType.GOVERNOR,0,6,15)
         elif name.upper() == 'PIDGOVDU':
             pid: DynamicModelSchema | None = self.get_model_schema('PIDGOV')
             if pid is None:

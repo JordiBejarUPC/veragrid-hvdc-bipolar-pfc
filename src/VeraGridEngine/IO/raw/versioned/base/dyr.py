@@ -266,6 +266,7 @@ class RawDyr:
         :return: Schema or None; never infer an unknown model's attachment type.
         """
         schemas: dict[str, DynamicModelSchema] = dict(
+            ST7B=DynamicModelSchema('ST7B',('TR','TG','TF','VMAX','VMIN','KPA','VRMAX','VRMIN','KH','KL','TC','TB','KIA','TIA'),('OEL','UEL')),
             DC4B=DynamicModelSchema('DC4B',('TR','KP','KI','KD','TD','VRMAX','VRMIN','KA','TA','KE','TE','KF','TF','VEMIN','E1','SE1','E2','SE2'),('OEL','UEL')),
             ESST1A=DynamicModelSchema('ESST1A',('TR','VIMAX','VIMIN','TC','TB','TC1','TB1','KA','TA','VAMAX','VAMIN','VRMAX','VRMIN','KC','KF','TF','KLR','ILR'),('UEL','VOS')),
             PSS3B=DynamicModelSchema('PSS3B',('KS1','T1','TW1','KS2','T2','TW2','TW3','A1','A2','A3','A4','A5','A6','A7','A8','VSTMAX','VSTMIN'),('ICS1','REMBUS1','ICS2','REMBUS2')),
@@ -278,6 +279,8 @@ class RawDyr:
                 ('RSELECT', 'FLAG'), (), ('RSELECT',)),
             LCFB1=DynamicModelSchema('LCFB1', ('FB', 'TPELEC', 'DB', 'EMAX', 'KP', 'KI', 'LRMAX'),
                 ('FREQUENCY_BIAS_FLAG', 'POWER_CONTROL_FLAG')),
+            DEGOV1=DynamicModelSchema('DEGOV1',
+                ('T1','T2','T3','K','T4','T5','T6','TD','TMAX','TMIN','DROOP','TE'), ('DROOP_CONTROL',)),
             IEEEG1=DynamicModelSchema('IEEEG1',
                 ('K', 'T1', 'T2', 'T3', 'UO', 'UC', 'PMAX', 'PMIN', 'T4', 'K1', 'K2',
                  'T5', 'K3', 'K4', 'T6', 'K5', 'K6', 'T7', 'K7', 'K8'),

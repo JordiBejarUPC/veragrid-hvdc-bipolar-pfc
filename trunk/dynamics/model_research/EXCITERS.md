@@ -1,7 +1,7 @@
 # PID rotating and compound-source excitation families
 
-Reviewed on 2026-10-21. This note covers thirteen additional exciter bindings.
-Current overall coverage is **94/445 reviewed identifiers**, with **144 native
+Reviewed on 2026-10-21. This note covers twenty-three additional exciter bindings.
+Current overall coverage is **104/445 reviewed identifiers**, with **149 native
 catalogue entries**. These counts include restricted bindings, not every
 parameter configuration. Sources remain in the [download manifest](SOURCES.md);
 implementations derive from published equations, not another simulator's code.
@@ -369,3 +369,386 @@ the shared-kernel extraction. These checks were run once for that refactor.
 One additional DC4B zero-time reduction and field-stop recovery check passed
 in 2.71 s. The ledger and all 46 archived-source hashes were verified; new
 model, source, documentation and focused-check files are staged without a commit.
+
+
+## Selectable brushless winding controls: AC1C, AC2C and AC5C
+
+The supplied 35.2 sections 6.1, 6.2 and 6.5 explicitly specify two ICONs
+(OEL followed by UEL) and respectively 21, 23 and 19 constants. Profile 35 owns
+these layouts; 36 is provisional. No names/layouts are inferred for 33/34.
+Independent [AC1C](sources/powerworld_ac1c_exciter_reference.html),
+[AC2C](sources/powerworld_ac2c_exciter_reference.html) and
+[AC5C](sources/powerworld_ac5c_exciter_reference.html) reference snapshots are
+archived with original bytes/hashes. Extra platform options, automatic limit
+expansion and its additive-OEL sign convention are not imported.
+
+All three reuse the existing physical winding/loaded-rectifier realization and
+its operating-point inverse. Saturation, resistance and current demagnetization
+form `Vfe=loss(VE)+KE*VE+KD*Ifd`. Lower field-voltage and upper Vfe stops suppress
+outward derivatives without resetting continuous field memory, while allowing
+inward recovery. Detecting `Vfe>=VFEMAX` avoids division by saturation/resistance
+when enforcing the equivalent source voltage ceiling. The old stand-alone
+internal-voltage display ceiling is removed for these circuits; physical limits
+are enforced by the Vfe stop. The shared rectifier's near-zero denominator guard
+is retained; source-runtime matching at that numerical guard is not established.
+
+**AC1C** has forward phase compensation, bounded amplification and independent
+forcing limits. **AC2C** additionally applies `KB*(Va-KH*Vfe)` before its limiter
+gates. Each limiter selects a signed addition before phase compensation or a
+takeover gate after amplification/inner feedback. The minimum high gate precedes
+the maximum low gate. Absent gates connect to their exact preceding demand.
+
+**AC5C** instead puts `(1+s*TF3)/(1+s*TF2)` after field-loss washout
+`KF*s/(1+s*TF1)`. Its sensor is `loss(VE)+KE*VE`, **excluding** `KD*Ifd`.
+Demagnetization still enters actual field balance and the Vfe ceiling. It has
+no forward phase compensator and no extra independent downstream forcing clip.
+The reused phase memory is explicitly rewired and initialized to zero in the
+feedback path; its declared time constants are mapped from TF2/TF3, not guessed
+from field order. Both feedback-stage outputs initialize to zero.
+
+All three have five states and the shared six brushless ports: field current,
+maximum limiter, stabilizer, sensed voltage, reference, minimum limiter. Outputs
+are delivered field voltage and both pre-gate demands. AC1C replaces an existing
+generated fresh builder; external wiring must use this documented port contract.
+Saved declarative graphs are not rewritten. AC2C/AC5C add new catalogue entries.
+
+Source conversion currently requires positive sensing, phase/feedback-lag,
+amplifier and field times, positive KE/KC/KD, VEMIN=0 and positive VFEMAX.
+AC2C also requires positive KB and nonnegative KH; AC5C TF3 is nonnegative.
+These explicit restrictions exclude unreviewed zero-time source configurations;
+no small artificial time constant or silent calibration substitutes for them.
+OEL source-controller conversion remains pending. Unknown auxiliary models
+continue to block a complete host assembly instead of being discarded.
+
+Initial source-family checks passed 26 AC1C/AC2C checks and 13 AC5C checks;
+ten native gate/field-current-stop checks passed after fixture corrections.
+The focused independent transfer checks distinguish forward phase, the inner
+current loop and feedback phase placement. Catalogue persistence checks passed
+for all three. No broad regression or source-runtime comparison was performed.
+
+### AC3C contract conflict remains unresolved
+
+The supplied 35.2 section 6.3 lists **28 constants**, adding KPA/KIA/KDA/TDA and
+VPIDMAX/VPIDMIN after the original 22. Its record example still ends at `J+21`
+and its state table only describes five states. This is insufficient evidence
+to choose a runtime layout or infer a PID realization. AC3C remains retained and
+unreviewed in the coverage ledger; it is not treated as an AC1C/AC2C alias.
+
+
+## Independently selected static limiter insertion: ST1C
+
+The supplied 35.2 sections 6.75 and 6.34 establish the shared physical stages and
+extra OEL selector relative to ESST1A. ST1C has eighteen constants and three
+ordered ICONs: UEL, VOS, OEL. Its contract is explicit in profile 35 with
+provisional 36 inheritance; 33/34 remain unsupported. Minimum and maximum
+controllers independently select signed addition before error clipping, takeover
+before phase compensation, or takeover after the regulator-output sum. At either
+location the UEL high gate precedes the OEL low gate. The stabilizer retains its
+separate input/output summation selector. Source OEL conversion remains pending;
+absent input/output gates connect to their respective exact pre-gate demands.
+
+The shared physical builder now accepts an optional maximum-insertion enum.
+Existing ESST1A callers omit it and retain their four-output contract. ST1C
+adds a fifth inspection output before the input low gate and a frozen additive
+OEL bias. Seven inputs retain the existing static-controller contract. This
+replaces the old generated ST1C fresh builder; saved declarative graphs are not
+rewritten. External port-index wiring must follow the new physical docstring.
+
+The independent [ST1C reference](sources/powerworld_st1c_exciter_reference.html)
+corroborates selectors and capability. Its tabular lead/lag wording is reversed
+for TC/TB and its VOS wording differs from the supplied diagram; the implemented
+physical ratios and summation locations follow the rendered source diagram.
+Platform automatic limit expansion is not imported. The inherited crossed-field
+capability convention still applies the commutation-dependent ceiling last;
+source-runtime priority at crossed bounds remains unverified.
+
+**61 new-family checks passed in 8.69 s**, covering all eighteen insertion
+combinations, stored/runtime machine initialization and independent closed-loop
+transfer. **48 affected existing static-exciter checks passed in 6.74 s** after
+the shared-kernel extension. No unrelated regression families were rerun.
+
+## Output-feedback static excitation: ST7B and ST7C
+
+The supplied 33.10 section 6.61 and 35.2 section 6.81 agree on ST7B's fourteen
+constants and OEL-then-UEL ICONs. Profile 34 inherits the matching layout and 36
+is provisional. ST7C adds TA in 35.2 section 6.82; its explicit fifteen-CON
+profile-35 layout is not inferred for 33/34. Its additional firing-control lag
+is a real fifth state, not a renaming of ST7B's algebraic bridge.
+
+Measurement TR filtering and `(1+s*TG)/(1+s*TF)` shaping feed the proportional
+error. OEL/UEL may enter as signed reference additions, reference takeover gates
+or final forcing takeover. At both locations low-OEL precedes high-UEL; this is
+intentionally different from ST1C's high-then-low topology. The selected reference
+is bounded VMIN/VMAX before adding stabilization. Generator droop and stator-limit
+signals absent from the supplied interface remain frozen reference terms,
+not invented live ports.
+
+Delivered-field feedback is `z=KIA/(1+s*TIA)*Efd`. Proportional demand is bounded
+between `VT*VRMIN-KH*z` and `VT*VRMAX-KL*z`, with independent KH/KL. It then passes
+through `(1+s*TC)/(1+s*TB)` and adds z before output gates and actual terminal-fed
+field capability. Native crossed inner bounds apply the upper capability last;
+source-runtime priority there is unverified. ST7C's bridge lag has directional
+non-windup limits and a separate delivered clip for immediate moving capability.
+ST7B delivers the bounded forcing algebraically. Positive feedback here is not
+silently replaced by an ordinary PI controller.
+
+Initialization freezes z0=KIA*Efd0, initializes proportional/phase demand to
+Efd0-z0, and balances actual initial sensing and auxiliary biases. Four states
+remain in ST7B, five in ST7C. Supported zero sensing/phase pairs remove those
+memories exactly; feedback and active firing times remain positive. Six inputs
+are sensed voltage, reference, stabilizer, UEL, terminal voltage and OEL. Outputs
+are field and demand before each reference/output gate. These physical builders
+replace generated ST7B/ST7C port contracts; saved graphs are not rewritten.
+
+The archived [ST7C reference](sources/powerworld_st7c_exciter_reference.html)
+corroborates the parameters and firing stage. Its extra zero/no-limiter option
+and automatic limit expansion are not silently accepted by source selectors
+which document values one through three. The ST7B web reference could not be
+retrieved; no placeholder page was saved. Its diagram is already present in the
+archived [independent diagram collection](sources/powerworld_dynamic_model_block_diagrams.pdf).
+
+**64 new-family checks passed in 7.37 s**, covering both release contracts,
+all nine gate selections, actual stored/runtime host equilibrium, independent
+output-feedback transfer and terminal collapse. Two exact zero-stage checks
+passed in 2.65 s; two nonzero steady stabilizer-bias checks passed in 2.97 s.
+Three selected ST1C/ST7B/ST7C persistence checks passed in 2.70 s. There was no
+full regression or source-runtime trajectory comparison.
+
+
+## Compound-source cascaded PI excitation: ESST4B
+
+The supplied 33.10 section 6.21 and 35.2 section 6.37 agree on seventeen
+constants. Profile 34 inherits the matching layout; 36 is provisional. PAGV2
+35.2 section 17.5.22 identifies the potential/compound controlled-rectifier
+applications and limiter insertion. The source binds explicitly to the native
+standard ST4B builder, now replaced by a typed physical implementation. This is
+a reviewed physical binding, not a name-based alias. Existing saved graphs are
+not rewritten; fresh-builder external wiring must use its ten-input contract.
+
+The voltage PI is bounded before its optional TA output lag. It drives a second
+bounded PI whose error is `VR-KG*Efd`. Each integral stops only for motion that
+would drive its total PI output farther outside its bounds. The outer regulator
+capability and inner bridge capability remain separate. Maximum excitation is
+a low gate downstream of the field PI, while minimum excitation adds to the
+voltage reference. An absent maximum gate connects to the live pre-gate demand.
+
+The source potential is the magnitude of
+`KP*exp(j*THETAP)*(V+j*XL*I)+j*KI*I`, where THETAP is in degrees and outgoing
+stator-current phasors retain the reviewed host-base conversion. Field current
+loads the existing piecewise rectifier characteristic; VBMAX caps the resulting
+supply. With `I2` denoting inner integral memory, inner feedback is solved exactly
+as `(KPM*VR+I2)/(1+KPM*KG*VB)` before bridge-demand clipping and the OEL gate.
+The denominator stays positive over the reviewed nonnegative gain/supply domain.
+This is algebraic rearrangement of the proportional feedback, not an iterative
+feedback approximation or a new dynamic lag. Collapsed runtime supply produces
+zero delivered field and finite state derivatives.
+
+Initialization derives bridge demand from actual field voltage and loaded
+initial supply. With active inner integration, VR0=KG*Efd0; proportional-only
+inner regulation adds the required error bias. Proportional-only outer regulation
+also requires its own reference offset. Either proportional coefficient may be
+zero with positive integration; either integral may be zero with positive
+proportional gain. Both coefficients cannot vanish in one loop. Positive sensing,
+outer integral, output lag and inner integral give four states. Zero sensing or
+output lag reduces exactly. A nonzero initial field requires positive initial
+rectified supply and feasible regulator/bridge bounds.
+
+Unlike the separately documented classical-transformer calibration selectors,
+**this source's KI=0 is an explicit potential-only supply**; no automatic current
+compounding rule is borrowed from another model. The independent
+[ESST4B reference](sources/powerworld_esst4b_exciter_reference.html) corroborates
+the PI arrangement and transformer parameters. Its extra VGMAX feedback bound
+and automatic limit-expansion rules are not in the supplied seventeen-CON
+contract and are not imported.
+
+**17 focused checks passed in 4.32 s**, covering matching release layouts,
+proportional-only initialization, actual loaded source and nonzero auxiliary
+biases, independent closed-loop response and supply collapse. Three additional
+pure-integral checks passed in 3.00 s, one potential-only source check in 2.96 s,
+two phasor/integral-stop checks in 2.80 s and one selected persistence check in
+2.73 s. No full regression or source-runtime trajectory comparison was run.
+
+
+## Biased two-stage rotating excitation: IEET1B
+
+The supplied 33.10 section 6.49 and 35.2 section 6.65 agree on eighteen ordered
+constants, including Switch and Xe inside the CON payload. Profile 34 inherits
+the matching contract; 36 remains provisional. The downloaded
+[exciter guide](sources/neplan_2015_exciter_block_diagrams.pdf), pages 118–119,
+explicitly defines current magnitude and feedback choices. Source-current
+magnitude is `sqrt(Id²+Iq²)` converted from the native system base to machine
+MBASE, and Xe times that signal adds before voltage sensing. It is not the
+imaginary component of terminal current.
+
+Reference error is clipped VSMIN/VSMAX **before** adding auxiliaries and the
+frozen Bias=VR0/KA. Bias is calculated once from initial field resistance and
+saturation loss; it does not follow field voltage during disturbances. Reference
+initialization subtracts steady auxiliary bias before that error clip, so a
+feasible operating point must admit the corresponding clipped initial error.
+The first amplifier has independent non-windup VRMIN/VRMAX bounds, followed by
+a separate unity-gain TA2 lag. Its output drives the rotating field with linear
+resistance and quadratic saturation loss, without an invented lower field stop.
+
+The supplied diagram and guide define **Switch=0: second-regulator VREG** and
+**Switch=1: EFD**. They do not define net field forcing as the feedback sensor.
+The independent [public parameter page](sources/powerworld_ieet1b_exciter_reference.html)
+prints the opposite switch labels. This discrepancy is preserved in the evidence
+notes; the source's diagram and explicit guide semantics determine this binding,
+not that platform's table. Native code exposes a physical feedback enum and
+contains no source-platform attribution.
+
+Positive sensing/amplifier lags give five states. Supported zero sensing or
+amplifier times are algebraic. Automatic source KE=0 or VRMAX=0 initialization
+remains unsupported; those values are not physical-zero substitutions. Other
+explicit finite resistance/capability settings use their declared values.
+Six native inputs retain the common five rotating-exciter ports plus machine-base
+stator-current magnitude. Outputs are delivered field and second regulator
+voltage. Source OEL conversion remains pending, while reviewed additive UEL/PSS
+biases are accounted for exactly once.
+
+**18 focused checks passed in 4.42 s**, covering all matching release profiles,
+both feedback sensors, enabled/disabled compensation, stored/runtime host
+initialization with nonzero auxiliary bias, independent transfer, bias freezing
+and clipping placement. One selected persistence check passed in 2.85 s.
+One additional ST1C additive-OEL initialization check passed in 2.86 s after
+making its new open-input seed follow the frozen OEL operating-point parameter.
+
+## Externally limited bidirectional bridge: EXNI
+
+The supplied 33/35 EXNI sheets specify the same ten constants and explicitly
+state that **R=0** represents a bridge with negative-current capability. This
+reviewed realization supports both terminal-fed SWITCH=0 and independent-fed
+SWITCH=1. Nonzero R selects separate reverse-current logic whose exact model-
+specific behavior is not established here; conversion rejects that configuration
+and retains the complete source record/report. It is not silently borrowed from
+SCRX, which has its own independently reviewed reverse-current behavior.
+
+An unbounded amplifier KA/(1+sTA) feeds an **external** VRMIN/VRMAX clip.
+Amplifier memory can wind up behind that clip. Feedback senses the bounded
+regulator output through `KF*s/((1+sTF1)*(1+sTF2))`, before terminal-voltage
+multiplication. Independent supply uses unity instead. A terminal-supply change
+therefore changes delivered field immediately without falsely changing the
+upstream regulator-feedback measurement.
+
+Sensing and actual initial supply are stored separately. Initial field divided
+by initial supply determines regulator forcing, both feedback memories are
+balanced, and actual auxiliary bias adjusts the reference. There are four
+states with positive sensing time, three when TR=0. Amplifier and feedback times
+remain positive. Five inputs are sensed voltage, reference, supplementary
+voltage, additive minimum limiter and terminal voltage; outputs are delivered
+field, limited regulator and raw amplifier voltage. No field-current gate or
+resistor stage is invented inside the bidirectional native component.
+
+The public EXNI page could not be retrieved; the failure is recorded in
+SOURCES.md without saving a placeholder. The supplied source diagram remains
+the equation-level authority. Seventeen initial focused source/native checks
+passed; after correcting a test to change the direct voltage reference rather
+than expect an instantaneous response through a sensing state, the separate
+windup/recovery check passed in 2.76 s. One selected persistence check passed
+in 2.61 s. There was no full regression or source-runtime comparison.
+
+
+## PI regulator with explicit compound-source field forcing: EXPIC1
+
+The supplied 33/35 sheets agree on twenty-four constants. Profile 34 inherits
+the matching layout; 36 is provisional. The independent
+[public page](sources/powerworld_expic1_exciter_reference.html), the downloaded
+[exciter guide](sources/neplan_2015_exciter_block_diagrams.pdf) pages 93–94 and
+[diagram collection](sources/powerworld_dynamic_model_block_diagrams.pdf)
+corroborate its controller/source/field structure. Platform limit expansion is
+not imported, and its descriptive field-output terminology does not move the
+supplied diagram's EFDMIN/EFDMAX forcing limiter to field memory.
+
+The regulator starts with bounded PI `KA*(1+s*TA1)/s`. Its integral stops only
+when total PI demand would move farther outside VR2/VR1. A following transfer
+`(1+s*TA3)/((1+s*TA2)*(1+s*TA4))` has its own memories and an independent external
+VRMIN/VRMAX clip. Feedback senses that bounded regulator output through
+`KF*s/((1+s*TF1)*(1+s*TF2))`. Downstream clipping does not silently impose
+integral tracking or freeze the regulator filters.
+
+Supply comes from `abs(KP*V+j*KI*I)` and live-current commutation using the shared
+piecewise diode characteristic. The diagram explicitly specifies **KP=KI=0:
+VB=1**, supported as a structural constant-supply case. Regulated bridge voltage
+is clipped EFDMIN/EFDMAX **before** rotating-field resistance and saturation.
+Those bounds limit forcing rather than field memory. **TE=0: EFD=E0** is another
+explicit source special case: the field state and its losses are bypassed,
+without dividing by zero or preserving a fictitious small field time constant.
+
+With all positive active times there are seven states: sensing, PI memory,
+two regulator memories, two feedback memories and field voltage. A zero sensing,
+second-feedback or regulator denominator time removes its corresponding memory.
+The two denominator factors commute; when TA2=0 and TA4>0, the proper lead/lag
+realization uses TA4 before the algebraic TA2 stage. Both denominator times zero
+require TA3=0. No input differentiator is invented for an improper setting.
+
+Nine ports retain the reviewed rectangular terminal/stator phasor and field-
+current bases, with additive minimum excitation at the voltage-reference sum.
+Actual loaded supply and required field forcing initialize PI/regulator memory;
+nonzero PSS/UEL bias adjusts the voltage reference exactly once. A feasible point
+must respect all three independent capability sets and have positive supply
+for a nonzero field.
+
+**23 focused checks passed in 4.54 s**, covering all matching release layouts,
+unit/potential/compound supplies, TE=0, stored/runtime host equilibrium, nonzero
+auxiliaries, independent response and proper zero-pole reductions. One separate
+PI-versus-regulator limit check passed in 2.84 s, and selected persistence passed
+in 2.89 s. No full regression or source-runtime trajectory comparison was run.
+
+### EMAC1T rectifier transcription requires resolution
+
+The supplied 35.2 section 6.24 prints a custom characteristic with transitions
+0.51 and 0.715. As printed, its first and middle formulas disagree materially at
+0.51; the last formula has a negative intercept and negative slope, yielding
+negative rectification immediately at its transition. The archived independent
+diagram names FEX but does not resolve those coefficients. EMAC1T remains
+unreviewed. It is not silently substituted with the different five-region bridge
+curve used by AC1C and other brushless controllers.
+
+
+## Filtered cascaded PI static excitation
+
+ST4C now has a distinct physical builder and modern 35/36 binding. Its capped
+KG/(1+s*TG) feedback senses VA before supply multiplication, while a separate
+bounded firing lag follows the inner PI. Independent source potential is KP.
+PSS position 2 is between the input UEL/OEL gates. See
+[FILTERED_COMPOUND_PI_EXCITATION.md](FILTERED_COMPOUND_PI_EXCITATION.md) for all
+release contracts, source-unused SCL signals and take-over-controller restrictions.
+
+
+## Next static PID family: ST6B/ST6C research boundary
+
+The supplied ST6B 33 diagram and 35 constant table agree on sixteen CONs,
+a PID stage and KCI scaling the ILR reference before field-current subtraction.
+The 33 diagram leaves VB as an external available-supply signal without a
+constant in that record. The archived NEPLAN figure is explicitly a modified
+CIM/CGMES variant with extra source/feedback options; those extra parameters
+must not be silently imported into the sixteen-CON record. This binding remains
+pending until its source-specific available-supply convention is established.
+
+The downloaded [RTE-authored ST6C SVG](sources/colib_st6c_diagram.svg) is useful
+physical research, but its rendered figure omits source-sheet derivative and
+feedback-gain detail and has ambiguous independent-source labeling. It is not
+used to activate an incomplete or guessed ST6C conversion. The supplied modern
+sheet also prints VMMAX twice where maximum/minimum rectifier bounds are listed.
+These questions are retained explicitly while other documented families proceed.
+
+
+## Bounded PID brushless excitation
+
+AC8B now has a physical five-memory builder and reviewed matching 33/35 direct
+layouts (34 inherited, 36 provisional). The winding is distinct from delivered
+field, including all three conducting commutation initialization branches,
+magnetic loss and demagnetization. PID and amplifier stops are independent. See
+[PID_BRUSHLESS_EXCITATION.md](PID_BRUSHLESS_EXCITATION.md) for full equations,
+positive-resistance requirements and unverified rounded commutation boundaries.
+
+
+## Three continuously evolving compensation channels
+
+ST5B now has a reviewed eight-state physical realization and matching supplied
+33/35 record contracts. The bounded lead-lag ambiguity is resolved by PAGV2
+35.2 section 24.8's mathematical diagram: memory tracks clipped output through
+numerator time. The shared native stage and three-channel selector are tested
+independently. See [PARALLEL_CHANNEL_EXCITATION.md](PARALLEL_CHANNEL_EXCITATION.md).
+ST5C's additive channel-activity rules and AC6A/ESAC6A's distinct state conventions
+remain separate questions; they are not promoted by this elementary-block result.

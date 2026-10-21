@@ -18,6 +18,13 @@ class StaticMinimumExcitationLocation(Enum):
     OUTPUT_GATE = 3
 
 
+class StaticMaximumExcitationLocation(Enum):
+    """Physical insertion point of the maximum-excitation controller."""
+    ERROR_SUM = 1
+    INPUT_GATE = 2
+    OUTPUT_GATE = 3
+
+
 class StaticStabilizerLocation(Enum):
     """Physical summation point of the supplementary stabilizing voltage."""
     ERROR_SUM = 1
@@ -82,7 +89,8 @@ class TerminalFedExciterParameters:
 
 
 def build_esst1a_template(vf: VarFactory, name: str | None = None,
-                          parameters: TerminalFedExciterParameters | None = None) -> RmsModelTemplate:
+                          parameters: TerminalFedExciterParameters | None = None,
+                          maximum_location: StaticMaximumExcitationLocation | None = None) -> RmsModelTemplate:
     """Build terminal-fed static excitation with explicit control-signal topology.
 
     Filtered compensated voltage opposes reference and selected additive signals.
@@ -122,6 +130,7 @@ def build_esst1a_template(vf: VarFactory, name: str | None = None,
     :param vf: Shared native symbolic variable factory.
     :param name: Optional unique instance label.
     :param parameters: Physical stage coefficients and explicit topology selections.
+    :param maximum_location: Optional selected maximum-limiter insertion; None preserves the original output-gate contract.
     :return: Native terminal-fed excitation controller.
     :raises ValueError: Invalid coefficient domains, improper compensation or selections.
     """
@@ -138,6 +147,10 @@ def build_esst1a_template(vf: VarFactory, name: str | None = None,
         raise ValueError('An instantaneous compensator requires zero lead')
     elif not isinstance(p.minimum_location,StaticMinimumExcitationLocation) or not isinstance(p.stabilizer_location,StaticStabilizerLocation):
         raise ValueError('Static excitation requires explicit physical insertion selections')
+    else:
+        pass
+    if maximum_location is not None and not isinstance(maximum_location,StaticMaximumExcitationLocation):
+        raise ValueError('Static excitation requires an explicit maximum-limiter selection')
     else:
         pass
     c: ControlRealization = ControlRealization(vf,'ESST1A' if name is None else name)
@@ -164,25 +177,40 @@ def build_esst1a_template(vf: VarFactory, name: str | None = None,
     current0: Var = c.parameter('Ifd0Pu',1.)
     supplement0: Var = c.parameter('Vs0Pu',0.)
     minimum0: Var = c.parameter('Uel0Pu',0.)
+    maximum0: Var | None = c.parameter('Oel0Pu',0.) if maximum_location is not None else None
+    maximum_at_error: bool = maximum_location == StaticMaximumExcitationLocation.ERROR_SUM
     supplement_at_error: bool = p.stabilizer_location == StaticStabilizerLocation.ERROR_SUM
     minimum_at_error: bool = p.minimum_location == StaticMinimumExcitationLocation.ERROR_SUM
     current_limit0: Expr = klr*sym.max(current0-ilr,Const(0.))
     regulator0: Expr = field0+current_limit0-(Const(0.) if supplement_at_error else supplement0)
     error0: Expr = regulator0/ka
     reference0: Expr = voltage0+error0-(supplement0 if supplement_at_error else Const(0.))-(minimum0 if minimum_at_error else Const(0.))
+    if maximum0 is not None and maximum_at_error:
+        reference0 = reference0-maximum0
+    else:
+        pass
     sensed: Var = c.input('UsPu',voltage0)
     reference: Var = c.input('UsRefPu',reference0)
     supplementary: Var = c.input('VsPu',Const(0.))
     minimum: Var = c.input('UelPu',Const(0.) if minimum_at_error else (error0 if p.minimum_location == StaticMinimumExcitationLocation.INPUT_GATE else field0))
     terminal: Var = c.input('VtPu',voltage0)
     current: Var = c.input('IfdPu',current0)
-    maximum: Var = c.input('OelPu',field0)
+    maximum: Var = c.input('OelPu',maximum0 if maximum_at_error and maximum0 is not None else (error0 if maximum_location == StaticMaximumExcitationLocation.INPUT_GATE else field0))
     field: Var = vf.add_var('EfdPu_'+c.name)
     measured: Var = c.lag('MeasuredPu',sensed,tr,p.tr,voltage0)
     feedback: Var = c.washout('FeedbackPu',field,tf,p.tf,kf/tf,field0)
     raw_error: Expr = reference-measured-feedback+(supplementary if supplement_at_error else Const(0.))+(minimum if minimum_at_error else Const(0.))
+    if maximum_at_error:
+        raw_error = raw_error+maximum
+    else:
+        pass
     clipped: Var = c.algebraic('ClippedErrorPu',sym.hard_sat(raw_error,vi_lower,vi_upper),error0)
     error: Expr = sym.max(clipped,minimum) if p.minimum_location == StaticMinimumExcitationLocation.INPUT_GATE else clipped
+    pre_maximum_input: Var | None = c.algebraic('PreMaximumInputPu',error,error0) if maximum_location is not None else None
+    if maximum_location == StaticMaximumExcitationLocation.INPUT_GATE:
+        error = sym.min(error,maximum)
+    else:
+        pass
     lead: Var = c.lead_lag('FirstLeadPu',error,tc,tb,p.tc,p.tb,error0)
     second: Var = c.lead_lag('SecondLeadPu',lead,tc1,tb1,p.tc1,p.tb1,error0)
     regulator: Var = c.lag('RegulatorPu',ka*second,ta,p.ta,regulator0,va_lower,va_upper)
@@ -190,8 +218,10 @@ def build_esst1a_template(vf: VarFactory, name: str | None = None,
     summed: Var = c.algebraic('PreMinimumPu',regulator-current_limit+(Const(0.) if supplement_at_error else supplementary),field0)
     selected: Var = c.algebraic('PreMaximumPu',sym.max(summed,minimum) if p.minimum_location == StaticMinimumExcitationLocation.OUTPUT_GATE else summed,field0)
     # Apply the commutation-dependent ceiling after the terminal-fed floor.
-    delivered: Expr = sym.min(terminal*vr_upper-kc*current,sym.max(terminal*vr_lower,sym.min(selected,maximum)))
+    maximum_selected: Expr = sym.min(selected,maximum) if maximum_location is None or maximum_location == StaticMaximumExcitationLocation.OUTPUT_GATE else selected
+    delivered: Expr = sym.min(terminal*vr_upper-kc*current,sym.max(terminal*vr_lower,maximum_selected))
     c.block.algebraic_vars.append(field)
     c.block.algebraic_eqs.append(field-delivered)
     c.block.init_eqs[field] = field0
-    return c.finish((field,clipped,summed,selected),'Terminal-fed excitation with selectable minimum/stabilizer gates and field-current limiting')
+    outputs: tuple[Var,...] = (field,clipped,summed,selected,pre_maximum_input) if pre_maximum_input is not None else (field,clipped,summed,selected)
+    return c.finish(outputs,'Terminal-fed excitation with selectable minimum/stabilizer gates and field-current limiting')

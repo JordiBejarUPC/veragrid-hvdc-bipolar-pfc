@@ -1303,6 +1303,8 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = f"{label} hydro-turbine governor model for synchronous generation"
     elif model in tuple((InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU)):
         description = f"{label} steam-turbine governor model for synchronous generation"
+    elif model in (InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D):
+        description = 'Electronic engine-speed governor with bounded fuel throttle and combustion transport delay'
     elif model == InternationalStandardModel.LCFB1:
         description = "Outer measured-power control with frequency bias and bounded governor-reference correction"
     elif model == InternationalStandardModel.IEEEG1D:
@@ -1325,12 +1327,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "Kundur automatic voltage regulator model for a synchronous generator"
     elif model in tuple((
             InternationalStandardModel.AC1A,
-            InternationalStandardModel.AC1C,
             InternationalStandardModel.AC6A,
             InternationalStandardModel.AC6C,
             InternationalStandardModel.AC7B,
             InternationalStandardModel.AC7C,
-            InternationalStandardModel.AC8B,
             InternationalStandardModel.AC8C,
             InternationalStandardModel.DC1A,
             InternationalStandardModel.DC1C,
@@ -1342,15 +1342,9 @@ def build_international_standard_description(model: InternationalStandardModel) 
             InternationalStandardModel.SCRX,
             InternationalStandardModel.SEXS,
             InternationalStandardModel.ST1A,
-            InternationalStandardModel.ST1C,
-            InternationalStandardModel.ST4B,
-            InternationalStandardModel.ST4C,
-            InternationalStandardModel.ST5B,
             InternationalStandardModel.ST5C,
             InternationalStandardModel.ST6B,
             InternationalStandardModel.ST6C,
-            InternationalStandardModel.ST7B,
-            InternationalStandardModel.ST7C,
             InternationalStandardModel.ST9C,
     )):
         description = f"{label} automatic voltage regulator and excitation-system model for a synchronous generator"
@@ -1399,6 +1393,24 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = 'Static excitation with bounded regulator feedback and voltage-dependent field capability.'
     elif model == InternationalStandardModel.BUDCZT:
         description = 'Parallel PI excitation with bounded integral memory and separate actuator/exciter dynamics.'
+    elif model == InternationalStandardModel.EXPIC1:
+        description = 'PI excitation with separate regulator/field limits, shaped rate feedback and compound supply.'
+    elif model == InternationalStandardModel.EXNI:
+        description = 'Bidirectional controlled-bridge excitation with external clipping and two-stage rate feedback.'
+    elif model == InternationalStandardModel.IEET1B:
+        description = 'Biased rotating excitation with clipped voltage error, two regulator stages and selectable rate feedback.'
+    elif model == InternationalStandardModel.ST4B:
+        description = 'Cascaded bounded voltage/field PI regulators with loaded compound-transformer supply.'
+    elif model == InternationalStandardModel.AC8B:
+        description = 'Bounded PID excitation with a saturated rotating winding, current-dependent ceiling and loaded diode bridge.'
+    elif model == InternationalStandardModel.ST4C:
+        description = 'Cascaded bounded PI excitation with selectable take-over gates, firing lag and filtered bridge feedback.'
+    elif model == InternationalStandardModel.ST5B:
+        description = 'Three live bounded lead-lag channels with take-over selection and terminal-dependent field capability.'
+    elif model in (InternationalStandardModel.ST7B,InternationalStandardModel.ST7C):
+        description = 'Static excitation with reference takeover, independent capability feedback and optional firing lag.'
+    elif model == InternationalStandardModel.ST1C:
+        description = 'Terminal-fed static excitation with three minimum/maximum limiter locations and two stabilizer summations.'
     elif model == InternationalStandardModel.ESST1A:
         description = 'Terminal-fed static excitation with selectable limiter/stabilizer routing and field-current limiting.'
     elif model == InternationalStandardModel.IEEET3:
@@ -1417,6 +1429,10 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = "Brushless exciter with independent regulator supply and shaped exciter-field feedback"
     elif model == InternationalStandardModel.EXAC4:
         description = "Alternator-fed controlled bridge with external current-dependent output clipping"
+    elif model == InternationalStandardModel.AC5C:
+        description = 'Brushless excitation with shaped field-loss feedback and selectable excitation limiters.'
+    elif model in (InternationalStandardModel.AC1C,InternationalStandardModel.AC2C):
+        description = 'Brushless rotating excitation with selectable limiter insertion and a field-current ceiling.'
     elif model == InternationalStandardModel.AC4C:
         description = 'Controlled bridge with selectable excitation gates and current-dependent capability'
     elif model == InternationalStandardModel.ESAC4A:
@@ -1554,6 +1570,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.PIDGOV, InternationalStandardModel.PIDGOVD,
          InternationalStandardModel.TGOV1D, InternationalStandardModel.GGOV1, InternationalStandardModel.GGOV1D, InternationalStandardModel.GOVHYDRO4,
          InternationalStandardModel.GOVSTEAM1, InternationalStandardModel.GOVSTEAMEU,
+         InternationalStandardModel.DEGOV, InternationalStandardModel.DEGOV1, InternationalStandardModel.DEGOV1D,
          InternationalStandardModel.HYGOV, InternationalStandardModel.IEEEG1, InternationalStandardModel.IEEEG1D, InternationalStandardModel.LCFB1,
          InternationalStandardModel.IEEEG2, InternationalStandardModel.TGOV1,
          InternationalStandardModel.TGOV3, InternationalStandardModel.GAST, InternationalStandardModel.IEEEG3, InternationalStandardModel.IEEEG3D,
@@ -1582,12 +1599,13 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.ESST1A,
          InternationalStandardModel.BUDCZT,
          InternationalStandardModel.EXAC4, InternationalStandardModel.ESAC4A, InternationalStandardModel.AC4C,
+         InternationalStandardModel.AC2C, InternationalStandardModel.AC5C,
          InternationalStandardModel.EXAC1A,
          InternationalStandardModel.ESAC1A,
          InternationalStandardModel.EXAC2,
          InternationalStandardModel.EXAC3,
          InternationalStandardModel.EXBAS,
-         InternationalStandardModel.IEET1A,
+         InternationalStandardModel.IEET1A, InternationalStandardModel.IEET1B, InternationalStandardModel.EXNI, InternationalStandardModel.EXPIC1,
          InternationalStandardModel.IEEET4,
          InternationalStandardModel.IEEET5,
          InternationalStandardModel.IEEEX4,

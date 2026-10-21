@@ -157,6 +157,44 @@ class ControlRealization:
             state: Var = self.lag(name + 'State', signal, lag, lag_value, initial)
             return self.algebraic(name, state + lead / lag * (signal - state), initial)
 
+    def bounded_lead_lag(self, name: str, signal: Expr, lead: Expr, lag: Expr,
+                         lead_value: float, lag_value: float, initial: Expr | Const,
+                         lower: Expr, upper: Expr) -> Var:
+        """Realize a lead-lag whose memory tracks its bounded output.
+
+        For positive numerator time, ``y=clip(d*u+(1-d)*x)`` and
+        ``dx/dt=(y-x)/Tlead``, with ``d=Tlead/Tlag``. Removing the
+        limits recovers ``(1+s*Tlead)/(1+s*Tlag)``. During clipping the
+        memory follows the bounded output; simply clipping an ordinary
+        lead-lag output would retain a different windup trajectory.
+        Zero numerator time becomes a directionally bounded first-order lag.
+        Both zero times give an exact static limiter.
+
+        :param name: Stage output identifier.
+        :param signal: Unit-DC-gain input signal.
+        :param lead: Nonnegative numerator time in seconds.
+        :param lag: Nonnegative denominator time in seconds.
+        :param lead_value: Construction value selecting the tracking realization.
+        :param lag_value: Construction value selecting the algebraic reduction.
+        :param initial: Feasible constant-input equilibrium output and memory.
+        :param lower: Lower output capability.
+        :param upper: Upper output capability.
+        :return: Bounded lead-lag output with explicit tracking memory when needed.
+        :raises ValueError: Invalid times or an improper zero-denominator stage.
+        """
+        if not math.isfinite(lead_value) or not math.isfinite(lag_value) or min(lead_value,lag_value) < 0:
+            raise ValueError('Bounded lead-lag times must be finite and nonnegative: '+name)
+        elif lag_value == 0 and lead_value != 0:
+            raise ValueError('Zero bounded lead-lag denominator requires zero numerator time: '+name)
+        elif lead_value == 0:
+            return self.lag(name,signal,lag,lag_value,initial,lower,upper)
+        else:
+            memory: Var = self.vf.add_var(name=name+'Memory_'+self.name)
+            ratio: Expr = lead/lag
+            output: Var = self.algebraic(name,sym.hard_sat(ratio*signal+(Const(1.)-ratio)*memory,lower,upper),initial)
+            self.differential(memory,(output-memory)/lead,initial)
+            return output
+
     def washout(self, name: str, signal: Expr, time: Expr, time_value: float,
                 high_frequency_gain: Expr, initial_input: Expr | Const) -> Var:
         """Reject steady input using a strictly proper low-pass memory state.

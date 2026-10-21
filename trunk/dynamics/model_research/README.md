@@ -2,11 +2,14 @@
 
 This folder records the evidence used to expand native RMS models and reviewed
 DYR import bindings. Work resumed on 2026-10-21 from **55 reviewed bindings**.
-Current coverage is **94 reviewed bindings** and **144 native catalogue entries**.
+Current coverage is **110 reviewed bindings** and **152 native catalogue entries**.
 A downloaded specification, a native template and an activated import binding
 are three different completion states.
 
 - [Complete coverage ledger](MODEL_COVERAGE.csv): all 445 source identifiers and live per-profile schema/binding status.
+- [Parallel-channel excitation](PARALLEL_CHANNEL_EXCITATION.md): bounded output-tracking compensators, active channel selection and moving field capability.
+- [PID brushless excitation](PID_BRUSHLESS_EXCITATION.md): independent PID/amplifier stops, rotating winding and loaded commutation initialization.
+- [Filtered cascaded PI excitation](FILTERED_COMPOUND_PI_EXCITATION.md): distinct ST4C bridge feedback, supply choices and takeover gates.
 - [Exciter families](EXCITERS.md): PID rotating excitation and distinct additive/multiplicative compound-source structures.
 - [Cascaded/PID hydraulic families](HYDRAULIC_GOVERNORS.md): six direct/legacy bindings, feedback selection, curve inversion and power bases.
 - [Deadband governor family](DEADBAND_GOVERNORS.md): eight direct/legacy bindings and corrected nonlinear hydraulic equations.
@@ -16,6 +19,7 @@ are three different completion states.
 - [Progress](PROGRESS.md): actual work, checks and unresolved questions.
 - [Stabilizers](STABILIZERS.md): equations, switches and version decisions.
 - [Renewable controls](RENEWABLES.md): generator/electrical/plant control chain.
+- [Delayed engine governors](DELAYED_ENGINE_GOVERNORS.md): transport history, physical droop signals, torque/power distinction and release-owned deadband contracts.
 - [Governors](GOVERNORS.md): thermal governor and load-control requirements.
 - [Legacy wrappers](LEGACY_WRAPPERS.md): release-owned allocation contracts, source preservation and cross-compound references.
 - [GGOV1 review](GGOV1.md): tracked PI equations, finite slew bounds, source profiles and scope.

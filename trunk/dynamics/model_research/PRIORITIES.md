@@ -56,3 +56,10 @@ still needs resolution before declaring fault-response equivalence. Next
 excitation research targets newer brushless families; DC4B bounded PID output,
 terminal-fed amplification and distinct limiter selections are now implemented. Native
 catalogue presence alone never activates a source binding.
+
+
+Reviewed excitation now also includes AC1C/AC2C/AC5C, ST1C and ST7B/ST7C.
+AC3C's 28-versus-22-CON record conflict and AC6A/ESAC6A's differing non-windup
+rules are recorded in EXCITERS.md/PROGRESS.md. Next governor candidates include
+IVOGO's three generalized limited transfer stages; WESGOV/WESGOVD require actual
+sampled-control semantics and must not be approximated as continuous PI aliases.

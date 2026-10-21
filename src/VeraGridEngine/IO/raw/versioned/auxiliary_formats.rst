@@ -494,3 +494,89 @@ DC4B preserves the matching supplied 33/35 eighteen-CON/two-ICON source layouts,
 with profile-34 inheritance and provisional 36 support. Its bounded PID memory,
 terminal-scaled amplifier capability, limiter locations and actual terminal-voltage
 initialization remain separate from the unlimited ESAC8B PID arrangement.
+
+AC1C/AC2C/AC5C have explicit profile-35 two-ICON layouts with respectively
+21/23/19 constants and provisional 36 inheritance. Earlier profiles remain
+unsupported. The reviewed source domain and distinct winding-feedback topologies
+are documented in the research notes. AC3C's supplied 28-versus-22-CON contract
+conflict remains unresolved; no source binding is activated for that model.
+
+ST1C has an explicit profile-35 UEL/VOS/OEL three-ICON/eighteen-CON contract.
+ST7B's fourteen-CON/two-ICON contract agrees in supplied 33/35 sheets; ST7C has
+an explicit profile-35 fifteen-CON/two-ICON contract. ST7C's firing-control state
+and reference/output gate order are preserved rather than inferred as aliases.
+Source OEL-controller conversion and extreme crossed-bound runtime conventions
+remain unreviewed, as documented in the model-research notes.
+
+ESST4B's seventeen-CON contract agrees in supplied 33/35 sheets and maps to a
+reviewed native cascaded-PI compound-source controller. Proportional-only and
+pure-integral loop variants and explicit potential-only KI=0 are supported;
+automatic rules from other transformer models are not inferred for this model.
+
+IEET1B's eighteen-CON and EXNI's ten-CON layouts agree in supplied 33/35 sheets.
+Their profile-34 inheritance is layout-based; 36 is provisional. IEET1B retains
+Switch/Xe as constants and its source-specific feedback meaning. EXNI conversion
+requires the documented bidirectional R=0 configuration; nonzero reverse-current
+logic remains explicitly unsupported. Neither rule is inferred from another
+simulator's labels or a similarly named controller.
+
+EXPIC1 has matching supplied 33/35 twenty-four-CON layouts with inherited 34 and
+provisional 36 support. Its explicit KP=KI=0 unit supply and TE=0 direct-field
+forcing cases are structural alternatives, not borrowed calibration rules.
+The separate PI/regulator/field-forcing capabilities remain distinct.
+
+Delayed engine governors
+~~~~~~~~~~~~~~~~~~~~~~~
+
+DEGOV and DEGOV1 have matching supplied 33/35 ten/twelve-CON layouts; DEGOV1
+adds a throttle/electrical-feedback ICON. Direct DEGOV1D is reviewed in 35,
+with DBH/DBL/TRATE appended. The explicit 33 DEGOV1DU user contract has IC=5,
+IT=0, NI=1, NC=15, NS=6 and NV=15. Later wrappers remain unreviewed.
+The source heading DEGOVIDU is not silently substituted for DEGOV1DU.
+
+Native conversion preserves the electronic control box, three actuator
+memories, bounded throttle and combustion transport delay. Mechanical torque
+and power are separate; the machine consumes torque. Positive delay uses the
+existing held accepted-step history, so numerical resolution depends on time
+step. Native zero delay is algebraic; imported sheets require positive TD.
+See the delayed-engine research note for equations, limitations and evidence.
+
+Filtered cascaded PI static excitation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+ST4C has an explicit 35-only schema with five ICONs and twenty-one CONs; 36
+inherits it provisionally. Earlier profiles do not receive that modern layout.
+The native model separates outer/inner PI limits, bounded firing lag and capped
+filtered feedback from VA before field-supply multiplication. Independent
+potential is KP. PSS selection 2 adds between the input UEL and OEL gates.
+
+The source's SCL signals are explicitly documented as unused; their valid
+selection remains parsed source data. An absent take-over limiter bypasses its
+actual moving pre-gate signal. Additive MNLEX controllers connect only at the
+reviewed additive location; actual take-over MNLEX assemblies are declined.
+See FILTERED_COMPOUND_PI_EXCITATION.md for equations and validation boundaries.
+
+Bounded PID brushless excitation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+AC8B uses matching supplied 33/35 twenty-one-CON direct layouts without ICONs;
+34 inherits the unchanged contract and 36 remains provisional. The native
+implementation separates bounded PID, bounded amplifier, saturated winding and
+loaded diode bridge. Initial internal voltage inverts each conducting commutation
+branch instead of treating delivered field as winding voltage. Live rotor current
+drives both demagnetization and bridge loading. Positive KE and feasible current
+ceiling/capabilities are required. Exact rounded commutation transition/gap cases
+and vendor transient comparisons remain unverified. See PID_BRUSHLESS_EXCITATION.md.
+
+Parallel-channel static excitation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+ST5B has matching supplied 33/35 eighteen-CON direct records without ICONs;
+34 inherits that contract and 36 remains provisional. Three two-stage bounded
+lead-lag channels evolve continuously, with high/low gate activity selecting
+the appropriate output. Bounded stage memory tracks clipped output through
+its numerator time, following the documented mathematical elementary block.
+The final field lag/capability uses actual terminal magnitude, independently
+of compensated sensing. Absent limiters bypass moving pre-gate signals;
+unreviewed MNLEX take-over operating points remain declined. ST5C additive
+channel-activity configurations remain pending. See PARALLEL_CHANNEL_EXCITATION.md.
