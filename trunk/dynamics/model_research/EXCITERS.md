@@ -725,12 +725,11 @@ CIM/CGMES variant with extra source/feedback options; those extra parameters
 must not be silently imported into the sixteen-CON record. This binding remains
 pending until its source-specific available-supply convention is established.
 
-The downloaded [RTE-authored ST6C SVG](sources/colib_st6c_diagram.svg) is useful
-physical research, but its rendered figure omits source-sheet derivative and
-feedback-gain detail and has ambiguous independent-source labeling. It is not
-used to activate an incomplete or guessed ST6C conversion. The supplied modern
-sheet also prints VMMAX twice where maximum/minimum rectifier bounds are listed.
-These questions are retained explicitly while other documented families proceed.
+ST6C is now reviewed using independent primary diagrams restoring KG, the
+pre-supply feedback position, current-dependent outer capability and four-way
+limiter routing. J+17 is explicitly treated as VMMIN based on the physical diagram.
+The supplied derivative extension is retained. See
+[CURRENT_LIMITED_FIELD_EXCITATION.md](CURRENT_LIMITED_FIELD_EXCITATION.md).
 
 
 ## Bounded PID brushless excitation
@@ -761,3 +760,12 @@ AC8C now has a reviewed supplied-35 binding (36 provisional), selectable input/
 post-PID limiter gates and compound supply loaded by the exciter winding current
 equivalent. It shares AC8B's reviewed bounded PID and rotating-field equations.
 See COMPOUND_PID_EXCITATION.md for exact references and remaining restrictions.
+
+DC4C now has a reviewed supplied-35 binding and a shared native rotating-PID
+kernel with a separately loaded compound supply. Automatic KE calibration remains
+unreviewed. See COMPOUND_COMMUTATOR_EXCITATION.md for equations and restrictions.
+
+AC7B now has a physical cascaded PID/PI realization and matching supplied 33/35
+27-CON binding (34 inherited, 36 provisional). Mixed feedback, VFE rate feedback,
+KP=0 unity-supply bypass and the separate -KL*VFE forcing floor are explicit.
+See CASCADED_BRUSHLESS_EXCITATION.md; AC7C remains separately pending.

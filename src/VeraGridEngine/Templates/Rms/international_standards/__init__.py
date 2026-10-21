@@ -40,6 +40,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esa
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac8b import build_esac8b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc2c import build_dc2c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc3a import build_dc3a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4c import build_dc4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4b import build_dc4b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac4c import build_ac4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac2c import build_ac2c_template
@@ -506,6 +507,8 @@ def build_international_standard_template(
         template = build_ieeet3_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEX3:
         template = build_ieeex3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.DC4C:
+        template = build_dc4c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.DC4B:
         template = build_dc4b_template(vf=vf, name=name)
     elif model == InternationalStandardModel.DC3A:

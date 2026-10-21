@@ -2,7 +2,7 @@
 
 This folder records the evidence used to expand native RMS models and reviewed
 DYR import bindings. Work resumed on 2026-10-21 from **55 reviewed bindings**.
-Current coverage is **114 reviewed bindings** and **154 native catalogue entries**.
+Current coverage is **117 reviewed bindings** and **155 native catalogue entries**.
 A downloaded specification, a native template and an activated import binding
 are three different completion states.
 

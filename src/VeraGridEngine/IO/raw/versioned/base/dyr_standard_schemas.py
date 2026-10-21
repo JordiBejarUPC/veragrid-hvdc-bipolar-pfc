@@ -47,6 +47,7 @@ def standard_dyr_parameters(model: str) -> tuple[str, ...] | None:
         ESST3A=('TR', 'VIMAX', 'VIMIN', 'KM', 'TC', 'TB', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KG', 'KP', 'KI', 'VBMAX', 'KC', 'XL', 'VGMAX', 'THETAP', 'TM', 'VMMAX', 'VMMIN'),
         IEEET1=('TR', 'KA', 'TA', 'VRMAX', 'VRMIN', 'KE', 'TE', 'KF', 'TF', 'Switch', 'E1', 'SE1', 'E2', 'SE2'),
         ST5B=('TR','TC1','TB1','TC2','TB2','KR','VRMAX','VRMIN','T1','KC','TUC1','TUB1','TUC2','TUB2','TOC1','TOB1','TOC2','TOB2'),
+        AC7B=('TR', 'KPR', 'KIR', 'KDR', 'TDR', 'VRMAX', 'VRMIN', 'KPA', 'KIA', 'VAMAX', 'VAMIN', 'KP', 'KL', 'KF1', 'KF2', 'KF3', 'TF3', 'KC', 'KD', 'KE', 'TE', 'VFEMAX', 'VEMIN', 'E1', 'SE1', 'E2', 'SE2'),
         AC8B=('TR','KPR','KIR','KDR','TDR','VPIDMAX','VPIDMIN','KA','TA','VRMAX','VRMIN','KC','KD','KE','TE','VFEMAX','VEMIN','E1','SE1','E2','SE2'),
         EXPIC1=('TR','KA','TA1','VR1','VR2','TA2','TA3','TA4','VRMAX','VRMIN','KF','TF1','TF2','EFDMAX','EFDMIN','KE','TE','E1','SE1','E2','SE2','KP','KI','KC'),
         EXNI=('TR','KA','TA','VRMAX','VRMIN','KF','TF1','TF2','SWITCH','R'),

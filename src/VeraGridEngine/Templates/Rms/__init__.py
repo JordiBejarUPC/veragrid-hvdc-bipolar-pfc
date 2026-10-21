@@ -50,6 +50,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac4
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac5c import build_ac5c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc2c import build_dc2c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc3a import build_dc3a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4c import build_dc4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4b import build_dc4b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6a import build_ac6a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6c import build_ac6c_template

@@ -580,3 +580,27 @@ AC8C follow-up: all six stored/cloned real-MNLEX checks passed (3.63 s);
 35/36 schema checks passed (2.53 s). Exact staged-byte audit verified 67
 archived payloads. The catalogue remains 154 native entries because ST5C and
 AC8C replace prior generated graphs rather than adding duplicate names.
+
+## Loaded commutator and current-limited static excitation — 116/445
+
+Added DC4C and ST6C reviewed modern bindings with explicit release contracts,
+physical docstrings, actual auxiliary routing and source-retention guards.
+DC4C adds the native catalogue entry; ST6C replaces its generated graph. Native
+size is 155. A shared loaded-supply calculation now serves DC4C and AC8C.
+DC4C: 24 native/shared checks and 20 full-machine conversion checks passed.
+ST6C: 18 native and 70 conversion checks passed; 16 disturbed routing checks
+also passed. Selected catalogue/persistence/invalid-source/sign checks passed
+10 tests. The AC8C shared-helper/metadata selected batch passed 78 checks.
+Both new controllers passed compiled loaded-network RMS runs (2 checks, 4.44 s).
+No broad test suite or executable vendor comparison was run.
+
+## Cascaded voltage/field brushless excitation — 117/445
+
+Replaced the generated AC7B graph with two independently bounded PID/PI loops,
+mixed field/current feedback, winding-current rate feedback, exact KP=0 supply
+bypass and negative forcing floor. Both saturation-sample orders are supported.
+Added matching supplied 33/35 source contracts and actual PSS/MNLEX initialization.
+13 native and 36 conversion checks passed; 3 additional native checks and the
+selected metadata/persistence/runtime batch passed (8 checks, 4.62 s). The shared
+DC4B regression passed 33 checks. Coverage: 117 reviewed, 328 pending, 155 native
+entries. AC7C primary diagrams are archived for the next separate implementation.

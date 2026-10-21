@@ -1421,6 +1421,12 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = 'Compound-transformer excitation with capability on total field forcing.'
     elif model == InternationalStandardModel.IEEEX3:
         description = 'Compound-transformer excitation with capability on rectified transformer supply.'
+    elif model == InternationalStandardModel.AC7B:
+        description = 'Cascaded voltage PID and field PI with mixed field feedback, terminal supply and negative forcing capability.'
+    elif model == InternationalStandardModel.ST6C:
+        description = 'Current-limited PID field regulation with inner feedforward, bridge-command feedback and compound supply.'
+    elif model == InternationalStandardModel.DC4C:
+        description = 'Compound-fed bounded PID regulation of a commutator exciter with loaded supply and field-rate feedback.'
     elif model == InternationalStandardModel.DC4B:
         description = 'Terminal-fed bounded PID excitation with selectable limiter routing and field-rate feedback.'
     elif model == InternationalStandardModel.DC3A:
@@ -1598,7 +1604,7 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
          InternationalStandardModel.IEEEX1, InternationalStandardModel.ESDC1A, InternationalStandardModel.EXDC2,
          InternationalStandardModel.ESAC5A,
          InternationalStandardModel.ESAC8B,
-         InternationalStandardModel.DC2C, InternationalStandardModel.DC3A, InternationalStandardModel.DC4B,
+         InternationalStandardModel.DC2C, InternationalStandardModel.DC3A, InternationalStandardModel.DC4B, InternationalStandardModel.DC4C,
          InternationalStandardModel.IEEET3, InternationalStandardModel.IEEEX3,
          InternationalStandardModel.ESST1A,
          InternationalStandardModel.BUDCZT,

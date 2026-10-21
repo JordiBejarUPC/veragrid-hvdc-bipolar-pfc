@@ -8,6 +8,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
+from VeraGridEngine.Templates.Rms.compound_excitation_supply import CompoundSupplyParameters, build_compound_supply
 from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import _esst3a_fex
 from VeraGridEngine.Templates.Rms.ieeex1_ieeest_rms_template import _quadratic_saturation_coefficients
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -272,22 +273,11 @@ def build_pid_brushless_exciter(vf: VarFactory, name: str | None = None,
     equivalent: Var = c.algebraic('CurrentEquivalentPu',ke*winding+loss+kd*current,forcing0)
     supply: Expr = Const(1.)
     if circuit is not None:
-        kp: Var = c.parameter('KP',circuit.kp)
-        ki: Var = c.parameter('KI',circuit.ki)
-        xl: Var = c.parameter('XL',circuit.xl)
-        theta: Var = c.parameter('THETAP',circuit.theta)
-        kc1: Var = c.parameter('KC1',circuit.kc1)
-        vbmax: Var = c.parameter('VBMAX',circuit.vbmax)
         assert vr is not None and vi is not None and ir is not None and ii is not None
-        cosine: Expr = sym.cos(theta*Const(math.pi/180.))
-        sine: Expr = sym.sin(theta*Const(math.pi/180.))
-        real: Expr = kp*(cosine*(vr-xl*ii)-sine*(vi+xl*ir))-ki*ii
-        imag: Expr = kp*(sine*(vr-xl*ii)+cosine*(vi+xl*ir))+ki*ir
-        potential_expression: Expr = sym.sqrt(real**2+imag**2) if circuit.source == CompoundExcitationSource.TERMINAL else kp
-        potential: Var = c.algebraic('PotentialPu',potential_expression,potential_expression)
-        # The source bridge supplies the exciter field, so its load is VFE, not generator IFD.
-        supply_expression: Expr = sym.min(vbmax,potential*_esst3a_fex(sym.safe_divide(kc1*equivalent,potential,1.)))
-        supply = c.algebraic('SupplyPu',supply_expression,supply_expression)
+        # Source commutation loads the exciter winding, distinct from the output bridge's IFD.
+        supply = build_compound_supply(c,vr,vi,ir,ii,equivalent,CompoundSupplyParameters(
+            kp=circuit.kp,ki=circuit.ki,xl=circuit.xl,theta=circuit.theta,kc=circuit.kc1,
+            vbmax=circuit.vbmax,source=circuit.source))
     else:
         pass
     regulator0: Expr = forcing0/supply

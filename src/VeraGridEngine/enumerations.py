@@ -7227,6 +7227,7 @@ class InternationalStandardModel(Enum):
     AC4C = 'ac4c'
     DC3A = 'dc3a'
     DC4B = 'dc4b'
+    DC4C = 'dc4c'
     GGOV1 = 'ggov1'
     GGOV1D = 'ggov1d'
     HYGOV = 'hygov'

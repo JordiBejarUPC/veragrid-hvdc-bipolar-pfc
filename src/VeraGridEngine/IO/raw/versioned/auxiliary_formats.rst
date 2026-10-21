@@ -606,3 +606,17 @@ provisional and earlier layouts remain unreviewed. Its compound source bridge
 is loaded by exciter winding VFE, while the output bridge uses generator IFD.
 Limiter gates act before PID or between PID and amplifier. The source-declared
 unused SCL signals are not silently connected. See COMPOUND_PID_EXCITATION.md.
+
+DC4C and ST6C use explicit supplied-35 contracts (36 provisional), without
+backfilling 33/34. DC4C retains the literal printed KJR integral label separately
+from potential KI and declines KE=0 automatic calibration. ST6C names the
+duplicated second VMMAX entry VMMIN, supported by the independent firing diagram.
+Its four limiter locations and live regulator-current ceiling remain distinct
+from ST6B. Depicted source-unused SCL signals are not silently activated.
+See COMPOUND_COMMUTATOR_EXCITATION.md and CURRENT_LIMITED_FIELD_EXCITATION.md.
+
+AC7B has matching supplied-33/35 twenty-seven-CON layouts without ICONs; 34
+inherits and 36 is provisional. KP=0 explicitly bypasses terminal multiplication
+with unity supply. Winding-current rate feedback, mixed voltage/current feedback
+and the negative forcing floor remain distinct from AC8B and modern AC7C.
+Automatic KE calibration is declined. See CASCADED_BRUSHLESS_EXCITATION.md.
