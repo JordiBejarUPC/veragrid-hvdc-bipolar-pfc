@@ -15,13 +15,78 @@ from VeraGridEngine.Simulations.NTC.ntc_driver import (
     collect_contingency_group_device_names,
     collect_phase_shifter_indices,
     select_ntc_contingency_groups,
+    get_ntc_operating_point_as_opf_results,
 )
+from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.Simulations.NTC.ntc_ts_results import OptimalNetTransferCapacityTimeSeriesResults
-from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.driver_template import TimeSeriesDriverTemplate
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
-from VeraGridEngine.basic_structures import Logger, IntVec, BoolVec
-from VeraGridEngine.enumerations import SimulationTypes
+from VeraGridEngine.basic_structures import Logger, IntVec
+from VeraGridEngine.enumerations import SimulationTypes, AvailableTransferMode
+
+
+class NtcOperatingPoints:
+    """
+    The operating points of an NTC time series, served one time step at a time as OPF results,
+    so a power flow time series reproduces the NTC flows of every time step the NTC solved.
+    """
+    __slots__ = (
+        "grid",
+        "results",
+        "transfer_method",
+        "rows",
+    )
+
+    def __init__(self,
+                 grid: MultiCircuit,
+                 results: OptimalNetTransferCapacityTimeSeriesResults,
+                 transfer_method: AvailableTransferMode) -> None:
+        """
+        Locate the results row of every time step the NTC solved.
+
+        :param grid: circuit the NTC was solved on
+        :param results: NTC time series results, with or without the clusters expanded
+        :param transfer_method: transfer method of that NTC run
+        """
+        self.grid: MultiCircuit = grid
+        self.results: OptimalNetTransferCapacityTimeSeriesResults = results
+        self.transfer_method: AvailableTransferMode = transfer_method
+
+        # Only the solved steps hold an NTC solution
+        solved: IntVec
+        solved_rows: IntVec
+        if results.clustering_results is not None:
+            solved = np.asarray(results.clustering_results.time_indices, dtype=int)
+            if len(results.inter_area_flows) == len(results.clustering_results.time_array):
+                solved_rows = solved
+            else:
+                solved_rows = np.arange(len(solved), dtype=int)
+        else:
+            solved = np.asarray(results.time_indices, dtype=int)
+            solved_rows = np.arange(len(solved), dtype=int)
+
+        # row of the results for every time step, -1 where the NTC did not solve it
+        self.rows: IntVec = np.full(grid.get_time_number(), -1, dtype=int)
+        self.rows[solved] = solved_rows
+
+    def get_at(self, t: int) -> OptimalPowerFlowResults | None:
+        """
+        NTC operating point of a time step.
+
+        :param t: time step
+        :return: OPF results holding the NTC operating point, or None where the NTC did not solve it
+        """
+        row: int = int(self.rows[t])
+        if row < 0:
+            return None
+        else:
+            return get_ntc_operating_point_as_opf_results(grid=self.grid,
+                                                          t_idx=t,
+                                                          bus_change=self.results.dSbus[row, :],
+                                                          phase_shift=self.results.phase_shift[row, :],
+                                                          hvdc_flow=self.results.hvdc_Pf[row, :],
+                                                          vsc_flow=self.results.vsc_Pf[row, :],
+                                                          transfer_method=self.transfer_method)
 
 
 class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
@@ -30,7 +95,6 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         "unresolved_counter",
         "installed_alpha",
         "installed_alpha_n1",
-        "opf_time_series_results",
     )
 
     tpe = SimulationTypes.OptimalNetTransferCapacityTimeSeries_run
@@ -38,15 +102,13 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
     def __init__(self, grid: MultiCircuit,
                  options: OptimalNetTransferCapacityOptions,
                  time_indices: IntVec | None,
-                 clustering_results: Union[ClusteringResults, None] = None,
-                 opf_time_series_results: OptimalPowerFlowTimeSeriesResults | None = None):
+                 clustering_results: Union[ClusteringResults, None] = None):
         """
 
         :param grid: MultiCircuit Object
         :param options: Optimal net transfer capacity options
         :param time_indices: time index to start (optional)
         :param clustering_results: ClusteringResults (optional)
-        :param opf_time_series_results: OPF time series to init NTC
         """
         TimeSeriesDriverTemplate.__init__(
             self,
@@ -64,9 +126,6 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.installed_alpha = None
         self.installed_alpha_n1 = None
-
-        # the OPF dispatch replaces the grid generation, batteries, shedding and phase shifter angles
-        self.opf_time_series_results: OptimalPowerFlowTimeSeriesResults | None = opf_time_series_results
 
     def opf(self):
         """
@@ -94,32 +153,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         contingency_groups_used: List[ContingencyGroup] = select_ntc_contingency_groups(
             self.grid, self.options.opf_options.contingency_groups_used)
 
-        # The OPF stores one row per time step it solved, so locate each NTC time step by its date
-        # A time step the OPF did not solve results in a -1
-        opf_rows: IntVec = np.full(len(self.time_indices), -1, dtype=int)
-        if self.opf_time_series_results is not None:
-            opf_dates: np.ndarray = np.asarray(self.opf_time_series_results.time_array, dtype='datetime64[ns]')
-            ntc_dates: np.ndarray = np.asarray(self.grid.time_profile[self.time_indices], dtype='datetime64[ns]')
-            # binary search of every NTC date among the sorted OPF dates
-            order: IntVec = np.argsort(opf_dates)
-            position: IntVec = np.minimum(np.searchsorted(opf_dates[order], ntc_dates), len(order) - 1)
-            found: BoolVec = opf_dates[order][position] == ntc_dates
-            opf_rows = np.where(found, order[position], -1)
-        else:
-            pass  # every time step starts from the grid values
-
         for t_idx, t in enumerate(self.time_indices):
-
-            opf_results_t: OptimalPowerFlowTimeSeriesResults | None = None
-            opf_row: int | None = None
-            if self.opf_time_series_results is None:
-                pass  # start from the grid values
-            elif opf_rows[t_idx] < 0:
-                self.logger.add_warning("The OPF time series did not solve this time step, so the NTC "
-                                        "starts from the original values", value=str(self.grid.time_profile[t]))
-            else:
-                opf_results_t = self.opf_time_series_results
-                opf_row = int(opf_rows[t_idx])
 
             if self.options.strict_formulation:
 
@@ -145,9 +179,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                     progress_func=None,
                     verbose=self.options.opf_options.verbose,
                     robust=self.options.opf_options.robust,
-                    mip_framework=self.options.opf_options.mip_framework,
-                    opf_results=opf_results_t,
-                    opf_t_idx=opf_row
+                    mip_framework=self.options.opf_options.mip_framework
                 )
             else:
                 opf_vars, model = run_linear_ntc_opf(
@@ -172,9 +204,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                     progress_func=None,
                     verbose=self.options.opf_options.verbose,
                     robust=self.options.opf_options.robust,
-                    mip_framework=self.options.opf_options.mip_framework,
-                    opf_results=opf_results_t,
-                    opf_t_idx=opf_row
+                    mip_framework=self.options.opf_options.mip_framework
                 )
 
             if t_idx == 0:
