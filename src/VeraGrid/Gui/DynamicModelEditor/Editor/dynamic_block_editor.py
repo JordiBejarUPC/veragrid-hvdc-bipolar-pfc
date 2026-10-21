@@ -137,6 +137,7 @@ from VeraGridEngine.Utils.procedural_logic import (
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
     attach_emt_model_to_buses,
+    connect_models_by_reference,
     register_saved_emt_model_vars_for_device,
     synchronize_saved_rms_root_mappings_from_children,
     unregister_saved_emt_model_var_connections_for_device,
@@ -1990,11 +1991,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # make sure that all blocks have a name and create automatic one if missing
         dialog_models.ensure_block_tree_names(self.main_block, prefix="block")
 
-        # The root device editor is the only place where the dynamic model is
-        # coupled to the network buses. Ensure the corresponding bus helper
-        # models exist before any scene bootstrap path runs, so fresh opens,
-        # reopens with saved diagrams, and child-containing models all observe
-        # the same already-initialized bus-side contract.
         if self.is_root_editor:
             if self.mode == DynamicSimulationMode.RMS:
                 if isinstance(self.api_object, InjectionParent):
@@ -2004,23 +2000,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_from,
                                                                            var_factory=self.var_factory)
                     dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_to,
-                                                                           var_factory=self.var_factory)
-                else:
-                    pass
-            elif self.mode == DynamicSimulationMode.EMT:
-                if isinstance(self.api_object, InjectionParent):
-                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus,
-                                                                           api_object=self.api_object,
-                                                                           circuit=self.circuit,
-                                                                           var_factory=self.var_factory)
-                elif isinstance(self.api_object, BranchParent):
-                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_from,
-                                                                           api_object=self.api_object,
-                                                                           circuit=self.circuit,
-                                                                           var_factory=self.var_factory)
-                    dialog_models.initialize_editor_assigned_emt_bus_model(bus=self.api_object.bus_to,
-                                                                           api_object=self.api_object,
-                                                                           circuit=self.circuit,
                                                                            var_factory=self.var_factory)
                 else:
                     pass
@@ -2193,6 +2172,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
         self.rebuild_scene_from_diagram()
+        self._repair_stale_emt_measurements()
 
         self._initial_scene_fit_pending = True
 
@@ -2203,6 +2183,121 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.ui.action_delete_all.triggered.connect(self.delete_all_blocks_with_confirmation)
         self.ui.actionValidate.triggered.connect(self.show_model_consistency_validation)
 
+
+    def _emt_measurements_match_root_interface(self, items: List[graph.MeasurementsItem]) -> bool:
+        """Check existing root measurements against the synchronized working interface.
+
+        :param items: Existing root interface measurements.
+        :return: Whether both directions contain exactly the current root variables.
+        """
+        measured_inputs: List[Var] = list()
+        measured_outputs: List[Var] = list()
+        item: graph.MeasurementsItem
+        for item in items:
+            if len(item.subsys.out_vars) == 0 and len(item.subsys.in_vars) > 0:
+                measured_outputs.extend(item.subsys.in_vars)
+            else:
+                measured_inputs.extend(item.subsys.out_vars)
+        expected: List[Var]
+        actual: List[Var]
+        variable: Var
+        candidate: Var
+        for expected, actual in ((self.main_block.in_vars, measured_inputs),
+                                 (self.main_block.out_vars, measured_outputs)):
+            if len(expected) != len(actual):
+                return False
+            else:
+                pass
+            for variable in expected:
+                matches: int = 0
+                for candidate in actual:
+                    if (candidate.ref == variable.ref
+                            and candidate.non_mutable_uid == variable.non_mutable_uid
+                            and candidate.uid == variable.uid):
+                        matches += 1
+                    else:
+                        pass
+                if matches != 1:
+                    return False
+                else:
+                    pass
+        return True
+
+    def _repair_stale_emt_measurements(self) -> None:
+        """Rebuild existing stale root measurements after persistent bus synchronization.
+
+        :return: None.
+        """
+        if not self.is_root_editor or self.mode != DynamicSimulationMode.EMT:
+            return
+        else:
+            pass
+        items: List[graph.MeasurementsItem] = list()
+        scene_item: QtWidgets.QGraphicsItem
+        for scene_item in self.scene.items():
+            if isinstance(scene_item, graph.MeasurementsItem):
+                if scene_item.subsys in self.main_block.children:
+                    items.append(scene_item)
+                else:
+                    pass
+            else:
+                pass
+        # Fresh models follow the normal bootstrap path; never create measurements here.
+        if len(items) == 0:
+            return
+        elif self._emt_measurements_match_root_interface(items=items):
+            return
+        else:
+            pass
+
+        # Deletion of an interface item normally removes its root variables too.
+        # Preserve the already synchronized interface while using the standard wire cleanup.
+        inputs: List[Var] = list(self.main_block.in_vars)
+        outputs: List[Var] = list(self.main_block.out_vars)
+        mapping: Dict[VarPowerFlowReferenceType, Var | None] = self.main_block.external_mapping.copy()
+        item: graph.MeasurementsItem
+        left: float = min(item.pos().x() for item in items)
+        top: float = min(item.pos().y() for item in items)
+        for item in items:
+            self.remove_block_item(item)
+        self.main_block.in_vars = inputs
+        self.main_block.out_vars = outputs
+        self.main_block.external_mapping = mapping
+
+        # User blocks and their positions remain intact; only interface items are recreated.
+        other_items: List[graph.DynamicBlockGraphicsItem] = list()
+        for scene_item in self.scene.items():
+            if isinstance(scene_item, (graph.BlockItem, graph.GenericBlockItem,
+                                       graph.RoundBaseArithmeticOpItem, graph.RectBaseArithmeticOpItem,
+                                       graph.PairedItem)):
+                if scene_item.subsys is not self.main_block:
+                    other_items.append(scene_item)
+                else:
+                    pass
+            else:
+                pass
+        measurement_blocks: List[Block] = list()
+        self.create_measurements_block_basic(BlockType.INPUT_CONN, measurement_blocks)
+        self.create_measurements_block_basic(BlockType.OUTPUT_CONN, measurement_blocks)
+        block: Block
+        new_item: graph.MeasurementsItem
+        other_item: graph.DynamicBlockGraphicsItem
+        source_item: graph.DynamicBlockGraphicsItem
+        target_item: graph.DynamicBlockGraphicsItem
+        pairs: List[tuple[Var, Var]]
+        index: int
+        for index, block in enumerate(measurement_blocks):
+            new_item = self.create_only_measurements_block_item_basic(block, left, top + index * 180.0)
+            for other_item in other_items:
+                connect_models_by_reference(mdl1=block, mdl2=other_item.subsys, var_factory=self.var_factory)
+                # Draw only new interface wires, leaving user-to-user wires untouched.
+                for source_item, target_item in ((new_item, other_item), (other_item, new_item)):
+                    pairs = list((source, target)
+                                 for source in source_item.subsys.out_vars
+                                 for target in target_item.subsys.in_vars
+                                 if source.ref is not None and source.ref == target.ref)
+                    self.create_conn_items(item_source=source_item, item_dest=target_item, pairs=pairs)
+        self.mark_unapplied_changes()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
         """
@@ -4835,6 +4930,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         item_name: str = f"{block_type.name}"
         block_model: Block = Block(name=item_name)
+
+        # we have to collect input/output vars for EMT
+        if self.mode == DynamicSimulationMode.EMT:
+            if block_type == BlockType.INPUT_CONN:
+                block_model.out_vars = list(self.main_block.in_vars)
+                if len(block_model.out_vars) > 0:
+                    input_output_blocks.append(block_model)
+                else:
+                    pass
+            elif block_type == BlockType.OUTPUT_CONN:
+                block_model.in_vars = list(self.main_block.out_vars)
+                if len(block_model.in_vars) > 0:
+                    input_output_blocks.append(block_model)
+                else:
+                    pass
+            else:
+                pass
+            return
+        else:
+            pass
 
         var: Var
         if block_type == BlockType.INPUT_CONN:
