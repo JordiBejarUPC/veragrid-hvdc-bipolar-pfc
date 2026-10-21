@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Field-controlled DC excitation with explicit sensing, saturation and limits."""
+"""Shared rotating-exciter field circuits with explicit sensing, saturation and limits."""
 from __future__ import annotations
 
 import math
@@ -23,19 +23,22 @@ class DcExciterKind(Enum):
     TYPE2 = 6
     COMPENSATED_TYPE2 = 7
     TYPE2A = 8
+    BRUSHLESS = 9
+    LIMITED_TYPE1 = 10
 
 
 class DcExciterParameters:
     """Physical coefficients and optional operating-point rheostat calibration."""
     __slots__ = ('tr','ka','ta','tb','tc','vrmax','vrmin','ke','te','kf','tf',
-                 'e1','se1','e2','se2','initial_field_voltage','tf2')
+                 'e1','se1','e2','se2','initial_field_voltage','tf2','tf3','field_min')
 
     def __init__(self, tr: float = .02, ka: float = 100.0, ta: float = .05,
                  tb: float = .2, tc: float = .1, vrmax: float | None = 5.0,
                  vrmin: float = -5.0, ke: float | None = 1.0, te: float = .5,
                  kf: float = .05, tf: float = 1.0, e1: float = 3.0,
                  se1: float = .1, e2: float = 4.0, se2: float = .3,
-                 initial_field_voltage: float = 1.0, tf2: float = 1.0) -> None:
+                 initial_field_voltage: float = 1.0, tf2: float = 1.0, tf3: float = 0.0,
+                 field_min: float = 0.0) -> None:
         """Store coefficients; construction validates their physical domains.
 
         :param tr: Voltage-transducer lag in seconds; zero is instantaneous.
@@ -49,12 +52,14 @@ class DcExciterParameters:
         :param te: Positive exciter field time constant, in seconds.
         :param kf: Nonnegative field-voltage rate feedback gain.
         :param tf: Positive rate-feedback time constant, in seconds.
-        :param e1: First open-circuit field-voltage sample.
+        :param e1: First field-voltage saturation sample.
         :param se1: Saturation factor at the first sample.
-        :param e2: Second open-circuit field-voltage sample.
+        :param e2: Second field-voltage saturation sample.
         :param se2: Saturation factor at the second sample.
         :param initial_field_voltage: Field-voltage initialization seed in per unit.
         :param tf2: Second regulator-feedback filter time constant, when present.
+        :param tf3: Brushless field-current feedback lead time in seconds.
+        :param field_min: External field-output lower limit for the limited type-1 structure; e2 is its upper limit.
         """
         self.tr: float = tr
         self.ka: float = ka
@@ -73,6 +78,8 @@ class DcExciterParameters:
         self.se2: float = se2
         self.initial_field_voltage: float = initial_field_voltage
         self.tf2: float = tf2
+        self.tf3: float = tf3
+        self.field_min: float = field_min
 
 
 def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
@@ -87,14 +94,16 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
 
     Saturation is the excess field voltage B*max(Efd-A,0)**2, fitted to the
     samples E1*S(E1) and E2*S(E2). Zero saturation factors remove the nonlinear
-    branch structurally. Field voltage and its rate feedback share the same
-    physical state. Regulator limits act on the regulator state, before the
+    branch structurally. Most structures expose field memory directly; the
+    externally limited type-1 structure instead clips delivered voltage while
+    rate feedback samples internal memory and field losses sample delivered
+    voltage. Regulator limits act on the regulator state, before the
     exciter field integrator, with directional non-windup recovery.
 
     The optional rheostat calibration is frozen at initialization: the regulator
     supplies one tenth of its upper capability at the initial field voltage.
     The resulting field coefficient remains constant during disturbances.
-    Automatic capability uses the second open-circuit saturation sample and
+    Automatic capability uses the second saturation sample and
     any specified positive field coefficient. It produces symmetric limits.
 
     Zero sensing/regulator/phase-compensation lags become exact algebraic
@@ -110,17 +119,21 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     """
     p: DcExciterParameters = DcExciterParameters() if parameters is None else parameters
     coefficients: tuple[float, ...] = (p.tr,p.ka,p.ta,p.tb,p.tc,p.vrmin,p.te,p.kf,
-        p.tf,p.e1,p.se1,p.e2,p.se2,p.initial_field_voltage,p.tf2)
+        p.tf,p.e1,p.se1,p.e2,p.se2,p.initial_field_voltage,p.tf2,p.tf3,p.field_min)
     if not all(math.isfinite(value) for value in coefficients):
         raise ValueError('DC excitation coefficients must be finite')
     elif min(p.tr,p.ta,p.tb,p.tc,p.kf,p.e1,p.se1,p.e2,p.se2) < 0 or min(p.ka,p.te,p.tf) <= 0:
         raise ValueError('DC excitation gains/times/saturation samples have invalid domains')
     elif p.ke is not None and not math.isfinite(p.ke):
         raise ValueError('Field coefficient must be finite')
-    elif p.tb == 0 and p.tc != 0 and kind not in (DcExciterKind.TYPE1,DcExciterKind.TYPE2):
+    elif p.tb == 0 and p.tc != 0 and kind not in (DcExciterKind.TYPE1,DcExciterKind.TYPE2,DcExciterKind.LIMITED_TYPE1):
         raise ValueError('An instantaneous phase compensator requires zero lead')
     elif kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2) and p.tf2 <= 0:
         raise ValueError('Regulator-feedback filtering requires a positive second time constant')
+    elif kind == DcExciterKind.BRUSHLESS and min(p.tf2,p.tf3) < 0:
+        raise ValueError('Brushless feedback requires nonnegative secondary time constants')
+    elif kind == DcExciterKind.LIMITED_TYPE1 and p.field_min >= p.e2:
+        raise ValueError('External field-output upper limit must exceed its lower limit')
     elif (p.se1 != 0 or p.se2 != 0) and (p.e2 <= p.e1 or p.e1 <= 0 or p.se2*p.e2 <= p.se1*p.e1):
         raise ValueError('Enabled saturation requires increasing voltage and excess-field samples')
     else:
@@ -131,12 +144,13 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
         raise ValueError('DC excitation upper capability must exceed lower capability')
     elif p.ke is None and p.initial_field_voltage == 0:
         raise ValueError('Rheostat calibration requires a nonzero initial field voltage')
-    elif kind in (DcExciterKind.DC1A,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.TYPE2A) and p.initial_field_voltage < 0:
+    elif kind in (DcExciterKind.DC1A,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.TYPE2A,DcExciterKind.BRUSHLESS) and p.initial_field_voltage < 0:
         raise ValueError('This field circuit does not permit negative field voltage')
     else:
         pass
     control: ControlRealization = ControlRealization(vf,name)
-    tr: Var = control.parameter('TR',p.tr)
+    sensing_time: float = 0.0 if kind == DcExciterKind.LIMITED_TYPE1 else p.tr
+    tr: Var = control.parameter('TR',sensing_time)
     ka: Var = control.parameter('KA',p.ka)
     ta: Var = control.parameter('TA',p.ta)
     tb: Var = control.parameter('TB',p.tb)
@@ -152,7 +166,13 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     s2: Var = control.parameter('SE2',p.se2)
     initial_field: Var = control.parameter('Efd0Pu',p.initial_field_voltage)
     initial_voltage: Var = control.parameter('Us0Pu',1.0)
-    field: Var = vf.add_var('EfdPu_'+name)
+    field: Var = vf.add_var(('FieldInternalPu_' if kind == DcExciterKind.LIMITED_TYPE1 else 'EfdPu_')+name)
+    field_voltage: Var
+    if kind == DcExciterKind.LIMITED_TYPE1:
+        field_min: Var = control.parameter('EFDMIN',p.field_min)
+        field_voltage = control.algebraic('EfdPu',sym.hard_sat(field,field_min,e2),initial_field)
+    else:
+        field_voltage = field
     loss: Expr
     initial_loss: Expr
     if p.se1 == 0 and p.se2 == 0:
@@ -162,7 +182,7 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
         threshold: Expr
         gain: Expr
         threshold,gain = _quadratic_saturation_coefficients(e1,s1,e2,s2)
-        loss = gain*sym.max(field-threshold,Const(0.0))**2
+        loss = gain*sym.max(field_voltage-threshold,Const(0.0))**2
         initial_loss = gain*sym.max(initial_field-threshold,Const(0.0))**2
     ke: Var = vf.add_var('KE_'+name)
     if p.ke is None:
@@ -179,11 +199,11 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     gated: bool = kind in (DcExciterKind.DC1A,DcExciterKind.DC2A)
     underexcitation: Var = control.input('UelPu',initial_demand if gated else Const(0.0))
     terminal: Var = control.input('VtPu',initial_voltage)
-    measured: Var = control.lag('MeasuredPu',sensed,tr,p.tr,initial_voltage)
+    measured: Var = control.lag('MeasuredPu',sensed,tr,sensing_time,initial_voltage)
     feedback_source: Var
     feedback_initial: Expr
     regulator_feedback: bool = kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2)
-    if regulator_feedback or kind is DcExciterKind.TYPE2A:
+    if regulator_feedback or kind in (DcExciterKind.TYPE2A,DcExciterKind.BRUSHLESS):
         feedback_source = vf.add_var('FeedbackSourcePu_'+name)
         feedback_initial = initial_regulator
     else:
@@ -194,6 +214,12 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     if regulator_feedback:
         tf2: Var = control.parameter('TF2',p.tf2)
         feedback = control.lag('FeedbackPu',rate,tf2,p.tf2,Const(0.0))
+    elif kind == DcExciterKind.BRUSHLESS:
+        tf2 = control.parameter('TF2',p.tf2)
+        tf3: Var = control.parameter('TF3',p.tf3)
+        # Disabling the second lag also disables its numerator, irrespective of
+        # the stored lead setting; it never creates an improper differentiator.
+        feedback = control.lead_lag('FeedbackPu',rate,tf3,tf2,0.0 if p.tf2 == 0 else p.tf3,p.tf2,Const(0.0))
     else:
         feedback = rate
     error: Expr = reference+supplementary-measured-feedback
@@ -202,7 +228,7 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     else:
         error = error+underexcitation
     lead: Var
-    if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2):
+    if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2,DcExciterKind.BRUSHLESS,DcExciterKind.LIMITED_TYPE1):
         lead = control.algebraic('LeadPu',error,initial_demand)
     else:
         lead = control.lead_lag('LeadPu',error,tc,tb,p.tc,p.tb,initial_demand)
@@ -216,7 +242,7 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
     # state instantly. The bridge must respect the new capability immediately.
     regulator: Var = control.algebraic('RegulatorPu',
         sym.hard_sat(regulator_state,lower_limit,upper_limit),initial_regulator)
-    if regulator_feedback or kind is DcExciterKind.TYPE2A:
+    if regulator_feedback or kind in (DcExciterKind.TYPE2A,DcExciterKind.BRUSHLESS):
         # Feedback senses the bounded regulator for type 2, and the excitation
         # machine's field-current equivalent for type 2A.
         control.block.algebraic_vars.append(feedback_source)
@@ -224,11 +250,11 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
         control.block.init_eqs[feedback_source] = initial_regulator
     else:
         pass
-    derivative: Expr = (regulator-ke*field-loss)/te
-    if kind in (DcExciterKind.DC1A,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.TYPE2A):
+    derivative: Expr = (regulator-ke*field_voltage-loss)/te
+    if kind in (DcExciterKind.DC1A,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.TYPE2A,DcExciterKind.BRUSHLESS):
         # This field circuit has a lower stop only, not a symmetric saturation.
         derivative = (Const(1.0)-(Const(1.0)-sym.heaviside(field))*sym.heaviside(-derivative))*derivative
     else:
         pass
     control.differential(field,derivative,initial_field)
-    return control.finish((field,lead),'Field-controlled DC exciter with quadratic saturation and rate feedback')
+    return control.finish((field_voltage,lead),'Field-controlled rotating exciter with quadratic saturation and rate feedback')

@@ -53,3 +53,21 @@ def test_instantaneous_rectifier_regulator_has_no_inverse_time() -> None:
     assert len(block.state_vars) == 1
     assert output == pytest.approx(1.0)
     np.testing.assert_allclose(derivative,0,atol=1e-12)
+
+
+@pytest.mark.parametrize('loading,expected,slope', (
+    (-1.0, 1.0, 0.0), (0.0, 1.0, 0.0), (.2, 1-.577*.2, -.577),
+    (.433, 1-.577*.433, -.577), (.5, np.sqrt(.5), -.5/np.sqrt(.5)),
+    (.75, .433, -1.732), (.9, .1732, -1.732), (1.0, 0.0, -1.732),
+    (1.1, 0.0, 0.0), (10000.0, 0.0, 0.0),
+))
+def test_rectifier_curve_and_jacobian_all_regions(loading: float, expected: float, slope: float) -> None:
+    """Blocked square-root branches remain finite in both function and symbolic Jacobian."""
+    from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import _esst3a_fex
+    from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
+    current: Var = VarFactory().add_var('NormalizedCurrent')
+    factor: Expr = _esst3a_fex(current)
+    derivative: Expr = factor.diff(current).simplify()
+    values: dict[int,float] = dict(((current.uid, loading),))
+    assert factor.eval_uid(values) == pytest.approx(expected, abs=1e-12)
+    assert derivative.eval_uid(values) == pytest.approx(slope, abs=1e-12)

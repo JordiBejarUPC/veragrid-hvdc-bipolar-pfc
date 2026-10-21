@@ -512,7 +512,9 @@ def _quadratic_saturation_coefficients(
 
 
 
-def _esst3a_fex(in_var: Expr) -> Expr:
+def _esst3a_fex(in_var: Expr, first_boundary: Expr | None = None,
+                middle_boundary: Expr | None = None, first_slope: Expr | None = None,
+                last_slope: Expr | None = None) -> Expr:
     """Return the standard ESST3A commutating-reactance function ``FEX``.
 
     The function uses five pieces with breakpoints 0, 0.433, 0.75 and 1.0. The
@@ -520,21 +522,30 @@ def _esst3a_fex(in_var: Expr) -> Expr:
     the final linear region includes its lower boundary at 0.75.
 
     :param in_var: ESST3A normalized field-current variable ``IN``.
+    :param first_boundary: Optional calibrated first transition, default 0.433.
+    :param middle_boundary: Optional middle intercept/transition, default 0.75.
+    :param first_slope: Optional linear commutation slope, default 0.577.
+    :param last_slope: Optional final-region slope, default 1.732.
     :return: Piecewise ``FEX`` expression.
     """
+    low: Expr = sym.Const(0.433) if first_boundary is None else first_boundary
+    high: Expr = sym.Const(0.75) if middle_boundary is None else middle_boundary
+    slope1: Expr = sym.Const(0.577) if first_slope is None else first_slope
+    slope3: Expr = sym.Const(1.732) if last_slope is None else last_slope
     h0: Expr = sym.heaviside(in_var)
-    h0433: Expr = sym.heaviside(in_var - sym.Const(0.433))
-    h075: Expr = sym.Const(1.0)-sym.heaviside(sym.Const(0.75)-in_var)
+    h0433: Expr = sym.heaviside(in_var - low)
+    h075: Expr = sym.Const(1.0)-sym.heaviside(high-in_var)
     h1: Expr = sym.heaviside(in_var - sym.Const(1.0))
 
     f0: Expr = sym.Const(1.0)
-    f1: Expr = sym.Const(1.0) - sym.Const(0.577) * in_var
-    sqrt_argument: Expr = sym.max(
-        sym.Const(0.0),
-        sym.Const(0.75) - in_var * in_var,
-    )
+    f1: Expr = sym.Const(1.0) - slope1 * in_var
+    # Inactive branches are still evaluated by symbolic kernels. A unit
+    # radicand outside this region keeps both values and Jacobians finite;
+    # max(0, ...) alone would leave a removable 0/sqrt(0) in the derivative.
+    middle_gate: Expr = h0433-h075
+    sqrt_argument: Expr = sym.Const(1.0)+middle_gate*(high-in_var*in_var-sym.Const(1.0))
     f2: Expr = sym.sqrt(sqrt_argument)
-    f3: Expr = sym.Const(1.732) * (sym.Const(1.0) - in_var)
+    f3: Expr = slope3 * (sym.Const(1.0) - in_var)
 
     return (
         (sym.Const(1.0) - h0) * f0
@@ -598,9 +609,9 @@ def _genrou_initial_expressions(
     psi20_complex: Expr = voltage_complex + terminal_current * stator_impedance
     psi20_abs: Expr = sym.abs(psi20_complex)
     psi20_arg: Expr = sym.imag(sym.log(psi20_complex))
-    current_abs: Expr = sym.abs(terminal_current)
-    current_arg: Expr = sym.imag(sym.log(terminal_current))
-    psi_current_arg: Expr = psi20_arg - current_arg
+    # Resolve current components directly: its phase is undefined at zero P/Q,
+    # although the winding equilibrium itself remains perfectly well defined.
+    current_in_flux_frame: Expr = terminal_current * sym.exp(-1j * psi20_arg)
 
     se0: Expr
     if saturation_mode is GenrouSaturationMode.POWER_LAW:
@@ -609,13 +620,13 @@ def _genrou_initial_expressions(
         se0 = (sym.heaviside(psi20_abs-sat_a_expr)
             *(psi20_abs-sat_a_expr)**2*sat_b_expr/psi20_abs)
     delta_a: Expr = psi20_abs * (sym.Const(1.0) + se0 * gqd_expr)
-    delta_b: Expr = current_abs * (xq2_var - xq_var)
+    reactance_difference: Expr = xq2_var - xq_var
     delta0: Expr = (
         sym.atan(
-            delta_b
-            * sym.cos(psi_current_arg)
+            reactance_difference
+            * sym.real(current_in_flux_frame)
             / (
-                delta_b * sym.sin(psi_current_arg)
+                -reactance_difference * sym.imag(current_in_flux_frame)
                 - delta_a
             )
         )

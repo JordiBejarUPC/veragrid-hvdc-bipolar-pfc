@@ -466,3 +466,154 @@ def test_dyr_branch_relay_and_auxiliary_header_fields_are_named() -> None:
     assert result.records[3].model == 'GENCLS'
     assert result.records[3].bus.name == 'GENERATOR 345'
     assert all(record.status == RecordStatus.VALID for record in result.records)
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+def test_builtin_stabilizer_integer_header(version: int) -> None:
+    """Selectors and remote bus numbers stay separate from the ordered real constants."""
+    document: RawDyr = parse_dyr("1 'IEEEST' '01' 5 42 .3 .02 .4 .03 .2 .01 .2 .05 .2 .05 5 5 1 .1 -.1 1.1 .9 /", version=version)
+    record: DyrRecord = document.records[0]
+    assert record.status == RecordStatus.VALID
+    assert record.icons == (5, 42)
+    assert len(record.constants) == 17
+    assert record.parameters[0].name == 'A1'
+    assert record.constants[0] == .3
+    assert record.parameters[-1].name == 'VCL'
+    assert record.constants[-1] == .9
+    assert document.get_model_schema('IEEEST').icon_names == ('IC', 'IB')
+
+
+@pytest.mark.parametrize('header', ('5.0 42', "'5' 42", '5 -42', '5 42.0', '5', '5 42 0'))
+def test_builtin_stabilizer_rejects_invalid_integer_header(header: str) -> None:
+    """Malformed ICONs cannot shift the subsequent constant layout or activate a model."""
+    document: RawDyr = parse_dyr("1 'IEEEST' '01' "+header+" .3 .02 .4 .03 .2 .01 .2 .05 .2 .05 5 5 1 .1 -.1 1.1 .9 /", version=35)
+    assert document.records[0].status == RecordStatus.INVALID
+    assert document.logger.error_count() > 0
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+def test_dual_input_stabilizer_integer_header(version: int) -> None:
+    """Both source measurement selectors precede the sixteen controller constants."""
+    document: RawDyr = parse_dyr("1 'IEE2ST' '01' 3 0 5 42 2 -3 .02 .1 5 5 .2 .05 .3 .1 .1 .05 .1 -.1 1.1 .9 /", version=version)
+    record: DyrRecord = document.records[0]
+    assert record.status == RecordStatus.VALID
+    assert record.icons == (3, 0, 5, 42)
+    assert len(record.constants) == 16
+    assert record.parameters[0].name == 'K1'
+    assert record.parameters[1].value == -3
+    assert record.parameters[-1].name == 'VCL'
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+def test_hydraulic_deadband_direct_layout_is_version_specific(version: int) -> None:
+    """A direct 35-series assignment is not retrofitted onto the older user-model wrapper.
+
+    :param version: Explicit parser profile under review.
+    """
+    document: RawDyr = parse_dyr("1 'IEEEG3D' '01' .2 .05 .1 -.1 1.2 0 .05 .4 5 1 .5 1 1.5 1 .001 -.002 25 /", version=version)
+    record = document.records[0]
+    if version in (35, 36):
+        assert record.status == RecordStatus.VALID
+        assert tuple(parameter.name for parameter in record.parameters)[-3:] == ('DBH', 'DBL', 'TRATE')
+        assert record.parameters[-1].value == 25
+    else:
+        assert record.status == RecordStatus.UNSUPPORTED
+        assert len(record.parameters) == 0
+        assert len(record.data) == 18
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+@pytest.mark.parametrize('model,constants,count', (
+    ('PSS2A', '3 0 .02 4 0 .03 .4 .7 .1 .2 5 .2 .05 .1 .03 .1 -.1', 17),
+    ('PSS2B', '3 0 .02 4 0 .03 .4 .7 .1 .2 5 .2 .05 .1 .03 .04 .02 2 -2 2 -2 .1 -.1', 23),
+))
+def test_ramp_tracking_stabilizer_six_icon_layout(version: int, model: str, constants: str, count: int) -> None:
+    """Both source snapshots place ramp orders after exactly two measurement selector pairs.
+
+    :param version: Explicit parser profile.
+    :param model: Exact source stabilizer identifier.
+    :param constants: Documented ordered constants.
+    :param count: Independently specified CON count.
+    """
+    document: RawDyr = parse_dyr(f"1 '{model}' '01' 1 0 3 0 2 2 {constants} /", version=version)
+    record: DyrRecord = document.records[0]
+    assert record.status == RecordStatus.VALID
+    assert record.icons == (1, 0, 3, 0, 2, 2)
+    assert len(record.parameters) == count
+    assert tuple(parameter.name for parameter in record.parameters)[-2:] == ('VSTMAX', 'VSTMIN')
+
+
+@pytest.mark.parametrize('header', ('1 0 3 0 2', '1 0 3 0 -1 1', "1 0 3 0 '2' 1", '1 0 3 0 2.0 1'))
+def test_ramp_tracking_stabilizer_malformed_order_header(header: str) -> None:
+    """Missing, negative, quoted and floating-point order fields cannot shift CON interpretation.
+
+    :param header: Invalid six-ICON selector/order payload.
+    """
+    document: RawDyr = parse_dyr(f"1 'PSS2A' '01' {header} 3 0 .02 4 0 .03 .4 .7 .1 .2 5 .2 .05 .1 .03 .1 -.1 /", version=35)
+    assert document.records[0].status == RecordStatus.INVALID
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+@pytest.mark.parametrize('identifier', ("'01'", '01', "'A1'"))
+def test_steam_governor_secondary_identity_is_not_a_constant(version: int, identifier: str) -> None:
+    """The cross-compound header preserves the secondary equipment identifier, including leading zeros.
+
+    :param version: Explicit parser profile.
+    :param identifier: Quoted or numeric secondary machine identity.
+    """
+    document: RawDyr = parse_dyr(f"1 'IEEEG1' '01' 2 {identifier} 20 .1 0 .2 .1 -.1 1.2 0 .3 .3 0 5 .3 0 .5 .2 0 .1 .2 0 /", version=version)
+    record: DyrRecord = document.records[0]
+    assert record.status == RecordStatus.VALID
+    assert record.icons == (2, identifier.strip("'"))
+    assert len(record.parameters) == 20
+    assert record.parameters[0].name == 'K'
+    assert record.parameters[0].value == 20
+
+
+@pytest.mark.parametrize('version', (33, 34, 35, 36))
+def test_deadband_steam_direct_header_is_version_specific(version: int) -> None:
+    """The newer direct built-in header is not inferred from an older user-model allocation layout.
+
+    :param version: Explicit parser profile.
+    """
+    document: RawDyr = parse_dyr("1 'IEEEG1D' '01' 0 '00' 20 .1 0 .2 .1 -.1 1.2 0 .3 .3 0 5 .3 0 .5 .2 0 .1 .2 0 .001 -.002 25 /", version=version)
+    record: DyrRecord = document.records[0]
+    assert record.status == (RecordStatus.VALID if version in (35, 36) else RecordStatus.UNSUPPORTED)
+    if version in (35, 36):
+        assert record.icons == (0, '00')
+        assert record.parameters[-1].name == 'TRATE'
+    else:
+        assert not record.parameters
+
+
+@pytest.mark.parametrize('version', (33,34,35,36))
+@pytest.mark.parametrize('model,count', (('GGOV1',33),('GGOV1D',35)))
+def test_tracked_fuel_governor_signed_header_profile(version: int, model: str, count: int) -> None:
+    """Negative droop codes are schema-specific and direct asymmetric records remain release-specific.
+
+    :param version: Explicit parser profile.
+    :param model: Source direct governor identifier.
+    :param count: Exact number of source constants.
+    """
+    constants: str = ' '.join('0' for index in range(count))
+    document: RawDyr = parse_dyr(f"1 '{model}' '01' -2 1 {constants} /",version=version)
+    record: DyrRecord = document.records[0]
+    if model == 'GGOV1D' and version in (33,34):
+        assert record.status == RecordStatus.UNSUPPORTED
+        assert not record.parameters
+    else:
+        assert record.status == RecordStatus.VALID
+        assert record.icons == (-2,1)
+        assert len(record.parameters) == count
+        assert record.parameters[27].name == 'TRATE'
+        assert record.parameters[-1].name == ('DBL' if model == 'GGOV1D' else 'RDOWN')
+
+
+@pytest.mark.parametrize('header', ("'-2' 1", '-2.0 1', '-2 -1'))
+def test_fuel_signed_header_does_not_relax_other_fields(header: str) -> None:
+    """Quoted/floating selectors and negative unsigned flags cannot masquerade as signed integer codes.
+
+    :param header: Invalid source ICON payload.
+    """
+    document: RawDyr = parse_dyr(f"1 'GGOV1' '01' {header} "+' '.join('0' for index in range(33))+' /',version=35)
+    assert document.records[0].status == RecordStatus.INVALID

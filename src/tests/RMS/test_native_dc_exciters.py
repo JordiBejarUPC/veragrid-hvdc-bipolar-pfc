@@ -28,9 +28,11 @@ def test_dc_exciter_physical_equilibrium(kind: DcExciterKind, instantaneous: boo
         ke=None if automatic else 1,e1=.8,se1=.1,e2=1.2,se2=.4)
     block: Block = build_dc_exciter(VarFactory(),'dc',kind,p).block
     values: dict[int,float] = initialized_values(block)
-    expected_states: int = 2 if instantaneous else (4 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2) else 5)
-    if kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2):
+    expected_states: int = 2 if instantaneous else (4 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2,DcExciterKind.BRUSHLESS) else 5)
+    if kind in (DcExciterKind.TYPE2,DcExciterKind.COMPENSATED_TYPE2,DcExciterKind.BRUSHLESS):
         expected_states += 1
+    elif kind == DcExciterKind.LIMITED_TYPE1 and not instantaneous:
+        expected_states = 3
     else:
         pass
     assert len(block.state_vars) == expected_states
@@ -117,12 +119,12 @@ def test_dc_exciter_feedback_transfer_function(kind: DcExciterKind, frequency: f
     :param frequency: Perturbation frequency in hertz.
     """
     block: Block = build_dc_exciter(VarFactory(),'dc',kind,DcExciterParameters(
-        tr=.03,ka=4,ta=.07,tb=.2,tc=.1,ke=2,te=.5,kf=.06,tf=.8,tf2=.3,se1=0,se2=0)).block
+        tr=.03,ka=4,ta=.07,tb=.2,tc=.1,ke=2,te=.5,kf=.06,tf=.8,tf2=.3,tf3=.1,se1=0,se2=0)).block
     values: dict[int,float] = initialized_values(block)
     values[block.in_vars[3].uid] = 0
     actual: complex = linearized_response(block,values,1.0,frequency)
     s: complex = 2j*np.pi*frequency
-    lead: complex = 1 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2) else (1+.1*s)/(1+.2*s)
+    lead: complex = 1 if kind in (DcExciterKind.TYPE1,DcExciterKind.TYPE2,DcExciterKind.BRUSHLESS,DcExciterKind.LIMITED_TYPE1) else (1+.1*s)/(1+.2*s)
     amplifier: complex = 4*lead/(1+.07*s)
     field: complex = 1/(2+.5*s)
     feedback: complex = .06*s/(1+.8*s)
@@ -131,7 +133,66 @@ def test_dc_exciter_feedback_transfer_function(kind: DcExciterKind, frequency: f
         loop = amplifier*feedback/(1+.3*s)
     elif kind is DcExciterKind.TYPE2A:
         loop = amplifier*field*2*feedback
+    elif kind == DcExciterKind.BRUSHLESS:
+        loop = amplifier*field*2*feedback*(1+.1*s)/(1+.3*s)
     else:
         loop = amplifier*field*feedback
-    expected: complex = -amplifier*field/((1+loop)*(1+.03*s))
+    sensing: complex = 1 if kind == DcExciterKind.LIMITED_TYPE1 else 1+.03*s
+    expected: complex = -amplifier*field/((1+loop)*sensing)
     assert actual == pytest.approx(expected,rel=1e-7,abs=1e-8)
+
+
+@pytest.mark.parametrize('second_time,lead_time', ((0.0, 0.0), (0.0, .7), (.3, 0.0), (.3, .1)))
+def test_brushless_secondary_feedback_stage(second_time: float, lead_time: float) -> None:
+    """The loaded field-current feedback has its own lead and exact zero-lag bypass."""
+    block: Block = build_dc_exciter(VarFactory(),'brushless',DcExciterKind.BRUSHLESS,
+        DcExciterParameters(tr=.03,ka=4,ta=.07,ke=2,te=.5,kf=.06,tf=.8,
+            tf2=second_time,tf3=lead_time,se1=0,se2=0)).block
+    values: dict[int,float] = initialized_values(block)
+    assert len(block.state_vars) == (4 if second_time == 0 else 5)
+    s: complex = 2j*np.pi*.4
+    amplifier: complex = 4/(1+.07*s)
+    field: complex = 1/(2+.5*s)
+    feedback: complex = .06*s/(1+.8*s)
+    if second_time != 0:
+        feedback *= (1+s*lead_time)/(1+s*second_time)
+    else:
+        pass
+    expected: complex = -amplifier*field/((1+amplifier*field*2*feedback)*(1+.03*s))
+    assert linearized_response(block,values,1.0,.4) == pytest.approx(expected,rel=1e-7,abs=1e-8)
+
+
+def test_brushless_field_lower_stop() -> None:
+    """Negative regulator forcing cannot drive the rectified field output below zero."""
+    block: Block = build_dc_exciter(VarFactory(),'brushless',DcExciterKind.BRUSHLESS).block
+    values: dict[int,float] = initialized_values(block)
+    states: np.ndarray = np.asarray([values[variable.uid] for variable in block.state_vars])
+    states[-1] = 0
+    states[-2] = -1
+    derivative, output = evaluate_controller(block,values,states,1.0)
+    assert derivative[-1] == 0
+    assert output == 0
+    states[-2] = 1
+    derivative, output = evaluate_controller(block,values,states,1.0)
+    assert derivative[-1] == pytest.approx(2)
+
+
+@pytest.mark.parametrize('memory,reference,expected_output,expected_derivative', (
+    (3.0, 1.5, 2.0, -2.8), (3.0, 10.0, 2.0, 6.0),
+    (-1.0, 1.5, -.5, 3.8), (-1.0, -10.0, -.5, -9.0),
+))
+def test_external_field_clip_keeps_internal_memory(memory: float, reference: float,
+                                                   expected_output: float, expected_derivative: float) -> None:
+    """Rate feedback senses unclipped memory, field losses sense clipped voltage, and clipping permits windup."""
+    block: Block = build_dc_exciter(VarFactory(),'limited',DcExciterKind.LIMITED_TYPE1,
+        DcExciterParameters(ka=2,ta=0,ke=1,te=.5,kf=.1,tf=1,e1=1,se1=0,e2=2,se2=0,field_min=-.5)).block
+    values: dict[int,float] = initialized_values(block)
+    values[block.in_vars[1].uid] = reference
+    states: np.ndarray = np.asarray([values[variable.uid] for variable in block.state_vars])
+    states[-1] = memory
+    derivative: np.ndarray
+    output: float
+    derivative, output = evaluate_controller(block,values,states,1.0)
+    assert len(block.state_vars) == 2
+    assert output == pytest.approx(expected_output)
+    assert derivative[-1] == pytest.approx(expected_derivative)

@@ -74,7 +74,7 @@ class ControlRealization:
         self.block.init_eqs[signal] = initial
         return signal
 
-    def lag(self, name: str, signal: Expr, time: Var, time_value: float,
+    def lag(self, name: str, signal: Expr, time: Expr, time_value: float,
             initial: Expr | Const, lower: Expr | None = None,
             upper: Expr | None = None, output: Var | None = None) -> Var:
         """Realize a lag with optional non-windup output limits.
@@ -133,7 +133,7 @@ class ControlRealization:
         self.block.init_eqs[state] = initial
         return state
 
-    def lead_lag(self, name: str, signal: Expr, lead: Expr, lag: Var,
+    def lead_lag(self, name: str, signal: Expr, lead: Expr, lag: Expr,
                  lead_value: float, lag_value: float, initial: Expr | Const) -> Var:
         """Realize ``(1+s*lead)/(1+s*lag)`` without differentiating the input.
 
@@ -157,7 +157,7 @@ class ControlRealization:
             state: Var = self.lag(name + 'State', signal, lag, lag_value, initial)
             return self.algebraic(name, state + lead / lag * (signal - state), initial)
 
-    def washout(self, name: str, signal: Expr, time: Var, time_value: float,
+    def washout(self, name: str, signal: Expr, time: Expr, time_value: float,
                 high_frequency_gain: Expr, initial_input: Expr | Const) -> Var:
         """Reject steady input using a strictly proper low-pass memory state.
 

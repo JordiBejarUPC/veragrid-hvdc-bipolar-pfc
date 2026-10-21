@@ -19,16 +19,34 @@ from VeraGridEngine.Templates.Rms.international_standards.battery_energy_storage
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc1a import build_dc1a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc1c import build_dc1c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac1 import build_exac1_template
+from VeraGridEngine.Templates.Rms.international_standards.common.brushless_exciter import build_brushless_exciter_base
 from VeraGridEngine.Templates.Rms.international_standards.governors.govhydro4 import build_govhydro4_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.govsteam1 import build_govsteam1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.govsteameu import build_govsteameu_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1 import build_ieeeg1_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg1d import build_ieeeg1d_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.lcfb1 import build_lcfb1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg2 import build_ieeeg2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet1 import build_ieeet1_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet2 import build_ieeet2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex1 import build_ieeex1_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esdc1a import build_esdc1a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exdc2 import build_exdc2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac5a import build_esac5a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac4 import build_exac4_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac4a import build_esac4a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac1a import build_exac1a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac1a import build_esac1a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac2 import build_exac2_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exac3 import build_exac3_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exbas import build_exbas_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieet1a import build_ieet1a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet4 import build_ieeet4_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet5 import build_ieeet5_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex4 import build_ieeex4_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieet5a import build_ieet5a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac2a import build_esac2a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esac3a import build_esac3a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex2 import build_ieeex2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieex2a import build_ieex2a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.maxex2 import build_maxex2_template
@@ -37,6 +55,8 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oe
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel4c import build_oel4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel5c import build_oel5c_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1aomega import build_pss1aomega_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ieeest import build_ieeest_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.iee2st import build_iee2st_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1apgen import build_pss1apgen_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2a import build_pss2a_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2b import build_pss2b_template
@@ -89,11 +109,15 @@ from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.g
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genrou import build_genrou_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genroe import build_genroe_template
+from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensae import build_gensae_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import build_ggov1_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1d import build_ggov1d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import build_hygov_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.ieel import build_ieel_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1 import build_tgov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.gast import build_gast_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3 import build_ieeeg3_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3d import build_ieeeg3d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import build_ieesgo_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab1 import build_stab1_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.stab2a import build_stab2a_template
@@ -242,7 +266,7 @@ def build_international_standard_template(
     elif model == InternationalStandardModel.DC1C:
         template = build_dc1c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.EXAC1:
-        template = build_exac1_template(vf=vf, name=name)
+        template = build_brushless_exciter_base(vf, 'EXAC1' if name is None else name)
     elif model == InternationalStandardModel.GOVHYDRO4:
         template = build_govhydro4_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GOVSTEAM1:
@@ -251,6 +275,10 @@ def build_international_standard_template(
         template = build_govsteameu_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEG1:
         template = build_ieeeg1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEG1D:
+        template = build_ieeeg1d_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.LCFB1:
+        template = build_lcfb1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEG2:
         template = build_ieeeg2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEET1:
@@ -383,6 +411,8 @@ def build_international_standard_template(
         template = build_gentra_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GENROE:
         template = build_genroe_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GGOV1D:
+        template = build_ggov1d_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GGOV1:
         template = build_ggov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.HYGOV:
@@ -393,6 +423,10 @@ def build_international_standard_template(
         template = build_tgov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GAST:
         template = build_gast_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEG3:
+        template = build_ieeeg3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEG3D:
+        template = build_ieeeg3d_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEESGO:
         template = build_ieesgo_template(vf=vf, name=name)
     elif model == InternationalStandardModel.STAB1:
@@ -405,6 +439,42 @@ def build_international_standard_template(
         template = build_stab4_template(vf=vf, name=name)
     elif model == InternationalStandardModel.STABNI:
         template = build_stabni_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEST:
+        template = build_ieeest_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEE2ST:
+        template = build_iee2st_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC5A:
+        template = build_esac5a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXAC4:
+        template = build_exac4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC4A:
+        template = build_esac4a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GENSAE:
+        template = build_gensae_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXAC1A:
+        template = build_exac1a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC1A:
+        template = build_esac1a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXAC2:
+        template = build_exac2_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXAC3:
+        template = build_exac3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.EXBAS:
+        template = build_exbas_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEET1A:
+        template = build_ieet1a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEET4:
+        template = build_ieeet4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEET5:
+        template = build_ieeet5_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEEEX4:
+        template = build_ieeex4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.IEET5A:
+        template = build_ieet5a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC2A:
+        template = build_esac2a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC3A:
+        template = build_esac3a_template(vf=vf, name=name)
     elif model == InternationalStandardModel.COMP:
         template = build_comp_template(vf=vf, name=name)
     elif model == InternationalStandardModel.COMPCC:

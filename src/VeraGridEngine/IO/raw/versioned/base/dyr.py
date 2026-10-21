@@ -93,18 +93,26 @@ class DynamicParameter:
 
 
 class DynamicModelSchema:
-    """Record layout for a built-in machine model, independent of simulation."""
+    """Record layout for a built-in machine or controller, independent of simulation."""
 
-    __slots__ = ('name', 'parameters')
+    __slots__ = ('name', 'parameters', 'icon_names', 'character_icon_names', 'signed_icon_names')
 
-    def __init__(self, name: str, parameters: tuple[str, ...]) -> None:
-        """Declare a machine model's ordered parameter schema.
+    def __init__(self, name: str, parameters: tuple[str, ...],
+                 icon_names: tuple[str, ...] = (), character_icon_names: tuple[str, ...] = (),
+                 signed_icon_names: tuple[str, ...] = ()) -> None:
+        """Declare a machine or controller's ordered header and constant schema.
 
         :param name: PSS/E model name.
         :param parameters: Data-sheet constant names, in file order.
+        :param icon_names: Ordered header fields preceding the constants; integers unless explicitly character fields.
+        :param character_icon_names: Header fields preserving equipment identifiers, including leading zeros.
+        :param signed_icon_names: Explicit integer fields permitting negative selector codes.
         """
         self.name: str = name
         self.parameters: tuple[str, ...] = parameters
+        self.icon_names: tuple[str, ...] = icon_names
+        self.character_icon_names: tuple[str, ...] = character_icon_names
+        self.signed_icon_names: tuple[str, ...] = signed_icon_names
 
 
 class UserModelHeader:
@@ -132,11 +140,44 @@ class UserModelHeader:
         self.references: tuple[int | float | str, ...] = ()
 
 
+class UserDynamicModelSchema:
+    """A named user subroutine's payload and exact calling/allocation contract."""
+
+    __slots__ = ('layout', 'model_type', 'call_type', 'state_count', 'variable_count')
+
+    def __init__(self, layout: DynamicModelSchema, model_type: UserModelType,
+                 call_type: int, state_count: int, variable_count: int) -> None:
+        """Declare one explicitly reviewed release-specific user-model contract.
+
+        :param layout: Source subroutine name and ordered ICON/CON payload layout.
+        :param model_type: Required calling sequence, independent of native attachment.
+        :param call_type: Exact source IT value.
+        :param state_count: Exact declared NS allocation.
+        :param variable_count: Exact declared NV allocation.
+        """
+        self.layout: DynamicModelSchema = layout
+        self.model_type: UserModelType = model_type
+        self.call_type: int = call_type
+        self.state_count: int = state_count
+        self.variable_count: int = variable_count
+
+    def matches(self, header: UserModelHeader) -> bool:
+        """Check the whole calling contract without treating allocation fields as payload.
+
+        :param header: Parsed source allocation header.
+        :return: Whether source name, calling sequence and every allocation match.
+        """
+        return (header.name.upper() == self.layout.name and header.model_type == self.model_type
+                and header.call_type == self.call_type and header.icon_count == len(self.layout.icon_names)
+                and header.constant_count == len(self.layout.parameters)
+                and header.state_count == self.state_count and header.variable_count == self.variable_count)
+
+
 class DyrRecord:
     """A typed dynamic assignment with source tokens and explicit schema status."""
 
     __slots__ = ('identifier', 'model', 'data', 'tokens', 'line_number', 'equipment_id',
-                 'user_header', 'icons', 'constants', 'parameters', 'status',
+                 'user_header', 'user_schema', 'icons', 'constants', 'parameters', 'status',
                  'target_kind', 'bus', 'remote_buses', 'relay_side', 'auxiliary_device_type', 'signal_index')
 
     def __init__(self, tokens: tuple[PsseToken, ...], line_number: int) -> None:
@@ -152,6 +193,7 @@ class DyrRecord:
         self.line_number: int = line_number
         self.equipment_id: str | None = None
         self.user_header: UserModelHeader | None = None
+        self.user_schema: UserDynamicModelSchema | None = None
         self.icons: tuple[int | str, ...] = ()
         self.constants: tuple[float, ...] = ()
         self.parameters: tuple[DynamicParameter, ...] = ()
@@ -224,6 +266,33 @@ class RawDyr:
         :return: Schema or None; never infer an unknown model's attachment type.
         """
         schemas: dict[str, DynamicModelSchema] = dict(
+            GGOV1=DynamicModelSchema('GGOV1',
+                ('R', 'TPELEC', 'MAXERR', 'MINERR', 'KPGOV', 'KIGOV', 'KDGOV', 'TDGOV',
+                 'VMAX', 'VMIN', 'TACT', 'KTURB', 'WFNL', 'TB', 'TC', 'TENG', 'TFLOAD',
+                 'KPLOAD', 'KILOAD', 'LDREF', 'DM', 'ROPEN', 'RCLOSE', 'KIMW', 'ASET',
+                 'KA', 'TA', 'TRATE', 'DB', 'TSA', 'TSB', 'RUP', 'RDOWN'),
+                ('RSELECT', 'FLAG'), (), ('RSELECT',)),
+            LCFB1=DynamicModelSchema('LCFB1', ('FB', 'TPELEC', 'DB', 'EMAX', 'KP', 'KI', 'LRMAX'),
+                ('FREQUENCY_BIAS_FLAG', 'POWER_CONTROL_FLAG')),
+            IEEEG1=DynamicModelSchema('IEEEG1',
+                ('K', 'T1', 'T2', 'T3', 'UO', 'UC', 'PMAX', 'PMIN', 'T4', 'K1', 'K2',
+                 'T5', 'K3', 'K4', 'T6', 'K5', 'K6', 'T7', 'K7', 'K8'),
+                ('JBUS', 'M'), ('M',)),
+            PSS2A=DynamicModelSchema('PSS2A',
+                ('TW1', 'TW2', 'T6', 'TW3', 'TW4', 'T7', 'KS2', 'KS3', 'T8', 'T9',
+                 'KS1', 'T1', 'T2', 'T3', 'T4', 'VSTMAX', 'VSTMIN'),
+                ('IC1', 'IB1', 'IC2', 'IB2', 'M', 'N')),
+            PSS2B=DynamicModelSchema('PSS2B',
+                ('TW1', 'TW2', 'T6', 'TW3', 'TW4', 'T7', 'KS2', 'KS3', 'T8', 'T9',
+                 'KS1', 'T1', 'T2', 'T3', 'T4', 'T10', 'T11', 'VS1MAX', 'VS1MIN',
+                 'VS2MAX', 'VS2MIN', 'VSTMAX', 'VSTMIN'),
+                ('IC1', 'IB1', 'IC2', 'IB2', 'M', 'N')),
+            IEE2ST=DynamicModelSchema('IEE2ST',
+                ('K1', 'K2', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8',
+                 'T9', 'T10', 'LSMAX', 'LSMIN', 'VCU', 'VCL'), ('IC1', 'IB1', 'IC2', 'IB2')),
+            IEEEST=DynamicModelSchema('IEEEST',
+                ('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'T1', 'T2', 'T3', 'T4',
+                 'T5', 'T6', 'KS', 'LSMAX', 'LSMIN', 'VCU', 'VCL'), ('IC', 'IB')),
             GENCLS=DynamicModelSchema('GENCLS', ('H', 'D')),
             GENROU=DynamicModelSchema('GENROU', ('Tdo1', 'Tdo2', 'Tqo1', 'Tqo2', 'H', 'D',
                                                 'Xd', 'Xq', 'Xd1', 'Xq1', 'Xd2', 'Xl', 'S10', 'S12')),
@@ -235,6 +304,36 @@ class RawDyr:
             return DynamicModelSchema(model.upper(), names) if names is not None else None
         else:
             return schema
+
+    def get_user_model_schema(self, name: str) -> UserDynamicModelSchema | None:
+        """Select an explicitly reviewed user-model contract in the concrete release.
+
+        :param name: Source subroutine identifier, never a native template alias.
+        :return: Release-owned contract or None, preserving arbitrary user data.
+        """
+        return None
+
+    def read_schema_icons(self, record: DyrRecord, schema: DynamicModelSchema,
+                          tokens: tuple[PsseToken, ...]) -> None:
+        """Validate declared payload/header ICON kinds without relaxing unrelated fields.
+
+        :param record: Source record receiving values and diagnostics.
+        :param schema: Explicit ordered integer/character/signed field declarations.
+        :param tokens: Exactly the ICON tokens, excluding CON and allocation fields.
+        """
+        icons: list[int | str] = list()
+        for header_name, token in zip(schema.icon_names, tokens):
+            icon: int | float | str = parse_dyr_value(token)
+            if header_name in schema.character_icon_names:
+                if 1 <= len(token.text.strip()) <= 2 and (token.quoted or isinstance(icon, int)):
+                    icons.append(token.text.strip())
+                else:
+                    self.fail(record, 'Model equipment header identifiers require one or two characters')
+            elif isinstance(icon, int) and (icon >= 0 or header_name in schema.signed_icon_names) and not token.quoted:
+                icons.append(icon)
+            else:
+                self.fail(record, 'Model integer ICONs must be unquoted integers; negative values require an explicit signed field')
+        record.icons = tuple(icons)
 
     def parse_record(self, tokens: tuple[PsseToken, ...], line_number: int) -> DyrRecord | None:
         """Validate header and dispatch a record to its explicit model schema.
@@ -261,13 +360,16 @@ class RawDyr:
         if schema is not None:
             record.target_kind = EquipmentKind.MACHINE
             record.bus = self.read_bus_reference(record, tokens[0])
-            if len(record.data) != len(schema.parameters) + 1:
+            if len(record.data) != len(schema.parameters) + len(schema.icon_names) + 1:
                 self.fail(record, 'Incorrect field count for ' + schema.name)
             else:
                 record.equipment_id = tokens[2].text
+                # Integer signal selectors are not real-valued controller constants.
+                constant_start: int = 3 + len(schema.icon_names)
+                self.read_schema_icons(record, schema, tokens[3:constant_start])
                 constants: list[float] = list()
                 parameters: list[DynamicParameter] = list()
-                for name, token in zip(schema.parameters, tokens[3:]):
+                for name, token in zip(schema.parameters, tokens[constant_start:]):
                     value: float | None = parse_dyr_constant(token)
                     if value is not None:
                         constants.append(value)
@@ -352,9 +454,25 @@ class RawDyr:
             else:
                 self.fail(record, 'Missing reserved ICON count')
         elif header.model_type == UserModelType.CROSS_COMPOUND_GOVERNOR:
-            # Cross-compound governors add the LP machine reference before ICONs.
-            header.references = tuple(parse_dyr_value(token) for token in record.tokens[position:position + 2])
-            position += 2
+            # LP targets precede payload ICONs. Preserve equipment text such as
+            # unquoted 01; numeric conversion would silently select another unit.
+            if len(record.tokens) < position+2:
+                self.fail(record, 'Cross-compound governor requires an LP bus and machine identifier')
+                return
+            else:
+                secondary: BusIdentifier | None = self.read_bus_reference(record, record.tokens[position])
+                identity_token: PsseToken = record.tokens[position+1]
+                identity: int | float | str = parse_dyr_value(identity_token)
+                header.references = (parse_dyr_value(record.tokens[position]), identity_token.text.strip())
+                if not 1 <= len(identity_token.text.strip()) <= 2 or not (identity_token.quoted or isinstance(identity,int)):
+                    self.fail(record, 'Cross-compound LP machine identifier must contain one or two characters')
+                else:
+                    pass
+                if secondary is not None:
+                    record.remote_buses = (secondary,)
+                else:
+                    pass
+                position += 2
         else:
             pass
 
@@ -380,6 +498,22 @@ class RawDyr:
                 self.fail(record, 'CON fields require finite numbers')
         record.icons = tuple(icons)
         record.constants = tuple(constants)
+        # A reviewed subroutine must satisfy the release's complete contract.
+        # Arbitrary user records retain their generic parsed payload unchanged.
+        user_schema: UserDynamicModelSchema | None = self.get_user_model_schema(header.name) if keyword == 'USRMDL' else None
+        if user_schema is None:
+            pass
+        elif not user_schema.matches(header):
+            self.fail(record, 'User-model header does not match the reviewed calling/allocation contract: '+header.name)
+        else:
+            record.user_schema = user_schema
+            if record.equipment_id is None or not 1 <= len(record.equipment_id) <= 2:
+                self.fail(record, 'Reviewed user-model machine identifier must contain one or two characters')
+            else:
+                pass
+            self.read_schema_icons(record, user_schema.layout, record.tokens[position:position+header.icon_count])
+            record.parameters = tuple(DynamicParameter(name, value)
+                for name, value in zip(user_schema.layout.parameters, record.constants))
         if keyword == 'USRSWS2' and self.usr_sws2_support != FeatureSupport.YES:
             if self.usr_sws2_support == FeatureSupport.NO:
                 self.fail(record, 'USRSWS2 is introduced in PSS/E 35; legacy files use USRSWS')

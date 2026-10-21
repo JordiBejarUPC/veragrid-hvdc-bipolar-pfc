@@ -1,0 +1,2 @@
+# Preserve the exact retrieved bytes of archived reference pages.
+*.html -text -diff
