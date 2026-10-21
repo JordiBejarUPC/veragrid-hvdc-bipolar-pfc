@@ -1104,7 +1104,7 @@ class StructuralVectorizedSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer', '_residual_buffer',
         '_trial_state_buffer', '_trial_residual_buffer', '_trial_residual_evaluator',
         '_backend_build_stats', '_last_runtime_stats', '_sparse_solver_backend_provider', '_sparse_factorization_manager', '_cancel_checker', '_progress_signal',
-        '_diff_base_var_indices'
+        '_diff_base_var_indices', '_use_compiled_runtime_parameters'
     ]
 
     def __init__(self,
@@ -1122,7 +1122,8 @@ class StructuralVectorizedSolver:
                  newton_diag_config: NewtonDiagnosticsConfig | None = None,
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
-                 newton_tolerance: float = 1.0e-6)-> None:
+                 newton_tolerance: float = 1.0e-6,
+                 use_compiled_runtime_parameters: bool = True)-> None:
         """
         :param problem: The DAE problem definition.
         :param t0: Initial time.
@@ -1139,8 +1140,11 @@ class StructuralVectorizedSolver:
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
+        :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at
+            the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.
         """
         self.problem = problem
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self.t0 = t0
         self.t_end = t_end
         self.h = h
@@ -1440,6 +1444,14 @@ class StructuralVectorizedSolver:
         :return: Matching completed macro prefixes for time, state and derivative,
                  followed by initialization and convergence flags.
         """
+
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as StructuralCompiledSolver does.
+        if self._use_compiled_runtime_parameters:
+            self.problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
 
         if x0 is None:
             x0 = self.problem.get_x0()

@@ -22,7 +22,9 @@ from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
 from VeraGridEngine.Simulations.EMT.initialization_emt import run_emt_device_pseudo_transient_initialization
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
+from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import JitSymbolicSolver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
+from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Mat, Vec
@@ -225,18 +227,43 @@ def _activation_probe(problem: EmtProblemTemplate, source_var: Var) -> bool:
     return after == before
 
 
-@pytest.mark.parametrize("use_compiled", [True, False])
-def test_structural_compiled_solver_activates_the_compiled_evaluator(use_compiled: bool) -> None:
+def _build_solver(solver_name: str, problem: EmtProblemTemplate, t_end: float, use_compiled: bool) -> object:
     """
-    StructuralCompiledSolver activates the compiled evaluator by default and keeps the interpreted one with False.
+    Build one of the EMT solvers that activate the compiled runtime-parameter evaluator.
 
+    :param solver_name: "structural_compiled", "structural_vectorized" or "jit_symbolic".
+    :param problem: EMT problem.
+    :param t_end: Final simulation time (h = 5e-6, trapezoidal).
+    :param use_compiled: Value of use_compiled_runtime_parameters.
+    :return: Solver exposing simulate().
+    """
+    if solver_name == "structural_compiled":
+        return StructuralCompiledSolver(problem, t0=0.0, t_end=t_end, h=5.0e-6, method=DynamicIntegrationMethod.DaeTrapezoidal,
+                                        use_compiled_runtime_parameters=use_compiled)
+    elif solver_name == "structural_vectorized":
+        return StructuralVectorizedSolver(problem, t0=0.0, t_end=t_end, h=5.0e-6, method=DynamicIntegrationMethod.DaeTrapezoidal,
+                                          use_compiled_runtime_parameters=use_compiled)
+    elif solver_name == "jit_symbolic":
+        return JitSymbolicSolver(problem, t0=0.0, t_end=t_end, h=5.0e-6, method=DynamicIntegrationMethod.DaeTrapezoidal,
+                                 use_compiled_runtime_parameters=use_compiled)
+    else:
+        raise AssertionError("Unknown solver " + solver_name)
+
+
+@pytest.mark.parametrize("solver_name", ["structural_compiled", "structural_vectorized", "jit_symbolic"])
+@pytest.mark.parametrize("use_compiled", [True, False])
+def test_solver_activates_the_compiled_evaluator(solver_name: str, use_compiled: bool) -> None:
+    """
+    Each solver activates the compiled evaluator by default and keeps the interpreted one with False.
+
+    :param solver_name: Solver under test.
     :param use_compiled: Value of use_compiled_runtime_parameters.
     :return: None.
     """
     problem: EmtProblemTemplate
     source_var: Var
     problem, source_var = _synthetic_problem()
-    solver: StructuralCompiledSolver = StructuralCompiledSolver(problem, t0=0.0, t_end=1.0e-4, h=5.0e-6, use_compiled_runtime_parameters=use_compiled)
+    solver: object = _build_solver(solver_name, problem, 1.0e-4, use_compiled)
     t: Vec
     y: Mat
     dy: Mat
@@ -248,12 +275,13 @@ def test_structural_compiled_solver_activates_the_compiled_evaluator(use_compile
     assert _activation_probe(problem, source_var) == use_compiled
 
 
-def _kundur_run(use_compiled: bool, pseudo_transient: bool) -> Tuple[Mat, bool]:
+def _kundur_run(use_compiled: bool, pseudo_transient: bool, solver_name: str) -> Tuple[Mat, bool]:
     """
-    Run StructuralCompiledSolver on a freshly built Kundur EMT problem.
+    Run one solver on a freshly built Kundur EMT problem.
 
     :param use_compiled: Value of use_compiled_runtime_parameters.
     :param pseudo_transient: Run device pseudo-transient initialization before the solver.
+    :param solver_name: Solver to run (see _build_solver).
     :return: Trajectory and convergence flag.
     """
     problem: EmtProblemDae
@@ -265,8 +293,7 @@ def _kundur_run(use_compiled: bool, pseudo_transient: bool) -> Tuple[Mat, bool]:
         run_emt_device_pseudo_transient_initialization(problem=problem, blocks=problem._device_models_for_ptc, options=problem.options)
     else:
         pass
-    solver: StructuralCompiledSolver = StructuralCompiledSolver(problem, t0=0.0, t_end=2.0e-3, h=5.0e-6, method=DynamicIntegrationMethod.DaeTrapezoidal,
-                                                                use_compiled_runtime_parameters=use_compiled)
+    solver: object = _build_solver(solver_name, problem, 2.0e-3, use_compiled)
     t: Vec
     y: Mat
     dy: Mat
@@ -276,35 +303,39 @@ def _kundur_run(use_compiled: bool, pseudo_transient: bool) -> Tuple[Mat, bool]:
     return y, converged
 
 
-def test_kundur_trajectory_is_identical_with_the_compiled_evaluator() -> None:
+@pytest.mark.parametrize("solver_name", ["structural_compiled", "structural_vectorized", "jit_symbolic"])
+def test_kundur_trajectory_is_identical_with_the_compiled_evaluator(solver_name: str) -> None:
     """
     Kundur EMT gives bit-identical trajectories with the compiled and the interpreted evaluator (fresh problems).
 
+    :param solver_name: Solver under test.
     :return: None.
     """
     y_compiled: Mat
     y_interpreted: Mat
     converged_compiled: bool
     converged_interpreted: bool
-    y_compiled, converged_compiled = _kundur_run(True, False)
-    y_interpreted, converged_interpreted = _kundur_run(False, False)
+    y_compiled, converged_compiled = _kundur_run(True, False, solver_name)
+    y_interpreted, converged_interpreted = _kundur_run(False, False, solver_name)
 
     assert converged_compiled and converged_interpreted
     assert np.array_equal(y_compiled.view(np.int64), y_interpreted.view(np.int64))
 
 
-def test_kundur_after_pseudo_transient_initialization_matches_the_interpreted_evaluator() -> None:
+@pytest.mark.parametrize("solver_name", ["structural_compiled", "structural_vectorized"])
+def test_kundur_after_pseudo_transient_initialization_matches_the_interpreted_evaluator(solver_name: str) -> None:
     """
     After device pseudo-transient initialization, Kundur EMT trajectories agree within 1e-12 on both evaluators (fresh problems).
 
+    :param solver_name: Solver under test.
     :return: None.
     """
     y_compiled: Mat
     y_interpreted: Mat
     converged_compiled: bool
     converged_interpreted: bool
-    y_compiled, converged_compiled = _kundur_run(True, True)
-    y_interpreted, converged_interpreted = _kundur_run(False, True)
+    y_compiled, converged_compiled = _kundur_run(True, True, solver_name)
+    y_interpreted, converged_interpreted = _kundur_run(False, True, solver_name)
 
     assert converged_compiled and converged_interpreted
     assert np.allclose(y_compiled, y_interpreted, rtol=1e-12, atol=1e-12)
