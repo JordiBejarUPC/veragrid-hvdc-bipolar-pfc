@@ -37,7 +37,8 @@ class CompoundSupplyParameters:
 
 
 def build_compound_supply(c: ControlRealization, vr: Expr, vi: Expr, ir: Expr, ii: Expr,
-                          load: Expr, parameters: CompoundSupplyParameters) -> Var:
+                          load: Expr, parameters: CompoundSupplyParameters,
+                          voltage_gain: Var | None = None) -> Var:
     """Build a loaded potential circuit without conflating its load with generator field current.
 
     Potential is the magnitude of KP*exp(j*theta)*(V+j*XL*I)+j*KI*I, or KP
@@ -54,6 +55,7 @@ def build_compound_supply(c: ControlRealization, vr: Expr, vi: Expr, ir: Expr, i
     :param ii: Imaginary outgoing terminal current.
     :param load: Current-equivalent load of the supplied circuit.
     :param parameters: Potential and commutation settings.
+    :param voltage_gain: Optional already declared potential gain to avoid duplicate symbols.
     :return: Available loaded supply variable with an explicit initializer.
     :raises ValueError: Invalid domains or identically absent potential.
     """
@@ -66,7 +68,7 @@ def build_compound_supply(c: ControlRealization, vr: Expr, vi: Expr, ir: Expr, i
         raise ValueError('Compound supply source selection or independent potential is invalid')
     else:
         pass
-    kp: Var = c.parameter('KP',p.kp)
+    kp: Var = c.parameter('KP',p.kp) if voltage_gain is None else voltage_gain
     ki: Var = c.parameter('KI',p.ki)
     xl: Var = c.parameter('XL',p.xl)
     theta: Var = c.parameter('THETAP',p.theta)

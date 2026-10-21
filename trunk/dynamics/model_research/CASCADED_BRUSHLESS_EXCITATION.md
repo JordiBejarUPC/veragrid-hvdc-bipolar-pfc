@@ -48,13 +48,44 @@ No executable vendor trajectory comparison or broad suite was run. High inner
 feedback gains can produce stiff winding dynamics; a 30 ms equilibrium runtime
 is startup evidence, not a general large-disturbance accuracy claim.
 
-## Next modern variant: AC7C remains pending
+## Reviewed AC7C modern variant
 
-The supplied 35 sheet has 33 CONs and six ICONs, including four OEL locations,
-three UEL/SCL locations, two PSS locations and two independent supply selectors.
+The supplied 35.2 section 6.10 has 33 CONs and six ICONs: OEL, UEL, SCL,
+PSS, SW1 and SW2. Although its title says AC7CU1, the literal direct record
+is **AC7C**; no user-wrapper layout is invented from the title. Earlier 33/34
+profiles remain unreviewed and 36 is provisional. The source-declared unused
+SCL signals are retained without silently activating SCL controllers.
+
 The archived [modern diagram](sources/powerworld_ac7c_diagram_1.svg),
 [rotating-field detail](sources/powerworld_ac7c_diagram_2.svg) and
-[parameter page](sources/powerworld_ac7c_reference.html) expose a loaded compound
-supply versus KR*EFD self-excitation and a further OEL gate after inner PI.
-The exact KP=0 convention in conjunction with these new selectors needs separate
-review; no AC7B alias or guessed modern binding has been introduced.
+[parameter page](sources/powerworld_ac7c_reference.html) specify compound supply
+versus **KR*live EFD** self-excitation. This multiplies the field-PI command,
+not the outer PID command. The source bridge loads on winding VFE, whereas
+the output bridge loads on generator IFD. Its KP symbol is shared with the
+potential circuit rather than declared twice. The source-independent and
+terminal-compound choices remain separate from self-excitation.
+
+UEL has signed addition, input takeover and post-voltage-PID takeover choices.
+OEL additionally has a takeover gate after field PI, before supply multiplication.
+PSS can add before or immediately after the input minimum gate. Six native
+outputs expose field plus all five pre-gate demands for exact absent-controller
+bypass. Ten inputs match the phasor-based host interface. Source-native initial
+field/current/sensing and actual summed biases are explicitly frozen and wired.
+
+26 native checks passed across all limiter locations and both power arrangements,
+including an independently derived transfer for live self-excitation. It includes
+the incremental KR*PI0*EFD supply contribution: treating self-excitation as a
+constant supply fails this check. 58 source checks passed across all location/PSS/
+power choices, both physical potential choices, actual MNLEX and release/rejection
+boundaries. A further 28 selected checks passed for 24 disturbed routing cases,
+AC7C persistence/editor ports and both compiled loaded-network power arrangements.
+The affected AC7B native batch passed all 16 checks after kernel sharing.
+
+The modern KP=0 convention under selected rectified potential remains explicitly
+**unsupported at the source adapter**, including when a current potential term
+could supply voltage. Its inherited sheet note is insufficient to choose between
+legacy unity bypass and the new potential circuit. Self-excitation requires
+positive KR and a feasible positive initial field supply. Physical native compound
+circuits retain their explicit settings. Automatic KE calibration, unreviewed
+auxiliary controllers and executable vendor trajectory equivalence remain outside
+the reviewed scope. No broad suite was run.

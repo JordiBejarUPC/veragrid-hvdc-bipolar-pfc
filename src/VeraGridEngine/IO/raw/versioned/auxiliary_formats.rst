@@ -620,3 +620,10 @@ inherits and 36 is provisional. KP=0 explicitly bypasses terminal multiplication
 with unity supply. Winding-current rate feedback, mixed voltage/current feedback
 and the negative forcing floor remain distinct from AC8B and modern AC7C.
 Automatic KE calibration is declined. See CASCADED_BRUSHLESS_EXCITATION.md.
+
+AC7C has an explicit supplied-35 thirty-three-CON/six-ICON schema; earlier
+profiles remain unreviewed and 36 is provisional. The direct identifier follows
+the literal record, not the AC7CU1 sheet title. Five takeover points and both
+compound/live-field power arrangements are explicit. The ambiguous KP=0 source
+convention when rectified potential is selected remains declined. No wrapper
+header is inferred. See CASCADED_BRUSHLESS_EXCITATION.md.

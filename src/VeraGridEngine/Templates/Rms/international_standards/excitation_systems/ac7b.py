@@ -5,6 +5,9 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
+from VeraGridEngine.Templates.Rms.cascaded_brushless_circuit import CascadedBrushlessCircuit, CascadedLimiterLocation, CascadedPowerSupply
+from VeraGridEngine.Templates.Rms.compound_excitation_supply import CompoundSupplyParameters, build_compound_supply
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st4c import CompoundExcitationSource, CompoundSupplementLocation
 from VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template import _esst3a_fex
 from VeraGridEngine.Templates.Rms.ieeex1_ieeest_rms_template import _quadratic_saturation_coefficients
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8b import initial_internal_exciter_voltage
@@ -83,8 +86,9 @@ class CascadedBrushlessParameters:
         self.se2: float = se2
 
 
-def build_ac7b_template(vf: VarFactory, name: str | None = None,
-                        parameters: CascadedBrushlessParameters | None = None) -> RmsModelTemplate:
+def build_cascaded_brushless_exciter(vf: VarFactory, name: str | None = None,
+                        parameters: CascadedBrushlessParameters | None = None,
+                        circuit: CascadedBrushlessCircuit | None = None) -> RmsModelTemplate:
     """Build cascaded voltage PID and field PI control with mixed feedback.
 
     Reference, supplement and signed excitation-limit additions oppose filtered
@@ -121,6 +125,7 @@ def build_ac7b_template(vf: VarFactory, name: str | None = None,
     :param vf: Shared native symbolic factory.
     :param name: Optional controller label.
     :param parameters: Independent cascaded-control and physical field settings.
+    :param circuit: Optional compound/self-excited supply and explicit takeover topology.
     :return: Native cascaded brushless excitation with explicit mixed feedback.
     :raises ValueError: Invalid domains, improper filters or magnetic calibration.
     """
@@ -139,6 +144,19 @@ def build_ac7b_template(vf: VarFactory, name: str | None = None,
         raise ValueError('Magnetic saturation requires two positive samples or two disabled samples')
     elif p.se1 > 0 and (min(p.e1,p.e2) <= 0 or p.e1 == p.e2 or (p.e2-p.e1)*(p.e2*p.se2-p.e1*p.se1) <= 0):
         raise ValueError('Saturation voltage and excess-field samples must be strictly monotonic')
+    else:
+        pass
+    if circuit is not None:
+        if not all(math.isfinite(value) for value in (circuit.ki,circuit.xl,circuit.theta,circuit.kc1,circuit.vbmax,circuit.kr)) or min(circuit.ki,circuit.xl,circuit.kc1,circuit.kr) < 0:
+            raise ValueError('Extended cascaded circuit coefficients must be finite and physically ordered')
+        elif not isinstance(circuit.source,CompoundExcitationSource) or not isinstance(circuit.power_supply,CascadedPowerSupply) or not isinstance(circuit.supplement_location,CompoundSupplementLocation):
+            raise ValueError('Cascaded supply or supplementary selection is invalid')
+        elif not isinstance(circuit.minimum_location,CascadedLimiterLocation) or circuit.minimum_location == CascadedLimiterLocation.FIELD_OUTPUT_GATE or not isinstance(circuit.maximum_location,CascadedLimiterLocation):
+            raise ValueError('Cascaded limiter selection is invalid')
+        elif circuit.power_supply == CascadedPowerSupply.SELF_EXCITED and circuit.kr <= 0:
+            raise ValueError('Self-excitation requires positive delivered-field power gain')
+        else:
+            pass
     else:
         pass
     c: ControlRealization = ControlRealization(vf,'AC7B' if name is None else name)
@@ -169,14 +187,28 @@ def build_ac7b_template(vf: VarFactory, name: str | None = None,
     current0: Var = c.parameter('Ifd0Pu',1.)
     voltage0: Var = c.parameter('Us0Pu',1.)
     terminal0: Var = c.parameter('Vt0Pu',1.)
-    auxiliary0: Var = c.parameter('Aux0Pu',0.)
+    auxiliary0: Expr = c.parameter('Aux0Pu',0.) if circuit is None else Const(0.)
+    supplement0: Expr = c.parameter('Vs0Pu',0.) if circuit is not None else Const(0.)
+    minimum0: Expr = c.parameter('Uel0Pu',0.) if circuit is not None else Const(0.)
+    maximum0: Expr = c.parameter('Oel0Pu',0.) if circuit is not None else Const(0.)
     sensed: Var = c.input('UsPu',voltage0)
     reference: Var = c.input('UsRefPu',voltage0)
-    supplement: Var = c.input('VsPu',Const(0.))
+    supplement: Var = c.input('VsPu',supplement0)
+    vr: Var | None = None
+    vi: Var | None = None
+    ir: Var | None = None
+    ii: Var | None = None
+    if circuit is not None:
+        vr = c.input('VrPu',Const(1.))
+        vi = c.input('ViPu',Const(0.))
+        ir = c.input('IrPu',Const(.5))
+        ii = c.input('IiPu',Const(0.))
+    else:
+        pass
     current: Var = c.input('IfdPu',current0)
-    terminal: Var = c.input('VtPu',terminal0)
-    minimum: Var = c.input('UelPu',Const(0.))
-    maximum: Var = c.input('OelPu',Const(0.))
+    terminal: Expr = c.input('VtPu',terminal0) if circuit is None else Const(1.)
+    minimum: Var = c.input('UelPu',minimum0)
+    maximum: Var = c.input('OelPu',maximum0)
     winding0: Expr = initial_internal_exciter_voltage(field0,kc*current0)
     winding: Var = vf.add_var('InternalVoltagePu_'+c.name)
     loss: Expr
@@ -196,28 +228,93 @@ def build_ac7b_template(vf: VarFactory, name: str | None = None,
         loss0 = coefficient*sym.max(winding0-threshold,Const(0.))**2
     equivalent0: Expr = ke*winding0+loss0+kd*current0
     equivalent: Var = c.algebraic('CurrentEquivalentPu',ke*winding+loss+kd*current,equivalent0)
-    supply0: Expr = Const(1.) if p.kp == 0 else kp*terminal0
-    supply: Expr = Const(1.) if p.kp == 0 else kp*terminal
+    delivered: Expr = winding*_esst3a_fex(sym.safe_divide(kc*current,winding,1.))
+    field: Var = c.algebraic('EfdPu',delivered,field0)
+    supply0: Expr
+    supply: Expr
+    if circuit is None:
+        supply0 = Const(1.) if p.kp == 0 else kp*terminal0
+        supply = Const(1.) if p.kp == 0 else kp*terminal
+    elif circuit.power_supply == CascadedPowerSupply.SELF_EXCITED:
+        self_gain: Var = c.parameter('KR',circuit.kr)
+        supply = self_gain*field
+        supply0 = self_gain*field0
+    else:
+        assert vr is not None and vi is not None and ir is not None and ii is not None
+        supply = build_compound_supply(c,vr,vi,ir,ii,equivalent,CompoundSupplyParameters(
+            kp=p.kp,ki=circuit.ki,xl=circuit.xl,theta=circuit.theta,kc=circuit.kc1,
+            vbmax=circuit.vbmax,source=circuit.source),voltage_gain=kp)
+        supply0 = supply
     inner0: Expr = equivalent0/supply0
     inner_error0: Expr = Const(0.) if p.kia > 0 else inner0/kpa
     outer0: Expr = kf1*field0+kf2*equivalent0+inner_error0
     error0: Expr = Const(0.) if p.kir > 0 else outer0/kpr
-    c.block.init_eqs[reference] = voltage0+error0-auxiliary0
+    if circuit is None:
+        c.block.init_eqs[reference] = voltage0+error0-auxiliary0
+    else:
+        c.block.init_eqs[reference] = voltage0+error0-supplement0-(minimum0 if circuit.minimum_location == CascadedLimiterLocation.ERROR_SUM else Const(0.))-(maximum0 if circuit.maximum_location == CascadedLimiterLocation.ERROR_SUM else Const(0.))
+        c.block.init_eqs[minimum] = error0-(supplement0 if circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE else Const(0.)) if circuit.minimum_location == CascadedLimiterLocation.ERROR_GATE else outer0 if circuit.minimum_location == CascadedLimiterLocation.VOLTAGE_OUTPUT_GATE else minimum0
+        c.block.init_eqs[maximum] = error0 if circuit.maximum_location == CascadedLimiterLocation.ERROR_GATE else outer0 if circuit.maximum_location == CascadedLimiterLocation.VOLTAGE_OUTPUT_GATE else inner0 if circuit.maximum_location == CascadedLimiterLocation.FIELD_OUTPUT_GATE else maximum0
     measured: Var = c.lag('MeasuredPu',sensed,tr,p.tr,voltage0)
     rate: Expr = c.washout('RateFeedbackPu',equivalent,tf3,p.tf3,kf3/tf3,equivalent0) if p.kf3 > 0 else Const(0.)
-    error: Expr = reference-measured+supplement+minimum+maximum-rate
+    error: Expr = reference-measured-rate
+    if circuit is None:
+        error = error+supplement+minimum+maximum
+    else:
+        error = error+(supplement if circuit.supplement_location == CompoundSupplementLocation.ERROR_SUM else Const(0.))+(minimum if circuit.minimum_location == CascadedLimiterLocation.ERROR_SUM else Const(0.))+(maximum if circuit.maximum_location == CascadedLimiterLocation.ERROR_SUM else Const(0.))
+    pre_minimum: Var = c.algebraic('PreMinimumInputPu',error,error0-(supplement0 if circuit is not None and circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE else Const(0.)))
+    if circuit is not None and circuit.minimum_location == CascadedLimiterLocation.ERROR_GATE:
+        error = sym.max(error,minimum)
+    else:
+        pass
+    if circuit is not None and circuit.supplement_location == CompoundSupplementLocation.AFTER_MINIMUM_GATE:
+        error = error+supplement
+    else:
+        pass
+    pre_maximum: Var = c.algebraic('PreMaximumInputPu',error,error0)
+    if circuit is not None and circuit.maximum_location == CascadedLimiterLocation.ERROR_GATE:
+        error = sym.min(error,maximum)
+    else:
+        pass
     derivative: Expr = c.washout('DerivativePu',error,tdr,p.tdr,kdr/tdr,error0) if p.kdr > 0 else Const(0.)
     outer_nonintegral: Expr = kpr*error+derivative
     outer_integral: Expr = c.differential(vf.add_var('VoltageIntegralPu_'+c.name),kir*error,outer0,vrmin-outer_nonintegral,vrmax-outer_nonintegral) if p.kir > 0 else Const(0.)
     outer: Var = c.algebraic('VoltageDemandPu',sym.hard_sat(outer_nonintegral+outer_integral,vrmin,vrmax),outer0)
-    delivered: Expr = winding*_esst3a_fex(sym.safe_divide(kc*current,winding,1.))
-    field: Var = c.algebraic('EfdPu',delivered,field0)
-    inner_error: Expr = outer-kf1*field-kf2*equivalent
+    selected_outer: Expr = sym.max(outer,minimum) if circuit is not None and circuit.minimum_location == CascadedLimiterLocation.VOLTAGE_OUTPUT_GATE else outer
+    pre_maximum_voltage: Var = c.algebraic('PreMaximumVoltagePu',selected_outer,outer0)
+    if circuit is not None and circuit.maximum_location == CascadedLimiterLocation.VOLTAGE_OUTPUT_GATE:
+        selected_outer = sym.min(selected_outer,maximum)
+    else:
+        pass
+    inner_error: Expr = selected_outer-kf1*field-kf2*equivalent
     inner_nonintegral: Expr = kpa*inner_error
     inner_integral: Expr = c.differential(vf.add_var('FieldIntegralPu_'+c.name),kia*inner_error,inner0,vamin-inner_nonintegral,vamax-inner_nonintegral) if p.kia > 0 else Const(0.)
     inner: Var = c.algebraic('FieldDemandPu',sym.hard_sat(inner_nonintegral+inner_integral,vamin,vamax),inner0)
     # Negative forcing is a separate capability floor, not an extra steady damping loss.
-    forcing: Var = c.algebraic('FieldForcingPu',sym.max(supply*inner,-kl*equivalent),equivalent0)
+    selected_inner: Expr = sym.min(inner,maximum) if circuit is not None and circuit.maximum_location == CascadedLimiterLocation.FIELD_OUTPUT_GATE else inner
+    forcing: Var = c.algebraic('FieldForcingPu',sym.max(supply*selected_inner,-kl*equivalent),equivalent0)
     winding_upper: Expr = (vfemax-kd*current-loss)/ke
     c.differential(winding,(forcing-equivalent)/te,winding0,vemin,winding_upper)
-    return c.finish((field,outer,inner),'Cascaded voltage PID and field PI with mixed feedback and bounded brushless field')
+    outputs: tuple[Var,...] = (field,outer,inner) if circuit is None else (field,pre_minimum,pre_maximum,outer,pre_maximum_voltage,inner)
+    return c.finish(outputs,'Cascaded voltage PID and field PI with mixed feedback and bounded brushless field')
+
+
+def build_ac7b_template(vf: VarFactory, name: str | None = None,
+                        parameters: CascadedBrushlessParameters | None = None) -> RmsModelTemplate:
+    """Build terminal-fed cascaded voltage PID and field PI excitation.
+
+    Seven inputs provide sensing, reference, supplement, field current, terminal
+    magnitude and signed minimum/maximum additions. Outputs are field voltage,
+    voltage PID and field PI demands. Six full-order memories balance mixed
+    field/current feedback and winding-current washout. KP=0 explicitly bypasses
+    terminal multiplication with unity supply. A -KL*VFE floor limits negative
+    forcing. See :func:`build_cascaded_brushless_exciter` for equations, per-unit
+    bases, initialization, structural reductions and operating-point constraints.
+
+    :param vf: Shared native symbolic factory.
+    :param name: Optional controller label.
+    :param parameters: Cascaded regulation and rotating-field coefficients.
+    :return: Native seven-input, three-output cascaded excitation controller.
+    :raises ValueError: Invalid domains or magnetic calibration.
+    """
+    return build_cascaded_brushless_exciter(vf,name,parameters)

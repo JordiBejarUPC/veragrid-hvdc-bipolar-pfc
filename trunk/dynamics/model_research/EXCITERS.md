@@ -768,4 +768,6 @@ unreviewed. See COMPOUND_COMMUTATOR_EXCITATION.md for equations and restrictions
 AC7B now has a physical cascaded PID/PI realization and matching supplied 33/35
 27-CON binding (34 inherited, 36 provisional). Mixed feedback, VFE rate feedback,
 KP=0 unity-supply bypass and the separate -KL*VFE forcing floor are explicit.
-See CASCADED_BRUSHLESS_EXCITATION.md; AC7C remains separately pending.
+See CASCADED_BRUSHLESS_EXCITATION.md. AC7C now adds explicitly selected
+compound/self-excited power and five takeover points; its ambiguous source KP=0
+rectified-potential case remains declined.

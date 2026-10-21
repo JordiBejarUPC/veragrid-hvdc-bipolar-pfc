@@ -604,3 +604,13 @@ Added matching supplied 33/35 source contracts and actual PSS/MNLEX initializati
 selected metadata/persistence/runtime batch passed (8 checks, 4.62 s). The shared
 DC4B regression passed 33 checks. Coverage: 117 reviewed, 328 pending, 155 native
 entries. AC7C primary diagrams are archived for the next separate implementation.
+
+## Selectable cascaded brushless excitation — 118/445
+
+Continued directly into AC7C with shared AC7B physics, explicit modern schema,
+compound or live-EFD self-excitation, five takeover points and proper auxiliary
+bias initialization. Source KP=0 rectified-potential semantics remain explicitly
+unreviewed. 26 native and 58 source checks passed. The 28-check disturbed-routing/
+metadata/persistence/compiled-runtime batch passed, including both power choices;
+16 affected AC7B native checks also passed. Native catalogue stays 155 because
+AC7C replaces its generated graph. No broad suite or vendor trajectory comparison.

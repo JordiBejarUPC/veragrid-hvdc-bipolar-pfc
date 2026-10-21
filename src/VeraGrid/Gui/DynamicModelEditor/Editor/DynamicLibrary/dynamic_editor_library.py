@@ -1421,6 +1421,8 @@ def build_international_standard_description(model: InternationalStandardModel) 
         description = 'Compound-transformer excitation with capability on total field forcing.'
     elif model == InternationalStandardModel.IEEEX3:
         description = 'Compound-transformer excitation with capability on rectified transformer supply.'
+    elif model == InternationalStandardModel.AC7C:
+        description = 'Cascaded PID/PI excitation with explicit takeover gates and compound or self-derived field power.'
     elif model == InternationalStandardModel.AC7B:
         description = 'Cascaded voltage PID and field PI with mixed field feedback, terminal supply and negative forcing capability.'
     elif model == InternationalStandardModel.ST6C:

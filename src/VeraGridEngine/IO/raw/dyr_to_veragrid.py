@@ -82,6 +82,8 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.iee
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st6c import CurrentLimitedFieldParameters, FieldRegulatorLimiterLocation, build_st6c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st5c import build_st5c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st5b import ParallelChannelExciterParameters, build_st5b_template
+from VeraGridEngine.Templates.Rms.cascaded_brushless_circuit import CascadedBrushlessCircuit, CascadedLimiterLocation, CascadedPowerSupply
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac7c import build_ac7c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac7b import CascadedBrushlessParameters, build_ac7b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8c import build_ac8c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8b import PidBrushlessExciterParameters, CompoundPidPowerCircuit, build_ac8b_template
@@ -278,6 +280,7 @@ def dynamic_binding(model: str) -> PsseDynamicBinding | None:
         ST6C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST6C),
         ST5C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST5C),
         ST5B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.ST5B),
+        AC7C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC7C),
         AC7B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC7B),
         AC8C=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC8C),
         AC8B=PsseDynamicBinding(PsseDynamicRole.EXCITER, InternationalStandardModel.AC8B),
@@ -823,8 +826,8 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             minimum_location=ExcitationLimiterLocation(record.icons[1]) if record.model.upper() == 'ST5C' else ExcitationLimiterLocation.REFERENCE_GATE,
             maximum_location=ExcitationLimiterLocation(record.icons[0]) if record.model.upper() == 'ST5C' else ExcitationLimiterLocation.REFERENCE_GATE)
         template = build_st5c_template(vf,name,parallel_parameters) if record.model.upper() == 'ST5C' else build_st5b_template(vf,name,parallel_parameters)
-    elif record.model.upper() == 'AC7B':
-        template = build_ac7b_template(vf,name,CascadedBrushlessParameters(
+    elif record.model.upper() in ('AC7B','AC7C'):
+        cascaded_parameters: CascadedBrushlessParameters = CascadedBrushlessParameters(
             tr=named_parameter(record,'TR'),
             kpr=named_parameter(record,'KPR'),
             kir=named_parameter(record,'KIR'),
@@ -851,7 +854,20 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             e1=named_parameter(record,'E1'),
             se1=named_parameter(record,'SE1'),
             e2=named_parameter(record,'E2'),
-            se2=named_parameter(record,'SE2')))
+            se2=named_parameter(record,'SE2'))
+        if record.model.upper() == 'AC7C':
+            if record.icons[5] == 1 and named_parameter(record,'KP') == 0:
+                raise ValueError('Modern cascaded KP=0 potential-supply bypass requires separate source review')
+            else:
+                pass
+            template = build_ac7c_template(vf,name,cascaded_parameters,CascadedBrushlessCircuit(
+                ki=named_parameter(record,'KI'),xl=named_parameter(record,'XL'),theta=named_parameter(record,'THETAP'),
+                kc1=named_parameter(record,'KC1'),vbmax=named_parameter(record,'VBMAX'),kr=named_parameter(record,'KR'),
+                source=CompoundExcitationSource(record.icons[4]),power_supply=CascadedPowerSupply(record.icons[5]),
+                minimum_location=CascadedLimiterLocation(record.icons[1]),maximum_location=CascadedLimiterLocation(record.icons[0]),
+                supplement_location=CompoundSupplementLocation(record.icons[3])))
+        else:
+            template = build_ac7b_template(vf,name,cascaded_parameters)
     elif record.model.upper() in ('AC8B','AC8C'):
         pid_brushless_parameters: PidBrushlessExciterParameters = PidBrushlessExciterParameters(
             tr=named_parameter(record,'TR'),
@@ -1220,7 +1236,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
     # Connections replace port references; capture the machine's operating-point
     # expression before the field port is rebound to the controller output.
     field_initial: Expr | Const | None = machine.init_eqs.get(machine.in_vars[3], None) if len(machine.in_vars) > 3 else None
-    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3','EXAC4','ESAC4A','AC4C','ESAC8B','BBSEX1','BUDCZT','ESST1A','ST1C','ST7B','ST7C','ST5B','ST5C','ST6C','AC7B','AC8B','AC8C','ST4C','ESST4B','IEET1B','EXNI','EXPIC1','DC4B','DC4C') or dc_kind is not None or electromechanical_kind is not None else None
+    controller_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('EXST2','EXST2A','ESST2A','IEEET3','IEEEX3','EXAC4','ESAC4A','AC4C','ESAC8B','BBSEX1','BUDCZT','ESST1A','ST1C','ST7B','ST7C','ST5B','ST5C','ST6C','AC7B','AC7C','AC8B','AC8C','ST4C','ESST4B','IEET1B','EXNI','EXPIC1','DC4B','DC4C') or dc_kind is not None or electromechanical_kind is not None else None
     pid_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model in ('PIDGOV','PIDGOVD','PIDGOVDU') else None
     fuel_reference_initial: Expr | Const | None = block.init_eqs.get(block.in_vars[2],None) if model in ('GGOV1','GGOV1D','GGOV1DU') else None
     rational_reference: Expr | Const | None = block.init_eqs.get(block.in_vars[1],None) if model == 'IVOGO' else None
@@ -1505,7 +1521,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             vf.add_connection(block.in_vars[4],underexcitation.out_vars[0])
         freeze_input(block,block.in_vars[5],vf,Const(0.))
         freeze_input(block,block.in_vars[1],vf,controller_reference_initial)
-    elif model in ('ESST4B','EXPIC1','ST4C','AC8C','ST6C'):
+    elif model in ('ESST4B','EXPIC1','ST4C','AC8C','ST6C','AC7C'):
         if field_initial is None or controller_reference_initial is None:
             raise ValueError('Compound PI exciter operating-point initialization is missing')
         else:
@@ -1523,24 +1539,24 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
             template.block.algebraic_eqs.append(port-expression)
             template.block.init_eqs[port] = expression
         bind_supplementary_voltage(template.block,block,block.in_vars[2],vf,stabilizer,None)
-        minimum_flag: int = record.icons[1] if model in ('AC8C','ST6C') else record.icons[2] if model == 'ST4C' else 1
-        if underexcitation is None and model in ('ST4C','AC8C','ST6C') and minimum_flag in ((2,4) if model == 'ST6C' else (2,3)):
+        minimum_flag: int = record.icons[1] if model in ('AC8C','ST6C','AC7C') else record.icons[2] if model == 'ST4C' else 1
+        if underexcitation is None and model in ('ST4C','AC8C','ST6C','AC7C') and minimum_flag in ((2,4) if model == 'ST6C' else (2,3)):
             vf.add_connection(block.in_vars[8],block.out_vars[1 if minimum_flag == 2 else 3])
         elif underexcitation is None:
             freeze_input(block,block.in_vars[8],vf,Const(0.))
         else:
             vf.add_connection(block.in_vars[8],underexcitation.out_vars[0])
-        if model in ('ST4C','AC8C','ST6C'):
-            if model in ('AC8C','ST6C'):
+        if model in ('ST4C','AC8C','ST6C','AC7C'):
+            if model in ('AC8C','ST6C','AC7C'):
                 freeze_named_parameter(block,'Ifd0Pu_'+controller.name,machine.out_vars[3],vf)
             else:
                 pass
-            maximum_flag: int = record.icons[0] if model in ('AC8C','ST6C') else record.icons[1]
+            maximum_flag: int = record.icons[0] if model in ('AC8C','ST6C','AC7C') else record.icons[1]
             freeze_named_parameter(block,'Oel0Pu_'+controller.name,Const(0.),vf)
             if maximum_flag in ((1,3) if model == 'ST6C' else (1,)):
                 freeze_input(block,block.in_vars[9],vf,Const(0.))
             else:
-                vf.add_connection(block.in_vars[9],block.out_vars[2 if maximum_flag == 2 else 4])
+                vf.add_connection(block.in_vars[9],block.out_vars[2 if maximum_flag == 2 else 5 if model == 'AC7C' and maximum_flag == 4 else 4])
         elif model == 'ESST4B':
             vf.add_connection(block.in_vars[9],block.out_vars[1])
         else:
@@ -2123,8 +2139,12 @@ def validate_dynamic_parameters(record: DyrRecord) -> None:
             raise ValueError('Selectable parallel excitation requires OEL/UEL selectors one or two')
         else:
             pass
-    elif model == 'AC7B':
+    elif model in ('AC7B','AC7C'):
         positive = ('KE','TE','VFEMAX')
+        if model == 'AC7C' and (len(record.icons) != 6 or record.icons[0] not in (1,2,3,4) or any(flag not in (1,2,3) for flag in record.icons[1:3]) or any(flag not in (1,2) for flag in record.icons[3:])):
+            raise ValueError('Modern cascaded excitation source/signal selections are invalid')
+        else:
+            pass
     elif model in ('AC8B','AC8C'):
         positive = ('KA','KE','TE','VFEMAX')
         if model == 'AC8C' and (len(record.icons) != 5 or any(flag not in (1,2,3) for flag in record.icons[:3]) or any(flag not in (1,2) for flag in record.icons[3:])):

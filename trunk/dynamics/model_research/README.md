@@ -2,10 +2,11 @@
 
 This folder records the evidence used to expand native RMS models and reviewed
 DYR import bindings. Work resumed on 2026-10-21 from **55 reviewed bindings**.
-Current coverage is **117 reviewed bindings** and **155 native catalogue entries**.
+Current coverage is **118 reviewed bindings** and **155 native catalogue entries**.
 A downloaded specification, a native template and an activated import binding
 are three different completion states.
 
+- [Detailed continuation handoff](HANDOFF.md): user requirements, architecture, exact current checkpoint, validation, Git state and AC6C/AC6C2 research to resume.
 - [Complete coverage ledger](MODEL_COVERAGE.csv): all 445 source identifiers and live per-profile schema/binding status.
 - [Rational filter controls](RATIONAL_FILTER_CONTROLS.md): IVOST electrical-power damping, IVOGO load balance and distinct stage limiting.
 - [Parallel-channel excitation](PARALLEL_CHANNEL_EXCITATION.md): bounded output-tracking compensators, active channel selection and moving field capability.

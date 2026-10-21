@@ -17,16 +17,19 @@ from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, InternationalStandardModel
 from tests.FileFormats.PSSe.test_psse_auxiliary_conversion import make_raw_case
+from tests.FileFormats.PSSe.test_psse_selectable_cascaded_brushless import selectable_cascaded_record
 from tests.FileFormats.PSSe.test_psse_cascaded_brushless_exciter import cascaded_brushless_record
 from tests.FileFormats.PSSe.test_psse_compound_commutator_exciter import compound_commutator_record
 from tests.FileFormats.PSSe.test_psse_current_limited_field_exciter import current_limited_field_record
 
 
-@pytest.mark.parametrize('model',(InternationalStandardModel.DC4C,InternationalStandardModel.ST6C,InternationalStandardModel.AC7B))
-def test_loaded_compound_exciter_runs_vectorized(model: InternationalStandardModel) -> None:
+@pytest.mark.parametrize('model,self_excited',((InternationalStandardModel.DC4C,False),(InternationalStandardModel.ST6C,False),
+    (InternationalStandardModel.AC7B,False),(InternationalStandardModel.AC7C,False),(InternationalStandardModel.AC7C,True)))
+def test_loaded_compound_exciter_runs_vectorized(model: InternationalStandardModel, self_excited: bool) -> None:
     """A real power-flow initialized network retains its field through compiled RMS execution.
 
-    :param model: Reviewed compound excitation controller.
+    :param model: Reviewed excitation controller.
+    :param self_excited: Select delivered-field power for the modern cascaded controller.
     """
     case: PsseCircuit = make_raw_case()
     source: str
@@ -34,8 +37,10 @@ def test_loaded_compound_exciter_runs_vectorized(model: InternationalStandardMod
         source = compound_commutator_record(source=1)
     elif model == InternationalStandardModel.ST6C:
         source = current_limited_field_record(source=1)
-    else:
+    elif model == InternationalStandardModel.AC7B:
         source = cascaded_brushless_record()
+    else:
+        source = selectable_cascaded_record(power_supply=2 if self_excited else 1)
     assert case.add_auxiliary(parse_dyr("1 'GENROU' '01' 8 .03 .4 .05 4 2 1.8 1.7 .3 .55 .25 .2 .09 .38 /\n"+source,version=35))
     grid: MultiCircuit = psse_to_veragrid(case,logger=Logger())
     grid.add_rms_events_group(gce.RmsEventsGroup(name='baseline'))

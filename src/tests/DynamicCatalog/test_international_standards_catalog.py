@@ -143,6 +143,7 @@ def test_imported_model_interfaces_and_symbol_names_are_editor_safe() -> None:
         (InternationalStandardModel.AC1C, 6, 3),
         (InternationalStandardModel.AC8B, 6, 3),
         (InternationalStandardModel.AC7B, 7, 3),
+        (InternationalStandardModel.AC7C, 10, 6),
         (InternationalStandardModel.AC8C, 10, 5),
         (InternationalStandardModel.ST4C, 10, 5),
         (InternationalStandardModel.ST6C, 10, 5),

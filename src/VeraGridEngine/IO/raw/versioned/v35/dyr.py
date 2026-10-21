@@ -40,6 +40,8 @@ class RawDyrV35(RawDyrV34):
             else:
                 return DynamicModelSchema(model.upper(),parent.parameters+('DBH','DBL','TRATE'),
                     parent.icon_names,parent.character_icon_names,parent.signed_icon_names)
+        elif model.upper() == 'AC7C':
+            return DynamicModelSchema('AC7C',('TR','KPR','KIR','KDR','TDR','VRMAX','VRMIN','KPA','KIA','VAMAX','VAMIN','KP','KL','KF1','KF2','KF3','TF3','KC','KD','KE','TE','VFEMAX','VEMIN','E1','SE1','E2','SE2','KI','XL','THETAP','KC1','VBMAX','KR'),('OEL','UEL','SCL','PSS','SW1','SW2'))
         elif model.upper() == 'ST6C':
             return DynamicModelSchema('ST6C',('TR','KPA','KIA','KDA','TDA','VAMAX','VAMIN','KFF','KM','KCI','KLR','ILR','VRMAX','VRMIN','KG','TG','VMMAX','VMMIN','TA','KP','KI','XL','THETAP','KC','VBMAX'),('OEL','UEL','SCL','SW1'))
         elif model.upper() == 'DC4C':
