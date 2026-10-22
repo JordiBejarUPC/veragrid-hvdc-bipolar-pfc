@@ -909,6 +909,9 @@ class JitAdSolver:
         """
         t_start = time.time()
         method = self.method
+        # Resolve diagnostic labels once, including the backward-Euler BDF2 startup.
+        method_label: str = method.value
+        backward_euler_label: str = DynamicIntegrationMethod.DaeBackEuler.value
 
         converged: bool = True
         well_initialized: bool = True
@@ -1123,6 +1126,8 @@ class JitAdSolver:
                 effective_method: DynamicIntegrationMethod = (
                     DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
                 )
+                # Reuse the selected label across every Newton iteration of this step.
+                effective_method_label: str = backward_euler_label if bdf2_startup_pending else method_label
                 kernel_list = self.jit_kernels_ad[effective_method]
                 current_jacobian = self.jit_jacobian_ad[effective_method]
 
@@ -1151,7 +1156,7 @@ class JitAdSolver:
                         step_idx=int(i),
                         newton_iter=int(k),
                         phase="jit_ad",
-                        method=str(effective_method),
+                        method=effective_method_label,
                     )
 
                     # The residual buffer is reused across Newton iterations so
