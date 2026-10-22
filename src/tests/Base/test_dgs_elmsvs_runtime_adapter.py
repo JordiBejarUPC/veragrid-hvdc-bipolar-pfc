@@ -149,6 +149,21 @@ def test_elmsvs_slot_contract_rejects_incomplete_equipment_boundary() -> None:
     assert not is_dgs_elmsvs_direct_slot_contract(direct_result=direct_result)
 
 
+def test_elmsvs_slot_contract_accepts_canonical_connected_cable_names() -> None:
+    """Accept native ElmSvs names when BlkSig proves the public contract."""
+    template: RmsModelTemplate = build_elmsvs_control_template_for_test()
+    direct_result: DgsDirectRootBuildResult = _build_elmsvs_direct_result(
+        template=template,
+        slot_outputs=list(["qmax;qmin,Qfixcap,ysvs,nxcap;nfixcap"]),
+    )
+    equipment_entry: ElmCompInstanceEntry = direct_result.direct_entries[0]
+    equipment_entry.connected_outputs = list([
+        "ysvs", "qreact", "qcap", "qfixcap", "nxcap", "nfixcap",
+    ])
+    equipment_entry.connected_inputs = list(["bsvs"])
+    assert is_dgs_elmsvs_direct_slot_contract(direct_result=direct_result)
+
+
 def test_elmsvs_susceptance_seed_uses_visible_safe_division() -> None:
     """Reconstruct susceptance from Q, Sbase and squared terminal voltage.
 

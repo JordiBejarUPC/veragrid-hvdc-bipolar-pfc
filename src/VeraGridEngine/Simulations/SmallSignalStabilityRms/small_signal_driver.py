@@ -11,7 +11,7 @@ import math
 import time
 import scipy.sparse as sp
 
-from typing import Union, Any
+from typing import Union, Any, NamedTuple
 
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -29,6 +29,19 @@ from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface impo
 from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import resolve_sparse_lu_provider
 
 
+class RmsDaeLinearization(NamedTuple):
+    """Unreduced RMS DAE at the driver's initialized operating point."""
+
+    x: Vec
+    dx: Vec
+    fx: sp.csc_matrix
+    fy: sp.csc_matrix
+    gx: sp.csc_matrix
+    gy: sp.csc_matrix
+    state_vars: list
+    algebraic_vars: list
+
+
 def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[Mat, Mat]:
     """
     Small Signal Stability analysis state matrix computation.
@@ -38,6 +51,12 @@ def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[
     :param dx: Vec. Derivatives value at assessment time
     :return
     """
+    if problem.get_states_number() == 0:
+        raise ValueError(
+            "Small-signal analysis requires at least one differential RMS state; "
+            "the compiled RMS problem contains only algebraic equations"
+        )
+
     h = problem.get_dt_value()
     # h = 0.001
     fx: sp.csc_matrix = problem.get_j11(x, dx, h).tocsc()  # ∂f/∂x
@@ -749,6 +768,38 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         """
         # Run the dynamic simulation
         self.run_small_signal_stability()
+
+    def get_dae_linearization(self, residual_tolerance: float = 1e-7) -> RmsDaeLinearization:
+        """Return the initialized, unreduced DAE Jacobian for port studies.
+
+        This entry point uses the RMS problem and initialization already owned
+        by this driver. It currently applies to assessment time zero; a later
+        assessment requires the time-domain trajectory used by ``run``.
+        """
+        if self.assessment_time != 0:
+            raise ValueError("DAE port linearization requires ss_assessment_time=0")
+        x = self.problem.get_x0()
+        dx = self.problem.get_dx0()
+        state_residual = self.problem.rhs_state(x, dx)
+        algebraic_residual = self.problem.rhs_algebraic(x, dx)
+        maximum_residual = max(
+            float(np.max(np.abs(state_residual), initial=0.0)),
+            float(np.max(np.abs(algebraic_residual), initial=0.0)),
+        )
+        if not np.isfinite(maximum_residual) or maximum_residual > residual_tolerance:
+            raise RuntimeError(
+                f"RMS operating point is not an equilibrium: residual={maximum_residual:g}"
+            )
+        h = self.problem.get_dt_value()
+        return RmsDaeLinearization(
+            x=x, dx=dx,
+            fx=self.problem.get_j11(x, dx, h).tocsc(),
+            fy=self.problem.get_j12(x, dx, h).tocsc(),
+            gx=self.problem.get_j21(x, dx, h).tocsc(),
+            gy=self.problem.get_j22(x, dx, h).tocsc(),
+            state_vars=list(self.problem.state_vars),
+            algebraic_vars=list(self.problem.algebraic_vars),
+        )
 
     def run_small_signal_stability(self) -> None:
         """

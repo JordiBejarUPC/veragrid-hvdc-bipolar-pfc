@@ -47,3 +47,8 @@ LOCAL_VERAGRID_NOTES.md
 trunk/tensygrid/precomputed_builds/
 trunk/tensygrid/venv_bash/
 /trunk/hpc_contingencies/results.db
+
+# Local Mosaic system data may contain sensitive network information.
+/trunk/dynamics/mosaic/*.dgs
+/trunk/dynamics/mosaic/*.pfd
+/trunk/dynamics/mosaic/*.veragrid

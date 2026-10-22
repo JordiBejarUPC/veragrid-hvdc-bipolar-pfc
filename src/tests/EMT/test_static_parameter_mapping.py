@@ -832,6 +832,29 @@ def test_existing_generator_mapping_values_remain_unchanged() -> None:
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.X0), 0.08)
 
 
+def test_legacy_generator_fixed_injection_keys_remain_loadable() -> None:
+    """Load old DGS ElmSym shells that used generic Pl0/Ql0 keys."""
+    grid: SimpleNamespace = _make_grid(sbase=100.0)
+    generator: Generator = Generator(name="legacy", P=75.5, Q=-12.0)
+    generator.bus = Bus(name="bus", Vnom=20.0)
+    block: Block = _make_block(dict({
+        ParamPowerFlowReferenceType.Pl0: _make_var("Pl0"),
+        ParamPowerFlowReferenceType.Ql0: _make_var("Ql0"),
+    }))
+    problem_mapping: dict[Var, Const] = dict()
+
+    assign_static_api_object_mapping_for_device(
+        grid=grid,
+        device=generator,
+        mdl=block,
+        problem_mapping=problem_mapping,
+        logger=None,
+    )
+
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.Pl0) == pytest.approx(0.755)
+    assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.Ql0) == pytest.approx(-0.12)
+
+
 def test_generator_nominal_frequency_mapping_uses_device_frequency() -> None:
     """Generator static mapping must expose its canonical device frequency."""
     grid: SimpleNamespace = _make_grid(fbase=60.0)

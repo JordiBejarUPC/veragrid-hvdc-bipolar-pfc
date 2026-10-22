@@ -3671,6 +3671,26 @@ def assign_generator_static_api_mapping(
         device_name=device_name,
         problem_mapping=problem_mapping,
     )
+    # Compatibility for archives produced before the DGS ElmSym fallback was
+    # changed to generator_p_pu/generator_q_pu.  The old fallback used the
+    # generic fixed-injection Pl0/Ql0 contract.  Assignment remains opt-in:
+    # normal generator templates expose neither key and are unaffected.
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.Pl0,
+        value=float(generator.P) / float(grid.Sbase),
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
+    assign_api_mapping_value_if_present(
+        mdl=mdl,
+        key=ParamPowerFlowReferenceType.Ql0,
+        value=float(generator.Q) / float(grid.Sbase),
+        logger=logger,
+        device_name=device_name,
+        problem_mapping=problem_mapping,
+    )
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.Pmin,
