@@ -6,7 +6,7 @@
 """
 Sparse LU backends driven by an installed native LU runtime module.
 
-Native LU runtime contract (KLU today, GSLV later). A runtime is a Python module
+Native LU runtime contract. A runtime is a Python module
 object located only by import name, exposing:
 
 - ``analyze(indptr, indices, n) -> symbolic``
@@ -21,8 +21,7 @@ Arrays are a canonical CSC pattern (sorted indices, no duplicates) with int32
 C-contiguous vectors. Failures raise ``RuntimeError``. A numeric object may depend on
 its symbolic object, so callers keep both alive together. Handles are used by one
 thread at a time. KLU is provided by ``cvxoptklu._klu_native`` (distribution
-``veragrid-cvxoptklu``); GSLV must expose the same contract as the attribute
-``pygslv.sparse_lu`` of the licensed ``pygslv`` module.
+``veragrid-cvxoptklu``).
 """
 
 from __future__ import annotations
@@ -310,11 +309,12 @@ def validate_native_lu_runtime(runtime: Any) -> str:
     :param runtime: Candidate runtime object.
     :return: Empty string when complete, otherwise a description of the missing part.
     """
+    problem: str
     try:
         complete: bool = (callable(runtime.analyze) and callable(runtime.factorize)
                           and callable(runtime.refactor) and callable(runtime.solve_into))
     except AttributeError as error:
-        problem: str = "does not implement the native LU contract (" + str(error) + ")"
+        problem = "does not implement the native LU contract (" + str(error) + ")"
     else:
         if complete:
             problem = ""
@@ -335,11 +335,12 @@ def load_native_lu_runtime(module_name: str, top_level_module: str, distribution
     :param distribution_name: Distribution to name in diagnostics and to read the installed version from.
     :return: Loaded module (or None) and the unavailability reason (empty when loaded).
     """
+    result: Tuple[ModuleType | None, str]
     try:
         runtime: ModuleType = importlib.import_module(module_name)
     except ModuleNotFoundError as error:
         if error.name == top_level_module:
-            result: Tuple[ModuleType | None, str] = (None, f"{distribution_name} is not installed; install it in this Python environment and restart VeraGrid")
+            result = (None, f"{distribution_name} is not installed; install it in this Python environment and restart VeraGrid")
         else:
             result = (None, optional_dependency_failure(distribution_name, error))
     except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError, SystemError) as error:

@@ -3838,7 +3838,6 @@ class SparseSolver(Enum):
     GMRES = 'GMRES'
     UMFPACK = 'UmfPack'
     UMFPACKTriangular = 'UmfPackTriangular'
-    GSLV = 'GSLV'  # Native LU runtime of the licensed pygslv package (pygslv.sparse_lu)
 
     def __str__(self) -> str:
         """Return the enum value as text."""

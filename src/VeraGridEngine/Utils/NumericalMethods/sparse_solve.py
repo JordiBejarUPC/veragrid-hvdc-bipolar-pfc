@@ -3,14 +3,48 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+"""
+Selection of sparse linear solvers by SparseSolver.
+
+Two faces share this single selection point:
+
+- One-shot solves: get_linear_solver returns a stateless f(A, b). Power flow
+  and OPF use it.
+- Factorisation-reusing providers: resolve_sparse_lu_provider returns a
+  provider whose backends analyse a pattern once and refactorise its values.
+  EMT, RMS and small-signal use it. The selected provider is used when it is
+  available; otherwise the reason is reported and the SciPy SuperLU provider is
+  used. Native runtimes are imported lazily, by name only, the first time a
+  selection needs them, and the result is cached for the process; installing a
+  runtime takes effect after restarting VeraGrid.
+"""
+
+from __future__ import annotations
+
+import warnings
+from functools import lru_cache
+from types import ModuleType
+
 import numpy as np
 from enum import Enum
-from typing import Union
+from typing import Tuple, Union
 from collections.abc import Callable
-from scipy.sparse import csr_matrix, csc_matrix
-from VeraGridEngine.basic_structures import Vec, Mat
+from scipy.sparse import csr_matrix, csc_matrix, spmatrix
+from scipy.sparse.linalg import MatrixRankWarning
+from VeraGridEngine.basic_structures import CscMat, Logger, Vec, Mat
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
+    SparseLinearFactorizationHandle,
+    SparseLinearSolverBackend,
+    SparseLinearSolverBackendProvider,
+)
+from VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend import (
+    NativeLuRuntimeBackendProvider,
+    load_native_lu_runtime,
+)
 
 
 # list of available linear algebra frameworks
@@ -171,3 +205,104 @@ def get_linear_solver(solver_type: SparseSolver = preferred_type) -> Callable[[c
 
     else:
         return scipy_spsolve
+
+
+def report_sparse_solver_warning(message: str, logger: Logger | None) -> None:
+    """
+    Report a sparse solver selection warning.
+
+    :param message: Warning text.
+    :param logger: Logger receiving the warning; a RuntimeWarning attributed to the caller of the reporting function is emitted when None.
+    :return: None.
+    """
+    if logger is None:
+        warnings.warn(message, RuntimeWarning, stacklevel=3)
+    else:
+        logger.add_warning(message)
+
+
+@lru_cache(maxsize=1)
+def _load_klu_provider() -> NativeLuRuntimeBackendProvider:
+    """
+    Load the native KLU runtime once per process.
+
+    :return: KLU provider, available or carrying its unavailability reason.
+    """
+    runtime: ModuleType | None
+    reason: str
+    runtime, reason = load_native_lu_runtime("cvxoptklu._klu_native", "cvxoptklu", "veragrid-cvxoptklu")
+    return NativeLuRuntimeBackendProvider("native_klu", SparseSolver.KLU, runtime, reason)
+
+
+def get_sparse_lu_provider_status(solver_type: SparseSolver) -> Tuple[SparseLinearSolverBackendProvider | None, str]:
+    """
+    Return the factorisation-reusing provider registered for a sparse solver, without any fallback.
+
+    :param solver_type: Requested sparse solver.
+    :return: The available provider and an empty reason, or None and the reason it cannot be used.
+    """
+    if solver_type == SparseSolver.SuperLU:
+        result: Tuple[SparseLinearSolverBackendProvider | None, str] = (SuperLUSparseBackendProvider(), "")
+    elif solver_type == SparseSolver.KLU:
+        native: NativeLuRuntimeBackendProvider = _load_klu_provider()
+        if native.is_available():
+            result = (native, "")
+        else:
+            result = (None, native.get_unavailable_reason())
+    else:
+        result = (None, "no factorisation-reusing provider is registered for " + solver_type.value)
+    return result
+
+
+def resolve_sparse_lu_provider(solver_type: SparseSolver, logger: Logger | None) -> SparseLinearSolverBackendProvider:
+    """
+    Resolve the selected factorisation-reusing provider, falling back to SciPy SuperLU with a reported reason.
+
+    :param solver_type: Requested sparse solver.
+    :param logger: Logger receiving the fallback warning; a RuntimeWarning is emitted when None.
+    :return: The selected provider when available, otherwise the SciPy SuperLU provider.
+    """
+    provider: SparseLinearSolverBackendProvider | None
+    reason: str
+    provider, reason = get_sparse_lu_provider_status(solver_type)
+    if provider is not None:
+        result: SparseLinearSolverBackendProvider = provider
+    else:
+        report_sparse_solver_warning(f"Sparse LU solver {solver_type.value} is unavailable: {reason}. Using SciPy SuperLU.", logger)
+        result = SuperLUSparseBackendProvider()
+    return result
+
+
+def solve_sparse_system_once(matrix: spmatrix, rhs: Vec, provider: SparseLinearSolverBackendProvider | None) -> Vec:
+    """
+    Solve one sparse linear system with the selected LU provider, keeping no state.
+
+    A provider that is None or reports SparseSolver.SuperLU solves exactly with
+    scipy.sparse.linalg.spsolve, including its in-place canonicalisation of
+    ``matrix``. Any other provider factorizes a canonical float64 copy, so
+    ``matrix`` is left untouched. A RuntimeError raised by the provider (for
+    example, KLU on a singular system) is reported as spsolve reports it: a
+    MatrixRankWarning and an all-NaN solution. Other exceptions propagate.
+
+    :param matrix: Square sparse system matrix.
+    :param rhs: Right-hand side vector.
+    :param provider: Selected sparse LU provider, or None for SciPy SuperLU.
+    :return: Solution vector.
+    """
+    if provider is None or provider.get_solver_type() == SparseSolver.SuperLU:
+        solution: Vec = scipy_spsolve(matrix, rhs)
+    else:
+        system: CscMat = csc_matrix(matrix).astype(np.float64, copy=True)
+        system.sum_duplicates()
+        system.sort_indices()
+        n_rows: int = int(system.shape[0])
+        backend: SparseLinearSolverBackend = provider.create_backend(system, system.data)
+        right_hand_side: Vec = np.ascontiguousarray(rhs, dtype=np.float64).ravel()
+        solution = np.zeros(n_rows, dtype=np.float64)
+        try:
+            handle: SparseLinearFactorizationHandle = backend.factorize(system, None)
+            handle.solve_into(right_hand_side, solution)
+        except RuntimeError:
+            warnings.warn("Matrix is exactly singular", MatrixRankWarning, stacklevel=2)
+            solution = np.full(n_rows, np.nan, dtype=np.float64)
+    return solution

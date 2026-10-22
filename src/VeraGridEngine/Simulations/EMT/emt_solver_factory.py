@@ -14,12 +14,12 @@ from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import St
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
+from VeraGridEngine.Utils.NumericalMethods.sparse_solve import report_sparse_solver_warning
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SparseSolver
 from collections.abc import Callable
 from typing import Any
-import warnings
 
 
 EMT_SOLVER_CLASS_MAP = {
@@ -116,10 +116,7 @@ def build_emt_solver(options: EmtOptions,
             # These solvers keep their own linear algebra; make the ignored selection visible.
             ignored_message: str = (f"sparse_solver {options.sparse_solver.value} is ignored by the "
                                     f"{options.solver_type.value} EMT solver")
-            if logger is None:
-                warnings.warn(ignored_message, RuntimeWarning, stacklevel=2)
-            else:
-                logger.add_warning(ignored_message)
+            report_sparse_solver_warning(ignored_message, logger)
         else:
             pass
         return solver_cls(problem=problem,

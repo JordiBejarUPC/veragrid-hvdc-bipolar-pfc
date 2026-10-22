@@ -19,7 +19,7 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import MatrixRankWarning, spsolve, splu
 
-import VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection as sparse_selection
+import VeraGridEngine.Utils.NumericalMethods.sparse_solve as sparse_solve
 from tests.Base.test_dynamic_results_save_load import _build_rms_driver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -303,7 +303,7 @@ def _klu_provider_or_skip() -> SparseLinearSolverBackendProvider:
     """
     provider: SparseLinearSolverBackendProvider | None
     reason: str
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.KLU)
+    provider, reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.KLU)
     if provider is None:
         pytest.skip("native KLU unavailable: " + reason)
     else:
@@ -414,8 +414,8 @@ def test_solve_once_superlu_or_none_is_exactly_spsolve() -> None:
     golden: List[str]
     matrix, rhs, golden = _square_case()
     expected: Vec = spsolve(matrix.copy(), rhs)
-    assert np.array_equal(sparse_selection.solve_sparse_system_once(matrix.copy(), rhs, None), expected)
-    assert np.array_equal(sparse_selection.solve_sparse_system_once(matrix.copy(), rhs, SuperLUSparseBackendProvider()), expected)
+    assert np.array_equal(sparse_solve.solve_sparse_system_once(matrix.copy(), rhs, None), expected)
+    assert np.array_equal(sparse_solve.solve_sparse_system_once(matrix.copy(), rhs, SuperLUSparseBackendProvider()), expected)
 
 
 def test_solve_once_native_provider_copies_noncanonical_input() -> None:
@@ -437,13 +437,13 @@ def test_solve_once_native_provider_copies_noncanonical_input() -> None:
     indices_before: np.ndarray = matrix.indices.copy()
     assert not matrix.has_canonical_format
 
-    solution: Vec = sparse_selection.solve_sparse_system_once(matrix, rhs, provider)
+    solution: Vec = sparse_solve.solve_sparse_system_once(matrix, rhs, provider)
 
     assert runtime.solves == 1
     assert solution.dtype == np.float64 and solution.shape == (3,)
     assert np.allclose(solution, spsolve(csc_matrix(matrix.toarray()), rhs), rtol=0.0, atol=1e-12)
     assert np.array_equal(matrix.data, data_before) and np.array_equal(matrix.indices, indices_before)
-    assert np.allclose(sparse_selection.solve_sparse_system_once(stacked, rhs, provider),
+    assert np.allclose(sparse_solve.solve_sparse_system_once(stacked, rhs, provider),
                        spsolve(csc_matrix(stacked.toarray()), rhs), rtol=0.0, atol=1e-12)
 
 
@@ -457,7 +457,7 @@ def test_solve_once_native_contract_violation_propagates() -> None:
     runtime: CountingScipyLuRuntime
     provider, runtime = _fake_native_provider()
     with pytest.raises(ValueError):
-        sparse_selection.solve_sparse_system_once(csc_matrix(np.ones((2, 3))), np.ones(2), provider)
+        sparse_solve.solve_sparse_system_once(csc_matrix(np.ones((2, 3))), np.ones(2), provider)
     assert runtime.solves == 0
 
 
@@ -474,7 +474,7 @@ def test_solve_once_real_klu_singular_matches_spsolve(dense: List[List[float]]) 
     with pytest.warns(MatrixRankWarning, match="Matrix is exactly singular"):
         reference: Vec = spsolve(matrix.copy(), np.ones(2))
     with pytest.warns(MatrixRankWarning, match="Matrix is exactly singular"):
-        solution: Vec = sparse_selection.solve_sparse_system_once(matrix, np.ones(2), provider)
+        solution: Vec = sparse_solve.solve_sparse_system_once(matrix, np.ones(2), provider)
     assert solution.dtype == np.float64 and solution.shape == (2,)
     assert np.all(np.isnan(solution)) and np.all(np.isnan(reference))
 
