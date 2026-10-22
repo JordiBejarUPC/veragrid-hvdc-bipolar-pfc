@@ -1145,11 +1145,6 @@ class JitAdSolver:
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
-                    # Check in Python, outside fastmath, before assembling a candidate.
-                    if not np.all(np.isfinite(x_iter)):
-                        break
-                    else:
-                        pass
                     total_newton_iterations += 1
                     ctx = NewtonSolveContext(
                         t=float(t_curr),
@@ -1172,12 +1167,6 @@ class JitAdSolver:
                         x_prev2=x_prev2,
                         residual_out=res,
                     )
-
-                    # The compiled norm may hide NaN entries; inspect the full buffer.
-                    if not np.all(np.isfinite(res)):
-                        break
-                    else:
-                        pass
 
                     if res_norm_inf < self._newton_tolerance:
                         substep_converged = True
@@ -1216,17 +1205,22 @@ class JitAdSolver:
                     else:
                         pass
 
-                    if use_dense_solver:
-                        dense_J = J.toarray()
-                        if diagnostics_enabled:
-                            delta = dense_solve(dense_J, -res, ctx)
+                    try:
+                        if use_dense_solver:
+                            dense_J = J.toarray()
+                            if diagnostics_enabled:
+                                delta = dense_solve(dense_J, -res, ctx)
+                            else:
+                                delta = np.linalg.solve(dense_J, -res)
                         else:
-                            delta = np.linalg.solve(dense_J, -res)
-                    else:
-                        if diagnostics_enabled:
-                            delta = sparse_solve(J, -res, ctx)
-                        else:
-                            delta = sp.linalg.spsolve(J, -res)
+                            if diagnostics_enabled:
+                                delta = sparse_solve(J, -res, ctx)
+                            else:
+                                delta = sp.linalg.spsolve(J, -res)
+                    except (FloatingPointError, np.linalg.LinAlgError):
+                        # Reject numerical solve failures through the existing boundary
+                        # resolution path before committing any candidate or history.
+                        break
 
                     if diag_cfg.enable_backtracking:
                         backtracking_residual_evaluator.set_context(
