@@ -1210,8 +1210,11 @@ class JitAdSolver:
                     # else:
                     #     pass
 
-                    if diagnostics_enabled:
+                    # Skip the optional algebraic-block check independently of other diagnostics.
+                    if diag_cfg.enable_index1_check:
                         maybe_check_index1(J, n_states, ctx=ctx, config=diag_cfg)
+                    else:
+                        pass
 
                     if use_dense_solver:
                         dense_J = J.toarray()
