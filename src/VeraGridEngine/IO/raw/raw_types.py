@@ -9,7 +9,7 @@ Aggregate RAW object typing aliases across supported PSSE versions.
 from typing import TypeAlias
 from VeraGridEngine.IO.raw.versioned.base.sub import RawSub
 from VeraGridEngine.IO.raw.versioned.base.mon import RawMon
-from VeraGridEngine.IO.raw.versioned.base.con import RawCon
+from VeraGridEngine.IO.raw.versioned.base.con_ import RawCon
 from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr
 from VeraGridEngine.IO.raw.versioned.base.seq import RawSeq
 from VeraGridEngine.IO.raw.versioned.base.rop import RawRop

@@ -2,7 +2,7 @@
 """POM 33.10 section 8.1.4 defines legacy events; no categories or node-breaker records. Extended shunt controls arrived in 35.2."""
 from VeraGridEngine.IO.raw.psse_auxiliary import PsseVersion, BusInputMode
 from VeraGridEngine.IO.raw.versioned.base.auxiliary import FeatureSupport
-from VeraGridEngine.IO.raw.versioned.base.con import RawCon
+from VeraGridEngine.IO.raw.versioned.base.con_ import RawCon
 
 
 class RawConV33(RawCon):
