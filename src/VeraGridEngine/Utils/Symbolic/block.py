@@ -3137,7 +3137,7 @@ class Block:
             },
 
             "external_mapping": {
-                k: _expr_to_dict(v) if v is not None else None
+                k.value: _expr_to_dict(v) if v is not None else None
                 for k, v in self.external_mapping.items()
             },
 
@@ -3303,6 +3303,9 @@ class Block:
             block.dynamic_model_contract = dynamic_model_contract_from_data(
                 contract_record
             )
+            # The typed contract takes precedence over legacy top-level metadata.
+            block.modal_template_kind = block.dynamic_model_contract.modal_template_kind
+            block.modal_template_config = block.dynamic_model_contract.modal_template_config
             contract_version_data: object = contract_record["version"]
             if (
                     isinstance(contract_version_data, int)

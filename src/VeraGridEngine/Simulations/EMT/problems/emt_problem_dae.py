@@ -5674,6 +5674,12 @@ class EmtProblemDae(EmtProblemTemplate):
             active_runtime_eqs[self._runtime_mode_slice]
         )
 
+        # The compiled kernel still belongs to the previous group. Disable and drop
+        # it before the initial runtime values of this group are evaluated below,
+        # so they come from this group's equations; it is rebuilt at the end.
+        self._runtime_parameter_kernel = None
+        self._runtime_parameter_kernel_enabled = False
+
         # Rebuild the unified event-equation vector without concatenating lists,
         # preserving the continuous-then-mode ordering expected by the solver.
         self._event_parameters_eqs = list(self._runtime_continuous_eqs)
@@ -7800,6 +7806,10 @@ class EmtProblemDae(EmtProblemTemplate):
             continuous_parameter_count: int = len(self._runtime_continuous_eqs)
             if runtime_idx < continuous_parameter_count:
                 self._runtime_continuous_eqs[runtime_idx] = resolved_expression
+                # The compiled kernel inlines the continuous equations it was generated
+                # from; drop it so the next compiled evaluation rebuilds it from the
+                # updated equation instead of returning the previous value.
+                self._runtime_parameter_kernel = None
             else:
                 mode_index: int = runtime_idx - continuous_parameter_count
                 if mode_index < len(self._runtime_mode_eqs):

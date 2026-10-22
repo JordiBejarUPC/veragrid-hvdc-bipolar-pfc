@@ -591,7 +591,7 @@ class JitSymbolicSolver:
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer', '_trial_residual_evaluator',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time',
         '_max_residual_inf_fail', '_max_state_residual_inf_fail', '_cancel_checker', '_progress_signal',
-        '_newton_tolerance'
+        '_newton_tolerance', '_use_compiled_runtime_parameters'
     ]
 
     def __init__(self,
@@ -609,7 +609,8 @@ class JitSymbolicSolver:
                  max_state_residual_inf_fail: float = np.inf,
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
-                 newton_tolerance: float = 1.0e-6)-> None:
+                 newton_tolerance: float = 1.0e-6,
+                 use_compiled_runtime_parameters: bool = True)-> None:
         """
         :param problem: The DAE problem definition.
         :param t0: Initial time.
@@ -623,9 +624,12 @@ class JitSymbolicSolver:
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :param progress_signal: Optional progress signal updated during the simulation loop.
         :type progress_signal: DummySignal | None
+        :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at
+            the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.
         """
         self.jit_compiler = None
         self.problem = problem
+        self._use_compiled_runtime_parameters: bool = bool(use_compiled_runtime_parameters)
         self.t0 = t0
         self.h = h
         self.method = method
@@ -963,6 +967,14 @@ class JitSymbolicSolver:
         :param boundary_updater: Optional override for the problem boundary updater.
         :return: A tuple containing the time vector and the state trajectory matrix. Tuple[Vec, Mat]
         """
+        # Problem construction, initialization and event-group selection are complete
+        # here. Activate the compiled runtime-parameter evaluator before the boundary
+        # updater reset evaluates the runtime parameters, as StructuralCompiledSolver does.
+        if self._use_compiled_runtime_parameters:
+            self.problem.enable_compiled_runtime_parameter_evaluator()
+        else:
+            pass
+
         t_start = time.time()
         method = self.method
 

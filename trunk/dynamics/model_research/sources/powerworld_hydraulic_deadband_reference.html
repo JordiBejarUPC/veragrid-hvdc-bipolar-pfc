@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-toc-path="Transient Stability Add-On (TS)|Transient Models|Generator|Governors (Mechanical Controls)|[%=System.LinkedTitle%]" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+        <meta http-equiv="Pragma" content="no-cache" />
+        <meta http-equiv="Expires" content="0" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Governor Model: HYGOV and HYGOVD</title>
+        <!--<meta http-equiv="refresh" content="600" />-->
+        <!--<script type="text/javascript" src="Revision.js?$Rev$">
+        </script>-->
+        <!--<script type="text/javascript" src="/site-script.js?<?php echo time(); ?>"></script>-->
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <link href="../../Skins/Default/Stylesheets/Components/Print.css" rel="stylesheet" type="text/css" data-mc-generated="True" />
+        <style>
+        </style>
+        <link href="../PowerWorld_Aug2015.css" rel="stylesheet" type="text/css" />
+        <link href="../Resources/TableStyles/Parameters Table.css" rel="stylesheet" data-mc-stylesheet-type="table" />
+        <script src="../../Resources/Scripts/jquery.min.js" type="text/javascript">
+        </script>
+        <script src="../../Resources/Scripts/purify.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js" type="text/javascript" defer="defer">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js" type="text/javascript" defer="defer">
+        </script>
+        <script type="text/javascript">/* <![CDATA[ */		
+			var _gaq = _gaq || [];
+			_gaq.push(['_setAccount', 'UA-26738028-1']);
+			_gaq.push(['_trackPageview']);
+
+			(function() {
+			var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+			ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+			var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+		})();/* ]]> */</script>
+    </head>
+    <body>
+        <p class="MCWebHelpFramesetLink MCWebHelpFramesetLinkTop"><a href="../../Default.htm#TransientModels_HTML/Governor HYGOV and HYGOVD.htm">Open topic with navigation</a>
+        </p>
+        <div class="TopicContent">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" role="navigation" aria-label="Breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="10" data-mc-toc="True">
+                </div>
+            </div>
+            <div role="main" id="mc-main-content">
+                <h1>Governor Model: HYGOV and HYGOVD</h1>
+                <p>&#160;</p>
+                <div class="MCDropDown MCDropDown_Closed dropDown"><span class="MCDropDownHead dropDownHead"><a href="javascript:void(0)" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage" aria-expanded="false"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />AutoCorrection Properties</a></span>
+                    <div class="MCDropDownBody dropDownBody">
+                        <p>   Following checks and corrections are applied during Validation and AutoCorrection.</p>
+                        <ul>
+                            <li>If 0.0 &lt; Tr &lt;  Mult*TimeStep  then Tr = Mult*TimeStep</li>
+                            <li>If 0.0 &lt; Tf &lt;  Mult*TimeStep  then Tf = Mult*TimeStep</li>
+                            <li>If 0.0 &lt; Tg &lt;  Mult*TimeStep  then Tg = Mult*TimeStep</li>
+                            <li>If 0.0 &lt; Tw &lt;  Mult*TimeStep  then Tw = Mult*TimeStep</li>
+                            <li>If Gmax &lt; Gmin then swap the values.</li>
+                        </ul>
+                        <p class="Topic-Text-Indent">Mult represents the user-specified value <b>Minimum time constant size as multiple of time step</b> option on the <a href="../MainDocumentation_HTML/Transient_Stability_Dialog_Validation.htm">Validation page of the Transient Stability Dialog</a></p>
+                        <p class="Topic-Text-Indent">TimeStep represents the integration time step being used as described on <a href="../MainDocumentation_HTML/Transient_Stability_Dialog_Simulation_Control.htm">TimeStep</a></p>
+                        <p>Following treatment is handled during the transient numerical simulation</p>
+                        <ul>
+                            <li>If GV &gt; Gmax , then Gmax = GV or if GV &lt; Gmin , then Gmin = GV </li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="Topic-Section">Model Equations and/or Block Diagrams</p>
+                <p class="Topic-Section">
+                    <img src="../TransientModels_SVG/Generator/Governor/Governor HYGOV_0001.svg" alt="" />
+                </p>
+                <p class="Topic-Section"><b>Parameters for HYGOV:</b>
+                </p>
+                <table class="TableStyle-Basic" style="mc-table-style: url('../Resources/TableStyles/Parameters Table.css');margin-left: 0;margin-right: auto;" cellspacing="0">
+                    <col class="Column-Column1" />
+                    <col class="Column-Column1" />
+                    <tbody>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Trate</td>
+                            <td class="BodyD-Column1-Body1">Turbine rating, MW</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Rperm</td>
+                            <td class="BodyD-Column1-Body1">Permanent droop, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Rtemp</td>
+                            <td class="BodyD-Column1-Body1">Temporary droop, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tr</td>
+                            <td class="BodyD-Column1-Body1">Washout time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tf</td>
+                            <td class="BodyD-Column1-Body1">Filter time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tg</td>
+                            <td class="BodyD-Column1-Body1">Gate servo time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Velm</td>
+                            <td class="BodyD-Column1-Body1">Maximum gate velocity, pu/sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gmax</td>
+                            <td class="BodyD-Column1-Body1">Maximum gate velocity, pu of mwcap</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gmin</td>
+                            <td class="BodyD-Column1-Body1">Minimum gate velocity, pu of mwcap</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tw</td>
+                            <td class="BodyD-Column1-Body1">Water inertia time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">At</td>
+                            <td class="BodyD-Column1-Body1">Turbine gain, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Dturb</td>
+                            <td class="BodyD-Column1-Body1">Turbine damping coefficient, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Qnl</td>
+                            <td class="BodyD-Column1-Body1">No-load flow at nominal head, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Ttur</td>
+                            <td class="BodyD-Column1-Body1">Turbine trip flag</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tn</td>
+                            <td class="BodyD-Column1-Body1">Lag time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tnp</td>
+                            <td class="BodyD-Column1-Body1">Lead time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">db1</td>
+                            <td class="BodyD-Column1-Body1">Intentional deadband width, Hz</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Eps</td>
+                            <td class="BodyD-Column1-Body1">Intentional db hysteresis, Hz</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">db2</td>
+                            <td class="BodyD-Column1-Body1">Unintentional deadband, MW</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv0</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 0, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv0</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 0, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv1</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 1, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv1</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 1, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv2</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 2, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv2</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 2, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv3</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 3, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv3</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 3, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv4</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 4, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv4</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 4, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gv5</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 5, pu gv</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Pgv5</td>
+                            <td class="BodyD-Column1-Body1">Nonlinear gain point 5, pu power</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Hdam</td>
+                            <td class="BodyD-Column1-Body1">Head available at dam, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv0</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 0, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv1</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 1, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv2</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 2, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv3</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 3, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv4</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 4, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bgv5</td>
+                            <td class="BodyD-Column1-Body1">Kaplan blade servo point 5, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Bmax</td>
+                            <td class="BodyD-Column1-Body1">Maximum blade adjustment factor</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyB-Column1-Body1">Tblade</td>
+                            <td class="BodyA-Column1-Body1">Blade servo time constant, sec</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="Topic-Section"><b>Parameters for HYGOVD:</b>
+                </p>
+                <table class="TableStyle-Basic" style="mc-table-style: url('../Resources/TableStyles/Parameters Table.css');margin-left: 0;margin-right: auto;" cellspacing="0">
+                    <col class="Column-Column1" />
+                    <col class="Column-Column1" />
+                    <tbody>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Rperm</td>
+                            <td class="BodyD-Column1-Body1">Permanent droop, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Rtemp</td>
+                            <td class="BodyD-Column1-Body1">Temporary droop, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tr</td>
+                            <td class="BodyD-Column1-Body1">Washout time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tf</td>
+                            <td class="BodyD-Column1-Body1">Filter time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tg</td>
+                            <td class="BodyD-Column1-Body1">Gate servo time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Velm</td>
+                            <td class="BodyD-Column1-Body1">Maximum gate velocity, pu/sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gmax</td>
+                            <td class="BodyD-Column1-Body1">Maximum gate velocity, pu of mwcap</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Gmin</td>
+                            <td class="BodyD-Column1-Body1">Minimum gate velocity, pu of mwcap</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Tw</td>
+                            <td class="BodyD-Column1-Body1">Water inertia time constant, sec</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">At</td>
+                            <td class="BodyD-Column1-Body1">Turbine gain, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Dturb</td>
+                            <td class="BodyD-Column1-Body1">Turbine damping coefficient, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">Qnl</td>
+                            <td class="BodyD-Column1-Body1">No-load flow at nominal head, pu</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">dbH</td>
+                            <td class="BodyD-Column1-Body1">Deadband High (pu)</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyE-Column1-Body1">dbL</td>
+                            <td class="BodyD-Column1-Body1">Deadband Low (pu)</td>
+                        </tr>
+                        <tr class="Body-Body1">
+                            <td class="BodyB-Column1-Body1">Trate</td>
+                            <td class="BodyA-Column1-Body1">Turbine rating, MW</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="footer" style="text-align:center">© <span class="mc-variable Primary.BuildYear variable">2026</span> PowerWorld Corporation</p>
+        <p style="font-size: 6pt;margin-top: 0;margin-bottom: 0;">&#160;</p>
+        <script type="text/javascript">
+			/*<![CDATA[*/
+			var button = document.querySelector('button.TSPdfButton');
+			button.addEventListener('click', fullscreen);
+			// when you are in fullscreen, ESC and F11 may not be trigger by keydown listener. 
+			// so don't use it to detect exit fullscreen
+			document.addEventListener('keydown', function (e) {
+			console.log('key press' + e.keyCode);
+			});
+
+			function fullscreen() {
+			// check if fullscreen mode is available
+			if (document.fullscreenEnabled || 
+			document.webkitFullscreenEnabled || 
+			document.mozFullScreenEnabled ||
+			document.msFullscreenEnabled) {
+    
+			// which element will be fullscreen
+			var iframe = document.querySelector('div.TSPdfDiv');
+			// Do fullscreen
+			if (iframe.requestFullscreen) {
+			iframe.requestFullscreen();
+			} else if (iframe.webkitRequestFullscreen) {
+			iframe.webkitRequestFullscreen();
+			} else if (iframe.mozRequestFullScreen) {
+			iframe.mozRequestFullScreen();
+			} else if (iframe.msRequestFullscreen) {
+			iframe.msRequestFullscreen();
+			}
+			}
+			else {
+			document.querySelector('.error').innerHTML = 'Your browser is not supported';
+			}
+			}
+			/*]]>*/
+		</script>
+    </body>
+</html>

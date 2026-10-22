@@ -1052,6 +1052,7 @@ def test_rms_library_exposes_every_international_standard_descriptor() -> None:
 
     :return: None.
     """
+    application: QtWidgets.QApplication = _get_app()
     collected_models: list[InternationalStandardModel] = list()
     device_type: DeviceType
     for device_type in (
