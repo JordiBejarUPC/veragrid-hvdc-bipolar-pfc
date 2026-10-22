@@ -3303,6 +3303,9 @@ class Block:
             block.dynamic_model_contract = dynamic_model_contract_from_data(
                 contract_record
             )
+            # The typed contract takes precedence over legacy top-level metadata.
+            block.modal_template_kind = block.dynamic_model_contract.modal_template_kind
+            block.modal_template_config = block.dynamic_model_contract.modal_template_config
             contract_version_data: object = contract_record["version"]
             if (
                     isinstance(contract_version_data, int)

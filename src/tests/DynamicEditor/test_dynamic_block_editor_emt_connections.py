@@ -2160,6 +2160,7 @@ def test_fresh_empty_line_groups_all_connection_vars_and_fits_view() -> None:
 
     :return: None.
     """
+    application: QtWidgets.QApplication = _get_app()
     line, circuit, var_factory = _build_real_branch_device(
         _make_ac_bus("Bus From", include_neutral=False, include_a=True, include_b=True, include_c=True).emt_model,
         _make_ac_bus("Bus To", include_neutral=False, include_a=True, include_b=True, include_c=True).emt_model,
@@ -2187,6 +2188,12 @@ def test_fresh_empty_line_groups_all_connection_vars_and_fits_view() -> None:
 
         assert len(wrapper_items) == 2
         assert sum(len(item.inputs) + len(item.outputs) for item in wrapper_items) == 12
+        # Bus identity propagation must preserve each terminal's semantic reference.
+        assert all(
+            variable.ref == reference
+            for reference, variable in editor.main_block.external_mapping.items()
+            if variable is not None
+        )
         assert editor.view.transform().m11() <= 1.0
         _assert_all_editor_blocks_are_inside_viewport(editor=editor)
     finally:

@@ -3039,6 +3039,9 @@ class BlockParser:
                         "Dynamic-model override expressions must be a mapping"
                     )
                 block.dynamic_model_contract = parsed_contract
+                # The typed contract takes precedence over legacy top-level metadata.
+                block.modal_template_kind = parsed_contract.modal_template_kind
+                block.modal_template_config = parsed_contract.modal_template_config
                 validate_dynamic_model_contract(block)
             else:
                 raise TypeError("Dynamic-model contract must be declarative data")

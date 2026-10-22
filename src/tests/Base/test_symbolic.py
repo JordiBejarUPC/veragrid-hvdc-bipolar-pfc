@@ -1088,8 +1088,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     assert symbolic_io_restored.modal_template_kind == "configurable_integrator"
     assert symbolic_io_restored.modal_template_config == block.modal_template_config
 
-    # Both branches used version seven. Exercise their complete records through
-    # Block.parse so absent branch declarations stay at their typed defaults.
+    # Both branches used version seven. Exercise both parsers so absent branch
+    # declarations stay at their typed defaults despite stale top-level metadata.
     has_modal_fields: bool
     for has_modal_fields in (False, True):
         version_seven_data: dict[str, object] = block.to_dict()
@@ -1110,6 +1110,19 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         else:
             assert version_seven_restored.modal_template_kind is None
             assert version_seven_restored.modal_template_config is None
+
+        version_seven_blocks: dict[int, dict[str, object]] = copy.deepcopy(saver.get_blocks())
+        version_seven_blocks[block.uid]["dynamic_model_contract"] = version_seven_contract
+        version_seven_parser: BlockParser = BlockParser(var_factory=VarFactory())
+        version_seven_parser.parse_consts(saver.get_const_to_save())
+        version_seven_parser.parse_vars(saver.get_vars_to_save())
+        version_seven_parser.parse_diff_vars(saver.get_diff_vars_to_save())
+        version_seven_io_restored: Block = version_seven_parser.parse_block(
+            blocks_data=version_seven_blocks,
+            main_block_uid=block.uid,
+        )
+        assert version_seven_io_restored.modal_template_kind == version_seven_restored.modal_template_kind
+        assert version_seven_io_restored.modal_template_config == version_seven_restored.modal_template_config
     else:
         pass
 
