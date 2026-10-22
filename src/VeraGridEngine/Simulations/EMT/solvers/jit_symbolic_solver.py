@@ -16,6 +16,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtProblemTemplate,
     get_solver_forced_event_time,
     resolve_solver_boundary_step,
+    EmtBoundaryCapabilities,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
@@ -1011,6 +1012,8 @@ class JitSymbolicSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
+        # Detect optional callbacks once for the selected updater and run.
+        boundary_capabilities: EmtBoundaryCapabilities = EmtBoundaryCapabilities(active_boundary_updater)
 
         self.t[0] = self.t0
         self.y[0, :] = x0.copy()
@@ -1136,6 +1139,7 @@ class JitSymbolicSolver:
                     active_boundary_updater,
                     t_local_prev,
                     t_step_target,
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1425,6 +1429,7 @@ class JitSymbolicSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass

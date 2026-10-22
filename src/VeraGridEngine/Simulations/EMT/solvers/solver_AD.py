@@ -16,6 +16,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     get_solver_forced_event_time,
     is_problem_owned_boundary_updater,
     resolve_solver_boundary_step,
+    EmtBoundaryCapabilities,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -891,7 +892,7 @@ class JitAdSolver:
         total_elapsed_s: float = time.perf_counter() - t_total_start
         self._backend_build_stats['total_s'] = max(self._backend_build_stats['total_s'], total_elapsed_s)
 
-    def simulate(self,pr,
+    def simulate(self,
                  x0: Union[Vec | None] = None,
                  dx0: Union[Vec | None] = None,
                  params0: Union[Vec | None] = None,
@@ -940,9 +941,9 @@ class JitAdSolver:
 
         use_dense_solver = (n_eqs <= self.dense_threshold)
 
-        # pr = profile.Profile()
-        # pr.disable()
-        # pr.enable()
+        pr = profile.Profile()
+        pr.disable()
+        pr.enable()
 
         t = np.linspace(self.t0, self.t_end, self.steps + 1, dtype=np.float64)
         self.t = t
@@ -957,6 +958,8 @@ class JitAdSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
+        # Detect optional callbacks once for the selected updater and run.
+        boundary_capabilities: EmtBoundaryCapabilities = EmtBoundaryCapabilities(active_boundary_updater)
 
         self.y[0, :] = x0.copy()
         self.dy[0, :] = dx0.copy()
@@ -1071,6 +1074,7 @@ class JitAdSolver:
                     active_boundary_updater,
                     float(t_local_prev),
                     float(t_step_target),
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1259,6 +1263,7 @@ class JitAdSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass
@@ -1332,11 +1337,9 @@ class JitAdSolver:
             print(f"JIT (AD) Finished: {time.time() - t_start:.4f}s")
         else:
             pass
-        #
-        # pr.disable()
-        # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
+
         pr.disable()
-        pr.dump_stats("profile_grid_for_loads_all_workflow_23_second_v4.pstat")
+        pr.dump_stats("profile_grid_for_loads_simulation_1_second_v5.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:

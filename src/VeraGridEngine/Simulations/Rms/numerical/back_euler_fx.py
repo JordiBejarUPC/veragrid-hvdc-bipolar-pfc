@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import time
+import cProfile as profile
 import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
@@ -241,6 +242,9 @@ class BackEulerImplicitIntegration:
             has_fmu_me = False
 
         try:
+            pr = profile.Profile()
+            pr.disable()
+            pr.enable()
             for step_idx in range(self.steps):
                 if self._cancel_checker is not None and self._cancel_checker():
                     return self.t[:step_idx + 1].copy(), self.y[:step_idx + 1, :].copy(), well_initialized, converged
@@ -384,9 +388,9 @@ class BackEulerImplicitIntegration:
                             # Preserve the first Newton system before its residual
                             # is reused or its correction changes the candidate.
                             if not linear_system_saved:
-                                sp.save_npz("J_for_benchmark_RMS.npz", Jf.tocsc())
+                                sp.save_npz("J_for_benchmark_ieee14_RMS.npz", Jf.tocsc())
                                 np.savez(
-                                    "F_for_benchmark_RMS.npz",
+                                    "F_for_benchmark_ieee14_RMS.npz",
                                     F=-rhs,
                                     res=rhs,
                                     reference_column=(
@@ -542,6 +546,10 @@ class BackEulerImplicitIntegration:
                 timings["lag_update_time"] += lag_update_end - lag_update_start
                 converged = True
                 completed_samples = step_idx + 2
+
+            pr.disable()
+            pr.dump_stats("profile_ieee14_simulation_1_second_rms_events.pstat")
+
         finally:
             if has_fmu_cs:
                 self.problem.close_fmu_cs_devices()

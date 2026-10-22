@@ -251,6 +251,54 @@ def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> 
     return float(event_spec["time"])
 
 
+
+class EmtBoundaryCapabilities:
+    """Store boundary callback capabilities for one simulation run."""
+
+    __slots__ = ("_forced_event_time", "_step_resolution", "_commit_boundary")
+
+    def __init__(self, boundary_updater: EmtBoundaryUpdateProtocol | None) -> None:
+        """Inspect the selected updater once before entering the time loop.
+
+        :param boundary_updater: Updater selected for this simulation run.
+        :return: None.
+        """
+        # Callback availability is fixed while this updater owns the run.
+        self._forced_event_time: bool = False
+        self._step_resolution: bool = False
+        self._commit_boundary: bool = False
+        if boundary_updater is not None:
+            self._forced_event_time = _implements_forced_event_time_api(boundary_updater)
+            self._step_resolution = _implements_step_resolution_api(boundary_updater)
+            self._commit_boundary = _implements_commit_boundary_api(boundary_updater)
+        else:
+            pass
+
+    @property
+    def forced_event_time(self) -> bool:
+        """Return whether forced event alignment is supported.
+
+        :return: Whether the updater exposes the event-time callback.
+        """
+        return self._forced_event_time
+
+    @property
+    def step_resolution(self) -> bool:
+        """Return whether transactional step resolution is supported.
+
+        :return: Whether the updater exposes the resolution callback.
+        """
+        return self._step_resolution
+
+    @property
+    def commit_boundary(self) -> bool:
+        """Return whether accepted boundary states can be committed.
+
+        :return: Whether the updater exposes the commit callback.
+        """
+        return self._commit_boundary
+
+
 def resolve_solver_boundary_updater(
         problem: "EmtProblemTemplate",
         boundary_updater: EmtBoundaryUpdateProtocol | None,
@@ -273,19 +321,29 @@ def get_solver_forced_event_time(
         boundary_updater: EmtBoundaryUpdateProtocol | None,
         t_prev: float,
         t_target: float,
+    capabilities: EmtBoundaryCapabilities | None = None,
 ) -> float | None:
     """
     Query the next forced-alignment event time if the updater exposes it.
 
     Legacy boundary updaters that only implement ``update()`` are treated as
     having no forced event alignment requirements.
+
+    :param boundary_updater: Updater selected for the simulation.
+    :param t_prev: Previous accepted time.
+    :param t_target: Requested step target.
+    :param capabilities: Optional capabilities prepared for this updater.
+    :return: Next forced event time, or None.
     """
     if boundary_updater is None:
         return None
     else:
         pass
 
-    if _implements_forced_event_time_api(boundary_updater):
+    # Direct callers may omit the cache; simulation loops always provide it.
+    supports_event_time: bool = (capabilities.forced_event_time if capabilities is not None
+                                 else _implements_forced_event_time_api(boundary_updater))
+    if supports_event_time:
         pass
     else:
         return None
@@ -304,6 +362,7 @@ def resolve_solver_boundary_step(
         params: Vec,
         committed_time: float | None = None,
         committed_state: Vec | None = None,
+        capabilities: EmtBoundaryCapabilities | None = None,
 ) -> float | None:
     """Resolve a prepared external boundary step when the updater supports it.
 
@@ -314,6 +373,7 @@ def resolve_solver_boundary_step(
     :param accepted: Whether the EMT Newton step converged.
     :param params: Full runtime-parameter vector receiving resolved outputs.
     :param committed_time: Accepted boundary time for sample-and-hold runtimes.
+    :param capabilities: Optional capabilities prepared for this updater.
     :param committed_state: Accepted state for sample-and-hold inputs.
     :return: Earlier state-event retry time, or ``None``.
     """
@@ -321,7 +381,10 @@ def resolve_solver_boundary_step(
     if boundary_updater is None:
         retry_time: float | None = None
     else:
-        if _implements_step_resolution_api(boundary_updater):
+        # Reuse preparation-time capabilities without inspecting the updater.
+        supports_resolution: bool = (capabilities.step_resolution if capabilities is not None
+                                     else _implements_step_resolution_api(boundary_updater))
+        if supports_resolution:
             retry_time = boundary_updater.resolve_step(
                 accepted=accepted,
                 params=params,
@@ -330,7 +393,8 @@ def resolve_solver_boundary_step(
             retry_time = None
     if (accepted and retry_time is None and boundary_updater is not None
             and committed_time is not None and committed_state is not None
-            and _implements_commit_boundary_api(boundary_updater)):
+            and (capabilities.commit_boundary if capabilities is not None
+                 else _implements_commit_boundary_api(boundary_updater))):
         boundary_updater.commit_boundary(float(committed_time), committed_state, params)
     else:
         pass
