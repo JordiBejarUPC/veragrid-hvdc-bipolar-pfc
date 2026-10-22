@@ -3471,6 +3471,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         problem=self,
                         mdl=inj_emt_model,
                     )
+                    connected_phases: Set[VarPowerFlowReferenceType] = set()
                     if injection_external_mapping is not None:
                         injection_phase: VarPowerFlowReferenceType
                         for injection_phase in ac_phases:
@@ -3479,7 +3480,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                 None,
                             )
                             if injection_voltage_var is not None:
-                                bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
+                                connected_phases.add(injection_phase)
                             else:
                                 pass
                     else:
@@ -3498,17 +3499,17 @@ class EmtProblemDae(EmtProblemTemplate):
                             injection_in_var: Var
                             for injection_in_var in injection_block.in_vars:
                                 if injection_in_var.ref in ac_phases:
-                                    bus_phase_connections[(inj_bus, injection_in_var.ref)].add(
-                                        f"injection:{inj.idtag}"
-                                    )
+                                    connected_phases.add(injection_in_var.ref)
                                 else:
                                     pass
 
+                    for injection_phase in connected_phases:
+                        bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
+
                     # An internal star-point ground does not connect the bus
-                    # neutral. Only the external voltage mapping can declare
-                    # that conductor connected to this injection.
-                    if (injection_external_mapping is not None
-                            and injection_external_mapping.get(VarPowerFlowReferenceType.v_N) is not None
+                    # neutral unless this injection already has a counted
+                    # external neutral voltage connection.
+                    if (VarPowerFlowReferenceType.v_N in connected_phases
                             and has_emt_internal_grounding_link(block=inj_emt_model)):
                         bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
                             f"internal_ground:{inj.idtag}"

@@ -112,6 +112,10 @@ def main() -> None:
                 print(f"    {method}: converged={converged}, error={method_error:.6g} p.u., "
                       f"iterations={method_iterations}", flush=True)
         raise RuntimeError("Power flow did not converge; small-signal analysis needs a valid operating point")
+    print(
+        f"Power flow solved {len(power_flow.results.convergence_reports)} calculation islands",
+        flush=True,
+    )
     print("Power flow converged; building RMS small-signal problem", flush=True)
 
     driver = SmallSignalStabilityRmsDriver(
@@ -128,6 +132,50 @@ def main() -> None:
     print(f"Computed {eigenvalues.size} modes (real [1/s], imaginary [rad/s]):")
     for index, value in enumerate(eigenvalues, start=1):
         print(f"{index:4d}  {value.real:+.8g}  {value.imag:+.8g}")
+
+    zero_tolerance = 1.0e-10
+    zero_mode_indices = np.flatnonzero(np.abs(eigenvalues) <= zero_tolerance)
+    print(f"Modes with magnitude at or below {zero_tolerance:g} 1/s: {zero_mode_indices.size}")
+    eigenvectors = np.asarray(driver.results.right_eigenvectors, dtype=complex)
+    state_vars = list(driver.problem.state_vars)
+    algebraic_vars = list(driver.problem.algebraic_vars)
+    differential_vars = list(driver.problem._diff_vars)
+    modal_vars = state_vars + algebraic_vars
+    print(
+        f"Modal vector rows: {eigenvectors.shape[0]}; state variables: "
+        f"{len(state_vars)}; algebraic variables: {len(algebraic_vars)}; "
+        f"explicit derivative variables: {len(differential_vars)}"
+    )
+    for mode_index in zero_mode_indices:
+        magnitudes = np.abs(eigenvectors[:, mode_index])
+        dominant_indices = np.argsort(magnitudes)[-12:][::-1]
+        print(f"  zero mode {mode_index + 1} dominant differential states:")
+        for state_index in dominant_indices:
+            variable_kind = "state" if state_index < len(state_vars) else "algebraic"
+            print(
+                f"    {magnitudes[state_index]:.6g}  "
+                f"{variable_kind} {modal_vars[state_index].name} "
+                f"(uid={modal_vars[state_index].uid})"
+            )
+
+    x0 = driver.problem.get_x0()
+    dx0 = np.zeros_like(x0)
+    fx = driver.problem.get_j11(x0, dx0, driver.problem.get_dt_value()).tocsr()
+    fy = driver.problem.get_j12(x0, dx0, driver.problem.get_dt_value()).tocsr()
+    state_row_norms = np.sqrt(
+        np.asarray(fx.multiply(fx).sum(axis=1)).reshape(-1)
+        + np.asarray(fy.multiply(fy).sum(axis=1)).reshape(-1)
+    )
+    zero_state_rows = np.flatnonzero(state_row_norms <= zero_tolerance)
+    print(
+        f"Differential equations with Jacobian row norm at or below "
+        f"{zero_tolerance:g}: {zero_state_rows.size}"
+    )
+    for state_index in zero_state_rows[:50]:
+        print(
+            f"    {state_row_norms[state_index]:.6g}  "
+            f"{state_vars[state_index].name} (uid={state_vars[state_index].uid})"
+        )
     growth_tolerance = 1.0e-8
     unstable = np.count_nonzero(
         np.isfinite(eigenvalues.real)

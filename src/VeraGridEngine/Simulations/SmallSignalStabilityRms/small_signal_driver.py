@@ -14,11 +14,19 @@ import scipy.sparse as sp
 from typing import Union, Any, NamedTuple
 
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results import SmallSignalStabilityRmsResults
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis import (
+    DevicePortResponse,
+    PortLinearization,
+    compute_device_admittance,
+    compute_grid_impedance_at_device_port,
+    prepare_port,
+)
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.basic_structures import Vec, Mat
@@ -27,19 +35,6 @@ from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import resolve_sparse_lu_provider
-
-
-class RmsDaeLinearization(NamedTuple):
-    """Unreduced RMS DAE at the driver's initialized operating point."""
-
-    x: Vec
-    dx: Vec
-    fx: sp.csc_matrix
-    fy: sp.csc_matrix
-    gx: sp.csc_matrix
-    gy: sp.csc_matrix
-    state_vars: list
-    algebraic_vars: list
 
 
 def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[Mat, Mat]:
@@ -769,37 +764,73 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         # Run the dynamic simulation
         self.run_small_signal_stability()
 
-    def get_dae_linearization(self, residual_tolerance: float = 1e-7) -> RmsDaeLinearization:
-        """Return the initialized, unreduced DAE Jacobian for port studies.
-
-        This entry point uses the RMS problem and initialization already owned
-        by this driver. It currently applies to assessment time zero; a later
-        assessment requires the time-domain trajectory used by ``run``.
+    def prepare_device_port(self, device: InjectionParent) -> PortLinearization:
         """
-        if self.assessment_time != 0:
-            raise ValueError("DAE port linearization requires ss_assessment_time=0")
-        x = self.problem.get_x0()
-        dx = self.problem.get_dx0()
-        state_residual = self.problem.rhs_state(x, dx)
-        algebraic_residual = self.problem.rhs_algebraic(x, dx)
-        maximum_residual = max(
-            float(np.max(np.abs(state_residual), initial=0.0)),
-            float(np.max(np.abs(algebraic_residual), initial=0.0)),
+        Prepare the linearized electrical boundary between an RMS injection
+        device and its bus.
+
+        :param device: Injection device with an assigned RMS model.
+        :return: Device port extracted from this driver's initialized RMS problem.
+        """
+        return prepare_port(driver=self, device=device)
+
+    def compute_device_admittance(self,
+                                  device: InjectionParent,
+                                  frequencies_hz: Vec) -> np.ndarray:
+        """
+        Compute the selected device's injected qd current response to qd bus
+        voltage perturbations.
+
+        :param device: Injection device to isolate from the RMS problem.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Complex response matrices ordered by frequency.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return compute_device_admittance(port=port, frequencies_hz=frequencies_hz)
+
+    def compute_grid_impedance_at_device(self,
+                                         device: InjectionParent,
+                                         frequencies_hz: Vec) -> np.ndarray:
+        """
+        Compute the remaining grid's qd bus-voltage response to injected qd
+        current after removing the selected device.
+
+        :param device: Injection device whose bus connection defines the port.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Complex response matrices ordered by frequency.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return compute_grid_impedance_at_device_port(
+            port=port,
+            frequencies_hz=frequencies_hz,
         )
-        if not np.isfinite(maximum_residual) or maximum_residual > residual_tolerance:
-            raise RuntimeError(
-                f"RMS operating point is not an equilibrium: residual={maximum_residual:g}"
-            )
-        h = self.problem.get_dt_value()
-        return RmsDaeLinearization(
-            x=x, dx=dx,
-            fx=self.problem.get_j11(x, dx, h).tocsc(),
-            fy=self.problem.get_j12(x, dx, h).tocsc(),
-            gx=self.problem.get_j21(x, dx, h).tocsc(),
-            gy=self.problem.get_j22(x, dx, h).tocsc(),
-            state_vars=list(self.problem.state_vars),
-            algebraic_vars=list(self.problem.algebraic_vars),
+
+    def compute_device_port_response(self,
+                                     device: InjectionParent,
+                                     frequencies_hz: Vec) -> DevicePortResponse:
+        """
+        Compute device admittance and remaining-grid impedance at one shared
+        device-to-bus boundary.
+
+        :param device: Injection device whose bus connection defines the port.
+        :param frequencies_hz: Frequencies in hertz.
+        :return: Both port responses and their VeraGrid device and bus.
+        """
+        port: PortLinearization = self.prepare_device_port(device=device)
+        return DevicePortResponse(
+            frequencies_hz=frequencies_hz,
+            device_admittance=compute_device_admittance(
+                port=port,
+                frequencies_hz=frequencies_hz,
+            ),
+            grid_impedance=compute_grid_impedance_at_device_port(
+                port=port,
+                frequencies_hz=frequencies_hz,
+            ),
+            device=device,
+            bus=device.bus,
         )
+
 
     def run_small_signal_stability(self) -> None:
         """
