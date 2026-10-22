@@ -1993,11 +1993,25 @@ class ADVisitor(SymbolicToPythonVisitor):
         rv, rd = self.visit(node.right, curr_prec)
         op = node.op
 
+        # Non-associative operators keep an equal-precedence right operand in
+        # parentheses, as the residual visitor does; literals are never wrapped.
+        right_needs_parentheses: bool = (
+            (op == '-' or op == '/')
+            and isinstance(node.right, BinOp)
+            and self.OP_PRECEDENCE.get(node.right.op, 0) == curr_prec
+            and not _is_zero(rv)
+            and not _is_one(rv)
+        )
+        if right_needs_parentheses:
+            rv = f"({rv})"
+        else:
+            pass
+
         v = ""
         if op == '+':
             v = rv if _is_zero(lv) else (lv if _is_zero(rv) else f"{lv} + {rv}")
         elif op == '-':
-            v = lv if _is_zero(rv) else (f"-{rv}" if _is_zero(lv) else f"{lv} - {rv}")
+            v = lv if _is_zero(rv) else (f"-({rv})" if _is_zero(lv) else f"{lv} - {rv}")
         elif op == '*':
             v = "0.0" if (_is_zero(lv) or _is_zero(rv)) else (
                 rv if _is_one(lv) else (lv if _is_one(rv) else f"{lv} * {rv}"))
