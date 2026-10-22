@@ -1221,8 +1221,7 @@ class SimulationsMain(TimeEventsMain):
 
         return selected
 
-    def get_opf_results(self,
-                        use_opf: bool) -> sim.OptimalPowerFlowResults | None:
+    def get_opf_results(self, use_opf: bool) -> sim.OptimalPowerFlowResults | None:
         """
         Get the snapshot optimization results the power flow must reproduce: the OPF results, or the
         NTC results expressed as OPF results
