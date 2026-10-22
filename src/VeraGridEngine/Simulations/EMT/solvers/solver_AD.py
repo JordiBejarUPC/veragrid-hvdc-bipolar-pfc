@@ -891,7 +891,7 @@ class JitAdSolver:
         total_elapsed_s: float = time.perf_counter() - t_total_start
         self._backend_build_stats['total_s'] = max(self._backend_build_stats['total_s'], total_elapsed_s)
 
-    def simulate(self,
+    def simulate(self,pr,
                  x0: Union[Vec | None] = None,
                  dx0: Union[Vec | None] = None,
                  params0: Union[Vec | None] = None,
@@ -1047,7 +1047,9 @@ class JitAdSolver:
         jacobian_evaluation_count: int = 0
         aligned_substep_count: int = 0
 
+        linear_system_saved: bool = False
         for i in range(self.steps):
+            print("step_" + str(i) + "\n")
 
             if self._progress_signal is not None:
                 self.problem.report_progress2(i, self.steps)
@@ -1196,6 +1198,14 @@ class JitAdSolver:
                     )
                     jacobian_evaluation_count += 1
 
+                    # # Export first system needing Newton correction.
+                    # if not linear_system_saved:
+                    #     sp.save_npz("J_for_benchmark_Grid_for_loads.npz", J.tocsc())
+                    #     np.savez("F_for_benchmark_Grid_for_loads.npz", F=-res, res=res)
+                    #     linear_system_saved = True
+                    # else:
+                    #     pass
+
                     if diagnostics_enabled:
                         maybe_check_index1(J, n_states, ctx=ctx, config=diag_cfg)
 
@@ -1325,6 +1335,8 @@ class JitAdSolver:
         #
         # pr.disable()
         # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
+        pr.disable()
+        pr.dump_stats("profile_grid_for_loads_all_workflow_23_second_v4.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:

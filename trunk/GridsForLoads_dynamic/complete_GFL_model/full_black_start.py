@@ -1104,11 +1104,11 @@ def main() -> None:
     # Time only the numerical simulation. Model construction, power flow,
     # result export and plot generation are intentionally excluded.
     simulation_start_time_s: float = perf_counter()
-    time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(
+    time_values, state_values, derivative_values, well_initialized, converged = solver.simulate(pr,
         boundary_updater=problem,
     )
-    pr.disable()
-    pr.dump_stats("profile_grid_for_loads_all_workflow_23_second_v4.pstat")
+    # pr.disable()
+    # pr.dump_stats("profile_grid_for_loads_all_workflow_23_second_v4.pstat")
 
     print("simulated")
     simulation_elapsed_time_s: float = perf_counter() - simulation_start_time_s

@@ -16,8 +16,14 @@ import rust_solvers as rs
 
 if __name__ == '__main__':
     # Jacobian and right hand side for the Spain grid
-    J = sp.load_npz("J.npz")
-    F = np.load("F.npz")['F']
+
+    J = sp.load_npz("J_for_benchmark_Grid_for_loads.npz")
+    F = np.load("F_for_benchmark_Grid_for_loads.npz")["F"]
+
+    # J = sp.load_npz("J_for_benchmark_RMS.npz")
+    # F = np.load("F_for_benchmark_RMS.npz")["F"]
+    # J = sp.load_npz("J.npz")
+    # F = np.load("F.npz")['F']
     n, m = J.shape
 
     solver_types = [SparseSolver.UMFPACK,
@@ -49,7 +55,7 @@ if __name__ == '__main__':
 
     cases += [(w.label, J, w) for w in (
         rs.KluRsFull(J),                  # analyze+factor+solve, like spsolve
-        rs.KluRsReuse(J),                 # refactor+solve, Newton inner loop
+        # rs.KluRsReuse(J),                 # refactor+solve, Newton inner loop
         rs.CktLuFull(J, threads=1),
         rs.CktLuReuse(J, threads=1),
         rs.CktLuFull(J, threads=4),
