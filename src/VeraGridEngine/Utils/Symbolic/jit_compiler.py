@@ -48,7 +48,7 @@ import scipy.sparse as sp
 from collections import defaultdict
 
 #RMS
-from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
+from VeraGridEngine.Utils.Symbolic.symbolic import _precedence, expression2numba, get_expression_vars
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
@@ -1374,11 +1374,16 @@ class SymbolicToPythonVisitor:
         self._str_cache: Dict[Tuple[int, int], str] = dict()
 
     def _prec(self, node: Expr) -> int:
-        """Return precedence of a node. Non-operators get 'infinite' precedence."""
-        # BinOp nodes define precedence; everything else we treat as atomic.
-        if isinstance(node, BinOp):
-            return self.OP_PRECEDENCE.get(node.op, 0)
-        return 10 ** 9
+        """
+        Return the precedence of a node with the shared expression rule (symbolic._precedence).
+
+        A unary expression or a negative literal binds weaker than '**', so it is
+        parenthesized as an operand of '**', exactly as expression2numba does.
+
+        :param node: Symbolic expression node.
+        :return: Precedence value.
+        """
+        return _precedence(node)
 
     def _maybe_parenthesize(self,
                             code: str,

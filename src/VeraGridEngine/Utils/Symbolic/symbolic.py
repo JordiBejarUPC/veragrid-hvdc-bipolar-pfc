@@ -2215,9 +2215,11 @@ def _precedence(expr: Expr) -> int:
         # Python exponentiation binds more tightly than unary negation.
         return 25
     elif isinstance(expr, Const):
-        # A negative literal is a unary expression in Python, so a power base
-        # needs parentheses just as a symbolic negation does. Keep its exact repr.
-        if repr(expr.value).startswith("-"):
+        # A negative literal is a unary expression in Python, so a power operand
+        # needs parentheses just as a symbolic negation does. Decide by the sign
+        # of the value: numpy scalars print a call form in repr (np.float64(-2.0))
+        # but keep the sign in str, and -0.0 keeps it in both.
+        if str(expr.value).startswith("-") or repr(expr.value).startswith("-"):
             return 25
         else:
             return 100
