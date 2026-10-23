@@ -43,6 +43,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
@@ -73,7 +74,6 @@ from VeraGridEngine.IO.fmu.model_exchange import (
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    StaticParameterMappingDiagnostics,
     assign_static_api_object_mapping_for_device,
     get_api_parameter_initial_value_by_uid,
     resolve_constant_parameter_initial_value,
@@ -92,20 +92,20 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-def build_inactive_bus_boundary_equations(
+def build_isolated_bus_boundary_equations(
         bus: Bus,
         init_guess: Dict[int, float | int | complex | None],
 ) -> List[Expr]:
     """
-    Build algebraic boundary equations for one isolated inactive bus.
+    Build algebraic boundary equations for one electrically isolated bus.
 
-    Inactive buses can remain stored in legacy grids without any connected
-    active network element.  Their RMS voltage variables are still present in
-    the bus block, but nodal P/Q balances do not exist.  Fixing those detached
-    algebraic variables at the power-flow initial point removes them from the
-    active DAE without adding electrical behavior to the network.
+    Isolated buses can remain stored without any connected active network
+    element, including active single-node islands intentionally ignored by the
+    power-flow solver. Their RMS voltage variables are still present, but no
+    nodal P/Q balances exist. Fixing those detached algebraic variables at the
+    power-flow operating point closes the DAE without adding network behavior.
 
-    :param bus: Isolated inactive bus owning the RMS voltage variables.
+    :param bus: Isolated bus owning the RMS voltage variables.
     :param init_guess: Global RMS initial-value lookup keyed by variable uid.
     :return: One DC or two AC voltage boundary equations.
     """
@@ -139,6 +139,17 @@ def build_inactive_bus_boundary_equations(
         pass
 
     return boundary_equations
+
+
+def build_inactive_bus_boundary_equations(
+        bus: Bus,
+        init_guess: Dict[int, float | int | complex | None],
+) -> List[Expr]:
+    """Compatibility alias for isolated-bus voltage boundary construction."""
+    return build_isolated_bus_boundary_equations(
+        bus=bus,
+        init_guess=init_guess,
+    )
 
 
 def _is_time_aligned(t_curr: float, event_time: float) -> bool:
@@ -523,7 +534,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_constant_parameters",
         "_parameters_values",
         "_static_parameters_values_mapping",
-        "_static_parameter_mapping_diagnostics",
         "_runtime_all_parameters_source",
         "_runtime_all_eqs_source",
         "_runtime_continuous_parameters",
@@ -612,12 +622,6 @@ class RmsProblemDae(RmsProblemTemplate):
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
         self.logger: Logger | None = logger
-        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
-            StaticParameterMappingDiagnostics(
-                logger=self.logger,
-                simulation_mode=DynamicSimulationMode.RMS,
-            )
-        )
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
@@ -762,16 +766,38 @@ class RmsProblemDae(RmsProblemTemplate):
             self.add_variables_to_compilation_dicts(elm, elm.rms_model)
 
             # add init values from powerflow to initial guess
+            power_flow_voltage: complex = complex(
+                self.power_flow_results.voltage[bus_num]
+            )
+            if (
+                    not np.isfinite(power_flow_voltage.real)
+                    or not np.isfinite(power_flow_voltage.imag)
+                    or abs(power_flow_voltage) <= 1.0e-12
+            ):
+                # Power-flow results retain their zero-filled placeholder for
+                # one-node islands omitted by ``ignore_single_node_islands``.
+                # Such a value is not an electrical operating point. Use the
+                # bus's stored voltage guess, which is the same source used to
+                # seed a power-flow island before it is solved.
+                operating_voltage: complex = complex(
+                    elm.get_voltage_guess_at(
+                        t_idx=None,
+                        use_stored_guess=True,
+                    )
+                )
+            else:
+                operating_voltage = power_flow_voltage
+
             if elm.is_dc:
                 # DC bus: use Vdc (magnitude) - angle is not applicable for DC
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Va,
-                                    float(np.angle(self.power_flow_results.voltage[bus_num])))
+                                    float(np.angle(operating_voltage)))
 
             # add model to system block
             self.sys_block.add(elm.rms_model)
@@ -792,7 +818,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -832,8 +858,17 @@ class RmsProblemDae(RmsProblemTemplate):
                 else:
                     pass
 
-                # Run explicit initialization for branches to solve algebraic equations
-                if isinstance(elm, Transformer2W):
+                # Dynamic branches also own explicit state seeds (for example,
+                # series line currents). Initialize them before assembling the
+                # network, as is already done for transformers.
+                if isinstance(elm, Transformer2W) or (
+                        elm.rms_model.state_vars and elm.rms_model.init_eqs):
+
+                    self._seed_rms_input_initialization_from_branch_bus_models(
+                        mdl=elm.rms_model,
+                        bus_from_model=elm.bus_from.rms_model,
+                        bus_to_model=elm.bus_to.rms_model,
+                    )
 
                     initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
                         configured_method=self.options.initialization_method,
@@ -939,7 +974,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -1188,6 +1223,10 @@ class RmsProblemDae(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            if not elm.active and not isinstance(elm, Load):
+                # Other out-of-service injections may own controller states;
+                # omit those subsystems rather than initializing them at zero.
+                continue
             Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
@@ -1208,7 +1247,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     device=elm,
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
-                    logger=self._static_parameter_mapping_diagnostics,
+                    logger=self.logger,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
@@ -1464,32 +1503,31 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    if elm.active:
+                    # A detached bus has voltage variables but no nodal
+                    # residuals. This also applies to active one-node islands
+                    # intentionally ignored by power flow.
+                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                        bus=elm,
+                        init_guess=self.init_guess,
+                    )
+                    if len(boundary_equations) > 0:
+                        self._algebraic_eqs.extend(boundary_equations)
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            self.logger.add_info(
+                                "Isolated bus fixed at its power-flow voltage",
+                                device=elm.name,
+                            )
                         else:
                             pass
                     else:
-                        # Detached out-of-service buses must not leave free algebraic
-                        # voltage variables in an otherwise square RMS system.
-                        boundary_equations: List[Expr] = build_inactive_bus_boundary_equations(
-                            bus=elm,
-                            init_guess=self.init_guess,
-                        )
-                        if len(boundary_equations) > 0:
-                            self._algebraic_eqs.extend(boundary_equations)
-                            if self.logger is not None:
-                                self.logger.add_info("Inactive isolated bus fixed at its initial voltage",
-                                                     device=elm.name)
-                            else:
-                                pass
+                        if self.logger is not None:
+                            self.logger.add_error(
+                                "Invalid RMS model for isolated bus",
+                                device=elm.name,
+                                value=i,
+                            )
                         else:
-                            if self.logger is not None:
-                                self.logger.add_error("Invalid RMS model for inactive isolated bus",
-                                                      device=elm.name,
-                                                      value=i)
-                            else:
-                                pass
+                            pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(
@@ -2686,7 +2724,8 @@ class RmsProblemDae(RmsProblemTemplate):
                 # variable through the parent interface. In that case the same
                 # symbolic Var instance appears multiple times in the hierarchy
                 # and must only be registered once globally.
-                if self.sys_vars.get(v.uid) is v:
+                existing_var: Var | None = self.sys_vars.get(v.uid, None)
+                if existing_var is not None and existing_var.name == v.name:
                     continue
                 raise ValueError(f"State variable '{v.name}' (uid={v.uid}) is already registered in the system. "
                                  f"Previous device may have created a duplicate variable.")
@@ -2706,7 +2745,8 @@ class RmsProblemDae(RmsProblemTemplate):
                 # variable through the parent interface. In that case the same
                 # symbolic Var instance appears multiple times in the hierarchy
                 # and must only be registered once globally.
-                if self.sys_vars.get(v.uid) is v:
+                existing_var = self.sys_vars.get(v.uid, None)
+                if existing_var is not None and existing_var.name == v.name:
                     continue
                 raise ValueError(f"Algebraic variable '{v.name}' (uid={v.uid}) is already registered in the system. "
                                  f"Previous device may have created a duplicate variable.")

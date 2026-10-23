@@ -1322,7 +1322,7 @@ class JitAdSolver:
             print(f"JIT (AD) Finished: {time.time() - t_start:.4f}s")
         else:
             pass
-
+        #
         # pr.disable()
         # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged

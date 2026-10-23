@@ -894,9 +894,18 @@ class BinOp(Expr):
         if self.op == "/":
             return (du * v - u * dv) / (v ** Const(2))
         if self.op == "**":
+            du = du.simplify()
+            dv = dv.simplify()
             if isinstance(v, Const) and v.value is not None:
                 # numeric exponent
                 return Const(v.value) * (u ** Const(v.value - 1)) * du
+            elif isinstance(dv, Const) and dv.value == 0:
+                # A parameter-valued exponent is constant with respect to a
+                # state derivative. Avoid the removable log(0) and 0/0 terms.
+                if isinstance(du, Const) and du.value == 0:
+                    return Const(0)
+                else:
+                    return v * (u ** (v - Const(1))) * du
             else:
                 # general exponent: d(u**v) = v*u**(v-1)*du + u**v*log(u)*dv; the base
                 # partial has no log or division, and simplify() removes the log term

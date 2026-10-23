@@ -333,6 +333,21 @@ def test_eval_uid_duplicate_names() -> None:
     vals = {x1.uid: 2, x2.uid: 5}
     assert sym.eval_uid(expr, vals) == 12
 
+
+@pytest.mark.parametrize('exponent',(1.0,2.0,3.5))
+def test_parameter_exponent_derivative_at_zero(exponent: float) -> None:
+    """A constant-with-respect-to-state exponent must not create removable singularities.
+
+    :param exponent: Fixed positive exponent supplied through a parameter symbol.
+    """
+    state: sym.Var = sym.Var('flux')
+    parameter: sym.Var = sym.Var('exponent')
+    unrelated: sym.Var = sym.Var('other')
+    expression: sym.Expr = state**parameter
+    bindings: dict[int,float] = dict([(state.uid,0.0),(parameter.uid,exponent)])
+    assert expression.diff(state).simplify().eval_uid(bindings) == (1.0 if exponent == 1 else 0.0)
+    assert expression.diff(unrelated).simplify().eval_uid(bindings) == 0
+
 # -----------------------------------------------------------------------------
 # 3. Elementary functions – value & derivative
 # -----------------------------------------------------------------------------
@@ -824,6 +839,30 @@ def test_duplicate_block_preserves_expression_only_external_variables() -> None:
     assert copied_block.algebraic_eqs[0].right is external_bus_voltage
 
 
+def test_runtime_duplication_retains_only_explicit_external_network_edges() -> None:
+    """Runtime copies may keep remote measurements while editor copies stay isolated.
+
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    remote: sym.Var = factory.add_var('remote_bus_voltage')
+    ordinary: sym.Var = factory.add_var('unrelated_controller_signal')
+    measured: sym.Var = factory.add_var('measurement_input')
+    unshared: sym.Var = factory.add_var('ordinary_input')
+    output: sym.Var = factory.add_var('measured_output')
+    source: Block = Block(in_vars=list((measured,unshared)),algebraic_vars=list((output,)),
+        algebraic_eqs=list((output-measured-unshared,)),out_vars=list((output,)))
+    factory.add_network_connection(measured,remote)
+    factory.add_connection(unshared,ordinary)
+    isolated: Block = duplicate_block(source,factory)
+    runtime: Block = duplicate_block(source,factory,preserve_external_network_connections=True)
+    assert isolated.in_vars[0].uid != remote.uid
+    assert runtime.in_vars[0].uid == remote.uid
+    assert runtime.in_vars[1].uid != ordinary.uid
+    assert runtime.algebraic_vars[0].uid != output.uid
+    assert measured.uid == remote.uid
+
+
 def test_block_diagram_parse_accepts_empty_legacy_payload() -> None:
     """
     Check that empty legacy diagram payloads load as empty diagrams.
@@ -1050,8 +1089,8 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
     assert symbolic_io_restored.modal_template_kind == "configurable_integrator"
     assert symbolic_io_restored.modal_template_config == block.modal_template_config
 
-    # Both branches used version seven. Exercise their complete records through
-    # Block.parse so absent branch declarations stay at their typed defaults.
+    # Both branches used version seven. Exercise both parsers so absent branch
+    # declarations stay at their typed defaults despite stale top-level metadata.
     has_modal_fields: bool
     for has_modal_fields in (False, True):
         version_seven_data: dict[str, object] = block.to_dict()
@@ -1072,6 +1111,19 @@ def test_rms_terminal_power_contract_roundtrips_and_fails_closed() -> None:
         else:
             assert version_seven_restored.modal_template_kind is None
             assert version_seven_restored.modal_template_config is None
+
+        version_seven_blocks: dict[int, dict[str, object]] = copy.deepcopy(saver.get_blocks())
+        version_seven_blocks[block.uid]["dynamic_model_contract"] = version_seven_contract
+        version_seven_parser: BlockParser = BlockParser(var_factory=VarFactory())
+        version_seven_parser.parse_consts(saver.get_const_to_save())
+        version_seven_parser.parse_vars(saver.get_vars_to_save())
+        version_seven_parser.parse_diff_vars(saver.get_diff_vars_to_save())
+        version_seven_io_restored: Block = version_seven_parser.parse_block(
+            blocks_data=version_seven_blocks,
+            main_block_uid=block.uid,
+        )
+        assert version_seven_io_restored.modal_template_kind == version_seven_restored.modal_template_kind
+        assert version_seven_io_restored.modal_template_config == version_seven_restored.modal_template_config
     else:
         pass
 

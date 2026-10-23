@@ -332,6 +332,17 @@ def _remap_var_uid(var_uid: int | None, var_mapping: VarRemap) -> int | None:
     return var_uid
 
 
+def _resolve_procedural_output_var(problem: ProceduralProblem, var_uid: int) -> Var:
+    """Resolve a procedural output exclusively by its canonical symbolic UID."""
+    output_var: Var | None = _find_var_by_uid_optional(
+        block=problem.sys_block,
+        var_uid=var_uid,
+    )
+    if output_var is None:
+        raise KeyError(f"Procedural output UID '{var_uid}' was not found")
+    return output_var
+
+
 def _get_expr_like_field(data: ProceduralLogicData, key: str) -> ProceduralLogicData:
     """
     Return one serialized procedural-expression field as a dictionary.
@@ -1228,12 +1239,14 @@ class FixedSampleLogic(ProceduralLogicBase):
     Retain the initial truth value of one condition in a runtime mode variable.
     """
 
-    __slots__ = ["output_var_name", "condition_expr", "output_idx", "initialized"]
+    __slots__ = ["output_var_name", "output_var_uid", "condition_expr", "output_idx", "initialized"]
     logic_tpe = ProceduralLogicType.FixedSample
 
-    def __init__(self, output_var_name: str, condition_expr: Expr | Comparison, name: str = "") -> None:
+    def __init__(self, output_var_name: str, condition_expr: Expr | Comparison, name: str = "",
+                 output_var_uid: int | None = None) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid = output_var_uid
         self.condition_expr = condition_expr
         self.output_idx = -1
         self.initialized = False
@@ -1248,7 +1261,10 @@ class FixedSampleLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.condition_expr)
@@ -1281,6 +1297,7 @@ class FixedSampleLogic(ProceduralLogicBase):
             output_var_name=name_mapping.get(self.output_var_name, self.output_var_name),
             condition_expr=_subs_expr_like(self.condition_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -1461,7 +1478,7 @@ class TimeDelayLogic(ProceduralLogicBase):
     Sample one input and expose its delayed value through a runtime mode variable.
     """
 
-    __slots__ = ["output_var_name", "source_expr", "delay_expr", "output_idx", "history"]
+    __slots__ = ["output_var_name", "output_var_uid", "source_expr", "delay_expr", "output_idx", "history"]
     logic_tpe = ProceduralLogicType.TimeDelay
 
     def __init__(
@@ -1470,9 +1487,11 @@ class TimeDelayLogic(ProceduralLogicBase):
         source_expr: Expr | Comparison | float | int | bool,
         delay_expr: Expr | Comparison | float | int | bool,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid: int | None = output_var_uid
         self.source_expr = source_expr
         self.delay_expr = delay_expr
         self.output_idx = -1
@@ -1487,7 +1506,18 @@ class TimeDelayLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var_optional = _find_var_by_uid_optional(
+                block=problem.sys_block,
+                var_uid=self.output_var_uid,
+            )
+            if output_var_optional is None:
+                raise KeyError(
+                    f"Procedural output UID '{self.output_var_uid}' was not found"
+                )
+            output_var = output_var_optional
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -1519,6 +1549,10 @@ class TimeDelayLogic(ProceduralLogicBase):
             source_expr=_subs_expr_like(self.source_expr, var_mapping),
             delay_expr=_subs_expr_like(self.delay_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(
+                var_uid=self.output_var_uid,
+                var_mapping=var_mapping,
+            ),
         )
 
 
@@ -1527,7 +1561,7 @@ class MovingAverageLogic(ProceduralLogicBase):
     Buffer-based moving average with optional delay before the averaging window.
     """
 
-    __slots__ = ["output_var_name", "source_expr", "delay_expr", "window_expr", "output_idx", "history"]
+    __slots__ = ["output_var_name", "output_var_uid", "source_expr", "delay_expr", "window_expr", "output_idx", "history"]
     logic_tpe = ProceduralLogicType.MovingAverage
 
     def __init__(
@@ -1537,9 +1571,11 @@ class MovingAverageLogic(ProceduralLogicBase):
         delay_expr: Expr | Comparison | float | int | bool,
         window_expr: Expr | Comparison | float | int | bool,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid = output_var_uid
         self.source_expr = source_expr
         self.delay_expr = delay_expr
         self.window_expr = window_expr
@@ -1555,7 +1591,10 @@ class MovingAverageLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -1599,6 +1638,7 @@ class MovingAverageLogic(ProceduralLogicBase):
             delay_expr=_subs_expr_like(self.delay_expr, var_mapping),
             window_expr=_subs_expr_like(self.window_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -1607,7 +1647,7 @@ class GradientLimiterLogic(ProceduralLogicBase):
     Clamp the rate of change of one procedural value between lower and upper slopes.
     """
 
-    __slots__ = ["output_var_name", "source_expr", "lower_rate_expr", "upper_rate_expr", "output_idx", "last_time", "held_value", "initialized"]
+    __slots__ = ["output_var_name", "output_var_uid", "source_expr", "lower_rate_expr", "upper_rate_expr", "output_idx", "last_time", "held_value", "initialized"]
     logic_tpe = ProceduralLogicType.GradientLimiter
 
     def __init__(
@@ -1617,9 +1657,11 @@ class GradientLimiterLogic(ProceduralLogicBase):
         lower_rate_expr: Expr | Comparison | float | int | bool,
         upper_rate_expr: Expr | Comparison | float | int | bool,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid = output_var_uid
         self.source_expr = source_expr
         self.lower_rate_expr = lower_rate_expr
         self.upper_rate_expr = upper_rate_expr
@@ -1637,7 +1679,10 @@ class GradientLimiterLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -1678,6 +1723,7 @@ class GradientLimiterLogic(ProceduralLogicBase):
             lower_rate_expr=_subs_expr_like(self.lower_rate_expr, var_mapping),
             upper_rate_expr=_subs_expr_like(self.upper_rate_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -1686,7 +1732,7 @@ class FlipFlopLogic(ProceduralLogicBase):
     Store a binary set/reset latch in a runtime mode variable.
     """
 
-    __slots__ = ["output_var_name", "set_expr", "reset_expr", "output_idx", "state", "initialized"]
+    __slots__ = ["output_var_name", "output_var_uid", "set_expr", "reset_expr", "output_idx", "state", "initialized"]
     logic_tpe = ProceduralLogicType.FlipFlop
 
     def __init__(
@@ -1695,9 +1741,11 @@ class FlipFlopLogic(ProceduralLogicBase):
         set_expr: Expr | Comparison,
         reset_expr: Expr | Comparison,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid = output_var_uid
         self.set_expr = set_expr
         self.reset_expr = reset_expr
         self.output_idx = -1
@@ -1714,7 +1762,10 @@ class FlipFlopLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.set_expr)
@@ -1764,6 +1815,7 @@ class FlipFlopLogic(ProceduralLogicBase):
             set_expr=_subs_expr_like(self.set_expr, var_mapping),
             reset_expr=_subs_expr_like(self.reset_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -1774,6 +1826,7 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
 
     __slots__ = [
         "output_var_name",
+        "output_var_uid",
         "input_expr",
         "set_expr",
         "reset_expr",
@@ -1791,9 +1844,11 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
         set_expr: Expr | Comparison,
         reset_expr: Expr | Comparison,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid = output_var_uid
         self.input_expr = input_expr
         self.set_expr = set_expr
         self.reset_expr = reset_expr
@@ -1812,7 +1867,10 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        if self.output_var_uid is None:
+            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        else:
+            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.input_expr)
@@ -1868,6 +1926,7 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
             set_expr=_subs_expr_like(self.set_expr, var_mapping),
             reset_expr=_subs_expr_like(self.reset_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -2186,6 +2245,7 @@ def fixed_sample(output: Var | str, when: Expr | Comparison, name: str = "") -> 
         output_var_name=output_name,
         condition_expr=when,
         name=output_name if name == "" else name,
+        output_var_uid=output.uid if isinstance(output, Var) else None,
     )
 
 
@@ -2292,6 +2352,7 @@ def delay(
         source_expr=input_expr,
         delay_expr=T,
         name=output_name if name == "" else name,
+        output_var_uid=output.uid if isinstance(output, Var) else None,
     )
 
 
@@ -5046,6 +5107,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, FixedSampleLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "condition_expr": _expr_like_to_dict(entry.condition_expr),
         })
         return data
@@ -5067,6 +5129,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, TimeDelayLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "source_expr": _expr_like_to_dict(entry.source_expr),
             "delay_expr": _expr_like_to_dict(entry.delay_expr),
         })
@@ -5074,6 +5137,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, MovingAverageLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "source_expr": _expr_like_to_dict(entry.source_expr),
             "delay_expr": _expr_like_to_dict(entry.delay_expr),
             "window_expr": _expr_like_to_dict(entry.window_expr),
@@ -5082,6 +5146,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, GradientLimiterLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "source_expr": _expr_like_to_dict(entry.source_expr),
             "lower_rate_expr": _expr_like_to_dict(entry.lower_rate_expr),
             "upper_rate_expr": _expr_like_to_dict(entry.upper_rate_expr),
@@ -5090,6 +5155,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, FlipFlopLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "set_expr": _expr_like_to_dict(entry.set_expr),
             "reset_expr": _expr_like_to_dict(entry.reset_expr),
         })
@@ -5097,6 +5163,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, AnalogFlipFlopLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "input_expr": _expr_like_to_dict(entry.input_expr),
             "set_expr": _expr_like_to_dict(entry.set_expr),
             "reset_expr": _expr_like_to_dict(entry.reset_expr),
@@ -5185,6 +5252,7 @@ def _fixed_sample_logic_from_dict(data: ProceduralLogicData) -> FixedSampleLogic
         output_var_name=str(data["output_var_name"]),
         condition_expr=_expr_like_from_dict(_get_expr_like_field(data, "condition_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=data.get("output_var_uid") if isinstance(data.get("output_var_uid"), int) else None,
     )
 
 
@@ -5269,11 +5337,19 @@ def _hard_saturation_logic_from_dict(data: ProceduralLogicData) -> HardSaturatio
 
 
 def _time_delay_logic_from_dict(data: ProceduralLogicData) -> TimeDelayLogic:
+    output_var_uid_raw: object = data.get("output_var_uid", None)
+    output_var_uid: int | None = (
+        int(output_var_uid_raw)
+        if isinstance(output_var_uid_raw, int)
+        and not isinstance(output_var_uid_raw, bool)
+        else None
+    )
     return TimeDelayLogic(
         output_var_name=str(data["output_var_name"]),
         source_expr=_expr_like_from_dict(_get_expr_like_field(data, "source_expr")),
         delay_expr=_expr_like_from_dict(_get_expr_like_field(data, "delay_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=output_var_uid,
     )
 
 
@@ -5284,6 +5360,7 @@ def _moving_average_logic_from_dict(data: ProceduralLogicData) -> MovingAverageL
         delay_expr=_expr_like_from_dict(_get_expr_like_field(data, "delay_expr")),
         window_expr=_expr_like_from_dict(_get_expr_like_field(data, "window_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=data.get("output_var_uid") if isinstance(data.get("output_var_uid"), int) else None,
     )
 
 
@@ -5294,6 +5371,7 @@ def _gradient_limiter_logic_from_dict(data: ProceduralLogicData) -> GradientLimi
         lower_rate_expr=_expr_like_from_dict(_get_expr_like_field(data, "lower_rate_expr")),
         upper_rate_expr=_expr_like_from_dict(_get_expr_like_field(data, "upper_rate_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=data.get("output_var_uid") if isinstance(data.get("output_var_uid"), int) else None,
     )
 
 
@@ -5309,6 +5387,7 @@ def _flipflop_logic_from_dict(data: ProceduralLogicData) -> FlipFlopLogic:
         set_expr=_expr_like_from_dict(_get_expr_like_field(data, "set_expr")),
         reset_expr=_expr_like_from_dict(_get_expr_like_field(data, "reset_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=data.get("output_var_uid") if isinstance(data.get("output_var_uid"), int) else None,
     )
 
 
@@ -5325,6 +5404,7 @@ def _analog_flipflop_logic_from_dict(data: ProceduralLogicData) -> AnalogFlipFlo
         set_expr=_expr_like_from_dict(_get_expr_like_field(data, "set_expr")),
         reset_expr=_expr_like_from_dict(_get_expr_like_field(data, "reset_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=data.get("output_var_uid") if isinstance(data.get("output_var_uid"), int) else None,
     )
 
 

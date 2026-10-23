@@ -17,7 +17,8 @@ Two faces share this single selection point:
   available; otherwise the reason is reported and the SciPy SuperLU provider is
   used. Native runtimes are imported lazily, by name only, the first time a
   selection needs them, and the result is cached for the process; installing a
-  runtime takes effect after restarting VeraGrid.
+  runtime takes effect after restarting VeraGrid. pygslv CLU is the exception: the
+  GSLV activation module checks it when this module is imported.
 """
 
 from __future__ import annotations
@@ -29,11 +30,13 @@ from types import ModuleType
 import numpy as np
 from enum import Enum
 from typing import Tuple, Union
+from threading import Lock
 from collections.abc import Callable
 from scipy.sparse import csr_matrix, csc_matrix, spmatrix
 from scipy.sparse.linalg import MatrixRankWarning
 from VeraGridEngine.basic_structures import CscMat, Logger, Vec, Mat
 from VeraGridEngine.enumerations import SparseSolver
+from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, pg
 from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -68,6 +71,18 @@ try:
     available_sparse_solvers.append(SparseSolver.Pardiso)  # pypardiso
 except (ImportError, AttributeError, OSError, RuntimeError, ValueError, TypeError) as error:
     optional_dependency_failure("pypardiso", error)
+
+
+# Activation owns pygslv version and license checks; older builds may lack CLU.
+if GSLV_AVAILABLE:
+    try:
+        pg.clu.Factorizer
+    except AttributeError as error:
+        optional_dependency_failure("pygslv.clu", error)
+    else:
+        available_sparse_solvers.append(SparseSolver.CLU)
+else:
+    pass
 
 
 preferred_type = SparseSolver.SuperLU
@@ -109,11 +124,109 @@ def get_sparse_type(solver_type: SparseSolver = preferred_type):
     if solver_type in [SparseSolver.Pardiso, SparseSolver.GMRES]:
         return csr_matrix
 
-    elif solver_type in [SparseSolver.KLU, SparseSolver.SuperLU, SparseSolver.ILU, SparseSolver.UMFPACK]:
+    elif solver_type in [SparseSolver.KLU, SparseSolver.CLU, SparseSolver.SuperLU, SparseSolver.ILU, SparseSolver.UMFPACK]:
         return csc_matrix
 
     else:
         raise Exception('Unknown solver' + str(solver_type))
+
+
+class CluLinearSolver:
+    """Retain serial CLU factors for one stream of sparse linear systems.
+
+    Calls detect in-place edits using owned CSC snapshots. One instance serializes
+    concurrent calls because the native factorizer owns mutable scratch storage.
+    """
+
+    __slots__ = ("_matrix", "_factorizer", "_lock")
+
+    def __init__(self) -> None:
+        """Initialize an empty factorization cache.
+
+        :return: None.
+        """
+        self._matrix: CscMat | None = None
+        self._factorizer: pg.clu.Factorizer | None = None
+        self._lock: Lock = Lock()
+
+    def solve(self, A: CscMat, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
+        """Solve with resident factors, replaying analysis when values change.
+
+        :param A: Square CSC system matrix; caller storage is never modified.
+        :param b: Right hand side vector or matrix.
+        :return: Newly allocated solution with the RHS shape.
+        :raises ValueError: If dimensions do not match.
+        :raises numpy.linalg.LinAlgError: If factorization or solving fails.
+        """
+        if np.iscomplexobj(A.data) or np.iscomplexobj(b):
+            # Serial CLU is real-only; retain complex system support through SuperLU.
+            return get_linear_solver(SparseSolver.SuperLU)(A.astype(np.complex128, copy=False), b)
+        else:
+            rhs: np.ndarray = np.asarray(b, dtype=np.float64)
+            if A.shape[0] != A.shape[1] or rhs.ndim not in (1, 2) or rhs.shape[0] != A.shape[0]:
+                raise ValueError("CLU requires a square matrix and matching RHS dimensions")
+            else:
+                matrix: CscMat = A.astype(np.float64, copy=False)
+                if not matrix.has_canonical_format or np.any(matrix.data == 0.0):
+                    # Canonicalize private storage so zeros/duplicates do not inflate analysis.
+                    matrix = matrix.copy()
+                    matrix.sum_duplicates()
+                    matrix.eliminate_zeros()
+                    matrix.sort_indices()
+                else:
+                    pass
+
+                with self._lock:
+                    status: pg.clu.Status = pg.clu.Status.success
+                    if (self._matrix is None or self._factorizer is None
+                            or self._matrix.shape != matrix.shape
+                            or not np.array_equal(self._matrix.indptr, matrix.indptr)
+                            or not np.array_equal(self._matrix.indices, matrix.indices)):
+                        # Analyze each new pattern once, with a verified symmetry guarantee.
+                        self._factorizer = None
+                        self._matrix = matrix.copy()
+                        pattern: CscMat = self._matrix.copy()
+                        pattern.data.fill(1.0)
+                        options: pg.clu.Options = pg.clu.Options()
+                        options.symmetric_pattern = (pattern != pattern.T).nnz == 0
+                        self._factorizer = pg.clu.Factorizer(pg.clu.MatrixView(self._matrix), options)
+                        status = self._factorizer.factorize()
+                    elif not np.array_equal(self._matrix.data, matrix.data):
+                        # factorize replays retained pivots and repivots if replay fails.
+                        np.copyto(self._matrix.data, matrix.data)
+                        status = self._factorizer.factorize()
+                    else:
+                        # Identical coefficients need only triangular solves with resident factors.
+                        pass
+
+                    if status != pg.clu.Status.success:
+                        # Never leave a failed factorization eligible for a resident solve.
+                        self._matrix = None
+                        self._factorizer = None
+                        raise np.linalg.LinAlgError("CLU factorization failed: " + pg.clu.status_name(status))
+                    else:
+                        rhs_columns: np.ndarray = rhs.reshape((A.shape[0], 1)) if rhs.ndim == 1 else rhs
+                        solution: np.ndarray = np.empty(rhs_columns.shape, dtype=np.float64, order="F")
+                        column: int
+                        for column in range(rhs_columns.shape[1]):
+                            # Write directly into the result, avoiding a native output allocation/copy.
+                            status = self._factorizer.solve(
+                                np.ascontiguousarray(rhs_columns[:, column]), solution[:, column])
+                            if status != pg.clu.Status.success:
+                                raise np.linalg.LinAlgError("CLU solve failed: " + pg.clu.status_name(status))
+                            else:
+                                pass
+                        return solution.reshape(rhs.shape)
+
+
+def clu_linsolver(A: CscMat, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
+    """Solve once with serial CLU, or SuperLU when it is unavailable; use get_linear_solver(CLU) for retained factors.
+
+    :param A: Square CSC system matrix.
+    :param b: Right hand side vector or matrix.
+    :return: Solution with the RHS shape.
+    """
+    return get_linear_solver(SparseSolver.CLU)(A, b)
 
 
 def ilu_linsolver(A: CscMat, b: Union[Vec, Mat]) -> Union[Vec, Mat]:
@@ -172,6 +285,8 @@ def get_linear_solver(solver_type: SparseSolver = preferred_type) -> Callable[[C
     Provide the chosen linear solver_type function pointer to
     solver_type linear systems of the type A x = b, with x = f(A,b)
     SuperLU and KLU are derived from their factorisation-reusing providers.
+    Retain the returned CLU callable to reuse its analysis and numeric factors;
+    CLU falls back to SuperLU when pygslv CLU is unavailable.
     :param solver_type: SparseSolver option
     :return: function pointer f(A, b)
     """
@@ -183,6 +298,12 @@ def get_linear_solver(solver_type: SparseSolver = preferred_type) -> Callable[[C
             return SparseProviderLinearSolver(provider)
         else:
             return scipy_spsolve
+
+    elif solver_type == SparseSolver.CLU:
+        if solver_type in available_sparse_solvers:
+            return CluLinearSolver().solve
+        else:
+            return get_linear_solver(SparseSolver.SuperLU)
 
     elif solver_type in available_sparse_solvers:
 

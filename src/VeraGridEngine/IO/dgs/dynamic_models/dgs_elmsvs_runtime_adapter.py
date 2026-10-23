@@ -40,19 +40,31 @@ def is_dgs_elmsvs_direct_slot_contract(
     ])
 
     for direct_entry in direct_result.direct_entries:
+        declared_outputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_outputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_inputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
+        declared_inputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
         if (
                 direct_entry.element_reference_is_resolved
                 and direct_entry.element_kind == "ElmSvs"
-                and set(["bsvs"]).issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Input,
-                    )
-                ))
-                and required_outputs.issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    )
-                ))
+                and set(["bsvs"]).issubset(declared_inputs)
+                and required_outputs.issubset(declared_outputs)
         ):
             matching_count += 1
         else:
@@ -197,6 +209,7 @@ def build_dgs_elmsvs_rms_runtime_template(
         clone_control_block: bool = True,
         direct_result: DgsDirectRootBuildResult | None = None,
         source_svs: ElmSvs | None = None,
+        host_device_tpe: DeviceType = DeviceType.ControllableShuntDevice,
 ) -> RmsModelTemplate | None:
     """Wrap one graphical ``ElmSvs`` controller in its physical RMS equations.
 
@@ -275,7 +288,14 @@ def build_dgs_elmsvs_rms_runtime_template(
         name="Va",
         reference=VarPowerFlowReferenceType.Va,
     )
-    remote_voltage: Var = Var(name="Vm_remote")
+    # The DGS frame exposes ``uremote`` even when no remote terminal object is
+    # exported.  Type it as a voltage measurement so the RMS measurement
+    # binder supplies a canonical bus-voltage UID; the local terminal is the
+    # deterministic fallback for this file.
+    remote_voltage: Var = Var(
+        name="Vm_remote",
+        reference=VarPowerFlowReferenceType.Vm,
+    )
     active_power: Var = Var(
         name="Psvs",
         reference=VarPowerFlowReferenceType.P,
@@ -390,6 +410,6 @@ def build_dgs_elmsvs_rms_runtime_template(
     runtime_template: RmsModelTemplate = RmsModelTemplate(
         name=control_template.name,
     )
-    runtime_template.tpe = DeviceType.ControllableShuntDevice
+    runtime_template.tpe = host_device_tpe
     runtime_template.block = wrapper_block
     return runtime_template

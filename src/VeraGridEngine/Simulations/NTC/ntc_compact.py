@@ -294,7 +294,8 @@ class PassiveResponse:
         m: int = nc.nbr
         self.f: IntVec = bd.F
         self.t: IntVec = bd.T
-        x: Vec = np.where(bd.dc, bd.R, bd.X)
+        # AC branches carry their tap module, as in the linear model and the NTC flow equations
+        x: Vec = np.where(bd.dc, bd.R, bd.X * nc.active_branch_data.tap_module)
         self.b: Vec = np.zeros(m)
         live: IntVec = np.flatnonzero(bd.active)
         self.live: IntVec = live
