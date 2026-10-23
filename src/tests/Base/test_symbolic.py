@@ -33,6 +33,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, ProceduralLogicCodec, aflipflop
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 
 # -----------------------------------------------------------------------------
 # Atomic & basic operations
@@ -1720,3 +1721,206 @@ def test_ordered_emission_preserves_uid_randomness_and_output_aliasing(use_jit: 
     singular: sym.Expr = sym.Func(sym.BinOp(sym.Const(0), "**", sym.Const(0)), "floor")
     derivative: sym.Expr = singular.diff(x)
     assert isinstance(derivative, sym.Const) and derivative.value == 0
+
+
+def _modal_template_block() -> tuple[Block, VarFactory]:
+    """Build a block carrying modal template metadata.
+
+    :return: Block and the variable factory that owns its variables.
+    """
+    var_factory: VarFactory = VarFactory()
+    value: sym.Var = var_factory.add_var(name="modal_x")
+    block: Block = Block(algebraic_vars=list((value,)), algebraic_eqs=list((value,)))
+    block.modal_template_kind = "configurable_integrator"
+    block.modal_template_config = dict((("scaling", "GAIN"), ("scale_bounds_by_gain", True)))
+    return block, var_factory
+
+
+def _make_version_six_contract(contract: object) -> None:
+    """Turn a current contract record into the version-6 shape that had no modal fields.
+
+    :param contract: Dynamic-model contract record, edited in place.
+    :return: None.
+    """
+    assert isinstance(contract, dict)
+    contract["version"] = 6
+    contract.pop("modal_template_kind")
+    contract.pop("modal_template_config")
+    contract.pop("emt_finite_reciprocal_source_mode_var_uid")
+
+
+def _parse_through_symbolic_io(block_records: dict[str, object], saver: BlockSaver, block: Block) -> Block:
+    """Parse saved block records with the symbolic IO parser.
+
+    :param block_records: Block records to parse (possibly edited).
+    :param saver: Saver that produced the variables and constants.
+    :param block: Original block, for its UID.
+    :return: Parsed block.
+    """
+    parser: BlockParser = BlockParser(var_factory=VarFactory())
+    parser.parse_consts(saver.get_const_to_save())
+    parser.parse_vars(saver.get_vars_to_save())
+    parser.parse_diff_vars(saver.get_diff_vars_to_save())
+    return parser.parse_block(blocks_data=block_records, main_block_uid=block.uid)
+
+
+def test_modal_template_is_stored_only_in_the_contract() -> None:
+    """Modal metadata lives in the dynamic-model contract and new records carry no top-level copy.
+
+    :return: None.
+    """
+    block: Block
+    var_factory: VarFactory
+    block, var_factory = _modal_template_block()
+    data: dict[str, object] = block.to_dict()
+    assert "modal_template_kind" not in data
+    assert "modal_template_config" not in data
+    contract_data: object = data["dynamic_model_contract"]
+    assert isinstance(contract_data, dict)
+    assert contract_data["modal_template_kind"] == "configurable_integrator"
+    assert contract_data["modal_template_config"] == block.modal_template_config
+    saver: BlockSaver = BlockSaver(var_factory)
+    saver.save_block(block, main=True)
+    record: object = saver.get_blocks()[block.uid]
+    assert isinstance(record, dict)
+    assert "modal_template_kind" not in record
+    assert "modal_template_config" not in record
+    block.modal_template_kind = None
+    block.modal_template_config = None
+    assert block.dynamic_model_contract.modal_template_kind is None
+    assert block.dynamic_model_contract.modal_template_config is None
+    assert Block.parse(data=block.to_dict()).modal_template_kind is None
+
+
+def test_modal_template_legacy_keys_fill_null_contract_fields() -> None:
+    """Legacy top-level keys fill each null contract field, and a non-null contract value wins.
+
+    :return: None.
+    """
+    block: Block
+    var_factory: VarFactory
+    block, var_factory = _modal_template_block()
+    expected_config: Dict[str, object] = dict((("scaling", "GAIN"), ("scale_bounds_by_gain", True)))
+
+    version_six: dict[str, object] = block.to_dict()
+    _make_version_six_contract(version_six["dynamic_model_contract"])
+    version_six["modal_template_kind"] = "configurable_integrator"
+    version_six["modal_template_config"] = dict(expected_config)
+    restored: Block = Block.parse(data=version_six)
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == expected_config
+    assert restored.dynamic_model_contract.modal_template_config == expected_config
+
+    resaved: dict[str, object] = block.to_dict()
+    resaved_contract: object = resaved["dynamic_model_contract"]
+    assert isinstance(resaved_contract, dict)
+    resaved_contract["modal_template_kind"] = None
+    resaved_contract["modal_template_config"] = None
+    resaved["modal_template_kind"] = "configurable_integrator"
+    resaved["modal_template_config"] = dict(expected_config)
+    restored = Block.parse(data=resaved)
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == expected_config
+
+    without_contract: dict[str, object] = block.to_dict()
+    without_contract.pop("dynamic_model_contract")
+    without_contract["modal_template_kind"] = "configurable_integrator"
+    without_contract["modal_template_config"] = dict(expected_config)
+    restored = Block.parse(data=without_contract)
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == expected_config
+
+    conflicting: dict[str, object] = block.to_dict()
+    conflicting["modal_template_kind"] = "startup_freeze_integrator"
+    conflicting["modal_template_config"] = dict((("scaling", "NONE"),))
+    restored = Block.parse(data=conflicting)
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == expected_config
+
+    per_field: dict[str, object] = block.to_dict()
+    per_field_contract: object = per_field["dynamic_model_contract"]
+    assert isinstance(per_field_contract, dict)
+    per_field_contract["modal_template_config"] = None
+    per_field["modal_template_kind"] = "startup_freeze_integrator"
+    per_field["modal_template_config"] = dict(expected_config)
+    restored = Block.parse(data=per_field)
+    assert restored.modal_template_kind == "configurable_integrator"
+    assert restored.modal_template_config == expected_config
+
+    saver: BlockSaver = BlockSaver(var_factory)
+    saver.save_block(block, main=True)
+    saved_records: dict[str, object] = copy.deepcopy(saver.get_blocks())
+    saved_record: object = saved_records[block.uid]
+    assert isinstance(saved_record, dict)
+    _make_version_six_contract(saved_record["dynamic_model_contract"])
+    saved_record["modal_template_kind"] = "configurable_integrator"
+    saved_record["modal_template_config"] = dict(expected_config)
+    parsed: Block = _parse_through_symbolic_io(saved_records, saver, block)
+    assert parsed.modal_template_kind == "configurable_integrator"
+    assert parsed.modal_template_config == expected_config
+
+    resaved_records: dict[str, object] = copy.deepcopy(saver.get_blocks())
+    resaved_record: object = resaved_records[block.uid]
+    assert isinstance(resaved_record, dict)
+    resaved_record_contract: object = resaved_record["dynamic_model_contract"]
+    assert isinstance(resaved_record_contract, dict)
+    resaved_record_contract["modal_template_kind"] = None
+    resaved_record_contract["modal_template_config"] = None
+    resaved_record["modal_template_kind"] = "configurable_integrator"
+    resaved_record["modal_template_config"] = dict(expected_config)
+    parsed = _parse_through_symbolic_io(resaved_records, saver, block)
+    assert parsed.modal_template_kind == "configurable_integrator"
+    assert parsed.modal_template_config == expected_config
+
+
+def test_modal_template_legacy_keys_are_validated_like_the_contract() -> None:
+    """Malformed legacy top-level keys raise TypeError, also when the contract value wins.
+
+    :return: None.
+    """
+    block: Block
+    var_factory: VarFactory
+    block, var_factory = _modal_template_block()
+    nested: dict[str, object] = block.to_dict()
+    nested["modal_template_config"] = dict((("scaling", dict((("inner", 1),))),))
+    with pytest.raises(TypeError):
+        Block.parse(data=nested)
+    version_six: dict[str, object] = block.to_dict()
+    _make_version_six_contract(version_six["dynamic_model_contract"])
+    version_six["modal_template_config"] = dict((("scaling", list((1, 2))),))
+    with pytest.raises(TypeError):
+        Block.parse(data=version_six)
+    wrong_kind: dict[str, object] = block.to_dict()
+    wrong_kind["modal_template_kind"] = 7
+    with pytest.raises(TypeError):
+        Block.parse(data=wrong_kind)
+    saver: BlockSaver = BlockSaver(var_factory)
+    saver.save_block(block, main=True)
+    saved_records: dict[str, object] = copy.deepcopy(saver.get_blocks())
+    saved_record: object = saved_records[block.uid]
+    assert isinstance(saved_record, dict)
+    saved_record["modal_template_config"] = dict((("scaling", dict((("inner", 1),))),))
+    with pytest.raises(TypeError):
+        _parse_through_symbolic_io(saved_records, saver, block)
+
+
+def test_modal_template_survives_block_copies() -> None:
+    """Deep copy, duplicate_block and the editor's copy_block_state keep the metadata in the contract.
+
+    :return: None.
+    """
+    block: Block
+    var_factory: VarFactory
+    block, var_factory = _modal_template_block()
+    copied: Block = copy.deepcopy(block)
+    assert copied.modal_template_kind == block.modal_template_kind
+    assert copied.modal_template_config == block.modal_template_config
+    assert copied.modal_template_config is not block.modal_template_config
+    duplicated: Block = duplicate_block(block=block, var_factory=var_factory)
+    assert duplicated.modal_template_kind == block.modal_template_kind
+    assert duplicated.modal_template_config == block.modal_template_config
+    target_value: sym.Var = var_factory.add_var(name="modal_target")
+    target: Block = Block(algebraic_vars=list((target_value,)), algebraic_eqs=list((target_value,)))
+    copy_block_state(block, target)
+    assert target.modal_template_kind == block.modal_template_kind
+    assert target.modal_template_config == block.modal_template_config
