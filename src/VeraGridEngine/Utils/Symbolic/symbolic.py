@@ -898,8 +898,11 @@ class BinOp(Expr):
                 # numeric exponent
                 return Const(v.value) * (u ** Const(v.value - 1)) * du
             else:
-                # general exponent: u**v = exp(v*log u)
-                return self * (dv * log(u) + du * v / u)
+                # general exponent: d(u**v) = v*u**(v-1)*du + u**v*log(u)*dv; the base
+                # partial has no log or division, and simplify() removes the log term
+                # when the exponent does not depend on var, so negative and zero bases
+                # keep a finite derivative wherever u**v is real
+                return v * (u ** (v - Const(1))) * du + self * log(u) * dv
         raise ValueError("Unsupported operator for diff")
 
     def simplify(self) -> Expr:

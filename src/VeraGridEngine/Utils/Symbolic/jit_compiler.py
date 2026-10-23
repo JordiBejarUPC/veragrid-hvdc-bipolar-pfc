@@ -2050,14 +2050,32 @@ class ADVisitor(SymbolicToPythonVisitor):
             if not (_is_zero(ld) and _is_zero(rd)):
                 if isinstance(node.right, Const):
                     val = float(node.right.value)
-                    if val == 1.0:
+                    if val == 0.0:
+                        d = "0.0"
+                    elif val == 1.0:
                         d = ld
                     elif val == 2.0:
                         d = f"2.0*({lv})*({ld})"
                     else:
                         d = f"({val})*(({lv})**({val - 1}))*({ld})"
                 else:
-                    d = f"(({v}) * ( ({rd})*np.log({lv}) + ({rv})*({ld})/({lv}) ))"
+                    # d(u**v) = v*u**(v-1)*du + u**v*log(u)*dv. The base partial has
+                    # no log or division, so it holds wherever u**v is real (negative
+                    # or zero bases included). Each partial is emitted only for a
+                    # derivative that is not a literal zero and evaluated only when
+                    # that derivative is non-zero at run time, so log(u) or an
+                    # infinite u**(v-1) never multiplies a zero seed.
+                    base_term: str = "0.0"
+                    if not _is_zero(ld):
+                        base_term = f"(0.0 if ({ld}) == 0.0 else ({rv})*(({lv})**(({rv}) - 1.0))*({ld}))"
+                    else:
+                        pass
+                    exponent_term: str = "0.0"
+                    if not _is_zero(rd):
+                        exponent_term = f"(0.0 if ({rd}) == 0.0 else ({v})*np.log({lv})*({rd}))"
+                    else:
+                        pass
+                    d = exponent_term if base_term == "0.0" else (base_term if exponent_term == "0.0" else f"({base_term} + {exponent_term})")
 
         return (f"({v})", f"({d})") if curr_prec < prec else (v, d)
 
