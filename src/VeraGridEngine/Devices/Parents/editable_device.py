@@ -1021,6 +1021,16 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                 # the property has no profile, just return it
                 return self.get_snapshot_value(prop=prop)
 
+    def get_value_by_name(self, prop_name: str, t_idx: Union[None, int]) -> Any:
+        """
+        GEt the value of a property by the name
+        :param prop_name:
+        :param t_idx:
+        :return:
+        """
+        prop = self.get_property_by_name(prop_name)
+        return self.get_property_value(prop=prop, t_idx=t_idx)
+
     def get_property_by_idx(self, property_idx: int) -> GCProp:
         """
         Return the stored object value from the property index
@@ -1049,7 +1059,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
 
     def set_profile(self, prop: GCProp, arr: Union[AnyProfile, np.ndarray]) -> None:
         """
-        Set the profile from eithr an array or an actual profile object
+        Set the profile from either an array or an actual profile object
         :param prop: GCProp instance
         :param arr: Profile object or numpy array object
         """
