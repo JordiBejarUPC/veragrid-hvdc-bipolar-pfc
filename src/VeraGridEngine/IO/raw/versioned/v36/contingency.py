@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """DataFormats 36.5 section 12.4 retains the documented 35.2 event shapes."""
 from VeraGridEngine.IO.raw.psse_auxiliary import PsseVersion, BusInputMode
-from VeraGridEngine.IO.raw.versioned.v35.con import RawConV35
+from VeraGridEngine.IO.raw.versioned.v35.contingency import RawConV35
 
 
 class RawConV36(RawConV35):
