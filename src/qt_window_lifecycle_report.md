@@ -1,5 +1,32 @@
 # VeraGrid Qt window-lifecycle audit
 
+## Plotting audit fixes (2026-10-19)
+
+The five defects confirmed in the plotting follow-up audit are now repaired:
+
+1. Sequence, lookup-matrix, and legacy RMS editors check native validity before updating or closing their cached plots. Cleanup clears even an already-deleted cached reference, allowing plots to reopen after manual closure.
+2. Chart input paths reject scalar and multidimensional buffers before length checks, broadcasting, or mutation. This covers line, scatter, stacked, polar, histogram, horizontal bars, XY replacement, and catalog registration. Painter state is restored with `finally`, and widget/PNG/SVG painters are ended even when rendering raises.
+3. The X,Y selector checks the plot and picker after its modal event loop returns, before accessing children or scheduling deletion.
+4. Failed profile-import plotting attempts close partial windows in `finally`, including conversion errors caught by the importer.
+5. Save-picker callbacks clear the active pointer only when the emitting picker is still current. Old deferred destruction cannot erase its replacement. Both toolbar and chart pickers also check native validity before reuse.
+
+`test_plot_lifecycle_regressions.py` adds 13 cases, including manual plot closure/reopening, malformed buffers preserving an existing chart, parent deletion during X,Y selection, repeated failed profile attempts, immediate save-picker replacement, and renderer-error cleanup in PNG/SVG exports. The combined plotting, device, dynamics, table-extraction, context-menu, and map subprocess suite passed: **36 tests**. `git diff --check` passed.
+
+During test development, a test-only subclass of `GraphsWidget` triggered a Shiboken native cleanup fault. The permanent renderer-error tests use production chart instances and deliberately corrupt a trusted internal buffer instead; these tests and the complete combined run exit cleanly. This separate test failure does not identify the cause of the original map-line crash. Live solver/tile-worker races and platform-specific GPU failures remain outside this validation.
+
+## Map-line plot follow-up (2026-10-19)
+
+The current main-window registry already connects `destroyed` to pruning, so W-01 and W-14 describe older code. The shared diagram plotting path still had two reproducible ownership gaps:
+
+- `PlotDialogue.closeEvent()` released chart arrays but did not request native window deletion. Closed plots and their embedded widgets remained children of the main window until its destruction. PlotDialogue now uses `WA_DeleteOnClose`; Qt deletes the complete child hierarchy through its existing parent ownership.
+- `BaseDiagramWidget.plot_device()` created a parent-owned window before extracting profiles/results. An extraction exception bypassed registration and cleanup, leaving an invisible plot behind. A `finally` block now closes every unsuccessfully created plot while preserving the original exception.
+
+Save-picker teardown now clears the retained pointer before closing it, checks native validity, and blocks picker signals during plot cleanup.
+
+`src/tests/GUI/test_map_line_plot_lifecycle.py` exercises the actual map-line callback and shared diagram extraction in a spawned process. Twelve context-menu cycles cover transformations, tab duplication, save pickers, native child destruction, and registry pruning. It also checks extraction failure and parent deletion before deferred presentation. The subprocess passed; the existing plot, context-menu, and device integration tests also passed (19 tests).
+
+These tests establish the cleanup defects and their fixes, not the cause of the reported clean crash. They use fixed completed results, without solver or map-tile workers. The exact native/platform crash has not been reproduced.
+
 ## Scope
 
 This report records static findings from scanning window and dialog creation, retention, deferred deletion, parent ownership, modal execution, and callback cleanup. The findings identify opportunities for invalid PySide wrappers, use-after-destruction, and native Qt/platform crashes. They do not establish that every path will segfault in normal execution.

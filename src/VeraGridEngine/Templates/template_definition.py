@@ -13,7 +13,7 @@ from VeraGridEngine.enumerations import (ConverterControlType, WindingType, V_I_
                                          WaveformSequenceType, X_Y_SequenceType, X_Y_Z_Matrix,
                                          IntegratorScalingMode, IntegratorHoldMode,
                                          IntegratorResetMode, IntegratorSaturationMode,
-                                         IntegratorBoundSource)
+                                         IntegratorBoundSource, TheveninSourceVoltageMode)
 
 
 
@@ -34,7 +34,8 @@ TEMPLATEPROP_TYPES = Union[
     Type[IntegratorHoldMode],
     Type[IntegratorResetMode],
     Type[IntegratorSaturationMode],
-    Type[IntegratorBoundSource]
+    Type[IntegratorBoundSource],
+    Type[TheveninSourceVoltageMode]
 
 ]
 

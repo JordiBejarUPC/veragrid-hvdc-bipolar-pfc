@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/x_y.png</file>
     <file>icons/fmi.png</file>
     <file>icons/pf3.png</file>
     <file>icons/message.png</file>
@@ -38,6 +39,7 @@
     <file>icons/area.png</file>
     <file>icons/groups.png</file>
     <file>icons/event_group.png</file>
+    <file>icons/add_event_group.png</file>
     <file>icons/country.png</file>
     <file>icons/flag_system.png</file>
     <file>icons/flag_en.png</file>

@@ -23,17 +23,7 @@ import plot_gfm_vsc_island as example
 
 def bergeron_y(runtime, frequency):
     """Return the two-port admittance implied by the actual delay recurrence."""
-    n = runtime.m
-    eye = np.eye(n)
-    plus = (eye + runtime.H_red) / 2.0
-    minus = (eye - runtime.H_red) / 2.0
-    delay = np.exp(-2j * np.pi * frequency * runtime.n_delay * runtime.h)
-    g = runtime.Gc_red
-    left = np.block([[eye + delay * minus, delay * plus],
-                     [delay * plus, eye + delay * minus]])
-    right = np.block([[g - delay * minus @ g, -delay * plus @ g],
-                      [-delay * plus @ g, g - delay * minus @ g]])
-    yabc = np.linalg.solve(left, right)
+    yabc = runtime.get_terminal_admittance(frequency)
     if runtime.active_ph != ["A", "B", "C"]:
         raise ValueError("Prototype requires ABC Bergeron lines without neutral")
     phase = np.exp(-2j * np.pi * np.arange(3) / 3.0)
@@ -66,11 +56,10 @@ def align_phasors(grid, pf, h):
         ybus[np.ix_(ends, ends)] += stamp
         stamps.append((line, ends, stamp))
     for load in grid.loads:
-        if load.bus not in index:
-            continue
-        if any(abs(value) > 1e-12 for value in (load.P, load.Q, load.Ir, load.Ii)):
-            raise ValueError("Prototype supports constant-admittance loads only")
-        ybus[index[load.bus], index[load.bus]] += (load.G - 1j * load.B) / grid.Sbase
+        if load.bus in index:
+            if any(abs(value) > 1e-12 for value in (load.P, load.Q, load.Ir, load.Ii)):
+                raise ValueError("Prototype supports constant-admittance loads only")
+            ybus[index[load.bus], index[load.bus]] += (load.G - 1j * load.B) / grid.Sbase
     fixed = {index[vsc.bus_to] for vsc in grid.vsc_devices if vsc.bus_to in index}
     if not fixed:
         raise ValueError("Prototype needs a VSC AC voltage boundary")
@@ -127,30 +116,29 @@ def second_power_flow(grid, original, h):
         for bus, voltage in zip(grid.buses, original.voltage):
             bus.Vm0, bus.Va0 = float(abs(voltage)), float(np.angle(voltage))
         for line in grid.lines:
-            if "bergeron" not in str(line.emt_model.name).lower():
-                continue
-            runtime = example.BergeronHistoryRuntime(
-                line=line, line_block=line.emt_model, h=h,
-                sbase=grid.Sbase, fbase=grid.fBase)
-            y = bergeron_y(runtime, grid.fBase)
-            series = -(y[0, 1] + y[1, 0]) / 2
-            z = 1 / series
-            shunt = y[0, 0] + y[1, 1] - 2 * series
-            reconstructed = np.array([[series + 0.5j*shunt.imag, -series],
-                                      [-series, series + 0.5j*shunt.imag]])
-            saved.append((line, line.R, line.X, line.B))
-            line.R, line.X, line.B = float(z.real), float(z.imag), float(shunt.imag)
-            equivalents.append(dict(R=line.R, X=line.X, B=line.B,
-                omitted_shunt_G=float(shunt.real),
-                maximum_Y_error=float(np.max(abs(y-reconstructed)))))
+            if "bergeron" in str(line.emt_model.name).lower():
+                runtime = example.BergeronHistoryRuntime(
+                    line=line, line_block=line.emt_model, h=h,
+                    sbase=grid.Sbase, fbase=grid.fBase)
+                y = bergeron_y(runtime, grid.fBase)
+                series = -(y[0, 1] + y[1, 0]) / 2
+                z = 1 / series
+                shunt = y[0, 0] + y[1, 1] - 2 * series
+                reconstructed = np.array([[series + 0.5*shunt, -series],
+                                          [-series, series + 0.5*shunt]])
+                saved.append((line, line.R, line.X, line.B, line.G))
+                line.R, line.X, line.B = float(z.real), float(z.imag), float(shunt.imag)
+                line.G = float(shunt.real)
+                equivalents.append(dict(R=line.R, X=line.X, B=line.B, G=line.G,
+                    maximum_Y_error=float(np.max(abs(y-reconstructed)))))
         result = example.gce.power_flow(grid=grid, options=example.PowerFlowOptions(
             solver_type=example.SolverType.NR, tolerance=1e-11, max_iter=50,
             use_stored_guess=True, verbose=False, retry_with_other_methods=True))
         if not result.converged:
             raise RuntimeError("Equivalent-line power flow failed")
     finally:
-        for line, r, x, b in saved:
-            line.R, line.X, line.B = r, x, b
+        for line, r, x, b, g in saved:
+            line.R, line.X, line.B, line.G = r, x, b, g
         for bus, vm, va in guesses:
             bus.Vm0, bus.Va0 = vm, va
     return result, dict(equivalent_lines=equivalents,
@@ -195,7 +183,9 @@ def run_case(aligned, h, duration, integration_method=None):
         pred_method=example.DynamicIntegrationMethod.OdeEuler,
         dense_threshold=0, verbose=False,
     )
-    t, y, dy, *_ = solver.simulate(boundary_updater=problem)
+    t, y, dy, initialized, converged = solver.simulate(boundary_updater=problem)
+    if not initialized or not converged or t[-1] < duration - h/2:
+        raise RuntimeError("EMT initialization or full simulation did not converge")
     if not np.all(np.isfinite(y)) or not np.all(np.isfinite(dy)):
         raise RuntimeError("Non-finite trajectory")
     traces = {name: y[:, problem.get_var_idx(example._find_name_in_block(name, vsc.emt_model))]
@@ -225,7 +215,10 @@ def run_case(aligned, h, duration, integration_method=None):
         "cycle_mean_pe_drift_pu": float(abs(np.mean(traces["Pe"][:cycle]) - np.mean(traces["Pe"][cycle:2*cycle]))),
         "max_omega_error_pu": float(np.max(np.abs(traces["omega"] - 1))),
         "epk_drift_pu": float(traces["Epk"][-1] - traces["Epk"][0]),
-        "phase_current_cycle_error_pu": float(np.max(np.abs(traces["i_A"][cycle:2*cycle] - traces["i_A"][:cycle]))),
+        "phase_current_cycle_error_pu": float(max(
+            np.max(np.abs(traces[name][cycle:2*cycle] - traces[name][:cycle]))
+            for name in ("i_A", "i_B", "i_C"))),
+        "initial_residual_pu": float(problem.initialization_report.final_residual_inf),
     })
     return t, traces, report
 

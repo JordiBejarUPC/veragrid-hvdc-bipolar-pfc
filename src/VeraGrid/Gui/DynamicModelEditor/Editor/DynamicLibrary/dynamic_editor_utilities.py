@@ -13,25 +13,17 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.enumerations import (
     BlockType,
     ConverterControlType,
-    DerivativeInactiveBehavior,
-    DerivativeOrder,
-    DerivativeScalingMode,
     EmtFaultPlacementSide,
     FaultType,
-    IntegratorBoundSource,
-    IntegratorHoldMode,
-    IntegratorResetMode,
-    IntegratorSaturationMode,
-    IntegratorScalingMode,
     JMartiDataSourceMode,
     ShuntConnectionType,
+    TheveninSourceVoltageMode,
     VarPowerFlowReferenceType,
     WindingType,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block, rehash_block_tree_var_keyed_dicts
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
 import VeraGridEngine.Templates.BasicBlockCatalog as basic_block_templates
 import VeraGridEngine.Templates as tem
 import VeraGridEngine.Templates.Emt as emt_templates
@@ -201,6 +193,7 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
                   basic_block_templates.StartupFreezeIntegratorTemplate),
                  (BlockType.DERIVATIVE, basic_block_templates.DerivativeTemplate),
                  (BlockType.FAULT_EMT, emt_templates.FaultEmtTemplate),
+                 (BlockType.EMT_THEVENIN, emt_templates.TheveninSourceEmtTemplate),
                  (BlockType.SWITCH_EMT, emt_templates.SwitchEmtTemplate),
                  (BlockType.GROUNDING_LINK_EMT, emt_templates.GroundingLinkEmtTemplate),
                  (BlockType.INDUCTION_MOTOR_EMT, emt_templates.InductionMotorEmtTemplate),
@@ -609,6 +602,28 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
     else:
         pass
 
+    if block_type == BlockType.EMT_THEVENIN:
+        # The canonical immutable marker survives save/load and instance copies.
+        # Legacy Blocks without a marker retain the balanced builder default.
+        mode_property: TemplateProp | None = builder.params_dict.get("source_voltage_mode", None)
+        source_block: Block
+        for source_block in block.get_all_blocks():
+            mode_variable: Var
+            mode_expression: Expr
+            for mode_variable, mode_expression in source_block.parameters.items():
+                if (mode_property is not None and mode_variable.name == "source_voltage_mode"
+                        and isinstance(mode_expression, Const)):
+                    if mode_expression.value == 0.0:
+                        mode_property.value = TheveninSourceVoltageMode.Balanced
+                    elif mode_expression.value == 1.0:
+                        mode_property.value = TheveninSourceVoltageMode.Phase
+                    else:
+                        raise ValueError("Invalid Thevenin source voltage mode marker")
+                else:
+                    pass
+    else:
+        pass
+
     if block_type == BlockType.FAULT_EMT:
         # The persisted symbolic equations and diagram are authoritative, so
         # recovery behaves identically before and after save/close/reopen.
@@ -620,226 +635,6 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         input_count_property: TemplateProp | None = builder.params_dict.get("input_count", None)
         if input_count_property is not None:
             input_count_property.value = len(block.in_vars)
-        else:
-            pass
-    else:
-        pass
-
-    if block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
-        # Recover structural choices from stable internal equations and
-        # parameters. Unlike GUI-only metadata, these survive file persistence
-        # and remain readable after external ports have been connected.
-        scaling_property: TemplateProp | None = builder.params_dict.get("scaling", None)
-        event_variable_names: set[str] = set(variable.name for variable in block.event_dict)
-        if scaling_property is None:
-            pass
-        elif "integrator_gain_K" in event_variable_names:
-            scaling_property.value = IntegratorScalingMode.GAIN
-        elif "integrator_time_constant_T" in event_variable_names:
-            scaling_property.value = IntegratorScalingMode.TIME_CONSTANT
-        else:
-            scaling_property.value = IntegratorScalingMode.UNIT
-
-        hold_property: TemplateProp | None = builder.params_dict.get("hold_input", None)
-        mode_variable_names: set[str] = set(variable.name for variable in block.mode_dict)
-        if hold_property is not None:
-            if "integrator_hold_active" in mode_variable_names:
-                hold_property.value = IntegratorHoldMode.SIGNAL
-            else:
-                hold_property.value = IntegratorHoldMode.NONE
-        else:
-            pass
-
-        reset_property: TemplateProp | None = builder.params_dict.get("reset", None)
-        has_reset_logic: bool = False
-        procedural_entry: object
-        for procedural_entry in block.procedural_logic:
-            if isinstance(procedural_entry, ResetOnRisingEdgeLogic):
-                has_reset_logic = True
-            else:
-                pass
-        initial_variable_names: set[str] = set(variable.name for variable in block.init_eqs)
-        if reset_property is None:
-            pass
-        elif not has_reset_logic:
-            reset_property.value = IntegratorResetMode.NONE
-        elif (
-                "integrator_initial_state" in initial_variable_names
-                or "integrator_initial_state" in mode_variable_names
-        ):
-            reset_property.value = IntegratorResetMode.INITIAL_STATE
-        else:
-            reset_property.value = IntegratorResetMode.SIGNAL
-
-        saturation_property: TemplateProp | None = builder.params_dict.get("output_saturation", None)
-        input_variable_names: set[str] = set(variable.name for variable in block.in_vars)
-        bound_variable_names: set[str] = event_variable_names.union(input_variable_names)
-        stored_integrator_configuration: object = block.modal_template_config
-        has_stored_saturation_selection: bool = False
-        if isinstance(stored_integrator_configuration, dict):
-            stored_saturation_selection: object = stored_integrator_configuration.get(
-                "output_saturation",
-                None,
-            )
-            has_stored_saturation_selection = (
-                isinstance(stored_saturation_selection, str)
-                and stored_saturation_selection in IntegratorSaturationMode.__members__
-            )
-        else:
-            pass
-        if saturation_property is None:
-            pass
-        elif has_stored_saturation_selection:
-            # The metadata path above has already restored the exact enum. It
-            # is authoritative while the edited document remains in memory.
-            pass
-        elif "integrator_saturation_symmetric_selected" in mode_variable_names:
-            saturation_property.value = IntegratorSaturationMode.SYMMETRIC
-        elif "integrator_saturation_both_selected" in mode_variable_names:
-            saturation_property.value = IntegratorSaturationMode.BOTH
-        elif "integrator_saturation_lower_selected" in mode_variable_names:
-            saturation_property.value = IntegratorSaturationMode.LOWER
-        elif "integrator_saturation_upper_selected" in mode_variable_names:
-            saturation_property.value = IntegratorSaturationMode.UPPER
-        elif "integrator_symmetric_bound" in bound_variable_names:
-            saturation_property.value = IntegratorSaturationMode.SYMMETRIC
-        elif (
-                "integrator_lower_bound" in bound_variable_names
-                and "integrator_upper_bound" in bound_variable_names
-        ):
-            saturation_property.value = IntegratorSaturationMode.BOTH
-        elif "integrator_lower_bound" in bound_variable_names:
-            saturation_property.value = IntegratorSaturationMode.LOWER
-        elif "integrator_upper_bound" in bound_variable_names:
-            saturation_property.value = IntegratorSaturationMode.UPPER
-        else:
-            saturation_property.value = IntegratorSaturationMode.NONE
-
-        bound_source_property: TemplateProp | None = builder.params_dict.get("bound_source", None)
-        parameter_bound_names: set[str] = set((
-            "integrator_lower_bound",
-            "integrator_upper_bound",
-            "integrator_symmetric_bound",
-        )).intersection(event_variable_names)
-        if bound_source_property is None:
-            pass
-        elif len(parameter_bound_names) > 0:
-            bound_source_property.value = IntegratorBoundSource.PARAMETER
-        elif saturation_property is not None and saturation_property.value != IntegratorSaturationMode.NONE:
-            bound_source_property.value = IntegratorBoundSource.SIGNAL
-        else:
-            bound_source_property.value = IntegratorBoundSource.PARAMETER
-
-        bound_gain_property: TemplateProp | None = builder.params_dict.get("scale_bounds_by_gain", None)
-        if bound_gain_property is not None:
-            bound_gain_property.value = "integrator_bound_gain_K" in event_variable_names
-        else:
-            pass
-
-        # Once a legacy or reopened integrator has been recovered, attach the
-        # exact builder inputs to the live block. Apply Changes can then match
-        # connected ports by semantic role instead of their mutable names.
-        recovered_scaling: object = builder.get_value("scaling")
-        recovered_hold: object = builder.get_value("hold_input")
-        recovered_reset: object = builder.get_value("reset")
-        recovered_saturation: object = builder.get_value("output_saturation")
-        recovered_bound_source: object = builder.get_value("bound_source")
-        recovered_bound_gain: object = builder.get_value("scale_bounds_by_gain")
-        has_valid_recovered_configuration: bool = (
-            isinstance(recovered_scaling, IntegratorScalingMode)
-            and isinstance(recovered_hold, IntegratorHoldMode)
-            and isinstance(recovered_reset, IntegratorResetMode)
-            and isinstance(recovered_saturation, IntegratorSaturationMode)
-            and isinstance(recovered_bound_source, IntegratorBoundSource)
-            and isinstance(recovered_bound_gain, bool)
-        )
-        if has_valid_recovered_configuration:
-            recovered_configuration: Dict[str, object] = dict()
-            recovered_configuration["scaling"] = recovered_scaling.name
-            recovered_configuration["hold_input"] = recovered_hold.name
-            recovered_configuration["reset"] = recovered_reset.name
-            recovered_configuration["output_saturation"] = recovered_saturation.name
-            recovered_configuration["bound_source"] = recovered_bound_source.name
-            recovered_configuration["scale_bounds_by_gain"] = recovered_bound_gain
-            if block_type == BlockType.STARTUP_FREEZE_INTEGRATOR:
-                block.modal_template_kind = "startup_freeze_integrator"
-            else:
-                block.modal_template_kind = "configurable_integrator"
-            block.modal_template_config = recovered_configuration
-        else:
-            pass
-    else:
-        pass
-
-    if block_type == BlockType.DERIVATIVE:
-        # Selection markers are persisted with the symbolic model and remain
-        # unambiguous even when two structures use the same numeric parameters.
-        derivative_mode_names: set[str] = set(variable.name for variable in block.mode_dict)
-        derivative_event_names: set[str] = set(variable.name for variable in block.event_dict)
-
-        order_property: TemplateProp | None = builder.params_dict.get("order", None)
-        if order_property is None:
-            pass
-        elif "derivative_order_second_selected" in derivative_mode_names:
-            order_property.value = DerivativeOrder.SECOND
-        elif "derivative_order_first_selected" in derivative_mode_names:
-            order_property.value = DerivativeOrder.FIRST
-        elif len(block.state_vars) >= 2:
-            order_property.value = DerivativeOrder.SECOND
-        else:
-            order_property.value = DerivativeOrder.FIRST
-
-        scaling_property: TemplateProp | None = builder.params_dict.get("scaling", None)
-        if scaling_property is None:
-            pass
-        elif "derivative_scaling_gain_derivative_time_selected" in derivative_mode_names:
-            scaling_property.value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
-        elif "derivative_scaling_gain_time_constant_selected" in derivative_mode_names:
-            scaling_property.value = DerivativeScalingMode.GAIN_TIME_CONSTANT
-        elif "derivative_scaling_time_constant_selected" in derivative_mode_names:
-            scaling_property.value = DerivativeScalingMode.TIME_CONSTANT
-        elif "derivative_scaling_gain_selected" in derivative_mode_names:
-            scaling_property.value = DerivativeScalingMode.GAIN
-        elif "derivative_scaling_unit_selected" in derivative_mode_names:
-            scaling_property.value = DerivativeScalingMode.UNIT
-        elif "derivative_time_Td" in derivative_event_names:
-            scaling_property.value = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
-        elif "derivative_gain_K" in derivative_event_names:
-            scaling_property.value = DerivativeScalingMode.GAIN
-        else:
-            scaling_property.value = DerivativeScalingMode.UNIT
-
-        inactive_property: TemplateProp | None = builder.params_dict.get("non_positive_time", None)
-        if inactive_property is None:
-            pass
-        elif "derivative_inactive_fallback_time_selected" in derivative_mode_names:
-            inactive_property.value = DerivativeInactiveBehavior.FALLBACK_TIME
-        elif "derivative_inactive_bypass_input_selected" in derivative_mode_names:
-            inactive_property.value = DerivativeInactiveBehavior.BYPASS_INPUT
-        elif "derivative_inactive_zero_output_selected" in derivative_mode_names:
-            inactive_property.value = DerivativeInactiveBehavior.ZERO_OUTPUT
-        elif "derivative_inactive_strict_selected" in derivative_mode_names:
-            inactive_property.value = DerivativeInactiveBehavior.STRICT
-        elif "derivative_fallback_time" in derivative_event_names:
-            inactive_property.value = DerivativeInactiveBehavior.FALLBACK_TIME
-        else:
-            inactive_property.value = DerivativeInactiveBehavior.STRICT
-
-        derivative_recovered_order: object = builder.get_value("order")
-        derivative_recovered_scaling: object = builder.get_value("scaling")
-        derivative_recovered_inactive_behavior: object = builder.get_value("non_positive_time")
-        has_valid_derivative_configuration: bool = (
-            isinstance(derivative_recovered_order, DerivativeOrder)
-            and isinstance(derivative_recovered_scaling, DerivativeScalingMode)
-            and isinstance(derivative_recovered_inactive_behavior, DerivativeInactiveBehavior)
-        )
-        if has_valid_derivative_configuration:
-            derivative_configuration: Dict[str, object] = dict()
-            derivative_configuration["order"] = derivative_recovered_order.name
-            derivative_configuration["scaling"] = derivative_recovered_scaling.name
-            derivative_configuration["non_positive_time"] = derivative_recovered_inactive_behavior.name
-            block.modal_template_kind = "configurable_derivative"
-            block.modal_template_config = derivative_configuration
         else:
             pass
     else:
@@ -886,10 +681,9 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
         BlockType.VSC_ACTIVE_CONTROL_RMS,
         BlockType.VSC_REACTIVE_CONTROL_RMS,
     ):
-        # Block metadata accelerates an in-memory reopen, but the serialized
-        # symbolic format does not retain arbitrary Python attributes. Recover
-        # the two structural controller selections from the generated child
-        # names so save/close/reopen remains deterministic as well.
+        # Current files persist the template settings, but older files do not.
+        # Recover controller modes from the generated child names on every open:
+        # the symbolic structure is authoritative if metadata is missing or stale.
         child_names: set[str] = set()
         candidate_block: Block
         for candidate_block in block.get_all_blocks():

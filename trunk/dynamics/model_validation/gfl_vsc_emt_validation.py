@@ -111,9 +111,29 @@ def set_event_value_in_block(name: str, block: Block, value: float) -> bool:
     return False
 
 
+def set_internal_runtime_value(problem, block: Block, name: str, value: float) -> None:
+    """Override a named runtime parameter for this validation experiment.
+
+    Update the owning model as well as the solver's runtime stores so a later
+    parameter refresh retains the override. Missing parameters are ignored.
+    """
+    for owner in block.get_all_blocks():
+        for parameter in owner.event_dict:
+            if parameter.name == name:
+                owner.event_dict[parameter] = Const(float(value))
+                source_parameters = problem._runtime_all_parameters_source
+                source_equations = problem._runtime_all_eqs_source
+                if isinstance(source_parameters, list) and isinstance(source_equations, list):
+                    for index, source_parameter in enumerate(source_parameters):
+                        if source_parameter.uid == parameter.uid:
+                            source_equations[index] = Const(float(value))
+                problem._set_runtime_parameter_value_by_uid(parameter.uid, float(value))
+                return
+
+
 def set_problem_runtime_value(problem, block: Block, name: str, value: float) -> None:
     var = find_name_in_block(name, block)
-    problem.set_internal_runtime_if_exists(block, name, value)
+    set_internal_runtime_value(problem, block, name, value)
     if var is None:
         return
 
@@ -997,7 +1017,7 @@ def seed_gfl_vsc_initial_guess(problem, vsc, pf_results, converter_bus, grid_bus
         return problem.get_x0()[problem.get_var_idx(var)]
 
     def set_runtime_value(name, value):
-        problem.set_internal_runtime_if_exists(vsc_working_model, name, value)
+        set_internal_runtime_value(problem, vsc_working_model, name, value)
         var = find_name_in_block(name, vsc_working_model)
         if var is None:
             return

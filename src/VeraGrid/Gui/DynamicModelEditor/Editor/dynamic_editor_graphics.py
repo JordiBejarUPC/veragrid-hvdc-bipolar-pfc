@@ -36,7 +36,6 @@ from VeraGridEngine.enumerations import (
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp
-from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
 from VeraGridEngine.enumerations import DynamicSimulationMode
 if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -704,8 +703,6 @@ class EditorGraphicsCommonFeatures:
     PARAMETER_EDITABLE_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 501
     LIBRARY_SEARCH_TEXT_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 502
     BLOCK_SEARCH_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 503
-    MODAL_TEMPLATE_KIND_ATTR: str = "_modal_template_kind"
-    MODAL_TEMPLATE_CONFIG_ATTR: str = "_modal_template_config"
 
 
 class BlockPositionChangedCallback:
@@ -3564,11 +3561,7 @@ class IntegratorItem(BlockItem):
         self.build_item()
 
     def refresh_integrator_structure(self) -> None:
-        """Recover the visual modes from metadata and stable symbolic names.
-
-        The symbolic structure is used as a fallback for legacy or reopened
-        documents. In-memory modal metadata preserves exact selections when
-        external connections have replaced a structural input variable.
+        """Recover visual modes exclusively from persisted template metadata.
 
         :return: None.
         """
@@ -3577,81 +3570,17 @@ class IntegratorItem(BlockItem):
         else:
             block_model: Block = self.subsys
 
-        event_variable_names: set[str] = set(variable.name for variable in block_model.event_dict)
-        mode_variable_names: set[str] = set(variable.name for variable in block_model.mode_dict)
-        input_variable_names: set[str] = set(variable.name for variable in block_model.in_vars)
-        initial_variable_names: set[str] = set(variable.name for variable in block_model.init_eqs)
-        bound_variable_names: set[str] = event_variable_names.union(input_variable_names)
+        # Defaults make missing metadata fail predictably without inspecting
+        # any mutable symbolic variable names.
+        self._scaling_mode = IntegratorScalingMode.UNIT
+        self._hold_mode = IntegratorHoldMode.NONE
+        self._reset_mode = IntegratorResetMode.NONE
+        self._saturation_mode = IntegratorSaturationMode.NONE
+        self._bound_source = IntegratorBoundSource.PARAMETER
+        self._scale_bounds_by_gain = False
 
-        # The expanded block is authoritative for legacy documents that do not
-        # carry the newer modal configuration metadata.
-        if "integrator_gain_K" in event_variable_names:
-            self._scaling_mode = IntegratorScalingMode.GAIN
-        elif "integrator_time_constant_T" in event_variable_names:
-            self._scaling_mode = IntegratorScalingMode.TIME_CONSTANT
-        else:
-            self._scaling_mode = IntegratorScalingMode.UNIT
-
-        if "integrator_hold_active" in mode_variable_names:
-            self._hold_mode = IntegratorHoldMode.SIGNAL
-        else:
-            self._hold_mode = IntegratorHoldMode.NONE
-
-        has_reset_logic: bool = False
-        procedural_entry: object
-        for procedural_entry in block_model.procedural_logic:
-            if isinstance(procedural_entry, ResetOnRisingEdgeLogic):
-                has_reset_logic = True
-            else:
-                pass
-        if has_reset_logic:
-            if (
-                    "integrator_initial_state" in initial_variable_names
-                    or "integrator_initial_state" in mode_variable_names
-            ):
-                self._reset_mode = IntegratorResetMode.INITIAL_STATE
-            else:
-                self._reset_mode = IntegratorResetMode.SIGNAL
-        else:
-            self._reset_mode = IntegratorResetMode.NONE
-
-        if "integrator_saturation_symmetric_selected" in mode_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.SYMMETRIC
-        elif "integrator_saturation_both_selected" in mode_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.BOTH
-        elif "integrator_saturation_lower_selected" in mode_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.LOWER
-        elif "integrator_saturation_upper_selected" in mode_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.UPPER
-        elif "integrator_symmetric_bound" in bound_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.SYMMETRIC
-        elif (
-                "integrator_lower_bound" in bound_variable_names
-                and "integrator_upper_bound" in bound_variable_names
-        ):
-            self._saturation_mode = IntegratorSaturationMode.BOTH
-        elif "integrator_lower_bound" in bound_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.LOWER
-        elif "integrator_upper_bound" in bound_variable_names:
-            self._saturation_mode = IntegratorSaturationMode.UPPER
-        else:
-            self._saturation_mode = IntegratorSaturationMode.NONE
-
-        parameter_bound_names: set[str] = set((
-            "integrator_lower_bound",
-            "integrator_upper_bound",
-            "integrator_symmetric_bound",
-        )).intersection(event_variable_names)
-        if len(parameter_bound_names) > 0:
-            self._bound_source = IntegratorBoundSource.PARAMETER
-        elif self._saturation_mode != IntegratorSaturationMode.NONE:
-            self._bound_source = IntegratorBoundSource.SIGNAL
-        else:
-            self._bound_source = IntegratorBoundSource.PARAMETER
-        self._scale_bounds_by_gain = "integrator_bound_gain_K" in event_variable_names
-
-        # Exact current selections override structural inference because a
-        # connected input can legitimately carry a different external name.
+        # The persisted modal configuration is the only source of truth for
+        # the selections made in General Structure.
         stored_configuration: object = block_model.modal_template_config
         if isinstance(stored_configuration, dict):
             stored_scaling: object = stored_configuration.get("scaling", None)
@@ -3998,7 +3927,7 @@ class DerivativeItem(BlockItem):
         self.build_item()
 
     def refresh_derivative_structure(self) -> None:
-        """Recover visual selections from metadata and persistent markers.
+        """Recover visual selections exclusively from persisted metadata.
 
         :return: None.
         """
@@ -4007,38 +3936,14 @@ class DerivativeItem(BlockItem):
         else:
             block_model: Block = self.subsys
 
-        mode_variable_names: set[str] = set(variable.name for variable in block_model.mode_dict)
-        if "derivative_order_second_selected" in mode_variable_names:
-            self._derivative_order = DerivativeOrder.SECOND
-        elif "derivative_order_first_selected" in mode_variable_names:
-            self._derivative_order = DerivativeOrder.FIRST
-        elif len(block_model.state_vars) >= 2:
-            self._derivative_order = DerivativeOrder.SECOND
-        else:
-            self._derivative_order = DerivativeOrder.FIRST
+        # Defaults make missing metadata explicit without deriving choices
+        # from state counts, mode markers or symbolic variable names.
+        self._derivative_order = DerivativeOrder.FIRST
+        self._scaling_mode = DerivativeScalingMode.UNIT
+        self._inactive_behavior = DerivativeInactiveBehavior.STRICT
 
-        if "derivative_scaling_gain_derivative_time_selected" in mode_variable_names:
-            self._scaling_mode = DerivativeScalingMode.GAIN_DERIVATIVE_TIME
-        elif "derivative_scaling_gain_time_constant_selected" in mode_variable_names:
-            self._scaling_mode = DerivativeScalingMode.GAIN_TIME_CONSTANT
-        elif "derivative_scaling_time_constant_selected" in mode_variable_names:
-            self._scaling_mode = DerivativeScalingMode.TIME_CONSTANT
-        elif "derivative_scaling_gain_selected" in mode_variable_names:
-            self._scaling_mode = DerivativeScalingMode.GAIN
-        else:
-            self._scaling_mode = DerivativeScalingMode.UNIT
-
-        if "derivative_inactive_fallback_time_selected" in mode_variable_names:
-            self._inactive_behavior = DerivativeInactiveBehavior.FALLBACK_TIME
-        elif "derivative_inactive_bypass_input_selected" in mode_variable_names:
-            self._inactive_behavior = DerivativeInactiveBehavior.BYPASS_INPUT
-        elif "derivative_inactive_zero_output_selected" in mode_variable_names:
-            self._inactive_behavior = DerivativeInactiveBehavior.ZERO_OUTPUT
-        else:
-            self._inactive_behavior = DerivativeInactiveBehavior.STRICT
-
-        # Live metadata is authoritative when a future compatible structure
-        # cannot be distinguished by the currently known marker set.
+        # The persisted modal configuration is the only source of truth for
+        # the selections made in General Structure.
         stored_configuration: object = block_model.modal_template_config
         if isinstance(stored_configuration, dict):
             stored_order: object = stored_configuration.get("order", None)
