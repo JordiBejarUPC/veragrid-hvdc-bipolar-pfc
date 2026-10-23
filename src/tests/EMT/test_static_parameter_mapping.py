@@ -26,7 +26,6 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    StaticParameterMappingDiagnostics,
     assign_api_mapping_value_if_present,
     assign_static_api_object_mapping_for_device,
     get_all_line_matrix_keys,
@@ -61,7 +60,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
     ConverterControlType,
-    DynamicSimulationMode,
     ExternalGridMode,
     ParamPowerFlowReferenceType,
     WindingType,
@@ -90,7 +88,7 @@ def test_phase_load_units_preserve_explicit_mw_and_total_fallback(use_kw: bool, 
     original: tuple[float, ...] = (load.P, load.Q, load.Pa, load.Pb, load.Pc, load.Qa, load.Qb, load.Qc)
     p_abc: np.ndarray
     q_abc: np.ndarray
-    p_abc, q_abc = get_load_power_phase_values_pu_abc(load, grid)
+    p_abc, q_abc = get_load_power_phase_values_pu_abc(load, grid.Sbase)
     expected_p: np.ndarray = np.array((0.09, 0.1, 0.11) if explicit else (0.1, 0.1, 0.1))
     expected_q: np.ndarray = np.array((0.03, 0.04, 0.05) if explicit else (0.04, 0.04, 0.04))
     np.testing.assert_allclose(p_abc, expected_p, atol=1e-14)
@@ -128,7 +126,7 @@ def test_phase_load_units_preserve_explicit_mw_and_total_fallback(use_kw: bool, 
     generator: StaticGenerator = StaticGenerator(P=30.0, Q=12.0)
     generator_p: np.ndarray
     generator_q: np.ndarray
-    generator_p, generator_q = get_load_power_phase_values_pu_abc(generator, grid)
+    generator_p, generator_q = get_load_power_phase_values_pu_abc(generator, grid.Sbase)
     np.testing.assert_allclose(generator_p, np.full(3, 0.1))
     np.testing.assert_allclose(generator_q, np.full(3, 0.04))
 
@@ -259,16 +257,12 @@ def test_api_mapping_reports_when_device_value_overrides_template_fallback() -> 
     )
     problem_mapping: dict[Var, Const] = dict()
     logger: Logger = Logger()
-    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
-        logger=logger,
-        simulation_mode=DynamicSimulationMode.RMS,
-    )
 
     assign_static_api_object_mapping_for_device(
         grid=grid,
         device=load,
         mdl=block,
-        logger=diagnostics,
+        logger=logger,
         problem_mapping=problem_mapping,
     )
 
@@ -276,7 +270,7 @@ def test_api_mapping_reports_when_device_value_overrides_template_fallback() -> 
     assert float(block.event_dict[target].value) == 9.0
     assert len(logger.entries) == 1
     assert logger.entries[0].msg == "API-object initial value overrides the model-template fallback."
-    assert logger.entries[0].device_class == DynamicSimulationMode.RMS.value
+    assert logger.entries[0].device_class == "Dynamic parameter mapping"
 
 
 def test_api_mapping_required_device_source_does_not_report_override() -> None:
@@ -396,7 +390,7 @@ def test_api_mapping_accepts_repeated_identical_value_for_one_symbolic_uid() -> 
     assert len(logger.entries) == 0
 
 
-def test_mapping_context_without_logger_keeps_numeric_assignment() -> None:
+def test_mapping_without_logger_keeps_numeric_assignment() -> None:
     """Keep static mapping active when a problem is constructed silently.
 
     :return: None.
@@ -407,16 +401,12 @@ def test_mapping_context_without_logger_keeps_numeric_assignment() -> None:
         parameters=dict({target: Const(0.0)}),
     )
     problem_mapping: dict[Var, Const] = dict()
-    diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
-        logger=None,
-        simulation_mode=DynamicSimulationMode.RMS,
-    )
 
     assigned: bool = assign_api_mapping_value_if_present(
         mdl=block,
         key=ParamPowerFlowReferenceType.device_active,
         value=1.0,
-        logger=diagnostics,
+        logger=None,
         device_name="device",
         problem_mapping=problem_mapping,
     )
@@ -465,42 +455,29 @@ def test_api_mapping_requires_same_block_parameter_owner() -> None:
     assert problem_mapping == dict()
 
 
-def test_mapping_diagnostics_report_the_requesting_simulation_domain() -> None:
-    """Label identical mapping-contract warnings as RMS or EMT by caller.
+def test_mapping_warnings_use_the_supplied_logger() -> None:
+    """Record mapping-contract warnings directly on the supplied logger.
 
     :return: None.
     """
-    simulation_modes: tuple[DynamicSimulationMode, DynamicSimulationMode] = (
-        DynamicSimulationMode.RMS,
-        DynamicSimulationMode.EMT,
+    target: Var = _make_var("undeclared")
+    block: Block = Block(
+        api_obj_mapping=dict({ParamPowerFlowReferenceType.device_active: target}),
     )
-    simulation_mode: DynamicSimulationMode
+    logger: Logger = Logger()
 
-    for simulation_mode in simulation_modes:
-        target: Var = _make_var(f"undeclared_{simulation_mode.value}")
-        block: Block = Block(
-            api_obj_mapping=dict({
-                ParamPowerFlowReferenceType.device_active: target,
-            }),
-        )
-        logger: Logger = Logger()
-        diagnostics: StaticParameterMappingDiagnostics = StaticParameterMappingDiagnostics(
-            logger=logger,
-            simulation_mode=simulation_mode,
-        )
+    assigned: bool = assign_api_mapping_value_if_present(
+        mdl=block,
+        key=ParamPowerFlowReferenceType.device_active,
+        value=1.0,
+        logger=logger,
+        device_name="device",
+        problem_mapping=dict(),
+    )
 
-        assigned: bool = assign_api_mapping_value_if_present(
-            mdl=block,
-            key=ParamPowerFlowReferenceType.device_active,
-            value=1.0,
-            logger=diagnostics,
-            device_name="device",
-            problem_mapping=dict(),
-        )
-
-        assert assigned is False
-        assert len(logger.entries) == 1
-        assert logger.entries[0].device_class == simulation_mode.value
+    assert assigned is False
+    assert len(logger.entries) == 1
+    assert logger.entries[0].device_class == "Dynamic parameter mapping"
 
 
 def test_converter_templates_keep_api_mappings_on_local_parameter_owners() -> None:

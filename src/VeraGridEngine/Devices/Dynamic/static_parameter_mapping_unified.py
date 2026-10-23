@@ -46,8 +46,6 @@ from __future__ import annotations
 from typing import Any, Dict, List, Set, Tuple, TYPE_CHECKING, Union
 
 import numpy as np
-
-from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
@@ -71,114 +69,6 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp
 if TYPE_CHECKING:
     import VeraGridEngine.Devices as dev
     from VeraGridEngine.Devices.types import ALL_DEV_TYPES
-
-
-class StaticParameterMappingDiagnostics:
-    """Attach one simulation domain to driver-owned mapping diagnostics.
-
-    This lightweight context never owns log entries. It only forwards mapping
-    warnings to the logger created by the RMS or EMT driver and supplies the
-    correct simulation-domain label. A ``None`` logger keeps direct low-level
-    mapper use functional without manufacturing a problem-local logger.
-
-    :param logger: Driver-owned logger, or ``None`` for silent low-level use.
-    :param simulation_mode: Dynamic simulation domain requesting the mapping.
-    """
-
-    __slots__ = (
-        "_logger",
-        "_simulation_mode",
-    )
-
-    def __init__(
-            self,
-            logger: Logger | None,
-            simulation_mode: DynamicSimulationMode,
-    ) -> None:
-        self._logger: Logger | None = logger
-        self._simulation_mode: DynamicSimulationMode = simulation_mode
-
-    def add_warning(
-            self,
-            message: str,
-            device_name: str,
-            value: str,
-            expected_value: str,
-            device_property: str,
-    ) -> None:
-        """Forward one mapping warning with the correct RMS or EMT label.
-
-        :param message: Human-readable mapping diagnostic.
-        :param device_name: Static device associated with the dynamic model.
-        :param value: Actual mapping state that caused the warning.
-        :param expected_value: Expected mapping contract.
-        :param device_property: Dynamic-model property involved in the warning.
-        :return: None.
-        """
-        if self._logger is None:
-            # Silent utility calls still execute the complete numerical mapping;
-            # only the unavailable diagnostic sink is omitted.
-            pass
-        else:
-            self._logger.add_warning(
-                msg=message,
-                device=device_name,
-                value=value,
-                expected_value=expected_value,
-                device_class=self._simulation_mode.value,
-                device_property=device_property,
-            )
-
-    def add_info(
-            self,
-            message: str,
-            device_name: str,
-            value: str,
-            expected_value: str,
-            device_property: str,
-    ) -> None:
-        """Forward one mapping information entry with its simulation label.
-
-        Information entries expose intentional source precedence without
-        turning a valid mapping contract into a warning.
-
-        :param message: Human-readable mapping diagnostic.
-        :param device_name: Static device associated with the dynamic model.
-        :param value: Resolved mapping and overridden declaration.
-        :param expected_value: Documented source-precedence contract.
-        :param device_property: Dynamic-model property involved in the entry.
-        :return: None.
-        """
-        if self._logger is None:
-            # Silent utility calls keep the same numerical result while
-            # omitting diagnostics that have no driver-owned destination.
-            pass
-        else:
-            self._logger.add_info(
-                msg=message,
-                device=device_name,
-                value=value,
-                expected_value=expected_value,
-                device_class=self._simulation_mode.value,
-                device_property=device_property,
-            )
-
-    def get_logger(self) -> Logger | None:
-        """Return the driver-owned logger without transferring ownership.
-
-        Device helpers that already implement their own diagnostics can use
-        the same driver logger while the mapping context remains responsible
-        only for adding the RMS or EMT domain to mapping-specific warnings.
-
-        :return: Driver-owned logger, or ``None`` for silent utility use.
-        """
-        if self._logger is None:
-            return None
-        else:
-            return self._logger
-
-
-StaticParameterMappingDiagnosticSink = Logger | StaticParameterMappingDiagnostics
 
 
 class StaticParameterMappingCandidate:
@@ -258,7 +148,7 @@ class StaticParameterMappingValues(dict[Var, Const]):
 
     def finalize_candidates(
             self,
-            logger: StaticParameterMappingDiagnosticSink | None,
+            logger: Logger | None,
             device_name: str,
     ) -> None:
         """Select final UID values and report incompatible API references.
@@ -295,19 +185,22 @@ class StaticParameterMappingValues(dict[Var, Const]):
                 # than two semantic sources disagree.
                 pass
             else:
-                add_static_mapping_warning(
-                    logger=logger,
-                    device_name=device_name,
-                    message="Conflicting API-object initial values target the same symbolic parameter; later value skipped.",
-                    value=(
-                        f"uid={parameter_uid}; "
-                        + f"kept={selected_candidate.block_name}:{selected_candidate.source_key}:"
-                        + f"{selected_candidate.value.value}; "
-                        + f"skipped={candidate.block_name}:{candidate.source_key}:{candidate.value.value}"
-                    ),
-                    expected_value="Every mapping source for one symbolic UID must resolve to the same initial value.",
-                    device_property="model template api_obj_mapping",
-                )
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Conflicting API-object initial values target the same symbolic parameter; later value skipped.",
+                        value=(
+                                f"uid={parameter_uid}; "
+                                + f"kept={selected_candidate.block_name}:{selected_candidate.source_key}:"
+                                + f"{selected_candidate.value.value}; "
+                                + f"skipped={candidate.block_name}:{candidate.source_key}:{candidate.value.value}"
+                        ),
+                        expected_value="Every mapping source for one symbolic UID must resolve to the same initial value.",
+                        device_property="model template api_obj_mapping",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
                 reported_conflicts.add(parameter_uid)
 
         # Replace intermediate last-write values with the selected final value
@@ -315,6 +208,7 @@ class StaticParameterMappingValues(dict[Var, Const]):
         final_candidate: StaticParameterMappingCandidate
         for final_candidate in selected_candidates_by_uid.values():
             self[final_candidate.parameter] = final_candidate.value
+
 
 # devices_static_params_mapping: Dict[DeviceType, List[ParamPowerFlowReferenceType]] = {
 #     DeviceType.LoadDevice: [
@@ -601,93 +495,11 @@ class StaticParameterMappingValues(dict[Var, Const]):
 # }
 
 
-def add_static_mapping_warning(
-        logger: StaticParameterMappingDiagnosticSink | None,
-        device_name: str,
-        message: str,
-        value: str,
-        expected_value: str,
-        device_property: str,
-) -> None:
-    """
-    Add one diagnostic warning for a static mapping issue.
-
-    :param logger: Optional driver logger or simulation-aware diagnostic context.
-    :param device_name: Device name used in diagnostics.
-    :param message: Warning message.
-    :param value: Actual problematic value.
-    :param expected_value: Expected value or condition.
-    :param device_property: Device property involved in the warning.
-    :return: None.
-    """
-    if logger is None:
-        # The mapper can be used in small unit tests without a driver logger.
-        # In that case, invalid optional mappings are skipped silently.
-        pass
-    elif isinstance(logger, StaticParameterMappingDiagnostics):
-        logger.add_warning(
-            message=message,
-            device_name=device_name,
-            value=value,
-            expected_value=expected_value,
-            device_property=device_property,
-        )
-    else:
-        logger.add_warning(
-            msg=message,
-            device=device_name,
-            value=value,
-            expected_value=expected_value,
-            device_class="Dynamic parameter mapping",
-            device_property=device_property,
-        )
-
-
-def add_static_mapping_info(
-        logger: StaticParameterMappingDiagnosticSink | None,
-        device_name: str,
-        message: str,
-        value: str,
-        expected_value: str,
-        device_property: str,
-) -> None:
-    """Add one information entry describing static-mapping precedence.
-
-    :param logger: Optional driver logger or simulation-aware diagnostic context.
-    :param device_name: Device name used in diagnostics.
-    :param message: Information message.
-    :param value: Resolved mapping and overridden declaration.
-    :param expected_value: Documented source-precedence contract.
-    :param device_property: Device property involved in the information entry.
-    :return: None.
-    """
-    if logger is None:
-        # Low-level mapping remains usable without manufacturing a logger.
-        pass
-    elif isinstance(logger, StaticParameterMappingDiagnostics):
-        logger.add_info(
-            message=message,
-            device_name=device_name,
-            value=value,
-            expected_value=expected_value,
-            device_property=device_property,
-        )
-    else:
-        logger.add_info(
-            msg=message,
-            device=device_name,
-            value=value,
-            expected_value=expected_value,
-            device_class="Dynamic parameter mapping",
-            device_property=device_property,
-        )
-
-
 def assign_api_mapping_value_if_present(
         mdl: Block,
         key: ParamPowerFlowReferenceType,
         value: float,
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         device_name: str,
         problem_mapping: Dict[Var, Const] | None = None,
 ) -> bool:
@@ -713,7 +525,7 @@ def assign_api_mapping_value_if_present(
     :return: ``True`` if the value was assigned, ``False`` otherwise.
     """
     assigned: bool = False
-    #TODO: is it necessary copy or not?
+    # TODO: is it necessary copy or not?
     api_obj_mapping: Dict[ParamPowerFlowReferenceType, Var] = mdl.api_obj_mapping
 
     # The mapping is optional: a model receives only the parameter values it
@@ -727,39 +539,45 @@ def assign_api_mapping_value_if_present(
         target_is_continuous_runtime: bool = target in mdl.event_dict
         target_is_discrete_runtime: bool = target in mdl.mode_dict
         declaration_count: int = (
-            int(target_is_constant)
-            + int(target_is_continuous_runtime)
-            + int(target_is_discrete_runtime)
+                int(target_is_constant)
+                + int(target_is_continuous_runtime)
+                + int(target_is_discrete_runtime)
         )
 
         if declaration_count > 1:
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=device_name,
-                message="Scripted model-template mapping conflict: API mapping target has multiple parameter roles; value skipped.",
-                value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value=(
-                    "Declare the mapped variable in exactly one of Block.parameters, "
-                    + "Block.event_dict or Block.mode_dict."
-                ),
-                device_property="model template api_obj_mapping",
-            )
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Scripted model-template mapping conflict: API mapping target has multiple parameter roles; value skipped.",
+                    value=f"{mdl.name}: {key} -> {target.name}",
+                    expected_value=(
+                            "Declare the mapped variable in exactly one of Block.parameters, "
+                            + "Block.event_dict or Block.mode_dict."
+                    ),
+                    device_property="model template api_obj_mapping",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
             assigned = False
         elif declaration_count == 0:
             # API mappings are owner-local. A wrapper must not borrow a target
             # declared by a descendant because recursive discovery visits the
             # actual owner in both RMS and EMT.
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=device_name,
-                message="Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped.",
-                value=f"{mdl.name}: {key} -> {target.name}",
-                expected_value=(
-                    "Declare the mapped variable in the same block's parameters, "
-                    + "event_dict or mode_dict collection."
-                ),
-                device_property="model template api_obj_mapping",
-            )
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Scripted model-template mapping conflict: API mapping target is not declared by the same block; value skipped.",
+                    value=f"{mdl.name}: {key} -> {target.name}",
+                    expected_value=(
+                            "Declare the mapped variable in the same block's parameters, "
+                            + "event_dict or mode_dict collection."
+                    ),
+                    device_property="model template api_obj_mapping",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
             assigned = False
         else:
             # Keep the value in the flat problem-side mapping. The destination
@@ -942,9 +760,9 @@ def resolve_constant_parameter_initial_value(
             mapping_diagnostic: str = "the parameter is not targeted by any api_obj_mapping entry"
         else:
             mapping_diagnostic = (
-                "api_obj_mapping targets it through ["
-                + ", ".join(mapping_names)
-                + "], but the problem-local mapper produced no value"
+                    "api_obj_mapping targets it through ["
+                    + ", ".join(mapping_names)
+                    + "], but the problem-local mapper produced no value"
             )
 
         raise ValueError(
@@ -1014,9 +832,9 @@ def resolve_runtime_parameter_initial_expression(
                 mapping_diagnostic: str = "no api_obj_mapping entry targets the parameter"
             else:
                 mapping_diagnostic = (
-                    "api_obj_mapping references ["
-                    + ", ".join(mapping_names)
-                    + "], but no concrete initial value was resolved"
+                        "api_obj_mapping references ["
+                        + ", ".join(mapping_names)
+                        + "], but no concrete initial value was resolved"
                 )
 
             raise ValueError(
@@ -1066,7 +884,7 @@ def build_api_parameter_initial_values_by_uid(
 def report_api_mapping_overrides_for_block(
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         device_name: str,
         reported_uids: Set[int],
 ) -> None:
@@ -1097,9 +915,9 @@ def report_api_mapping_overrides_for_block(
             target_is_continuous_runtime: bool = target in mdl.event_dict
             target_is_discrete_runtime: bool = target in mdl.mode_dict
             declaration_count: int = (
-                int(target_is_constant)
-                + int(target_is_continuous_runtime)
-                + int(target_is_discrete_runtime)
+                    int(target_is_constant)
+                    + int(target_is_continuous_runtime)
+                    + int(target_is_discrete_runtime)
             )
 
             if declaration_count != 1:
@@ -1133,20 +951,23 @@ def report_api_mapping_overrides_for_block(
                     declaration_is_overridden = True
 
                 if declaration_is_overridden and mapped_value is not None:
-                    add_static_mapping_info(
-                        logger=logger,
-                        device_name=device_name,
-                        message="API-object initial value overrides the model-template fallback.",
-                        value=(
-                            f"{mdl.name}: {key} -> {target.name}; "
-                            + f"API={mapped_value.value}; template={declared_value}"
-                        ),
-                        expected_value=(
-                            "api_obj_mapping is authoritative during initialization; "
-                            + "remove the mapping to use the model-template declaration."
-                        ),
-                        device_property="model template api_obj_mapping",
-                    )
+                    if logger is not None:
+                        logger.add_info(
+                            device=device_name,
+                            msg="API-object initial value overrides the model-template fallback.",
+                            value=(
+                                    f"{mdl.name}: {key} -> {target.name}; "
+                                    + f"API={mapped_value.value}; template={declared_value}"
+                            ),
+                            expected_value=(
+                                    "api_obj_mapping is authoritative during initialization; "
+                                    + "remove the mapping to use the model-template declaration."
+                            ),
+                            device_property="model template api_obj_mapping",
+                            device_class="Dynamic parameter mapping",
+                        )
+                    else:
+                        pass
                 else:
                     pass
 
@@ -1301,16 +1122,16 @@ def abc_to_nabc(phase_values_abc: np.ndarray) -> np.ndarray:
     return phase_values_nabc
 
 
-def get_load_power_phase_values_pu_abc(load: Union[dev.Load|dev.StaticGenerator],
-                                       grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_power_phase_values_pu_abc(load: Union[dev.Load | dev.StaticGenerator],
+                                       Sbase: float) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC active/reactive load powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC active/reactive load powers in p.u. on ``Sbase``.
 
     Explicit phase values are used when they are meaningfully populated.
     Otherwise, the balanced total values are split equally among phases.
 
     :param load: Load-like static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Pair ``(p_abc_pu, q_abc_pu)``.
     """
     # Only Load balanced totals use the kW flag; explicit phases remain MW/MVAr.
@@ -1327,19 +1148,19 @@ def get_load_power_phase_values_pu_abc(load: Union[dev.Load|dev.StaticGenerator]
         phase_c=load.Qc,
         total_value=load.Q / unit_scale,
     )
-    p_pu_abc: np.ndarray = p_mw_abc / float(grid.Sbase)
-    q_pu_abc: np.ndarray = q_mvar_abc / float(grid.Sbase)
+    p_pu_abc: np.ndarray = p_mw_abc / float(Sbase)
+    q_pu_abc: np.ndarray = q_mvar_abc / float(Sbase)
 
     return p_pu_abc, q_pu_abc
 
 
-def get_load_impedance_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_impedance_phase_values_pu_abc(load: dev.Load, Sbase: float) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC ZIP-impedance powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC ZIP-impedance powers in p.u. on ``Sbase``.
 
     :param load: Load-like static device exposing ``G``/``B`` totals and
         ``G1``/``G2``/``G3`` plus ``B1``/``B2``/``B3`` phase values.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Pair ``(g_abc_pu, b_abc_pu)``.
     """
     g_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
@@ -1354,19 +1175,19 @@ def get_load_impedance_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -
         phase_c=load.B3,
         total_value=load.B,
     )
-    g_pu_abc: np.ndarray = g_mw_abc / float(grid.Sbase)
-    b_pu_abc: np.ndarray = b_mvar_abc / float(grid.Sbase)
+    g_pu_abc: np.ndarray = g_mw_abc / float(Sbase)
+    b_pu_abc: np.ndarray = b_mvar_abc / float(Sbase)
 
     return g_pu_abc, b_pu_abc
 
 
-def get_load_current_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_load_current_phase_values_pu_abc(load: dev.Load, Sbase: float) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC ZIP-current powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC ZIP-current powers in p.u. on ``Sbase``.
 
     :param load: Load-like static device exposing ``Ir``/``Ii`` totals and
         ``Ir1``/``Ir2``/``Ir3`` plus ``Ii1``/``Ii2``/``Ii3`` phase values.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Pair ``(ir_abc_pu, ii_abc_pu)``.
     """
     ir_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
@@ -1381,13 +1202,13 @@ def get_load_current_phase_values_pu_abc(load: dev.Load, grid: MultiCircuit) -> 
         phase_c=load.Ii3,
         total_value=load.Ii,
     )
-    ir_pu_abc: np.ndarray = ir_mw_abc / float(grid.Sbase)
-    ii_pu_abc: np.ndarray = ii_mvar_abc / float(grid.Sbase)
+    ir_pu_abc: np.ndarray = ir_mw_abc / float(Sbase)
+    ii_pu_abc: np.ndarray = ii_mvar_abc / float(Sbase)
 
     return ir_pu_abc, ii_pu_abc
 
 
-def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, grid: MultiCircuit) -> Tuple[np.ndarray, np.ndarray]:
+def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, Sbase: float) -> Tuple[np.ndarray, np.ndarray]:
     """
     Return explicit ABC shunt conductance/susceptance powers in p.u.
 
@@ -1395,7 +1216,7 @@ def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, grid: MultiCircuit) -> Tuple
     balanced totals are split equally among phases.
 
     :param shunt: Shunt-like static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Pair ``(g_abc_pu, b_abc_pu)``.
     """
     g_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
@@ -1410,21 +1231,21 @@ def get_shunt_phase_values_pu_abc(shunt: dev.Shunt, grid: MultiCircuit) -> Tuple
         phase_c=shunt.Bc,
         total_value=shunt.B,
     )
-    g_pu_abc: np.ndarray = g_mw_abc / float(grid.Sbase)
-    b_pu_abc: np.ndarray = b_mvar_abc / float(grid.Sbase)
+    g_pu_abc: np.ndarray = g_mw_abc / float(Sbase)
+    b_pu_abc: np.ndarray = b_mvar_abc / float(Sbase)
 
     return g_pu_abc, b_pu_abc
 
 
 def get_current_injection_phase_values_pu_abc(
         current_injection: dev.CurrentInjection,
-        grid: MultiCircuit,
+        Sbase: float,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Return explicit ABC current-injection powers in p.u. on ``grid.Sbase``.
+    Return explicit ABC current-injection powers in p.u. on ``Sbase``.
 
     :param current_injection: Current-injection static device.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Pair ``(ir_abc_pu, ii_abc_pu)``.
     """
     ir_mw_abc: np.ndarray = _resolve_explicit_or_balanced_abc_values(
@@ -1439,8 +1260,8 @@ def get_current_injection_phase_values_pu_abc(
         phase_c=current_injection.Ii3,
         total_value=current_injection.Ii,
     )
-    ir_pu_abc: np.ndarray = ir_mw_abc / float(grid.Sbase)
-    ii_pu_abc: np.ndarray = ii_mvar_abc / float(grid.Sbase)
+    ir_pu_abc: np.ndarray = ir_mw_abc / float(Sbase)
+    ii_pu_abc: np.ndarray = ii_mvar_abc / float(Sbase)
 
     return ir_pu_abc, ii_pu_abc
 
@@ -1642,7 +1463,8 @@ def _get_direct_phase_property_value(device: ALL_DEV_TYPES, property_name: str) 
                                                                                                 value = float(device.Bb)
                                                                                             else:
                                                                                                 if property_name == "Bc":
-                                                                                                    value = float(device.Bc)
+                                                                                                    value = float(
+                                                                                                        device.Bc)
                                                                                                 else:
                                                                                                     value = 0.0
 
@@ -1689,7 +1511,7 @@ def _get_direct_total_property_value(device: ALL_DEV_TYPES, total_property_name:
 def _resolve_direct_phase_power_value(
         device: ALL_DEV_TYPES,
         property_name: str,
-        grid: MultiCircuit,
+        Sbase: float,
 ) -> float:
     """
     Resolve one direct phase value with balanced fallback preserved.
@@ -1703,7 +1525,7 @@ def _resolve_direct_phase_power_value(
 
     :param device: Static device instance.
     :param property_name: Static phase-property name.
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :return: Per-unit phase quantity.
     """
     total_property_name: str | None = None
@@ -1845,18 +1667,18 @@ def _resolve_direct_phase_power_value(
                                         explicit_phase_is_meaningful = True
 
     if explicit_phase_is_meaningful:
-        return _get_direct_phase_property_value(device=device, property_name=property_name) / float(grid.Sbase)
+        return _get_direct_phase_property_value(device=device, property_name=property_name) / float(Sbase)
     else:
         # Preserve phase MW and other ZIP/device units; normalize only Load P/Q totals.
         unit_scale: float = 1000.0 if (
-            isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
+                isinstance(device, Load) and device.use_kw and total_property_name in ("P", "Q")
         ) else 1.0
         return _get_direct_total_property_value(
-            device=device, total_property_name=str(total_property_name)) / (3.0 * float(grid.Sbase) * unit_scale)
+            device=device, total_property_name=str(total_property_name)) / (3.0 * float(Sbase) * unit_scale)
 
 
 def resolve_direct_dyn_ref_value(
-        grid: MultiCircuit,
+        Sbase: float,
         device: ALL_DEV_TYPES,
         key: ParamPowerFlowReferenceType,
         property_name: str,
@@ -1871,7 +1693,7 @@ def resolve_direct_dyn_ref_value(
     aliases intentionally return ``None`` so the historical explicit code path
     remains responsible for them.
 
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param device: Static device instance.
     :param key: Dynamic reference requested by the template.
     :param property_name: Static property name declared in the schema.
@@ -1972,7 +1794,7 @@ def resolve_direct_dyn_ref_value(
                                             ParamPowerFlowReferenceType.controllable_shunt_bmin_pu,
                                             ParamPowerFlowReferenceType.controllable_shunt_bmax_pu,
                                     ):
-                                        return float(raw_value) / float(grid.Sbase)
+                                        return float(raw_value) / float(Sbase)
                                     else:
                                         if key in (
                                                 ParamPowerFlowReferenceType.Pl0_A,
@@ -2009,7 +1831,7 @@ def resolve_direct_dyn_ref_value(
                                             return _resolve_direct_phase_power_value(
                                                 device=device,
                                                 property_name=property_name,
-                                                grid=grid,
+                                                Sbase=Sbase,
                                             )
                                         else:
                                             if key in (
@@ -2077,7 +1899,7 @@ def assign_direct_dyn_ref_properties_for_device(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> Set[ParamPowerFlowReferenceType]:
     """
     Automatically assign the direct property-backed dynamic references.
@@ -2094,58 +1916,49 @@ def assign_direct_dyn_ref_properties_for_device(
     :param logger: Optional logger.
     :return: Set of keys assigned automatically.
     """
-    direct_keys_by_device_type: Dict[DeviceType, List[ParamPowerFlowReferenceType]] | None = None
-    direct_keys: List[ParamPowerFlowReferenceType] | None = None
+
     dyn_ref_to_prop: Dict[ParamPowerFlowReferenceType, "GCProp"] = build_device_dyn_ref_property_lookup(device=device)
     assigned_keys: Set[ParamPowerFlowReferenceType] = set()
     key: ParamPowerFlowReferenceType
 
-    if isinstance(grid, MultiCircuit):
-        direct_keys_by_device_type = grid.get_devices_static_params_mapping()
-    else:
-        direct_keys_by_device_type = None
+    direct_keys_by_device_type: Dict[
+        DeviceType, List[ParamPowerFlowReferenceType]] = grid.get_devices_static_params_mapping()
 
-    if direct_keys_by_device_type is None:
-        direct_keys = build_device_direct_dyn_ref_keys(device=device)
-    else:
-        direct_keys = direct_keys_by_device_type.get(device.device_type, None)
+    direct_keys = direct_keys_by_device_type.get(device.device_type, None)
 
     if direct_keys is None:
         return assigned_keys
     else:
-        pass
 
-    for key in direct_keys:
-        prop: GCProp | None = dyn_ref_to_prop.get(key, None)
+        for key in direct_keys:
+            prop: GCProp | None = dyn_ref_to_prop.get(key, None)
 
-        if prop is None:
-            pass
-        else:
-            raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
-            resolved_value: float | None = resolve_direct_dyn_ref_value(
-                grid=grid,
-                device=device,
-                key=key,
-                property_name=prop.name,
-                raw_value=raw_value,
-            )
-
-            if resolved_value is None:
+            if prop is None:
                 pass
             else:
-                if assign_api_mapping_value_if_present(
-                        mdl=mdl,
-                        key=key,
-                        value=resolved_value,
-                        logger=logger,
-                        device_name=str(device.name),
-                        problem_mapping=problem_mapping,
-                ):
-                    assigned_keys.add(key)
-                else:
-                    pass
+                raw_value: Any = device.get_property_value(prop=prop, t_idx=None)
+                resolved_value: float | None = resolve_direct_dyn_ref_value(
+                    Sbase=grid.Sbase,
+                    device=device,
+                    key=key,
+                    property_name=prop.name,
+                    raw_value=raw_value,
+                )
 
-    return assigned_keys
+                if resolved_value is None:
+                    pass
+                else:
+                    if assign_api_mapping_value_if_present(mdl=mdl,
+                                                           key=key,
+                                                           value=resolved_value,
+                                                           logger=logger,
+                                                           device_name=str(device.name),
+                                                           problem_mapping=problem_mapping):
+                        assigned_keys.add(key)
+                    else:
+                        pass
+
+        return assigned_keys
 
 
 def assign_static_api_object_mapping_for_device(
@@ -2153,7 +1966,7 @@ def assign_static_api_object_mapping_for_device(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const] | None = None,
-        logger: StaticParameterMappingDiagnosticSink | None = None,
+        logger: Logger | None = None,
 ) -> None:
     """Resolve device-backed initial values for a complete block hierarchy.
 
@@ -2166,7 +1979,7 @@ def assign_static_api_object_mapping_for_device(
     :param device: Static grid device associated with the dynamic model.
     :param mdl: Root block of the RMS or EMT model hierarchy.
     :param problem_mapping: Destination for resolved initial values.
-    :param logger: Optional driver logger or simulation-aware diagnostics context.
+    :param logger: Optional driver logger.
     :return: None.
     """
     destination_mapping: Dict[Var, Const]
@@ -2222,7 +2035,7 @@ def _assign_static_api_object_mapping_for_block(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const] | None = None,
-        logger: StaticParameterMappingDiagnosticSink | None = None,
+        logger: Logger | None = None,
 ) -> None:
     """
     Assign API-object parameter initial values for one dynamic-model block.
@@ -2236,7 +2049,7 @@ def _assign_static_api_object_mapping_for_block(
     :param device: Static grid device owning the EMT model.
     :param mdl: Owner block requesting device-backed initial values.
     :param problem_mapping: Dictionary that stores each parameter with its initial value.
-    :param logger: Optional driver logger or simulation-aware diagnostics context.
+    :param logger: Optional driver logger.
     :return: None.
     """
     direct_assigned_keys: Set[ParamPowerFlowReferenceType] = set()
@@ -2248,9 +2061,9 @@ def _assign_static_api_object_mapping_for_block(
 
     # Grid bases are available to any device declaring these static mappings.
     for reference, value in (
-        (ParamPowerFlowReferenceType.freq, float(grid.fBase)),
-        (ParamPowerFlowReferenceType.omega_base, 2.0 * np.pi * float(grid.fBase)),
-        (ParamPowerFlowReferenceType.ws, 2.0 * np.pi * float(grid.fBase)),
+            (ParamPowerFlowReferenceType.freq, float(grid.fBase)),
+            (ParamPowerFlowReferenceType.omega_base, 2.0 * np.pi * float(grid.fBase)),
+            (ParamPowerFlowReferenceType.ws, 2.0 * np.pi * float(grid.fBase)),
     ):
         assign_api_mapping_value_if_present(
             mdl=mdl,
@@ -2308,7 +2121,7 @@ def _assign_static_api_object_mapping_for_block(
                 )
             elif device_type == DeviceType.ShuntDevice:
                 assign_shunt_static_api_mapping(
-                    grid=grid,
+                    Sbase=grid.Sbase,
                     shunt=device,
                     mdl=mdl,
                     problem_mapping=problem_mapping,
@@ -2317,7 +2130,7 @@ def _assign_static_api_object_mapping_for_block(
                 )
             elif device_type == DeviceType.ControllableShuntDevice:
                 assign_controllable_shunt_static_api_mapping(
-                    grid=grid,
+                    Sbase=grid.Sbase,
                     controllable_shunt=device,
                     mdl=mdl,
                     problem_mapping=problem_mapping,
@@ -2363,7 +2176,7 @@ def _assign_static_api_object_mapping_for_block(
             elif device_type == DeviceType.DCLineDevice:
                 if isinstance(device, DcLine):
                     assign_dc_line_static_api_mapping(
-                        grid=grid,
+                        Sbase=grid.Sbase,
                         dc_line=device,
                         mdl=mdl,
                         problem_mapping=problem_mapping,
@@ -2371,14 +2184,17 @@ def _assign_static_api_object_mapping_for_block(
                         direct_assigned_keys=direct_assigned_keys,
                     )
                 else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="DCLineDevice static mapping skipped because the object type is not DcLine.",
-                        value=str(device_type),
-                        expected_value="DcLine instance",
-                        device_property="device_type",
-                    )
+                    if logger is not None:
+                        logger.add_warning(
+                            device=str(device.name),
+                            msg="DCLineDevice static mapping skipped because the object type is not DcLine.",
+                            value=str(device_type),
+                            expected_value="DcLine instance",
+                            device_property="device_type",
+                            device_class="Dynamic parameter mapping",
+                        )
+                    else:
+                        pass
             elif device_type == DeviceType.Transformer2WDevice:
                 if isinstance(device, Transformer2W):
                     assign_transformer2w_static_api_mapping(
@@ -2390,14 +2206,17 @@ def _assign_static_api_object_mapping_for_block(
                         direct_assigned_keys=direct_assigned_keys,
                     )
                 else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="Transformer2WDevice static mapping skipped because the object type is not Transformer2W.",
-                        value=str(device_type),
-                        expected_value="Transformer2W instance",
-                        device_property="device_type",
-                    )
+                    if logger is not None:
+                        logger.add_warning(
+                            device=str(device.name),
+                            msg="Transformer2WDevice static mapping skipped because the object type is not Transformer2W.",
+                            value=str(device_type),
+                            expected_value="Transformer2W instance",
+                            device_property="device_type",
+                            device_class="Dynamic parameter mapping",
+                        )
+                    else:
+                        pass
             elif device_type == DeviceType.WindingDevice:
                 if isinstance(device, Transformer2W):
                     assign_transformer2w_static_api_mapping(
@@ -2409,14 +2228,17 @@ def _assign_static_api_object_mapping_for_block(
                         direct_assigned_keys=direct_assigned_keys,
                     )
                 else:
-                    add_static_mapping_warning(
-                        logger=logger,
-                        device_name=str(device.name),
-                        message="WindingDevice static mapping skipped because the object type is not Transformer2W-compatible.",
-                        value=str(device_type),
-                        expected_value="Transformer2W-compatible instance",
-                        device_property="device_type",
-                    )
+                    if logger is not None:
+                        logger.add_warning(
+                            device=str(device.name),
+                            msg="WindingDevice static mapping skipped because the object type is not Transformer2W-compatible.",
+                            value=str(device_type),
+                            expected_value="Transformer2W-compatible instance",
+                            device_property="device_type",
+                            device_class="Dynamic parameter mapping",
+                        )
+                    else:
+                        pass
             elif device_type == DeviceType.LineDevice:
                 assign_line_static_api_mapping(
                     grid=grid,
@@ -2632,7 +2454,7 @@ def assign_3x3_static_matrix(
         mdl: Block,
         matrix: np.ndarray,
         keys: List[List[ParamPowerFlowReferenceType]],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         device_name: str,
         problem_mapping: Dict[Var, Const],
 ) -> None:
@@ -3106,7 +2928,7 @@ def validate_line_static_matrices(
         c_full: np.ndarray,
         g_full: np.ndarray,
         n_active: int,
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> bool:
     """
     Validate reduced line matrix dimensions before assignment.
@@ -3125,53 +2947,65 @@ def validate_line_static_matrices(
     device_name: str = str(line.name)
 
     if r_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because R matrix shape is inconsistent.",
-            value=str(r_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because R matrix shape is inconsistent.",
+                value=str(r_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
 
     if l_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because L matrix shape is inconsistent.",
-            value=str(l_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because L matrix shape is inconsistent.",
+                value=str(l_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
 
     if c_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because C matrix shape is inconsistent.",
-            value=str(c_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because C matrix shape is inconsistent.",
+                value=str(c_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
 
     if g_full.shape != expected_shape:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line physical conductance mapping skipped because G matrix shape is inconsistent.",
-            value=str(g_full.shape),
-            expected_value=str(expected_shape),
-            device_property="line_static_matrix_shape",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line physical conductance mapping skipped because G matrix shape is inconsistent.",
+                value=str(g_full.shape),
+                expected_value=str(expected_shape),
+                device_property="line_static_matrix_shape",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
         valid = False
     else:
         pass
@@ -3184,7 +3018,7 @@ def assign_common_injection_static_api_mapping(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> None:
     """
     Assign static parameters inherited from ``InjectionParent``.
@@ -3216,7 +3050,7 @@ def assign_common_branch_static_api_mapping(
         device: ALL_DEV_TYPES,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> None:
     """
     Assign contract-sensitive static parameters inherited from ``BranchParent``.
@@ -3266,13 +3100,14 @@ def assign_common_branch_static_api_mapping(
         problem_mapping=problem_mapping,
     )
 
-#TODO Generalize unit settings for global
+
+# TODO Generalize unit settings for global
 def assign_load_static_api_mapping(
         grid: MultiCircuit,
         load: dev.Load,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3357,7 +3192,7 @@ def assign_static_generator_static_api_mapping(
         static_generator: dev.StaticGenerator,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3374,7 +3209,7 @@ def assign_static_generator_static_api_mapping(
     phase_p_pu_abc: np.ndarray
     phase_q_pu_abc: np.ndarray
 
-    phase_p_pu_abc, phase_q_pu_abc = get_load_power_phase_values_pu_abc(load=static_generator, grid=grid)
+    phase_p_pu_abc, phase_q_pu_abc = get_load_power_phase_values_pu_abc(load=static_generator, Sbase=grid.Sbase)
 
     assign_common_injection_static_api_mapping(
         grid=grid,
@@ -3470,7 +3305,7 @@ def assign_external_grid_static_api_mapping(
         external_grid: dev.ExternalGrid,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3494,17 +3329,17 @@ def assign_external_grid_static_api_mapping(
 
 
 def assign_shunt_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         shunt: dev.Shunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
     Assign static Shunt parameters exposed by ``mdl.api_obj_mapping``.
 
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param shunt: Shunt device.
     :param mdl: EMT block.
     :param logger: Optional logger.
@@ -3518,8 +3353,8 @@ def assign_shunt_static_api_mapping(
     # values become system-per-unit conductance and susceptance.
     device_name: str = str(shunt.name)
     for key, value in (
-            (ParamPowerFlowReferenceType.g, float(shunt.G) / float(grid.Sbase)),
-            (ParamPowerFlowReferenceType.b, float(shunt.B) / float(grid.Sbase)),
+            (ParamPowerFlowReferenceType.g, float(shunt.G) / float(Sbase)),
+            (ParamPowerFlowReferenceType.b, float(shunt.B) / float(Sbase)),
     ):
         assign_api_mapping_value_if_present(
             mdl=mdl,
@@ -3534,7 +3369,7 @@ def assign_shunt_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.shunt_g_pu,
-        value=float(shunt.G) / float(grid.Sbase),
+        value=float(shunt.G) / float(Sbase),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3542,7 +3377,7 @@ def assign_shunt_static_api_mapping(
     assign_api_mapping_value_if_present(
         mdl=mdl,
         key=ParamPowerFlowReferenceType.shunt_b_pu,
-        value=float(shunt.B) / float(grid.Sbase),
+        value=float(shunt.B) / float(Sbase),
         logger=logger,
         device_name=device_name,
         problem_mapping=problem_mapping,
@@ -3550,18 +3385,18 @@ def assign_shunt_static_api_mapping(
 
 
 def assign_controllable_shunt_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         controllable_shunt: dev.ControllableShunt,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
     Assign static ControllableShunt parameters exposed by ``mdl.api_obj_mapping``.
 
     :param problem_mapping:
-    :param grid: Static network model.
+    :param Sbase: System power base in MVA.
     :param controllable_shunt: Controllable shunt device.
     :param mdl: EMT block.
     :param logger: Optional logger.
@@ -3569,7 +3404,7 @@ def assign_controllable_shunt_static_api_mapping(
     """
     device_name: str = str(controllable_shunt.name)
     assign_shunt_static_api_mapping(
-        grid=grid,
+        Sbase=Sbase,
         shunt=controllable_shunt,
         mdl=mdl,
         problem_mapping=problem_mapping,
@@ -3583,7 +3418,7 @@ def assign_current_injection_static_api_mapping(
         current_injection: dev.CurrentInjection,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3606,7 +3441,7 @@ def assign_generator_static_api_mapping(
         generator: dev.Generator,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -3852,15 +3687,7 @@ def assign_generator_static_api_mapping(
         problem_mapping=problem_mapping,
     )
 
-
-    # The source helper emits physical-model diagnostics through the driver's
-    # logger, while the mapping context owns only mapping-specific metadata.
-    source_mapping_logger: Logger | None
-    if isinstance(logger, StaticParameterMappingDiagnostics):
-        source_mapping_logger = logger.get_logger()
-    else:
-        source_mapping_logger = logger
-    assign_thevenin_source_static_api_mapping(generator, mdl, problem_mapping, source_mapping_logger)
+    assign_thevenin_source_static_api_mapping(generator, mdl, problem_mapping, logger)
 
 
 def assign_thevenin_source_static_api_mapping(
@@ -3917,13 +3744,15 @@ def assign_thevenin_source_static_api_mapping(
                 r0 = r1
                 x0 = x1
                 if logger is not None:
-                    logger.add_warning("Thevenin ABC source: absent Z0 defaults; using runtime Z0 = Z1", device=generator.name)
+                    logger.add_warning("Thevenin ABC source: absent Z0 defaults; using runtime Z0 = Z1",
+                                       device=generator.name)
                 else:
                     pass
             else:
                 pass
             if missing_negative and logger is not None:
-                logger.add_warning("Thevenin ABC source: absent Z2 defaults; assuming reciprocal Z2 = Z1", device=generator.name)
+                logger.add_warning("Thevenin ABC source: absent Z2 defaults; assuming reciprocal Z2 = Z1",
+                                   device=generator.name)
             else:
                 pass
             assign_api_mapping_value_if_present(
@@ -3943,7 +3772,7 @@ def assign_battery_static_api_mapping(
         battery: dev.Battery,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4036,7 +3865,7 @@ def assign_vsc_static_api_mapping(
         vsc: dev.VSC,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4103,17 +3932,17 @@ def assign_vsc_static_api_mapping(
 
 
 def assign_dc_line_static_api_mapping(
-        grid: MultiCircuit,
+        Sbase: float,
         dc_line: DcLine,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
     Assign static DC-line parameters exposed by ``mdl.api_obj_mapping``.
 
-    :param grid: Circuit providing the system power base.
+    :param Sbase: System power base in MVA.
     :param dc_line: DC line device.
     :param mdl: DC line EMT block.
     :param logger: Optional logger.
@@ -4123,17 +3952,9 @@ def assign_dc_line_static_api_mapping(
     eps_value: float = 1.0e-12
     resistance_value: float = float(dc_line.R_corrected)
     conductance_value: float = 1.0 / max(abs(resistance_value), eps_value)
-    dynamic_values_logger: Logger | None
-    if isinstance(logger, StaticParameterMappingDiagnostics):
-        # The DC-line helper emits its own physical-model warning, therefore
-        # it receives the original driver logger rather than mapping metadata.
-        dynamic_values_logger = logger.get_logger()
-    else:
-        dynamic_values_logger = logger
-
     dynamic_values: Tuple[float, float] = dc_line.get_dynamic_values_pu_seconds(
-        Sbase=float(grid.Sbase),
-        logger=dynamic_values_logger,
+        Sbase=float(Sbase),
+        logger=logger,
     )
 
     assign_common_branch_static_api_mapping(
@@ -4198,7 +4019,7 @@ def assign_transformer2w_static_api_mapping(
         transformer: Transformer2W,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4242,8 +4063,8 @@ def assign_transformer2w_static_api_mapping(
         problem_mapping=problem_mapping,
     )
     needs_series_admittance: bool = (
-        ParamPowerFlowReferenceType.g in mdl.api_obj_mapping
-        or ParamPowerFlowReferenceType.b in mdl.api_obj_mapping
+            ParamPowerFlowReferenceType.g in mdl.api_obj_mapping
+            or ParamPowerFlowReferenceType.b in mdl.api_obj_mapping
     )
     if needs_series_admittance:
         series_impedance_square: float = float(
@@ -4267,14 +4088,17 @@ def assign_transformer2w_static_api_mapping(
                 problem_mapping=problem_mapping,
             )
         else:
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=str(transformer.name),
-                message="Transformer series admittance requires non-zero impedance.",
-                value=series_impedance_square,
-                expected_value="R squared plus X squared greater than 1e-24",
-                device_property="R/X",
-            )
+            if logger is not None:
+                logger.add_warning(
+                    device=str(transformer.name),
+                    msg="Transformer series admittance requires non-zero impedance.",
+                    value=series_impedance_square,
+                    expected_value="R squared plus X squared greater than 1e-24",
+                    device_property="R/X",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
     else:
         pass
     assign_api_mapping_value_if_present(
@@ -4506,14 +4330,17 @@ def assign_transformer2w_static_api_mapping(
 
     if transformer_equivalent_circuit_values_are_requested(mdl=mdl):
         if abs(tap_phase_value) > eps_value:
-            add_static_mapping_warning(
-                logger=logger,
-                device_name=device_name,
-                message="Transformer equivalent-circuit derived values skipped because tap_phase is non-zero.",
-                value=str(tap_phase_value),
-                expected_value="tap_phase close to zero",
-                device_property="tap_phase",
-            )
+            if logger is not None:
+                logger.add_warning(
+                    device=device_name,
+                    msg="Transformer equivalent-circuit derived values skipped because tap_phase is non-zero.",
+                    value=str(tap_phase_value),
+                    expected_value="tap_phase close to zero",
+                    device_property="tap_phase",
+                    device_class="Dynamic parameter mapping",
+                )
+            else:
+                pass
         else:
             r1_value: float
             r2_value: float
@@ -4536,14 +4363,17 @@ def assign_transformer2w_static_api_mapping(
             determinant_value = l1_value * l2_value - mutual_inductance * mutual_inductance
 
             if determinant_value <= eps_value:
-                add_static_mapping_warning(
-                    logger=logger,
-                    device_name=device_name,
-                    message="Transformer equivalent-circuit derived inductance values skipped because the inductance matrix is non-physical.",
-                    value=str(determinant_value),
-                    expected_value="positive inductance matrix determinant",
-                    device_property="transformer_equivalent_circuit",
-                )
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Transformer equivalent-circuit derived inductance values skipped because the inductance matrix is non-physical.",
+                        value=str(determinant_value),
+                        expected_value="positive inductance matrix determinant",
+                        device_property="transformer_equivalent_circuit",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
             else:
                 assign_api_mapping_value_if_present(
                     mdl=mdl,
@@ -4619,7 +4449,7 @@ def assign_line_static_api_mapping(
         line: dev.Line,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4721,14 +4551,17 @@ def assign_line_static_api_mapping(
     n_active: int = len(active_indices)
 
     if n_active == 0:
-        add_static_mapping_warning(
-            logger=logger,
-            device_name=device_name,
-            message="Line static mapping skipped because no physical phases are active.",
-            value="0 active phases",
-            expected_value="at least one active phase",
-            device_property="line_phases",
-        )
+        if logger is not None:
+            logger.add_warning(
+                device=device_name,
+                msg="Line static mapping skipped because no physical phases are active.",
+                value="0 active phases",
+                expected_value="at least one active phase",
+                device_property="line_phases",
+                device_class="Dynamic parameter mapping",
+            )
+        else:
+            pass
     else:
         r_full: np.ndarray
         l_full: np.ndarray
@@ -4772,9 +4605,9 @@ def assign_line_static_api_mapping(
             pass
 
         legacy_matrices_requested: bool = (
-            api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
-            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
-            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
+                api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
+                or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
+                or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
         )
         if matrices_are_valid and legacy_matrices_requested:
             linv_full: np.ndarray
@@ -4787,14 +4620,17 @@ def assign_line_static_api_mapping(
                 linv_full = np.linalg.inv(l_full)
             except np.linalg.LinAlgError:
                 determinant_value: float = float(np.linalg.det(l_full))
-                add_static_mapping_warning(
-                    logger=logger,
-                    device_name=device_name,
-                    message="Line static mapping skipped because inductance matrix is singular.",
-                    value=str(determinant_value),
-                    expected_value="invertible inductance matrix",
-                    device_property="line_inductance_matrix",
-                )
+                if logger is not None:
+                    logger.add_warning(
+                        device=device_name,
+                        msg="Line static mapping skipped because inductance matrix is singular.",
+                        value=str(determinant_value),
+                        expected_value="invertible inductance matrix",
+                        device_property="line_inductance_matrix",
+                        device_class="Dynamic parameter mapping",
+                    )
+                else:
+                    pass
             else:
                 r_keys: List[List[ParamPowerFlowReferenceType]] = get_line_r_keys()
                 linv_keys: List[List[ParamPowerFlowReferenceType]] = get_line_linv_keys()
@@ -4880,7 +4716,7 @@ def assign_hvdc_line_static_api_mapping(
         hvdc_line: dev.HvdcLine,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> None:
     """
     Intentionally leave HVDC-line static mapping as a no-op.
@@ -4903,7 +4739,7 @@ def assign_series_reactance_static_api_mapping(
         series_reactance: dev.SeriesReactance,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> None:
     """
     Intentionally leave series-reactance static mapping as a no-op.
@@ -4927,7 +4763,7 @@ def assign_switch_static_api_mapping(
         switch: dev.Switch,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
         direct_assigned_keys: Set[ParamPowerFlowReferenceType],
 ) -> None:
     """
@@ -4987,7 +4823,7 @@ def assign_upfc_static_api_mapping(
         upfc: dev.UPFC,
         mdl: Block,
         problem_mapping: Dict[Var, Const],
-        logger: StaticParameterMappingDiagnosticSink | None,
+        logger: Logger | None,
 ) -> None:
     """
     Intentionally leave UPFC static mapping as a no-op.

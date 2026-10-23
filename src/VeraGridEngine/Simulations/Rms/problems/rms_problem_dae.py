@@ -74,7 +74,6 @@ from VeraGridEngine.IO.fmu.model_exchange import (
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    StaticParameterMappingDiagnostics,
     assign_static_api_object_mapping_for_device,
     get_api_parameter_initial_value_by_uid,
     resolve_constant_parameter_initial_value,
@@ -535,7 +534,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_constant_parameters",
         "_parameters_values",
         "_static_parameters_values_mapping",
-        "_static_parameter_mapping_diagnostics",
         "_runtime_all_parameters_source",
         "_runtime_all_eqs_source",
         "_runtime_continuous_parameters",
@@ -624,12 +622,6 @@ class RmsProblemDae(RmsProblemTemplate):
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
         self.logger: Logger | None = logger
-        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
-            StaticParameterMappingDiagnostics(
-                logger=self.logger,
-                simulation_mode=DynamicSimulationMode.RMS,
-            )
-        )
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
@@ -826,7 +818,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -982,7 +974,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -1255,7 +1247,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     device=elm,
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
-                    logger=self._static_parameter_mapping_diagnostics,
+                    logger=self.logger,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
