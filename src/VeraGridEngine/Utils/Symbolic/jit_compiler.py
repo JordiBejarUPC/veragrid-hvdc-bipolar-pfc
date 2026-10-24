@@ -95,6 +95,16 @@ class GeneratedKernelCacheEntry:
         return self._signature_tpe
 
 
+def _get_cse_candidate_benefit(candidate: Tuple[int, str]) -> int:
+    """
+    Return the benefit of one CSE candidate, the only key used to order candidates.
+
+    :param candidate: Pair ``(benefit, expression_hash)``.
+    :return: Benefit (occurrences times complexity).
+    """
+    return candidate[0]
+
+
 def _get_cse_sort_key(entry: Tuple[str, str]) -> int:
     """
     Return the numeric ordering key of one generated CSE temporary.
@@ -657,8 +667,19 @@ def _compile_to_file(full_source: str, func_name: str) -> Callable:
     filepath = os.path.join(cache_dir, filename)
 
     if not os.path.exists(filepath):
-        with open(filepath, "w") as f:
-            f.write(full_content)
+        # Write a private temporary file and rename it, so a concurrent process sharing the cache
+        # directory never imports a partially written kernel.
+        temporary_path: str = f"{filepath}.{os.getpid()}.tmp"
+        Path(temporary_path).write_text(full_content)
+        try:
+            os.replace(temporary_path, filepath)
+        except OSError:
+            # Windows refuses to replace a file another process holds open. The name is the content
+            # hash, so an existing file already holds this kernel: keep it and drop ours.
+            if os.path.exists(filepath):
+                os.remove(temporary_path)
+            else:
+                raise
 
     if mod_name in sys.modules:
         return sys.modules[mod_name].__dict__[func_name]
@@ -1139,7 +1160,11 @@ class SubexpressionAnalyzer:
                 benefit = count * complexity
                 candidates.append((benefit, expr_hash))
 
-        candidates.sort(reverse=True)
+        # Sort by benefit only: the sort is stable and expr_counts keeps first-occurrence order, so
+        # equal-benefit candidates are numbered in equation order. Breaking ties by the expression
+        # hash would follow the random variable uids, change the generated source in every process
+        # and defeat the content-addressed numba disk cache.
+        candidates.sort(key=_get_cse_candidate_benefit, reverse=True)
         temp_vars: Dict[str, str] = dict()
         for i, (_, expr_hash) in enumerate(candidates):
             temp_vars[expr_hash] = f"_t{i}"
