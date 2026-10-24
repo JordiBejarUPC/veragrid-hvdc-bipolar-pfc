@@ -115,6 +115,23 @@ def get_available_sparse_solvers() -> list[SparseSolver]:
     return solver_types
 
 
+def get_default_sparse_lu_solver() -> SparseSolver:
+    """
+    Return the default factorisation-reusing sparse LU solver: KLU when its native provider is
+    available, otherwise SciPy SuperLU, so the default never triggers an unavailability warning.
+
+    :return: Default sparse LU solver.
+    """
+    klu_provider: SparseLinearSolverBackendProvider | None
+    klu_reason: str
+    klu_provider, klu_reason = get_sparse_lu_provider_status(SparseSolver.KLU)
+    if klu_provider is not None:
+        result: SparseSolver = SparseSolver.KLU
+    else:
+        result = SparseSolver.SuperLU
+    return result
+
+
 def get_sparse_type(solver_type: SparseSolver = preferred_type):
     """
     GEt sparse matrix type matching the selected sparse linear systems solver
