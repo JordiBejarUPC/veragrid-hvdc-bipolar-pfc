@@ -869,6 +869,116 @@ def _fill_full_parameter_buffer(
         index += 1
 
 
+def _get_adaptive_recompute_threshold(last_macro_newton_iterations: int) -> float:
+    """
+    Return the Newton contraction ratio above which a retained Jacobian factorization is refreshed.
+
+    Substeps that converged in few iterations tolerate a slower contraction before paying a new
+    Jacobian evaluation and factorization.
+
+    :param last_macro_newton_iterations: Newton iterations of the last accepted substep.
+    :return: Residual-norm ratio threshold.
+    """
+    if last_macro_newton_iterations <= 2:
+        threshold: float = 0.8
+    elif last_macro_newton_iterations <= 4:
+        threshold = 0.6
+    else:
+        threshold = 0.5
+    return threshold
+
+
+def _needs_confirming_correction(use_dense_solver: bool, confirming_correction_done: bool, newton_index: int,
+                                 newton_max_iter: int) -> bool:
+    """
+    Return whether a substep whose residual just passed must take one confirming correction before acceptance.
+
+    The sparse path runs chord Newton with factors retained across iterations and substeps, and stops as soon
+    as the residual infinity norm passes; on weakly scaled rows that can accept a state error far above the
+    tolerance. One more correction (with fresh factors when the last contraction was slow, see
+    _confirms_with_fresh_factors) removes most of it; it is discarded if it does not keep the residual within the
+    tolerance. An iterate that passes before any correction, and dense solves, are accepted directly.
+
+    :param use_dense_solver: Whether the substep solves with dense LU factors.
+    :param confirming_correction_done: Whether the confirming correction already ran.
+    :param newton_index: Current Newton iteration (number of corrections applied so far).
+    :param newton_max_iter: Newton correction budget.
+    :return: True when one more correction is required.
+    """
+    result: bool = (not use_dense_solver and not confirming_correction_done and 0 < newton_index < newton_max_iter)
+    return result
+
+
+def _confirms_with_fresh_factors(res_norm: float, last_res_norm: float) -> bool:
+    """
+    Return whether the confirming correction must use a freshly evaluated Jacobian.
+
+    A correction with the retained factors shrinks the remaining error only by the observed contraction, so when
+    the last correction reduced the residual by less than a factor of ten the confirming correction is a Newton
+    correction from the passing iterate instead.
+
+    :param res_norm: Residual infinity norm of the passing iterate.
+    :param last_res_norm: Residual infinity norm before the last correction.
+    :return: True when the confirming correction refreshes the factors.
+    """
+    result: bool = res_norm > 0.1 * (last_res_norm + 1e-16)
+    return result
+
+
+def _factorization_inputs_changed(has_snapshot: bool, compare_parameters: bool, full_params: Vec, parameter_snapshot: Vec,
+                                  step: float, factorization_step: float) -> bool:
+    """
+    Return whether the step size, or on aligned substeps the parameters, moved since the retained factors were computed.
+
+    Parameters that move on ordinary substeps (held outputs, time-varying sources) are left to the refresh rules and the
+    retry, so they do not force a factorization on every substep; aligned substeps exist because of an event and compare
+    them, as StructuralCompiledSolver did before.
+
+    :param has_snapshot: Whether a snapshot of the factorization inputs exists.
+    :param compare_parameters: Whether the parameters are compared (aligned substeps).
+    :param full_params: Current full parameter vector.
+    :param parameter_snapshot: Parameters at the last factorization.
+    :param step: Current substep size.
+    :param factorization_step: Substep size at the last factorization.
+    :return: True when the retained factors must be invalidated.
+    """
+    if has_snapshot:
+        # Grid-time rounding stays far below a relative step change of 1e-6, up to t / h of about 4e9.
+        step_changed: bool = abs(step - factorization_step) > 1.0e-6 * abs(factorization_step)
+        if compare_parameters:
+            result: bool = step_changed or _max_abs_diff_vectors(full_params, parameter_snapshot) > 1.0e-14
+        else:
+            result = step_changed
+    else:
+        result = True
+    return result
+
+
+def _needs_factor_refresh(newton_index: int, res_norm: float, last_res_norm: float, refresh_threshold: float,
+                          newton_tolerance: float, remaining_corrections: int) -> bool:
+    """
+    Return whether the retained factors must be refreshed before the next correction.
+
+    They are refreshed when the last correction contracted the residual by less than the adaptive threshold, or
+    when that observed linear contraction cannot bring the residual below the tolerance within the corrections
+    left in the budget, which a slow chord contraction would otherwise exhaust.
+
+    :param newton_index: Current Newton iteration (corrections applied so far).
+    :param res_norm: Current residual infinity norm.
+    :param last_res_norm: Residual infinity norm before the last correction.
+    :param refresh_threshold: Adaptive contraction threshold.
+    :param newton_tolerance: Residual tolerance.
+    :param remaining_corrections: Corrections left in the budget.
+    :return: True when the factors must be refreshed.
+    """
+    if newton_index > 0:
+        ratio: float = res_norm / (last_res_norm + 1e-16)
+        result: bool = ratio > refresh_threshold or res_norm * ratio ** remaining_corrections >= newton_tolerance
+    else:
+        result = False
+    return result
+
+
 @nb.jit(cache=True, fastmath=True)
 def _max_abs_diff_vectors(left_values: Float64Vector, right_values: Float64Vector) -> float:
     """
@@ -2180,6 +2290,8 @@ class StructuralCompiledSolver:
         "_vectorized_ready",
         "_backend_warmup_done",
         "_last_macro_newton_iterations",
+        "_confirming_base_state",
+        "_last_factorization_step",
         "_last_sim_loop_time",
         "_last_runtime_stats",
         "_predictor",
@@ -2323,8 +2435,12 @@ class StructuralCompiledSolver:
             dtype=np.float64,
         )
         self._has_factorization_parameter_snapshot = False
+        # Substep size of the retained factorization, compared with the current one on every substep.
+        self._last_factorization_step: float = 0.0
         self._delta_buffer = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_state_buffer = np.zeros(self._n_vars, dtype=np.float64)
+        # Passing iterate kept while its confirming correction runs.
+        self._confirming_base_state: Vec = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
         self._trial_residual_evaluator = StructuralCompiledResidualTrialEvaluator()
 
@@ -2841,6 +2957,8 @@ class StructuralCompiledSolver:
         dense_factorization_count: int = 0
         factorization_reuse_hits: int = 0
         forced_factorization_invalidations: int = 0
+        inherited_factor_retries: int = 0
+        confirming_corrections_discarded: int = 0
 
         if diagnostics_enabled:
             dense_solve = with_newton_diagnostics(
@@ -2974,19 +3092,15 @@ class StructuralCompiledSolver:
                 last_res_norm: float = 1.0
                 cached_lu_dense: DenseSolveBundle | None = None
 
+                # Retained factors are dropped when the step size, or on an aligned substep the parameters, moved since they
+                # were computed.
                 if sparse_factor_manager is None:
                     pass
                 else:
-                    if is_aligned_substep and sparse_factor_manager.has_factorization():
-                        params_changed: bool = True
-
-                        if self._has_factorization_parameter_snapshot:
-                            params_changed = _max_abs_diff_vectors(
-                                full_params,
-                                self._last_factorization_parameter_snapshot,
-                            ) > 1.0e-14
-                        else:
-                            params_changed = True
+                    if sparse_factor_manager.has_factorization():
+                        params_changed: bool = _factorization_inputs_changed(
+                            self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
+                            self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
                         if params_changed:
                             sparse_factor_manager.invalidate()
@@ -3002,161 +3116,203 @@ class StructuralCompiledSolver:
                 else:
                     pass
 
-                substep_converged: bool = state_event_retry_time is not None
-                newton_index: int = 0
-                while (
-                    state_event_retry_time is None
-                    and newton_index <= self._newton_max_iter
-                ):
-                    # Check in Python, outside fastmath, before assembling a candidate.
-                    if not np.all(np.isfinite(x_iter)):
-                        break
-                    else:
-                        pass
-                    ctx: NewtonSolveContext | None = None
-                    # Residual assembly is fully in-place and reuses the grouped work buffers.
-                    self._residual_assembler.evaluate(
-                        x_iter,
-                        full_params,
-                        x_prev,
-                        kernel_derivatives,
-                        h_eff,
-                        x_prev2,
-                        self._residual_buffer,
-                    )
-                    res_norm: float = _max_abs_value(self._residual_buffer)
-
-                    # The compiled norm may hide NaN entries; inspect the full buffer.
-                    if not np.all(np.isfinite(self._residual_buffer)):
-                        break
-                    else:
-                        pass
-
-                    if res_norm < self._newton_tolerance:
-                        substep_converged = True
-                        break
-                    else:
-                        pass
-
-                    # Validate the last iterate even when the correction budget is exhausted.
-                    if newton_index >= self._newton_max_iter:
-                        break
-                    else:
-                        pass
-
-                    if diagnostics_enabled:
-                        ctx = NewtonSolveContext(
-                            t=float(t_curr),
-                            step_idx=int(step_index),
-                            newton_iter=int(newton_index),
-                            phase="jit_structural_compiled",
-                            method=str(effective_method),
-                        )
-                        ctx.res_norm_inf = res_norm
-                    else:
-                        pass
-
-                    if self._last_macro_newton_iterations <= 2:
-                        adaptive_recompute_threshold: float = 0.8
-                    elif self._last_macro_newton_iterations <= 4:
-                        adaptive_recompute_threshold = 0.6
-                    else:
-                        adaptive_recompute_threshold = 0.5
-
-                    recompute_factorization: bool = (
-                        (cached_lu_dense is None and (sparse_factor_manager is None or not sparse_factor_manager.has_factorization()))
-                        or (newton_index > 0 and (res_norm / (last_res_norm + 1e-16)) > adaptive_recompute_threshold)
-                    )
-
-                    if recompute_factorization:
-                        # The Jacobian numeric values are written directly into CSC storage.
-                        cached_jacobian: csc_matrix = self._jacobian_evaluator.evaluate(
+                # A substep that fails on factors inherited from an earlier substep is retried once from the
+                # accepted history with fresh factors, as a per-substep factorization would have started it.
+                inherited_factors: bool = sparse_factor_manager is not None and sparse_factor_manager.has_factorization()
+                attempt: int
+                for attempt in range(2):
+                    substep_converged: bool = state_event_retry_time is not None
+                    # Whether the confirming correction of this substep already ran, whether its result is still
+                    # unchecked, and whether it refreshes the factors.
+                    confirming_correction_done: bool = False
+                    confirming_correction_pending: bool = False
+                    confirming_with_fresh_factors: bool = False
+                    newton_index: int = 0
+                    while (
+                        state_event_retry_time is None
+                        and newton_index <= self._newton_max_iter
+                    ):
+                        # Check in Python, outside fastmath, before assembling a candidate.
+                        if not np.all(np.isfinite(x_iter)):
+                            if confirming_correction_pending:
+                                # A non-finite confirming correction is discarded; the passing iterate is kept.
+                                x_iter[:] = self._confirming_base_state
+                                confirming_corrections_discarded += 1
+                                substep_converged = True
+                            else:
+                                pass
+                            break
+                        else:
+                            pass
+                        ctx: NewtonSolveContext | None = None
+                        # Residual assembly is fully in-place and reuses the grouped work buffers.
+                        self._residual_assembler.evaluate(
                             x_iter,
                             full_params,
                             x_prev,
                             kernel_derivatives,
                             h_eff,
                             x_prev2,
+                            self._residual_buffer,
                         )
-                        jacobian_eval_count += 1
+                        res_norm: float = _max_abs_value(self._residual_buffer)
+
+                        # The compiled norm may hide NaN entries; inspect the full buffer.
+                        if not np.all(np.isfinite(self._residual_buffer)):
+                            if confirming_correction_pending:
+                                x_iter[:] = self._confirming_base_state
+                                confirming_corrections_discarded += 1
+                                substep_converged = True
+                            else:
+                                pass
+                            break
+                        else:
+                            pass
+
+                        if res_norm < self._newton_tolerance:
+                            if _needs_confirming_correction(use_dense_solver, confirming_correction_done, newton_index,
+                                                            self._newton_max_iter):
+                                confirming_correction_done = True
+                                confirming_correction_pending = True
+                                confirming_with_fresh_factors = _confirms_with_fresh_factors(res_norm, last_res_norm)
+                                self._confirming_base_state[:] = x_iter
+                            else:
+                                substep_converged = True
+                                break
+                        elif confirming_correction_pending:
+                            # The confirming correction left the residual above the tolerance: keep the passing iterate.
+                            x_iter[:] = self._confirming_base_state
+                            confirming_corrections_discarded += 1
+                            substep_converged = True
+                            break
+                        else:
+                            pass
+
+                        # Validate the last iterate even when the correction budget is exhausted.
+                        if newton_index >= self._newton_max_iter:
+                            break
+                        else:
+                            pass
+
+                        if diagnostics_enabled:
+                            ctx = NewtonSolveContext(
+                                t=float(t_curr),
+                                step_idx=int(step_index),
+                                newton_iter=int(newton_index),
+                                phase="jit_structural_compiled",
+                                method=str(effective_method),
+                                res_norm_inf=res_norm,
+                            )
+                        else:
+                            pass
+
+                        adaptive_recompute_threshold: float = _get_adaptive_recompute_threshold(self._last_macro_newton_iterations)
+
+                        recompute_factorization: bool = (
+                            (cached_lu_dense is None and (sparse_factor_manager is None or not sparse_factor_manager.has_factorization()))
+                            or _needs_factor_refresh(newton_index, res_norm, last_res_norm, adaptive_recompute_threshold,
+                                                     self._newton_tolerance, self._newton_max_iter - newton_index)
+                            or (confirming_correction_pending and confirming_with_fresh_factors)
+                        )
+
+                        if recompute_factorization:
+                            # The Jacobian numeric values are written directly into CSC storage.
+                            cached_jacobian: csc_matrix = self._jacobian_evaluator.evaluate(
+                                x_iter,
+                                full_params,
+                                x_prev,
+                                kernel_derivatives,
+                                h_eff,
+                                x_prev2,
+                            )
+                            jacobian_eval_count += 1
+
+                            if use_dense_solver:
+                                dense_jacobian: np.ndarray = cached_jacobian.toarray()
+
+                                if diagnostics_enabled and ctx is not None:
+                                    maybe_check_index1(dense_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                                else:
+                                    pass
+
+                                cached_lu_dense = (lu_factor(dense_jacobian), dense_jacobian)
+                                dense_factorization_count += 1
+                            else:
+                                if diagnostics_enabled and ctx is not None:
+                                    maybe_check_index1(cached_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                                else:
+                                    pass
+
+                                if sparse_factor_manager is None:
+                                    raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
+                                else:
+                                    sparse_factor_manager.factorize()
+                                    self._last_factorization_parameter_snapshot[:] = full_params
+                                    self._last_factorization_step = h_eff
+                                    self._has_factorization_parameter_snapshot = True
+
+                                cached_lu_dense = None
+                        else:
+                            factorization_reuse_hits += 1
+
+                        # The right-hand side is also written in place to avoid creating -res arrays.
+                        _copy_negated_vector(self._residual_buffer, self._linear_rhs_buffer)
 
                         if use_dense_solver:
-                            dense_jacobian = cached_jacobian.toarray()
-
-                            if diagnostics_enabled and ctx is not None:
-                                maybe_check_index1(dense_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
+                            if cached_lu_dense is None:
+                                self._delta_buffer[:] = 0.0
+                                delta: Vec = self._delta_buffer
                             else:
-                                pass
-
-                            cached_lu_dense = (lu_factor(dense_jacobian), dense_jacobian)
-                            dense_factorization_count += 1
+                                if diagnostics_enabled and ctx is not None:
+                                    assert dense_solve is not None
+                                    self._delta_buffer[:] = dense_solve(cached_lu_dense, self._linear_rhs_buffer, ctx)
+                                    delta = self._delta_buffer
+                                else:
+                                    self._delta_buffer[:] = lu_solve(cached_lu_dense[0], self._linear_rhs_buffer)
+                                    delta = self._delta_buffer
                         else:
-                            if diagnostics_enabled and ctx is not None:
-                                maybe_check_index1(cached_jacobian, self._n_state, ctx=ctx, config=diag_cfg)
-                            else:
-                                pass
-
-                            if sparse_factor_manager is None:
-                                raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
-                            else:
-                                sparse_factor_manager.factorize()
-                                self._last_factorization_parameter_snapshot[:] = full_params
-                                self._has_factorization_parameter_snapshot = True
-
-                            cached_lu_dense = None
-                    else:
-                        factorization_reuse_hits += 1
-
-                    # The right-hand side is also written in place to avoid creating -res arrays.
-                    _copy_negated_vector(self._residual_buffer, self._linear_rhs_buffer)
-
-                    if use_dense_solver:
-                        if cached_lu_dense is None:
-                            self._delta_buffer[:] = 0.0
-                            delta: Vec = self._delta_buffer
-                        else:
-                            if diagnostics_enabled and ctx is not None:
-                                assert dense_solve is not None
-                                self._delta_buffer[:] = dense_solve(cached_lu_dense, self._linear_rhs_buffer, ctx)
+                            if sparse_factor_manager is None or not sparse_factor_manager.has_factorization():
+                                self._delta_buffer[:] = 0.0
                                 delta = self._delta_buffer
                             else:
-                                self._delta_buffer[:] = lu_solve(cached_lu_dense[0], self._linear_rhs_buffer)
-                                delta = self._delta_buffer
-                    else:
-                        if sparse_factor_manager is None or not sparse_factor_manager.has_factorization():
-                            self._delta_buffer[:] = 0.0
-                            delta = self._delta_buffer
+                                if diagnostics_enabled and ctx is not None:
+                                    assert sparse_solve is not None
+                                    delta = sparse_solve(sparse_factor_manager, self._linear_rhs_buffer, ctx)
+                                else:
+                                    delta = sparse_factor_manager.solve(self._linear_rhs_buffer)
+
+                        if diag_cfg.enable_backtracking:
+                            self._trial_residual_evaluator.set_context(
+                                self._residual_assembler,
+                                full_params,
+                                x_prev,
+                                kernel_derivatives,
+                                h_eff,
+                                x_prev2,
+                            )
+
+                            maybe_apply_backtracking(
+                                x_iter,
+                                delta,
+                                res_norm,
+                                trial_state,
+                                trial_residual,
+                                evaluate_residual=self._trial_residual_evaluator.evaluate,
+                                config=diag_cfg,
+                            )
                         else:
-                            if diagnostics_enabled and ctx is not None:
-                                assert sparse_solve is not None
-                                delta = sparse_solve(sparse_factor_manager, self._linear_rhs_buffer, ctx)
-                            else:
-                                delta = sparse_factor_manager.solve(self._linear_rhs_buffer)
+                            x_iter += delta
 
-                    if diag_cfg.enable_backtracking:
-                        self._trial_residual_evaluator.set_context(
-                            self._residual_assembler,
-                            full_params,
-                            x_prev,
-                            kernel_derivatives,
-                            h_eff,
-                            x_prev2,
-                        )
+                        last_res_norm = res_norm
+                        newton_index += 1
 
-                        maybe_apply_backtracking(
-                            x_iter,
-                            delta,
-                            res_norm,
-                            trial_state,
-                            trial_residual,
-                            evaluate_residual=self._trial_residual_evaluator.evaluate,
-                            config=diag_cfg,
-                        )
+                    if substep_converged or not inherited_factors or attempt > 0 or state_event_retry_time is not None:
+                        break
                     else:
-                        x_iter += delta
-
-                    last_res_norm = res_norm
-                    newton_index += 1
+                        x_iter[:] = x_prev
+                        last_res_norm = 1.0
+                        sparse_factor_manager.invalidate()
+                        inherited_factor_retries += 1
 
                 if not substep_converged:
                     converged = False
@@ -3198,7 +3354,11 @@ class StructuralCompiledSolver:
                 else:
                     # Differential history is updated only for an accepted
                     # continuous interval or its post-event re-solve.
-                    self._last_macro_newton_iterations = int(newton_index)
+                    # The confirming correction does not count toward the adaptive refresh threshold.
+                    if confirming_correction_done:
+                        self._last_macro_newton_iterations = int(newton_index) - 1
+                    else:
+                        self._last_macro_newton_iterations = int(newton_index)
 
                     if self._method == DynamicIntegrationMethod.DaeBDF2:
                         # Both histories are still immutable accepted states here.
@@ -3268,6 +3428,8 @@ class StructuralCompiledSolver:
             "dense_factorizations": float(dense_factorization_count),
             "factorization_reuse_hits": float(factorization_reuse_hits),
             "forced_factorization_invalidations": float(forced_factorization_invalidations),
+            "inherited_factor_retries": float(inherited_factor_retries),
+            "confirming_corrections_discarded": float(confirming_corrections_discarded),
             "sparse_numeric_factorizations": float(
                 sparse_stats_end.get("numeric_factorizations", 0.0) - sparse_stats_start.get("numeric_factorizations", 0.0)
             ),
