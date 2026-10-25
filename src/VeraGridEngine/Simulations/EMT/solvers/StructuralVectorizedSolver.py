@@ -39,6 +39,7 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
 )
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     StructuralCompiledSparseFactorizationManager,
+    _all_finite,
     _get_adaptive_recompute_threshold,
     _confirms_with_fresh_factors,
     _factorization_inputs_changed,
@@ -1540,6 +1541,9 @@ class StructuralVectorizedSolver:
         dx_prev: Vec = dx0.copy()
         x_prev2: Vec = x0.copy()
         base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
+        # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
+        diff_rows_with_base: np.ndarray = np.flatnonzero(self._diff_base_var_indices >= 0)
+        diff_base_rows: np.ndarray = self._diff_base_var_indices[diff_rows_with_base]
         x_iter: Vec = x0.copy()
         res_global: Vec = self._residual_buffer
         trial_state: Vec = self._trial_state_buffer
@@ -1781,8 +1785,8 @@ class StructuralVectorizedSolver:
                         newton_iteration_count = 0
                     k: int
                     for k in range(newton_iteration_count):
-                        # Check in Python, outside fastmath, before assembling a candidate.
-                        if not np.all(np.isfinite(x_iter)):
+                        # Check outside fastmath before assembling a candidate.
+                        if not _all_finite(x_iter):
                             if confirming_correction_pending:
                                 # A non-finite confirming correction is discarded; the passing iterate is kept.
                                 x_iter[:] = self._confirming_base_state
@@ -1807,7 +1811,7 @@ class StructuralVectorizedSolver:
                         )
 
                         # The compiled norm may hide NaN entries; inspect the full buffer.
-                        if not np.all(np.isfinite(res_global)):
+                        if not _all_finite(res_global):
                             if confirming_correction_pending:
                                 x_iter[:] = self._confirming_base_state
                                 confirming_corrections_discarded += 1
@@ -2000,13 +2004,7 @@ class StructuralVectorizedSolver:
                             base_slopes[:] = (x_iter - x_prev) / h_eff
                         else:
                             base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
-                        diff_idx: int
-                        base_idx: int
-                        for diff_idx, base_idx in enumerate(self._diff_base_var_indices):
-                            if base_idx >= 0:
-                                dx_prev[diff_idx] = base_slopes[base_idx]
-                            else:
-                                pass
+                        dx_prev[diff_rows_with_base] = base_slopes[diff_base_rows]
                         bdf2_startup_pending = False
                     elif method == DynamicIntegrationMethod.DaeTrapezoidal:
                         if self._n_diff == 0:
@@ -2015,11 +2013,10 @@ class StructuralVectorizedSolver:
                                     - dx_prev[:self._n_state]
                             )
                         else:
-                            for diff_idx, base_idx in enumerate(self._diff_base_var_indices):
-                                if base_idx >= 0:
-                                    dx_prev[diff_idx] = (2.0 / h_eff) * (x_iter[base_idx] - x_prev[base_idx]) - dx_prev[diff_idx]
-                                else:
-                                    pass
+                            dx_prev[diff_rows_with_base] = (
+                                    (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
+                                    - dx_prev[diff_rows_with_base]
+                            )
                     else:
                         dx_prev[:self._n_state] = (
                                                           x_iter[:self._n_state] - x_prev[:self._n_state]

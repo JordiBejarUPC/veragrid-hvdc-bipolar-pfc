@@ -1013,6 +1013,28 @@ def _max_abs_diff_vectors(left_values: Float64Vector, right_values: Float64Vecto
     return max_value
 
 
+@nb.jit(cache=True, fastmath=False)
+def _all_finite(values: Float64Vector) -> bool:
+    """
+    Return whether every entry of a vector is finite.
+
+    It replaces np.all(np.isfinite(values)) in the Newton loops without allocating a mask. It is compiled without
+    fastmath, which would let the compiler assume finite values and fold the check away.
+
+    :param values: Vector to inspect.
+    :type values: Float64Vector
+    :return: True when no entry is NaN or infinite.
+    :rtype: bool
+    """
+    index: int = 0
+
+    while index < values.shape[0]:
+        if np.isfinite(values[index]):
+            index += 1
+        else:
+            return False
+
+    return True
 
 
 def _warmup_compiled_numba_helpers() -> None:
@@ -1038,6 +1060,7 @@ def _warmup_compiled_numba_helpers() -> None:
     sample_data_idx: Int32Vector = np.array([0, 1], dtype=np.int32)
 
     _max_abs_value(sample_vector)
+    _all_finite(sample_vector)
     _copy_negated_vector(sample_vector, sample_out_vector)
     _fill_full_parameter_buffer(sample_runtime_params, sample_static_params, sample_full_params)
     _permute_csc_data_by_columns(sample_source_data, sample_indptr, sample_perm, sample_indptr, sample_target_data)
@@ -2898,6 +2921,9 @@ class StructuralCompiledSolver:
             kernel_derivatives: Vec = base_slopes
         else:
             kernel_derivatives = dx_prev
+        # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
+        diff_rows_with_base: np.ndarray = np.flatnonzero(diff_base_indices >= 0)
+        diff_base_rows: np.ndarray = diff_base_indices[diff_rows_with_base]
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer
@@ -3136,8 +3162,8 @@ class StructuralCompiledSolver:
                         state_event_retry_time is None
                         and newton_index <= self._newton_max_iter
                     ):
-                        # Check in Python, outside fastmath, before assembling a candidate.
-                        if not np.all(np.isfinite(x_iter)):
+                        # Check outside fastmath before assembling a candidate.
+                        if not _all_finite(x_iter):
                             if confirming_correction_pending:
                                 # A non-finite confirming correction is discarded; the passing iterate is kept.
                                 x_iter[:] = self._confirming_base_state
@@ -3162,7 +3188,7 @@ class StructuralCompiledSolver:
                         res_norm: float = _max_abs_value(self._residual_buffer)
 
                         # The compiled norm may hide NaN entries; inspect the full buffer.
-                        if not np.all(np.isfinite(self._residual_buffer)):
+                        if not _all_finite(self._residual_buffer):
                             if confirming_correction_pending:
                                 x_iter[:] = self._confirming_base_state
                                 confirming_corrections_discarded += 1
@@ -3371,12 +3397,7 @@ class StructuralCompiledSolver:
                             base_slopes[:] = (x_iter - x_prev) / h_eff
                         else:
                             base_slopes[:] = (1.5 * x_iter - 2.0 * x_prev + 0.5 * x_prev2) / h_eff
-                        base_index: int
-                        for diff_index, base_index in enumerate(diff_base_indices):
-                            if base_index >= 0:
-                                dx_prev[diff_index] = base_slopes[base_index]
-                            else:
-                                pass
+                        dx_prev[diff_rows_with_base] = base_slopes[diff_base_rows]
                         bdf2_startup_pending = False
                     elif self._method == DynamicIntegrationMethod.DaeTrapezoidal:
                         dx_prev[:self._n_state] = (
