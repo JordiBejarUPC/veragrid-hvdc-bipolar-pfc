@@ -11,6 +11,7 @@ import time
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp, Func
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
@@ -957,6 +958,8 @@ class JitAdSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         self.y[0, :] = x0.copy()
         self.dy[0, :] = dx0.copy()
@@ -1069,6 +1072,7 @@ class JitAdSolver:
                     active_boundary_updater,
                     float(t_local_prev),
                     float(t_step_target),
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1249,6 +1253,7 @@ class JitAdSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass

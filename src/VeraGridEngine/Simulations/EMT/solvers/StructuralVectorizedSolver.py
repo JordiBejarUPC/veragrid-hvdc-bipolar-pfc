@@ -25,6 +25,7 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     with_newton_diagnostics,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
@@ -1562,6 +1563,8 @@ class StructuralVectorizedSolver:
             ev_params[:] = full_params[:len(ev_params)]
 
         use_dense: bool = (self._n_vars <= dense_threshold)
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(boundary_updater)
         trace_collector = self.problem.get_newton_trace_collector()
         diag_cfg = self._newton_diag_config
         diagnostics_enabled: bool = (
@@ -1664,6 +1667,7 @@ class StructuralVectorizedSolver:
                     boundary_updater,
                     float(t_local_prev),
                     float(t_step_target),
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1968,6 +1972,7 @@ class StructuralVectorizedSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass

@@ -42,6 +42,7 @@ from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface impo
     SparseLinearSolverBackendProvider,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
@@ -2879,6 +2880,8 @@ class StructuralCompiledSolver:
             dx_prev = np.array(dx0, dtype=np.float64, copy=True)
 
         active_boundary_updater = resolve_solver_boundary_updater(self._problem, boundary_updater, float(self._t0))
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         x_prev2: Vec = x_prev.copy()
         # Compiler history is in runtime-variable order, public dy in diff UID order.
@@ -3020,6 +3023,7 @@ class StructuralCompiledSolver:
                     active_boundary_updater,
                     float(t_local_prev),
                     float(t_step_target),
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -3330,6 +3334,7 @@ class StructuralCompiledSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass
