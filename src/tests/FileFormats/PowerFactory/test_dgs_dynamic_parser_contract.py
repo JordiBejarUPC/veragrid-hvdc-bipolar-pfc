@@ -90,6 +90,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     _DgsRuntimeAdapterKind,
     _add_required_dgs_rms_measurements,
     _assign_dgs_external_input_references,
+    _DgsElementRuntimeContract,
     _get_dgs_element_runtime_contracts,
     _get_dgs_direct_runtime_adapter_kind,
     activate_unambiguous_dgs_dynamic_models_in_circuit,
@@ -5107,6 +5108,8 @@ def test_dgs_element_host_device_types_follow_powerfactory_classes(
       _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
      ("ElmSym", DeviceType.GeneratorDevice, ["ve"],
       ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [], None),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn"], [], [], None),
      ("ElmSvs", DeviceType.StaticGeneratorDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap;nfixcap"], [], [],
       _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM),
      ("ElmSvs", DeviceType.ControllableShuntDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap"], [], [], None),
@@ -5197,6 +5200,46 @@ def test_dgs_element_runtime_contracts_are_unique_per_class_and_adapter() -> Non
     assert len(source_classes) == len(set(source_classes))
     assert len(adapter_kinds) == len(set(adapter_kinds))
     assert set(adapter_kinds) == set(_DgsRuntimeAdapterKind) - set([_DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE])
+
+
+@pytest.mark.parametrize(
+    ("already_configured", "pending", "expected"),
+    (
+        (True, False, True),
+        (False, True, False),
+        (False, False, False),
+    ),
+)
+def test_dgs_elmsym_contract_configuration_accepts_only_parameterised_machines(
+        already_configured: bool,
+        pending: bool,
+        expected: bool,
+) -> None:
+    """Re-check an ElmSym template on its Generator host during activation.
+
+    The exact TypSym parameters are applied at build time, so the activation
+    configuration accepts an already parameterised machine and rejects a
+    pending one. A host that is not a Generator is not configured.
+
+    :param already_configured: Whether the template already carries the machine.
+    :param pending: Whether the template still waits for its machine parameters.
+    :param expected: Configuration result on a Generator host.
+    :return: None.
+    """
+    contract: _DgsElementRuntimeContract | None = None
+    candidate: _DgsElementRuntimeContract
+    for candidate in _get_dgs_element_runtime_contracts():
+        if "ElmSym" in candidate.source_classes:
+            contract = candidate
+        else:
+            pass
+    assert contract is not None
+    template: RmsModelTemplate = RmsModelTemplate(name="ElmSym controller")
+    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter = already_configured
+    template.block.dynamic_model_contract.dgs_elmsym_runtime_adapter_pending = pending
+
+    assert contract.configure_for_device(template=template, device=Generator(), system_base_mva=100.0) is expected
+    assert contract.configure_for_device(template=template, device=None, system_base_mva=100.0) is True
 
 
 @pytest.mark.parametrize(
