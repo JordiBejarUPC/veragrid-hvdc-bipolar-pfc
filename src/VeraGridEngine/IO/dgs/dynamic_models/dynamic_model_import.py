@@ -151,6 +151,335 @@ class _DgsRuntimeAdapterKind(Enum):
     STATIC_VAR_SYSTEM = auto()
 
 
+class _DgsSlotSignalRequirement:
+    """Describe one signal condition of a PowerFactory equipment slot.
+
+    Each alternative is a set of signal names that must all be present. The
+    requirement holds when at least one alternative is present or, when
+    ``exactly_one`` is set, when exactly one alternative is present (for
+    instance one DC-current output named either ``iDC`` or ``idc``).
+
+    :param direction: Slot side that must declare the signals.
+    :param alternatives: Accepted signal-name sets.
+    :param exactly_one: Whether exactly one alternative may be present.
+    """
+
+    __slots__ = ("direction", "alternatives", "exactly_one")
+
+    def __init__(
+            self,
+            direction: DgsSlotSignalDirection,
+            alternatives: Tuple[Set[str], ...],
+            exactly_one: bool = False,
+    ) -> None:
+        """Store one slot-signal condition.
+
+        :param direction: Slot side that must declare the signals.
+        :param alternatives: Accepted signal-name sets.
+        :param exactly_one: Whether exactly one alternative may be present.
+        :return: None.
+        """
+        self.direction: DgsSlotSignalDirection = direction
+        self.alternatives: Tuple[Set[str], ...] = alternatives
+        self.exactly_one: bool = exactly_one
+
+    def is_satisfied(self, signal_names: Set[str]) -> bool:
+        """Check the condition against the names declared on its slot side.
+
+        :param signal_names: Signal names available on ``direction``.
+        :return: ``True`` when the condition holds.
+        """
+        present_count: int = 0
+        alternative: Set[str]
+        for alternative in self.alternatives:
+            if alternative.issubset(signal_names):
+                present_count += 1
+            else:
+                pass
+        if self.exactly_one:
+            result: bool = present_count == 1
+        else:
+            result = present_count > 0
+        return result
+
+
+class _DgsElementRuntimeContract:
+    """Describe how one PowerFactory element class hosts imported dynamics.
+
+    The contract gathers the knowledge the importer needs about a built-in
+    PowerFactory element: the VeraGrid device that hosts it, the signals its
+    composite slot must declare, and the runtime adapter that builds and
+    configures the final template. Classes without an adapter only declare
+    their host device.
+
+    :param source_classes: PowerFactory classes described by this contract.
+    :param host_device_tpe: VeraGrid device type of the static host.
+    :param adapter_kind: Runtime adapter, or ``None`` when no adapter exists.
+    :param adapter_host_device_types: Host types accepted by the adapter, or
+        ``None`` when the adapter accepts any host type.
+    :param signal_requirements: Conditions on the equipment slot signals.
+    :param uses_connected_signal_labels: Whether the conditions also accept the
+        labels of the cables connected to the slot.
+    :param block_slot_contract: Check on a detached block when no exact slot
+        relation is available, or ``None``.
+    :param build_runtime_template: Adapter template builder, or ``None``.
+    :param configure_runtime_template: Device-specific adapter configuration,
+        or ``None``.
+    :param configured_device_class: Host class required by the configuration.
+    :param infers_adapter_kind_from_class: Whether the source class alone
+        identifies the adapter when no slot relation is available.
+    """
+
+    __slots__ = (
+        "source_classes",
+        "host_device_tpe",
+        "adapter_kind",
+        "adapter_host_device_types",
+        "signal_requirements",
+        "uses_connected_signal_labels",
+        "block_slot_contract",
+        "build_runtime_template",
+        "configure_runtime_template",
+        "configured_device_class",
+        "infers_adapter_kind_from_class",
+    )
+
+    def __init__(
+            self,
+            source_classes: Tuple[str, ...],
+            host_device_tpe: DeviceType,
+            adapter_kind: _DgsRuntimeAdapterKind | None = None,
+            adapter_host_device_types: Set[DeviceType] | None = None,
+            signal_requirements: Tuple[_DgsSlotSignalRequirement, ...] = tuple(),
+            uses_connected_signal_labels: bool = False,
+            block_slot_contract: Callable[[Block], bool] | None = None,
+            build_runtime_template: Callable[..., RmsModelTemplate | None] | None = None,
+            configure_runtime_template: Callable[..., bool] | None = None,
+            configured_device_class: type | None = None,
+            infers_adapter_kind_from_class: bool = False,
+    ) -> None:
+        """Store one element contract.
+
+        :param source_classes: PowerFactory classes described by this contract.
+        :param host_device_tpe: VeraGrid device type of the static host.
+        :param adapter_kind: Runtime adapter, or ``None`` when no adapter exists.
+        :param adapter_host_device_types: Host types accepted by the adapter.
+        :param signal_requirements: Conditions on the equipment slot signals.
+        :param uses_connected_signal_labels: Whether cable labels also count.
+        :param block_slot_contract: Check on a detached block, or ``None``.
+        :param build_runtime_template: Adapter template builder, or ``None``.
+        :param configure_runtime_template: Device-specific configuration.
+        :param configured_device_class: Host class required by the configuration.
+        :param infers_adapter_kind_from_class: Whether the class identifies the adapter.
+        :return: None.
+        """
+        self.source_classes: Tuple[str, ...] = source_classes
+        self.host_device_tpe: DeviceType = host_device_tpe
+        self.adapter_kind: _DgsRuntimeAdapterKind | None = adapter_kind
+        self.adapter_host_device_types: Set[DeviceType] | None = adapter_host_device_types
+        self.signal_requirements: Tuple[_DgsSlotSignalRequirement, ...] = signal_requirements
+        self.uses_connected_signal_labels: bool = uses_connected_signal_labels
+        self.block_slot_contract: Callable[[Block], bool] | None = block_slot_contract
+        self.build_runtime_template: Callable[..., RmsModelTemplate | None] | None = build_runtime_template
+        self.configure_runtime_template: Callable[..., bool] | None = configure_runtime_template
+        self.configured_device_class: type | None = configured_device_class
+        self.infers_adapter_kind_from_class: bool = infers_adapter_kind_from_class
+
+    def get_inferred_adapter_kind(self) -> _DgsRuntimeAdapterKind | None:
+        """Return the adapter identified by the source class alone.
+
+        :return: Adapter kind, or ``None`` when a slot relation is required.
+        """
+        if self.infers_adapter_kind_from_class:
+            result: _DgsRuntimeAdapterKind | None = self.adapter_kind
+        else:
+            result = None
+        return result
+
+    def configure_for_device(
+            self,
+            template: RmsModelTemplate | EmtModelTemplate,
+            device: DynamicDevice | None,
+            system_base_mva: float,
+    ) -> bool:
+        """Apply the device-specific adapter configuration when it applies.
+
+        :param template: Final template owned by the circuit.
+        :param device: Exact static host device, if resolved.
+        :param system_base_mva: Circuit power base in MVA.
+        :return: ``False`` only when an applicable configuration failed.
+        """
+        if (
+                self.configure_runtime_template is None
+                or self.configured_device_class is None
+                or not isinstance(template, RmsModelTemplate)
+                or not isinstance(device, self.configured_device_class)
+        ):
+            result: bool = True
+        else:
+            result = self.configure_runtime_template(template=template, device=device,
+                                                     system_base_mva=system_base_mva)
+        return result
+
+
+def _get_dgs_element_runtime_contracts() -> Tuple[_DgsElementRuntimeContract, ...]:
+    """Return the PowerFactory element contracts known to the DGS importer.
+
+    The order matters only for detached-block classification, where the
+    monopolar converter check runs before the bipolar one.
+
+    :return: One contract per supported PowerFactory element family.
+    """
+    output: DgsSlotSignalDirection = DgsSlotSignalDirection.Output
+    input_: DgsSlotSignalDirection = DgsSlotSignalDirection.Input
+    return (
+        _DgsElementRuntimeContract(
+            source_classes=("ElmVscmono",),
+            host_device_tpe=DeviceType.VscDevice,
+            adapter_kind=_DgsRuntimeAdapterKind.VSC_MONOPOLAR,
+            signal_requirements=(
+                _DgsSlotSignalRequirement(output, (set(("id", "iq", "uDC")),)),
+                _DgsSlotSignalRequirement(input_, (set(("Pmd", "Pmq")),)),
+                _DgsSlotSignalRequirement(input_, (set(("cosref", "sinref")), set(("cosphi", "sinphi")))),
+            ),
+            block_slot_contract=is_dgs_elmvscmono_slot_contract,
+            build_runtime_template=lambda control_template, clone_control_block, direct_result, source_svs,
+                                          device_tpe: (
+                build_dgs_elmvscmono_rms_runtime_template(control_template=control_template,
+                                                          clone_control_block=clone_control_block)),
+            configure_runtime_template=lambda template, device, system_base_mva: (
+                configure_dgs_elmvscmono_runtime_template_for_device(template=template, device=device,
+                                                                     system_base_mva=system_base_mva)),
+            configured_device_class=VSC,
+            infers_adapter_kind_from_class=True,
+        ),
+        _DgsElementRuntimeContract(
+            source_classes=("ElmVsc",),
+            host_device_tpe=DeviceType.VscDevice,
+            adapter_kind=_DgsRuntimeAdapterKind.VSC_BIPOLAR,
+            signal_requirements=(
+                _DgsSlotSignalRequirement(input_, (set(("Pmr", "Pmi", "mdc")),)),
+                _DgsSlotSignalRequirement(output, (set(("iDC",)), set(("idc",))), exactly_one=True),
+                _DgsSlotSignalRequirement(output, (set(("yUcell",)), set(("Ucap",))), exactly_one=True),
+            ),
+            block_slot_contract=is_dgs_elmvsc_slot_contract,
+            build_runtime_template=lambda control_template, clone_control_block, direct_result, source_svs,
+                                          device_tpe: (
+                build_dgs_elmvsc_rms_runtime_template(control_template=control_template,
+                                                      clone_control_block=clone_control_block)),
+            configure_runtime_template=lambda template, device, system_base_mva: (
+                configure_dgs_elmvsc_runtime_template_for_device(template=template, device=device,
+                                                                 system_base_mva=system_base_mva)),
+            configured_device_class=VSC,
+            infers_adapter_kind_from_class=True,
+        ),
+        _DgsElementRuntimeContract(
+            source_classes=("ElmSym",),
+            host_device_tpe=DeviceType.GeneratorDevice,
+            adapter_kind=_DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING,
+            adapter_host_device_types=set((DeviceType.GeneratorDevice,)),
+            signal_requirements=(
+                _DgsSlotSignalRequirement(output, (set(("ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT", "VTD", "VTQ",
+                                                         "cosn", "speed")),)),
+                _DgsSlotSignalRequirement(input_, (set(("pt", "ve")),)),
+            ),
+            uses_connected_signal_labels=True,
+            build_runtime_template=lambda control_template, clone_control_block, direct_result, source_svs,
+                                          device_tpe: (
+                build_dgs_elmsym_rms_runtime_template(control_template=control_template,
+                                                      clone_control_block=clone_control_block,
+                                                      direct_result=direct_result)),
+            # The exact TypSym parameters are applied once at build time; a later
+            # configuration only re-checks the already parameterised machine.
+            configure_runtime_template=lambda template, device, system_base_mva: (
+                configure_dgs_elmsym_runtime_template_for_device(template=template, machine_parameters=None,
+                                                                 system_base_mva=system_base_mva)),
+            configured_device_class=Generator,
+            infers_adapter_kind_from_class=True,
+        ),
+        _DgsElementRuntimeContract(
+            source_classes=("ElmGenstat",),
+            # A composite-controlled ElmGenstat is a dynamic current injection. The
+            # static importer materializes that contract as Generator (or its
+            # Battery subclass), not as a fixed-PQ StaticGenerator.
+            host_device_tpe=DeviceType.GeneratorDevice,
+            adapter_kind=_DgsRuntimeAdapterKind.STATIC_GENERATOR,
+            adapter_host_device_types=set((DeviceType.GeneratorDevice,)),
+            signal_requirements=(
+                _DgsSlotSignalRequirement(input_, (set(("id_ref", "iq_ref")),)),
+            ),
+            build_runtime_template=lambda control_template, clone_control_block, direct_result, source_svs,
+                                          device_tpe: (
+                build_dgs_elmgenstat_rms_runtime_template(control_template=control_template,
+                                                          clone_control_block=clone_control_block,
+                                                          direct_result=direct_result)),
+        ),
+        _DgsElementRuntimeContract(
+            source_classes=("ElmSvs",),
+            host_device_tpe=DeviceType.ControllableShuntDevice,
+            adapter_kind=_DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM,
+            adapter_host_device_types=set((DeviceType.ControllableShuntDevice, DeviceType.StaticGeneratorDevice)),
+            signal_requirements=(
+                _DgsSlotSignalRequirement(output, (set(("ysvs", "qreact", "qcap", "qfixcap", "nxcap",
+                                                         "nfixcap")),)),
+                _DgsSlotSignalRequirement(input_, (set(("bsvs",)),)),
+            ),
+            uses_connected_signal_labels=True,
+            build_runtime_template=lambda control_template, clone_control_block, direct_result, source_svs,
+                                          device_tpe: (
+                build_dgs_elmsvs_rms_runtime_template(control_template=control_template,
+                                                      clone_control_block=clone_control_block,
+                                                      direct_result=direct_result,
+                                                      source_svs=source_svs,
+                                                      host_device_tpe=device_tpe)),
+        ),
+        _DgsElementRuntimeContract(source_classes=("ElmLod", "ElmLodlv", "ElmLodmv"),
+                                   host_device_tpe=DeviceType.LoadDevice),
+        _DgsElementRuntimeContract(source_classes=("ElmBat",), host_device_tpe=DeviceType.BatteryDevice),
+        _DgsElementRuntimeContract(source_classes=("ElmLne",), host_device_tpe=DeviceType.LineDevice),
+        _DgsElementRuntimeContract(source_classes=("ElmTr2",), host_device_tpe=DeviceType.Transformer2WDevice),
+        # The normal DGS path materializes an external grid as a dynamic Generator.
+        _DgsElementRuntimeContract(source_classes=("ElmXnet",), host_device_tpe=DeviceType.GeneratorDevice),
+    )
+
+
+def _get_dgs_element_runtime_contract(source_element_class: str | None) -> _DgsElementRuntimeContract | None:
+    """Find the contract of one PowerFactory element class.
+
+    :param source_element_class: Referenced DGS ``pElm`` class.
+    :return: Element contract, or ``None`` for classes that host no dynamics.
+    """
+    result: _DgsElementRuntimeContract | None = None
+    contract: _DgsElementRuntimeContract
+    for contract in _get_dgs_element_runtime_contracts():
+        if source_element_class in contract.source_classes:
+            result = contract
+        else:
+            pass
+    return result
+
+
+def _get_dgs_adapter_runtime_contract(
+        adapter_kind: _DgsRuntimeAdapterKind | None,
+) -> _DgsElementRuntimeContract | None:
+    """Find the contract that owns one runtime adapter.
+
+    :param adapter_kind: Import-local adapter classification.
+    :return: Owning element contract, or ``None`` when no adapter applies.
+    """
+    result: _DgsElementRuntimeContract | None = None
+    contract: _DgsElementRuntimeContract
+    if adapter_kind is None:
+        pass
+    else:
+        for contract in _get_dgs_element_runtime_contracts():
+            if contract.adapter_kind == adapter_kind:
+                result = contract
+            else:
+                pass
+    return result
+
+
 class _DgsRmsMeasurementConnection:
     """Describe one exact native-meter connection to a controller input.
 
@@ -1305,42 +1634,13 @@ def get_dgs_dynamic_host_device_tpe(source_element_class: str | None) -> DeviceT
     :param source_element_class: Referenced DGS ``pElm`` class.
     :return: Compatible VeraGrid device type or ``None`` for non-host classes.
     """
-    result: DeviceType | None
-
-    if source_element_class in {"ElmVsc", "ElmVscmono"}:
-        result = DeviceType.VscDevice
+    contract: _DgsElementRuntimeContract | None = _get_dgs_element_runtime_contract(
+        source_element_class=source_element_class,
+    )
+    if contract is None:
+        result: DeviceType | None = None
     else:
-        if source_element_class == "ElmSvs":
-            result = DeviceType.ControllableShuntDevice
-        else:
-            if source_element_class == "ElmSym":
-                result = DeviceType.GeneratorDevice
-            else:
-                if source_element_class == "ElmGenstat":
-                    # A composite-controlled ElmGenstat is a dynamic current
-                    # injection. The static importer materializes that contract
-                    # as Generator (or its Battery subclass), not as a fixed-PQ
-                    # StaticGenerator.
-                    result = DeviceType.GeneratorDevice
-                else:
-                    if source_element_class in {"ElmLod", "ElmLodlv", "ElmLodmv"}:
-                        result = DeviceType.LoadDevice
-                    else:
-                        if source_element_class == "ElmBat":
-                            result = DeviceType.BatteryDevice
-                        else:
-                            if source_element_class == "ElmLne":
-                                result = DeviceType.LineDevice
-                            else:
-                                if source_element_class == "ElmTr2":
-                                    result = DeviceType.Transformer2WDevice
-                                else:
-                                    if source_element_class == "ElmXnet":
-                                        # The normal DGS path materializes an
-                                        # external grid as a dynamic Generator.
-                                        result = DeviceType.GeneratorDevice
-                                    else:
-                                        result = None
+        result = contract.host_device_tpe
 
     return result
 
@@ -1457,21 +1757,22 @@ def _get_dgs_runtime_adapter_kind(
     :param device_tpe: Exact physical host family resolved by FID.
     :return: Required runtime adapter, or ``None`` for a native contract.
     """
-    if device_tpe == DeviceType.VscDevice:
-        if is_dgs_elmvscmono_slot_contract(block):
-            adapter_kind: _DgsRuntimeAdapterKind | None = (
-                _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-            )
+    # Generator and static-var equipment require the exact transient DGS
+    # relation classified by ``_get_dgs_direct_runtime_adapter_kind``.
+    # A detached Block cannot prove the physical FID association, so only
+    # contracts with a detached-block check take part.
+    adapter_kind: _DgsRuntimeAdapterKind | None = None
+    contract: _DgsElementRuntimeContract
+    for contract in _get_dgs_element_runtime_contracts():
+        if (
+                adapter_kind is None
+                and contract.block_slot_contract is not None
+                and contract.host_device_tpe == device_tpe
+                and contract.block_slot_contract(block)
+        ):
+            adapter_kind = contract.adapter_kind
         else:
-            if is_dgs_elmvsc_slot_contract(block):
-                adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
-            else:
-                adapter_kind = None
-    else:
-        # Generator and static-var equipment require the exact transient DGS
-        # relation classified by ``_get_dgs_direct_runtime_adapter_kind``.
-        # A detached Block cannot prove the physical FID association.
-        adapter_kind = None
+            pass
     return adapter_kind
 
 
@@ -1540,94 +1841,41 @@ def _get_dgs_direct_runtime_adapter_kind(
             and output_names.isdisjoint(input_names)
             and host_matches_declared_equipment
         )
-        if not contract_is_unique_and_directional:
+        contract: _DgsElementRuntimeContract | None = _get_dgs_element_runtime_contract(
+            source_element_class=host_source_class,
+        )
+        if (
+                not contract_is_unique_and_directional
+                or contract is None
+                or contract.adapter_kind is None
+                or (
+                    contract.adapter_host_device_types is not None
+                    and host_device_tpe not in contract.adapter_host_device_types
+                )
+        ):
             adapter_kind = None
         else:
-            if host_source_class == "ElmVscmono":
-                required_outputs: Set[str] = set(("id", "iq", "uDC"))
-                required_inputs: Set[str] = set(("Pmd", "Pmq"))
-                has_angle_inputs: bool = bool(
-                    {"cosref", "sinref"}.issubset(input_names)
-                    or {"cosphi", "sinphi"}.issubset(input_names)
-                )
-                if (
-                        required_outputs.issubset(output_names)
-                        and required_inputs.issubset(input_names)
-                        and has_angle_inputs
-                ):
-                    adapter_kind = _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-                else:
-                    adapter_kind = None
+            if contract.uses_connected_signal_labels:
+                names_by_direction: Dict[DgsSlotSignalDirection, Set[str]] = dict([
+                    (DgsSlotSignalDirection.Output, contract_output_names),
+                    (DgsSlotSignalDirection.Input, contract_input_names),
+                ])
             else:
-                if host_source_class == "ElmVsc":
-                    required_inputs = set(("Pmr", "Pmi", "mdc"))
-                    current_output_count: int = int("iDC" in output_names) + int(
-                        "idc" in output_names
-                    )
-                    cell_voltage_output_count: int = int(
-                        "yUcell" in output_names
-                    ) + int("Ucap" in output_names)
-                    if (
-                            required_inputs.issubset(input_names)
-                            and current_output_count == 1
-                            and cell_voltage_output_count == 1
-                    ):
-                        adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
-                    else:
-                        adapter_kind = None
+                names_by_direction = dict([
+                    (DgsSlotSignalDirection.Output, output_names),
+                    (DgsSlotSignalDirection.Input, input_names),
+                ])
+            requirement: _DgsSlotSignalRequirement
+            requirements_hold: bool = True
+            for requirement in contract.signal_requirements:
+                if not requirement.is_satisfied(signal_names=names_by_direction[requirement.direction]):
+                    requirements_hold = False
                 else:
-                    if (
-                            host_source_class == "ElmSym"
-                            and host_device_tpe == DeviceType.GeneratorDevice
-                    ):
-                        required_outputs = set([
-                            "ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT",
-                            "VTD", "VTQ", "cosn", "speed",
-                        ])
-                        required_inputs = set(["pt", "ve"])
-                        if (
-                                required_outputs.issubset(contract_output_names)
-                                and required_inputs.issubset(contract_input_names)
-                        ):
-                            adapter_kind = (
-                                _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                            )
-                        else:
-                            adapter_kind = None
-                    else:
-                        if (
-                                host_source_class == "ElmGenstat"
-                                and host_device_tpe == DeviceType.GeneratorDevice
-                        ):
-                            required_inputs = set(["id_ref", "iq_ref"])
-                            if required_inputs.issubset(input_names):
-                                adapter_kind = _DgsRuntimeAdapterKind.STATIC_GENERATOR
-                            else:
-                                adapter_kind = None
-                        else:
-                            if (
-                                host_source_class == "ElmSvs"
-                                and host_device_tpe in {
-                                    DeviceType.ControllableShuntDevice,
-                                    DeviceType.StaticGeneratorDevice,
-                                }
-                            ):
-                                required_outputs = set([
-                                    "ysvs", "qreact", "qcap", "qfixcap",
-                                    "nxcap", "nfixcap",
-                                ])
-                                required_inputs = set(["bsvs"])
-                                if (
-                                        required_outputs.issubset(contract_output_names)
-                                        and required_inputs.issubset(contract_input_names)
-                                ):
-                                    adapter_kind = (
-                                        _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM
-                                    )
-                                else:
-                                    adapter_kind = None
-                            else:
-                                adapter_kind = None
+                    pass
+            if requirements_hold:
+                adapter_kind = contract.adapter_kind
+            else:
+                adapter_kind = None
     return adapter_kind
 
 
@@ -1742,24 +1990,18 @@ def guess_dynamic_model_import_hierarchy_device_tpe(
             if source_block is None:
                 result = fallback_tpe
             else:
+                block_adapter_kind: _DgsRuntimeAdapterKind | None = _get_dgs_runtime_adapter_kind(
+                    block=source_block,
+                    device_tpe=host_identity[1],
+                )
                 runtime_contract_ready: bool = is_dgs_dynamic_block_runtime_assignable(
                     block=source_block,
                     device_tpe=host_identity[1],
-                    adapter_kind=_get_dgs_runtime_adapter_kind(
-                        block=source_block,
-                        device_tpe=host_identity[1],
-                    ),
-                )
-                elmvsc_adapter_supported: bool = (
-                    host_identity[1] == DeviceType.VscDevice
-                    and (
-                        is_dgs_elmvsc_slot_contract(source_block)
-                        or is_dgs_elmvscmono_slot_contract(source_block)
-                    )
+                    adapter_kind=block_adapter_kind,
                 )
                 if (
                         runtime_contract_ready
-                        or elmvsc_adapter_supported
+                        or block_adapter_kind is not None
                 ):
                     result = host_identity[1]
                 else:
@@ -2994,28 +3236,24 @@ def _build_selected_template_from_import_entry(
             rms_template.block = cloned_block
             rms_template.name = template_name
             rms_template.comment = template_comment
+            block_adapter_contract: _DgsElementRuntimeContract | None = _get_dgs_adapter_runtime_contract(
+                adapter_kind=_get_dgs_runtime_adapter_kind(
+                    block=cloned_block,
+                    device_tpe=selection_request.get_device_tpe(),
+                ),
+            )
             if (
                     entry.get_source_tpe() == DynamicModelImportSource.PowerFactoryDgs
-                    and selection_request.get_device_tpe() == DeviceType.VscDevice
-                    and (
-                        is_dgs_elmvsc_slot_contract(cloned_block)
-                        or is_dgs_elmvscmono_slot_contract(cloned_block)
-                    )
+                    and block_adapter_contract is not None
+                    and block_adapter_contract.build_runtime_template is not None
             ):
-                if is_dgs_elmvscmono_slot_contract(cloned_block):
-                    adapted_template: RmsModelTemplate | None = (
-                        build_dgs_elmvscmono_rms_runtime_template(
-                            control_template=rms_template,
-                            clone_control_block=clone_source_block,
-                        )
-                    )
-                else:
-                    adapted_template = (
-                        build_dgs_elmvsc_rms_runtime_template(
-                            control_template=rms_template,
-                            clone_control_block=clone_source_block,
-                        )
-                    )
+                adapted_template: RmsModelTemplate | None = block_adapter_contract.build_runtime_template(
+                    control_template=rms_template,
+                    clone_control_block=clone_source_block,
+                    direct_result=None,
+                    source_svs=None,
+                    device_tpe=selection_request.get_device_tpe(),
+                )
                 if adapted_template is None:
                     return rms_template
                 else:
@@ -3106,52 +3344,19 @@ def _build_dgs_direct_runtime_template(
 
         # Runtime wrappers consume the same block directly; cloning here would
         # create the forbidden second semantic model during a massive import.
-        if adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR:
-            adapted_template = build_dgs_elmvscmono_rms_runtime_template(
+        adapter_contract: _DgsElementRuntimeContract | None = _get_dgs_adapter_runtime_contract(
+            adapter_kind=adapter_kind,
+        )
+        if adapter_contract is None or adapter_contract.build_runtime_template is None:
+            adapted_template = rms_template
+        else:
+            adapted_template = adapter_contract.build_runtime_template(
                 control_template=rms_template,
                 clone_control_block=False,
+                direct_result=direct_result,
+                source_svs=source_svs,
+                device_tpe=device_tpe,
             )
-        else:
-            if adapter_kind == _DgsRuntimeAdapterKind.VSC_BIPOLAR:
-                adapted_template = build_dgs_elmvsc_rms_runtime_template(
-                    control_template=rms_template,
-                    clone_control_block=False,
-                )
-            else:
-                if (
-                        adapter_kind
-                        == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                ):
-                    adapted_template = build_dgs_elmsym_rms_runtime_template(
-                        control_template=rms_template,
-                        clone_control_block=False,
-                        direct_result=direct_result,
-                    )
-                else:
-                    if adapter_kind == _DgsRuntimeAdapterKind.STATIC_GENERATOR:
-                        adapted_template = (
-                            build_dgs_elmgenstat_rms_runtime_template(
-                                control_template=rms_template,
-                                clone_control_block=False,
-                                direct_result=direct_result,
-                            )
-                        )
-                    else:
-                        if (
-                                adapter_kind
-                                == _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM
-                        ):
-                            adapted_template = (
-                                build_dgs_elmsvs_rms_runtime_template(
-                                    control_template=rms_template,
-                                    clone_control_block=False,
-                                    direct_result=direct_result,
-                                    source_svs=source_svs,
-                                    host_device_tpe=device_tpe,
-                                )
-                            )
-                        else:
-                            adapted_template = rms_template
 
         if adapted_template is None:
             # Preserve the declarative root for inspection, but never expose an
@@ -3977,58 +4182,29 @@ def _activate_dgs_direct_template(
     else:
         host_device = None
 
-    adapter_configuration_ready: bool = True
-    if (
-            isinstance(template_obj, RmsModelTemplate)
-            and isinstance(host_device, VSC)
-            and adapter_kind == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-    ):
-        adapter_configuration_ready = (
-            configure_dgs_elmvscmono_runtime_template_for_device(
-                template=template_obj,
-                device=host_device,
-                system_base_mva=float(circuit.Sbase),
-            )
-        )
+    adapter_contract: _DgsElementRuntimeContract | None = _get_dgs_adapter_runtime_contract(
+        adapter_kind=adapter_kind,
+    )
+    if adapter_contract is None:
+        adapter_configuration_ready: bool = True
     else:
-        if (
-                isinstance(template_obj, RmsModelTemplate)
-                and isinstance(host_device, VSC)
-                and adapter_kind == _DgsRuntimeAdapterKind.VSC_BIPOLAR
-        ):
-            adapter_configuration_ready = (
-                configure_dgs_elmvsc_runtime_template_for_device(
-                    template=template_obj,
-                    device=host_device,
-                    system_base_mva=float(circuit.Sbase),
-                )
-            )
-        else:
-            if (
-                    isinstance(template_obj, RmsModelTemplate)
-                    and isinstance(host_device, Generator)
-                    and adapter_kind
-                    == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-            ):
-                adapter_configuration_ready = (
-                    configure_dgs_elmsym_runtime_template_for_device(
-                        template=template_obj,
-                        machine_parameters=None,
-                        system_base_mva=float(circuit.Sbase),
-                    )
-                )
-            else:
-                pass
+        adapter_configuration_ready = adapter_contract.configure_for_device(
+            template=template_obj,
+            device=host_device,
+            system_base_mva=float(circuit.Sbase),
+        )
 
     runtime_adapter_kind: _DgsRuntimeAdapterKind | None = adapter_kind
-    if (
-            runtime_adapter_kind is None
-            and source_element_class == "ElmVscmono"
-    ):
-        # A native monopolar block may already expose the complete equipment
-        # boundary and therefore need no wrapper, but its voltage contract is
-        # still monopolar during the final fail-closed assignment check.
-        runtime_adapter_kind = _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+    source_contract: _DgsElementRuntimeContract | None = _get_dgs_element_runtime_contract(
+        source_element_class=source_element_class,
+    )
+    if runtime_adapter_kind is None and source_contract is not None:
+        # A native block may already expose the complete equipment boundary and
+        # therefore need no wrapper, but its class still fixes the voltage
+        # contract (e.g. monopolar) checked during the final assignment. The
+        # inferred bipolar and pending-machine kinds reach the same assignment
+        # check as no kind, because only the monopolar contract is special there.
+        runtime_adapter_kind = source_contract.get_inferred_adapter_kind()
     else:
         pass
 
@@ -4616,23 +4792,19 @@ def apply_dgs_dynamic_templates_to_devices(
             if host_identity is None:
                 pass
             else:
+                host_contract: _DgsElementRuntimeContract | None = _get_dgs_element_runtime_contract(
+                    source_element_class=host_identity[2],
+                )
                 if (
                         template_obj.tpe == DeviceType.VscDevice
                         and host_identity[1] == DeviceType.VscDevice
-                        and host_identity[2] == "ElmVscmono"
+                        and host_contract is not None
                 ):
-                    adapter_kind: _DgsRuntimeAdapterKind | None = (
-                        _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-                    )
+                    # Converter templates are configured here from their class;
+                    # synchronous machines were configured with their TypSym at build.
+                    adapter_kind: _DgsRuntimeAdapterKind | None = host_contract.get_inferred_adapter_kind()
                 else:
-                    if (
-                            template_obj.tpe == DeviceType.VscDevice
-                            and host_identity[1] == DeviceType.VscDevice
-                            and host_identity[2] == "ElmVsc"
-                    ):
-                        adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
-                    else:
-                        adapter_kind = None
+                    adapter_kind = None
                 if _activate_dgs_direct_template(
                         circuit=circuit,
                         template_obj=template_obj,
@@ -4757,80 +4929,26 @@ def activate_unambiguous_dgs_dynamic_models_in_circuit(
                             template_obj = None
                         else:
                             pass
-                    source_element_class: str = (
-                        host_record.get_source_element_class()
+                    record_contract: _DgsElementRuntimeContract | None = _get_dgs_element_runtime_contract(
+                        source_element_class=host_record.get_source_element_class(),
                     )
-                    if source_element_class == "ElmVscmono":
-                        template_adapter_kind: _DgsRuntimeAdapterKind | None = (
-                            _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-                        )
+                    if record_contract is None:
+                        template_adapter_kind: _DgsRuntimeAdapterKind | None = None
                     else:
-                        if source_element_class == "ElmVsc":
-                            template_adapter_kind = (
-                                _DgsRuntimeAdapterKind.VSC_BIPOLAR
-                            )
-                        else:
-                            if source_element_class == "ElmSym":
-                                template_adapter_kind = (
-                                    _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                                )
-                            else:
-                                template_adapter_kind = None
+                        template_adapter_kind = record_contract.get_inferred_adapter_kind()
                     host_device: DynamicDevice | None
                     if len(host_devices) == 1:
                         host_device = host_devices[0]
                     else:
                         host_device = None
-                    adapter_configuration_ready: bool = True
-                    if (
-                            isinstance(template_obj, RmsModelTemplate)
-                            and isinstance(host_device, VSC)
-                            and template_adapter_kind
-                            == _DgsRuntimeAdapterKind.VSC_MONOPOLAR
-                    ):
-                        # Monopolar bridges use the grounded return represented
-                        # by their one exported DC terminal and native base.
-                        adapter_configuration_ready = (
-                            configure_dgs_elmvscmono_runtime_template_for_device(
-                                template=template_obj,
-                                device=host_device,
-                                system_base_mva=float(circuit.Sbase),
-                            )
-                        )
+                    if record_contract is None or template_adapter_kind is None or template_obj is None:
+                        adapter_configuration_ready: bool = True
                     else:
-                        if (
-                                isinstance(template_obj, RmsModelTemplate)
-                                and isinstance(host_device, VSC)
-                                and template_adapter_kind
-                                == _DgsRuntimeAdapterKind.VSC_BIPOLAR
-                        ):
-                            # Bipolar bridges use both exported pole bases.
-                            adapter_configuration_ready = (
-                                configure_dgs_elmvsc_runtime_template_for_device(
-                                    template=template_obj,
-                                    device=host_device,
-                                    system_base_mva=float(circuit.Sbase),
-                                )
-                            )
-                        else:
-                            if (
-                                    isinstance(template_obj, RmsModelTemplate)
-                                    and isinstance(host_device, Generator)
-                                    and template_adapter_kind
-                                    == _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
-                            ):
-                                # The exact TypSym selects salient or round
-                                # rotor structure and supplies every physical
-                                # parameter before the runtime contract check.
-                                adapter_configuration_ready = (
-                                    configure_dgs_elmsym_runtime_template_for_device(
-                                        template=template_obj,
-                                        machine_parameters=None,
-                                        system_base_mva=float(circuit.Sbase),
-                                    )
-                                )
-                            else:
-                                pass
+                        adapter_configuration_ready = record_contract.configure_for_device(
+                            template=template_obj,
+                            device=host_device,
+                            system_base_mva=float(circuit.Sbase),
+                        )
                     runtime_contract_ready: bool = (
                         template_obj is not None
                         and template_obj.tpe == host_identity[1]

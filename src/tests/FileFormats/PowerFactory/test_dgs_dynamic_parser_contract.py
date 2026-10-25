@@ -87,14 +87,21 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
+    _DgsRuntimeAdapterKind,
     _add_required_dgs_rms_measurements,
     _assign_dgs_external_input_references,
+    _get_dgs_element_runtime_contracts,
+    _get_dgs_direct_runtime_adapter_kind,
+    activate_unambiguous_dgs_dynamic_models_in_circuit,
+    add_all_dynamic_import_bundle_to_circuit_with_report,
     add_dynamic_import_selection_requests_to_circuit,
     apply_dgs_dynamic_templates_to_devices,
+    build_dgs_dynamic_association_records,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
     convert_and_add_dgs_dynamic_templates_to_circuit,
     export_user_dynamic_template_json_from_block,
+    get_dgs_dynamic_host_device_tpe,
     load_user_dynamic_template_json_payload,
 )
 
@@ -104,10 +111,13 @@ from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     assemble_rms_mapped_power_references,
 )
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_dynamic_association import DgsDynamicAssociationRecord
 from VeraGridEngine.IO.dynamic_model_import_types import (
+    DgsDynamicModelActivationReport,
     DynamicModelImportBundle,
     DynamicModelImportEntry,
     DynamicModelImportEntryAvailability,
+    DynamicModelImportReport,
     DynamicModelImportSelectionRequest,
     DynamicModelImportSource,
 )
@@ -5046,3 +5056,275 @@ def test_file_open_rejects_dynamic_dgs_import_without_an_explicit_mode() -> None
         entry.msg == "DGS dynamic model import requires an explicit RMS or EMT simulation mode"
         for entry in file_open.logger.entries
     )
+
+
+@pytest.mark.parametrize(
+    "source_class,expected_device_tpe",
+    (("ElmVsc", DeviceType.VscDevice),
+     ("ElmVscmono", DeviceType.VscDevice),
+     ("ElmSvs", DeviceType.ControllableShuntDevice),
+     ("ElmSym", DeviceType.GeneratorDevice),
+     ("ElmGenstat", DeviceType.GeneratorDevice),
+     ("ElmLod", DeviceType.LoadDevice),
+     ("ElmLodlv", DeviceType.LoadDevice),
+     ("ElmLodmv", DeviceType.LoadDevice),
+     ("ElmBat", DeviceType.BatteryDevice),
+     ("ElmLne", DeviceType.LineDevice),
+     ("ElmTr2", DeviceType.Transformer2WDevice),
+     ("ElmXnet", DeviceType.GeneratorDevice),
+     ("StaSwitch", None),
+     ("ElmSind", None),
+     (None, None)),
+)
+def test_dgs_element_host_device_types_follow_powerfactory_classes(
+        source_class: str | None,
+        expected_device_tpe: DeviceType | None,
+) -> None:
+    """Map each PowerFactory host class to the VeraGrid device that owns its dynamics.
+
+    Auxiliary classes such as ``StaSwitch`` and ``ElmSind`` provide inputs or
+    switching actions and never identify the physical host.
+
+    :param source_class: Referenced DGS ``pElm`` class.
+    :param expected_device_tpe: Expected VeraGrid host type, or ``None``.
+    :return: None.
+    """
+    assert get_dgs_dynamic_host_device_tpe(source_element_class=source_class) == expected_device_tpe
+
+
+@pytest.mark.parametrize(
+    "source_class,host_device_tpe,slot_inputs,slot_outputs,connected_inputs,connected_outputs,expected_kind",
+    (("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref;iq_ref"], [], [], [],
+      _DgsRuntimeAdapterKind.STATIC_GENERATOR),
+     ("ElmGenstat", DeviceType.GeneratorDevice, ["id_ref"], [], [], [], None),
+     ("ElmGenstat", DeviceType.GeneratorDevice, ["idref;iqref"], [], ["id_ref", "iq_ref"], [], None),
+     ("ElmGenstat", DeviceType.StaticGeneratorDevice, ["id_ref;iq_ref"], [], [], [], None),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt;ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [],
+      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
+     ("ElmSym", DeviceType.GeneratorDevice, ["pt"], ["ut;pgt"], ["ve"],
+      ["ID", "IQ", "IFDIEEE", "RPOWER", "SG", "VT", "VTD", "VTQ", "cosn", "speed"],
+      _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING),
+     ("ElmSym", DeviceType.GeneratorDevice, ["ve"],
+      ["ID;IQ;IFDIEEE;RPOWER;SG;VT;VTD;VTQ;cosn;speed"], [], [], None),
+     ("ElmSvs", DeviceType.StaticGeneratorDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap;nfixcap"], [], [],
+      _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM),
+     ("ElmSvs", DeviceType.ControllableShuntDevice, ["bsvs"], ["ysvs;qreact;qcap;qfixcap;nxcap"], [], [], None),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;yUcell"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["idc;Ucap"], [], [], _DgsRuntimeAdapterKind.VSC_BIPOLAR),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi;mdc"], ["iDC;idc;yUcell"], [], [], None),
+     ("ElmVsc", DeviceType.VscDevice, ["Pmr;Pmi"], ["iDC;yUcell"], [], [], None),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref;sinref"], ["id;iq;uDC"], [], [],
+      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosphi;sinphi"], ["id;iq;uDC"], [], [],
+      _DgsRuntimeAdapterKind.VSC_MONOPOLAR),
+     ("ElmVscmono", DeviceType.VscDevice, ["Pmd;Pmq;cosref"], ["id;iq;uDC"], [], [], None),
+     ("ElmLod", DeviceType.LoadDevice, ["P;Q"], ["u"], [], [], None)),
+)
+def test_dgs_direct_runtime_adapter_kind_follows_equipment_slot_contracts(
+        source_class: str,
+        host_device_tpe: DeviceType,
+        slot_inputs: list[str],
+        slot_outputs: list[str],
+        connected_inputs: list[str],
+        connected_outputs: list[str],
+        expected_kind: _DgsRuntimeAdapterKind | None,
+) -> None:
+    """Classify the runtime adapter from the signals declared by the equipment slot.
+
+    Synchronous machines and static var systems also accept the labels of the
+    cables connected to their slot; converters and static generators use the
+    declared slot names only.
+
+    :param source_class: PowerFactory class of the equipment.
+    :param host_device_tpe: VeraGrid device type hosting the equipment.
+    :param slot_inputs: Declared slot input signals.
+    :param slot_outputs: Declared slot output signals.
+    :param connected_inputs: Labels of the cables entering the slot.
+    :param connected_outputs: Labels of the cables leaving the slot.
+    :param expected_kind: Expected adapter, or ``None``.
+    :return: None.
+    """
+    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id="equipment_slot",
+        slot_name="Equipment",
+        element_id="equipment_fid",
+        element_name="Equipment",
+        element_kind=source_class,
+        element_outserv=0,
+        type_id=None,
+        type_name=None,
+        slot_filter=source_class,
+        slot_inputs=slot_inputs,
+        slot_outputs=slot_outputs,
+        connected_inputs=connected_inputs,
+        connected_outputs=connected_outputs,
+        slot_reference_is_resolved=True,
+        element_reference_is_resolved=True,
+    )
+    direct_result: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
+        root_block=Block(),
+        child_block_by_slot_id=dict(),
+        graphical_tree_by_slot_id=dict(),
+        direct_entries=list([entry]),
+    )
+
+    adapter_kind: _DgsRuntimeAdapterKind | None = _get_dgs_direct_runtime_adapter_kind(
+        direct_result=direct_result,
+        host_identity=("equipment_fid", host_device_tpe, source_class, "Equipment"),
+    )
+
+    assert adapter_kind == expected_kind
+
+
+def test_dgs_element_runtime_contracts_are_unique_per_class_and_adapter() -> None:
+    """Keep one contract per PowerFactory class and one owner per runtime adapter.
+
+    :return: None.
+    """
+    source_classes: list[str] = list()
+    adapter_kinds: list[_DgsRuntimeAdapterKind] = list()
+    for contract in _get_dgs_element_runtime_contracts():
+        source_classes.extend(contract.source_classes)
+        if contract.adapter_kind is None:
+            assert contract.build_runtime_template is None
+            assert len(contract.signal_requirements) == 0
+        else:
+            adapter_kinds.append(contract.adapter_kind)
+            assert contract.build_runtime_template is not None
+            assert len(contract.signal_requirements) > 0
+
+    assert len(source_classes) == len(set(source_classes))
+    assert len(adapter_kinds) == len(set(adapter_kinds))
+    assert set(adapter_kinds) == set(_DgsRuntimeAdapterKind) - set([_DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE])
+
+
+@pytest.mark.parametrize(
+    ("file_name", "reactance_var_name", "uses_system_base"),
+    (
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
+    ),
+)
+def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
+        file_name: str,
+        reactance_var_name: str,
+        uses_system_base: bool,
+) -> None:
+    """Configure each activated converter template with the physical data of its own VSC.
+
+    The adapter template carries a placeholder reactance until the importer
+    configures it for the exact host converter during activation.
+
+    :param file_name: Exact tracked fixture name.
+    :param reactance_var_name: Adapter parameter holding the converter reactance.
+    :param uses_system_base: Whether the parameter is expressed on the system base.
+    :return: None.
+    """
+    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
+    logger: Logger = Logger()
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(path=str(dgs_path))
+    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
+    conversion_result: DgsDynamicTemplateConversionResult = convert_and_add_dgs_dynamic_templates_to_circuit(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        target_domain=DynamicSimulationMode.RMS,
+        logger=logger,
+    )
+    apply_dgs_dynamic_templates_to_devices(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        templates_by_root_dgs_id=conversion_result.templates_by_root_dgs_id,
+        logger=logger,
+    )
+
+    assert len(circuit.vsc_devices) == 2
+    converter: VSC
+    for converter in circuit.vsc_devices:
+        template: RmsModelTemplate | None = converter.rms_template
+        assert template is not None
+        configured_values: list[float] = [
+            float(value.value)
+            for var, value in template.block.event_dict.items()
+            if var.name == reactance_var_name and isinstance(value, Const)
+        ]
+        if uses_system_base:
+            expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
+        else:
+            expected = float(converter.x_series)
+        assert configured_values == [pytest.approx(expected)]
+
+
+@pytest.mark.parametrize(
+    ("file_name", "reactance_var_name", "uses_system_base"),
+    (
+        ("hvdc_vsc_v1_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v2_complete_static_dynamic.dgs", "elmvscmono_reactor_x_pu", False),
+        ("hvdc_vsc_v3_complete_static_dynamic.dgs", "elmvsc_reactor_x_system_pu", True),
+    ),
+)
+def test_hvdc_vsc_unambiguous_activation_configures_templates_from_their_host_converter(
+        tmp_path: Path,
+        file_name: str,
+        reactance_var_name: str,
+        uses_system_base: bool,
+) -> None:
+    """Activate exact single-host roots through the bundle association records.
+
+    The bundle import provides the root-slot-pElm association records and the
+    direct conversion provides one host-typed template per root, so the
+    unambiguous activation must assign and configure each converter template.
+
+    :param tmp_path: Isolated VeraGrid user root for the bundle import.
+    :param file_name: Exact tracked fixture name.
+    :param reactance_var_name: Adapter parameter holding the converter reactance.
+    :param uses_system_base: Whether the parameter is expressed on the system base.
+    :return: None.
+    """
+    dgs_path: Path = _get_complete_hvdc_vsc_dgs_path(file_name=file_name)
+    bundle: DynamicModelImportBundle
+    bundle, _ = build_dgs_dynamic_model_import_bundle(dgs_path=str(dgs_path))
+    bundle_report: DynamicModelImportReport = add_all_dynamic_import_bundle_to_circuit_with_report(
+        circuit=dgs_to_circuit(path=str(dgs_path)),
+        bundle=bundle,
+        logger=Logger(),
+        target_domain=DynamicSimulationMode.RMS,
+        user_root_folder=str(tmp_path),
+    )
+    records: Sequence[DgsDynamicAssociationRecord] = build_dgs_dynamic_association_records(report=bundle_report)
+
+    logger: Logger = Logger()
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(path=str(dgs_path))
+    circuit: MultiCircuit = dgs_to_circuit(path=str(dgs_path))
+    conversion_result: DgsDynamicTemplateConversionResult = convert_and_add_dgs_dynamic_templates_to_circuit(
+        dgs_circuit=dgs_circuit,
+        circuit=circuit,
+        target_domain=DynamicSimulationMode.RMS,
+        logger=logger,
+    )
+    activation_report: DgsDynamicModelActivationReport = activate_unambiguous_dgs_dynamic_models_in_circuit(
+        circuit=circuit,
+        records=records,
+        template_by_root_dgs_id=dict(conversion_result.templates_by_root_dgs_id),
+        logger=logger,
+    )
+
+    assert activation_report.get_activated_count() == 2
+    assert len(circuit.vsc_devices) == 2
+    converter: VSC
+    for converter in circuit.vsc_devices:
+        template: RmsModelTemplate | None = converter.rms_template
+        assert template is not None
+        configured_values: list[float] = [
+            float(value.value)
+            for var, value in template.block.event_dict.items()
+            if var.name == reactance_var_name and isinstance(value, Const)
+        ]
+        if uses_system_base:
+            expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
+        else:
+            expected = float(converter.x_series)
+        assert configured_values == [pytest.approx(expected)]
