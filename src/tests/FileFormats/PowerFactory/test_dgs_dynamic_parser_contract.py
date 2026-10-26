@@ -4724,6 +4724,38 @@ def test_dgs_equation_continuation_discards_interleaved_comments() -> None:
     assert "result" in parsed.algebraic_rhs
 
 
+def test_dgs_inline_comment_keeps_its_semicolons_as_comment_text() -> None:
+    """Treat a semicolon inside an inline ``!`` comment as comment text.
+
+    The GB REGC_C definition exports ``limfix`` rows whose comments contain a
+    semicolon; DSL comments run to the end of the line, so nothing after the
+    marker may become a statement.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "SEMICOLON_COMMENT_DEFINITION"
+    definition.loc_name = "Semicolon comment"
+    definition.inputs = ["u"]
+    definition.outputs = ["y"]
+    definition.params = ["rrpwr", "Te"]
+    definition.equations_raw = [
+        "y = rrpwr*u",
+        "limfix(rrpwr)    = (0,)          ! rrpwr > 0; typical: 1-20",
+        "limfix(Te)       = (0.0,0.02]    ! 0.0 < Te <= 0.02; note: Te has to be larger than zero",
+        "vardef(y) = 'p.u.';'Output; scaled'",
+    ]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+
+    parsed: ParsedDgsBlockDefinition = (
+        parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+    )
+
+    assert parsed.unsupported_lines == []
+    assert "y" in parsed.algebraic_rhs
+
+
 def test_dgs_blkslot_preserves_filter_after_quoted_semicolons() -> None:
     """Keep typed slot columns aligned after quoted signal declarations.
 

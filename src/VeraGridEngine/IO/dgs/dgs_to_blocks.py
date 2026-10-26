@@ -414,7 +414,16 @@ def _split_equation_statements(raw_equations: Iterable[str]) -> List[str]:
     :param raw_equations:
     :return:
     """
-    source_rows: List[str] = list(raw_equations)
+    # A DSL ``!`` comment runs to the end of its line, and each exported
+    # equation row is one line, so a semicolon inside an inline comment is
+    # comment text. Whole-line comment rows keep their continuation handling.
+    source_rows: List[str] = list()
+    raw_row: str
+    for raw_row in raw_equations:
+        if raw_row.lstrip().startswith('!'):
+            source_rows.append(raw_row)
+        else:
+            source_rows.append(_strip_dgs_inline_comment(raw_row))
     joined_rows: List[str] = list()
     row_index: int = 0
     while row_index < len(source_rows):
