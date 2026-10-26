@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized_numba_comp import BackEulerImplicitIntegrationFullVec
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from trunk.dynamics.small_signal.rms_dynamic_benchmark_common import RmsBenchmarkConfiguration
@@ -39,7 +39,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import RmsProblemDaeFullVec
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
@@ -431,8 +431,8 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     compilation_start: float = perf_counter()
     problem.set_events_group(rms_events_group=events_group)
     compilation_seconds: float = perf_counter() - compilation_start
-    # print(f"RMS global AD preparation: {compilation_seconds:.6f} s; "
-    #       f"colors={problem.get_backward_euler_ad_evaluator().get_color_count()}")
+    print(f"RMS category AD preparation: {compilation_seconds:.6f} s; "
+          f"groups={len(problem.get_category_ad_backend().get_statistics())}")
     problem.reset_boundary_update_state(0.0)
 
     solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
@@ -471,7 +471,7 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     post_event_output: tuple[np.ndarray, np.ndarray, bool, bool] = post_event_solver.simulate()
     pr.disable()
     post_event_seconds: float = perf_counter() - post_event_start
-    pr.dump_stats("profile_ieee14_v4.pstat")
+    pr.dump_stats("profile_ieee14_v5.pstat")
     print(f"RMS integration (both segments): {pre_event_seconds + post_event_seconds:.6f} s")
     # Retain the post-jump sample at the shared boundary without duplicating time.
     return (
