@@ -242,9 +242,9 @@ class BackEulerImplicitIntegration:
             has_fmu_me = False
 
         try:
-            pr = profile.Profile()
-            pr.disable()
-            pr.enable()
+            # pr = profile.Profile()
+            # pr.disable()
+            # pr.enable()
             for step_idx in range(self.steps):
                 if self._cancel_checker is not None and self._cancel_checker():
                     return self.t[:step_idx + 1].copy(), self.y[:step_idx + 1, :].copy(), well_initialized, converged
@@ -547,8 +547,8 @@ class BackEulerImplicitIntegration:
                 converged = True
                 completed_samples = step_idx + 2
 
-            pr.disable()
-            pr.dump_stats("profile_ieee14_simulation_1_second_rms_events.pstat")
+            # pr.disable()
+            # pr.dump_stats("profile_ieee14_simulation_1_second_rms_events.pstat")
 
         finally:
             if has_fmu_cs:

@@ -9,12 +9,11 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_to_try import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 
@@ -34,7 +33,6 @@ class BackEulerImplicitIntegration:
         "tol",
         "_cancel_checker",
         "_sparse_solver_backend_provider",
-        "_jacobian_assembler",
         "_timings",
     )
 
@@ -86,80 +84,36 @@ class BackEulerImplicitIntegration:
         self.tol: float = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
-        # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
-        self._jacobian_assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
 
-    def _rhs_implicit(self,
-                      x: Vec,
-                      dx: Vec,
-                      xn: Vec,
-                      h: float) -> Vec:
+    def _rhs_implicit(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        """Evaluate the compiled RMS-scaled global residual in a borrowed buffer.
+
+        :param x: Current candidate state and algebraic vector.
+        :param dx: Existing RMS derivative values.
+        :param xn: Previous accepted vector.
+        :param h: Effective local time step.
+        :return: Reusable residual vector.
         """
-        Return 𝑑x/dt given the current *state* vector.
-        :param x: get the right-hand-side give a state vector
-        :param dx:
-        :param xn:
-        :return f_state_update or f_algeb
+        # Keep runtime updates in the existing boundary layer, outside Newton AD.
+        return self.problem.get_backward_euler_ad_evaluator().evaluate_residual(
+            x, dx, xn, self.problem._variable_parameters_values,
+            self.problem._constant_params, h,
+        )
+
+    def _jacobian_implicit(self, x: Vec, dx: Vec, h: float, xn: Vec) -> sp.csc_matrix:
+        """Fill the global CSC Jacobian directly using colored directional sweeps.
+
+        :param x: Current candidate state and algebraic vector.
+        :param dx: Existing RMS derivative values.
+        :param h: Effective local time step.
+        :param xn: Previous accepted vector.
+        :return: Reused global CSC matrix with updated numeric values.
         """
-        _t0 = time.time()
-        f_algeb = self.problem.rhs_algebraic(x, dx)
-        self._timings["rhs_algeb_time"] += time.time() - _t0
-
-        if self.problem.get_states_number() > 0:
-            _t0 = time.time()
-            f_state = self.problem.rhs_state(x, dx)
-            self._timings["rhs_state_time"] += time.time() - _t0
-            f_state_update = x[:self.problem.get_states_number()] - xn[:self.problem.get_states_number()] - h * f_state
-            return np.r_[f_state_update, f_algeb]
-
-        else:
-            return f_algeb
-
-    def _jacobian_implicit(self,
-                           x: Vec,
-                           dx: Vec,
-                           h: float) -> sp.csc_matrix:
-        """
-        :param x: vector or variables' values
-        :param dx: vector of diff values
-        :param h: step
-        :return:
-        """
-
-        """
-                  state Var    algeb var
-        state eq |I - h * J11 | - h* J12  |    | ∆ state var|    | ∆ state eq |
-                 |            |           |    |            |    |            |
-                 -------------------------- x  |------------|  = |------------|
-        algeb eq |J21         | J22       |    | ∆ algeb var|    | ∆ algeb eq |
-                 |            |           |    |            |    |            |
-        """
-
-        # returns only j22 if no states, returns J if states
-        if self.problem.get_states_number() == 0:
-            t0 = time.time()
-            j22: sp.csc_matrix = self.problem.get_j22(x, dx, h)
-            self._timings["jac_j22_time"] += time.time() - t0
-            return j22
-
-        t0 = time.time()
-        j11_val: csc_matrix = self.problem.get_j11(x, dx, h)
-        self._timings["jac_j11_time"] += time.time() - t0
-        t0 = time.time()
-        j12_val: csc_matrix = self.problem.get_j12(x, dx, h)
-        self._timings["jac_j12_time"] += time.time() - t0
-        t0 = time.time()
-        j21_val: csc_matrix = self.problem.get_j21(x, dx, h)
-        self._timings["jac_j21_time"] += time.time() - t0
-        t0 = time.time()
-        j22_val: csc_matrix = self.problem.get_j22(x, dx, h)
-        self._timings["jac_j22_time"] += time.time() - t0
-
-        # Same matrix as pack_4_by_4_scipy((I - h*J11).tocsc(), -h*J12, J21, J22), without rebuilding its pattern.
-        J: sp.csc_matrix = self._jacobian_assembler.assemble(self.problem.get_states_number(), h,
-                                                            j11_val, j12_val, j21_val, j22_val)
-
-        return J
+        # Structure, colors and buffers belong to the problem and survive segment changes.
+        return self.problem.get_backward_euler_ad_evaluator().evaluate_jacobian(
+            x, dx, xn, self.problem._variable_parameters_values,
+            self.problem._constant_params, h,
+        )
 
     def simulate(self) -> tuple[Vec, Mat, bool, bool]:
         """Integrate accepted local steps with a bounded Newton correction count.
@@ -373,7 +327,7 @@ class BackEulerImplicitIntegration:
                                 pass
                             solved = False
                             jac_start = time.time()
-                            Jf = self._jacobian_implicit(x_new, dx, h_eff)
+                            Jf = self._jacobian_implicit(x_new, dx, h_eff, x_prev)
                             jac_end = time.time()
                             timings["jacobian_time"] += jac_end - jac_start
                             reference_indices: tuple[int, int] | None = (

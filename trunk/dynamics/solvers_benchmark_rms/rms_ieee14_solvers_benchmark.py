@@ -10,13 +10,15 @@ from importlib.util import find_spec
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 from typing import List
+from time import perf_counter
 import cProfile as profile
 
 import numpy as np
 import pandas as pd
 
 
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_to_try import BackEulerImplicitIntegration
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from trunk.dynamics.small_signal.rms_dynamic_benchmark_common import RmsBenchmarkConfiguration
 
@@ -37,7 +39,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
@@ -392,10 +394,11 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
                          max_iter=1000 if configuration is None else configuration.maximum_iterations,
                          verbose=0)
 
-    problem: RmsProblemDae = RmsProblemDae(
+    problem: RmsProblemDaeFullVec = RmsProblemDaeFullVec(
         grid=grid,
         options=rms_options,
         pf_results=pf_results,
+        logger=Logger(),
     )
 
     # Resolve the model symbol against the DAE state order, independently of names elsewhere.
@@ -425,10 +428,14 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     # State jumps are applied between integrations, not as parameter events.
     events_group: RmsEventsGroup = RmsEventsGroup(name="simulation1")
     grid.add_rms_events_group(events_group)
+    compilation_start: float = perf_counter()
     problem.set_events_group(rms_events_group=events_group)
+    compilation_seconds: float = perf_counter() - compilation_start
+    # print(f"RMS global AD preparation: {compilation_seconds:.6f} s; "
+    #       f"colors={problem.get_backward_euler_ad_evaluator().get_color_count()}")
     problem.reset_boundary_update_state(0.0)
 
-    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+    solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
         problem=problem,
         t0=0.0,
         t_end=event_time,
@@ -436,9 +443,11 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
         max_iter=rms_options.max_iter,
         tolerance=rms_options.tolerance,
     )
+    pre_event_start: float = perf_counter()
     pr.enable()
     pre_event_output: tuple[np.ndarray, np.ndarray, bool, bool] = solver.simulate()
     pr.disable()
+    pre_event_seconds: float = perf_counter() - pre_event_start
     if not pre_event_output[3] or not np.isclose(pre_event_output[0][-1], event_time):
         return pre_event_output
     else:
@@ -449,7 +458,7 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     set_veragrid_initial_vector(problem=problem, values=accepted_values)
     problem.init_guess[omega.uid] = float(accepted_values[omega_index]) + event_step
 
-    post_event_solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+    post_event_solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
         problem=problem,
         t0=event_time,
         t_end=rms_options.simulation_time,
@@ -457,10 +466,13 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
         max_iter=rms_options.max_iter,
         tolerance=rms_options.tolerance,
     )
+    post_event_start: float = perf_counter()
     pr.enable()
     post_event_output: tuple[np.ndarray, np.ndarray, bool, bool] = post_event_solver.simulate()
     pr.disable()
-    pr.dump_stats("profile_ieee14_v1.pstat")
+    post_event_seconds: float = perf_counter() - post_event_start
+    pr.dump_stats("profile_ieee14_v4.pstat")
+    print(f"RMS integration (both segments): {pre_event_seconds + post_event_seconds:.6f} s")
     # Retain the post-jump sample at the shared boundary without duplicating time.
     return (
         np.concatenate((pre_event_output[0][:-1], post_event_output[0])),
