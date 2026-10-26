@@ -31,8 +31,12 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     DGSElement,
     ElmComp,
     ElmDsl,
+    IntMat,
     StaCubic,
     StaSwitch,
+)
+from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+    build_lookup_array_linear_expression,
 )
 from VeraGridEngine.Templates.BasicBlockCatalog.basic_block_catalog import (
     get_basic_block_catalog_descriptors,
@@ -1162,6 +1166,8 @@ class ElmCompInstanceEntry:
     :param slot_inputs: Signals consumed by the typed source slot.
     :param slot_reference_is_resolved: Whether pblk resolves to a BlkSlot.
     :param element_reference_is_resolved: Whether pelm resolves to a DGS object.
+    :param lookup_tables: Instance ``array_``/``oarray_`` characteristics keyed
+        by declared parameter name.
     """
 
     __slots__ = (
@@ -1183,6 +1189,7 @@ class ElmCompInstanceEntry:
         "connected_inputs",
         "slot_reference_is_resolved",
         "element_reference_is_resolved",
+        "lookup_tables",
     )
 
     def __init__(
@@ -1205,6 +1212,7 @@ class ElmCompInstanceEntry:
         connected_inputs: List[str] | None = None,
         slot_reference_is_resolved: bool = False,
         element_reference_is_resolved: bool = False,
+        lookup_tables: Dict[str, DgsLookupTable] | None = None,
     ) -> None:
         """Store one exact composite slot relation.
 
@@ -1224,6 +1232,7 @@ class ElmCompInstanceEntry:
         :param slot_inputs: Signals consumed by the declared slot contract.
         :param slot_reference_is_resolved: Whether pblk resolves to a BlkSlot.
         :param element_reference_is_resolved: Whether pelm resolves to a DGS object.
+        :param lookup_tables: Instance lookup characteristics by parameter name.
         :return: None.
         """
         self.slot_id: str | None = slot_id
@@ -1241,6 +1250,10 @@ class ElmCompInstanceEntry:
             ] = dict()
         else:
             self.parameter_values = dict(parameter_values)
+        if lookup_tables is None:
+            self.lookup_tables: Dict[str, DgsLookupTable] = dict()
+        else:
+            self.lookup_tables = dict(lookup_tables)
         self.slot_index: int | None = slot_index
         self.slot_element: str | None = slot_element
         self.slot_filter: str | None = slot_filter
@@ -1834,6 +1847,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_procedural_counter",
         "_selector_branch_depth",
         "_time_var",
+        "_lookup_calls",
     )
 
     def __init__(self,
@@ -1858,6 +1872,14 @@ class DgsExpressionParser(ast.NodeVisitor):
         self._procedural_counter: int = 0
         self._selector_branch_depth: int = 0
         self._time_var: Var | None = None
+        self._lookup_calls: Dict[str, DgsLookupCall] = dict()
+
+    def get_lookup_calls(self) -> Dict[str, DgsLookupCall]:
+        """Return the pending lookup calls compiled so far.
+
+        :return: Lookup calls keyed by their placeholder variable name.
+        """
+        return dict(self._lookup_calls)
 
     def register_algebraic_boundary_expression(
             self,
@@ -2402,6 +2424,30 @@ class DgsExpressionParser(ast.NodeVisitor):
             pass
 
         name: str = node.func.id
+        # A characteristic belongs to the instance, not to the type, so its
+        # size is unknown here: keep the call pending until the instance
+        # supplies the table (see _expand_dgs_lookup_calls).
+        if (
+                name == 'lapprox'
+                and len(node.args) == 2
+                and isinstance(node.args[1], ast.Name)
+                and is_dgs_lookup_array_parameter(
+                    self._replacement_map.get(node.args[1].id, node.args[1].id)
+                )
+        ):
+            lookup_argument: Expr = self.visit(node.args[0])
+            placeholder: Var = Var(
+                name=f"{self.block_name}__lapprox_{len(self._lookup_calls) + 1}"
+            )
+            self._lookup_calls[placeholder.name] = DgsLookupCall(
+                placeholder=placeholder,
+                argument=lookup_argument,
+                table_name=self._replacement_map.get(node.args[1].id, node.args[1].id),
+            )
+            return placeholder
+        else:
+            pass
+
         # These helpers declare boolean positions explicitly. A comparison is
         # converted only there, never silently inside a numeric helper.
         if (
@@ -2662,6 +2708,7 @@ class ParsedDgsBlockDefinition:
         "variable_units",
         "unsupported_lines",
         "signal_dependencies",
+        "lookup_calls",
     )
 
     def __init__(self,
@@ -2676,7 +2723,8 @@ class ParsedDgsBlockDefinition:
                  discrete_event_actions: List[DgsDiscreteEventAction],
                  variable_units: List[DgsVariableUnitMetadata],
                  unsupported_lines: List[str],
-                 signal_dependencies: Dict[str, Set[str]]) -> None:
+                 signal_dependencies: Dict[str, Set[str]],
+                 lookup_calls: Dict[str, DgsLookupCall] | None = None) -> None:
         """
         Store one parsed DGS block definition.
 
@@ -2692,6 +2740,7 @@ class ParsedDgsBlockDefinition:
         :param variable_units: Validated exact source variable-unit declarations.
         :param unsupported_lines: Unsupported source statements.
         :param signal_dependencies: Signal dependency graph.
+        :param lookup_calls: Pending lookup calls keyed by placeholder name.
         :returns: None.
         """
         self.blkdef = blkdef
@@ -2706,6 +2755,10 @@ class ParsedDgsBlockDefinition:
         self.variable_units = variable_units
         self.unsupported_lines = unsupported_lines
         self.signal_dependencies = signal_dependencies
+        if lookup_calls is None:
+            self.lookup_calls: Dict[str, DgsLookupCall] = dict()
+        else:
+            self.lookup_calls = dict(lookup_calls)
 
 
 class DgsResolvedSwitchTarget:
@@ -3852,6 +3905,22 @@ def _parse_blkdef(
                     else:
                         unsupported_lines.append(stmt)
 
+    # A pending lookup output depends on its argument, which the placeholder
+    # hides from the expression scan.
+    lookup_calls: Dict[str, DgsLookupCall] = parser.get_lookup_calls()
+    dependency_names: Set[str]
+    for dependency_names in signal_dependencies.values():
+        lookup_call: DgsLookupCall
+        for lookup_call in lookup_calls.values():
+            if lookup_call.placeholder.name in dependency_names:
+                dependency_names.update(_build_expr_signal_name_set(lookup_call.argument))
+            else:
+                pass
+        else:
+            pass
+    else:
+        pass
+
     return ParsedDgsBlockDefinition(
         blkdef=blkdef,
         symbol_table=dict(symbol_table),
@@ -3865,6 +3934,7 @@ def _parse_blkdef(
         variable_units=variable_units,
         unsupported_lines=unsupported_lines,
         signal_dependencies=signal_dependencies,
+        lookup_calls=lookup_calls,
     )
 
 
@@ -4158,6 +4228,284 @@ def _parameter_values_by_type_id(
     return parameter_values_by_type
 
 
+class DgsLookupTable:
+    """One PowerFactory ``array_``/``oarray_`` characteristic of an instance.
+
+    :param x_points: Strictly increasing x values.
+    :param y_points: Matching y values.
+    """
+
+    __slots__ = ("x_points", "y_points")
+
+    def __init__(self, x_points: Sequence[float], y_points: Sequence[float]) -> None:
+        """Store one characteristic.
+
+        :param x_points: Strictly increasing x values.
+        :param y_points: Matching y values.
+        :return: None.
+        """
+        self.x_points: Tuple[float, ...] = tuple(x_points)
+        self.y_points: Tuple[float, ...] = tuple(y_points)
+
+
+class DgsLookupCall:
+    """One DSL ``lapprox`` call awaiting the characteristic of its instance.
+
+    :param placeholder: Variable standing for the call in the parsed equations.
+    :param argument: Lookup input expression.
+    :param table_name: Declared ``array_``/``oarray_`` parameter name.
+    """
+
+    __slots__ = ("placeholder", "argument", "table_name")
+
+    def __init__(self, placeholder: Var, argument: Expr, table_name: str) -> None:
+        """Store one pending call.
+
+        :param placeholder: Variable standing for the call.
+        :param argument: Lookup input expression.
+        :param table_name: Declared characteristic parameter name.
+        :return: None.
+        """
+        self.placeholder: Var = placeholder
+        self.argument: Expr = argument
+        self.table_name: str = table_name
+
+
+def is_dgs_lookup_array_parameter(parameter_name: str) -> bool:
+    """Tell whether a DSL parameter declares a one-dimensional characteristic.
+
+    :param parameter_name: Declared parameter name.
+    :return: ``True`` for ``array_`` (internal) and ``oarray_`` (IntMat) names.
+    """
+    return parameter_name.startswith("array_") or parameter_name.startswith("oarray_")
+
+
+def _build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookupTable | None:
+    """Build one characteristic from exported two-column point rows.
+
+    :param rows: Point rows ``(x, y)``.
+    :return: The characteristic, or ``None`` when a point is missing or malformed.
+    """
+    x_points: List[float] = list()
+    y_points: List[float] = list()
+    row: Sequence[float | None]
+    for row in rows:
+        if len(row) != 2 or row[0] is None or row[1] is None:
+            return None
+        else:
+            x_points.append(float(row[0]))
+            y_points.append(float(row[1]))
+    # lapprox needs at least one segment over finite, strictly increasing x values.
+    if (
+            len(x_points) < 2
+            or not all(math.isfinite(value) for value in x_points + y_points)
+            or not all(x_points[i + 1] > x_points[i] for i in range(len(x_points) - 1))
+    ):
+        return None
+    else:
+        return DgsLookupTable(x_points=x_points, y_points=y_points)
+
+
+def get_elmdsl_lookup_tables(
+        element: ElmDsl,
+        blkdef: BlkDef | None,
+        intmats: Iterable[IntMat],
+) -> Dict[str, DgsLookupTable]:
+    """Resolve the characteristics declared by one DSL model instance.
+
+    PowerFactory stores ``array_K`` in the model's internal matrix, two
+    adjacent columns per array in declaration order, with the point count in
+    the left cell of row 0, and ``oarray_K`` in a child ``IntMat`` named ``K``
+    (User Manual, chapter 30). A characteristic that cannot be read exactly is
+    left out, so a call that needs it fails closed for its root.
+
+    :param element: DSL model instance.
+    :param blkdef: Its block definition, giving the declaration order.
+    :param intmats: Every IntMat of the circuit.
+    :return: Characteristics keyed by declared parameter name.
+    """
+    tables: Dict[str, DgsLookupTable] = dict()
+    if blkdef is None:
+        return tables
+    else:
+        pass
+    internal_names: List[str] = list(name for name in blkdef.params if name.startswith("array_"))
+    array_index: int
+    array_name: str
+    for array_index, array_name in enumerate(internal_names):
+        x_column: int = 2 * array_index
+        if len(element.matrix) == 0 or len(element.matrix[0]) < x_column + 2:
+            pass
+        else:
+            raw_count: float | None = element.matrix[0][x_column]
+            if (
+                    raw_count is None
+                    or not math.isfinite(raw_count)
+                    or raw_count != int(raw_count)
+                    or not 0 < int(raw_count) < len(element.matrix)
+            ):
+                pass
+            else:
+                table: DgsLookupTable | None = _build_dgs_lookup_table(list(
+                    (element.matrix[row_index][x_column], element.matrix[row_index][x_column + 1])
+                    for row_index in range(1, int(raw_count) + 1)
+                ))
+                if table is None:
+                    pass
+                else:
+                    tables[array_name] = table
+    # The declaration-order column rule is verified only where every internal
+    # array is readable and holds the same points. Otherwise arrays could be
+    # swapped without any diagnostic, so they are left out until real data
+    # confirms the order.
+    internal_contents: Set[Tuple[Tuple[float, ...], Tuple[float, ...]]] = set(
+        (tables[name].x_points, tables[name].y_points) for name in internal_names if name in tables
+    )
+    all_internal_resolved: bool = all(name in tables for name in internal_names)
+    if len(internal_names) > 1 and (len(internal_contents) > 1 or not all_internal_resolved):
+        for array_name in internal_names:
+            tables.pop(array_name, None)
+    else:
+        pass
+    children_by_name: Dict[str, List[IntMat]] = dict()
+    intmat: IntMat
+    for intmat in intmats:
+        if _normalize_dgs_pointer_id(intmat.fold_id) == element.ID:
+            children_by_name.setdefault(intmat.loc_name, list()).append(intmat)
+        else:
+            pass
+    for array_name in blkdef.params:
+        if array_name.startswith("oarray_"):
+            matches: List[IntMat] = children_by_name.get(array_name[len("oarray_"):], list())
+            if len(matches) == 1:
+                external_table: DgsLookupTable | None = _build_dgs_lookup_table(matches[0].matrix)
+                if external_table is None:
+                    pass
+                else:
+                    tables[array_name] = external_table
+            else:
+                pass
+        else:
+            pass
+    return tables
+
+
+def _expand_dgs_lookup_calls(
+        parsed: ParsedDgsBlockDefinition,
+        lookup_tables: Dict[str, DgsLookupTable] | None,
+        var_mapping: Dict[Var | Const | str, Expr | Const],
+) -> Dict[Var, Const]:
+    """Replace each pending ``lapprox`` call by the catalog lookup expression.
+
+    The points become runtime parameters of this instance, exactly as in the
+    catalog "Lookup array" templates, and the call holds the end values outside
+    the table as PowerFactory's ``lapprox`` does.
+
+    :param parsed: Parsed definition holding the pending calls.
+    :param lookup_tables: Characteristics of this instance by parameter name.
+    :param var_mapping: Parsed-to-runtime substitution, extended in place.
+    :return: Point parameters with their values.
+    """
+    point_values: Dict[Var, Const] = dict()
+    lookup_call: DgsLookupCall
+    for lookup_call in parsed.lookup_calls.values():
+        table: DgsLookupTable | None = None
+        if lookup_tables is not None:
+            table = lookup_tables.get(lookup_call.table_name, None)
+        else:
+            pass
+        if table is None:
+            raise UnsupportedDgsExpression(
+                f"Characteristic {lookup_call.table_name} of {parsed.blkdef.loc_name} is not available"
+            )
+        else:
+            pass
+        x_vars: List[Var] = list()
+        y_vars: List[Var] = list()
+        point_index: int
+        for point_index in range(len(table.x_points)):
+            x_var: Var = Var(name=f"{lookup_call.placeholder.name}__x{point_index + 1}")
+            y_var: Var = Var(name=f"{lookup_call.placeholder.name}__y{point_index + 1}")
+            point_values[x_var] = Const(table.x_points[point_index], name=x_var.name)
+            point_values[y_var] = Const(table.y_points[point_index], name=y_var.name)
+            x_vars.append(x_var)
+            y_vars.append(y_var)
+        lookup_expr: Expr = build_lookup_array_linear_expression(
+            yi_expr=lookup_call.argument.subs(var_mapping),
+            x_vars=x_vars,
+            y_vars=y_vars,
+            clip=True,
+        )
+        var_mapping[lookup_call.placeholder] = lookup_expr
+        var_mapping[lookup_call.placeholder.name] = lookup_expr
+    return point_values
+
+
+def _bind_graphical_reference_lookup_tables(
+        reference: BlkRef,
+        parsed_child: ParsedDgsBlockDefinition,
+        root_lookup_tables: Dict[str, DgsLookupTable],
+) -> Dict[str, DgsLookupTable]:
+    """Pass the enclosing block's characteristics to one graphical child.
+
+    ``BlkRef.sParams`` binds each child parameter to an expression of the
+    enclosing block; for a characteristic it names the enclosing parameter.
+
+    :param reference: Graphical child reference owning ``sParams``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :param root_lookup_tables: Characteristics of the enclosing instance.
+    :return: Characteristics of the child keyed by its own parameter names.
+    """
+    ordinary_parameter_names: List[str] = list(
+        parameter_name
+        for parameter_name in parsed_child.blkdef.params
+        if (
+            parameter_name not in parsed_child.blkdef.upper_limit_params
+            and parameter_name not in parsed_child.blkdef.lower_limit_params
+        )
+    )
+    tables: Dict[str, DgsLookupTable] = dict()
+    parameter_name: str
+    raw_binding: str
+    for parameter_name, raw_binding in zip(ordinary_parameter_names, reference.params):
+        bound_table: DgsLookupTable | None = root_lookup_tables.get(raw_binding.strip(), None)
+        if is_dgs_lookup_array_parameter(parameter_name) and bound_table is not None:
+            tables[parameter_name] = bound_table
+        else:
+            pass
+    return tables
+
+
+def _resolve_graphical_child_lookup_tables(
+        reference: BlkRef,
+        parsed_child: ParsedDgsBlockDefinition,
+        instance_entry: ElmCompInstanceEntry | None,
+        root_lookup_tables: Dict[str, DgsLookupTable],
+) -> Dict[str, DgsLookupTable]:
+    """Choose the characteristics of one graphical macro child.
+
+    As for scalar parameters, the ``sParams`` binding of this exact occurrence
+    takes precedence over an optional nested instance.
+
+    :param reference: Graphical child reference owning ``sParams``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :param instance_entry: Nested DSL instance of the child, if any.
+    :param root_lookup_tables: Characteristics of the enclosing instance.
+    :return: Characteristics of the child keyed by its own parameter names.
+    """
+    tables: Dict[str, DgsLookupTable] = dict()
+    if instance_entry is not None:
+        tables.update(instance_entry.lookup_tables)
+    else:
+        pass
+    tables.update(_bind_graphical_reference_lookup_tables(
+        reference=reference,
+        parsed_child=parsed_child,
+        root_lookup_tables=root_lookup_tables,
+    ))
+    return tables
+
+
 def _bind_graphical_reference_parameters(
     reference: BlkRef,
     parsed_child: ParsedDgsBlockDefinition,
@@ -4207,6 +4555,9 @@ def _bind_graphical_reference_parameters(
     parameter_name: str
     raw_binding: str
     for parameter_name, raw_binding in declared_bindings:
+        if is_dgs_lookup_array_parameter(parameter_name):
+            # Characteristics are bound as tables before the child is built.
+            continue
         child_parameter_var: Var | None = child_parameter_vars.get(
             parameter_name,
             None,
@@ -4242,6 +4593,7 @@ def _build_block_from_parsed(
     parameter_values: Dict[str, float | int | bool | str | complex | None] | None = None,
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] | None = None,
     instance_dgs_id: str | None = None,
+    lookup_tables: Dict[str, DgsLookupTable] | None = None,
 ) -> Block:
     """
     Materialize one parsed DGS block into a runtime Block.
@@ -4251,6 +4603,7 @@ def _build_block_from_parsed(
     :param parameter_values: Optional instance values obtained from ElmDsl rows.
     :param event_targets_by_slot_name: Exact physical switch targets for this root instance.
     :param instance_dgs_id: Exact dynamic instance FID used to own event modes.
+    :param lookup_tables: Characteristics of this instance by parameter name.
     :return: Runtime block ready to be composed or exported.
     """
     if len(parsed.unsupported_lines) > 0:
@@ -4274,6 +4627,12 @@ def _build_block_from_parsed(
         if new_var is not None:
             var_mapping[old_var] = new_var
             var_mapping[old_var.name] = new_var
+
+    lookup_point_values: Dict[Var, Const] = _expand_dgs_lookup_calls(
+        parsed=parsed,
+        lookup_tables=lookup_tables,
+        var_mapping=var_mapping,
+    )
 
     algebraic_pairs: List[Tuple[Var, Expr]] = list()
     used_alg_names: Set[str] = set()
@@ -4334,7 +4693,12 @@ def _build_block_from_parsed(
     param_name: str
     param_var: Var
     for param_name, param_var in param_var_map.items():
-        event_dict[param_var] = Const(resolved_parameter_values.get(param_name, None), name=param_name)
+        if is_dgs_lookup_array_parameter(param_name):
+            # A characteristic is not a scalar: its points are the parameters.
+            pass
+        else:
+            event_dict[param_var] = Const(resolved_parameter_values.get(param_name, None), name=param_name)
+    event_dict.update(lookup_point_values)
 
     init_eqs: Dict[Var, Expr] = dict()
     for lhs_name, rhs_expr in parsed.init_rhs.items():
@@ -5059,6 +5423,7 @@ def build_direct_root_elmcomp_block(
                         parameter_values=entry.parameter_values,
                         event_targets_by_slot_name=event_targets_by_slot_name,
                         instance_dgs_id=entry.element_id,
+                        lookup_tables=entry.lookup_tables,
                     )
                 else:
                     if len(
@@ -7346,6 +7711,7 @@ def extract_elmcomp_direct_instances(
         slot_inputs: List[str]
         slot_reference_is_resolved: bool
         element_reference_is_resolved: bool
+        lookup_tables: Dict[str, DgsLookupTable] = dict()
 
         if slot_id is not None:
             slot_obj: object | None = element_by_id.get(slot_id, None)
@@ -7390,6 +7756,11 @@ def extract_elmcomp_direct_instances(
                 else:
                     type_id = None
                 parameter_values = element_obj.get_parameter_map()
+                lookup_tables = get_elmdsl_lookup_tables(
+                    element=element_obj,
+                    blkdef=blkdef_by_id.get(element_obj.typ_id, None),
+                    intmats=circuit.intmats,
+                )
             elif isinstance(element_obj, ElmComp):
                 element_reference_is_resolved = True
                 element_name = element_obj.loc_name
@@ -7457,6 +7828,7 @@ def extract_elmcomp_direct_instances(
             slot_inputs=slot_inputs,
             slot_reference_is_resolved=slot_reference_is_resolved,
             element_reference_is_resolved=element_reference_is_resolved,
+            lookup_tables=lookup_tables,
         )
 
         entries.append(entry)
@@ -8106,6 +8478,7 @@ def extract_root_slot_graphical_tree_from_circuit(
         selection.parsed_block,
         dict(),
         parameter_values=selection.instance_entry.parameter_values,
+        lookup_tables=selection.instance_entry.lookup_tables,
     )
     root_parameter_vars: Dict[str, Var] = dict()
     root_parameter_name: str
@@ -8269,7 +8642,14 @@ def extract_root_slot_graphical_tree_from_circuit(
                     else:
                         pass
 
-                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values)
+                    lookup_tables: Dict[str, DgsLookupTable] = _resolve_graphical_child_lookup_tables(
+                        reference=node_obj,
+                        parsed_child=parsed,
+                        instance_entry=instance_entry,
+                        root_lookup_tables=selection.instance_entry.lookup_tables,
+                    )
+                    blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values,
+                                                   lookup_tables=lookup_tables)
                     _bind_graphical_reference_parameters(
                         reference=node_obj,
                         parsed_child=parsed,

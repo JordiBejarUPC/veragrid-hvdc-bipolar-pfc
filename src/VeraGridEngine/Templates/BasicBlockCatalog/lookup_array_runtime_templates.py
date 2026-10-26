@@ -459,6 +459,31 @@ def _build_unclipped_lookup_expression(yi_var: Var, x_vars: Sequence[Var], y_var
     return result_expr
 
 
+def build_lookup_array_linear_expression(
+        yi_expr: Expr,
+        x_vars: Sequence[Var],
+        y_vars: Sequence[Var],
+        clip: bool,
+) -> Expr:
+    """Build the one-dimensional linear lookup expression of the catalog arrays.
+
+    This is the expression of the "Lookup array" macros: with ``clip`` the
+    output is held at the end values outside the table, otherwise it is
+    extrapolated from the two outermost points.
+
+    :param yi_expr: Lookup input expression.
+    :param x_vars: Symbolic, strictly increasing x-point parameters.
+    :param y_vars: Symbolic y-point parameters.
+    :param clip: Hold the end values outside the table.
+    :return: Piecewise interpolation expression.
+    """
+    if clip:
+        result: Expr = _build_clipped_lookup_expression(yi_var=yi_expr, x_vars=x_vars, y_vars=y_vars)
+    else:
+        result = _build_unclipped_lookup_expression(yi_var=yi_expr, x_vars=x_vars, y_vars=y_vars)
+    return result
+
+
 def _build_bilinear_cell_expression(
     x_expr: Expr,
     y_expr: Expr,
@@ -646,8 +671,10 @@ def build_lookup_array_linear_runtime_template(
 
     # Retain the boundary rule as an ordinary mode parameter so reopening
     # General Options can recover it after a save/load round trip.
-    clipped_lookup_expr = _build_clipped_lookup_expression(yi_var=yi_var, x_vars=x_vars, y_vars=y_vars)
-    extrapolated_lookup_expr = _build_unclipped_lookup_expression(yi_var=yi_var, x_vars=x_vars, y_vars=y_vars)
+    clipped_lookup_expr = build_lookup_array_linear_expression(yi_expr=yi_var, x_vars=x_vars, y_vars=y_vars,
+                                                               clip=True)
+    extrapolated_lookup_expr = build_lookup_array_linear_expression(yi_expr=yi_var, x_vars=x_vars, y_vars=y_vars,
+                                                                    clip=False)
     clip_mode_var = vf.add_var("lookup_clip_" + template_name)
     lookup_expr = (
         clip_mode_var * clipped_lookup_expr

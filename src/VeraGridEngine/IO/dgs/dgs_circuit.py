@@ -60,6 +60,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     General,
     IntFolder,
     IntGrf,
+    IntMat,
     IntGrfcon,
     IntGrfgroup,
     IntGrfnet,
@@ -217,6 +218,7 @@ class DgsCircuit:
         "intrefs",
         "inttemplates",
         "intgrfs",
+        "intmats",
         "intgrfcons",
         "intgrfgroups",
         "intgrfnets",
@@ -304,6 +306,7 @@ class DgsCircuit:
         IntRef,
         IntTemplate,
         IntGrf,
+        IntMat,
         IntGrfcon,
         IntGrfgroup,
         IntGrfnet,
@@ -397,6 +400,7 @@ class DgsCircuit:
         self.intrefs: List[IntRef] = list()
         self.inttemplates: List[IntTemplate] = list()
         self.intgrfs: List[IntGrf] = list()
+        self.intmats: List[IntMat] = list()
         self.intgrfcons: List[IntGrfcon] = list()
         self.intgrfgroups: List[IntGrfgroup] = list()
         self.intgrfnets: List[IntGrfnet] = list()
@@ -480,6 +484,7 @@ class DgsCircuit:
             IntRef: self.intrefs,
             IntTemplate: self.inttemplates,
             IntGrf: self.intgrfs,
+            IntMat: self.intmats,
             IntGrfcon: self.intgrfcons,
             IntGrfgroup: self.intgrfgroups,
             IntGrfnet: self.intgrfnets,

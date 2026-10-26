@@ -24,7 +24,7 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     prepare_dgs_logical_actuator_topology,
 )
@@ -51,9 +51,13 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsGraphicalConnectorKind,
     DgsSlotSignalDirection,
     DgsRootBlockResult,
+    DgsLookupTable,
     ElmCompInstanceEntry,
     ParsedDgsBlockDefinition,
     UnsupportedDgsExpression,
+    _bind_graphical_reference_lookup_tables,
+    _build_block_from_parsed,
+    _resolve_graphical_child_lookup_tables,
     _resolve_direct_slot_runtime_output_indices,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
@@ -65,6 +69,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     extract_elmcomp_direct_instances,
     extract_root_slot_block_graphical_tree,
     extract_root_slot_graphical_tree_from_circuit,
+    get_elmdsl_lookup_tables,
     get_unambiguous_elmcomp_direct_instances,
     parse_dgs_block_definitions_from_circuit,
 )
@@ -82,6 +87,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmSind,
     ElmTerm,
     ElmVscmono,
+    IntMat,
     PowerFactoryVscType,
     StaCubic,
     TypLne,
@@ -152,6 +158,9 @@ from VeraGridEngine.Utils.procedural_logic import (
     DelayedSwitchEventLogic,
     ProceduralLogicCodec,
     SampledValueLogic,
+)
+from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates import (
+    build_lookup_array_linear_runtime_template,
 )
 from VeraGridEngine.Templates.Rms.line_rms_template import (
     get_dc_line_rms_template,
@@ -5529,3 +5538,285 @@ def test_hvdc_vsc_unambiguous_activation_configures_templates_from_their_host_co
         else:
             expected = float(converter.x_series)
         assert configured_values == [pytest.approx(expected)]
+
+
+def _build_lookup_test_definition() -> BlkDef:
+    """Build one DSL definition with internal and external characteristics.
+
+    :return: Definition declaring ``array_a``, ``array_b`` and ``oarray_c``.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "LOOKUP_DEFINITION"
+    definition.loc_name = "Lookup definition"
+    definition.inputs = ["yi"]
+    definition.outputs = ["yo"]
+    definition.params = ["K", "array_a", "array_b", "oarray_c"]
+    definition.equations_raw = ["yo = K*lapprox(yi, array_b)"]
+    return definition
+
+
+def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
+    """Read ``array_`` columns from the model matrix and ``oarray_`` from its IntMat.
+
+    Each internal array owns two adjacent columns in declaration order and
+    states its point count in row 0; an external array is the child IntMat
+    named after the characteristic (PowerFactory User Manual, chapter 30).
+    Different internal arrays are left out until their order is verified.
+
+    :return: None.
+    """
+    element: ElmDsl = ElmDsl()
+    element.ID = "DSL_FID"
+    element.matrix = [
+        [2.0, 0.0, 2.0, 0.0],
+        [1.1, 1.1, 1.1, 1.1],
+        [1.15, 1.0, 1.15, 1.0],
+    ]
+    own_table: IntMat = IntMat()
+    own_table.loc_name = "c"
+    own_table.fold_id = "DSL_FID"
+    own_table.matrix = [[0.0, 0.0], [1.0, 10.0]]
+    foreign_table: IntMat = IntMat()
+    foreign_table.loc_name = "c"
+    foreign_table.fold_id = "OTHER_FID"
+    foreign_table.matrix = [[0.0, 5.0], [1.0, 6.0]]
+
+    tables: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+
+    assert sorted(tables.keys()) == ["array_a", "array_b", "oarray_c"]
+    assert (tables["array_a"].x_points, tables["array_a"].y_points) == ((1.1, 1.15), (1.1, 1.0))
+    assert (tables["array_b"].x_points, tables["array_b"].y_points) == ((1.1, 1.15), (1.1, 1.0))
+    assert (tables["oarray_c"].x_points, tables["oarray_c"].y_points) == ((0.0, 1.0), (0.0, 10.0))
+
+    element.matrix = [
+        [2.0, 0.0, 3.0, 0.0],
+        [1.1, 1.1, 0.0, 0.0],
+        [1.15, 1.0, 1.0, 2.0],
+        [None, None, 2.0, 4.0],
+    ]
+    different: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+    assert sorted(different.keys()) == ["oarray_c"]
+
+    # One readable array next to an unreadable one would still rely on the
+    # unverified column order, so both are left out.
+    element.matrix = [
+        [2.0, 0.0, 0.0, 0.0],
+        [1.1, 1.1, None, None],
+        [1.15, 1.0, None, None],
+    ]
+    partly_readable: dict[str, DgsLookupTable] = get_elmdsl_lookup_tables(
+        element=element,
+        blkdef=_build_lookup_test_definition(),
+        intmats=[foreign_table, own_table],
+    )
+    assert sorted(partly_readable.keys()) == ["oarray_c"]
+
+
+def _evaluate_lookup_output(block: Block, input_var: Var, input_value: float) -> float:
+    """Evaluate the single algebraic output of a lookup block for one input.
+
+    :param block: Block whose only equation is ``yo - f(yi)``.
+    :param input_var: Its input variable.
+    :param input_value: Input value.
+    :return: Output value.
+    """
+    bindings: dict[int, float] = dict([(input_var.uid, input_value)])
+    parameter_var: Var
+    parameter_value: Expr
+    for parameter_var, parameter_value in list(block.event_dict.items()) + list(block.mode_dict.items()):
+        bindings[parameter_var.uid] = float(parameter_value.value)
+    bindings[block.algebraic_vars[0].uid] = 0.0
+    return -float(block.algebraic_eqs[0].eval_uid(bindings))
+
+
+def test_dgs_lapprox_uses_the_catalog_lookup_array_expression() -> None:
+    """Evaluate ``lapprox`` exactly as the catalog "Lookup array" block.
+
+    PowerFactory's ``lapprox`` interpolates linearly and holds the end values
+    outside the table (DSL macro reference, Lookup array).
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(_build_lookup_test_definition())
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["LOOKUP_DEFINITION"]
+    assert parsed.unsupported_lines == []
+    table: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0, 2.0], y_points=[0.0, 2.0, 3.0])
+
+    imported: Block = _build_block_from_parsed(
+        parsed,
+        dict(),
+        parameter_values=dict([("K", 1.0)]),
+        lookup_tables=dict([("array_b", table)]),
+    )
+    catalog: EmtModelTemplate = build_lookup_array_linear_runtime_template(
+        vf=VarFactory(),
+        x_points=list(table.x_points),
+        y_points=list(table.y_points),
+        clip=True,
+    )
+
+    imported_input: Var = next(var for var in imported.in_vars if var.name.endswith("yi"))
+    value: float
+    for value in (-1.0, 0.0, 0.5, 1.0, 1.7, 2.0, 3.0):
+        assert _evaluate_lookup_output(imported, imported_input, value) == pytest.approx(
+            _evaluate_lookup_output(catalog.block, catalog.block.in_vars[0], value)
+        )
+    assert _evaluate_lookup_output(imported, imported_input, 3.0) == pytest.approx(3.0)
+
+
+def test_dgs_lapprox_without_its_characteristic_fails_closed() -> None:
+    """Reject an instance whose characteristic is missing.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(_build_lookup_test_definition())
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["LOOKUP_DEFINITION"]
+
+    with pytest.raises(UnsupportedDgsExpression):
+        _build_block_from_parsed(parsed, dict(), parameter_values=dict([("K", 1.0)]))
+
+
+def test_dgs_graphical_reference_passes_characteristics_to_its_child() -> None:
+    """Bind a macro child's characteristic to the enclosing one named in ``sParams``.
+
+    :return: None.
+    """
+    child: BlkDef = BlkDef()
+    child.ID = "VDL_DEFINITION"
+    child.loc_name = "VDL"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.params = ["array_vdl"]
+    child.equations_raw = ["yo = lapprox (yi, array_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(child)
+    parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["VDL_DEFINITION"]
+    reference: BlkRef = BlkRef()
+    reference.params = ["array_vdl2"]
+    first: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
+    second: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
+
+    bound: dict[str, DgsLookupTable] = _bind_graphical_reference_lookup_tables(
+        reference=reference,
+        parsed_child=parsed_child,
+        root_lookup_tables=dict([("array_vdl1", first), ("array_vdl2", second)]),
+    )
+
+    assert bound == dict([("array_vdl", second)])
+
+
+def test_dgs_malformed_characteristic_cells_keep_the_file_parseable() -> None:
+    """Read a malformed IntMat cell or size as unknown instead of aborting the parse.
+
+    :return: None.
+    """
+    header_map: dict[str, int] = parse_header(
+        "$$IntMat;FID(a:40);OP(a:1);loc_name(a:80);fold_id(p);M:SIZEROW(i);M:SIZECOL(i);"
+        "M:0:0(r);M:0:1(r);M:1:0(r);M:1:1(r)"
+    )[1]
+
+    with_bad_cell: IntMat = IntMat.parse_line(line="  7;C;c;DSL_FID;2;2;0;*;1;bad", header_map=header_map)
+    with_bad_size: IntMat = IntMat.parse_line(line="  8;C;c;DSL_FID;*;2;0;0;1;1", header_map=header_map)
+    with_infinite_size: IntMat = IntMat.parse_line(line="  9;C;c;DSL_FID;inf;2;0;0;1;1", header_map=header_map)
+    with_nan_x: IntMat = IntMat.parse_line(line=" 10;C;c;DSL_FID;2;2;0;0;nan;1", header_map=header_map)
+    with_nan_y: IntMat = IntMat.parse_line(line=" 11;C;c;DSL_FID;2;2;0;0;1;nan", header_map=header_map)
+    element: ElmDsl = ElmDsl()
+    element.ID = "DSL_FID"
+    element.matrix = [[float("inf"), 0.0], [0.0, 0.0], [1.0, 1.0]]
+
+    assert with_bad_cell.matrix == [[0.0, None], [1.0, None]]
+    assert with_bad_size.matrix == []
+    assert with_infinite_size.matrix == []
+    nan_table: IntMat
+    for nan_table in (with_nan_x, with_nan_y):
+        assert get_elmdsl_lookup_tables(element=element, blkdef=_build_lookup_test_definition(),
+                                        intmats=[nan_table]) == dict()
+
+
+def test_dgs_lapprox_reads_an_external_intmat_characteristic() -> None:
+    """Build and evaluate one ``oarray_`` lookup from the IntMat owned by the model.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "VDL_OBJECT_DEFINITION"
+    definition.loc_name = "VDL object"
+    definition.inputs = ["yi"]
+    definition.outputs = ["yo"]
+    definition.params = ["oarray_vdl"]
+    definition.equations_raw = ["yo = lapprox (yi, oarray_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
+        "VDL_OBJECT_DEFINITION"
+    ]
+    element: ElmDsl = ElmDsl()
+    element.ID = "VDL_FID"
+    table: IntMat = IntMat()
+    table.loc_name = "vdl"
+    table.fold_id = "VDL_FID"
+    table.matrix = [[1.1, 1.1], [1.15, 1.0], [1.3, 0.0]]
+
+    block: Block = _build_block_from_parsed(
+        parsed,
+        dict(),
+        lookup_tables=get_elmdsl_lookup_tables(element=element, blkdef=definition, intmats=[table]),
+    )
+
+    block_input: Var = next(var for var in block.in_vars if var.name.endswith("yi"))
+    assert _evaluate_lookup_output(block, block_input, 1.2) == pytest.approx(1.0 - (1.2 - 1.15) / 0.15)
+    assert _evaluate_lookup_output(block, block_input, 2.0) == pytest.approx(0.0)
+
+
+def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> None:
+    """Prefer the enclosing characteristic named in ``sParams`` over a nested instance.
+
+    :return: None.
+    """
+    child: BlkDef = BlkDef()
+    child.ID = "VDL_PRECEDENCE_DEFINITION"
+    child.loc_name = "VDL"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.params = ["array_vdl", "array_own"]
+    child.equations_raw = ["yo = lapprox (yi, array_vdl)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(child)
+    parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
+        "VDL_PRECEDENCE_DEFINITION"
+    ]
+    reference: BlkRef = BlkRef()
+    reference.params = ["array_vdl1"]
+    enclosing: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
+    nested_vdl: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
+    nested_own: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[5.0, 6.0])
+    nested: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id=None,
+        slot_name="VDL",
+        element_id="NESTED_FID",
+        element_name="VDL",
+        element_kind="ElmDsl",
+        element_outserv=0,
+        type_id="VDL_PRECEDENCE_DEFINITION",
+        type_name="VDL",
+        lookup_tables=dict([("array_vdl", nested_vdl), ("array_own", nested_own)]),
+    )
+
+    tables: dict[str, DgsLookupTable] = _resolve_graphical_child_lookup_tables(
+        reference=reference,
+        parsed_child=parsed_child,
+        instance_entry=nested,
+        root_lookup_tables=dict([("array_vdl1", enclosing)]),
+    )
+
+    assert tables == dict([("array_vdl", enclosing), ("array_own", nested_own)])
