@@ -30,7 +30,6 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtProblemTemplate,
     get_solver_forced_event_time,
     resolve_solver_boundary_step,
-    EmtBoundaryCapabilities,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
@@ -1516,8 +1515,6 @@ class StructuralVectorizedSolver:
         :param dense_threshold: Largest system using dense factorization.
         :return: Completed time/state/derivative prefixes and solver status flags.
         """
-        # Detect optional callbacks once for the selected updater and run.
-        boundary_capabilities: EmtBoundaryCapabilities = EmtBoundaryCapabilities(boundary_updater)
         bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
         prepared_method: DynamicIntegrationMethod = (
             DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method

@@ -14,7 +14,7 @@ import pytest
 from scipy.sparse import csc_matrix
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
-    EmtProblemTemplate, EmtBoundaryCapabilities, get_solver_forced_event_time, resolve_solver_boundary_step,
+    EmtProblemTemplate, BoundaryUpdaterCapabilities, get_solver_forced_event_time, resolve_solver_boundary_step,
 )
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import (
     JitSymbolicSolver,
@@ -685,7 +685,7 @@ def test_boundary_capabilities_avoid_repeated_inspection(with_updater: bool) -> 
         tracker = ForcedEventTracker(forced_times=(0.05,))
     else:
         pass
-    capabilities: EmtBoundaryCapabilities = EmtBoundaryCapabilities(tracker)
+    capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(tracker)
     params: np.ndarray = np.zeros(1)
     state: np.ndarray = np.ones(1)
     profiler: cProfile.Profile = cProfile.Profile()
