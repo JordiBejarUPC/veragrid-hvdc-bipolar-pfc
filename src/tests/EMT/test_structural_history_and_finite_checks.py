@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Dict, List, Tuple
 
 import numpy as np
 import pytest
@@ -18,6 +18,7 @@ from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import St
 from VeraGridEngine.Simulations.EMT.solvers import structural_compiled_solver
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
@@ -45,14 +46,18 @@ def test_all_finite_accepts_empty_and_extreme_finite_vectors() -> None:
     assert structural_compiled_solver._all_finite(extremes)
 
 
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
 @pytest.mark.parametrize("dense_threshold", (0, 100))
 @pytest.mark.parametrize("same_order", (True, False))
-def test_structural_ad_trapezoidal_history_follows_the_accepted_states(dense_threshold: int, same_order: bool) -> None:
+def test_structural_trapezoidal_history_follows_the_accepted_states(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver], dense_threshold: int,
+        same_order: bool) -> None:
     """
-    Every derivative StructuralAD publishes under the trapezoidal rule is the trapezoidal update of the accepted
-    states, bit for bit, whether the derivatives are declared in the state order or in the opposite one; in the state
-    order the run covers the horizon and satisfies the model.
+    Every derivative a structural solver publishes under the trapezoidal rule is the trapezoidal update of the
+    accepted states, bit for bit, and the run covers the horizon and satisfies the model, whether the derivatives are
+    declared in the state order or in the opposite one.
 
+    :param solver_class: Structural EMT solver.
     :param dense_threshold: Force sparse (0) or dense (100) linear solves.
     :param same_order: Declare the derivatives in the state order instead of the opposite one.
     """
@@ -62,9 +67,9 @@ def test_structural_ad_trapezoidal_history_follows_the_accepted_states(dense_thr
     dfast: Var = Var("trap_dfast", base_var=fast)
     block: Block = Block(name="TrapHistory", state_vars=list((slow, fast)), state_eqs=list((-slow, -2.0 * fast)),
                          diff_vars=list((dslow, dfast) if same_order else (dfast, dslow)), parameters=dict())
-    solver: StructuralVectorizedSolver
+    solver: StructuralVectorizedSolver | StructuralCompiledSolver
     problem: GenericEmtProblem
-    solver, problem = make_solver(StructuralVectorizedSolver, block, 0.5, 0.01, DynamicIntegrationMethod.DaeTrapezoidal,
+    solver, problem = make_solver(solver_class, block, 0.5, 0.01, DynamicIntegrationMethod.DaeTrapezoidal,
                                   1e-10, dense_threshold)
     pairs: Tuple[Tuple[int, int], ...] = ((problem.uid2idx_diff[dslow.uid], problem.uid2idx_vars[slow.uid]),
                                           (problem.uid2idx_diff[dfast.uid], problem.uid2idx_vars[fast.uid]))
@@ -80,8 +85,7 @@ def test_structural_ad_trapezoidal_history_follows_the_accepted_states(dense_thr
     well: bool
     converged: bool
     times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
-    # With the opposite declaration order the run may stop early; every published row is still checked.
-    assert well and times.size > 10
+    assert well and converged and times.size == 51
     step: int
     diff_index: int
     base_index: int
@@ -91,12 +95,169 @@ def test_structural_ad_trapezoidal_history_follows_the_accepted_states(dense_thr
             expected: float = ((2.0 / h_eff) * (values[step + 1, base_index] - values[step, base_index])
                                - derivatives[step, diff_index])
             assert derivatives[step + 1, diff_index] == expected
-    if same_order:
-        assert converged and times.size == 51
-        np.testing.assert_allclose(derivatives[1:, pairs[0][0]] + values[1:, pairs[0][1]], 0.0, atol=1e-9, rtol=0)
-        np.testing.assert_allclose(derivatives[1:, pairs[1][0]] + 2.0 * values[1:, pairs[1][1]], 0.0, atol=1e-9, rtol=0)
+    np.testing.assert_allclose(derivatives[1:, pairs[0][0]] + values[1:, pairs[0][1]], 0.0, atol=1e-9, rtol=0)
+    np.testing.assert_allclose(derivatives[1:, pairs[1][0]] + 2.0 * values[1:, pairs[1][1]], 0.0, atol=1e-9, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("same_order", (True, False))
+def test_structural_trapezoidal_direct_residual_follows_the_derivative_order(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver], same_order: bool) -> None:
+    """
+    Twenty-four decays with distinct rates take the ungrouped (direct) residual path; under the trapezoidal rule the
+    states follow the exact one-step recurrence and the published derivatives the model, in either declaration order.
+
+    :param solver_class: Structural EMT solver.
+    :param same_order: Declare the derivatives in the state order instead of the opposite one.
+    """
+    n_decays: int = 24
+    h: float = 0.01
+    states: List[Var] = list([Var(f"direct_x{i}") for i in range(n_decays)])
+    derivatives_declared: List[Var] = list([Var(f"direct_dx{i}", base_var=x) for i, x in enumerate(states)])
+    rates: np.ndarray = 1.0 + 0.25 * np.arange(n_decays)
+    block: Block = Block(name="DirectResidual", state_vars=states,
+                         state_eqs=list([Const(-float(rate)) * x for rate, x in zip(rates, states)]),
+                         diff_vars=derivatives_declared if same_order else list(reversed(derivatives_declared)),
+                         parameters=dict())
+    solver: StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    solver, problem = make_solver(solver_class, block, 0.5, h, DynamicIntegrationMethod.DaeTrapezoidal, 1e-10, 0)
+    state_indices: List[int] = list([problem.uid2idx_vars[x.uid] for x in states])
+    diff_indices: List[int] = list([problem.uid2idx_diff[d.uid] for d in derivatives_declared])
+    seed: np.ndarray = np.empty(n_decays)
+    seed[state_indices] = 1.0
+    slope: np.ndarray = np.empty(n_decays)
+    slope[diff_indices] = -rates
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+    assert well and converged and times.size == 51
+    ratio: np.ndarray = (1.0 - 0.5 * h * rates) / (1.0 + 0.5 * h * rates)
+    np.testing.assert_allclose(values[:, state_indices], ratio[np.newaxis, :] ** np.arange(times.size)[:, np.newaxis],
+                               atol=1e-12, rtol=0)
+    np.testing.assert_allclose(derivatives[1:, diff_indices] + rates[np.newaxis, :] * values[1:, state_indices], 0.0,
+                               atol=1e-8, rtol=0)
+
+
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler,
+                                    DynamicIntegrationMethod.DaeBDF2))
+@pytest.mark.parametrize("pred_method", (None, DynamicIntegrationMethod.OdeEuler))
+def test_structural_run_does_not_depend_on_the_derivative_order(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        method: DynamicIntegrationMethod, pred_method: DynamicIntegrationMethod | None) -> None:
+    """
+    On s' = -s f, f' = -2 f, z = f' s a structural solver produces the same states bit for bit, the same derivatives
+    per declared derivative and the same Newton work whether the derivatives are declared in the state order or in the
+    opposite one: the kernels, the predictor and the Jacobian read one derivative history.
+
+    :param solver_class: Structural EMT solver.
+    :param method: Integration rule.
+    :param pred_method: Solver default predictor (None) or the explicit Euler predictor.
+    """
+    values_by_order: List[np.ndarray] = list()
+    derivatives_by_order: List[np.ndarray] = list()
+    work_by_order: List[Dict[str, float]] = list()
+    same_order: bool
+    for same_order in (True, False):
+        s: Var = Var("order_s")
+        f: Var = Var("order_f")
+        z: Var = Var("order_z")
+        ds: Var = Var("order_ds", base_var=s)
+        df: Var = Var("order_df", base_var=f)
+        block: Block = Block(name="OrderInvariance", state_vars=list((s, f)), state_eqs=list((-(s * f), -2.0 * f)),
+                             diff_vars=list((ds, df) if same_order else (df, ds)), algebraic_vars=list((z,)),
+                             algebraic_eqs=list((z - df * s,)), parameters=dict())
+        block.unify_blocks()
+        problem: GenericEmtProblem = GenericEmtProblem(sys_block=block, glob_time=Var("t"),
+                                                       static_parameter_values_mapping=dict(block.parameters))
+        solver: StructuralVectorizedSolver | StructuralCompiledSolver = solver_class(
+            problem, t0=0.0, t_end=0.2, h=0.01, method=method, pred_method=pred_method, newton_tolerance=1e-12,
+            dense_threshold=0, newton_diag_config=NewtonDiagnosticsConfig())
+        assert list(problem.uid2idx_vars[v.uid] for v in (s, f, z)) == list((0, 1, 2))
+        seed: np.ndarray = np.array((1.0, 0.5, -1.0))
+        slope: np.ndarray = np.empty(2)
+        slope[problem.uid2idx_diff[ds.uid]] = -0.5
+        slope[problem.uid2idx_diff[df.uid]] = -1.0
+        times: np.ndarray
+        values: np.ndarray
+        derivatives: np.ndarray
+        well: bool
+        converged: bool
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+        assert well and converged and times.size == 21
+        values_by_order.append(values)
+        derivatives_by_order.append(derivatives[:, list((problem.uid2idx_diff[ds.uid], problem.uid2idx_diff[df.uid]))])
+        work: Dict[str, float] = dict()
+        key: str
+        value: float
+        for key, value in solver.get_last_runtime_stats().items():
+            if not key.endswith("_s"):
+                work[key] = value
+            else:
+                pass
+        work_by_order.append(work)
+    assert np.array_equal(values_by_order[0], values_by_order[1])
+    assert np.array_equal(derivatives_by_order[0], derivatives_by_order[1])
+    assert work_by_order[0] == work_by_order[1]
+
+
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+def test_structural_trapezoidal_rejects_partially_declared_derivatives(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver]) -> None:
+    """
+    Under the trapezoidal rule a block that declares a derivative for one state but not for the other is rejected with
+    a clear error instead of integrating the undeclared state with a zero derivative history.
+
+    :param solver_class: Structural EMT solver.
+    """
+    declared: Var = Var("partial_declared")
+    undeclared: Var = Var("partial_undeclared")
+    block: Block = Block(name="PartialDerivatives", state_vars=list((declared, undeclared)),
+                         state_eqs=list((-declared, -2.0 * undeclared)),
+                         diff_vars=list((Var("partial_ddeclared", base_var=declared),)), parameters=dict())
+    solver: StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    solver, problem = make_solver(solver_class, block, 0.1, 0.01, DynamicIntegrationMethod.DaeTrapezoidal, 1e-10, 0)
+    with pytest.raises(ValueError, match="partial_undeclared"):
+        solver.simulate(x0=np.array((1.0, 2.0)), dx0=np.array((-1.0,)))
+
+
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler))
+def test_structural_history_without_declared_derivatives_stays_in_runtime_order(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        method: DynamicIntegrationMethod) -> None:
+    """
+    A block that declares no derivative keeps the caller's derivative vector, in runtime-variable order, as the history:
+    x' = -x from x = 1 with slope -1 follows the exact one-step recurrence of the rule.
+
+    :param solver_class: Structural EMT solver.
+    :param method: Trapezoidal or backward Euler rule.
+    """
+    h: float = 0.1
+    x: Var = Var("legacy_x")
+    block: Block = Block(name="LegacyHistory", state_vars=list((x,)), state_eqs=list((-x,)), parameters=dict())
+    solver: StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    solver, problem = make_solver(solver_class, block, 0.5, h, method, 1e-10, 0)
+    assert len(problem.get_diff_vars()) == 0
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    times, values, derivatives, well, converged = solver.simulate(x0=np.ones(1), dx0=-np.ones(1))
+    assert well and converged and times.size == 6
+    ratio: float
+    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+        ratio = (1.0 - 0.5 * h) / (1.0 + 0.5 * h)
     else:
-        pass
+        ratio = 1.0 / (1.0 + h)
+    np.testing.assert_allclose(values[:, 0], ratio ** np.arange(times.size), atol=1e-12, rtol=0)
 
 
 @pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
