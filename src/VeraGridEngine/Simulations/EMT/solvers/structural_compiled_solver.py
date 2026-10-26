@@ -51,7 +51,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.basic_structures import Mat, Vec
+from VeraGridEngine.basic_structures import IntVec, Mat, Vec
 
 
 Float64Vector = npt.NDArray[np.float64]
@@ -978,6 +978,37 @@ def _needs_factor_refresh(newton_index: int, res_norm: float, last_res_norm: flo
     else:
         result = False
     return result
+
+
+def _reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod, state_vars: List[Var],
+                                               diff_base_var_indices: IntVec) -> None:
+    """
+    Reject a trapezoidal model that declares differentials but leaves some state without one.
+
+    The trapezoidal kernels read a derivative history for every state, and a state without a declared differential
+    would keep a zero history. A model that declares no differential keeps the caller's runtime-order vector as its
+    history. The other rules do not read the history in their kernels; backward Euler reads it only as the
+    predictor's initial guess.
+
+    :param method: Requested integration rule.
+    :param state_vars: State variables in runtime order.
+    :param diff_base_var_indices: Base variable index per differential, -1 without base.
+    :return: None.
+    :raises ValueError: When the rule is trapezoidal, at least one differential is declared and some state has no
+        declared differential.
+    """
+    missing_states: IntVec
+    if method == DynamicIntegrationMethod.DaeTrapezoidal and diff_base_var_indices.size > 0:
+        missing_states = np.setdiff1d(np.arange(len(state_vars)), diff_base_var_indices)
+        if missing_states.size > 0:
+            raise ValueError(
+                "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                f"missing for {list([state_vars[i].name for i in missing_states])}"
+            )
+        else:
+            pass
+    else:
+        pass
 
 
 @nb.jit(cache=True, fastmath=True)
@@ -2286,6 +2317,7 @@ class StructuralCompiledSolver:
         "_state_vars",
         "_algebraic_vars",
         "_diff_vars",
+        "_diff_base_var_indices",
         "_state_eqs",
         "_algebraic_eqs",
         "_sorted_vars",
@@ -2436,6 +2468,8 @@ class StructuralCompiledSolver:
             variable_obj: Var = self._sorted_vars[variable_index]
             self._uid2idx_vars[variable_obj.uid] = variable_index
             variable_index += 1
+        self._diff_base_var_indices: IntVec = self._problem.get_diff_base_var_indices()
+        _reject_states_without_trapezoidal_history(self._method, self._state_vars, self._diff_base_var_indices)
 
         # The residual and right-hand-side buffers are persistent across all Newton iterations.
         self._residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
@@ -2910,17 +2944,9 @@ class StructuralCompiledSolver:
         x_prev2: Vec = x_prev.copy()
         # Compiler history is in runtime-variable order, public dy in diff UID order.
         base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
-        diff_base_indices: np.ndarray = np.full(dx_prev.size, -1, dtype=np.int64)
-        differential: Var
-        for differential in self._diff_vars:
-            if differential.base_var is not None:
-                diff_index: int = self._problem.uid2idx_diff[differential.uid]
-                diff_base_indices[diff_index] = self._uid2idx_vars.get(differential.base_var.uid, -1)
-            else:
-                pass
         # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
-        diff_rows_with_base: np.ndarray = np.flatnonzero(diff_base_indices >= 0)
-        diff_base_rows: np.ndarray = diff_base_indices[diff_rows_with_base]
+        diff_rows_with_base: np.ndarray = np.flatnonzero(self._diff_base_var_indices >= 0)
+        diff_base_rows: np.ndarray = self._diff_base_var_indices[diff_rows_with_base]
         kernel_derivatives: Vec = base_slopes
         if bdf2_startup_pending:
             pass
@@ -2929,18 +2955,6 @@ class StructuralCompiledSolver:
             kernel_derivatives = dx_prev
         else:
             kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
-        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
-        if self._method == DynamicIntegrationMethod.DaeTrapezoidal and self._n_diff > 0:
-            missing_states: np.ndarray = np.setdiff1d(np.arange(self._n_state), diff_base_rows)
-            if missing_states.size > 0:
-                raise ValueError(
-                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
-                    f"missing for {list([self._state_vars[i].name for i in missing_states])}"
-                )
-            else:
-                pass
-        else:
-            pass
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer

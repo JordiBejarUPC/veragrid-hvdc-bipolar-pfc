@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Protocol, Tuple
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler, RuntimeParameterCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, hard_sat, heaviside, piecewise, get_expression_vars
-from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.basic_structures import IntVec, Vec
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices import MultiCircuit
@@ -1512,6 +1512,21 @@ class EmtProblemTemplate(ABC):
         :return: Ordered list of differential variables.
         """
         return self._diff_vars
+
+    def get_diff_base_var_indices(self) -> IntVec:
+        """
+        Return the variable index of the base variable of every differential, in differential-index order.
+
+        :return: Base variable index per differential; -1 when the differential has no base among the variables.
+        """
+        indices: IntVec = np.full(self._n_diff, -1, dtype=np.int64)
+        differential: Var
+        for differential in self._diff_vars:
+            if differential.base_var is not None:
+                indices[self._uid2idx_diff[differential.uid]] = self._uid2idx_vars.get(differential.base_var.uid, -1)
+            else:
+                pass
+        return indices
 
 
     def get_parameters_values(self)-> List[Const]:
