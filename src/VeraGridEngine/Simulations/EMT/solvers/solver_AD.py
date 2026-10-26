@@ -968,19 +968,39 @@ class JitAdSolver:
         dx_prev = dx0.copy()
         x_prev2 = x0.copy()
         # AD kernels use runtime-variable history; public derivatives use UID order.
-        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
-        diff_base_indices: np.ndarray = np.full(dx_prev.size if bdf2_startup_pending else 0, -1, dtype=np.int64)
+        n_diff: int = self.problem.get_diff_var_number()
+        base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
+        diff_base_indices: np.ndarray = np.full(dx_prev.size, -1, dtype=np.int64)
+        differential: Var
+        for differential in self.problem.get_diff_vars():
+            if differential.base_var is not None:
+                diff_index: int = self.problem.uid2idx_diff[differential.uid]
+                diff_base_indices[diff_index] = self.problem.uid2idx_vars.get(differential.base_var.uid, -1)
+            else:
+                pass
+        # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
+        diff_rows_with_base: np.ndarray = np.flatnonzero(diff_base_indices >= 0)
+        diff_base_rows: np.ndarray = diff_base_indices[diff_rows_with_base]
+        kernel_derivatives: Vec = base_slopes
         if bdf2_startup_pending:
-            differential: Var
-            for differential in self.problem.get_diff_vars():
-                if differential.base_var is not None:
-                    diff_index: int = self.problem.uid2idx_diff[differential.uid]
-                    diff_base_indices[diff_index] = self.problem.uid2idx_vars.get(differential.base_var.uid, -1)
-                else:
-                    pass
-            kernel_derivatives: Vec = base_slopes
-        else:
+            pass
+        elif n_diff == 0:
+            # Without declared differentials the caller's vector already is the history in runtime-variable order.
             kernel_derivatives = dx_prev
+        else:
+            kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
+        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
+        if method == DynamicIntegrationMethod.DaeTrapezoidal and n_diff > 0:
+            missing_states: np.ndarray = np.setdiff1d(np.arange(n_states), diff_base_rows)
+            if missing_states.size > 0:
+                raise ValueError(
+                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                    f"missing for {list([self.state_vars[i].name for i in missing_states])}"
+                )
+            else:
+                pass
+        else:
+            pass
         x_iter = x0.copy()
         trial_x = self._trial_state_buffer
         trial_res = self._trial_residual_buffer
@@ -1129,7 +1149,7 @@ class JitAdSolver:
                     self._predictor.predict(
                         x_iter=x_iter,
                         x_prev=x_prev,
-                        dx_prev=dx_prev,
+                        dx_prev=kernel_derivatives,
                         h=h_eff,
                         pred_method=self.pred_method,
                     )
@@ -1289,13 +1309,25 @@ class JitAdSolver:
                                 pass
                         bdf2_startup_pending = False
                     elif method == DynamicIntegrationMethod.DaeTrapezoidal:
-                        dx_prev[:n_states] = (
-                                (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states]) - dx_prev[:n_states]
-                        )
-                    else:
+                        if n_diff == 0:
+                            dx_prev[:n_states] = (
+                                    (2.0 / h_eff) * (x_iter[:n_states] - x_prev[:n_states]) - dx_prev[:n_states]
+                            )
+                        else:
+                            kernel_derivatives[diff_base_rows] = (
+                                    (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
+                                    - kernel_derivatives[diff_base_rows]
+                            )
+                            dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+                    elif n_diff == 0:
                         dx_prev[:n_states] = (
                                 (x_iter[:n_states] - x_prev[:n_states]) / h_eff
                         )
+                    else:
+                        kernel_derivatives[diff_base_rows] = (
+                                (x_iter[diff_base_rows] - x_prev[diff_base_rows]) / h_eff
+                        )
+                        dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
 
                     x_prev2[:] = x_prev
 
