@@ -2,7 +2,7 @@
 """Shared legacy CON grammar. Local 34.1 documentation does not establish category or node-breaker CON syntax; these are explicitly unverified."""
 from VeraGridEngine.IO.raw.psse_auxiliary import PsseVersion, BusInputMode
 from VeraGridEngine.IO.raw.versioned.base.auxiliary import FeatureSupport
-from VeraGridEngine.IO.raw.versioned.v33.con import RawConV33
+from VeraGridEngine.IO.raw.versioned.v33.contingency import RawConV33
 
 
 class RawConV34(RawConV33):

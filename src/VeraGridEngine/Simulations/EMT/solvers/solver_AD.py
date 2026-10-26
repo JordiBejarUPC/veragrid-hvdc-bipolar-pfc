@@ -11,12 +11,12 @@ import time
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp, Func
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
     is_problem_owned_boundary_updater,
     resolve_solver_boundary_step,
-    EmtBoundaryCapabilities,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
@@ -30,11 +30,183 @@ from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.basic_structures import Vec, Mat
 from typing import Tuple, Callable, List, Any, Dict, Set, Union
 from scipy.sparse import csc_matrix
-from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import (
-    SparseADJacobian, SparseAdMasterJacobianDispatcher, greedy_color_columns,
-    _safe_njit, _scatter_color_jvp_to_csc_data, _compile_master_jacobian_kernel,
-)
 
+def _safe_njit(py_func: Callable[..., Any], fastmath: bool = True, cache: bool = True, signature: Any = None) -> Callable[..., Any]:
+    """
+    Safely wraps a python function with Numba's njit compiler.
+    The caller must explicitly pass cache=False if the function is generated via strings.
+
+    :param py_func: The python function to compile.
+    :type py_func: Callable[..., Any]
+    :param fastmath: Flag to enable fastmath operations, defaults to True.
+    :type fastmath: bool
+    :param cache: Flag to enable caching of the compiled function, defaults to True.
+    :type cache: bool
+    :param signature: Optional Numba signature.
+    :type signature: Any
+    :return: The Numba JIT compiled function.
+    :rtype: Callable[..., Any]
+    """
+    if signature is not None:
+        compiled_kernel: Callable[..., Any] = nb.jit(signature, fastmath=fastmath, cache=cache)(py_func)
+    else:
+        compiled_kernel = nb.jit(fastmath=fastmath, cache=cache)(py_func)
+
+    return compiled_kernel
+
+# ==============================================================================
+# Sparse Forward-Mode AD Jacobian with Graph Coloring (JVP-based)
+# ==============================================================================
+
+@nb.jit(cache=True, fastmath=True)
+def _scatter_color_jvp_to_csc_data(jvp: np.ndarray,
+                                   data: np.ndarray,
+                                   color_ptr: np.ndarray,
+                                   col_ptr: np.ndarray,
+                                  row_idx: np.ndarray,
+                                  data_idx: np.ndarray,
+                                  color_id: int) -> None:
+    """
+    Scatter a single JVP evaluation into the CSC data array for all columns in a given color.
+    """
+    k0: int = int(color_ptr[color_id])
+    k1: int = int(color_ptr[color_id + 1])
+    for k in range(k0, k1):
+        p0: int = int(col_ptr[k])
+        p1: int = int(col_ptr[k + 1])
+        for p in range(p0, p1):
+            data[data_idx[p]] = jvp[row_idx[p]]
+
+
+def _compile_master_jacobian_kernel(ad_kernel: Callable[..., Any], n_colors: int) -> Callable[..., Any]:
+    """
+    Build the eager sparse Jacobian dispatcher.
+
+    :param ad_kernel: Generic AD kernel reused across graph colors.
+    :type ad_kernel: Callable[..., Any]
+    :param n_colors: Number of graph colors.
+    :type n_colors: int
+    :return: Jacobian dispatcher.
+    :rtype: Callable[..., Any]
+    """
+    return SparseAdMasterJacobianDispatcher(ad_kernel=ad_kernel, n_colors=n_colors)
+
+
+class SparseAdMasterJacobianDispatcher:
+    """
+    Callable dispatcher that executes one generic AD kernel across all colors.
+    """
+
+    __slots__ = ("_ad_kernel", "_n_colors")
+
+    def __init__(self, ad_kernel: Callable[..., Any], n_colors: int) -> None:
+        """
+        Store the generic AD kernel and the number of graph colors.
+
+        :param ad_kernel: Generic AD kernel reused across graph colors.
+        :param n_colors: Number of graph colors.
+        :return: None.
+        """
+        self._ad_kernel: Callable[..., Any] = ad_kernel
+        self._n_colors: int = n_colors
+
+    def __call__(self,
+                 states: Vec,
+                 seed_matrix: Mat,
+                 params: Vec,
+                 history: Vec,
+                 d_history: Vec,
+                 h: float,
+                 history2: Vec,
+                 data: Vec,
+                 color_ptr: np.ndarray,
+                 col_ptr: np.ndarray,
+                 row_idx: np.ndarray,
+                 data_idx: np.ndarray,
+                 work_jvp: Mat) -> None:
+        """
+        Evaluate all color JVPs and scatter them into CSC data storage.
+
+        :param states: Current Newton iterate.
+        :param seed_matrix: Coloring seed matrix.
+        :param params: Full parameter vector.
+        :param history: Previous accepted state.
+        :param d_history: Previous derivative vector.
+        :param h: Effective time step.
+        :param history2: Secondary history vector.
+        :param data: CSC numeric data buffer.
+        :param color_ptr: Color-to-column pointer array.
+        :param col_ptr: Column-to-scatter pointer array.
+        :param row_idx: Row indices used by the scatter map.
+        :param data_idx: CSC data positions used by the scatter map.
+        :param work_jvp: Reusable JVP work buffer.
+        :return: None.
+        """
+        color_index: int = 0
+
+        while color_index < self._n_colors:
+            local_jvp: Vec = work_jvp[color_index]
+            self._ad_kernel(states, seed_matrix[color_index], params, history, d_history, h, local_jvp, history2)
+            _scatter_color_jvp_to_csc_data(local_jvp, data, color_ptr, col_ptr, row_idx, data_idx, color_index)
+            color_index += 1
+
+
+def greedy_color_columns(col_rows: List[List[int]], n_rows: int) -> Tuple[np.ndarray, int]:
+    """
+    Computes a greedy coloring of the column dependency graph to minimize AD sweeps.
+
+    :param col_rows: List of row indices where each column has non-zeros.
+    :type col_rows: List[List[int]]
+    :param n_rows: Total number of rows in the matrix.
+    :type n_rows: int
+    :return: An array of color IDs per column and the total number of colors.
+    :rtype: Tuple[np.ndarray, int]
+    """
+    n_cols: int = len(col_rows)
+    row_cols: List[List[int]] = [list() for _ in range(n_rows)]
+    for j in range(n_cols):
+        for r in col_rows[j]:
+            row_cols[r].append(j)
+
+    adj: List[Set[int]] = [set() for _ in range(n_cols)]
+    for cols in row_cols:
+        m: int = len(cols)
+        for a in range(m):
+            ja: int = cols[a]
+            for b in range(a + 1, m):
+                jb: int = cols[b]
+                if jb != ja:
+                    adj[ja].add(jb)
+                    adj[jb].add(ja)
+                else:
+                    pass
+
+    degrees: np.ndarray = np.array([len(adj[j]) for j in range(n_cols)], dtype=np.int32)
+    order: List[int] = list(np.argsort(-degrees, kind="stable"))
+    colors: np.ndarray = -np.ones(n_cols, dtype=np.int32)
+    max_color: int = -1
+    used: np.ndarray = np.zeros(n_cols, dtype=np.bool_)
+
+    for j in order:
+        used[:] = False
+        for nbj in adj[j]:
+            c: int = int(colors[nbj])
+            if c >= 0:
+                used[c] = True
+            else:
+                pass
+
+        c_iter: int = 0
+        while c_iter < n_cols and used[c_iter]:
+            c_iter += 1
+
+        colors[j] = c_iter
+        if c_iter > max_color:
+            max_color = c_iter
+        else:
+            pass
+
+    return colors, int(max_color + 1)
 
 class BoundaryUpdaterInterface:
     __slots__ = ()
@@ -268,6 +440,239 @@ class AdBacktrackingResidualEvaluator:
             residual_out=out_res,
         )
 
+class SparseADJacobian:
+    """
+    Sparse Jacobian evaluator with DEBUG TIMING.
+    """
+    __slots__ = [
+        'equations', 'variables', 'parameters', 'method', 'use_cse', 'dtype',
+        'n_rows', 'n_cols', 'var_map', 'param_map', 'col_rows', 'J',
+        'colors', 'n_colors', 'color_groups', 'color_ptr', 'color_cols',
+        'col_ptr', 'row_idx', 'data_idx', '_compiler', '_ad_kernel', '_master_dispatcher',
+        '_seed_matrix', '_jvp_work_buffer', '_data_buffer'
+    ]
+
+    def __init__(self,
+                 equations: List[Any],
+                 variables: List[Any],
+                 parameters: List[Any],
+                 method: DynamicIntegrationMethod,
+                 use_cse: bool = True,
+                 dtype: Any=np.float64)-> None:
+
+        t_start = time.perf_counter()
+        print_enabled: bool = False
+
+        self.equations = equations
+        self.variables = variables
+        self.parameters = parameters
+        self.method = method
+        self.use_cse = use_cse
+        self.dtype = dtype
+
+        self.n_rows = len(equations)
+        self.n_cols = len(variables)
+
+        self.var_map: Dict[int, int] = dict()
+        for i, v in enumerate(variables):
+            self.var_map[v.uid] = i
+
+        self.param_map: Dict[int, int] = dict()
+        for i, p in enumerate(parameters):
+            self.param_map[p.uid] = i
+
+        t_maps: float = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Debug] Maps built in {t_maps - t_start:.4f}s")
+
+        # 1) Sparsity Detection
+        col_rows: List[List[int]] = [list() for _ in range(self.n_cols)]
+
+        count_edges: int = 0
+        for r, eq in enumerate(equations):
+            stack: List[Any] = list()
+            stack.append(eq)
+            visited: Set[int] = set()
+            uids: Set[int] = set()
+
+            while stack:
+                n: Any = stack.pop()
+                if id(n) in visited:
+                    pass
+                else:
+                    visited.add(id(n))
+
+                    match n:
+                        case Var(uid=u, base_var=bv):
+                            uids.add(u)
+                            if bv is not None:
+                                uids.add(bv.uid)
+                            else:
+                                pass
+                        case BinOp(left=l, right=r_node):
+                            stack.append(l)
+                            stack.append(r_node)
+                        case UnOp(operand=op):
+                            stack.append(op)
+                        case Func(arg=a):
+                            stack.append(a)
+                        case _:
+                            pass
+
+            for uid in uids:
+                j: int | None = self.var_map.get(uid, None)
+                if j is not None:
+                    col_rows[j].append(r)
+                    count_edges += 1
+                else:
+                    pass
+
+        self.col_rows = [sorted(set(rows)) for rows in col_rows]
+
+        t_sparsity = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Debug] Sparsity Analysis done in {t_sparsity - t_maps:.4f}s. Edges found: {count_edges}")
+
+        # 2) CSC Structure
+        indptr = np.zeros(self.n_cols + 1, dtype=np.int32)
+        nnz = 0
+        for j in range(self.n_cols):
+            nnz += len(self.col_rows[j])
+            indptr[j + 1] = nnz
+
+        indices = np.empty(nnz, dtype=np.int32)
+        data = np.zeros(nnz, dtype=self.dtype)
+        k = 0
+        for j in range(self.n_cols):
+            for r in self.col_rows[j]:
+                indices[k] = r
+                k += 1
+
+        self.J = csc_matrix((data, indices, indptr), shape=(self.n_rows, self.n_cols))
+
+        t_csc = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Debug] CSC Matrix built in {t_csc - t_sparsity:.4f}s")
+
+        # 3) Coloring
+        self.colors, self.n_colors = greedy_color_columns(self.col_rows, self.n_rows)
+        groups: List[List[int]] = [list() for _ in range(self.n_colors)]
+        for j in range(self.n_cols):
+            groups[self.colors[j]].append(j)
+        self.color_groups = groups
+
+        t_color = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Debug] Graph Coloring done in {t_color - t_csc:.4f}s. Colors: {self.n_colors}")
+
+        # 4) Precompute scatter map
+        color_cols: List[int] = list()
+        color_ptr = np.zeros(self.n_colors + 1, dtype=np.int32)
+        for c in range(self.n_colors):
+            color_ptr[c] = len(color_cols)
+            color_cols.extend(self.color_groups[c])
+        color_ptr[self.n_colors] = len(color_cols)
+
+        col_ptr = np.zeros(len(color_cols) + 1, dtype=np.int32)
+        total_map = 0
+        for kk, j in enumerate(color_cols):
+            total_map += len(self.col_rows[j])
+            col_ptr[kk + 1] = total_map
+
+        row_idx = np.empty(total_map, dtype=np.int32)
+        data_idx = np.empty(total_map, dtype=np.int32)
+        pos = 0
+        indptr_arr = self.J.indptr
+        for kk, j in enumerate(color_cols):
+            base = indptr_arr[j]
+            rows = self.col_rows[j]
+            for local, r in enumerate(rows):
+                row_idx[pos] = r
+                data_idx[pos] = base + local
+                pos += 1
+
+        self.color_ptr = color_ptr
+        self.color_cols = np.asarray(color_cols, dtype=np.int32)
+        self.col_ptr = col_ptr
+        self.row_idx = row_idx
+        self.data_idx = data_idx
+
+        t_scatter = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Debug] Scatter Map built in {t_scatter - t_color:.4f}s")
+
+        # 5) Compile Optimization: one generic eager AD kernel reused across colors.
+        self._compiler = EagerEquationCompiler(variables=variables, parameters=parameters, method=method)
+
+        if print_enabled:
+            print(f"   [AD-Opt] Compiling one generic AD kernel for {self.n_colors} colors...")
+        t_comp_start = time.perf_counter()
+
+        k_name = f"ad_step_generic_{self.method.name}_{self.n_rows}_{self.n_cols}"
+        py_ad, signature_tpe = self._compiler.compile_ad_kernel(
+            equations,
+            func_name=k_name,
+            use_cse=use_cse,
+            active_indices=None,
+        )
+
+        self._ad_kernel = _safe_njit(py_ad, cache=True, fastmath=True, signature=signature_tpe)
+        self._master_dispatcher = _compile_master_jacobian_kernel(self._ad_kernel, self.n_colors)
+
+        self._seed_matrix = np.zeros((self.n_colors, self.n_cols), dtype=self.dtype)
+        for c in range(self.n_colors):
+            self._seed_matrix[c, self.color_groups[c]] = 1.0
+
+        self._jvp_work_buffer = np.zeros((self.n_colors, self.n_rows), dtype=self.dtype)
+        self._data_buffer = self.J.data
+
+        t_comp_end = time.perf_counter()
+        if print_enabled:
+            print(f"   [AD-Opt] Generic kernel compiled in {t_comp_end - t_comp_start:.4f}s")
+            print(f"   [AD-Debug] Total Init Time: {t_comp_end - t_start:.4f}s")
+
+    def __call__(self,
+                 states: np.ndarray,
+                 params: np.ndarray,
+                 history: np.ndarray,
+                 d_history: np.ndarray,
+                 h: float,
+                 history2: Union[np.ndarray | None] = None) -> csc_matrix:
+        """
+        Evaluates the AD Jacobian.
+
+        :param states: Current states.
+        :type states: np.ndarray
+        :param params: Current parameters.
+        :type params: np.ndarray
+        :param history: State history.
+        :type history: np.ndarray
+        :param d_history: Derivative history.
+        :type d_history: np.ndarray
+        :param h: Time step.
+        :type h: float
+        :param history2: Secondary state history.
+        :type history2: np.ndarray | None
+        :return: Evaluated sparse matrix.
+        :rtype: csc_matrix
+        """
+
+        self._master_dispatcher(
+            states,
+            self._seed_matrix,
+            params,
+            history,
+            d_history,
+            h,
+            history2,
+            self._data_buffer,
+            self.color_ptr,
+            self.col_ptr,
+            self.row_idx,
+            self.data_idx,
+            self._jvp_work_buffer,
+        )
+        return self.J
 
 class JitAdSolver:
     __slots__ = [
@@ -504,9 +909,6 @@ class JitAdSolver:
         """
         t_start = time.time()
         method = self.method
-        # Resolve diagnostic labels once, including the backward-Euler BDF2 startup.
-        method_label: str = method.value
-        backward_euler_label: str = DynamicIntegrationMethod.DaeBackEuler.value
 
         converged: bool = True
         well_initialized: bool = True
@@ -539,9 +941,9 @@ class JitAdSolver:
 
         use_dense_solver = (n_eqs <= self.dense_threshold)
 
-        pr = profile.Profile()
-        pr.disable()
-        pr.enable()
+        # pr = profile.Profile()
+        # pr.disable()
+        # pr.enable()
 
         t = np.linspace(self.t0, self.t_end, self.steps + 1, dtype=np.float64)
         self.t = t
@@ -556,8 +958,8 @@ class JitAdSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
-        # Detect optional callbacks once for the selected updater and run.
-        boundary_capabilities: EmtBoundaryCapabilities = EmtBoundaryCapabilities(active_boundary_updater)
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         self.y[0, :] = x0.copy()
         self.dy[0, :] = dx0.copy()
@@ -648,9 +1050,7 @@ class JitAdSolver:
         jacobian_evaluation_count: int = 0
         aligned_substep_count: int = 0
 
-        linear_system_saved: bool = False
         for i in range(self.steps):
-            print("step_" + str(i) + "\n")
 
             if self._progress_signal is not None:
                 self.problem.report_progress2(i, self.steps)
@@ -721,8 +1121,6 @@ class JitAdSolver:
                 effective_method: DynamicIntegrationMethod = (
                     DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
                 )
-                # Reuse the selected label across every Newton iteration of this step.
-                effective_method_label: str = backward_euler_label if bdf2_startup_pending else method_label
                 kernel_list = self.jit_kernels_ad[effective_method]
                 current_jacobian = self.jit_jacobian_ad[effective_method]
 
@@ -745,13 +1143,18 @@ class JitAdSolver:
                 else:
                     newton_iteration_count = 0
                 for k in range(newton_iteration_count):
+                    # Check in Python, outside fastmath, before assembling a candidate.
+                    if not np.all(np.isfinite(x_iter)):
+                        break
+                    else:
+                        pass
                     total_newton_iterations += 1
                     ctx = NewtonSolveContext(
                         t=float(t_curr),
                         step_idx=int(i),
                         newton_iter=int(k),
                         phase="jit_ad",
-                        method=effective_method_label,
+                        method=str(effective_method),
                     )
 
                     # The residual buffer is reused across Newton iterations so
@@ -767,6 +1170,12 @@ class JitAdSolver:
                         x_prev2=x_prev2,
                         residual_out=res,
                     )
+
+                    # The compiled norm may hide NaN entries; inspect the full buffer.
+                    if not np.all(np.isfinite(res)):
+                        break
+                    else:
+                        pass
 
                     if res_norm_inf < self._newton_tolerance:
                         substep_converged = True
@@ -791,36 +1200,20 @@ class JitAdSolver:
                     )
                     jacobian_evaluation_count += 1
 
-                    # # Export first system needing Newton correction.
-                    # if not linear_system_saved:
-                    #     sp.save_npz("J_for_benchmark_Grid_for_loads.npz", J.tocsc())
-                    #     np.savez("F_for_benchmark_Grid_for_loads.npz", F=-res, res=res)
-                    #     linear_system_saved = True
-                    # else:
-                    #     pass
-
-                    # Skip the optional algebraic-block check independently of other diagnostics.
-                    if diag_cfg.enable_index1_check:
+                    if diagnostics_enabled:
                         maybe_check_index1(J, n_states, ctx=ctx, config=diag_cfg)
-                    else:
-                        pass
 
-                    try:
-                        if use_dense_solver:
-                            dense_J = J.toarray()
-                            if diagnostics_enabled:
-                                delta = dense_solve(dense_J, -res, ctx)
-                            else:
-                                delta = np.linalg.solve(dense_J, -res)
+                    if use_dense_solver:
+                        dense_J = J.toarray()
+                        if diagnostics_enabled:
+                            delta = dense_solve(dense_J, -res, ctx)
                         else:
-                            if diagnostics_enabled:
-                                delta = sparse_solve(J, -res, ctx)
-                            else:
-                                delta = sp.linalg.spsolve(J, -res)
-                    except (FloatingPointError, np.linalg.LinAlgError):
-                        # Reject numerical solve failures through the existing boundary
-                        # resolution path before committing any candidate or history.
-                        break
+                            delta = np.linalg.solve(dense_J, -res)
+                    else:
+                        if diagnostics_enabled:
+                            delta = sparse_solve(J, -res, ctx)
+                        else:
+                            delta = sp.linalg.spsolve(J, -res)
 
                     if diag_cfg.enable_backtracking:
                         backtracking_residual_evaluator.set_context(
@@ -860,7 +1253,6 @@ class JitAdSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
-                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass
@@ -934,9 +1326,9 @@ class JitAdSolver:
             print(f"JIT (AD) Finished: {time.time() - t_start:.4f}s")
         else:
             pass
-
-        pr.disable()
-        pr.dump_stats("profile_grid_for_loads_simulation_1_second_v6.pstat")
+        #
+        # pr.disable()
+        # pr.dump_stats("profile_grid_for_loads_simulation_1_second_v4.pstat")
         return t[:completed_samples].copy(), self.y[:completed_samples, :].copy(), self.dy[:completed_samples, :].copy(), well_initialized, converged
 
     def get_backend_build_stats(self) -> Dict[str, float]:

@@ -1785,6 +1785,7 @@ def build_rms_control_library_branch() -> Dict[str, object]:
 
     standard_category_map: tuple[tuple[str, str], ...] = (
         ("Governors", "Governors"),
+        ("Voltage compensators", "Reactive power and voltage"),
         ("Excitation systems", "Exciters"),
         ("Excitation limiters", "Limiters"),
         ("Power system stabilizers", "Stabilizers"),

@@ -5294,7 +5294,9 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     # Optional sequence data from type (best-effort, may not exist in all exports)
     if typsym is not None:
         r1 = typsym.rstr * baseMVA / snom
-        x1 = typsym.xstr * baseMVA / snom
+        # ``xstr`` is not part of every PowerFactory TypSym export.  Preserve
+        # the legacy zero fallback when that optional column is absent.
+        x1 = float(typsym.xstr or 0.0) * baseMVA / snom
 
         if r1 != 0.0 or x1 != 0.0:
             gen.R1 = float(r1)

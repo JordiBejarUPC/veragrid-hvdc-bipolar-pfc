@@ -7692,7 +7692,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         if isinstance(self.api_object, BranchParent):
 
-            # connect bus variables
+            # Preserve branch-side references while copying the live bus identities.
 
             # get bus variables for bus from
             if self.api_object.bus_from.is_dc:
@@ -7702,13 +7702,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     Vf_dc_working_block: Var = self.var_factory.add_var(
                         name="Vf_dc",
-                        reference=Vf_dc.ref,
+                        reference=VarPowerFlowReferenceType.Vf_dc,
                         network_conn=Vf_dc.network_conn,
                         uid=Vf_dc.uid,
                     )
                     self.main_block.in_vars.append(Vf_dc_working_block)
                     self.main_block.external_mapping.update(
-                        dict(((VarPowerFlowReferenceType.Vdc, Vf_dc_working_block),)))
+                        dict(((VarPowerFlowReferenceType.Vf_dc, Vf_dc_working_block),)))
                     # add connection variables (currents)
                     If_dc = self.var_factory.add_var('net_conn_If_dc', VarPowerFlowReferenceType.If_dc, True)
                     self.main_block.out_vars.append(If_dc)
@@ -7722,7 +7722,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vf_N_working_block: Var = self.var_factory.add_var(
                         name="vf_N",
-                        reference=vf_N.ref,
+                        reference=VarPowerFlowReferenceType.vf_N,
                         network_conn=vf_N.network_conn,
                         uid=vf_N.uid,
                     )
@@ -7739,7 +7739,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vf_A_working_block: Var = self.var_factory.add_var(
                         name="vf_A",
-                        reference=vf_A.ref,
+                        reference=VarPowerFlowReferenceType.vf_A,
                         network_conn=vf_A.network_conn,
                         uid=vf_A.uid,
                     )
@@ -7756,7 +7756,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vf_B_working_block: Var = self.var_factory.add_var(
                         name="vf_B",
-                        reference=vf_B.ref,
+                        reference=VarPowerFlowReferenceType.vf_B,
                         network_conn=vf_B.network_conn,
                         uid=vf_B.uid,
                     )
@@ -7773,7 +7773,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vf_C_working_block: Var = self.var_factory.add_var(
                         name="vf_C",
-                        reference=vf_C.ref,
+                        reference=VarPowerFlowReferenceType.vf_C,
                         network_conn=vf_C.network_conn,
                         uid=vf_C.uid,
                     )
@@ -7795,7 +7795,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     Vt_dc_working_block: Var = self.var_factory.add_var(
                         name="Vt_dc",
-                        reference=Vt_dc.ref,
+                        reference=VarPowerFlowReferenceType.Vt_dc,
                         network_conn=Vt_dc.network_conn,
                         uid=Vt_dc.uid,
                     )
@@ -7816,7 +7816,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vt_N_working_block: Var = self.var_factory.add_var(
                         name="vt_N",
-                        reference=vt_N.ref,
+                        reference=VarPowerFlowReferenceType.vt_N,
                         network_conn=vt_N.network_conn,
                         uid=vt_N.uid,
                     )
@@ -7833,7 +7833,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vt_A_working_block: Var = self.var_factory.add_var(
                         name="vt_A",
-                        reference=vt_A.ref,
+                        reference=VarPowerFlowReferenceType.vt_A,
                         network_conn=vt_A.network_conn,
                         uid=vt_A.uid,
                     )
@@ -7850,7 +7850,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vt_B_working_block: Var = self.var_factory.add_var(
                         name="vt_B",
-                        reference=vt_B.ref,
+                        reference=VarPowerFlowReferenceType.vt_B,
                         network_conn=vt_B.network_conn,
                         uid=vt_B.uid,
                     )
@@ -7867,7 +7867,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     # Keep the bus identity while giving the working block its own variable.
                     vt_C_working_block: Var = self.var_factory.add_var(
                         name="vt_C",
-                        reference=vt_C.ref,
+                        reference=VarPowerFlowReferenceType.vt_C,
                         network_conn=vt_C.network_conn,
                         uid=vt_C.uid,
                     )

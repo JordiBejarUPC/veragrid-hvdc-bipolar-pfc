@@ -241,6 +241,34 @@ def _implements_commit_boundary_api(boundary_updater: Any) -> bool:
             pass
     return False
 
+
+class BoundaryUpdaterCapabilities:
+    """
+    Optional APIs of one boundary updater, resolved once per simulation.
+
+    The forced-event and step-resolution checks inspect dir(), which lists every attribute of a large problem
+    object; solvers resolve the capabilities once, when they choose the updater, instead of on every substep.
+    This relies on the optional APIs being defined by the updater's class, not added to an instance during a run.
+    """
+
+    __slots__ = ("forced_event_time", "step_resolution", "commit_boundary")
+
+    def __init__(self, boundary_updater: Any) -> None:
+        """
+        Resolve the optional APIs of a boundary updater.
+
+        :param boundary_updater: Boundary updater instance, or None.
+        """
+        if boundary_updater is None:
+            self.forced_event_time: bool = False
+            self.step_resolution: bool = False
+            self.commit_boundary: bool = False
+        else:
+            self.forced_event_time = _implements_forced_event_time_api(boundary_updater)
+            self.step_resolution = _implements_step_resolution_api(boundary_updater)
+            self.commit_boundary = _implements_commit_boundary_api(boundary_updater)
+
+
 def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> float:
     """
     Return the sorting key of one EMT runtime-event specification.
@@ -249,54 +277,6 @@ def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> 
     :return: Event start time.
     """
     return float(event_spec["time"])
-
-
-
-class EmtBoundaryCapabilities:
-    """Store boundary callback capabilities for one simulation run."""
-
-    __slots__ = ("_forced_event_time", "_step_resolution", "_commit_boundary")
-
-    def __init__(self, boundary_updater: EmtBoundaryUpdateProtocol | None) -> None:
-        """Inspect the selected updater once before entering the time loop.
-
-        :param boundary_updater: Updater selected for this simulation run.
-        :return: None.
-        """
-        # Callback availability is fixed while this updater owns the run.
-        self._forced_event_time: bool = False
-        self._step_resolution: bool = False
-        self._commit_boundary: bool = False
-        if boundary_updater is not None:
-            self._forced_event_time = _implements_forced_event_time_api(boundary_updater)
-            self._step_resolution = _implements_step_resolution_api(boundary_updater)
-            self._commit_boundary = _implements_commit_boundary_api(boundary_updater)
-        else:
-            pass
-
-    @property
-    def forced_event_time(self) -> bool:
-        """Return whether forced event alignment is supported.
-
-        :return: Whether the updater exposes the event-time callback.
-        """
-        return self._forced_event_time
-
-    @property
-    def step_resolution(self) -> bool:
-        """Return whether transactional step resolution is supported.
-
-        :return: Whether the updater exposes the resolution callback.
-        """
-        return self._step_resolution
-
-    @property
-    def commit_boundary(self) -> bool:
-        """Return whether accepted boundary states can be committed.
-
-        :return: Whether the updater exposes the commit callback.
-        """
-        return self._commit_boundary
 
 
 def resolve_solver_boundary_updater(
@@ -321,7 +301,7 @@ def get_solver_forced_event_time(
         boundary_updater: EmtBoundaryUpdateProtocol | None,
         t_prev: float,
         t_target: float,
-    capabilities: EmtBoundaryCapabilities | None = None,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
 ) -> float | None:
     """
     Query the next forced-alignment event time if the updater exposes it.
@@ -329,10 +309,10 @@ def get_solver_forced_event_time(
     Legacy boundary updaters that only implement ``update()`` are treated as
     having no forced event alignment requirements.
 
-    :param boundary_updater: Updater selected for the simulation.
-    :param t_prev: Previous accepted time.
-    :param t_target: Requested step target.
-    :param capabilities: Optional capabilities prepared for this updater.
+    :param boundary_updater: Effective boundary updater used by the solver.
+    :param t_prev: Last accepted time.
+    :param t_target: Macro-step target time.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here when None.
     :return: Next forced event time, or None.
     """
     if boundary_updater is None:
@@ -340,10 +320,13 @@ def get_solver_forced_event_time(
     else:
         pass
 
-    # Direct callers may omit the cache; simulation loops always provide it.
-    supports_event_time: bool = (capabilities.forced_event_time if capabilities is not None
-                                 else _implements_forced_event_time_api(boundary_updater))
-    if supports_event_time:
+    implements_api: bool
+    if capabilities is None:
+        implements_api = _implements_forced_event_time_api(boundary_updater)
+    else:
+        implements_api = capabilities.forced_event_time
+
+    if implements_api:
         pass
     else:
         return None
@@ -362,7 +345,7 @@ def resolve_solver_boundary_step(
         params: Vec,
         committed_time: float | None = None,
         committed_state: Vec | None = None,
-        capabilities: EmtBoundaryCapabilities | None = None,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
 ) -> float | None:
     """Resolve a prepared external boundary step when the updater supports it.
 
@@ -373,28 +356,39 @@ def resolve_solver_boundary_step(
     :param accepted: Whether the EMT Newton step converged.
     :param params: Full runtime-parameter vector receiving resolved outputs.
     :param committed_time: Accepted boundary time for sample-and-hold runtimes.
-    :param capabilities: Optional capabilities prepared for this updater.
     :param committed_state: Accepted state for sample-and-hold inputs.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here, only when
+        needed, when None.
     :return: Earlier state-event retry time, or ``None``.
     """
 
     if boundary_updater is None:
         retry_time: float | None = None
     else:
-        # Reuse preparation-time capabilities without inspecting the updater.
-        supports_resolution: bool = (capabilities.step_resolution if capabilities is not None
-                                     else _implements_step_resolution_api(boundary_updater))
-        if supports_resolution:
+        step_resolution: bool
+        if capabilities is None:
+            step_resolution = _implements_step_resolution_api(boundary_updater)
+        else:
+            step_resolution = capabilities.step_resolution
+
+        if step_resolution:
             retry_time = boundary_updater.resolve_step(
                 accepted=accepted,
                 params=params,
             )
         else:
             retry_time = None
+    commit_boundary: bool
     if (accepted and retry_time is None and boundary_updater is not None
-            and committed_time is not None and committed_state is not None
-            and (capabilities.commit_boundary if capabilities is not None
-                 else _implements_commit_boundary_api(boundary_updater))):
+            and committed_time is not None and committed_state is not None):
+        if capabilities is None:
+            commit_boundary = _implements_commit_boundary_api(boundary_updater)
+        else:
+            commit_boundary = capabilities.commit_boundary
+    else:
+        commit_boundary = False
+
+    if commit_boundary:
         boundary_updater.commit_boundary(float(committed_time), committed_state, params)
     else:
         pass

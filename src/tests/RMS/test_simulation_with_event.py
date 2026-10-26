@@ -23,7 +23,7 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_mod
 from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicIntegrationMethod, RmsInitializationMethod, SparseSolver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import get_sparse_lu_provider_status
+from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_sparse_lu_provider_status
 import VeraGridEngine.api as gce
 from tests.RMS.test_rms_sparse_lu_selection import CountingProvider
 

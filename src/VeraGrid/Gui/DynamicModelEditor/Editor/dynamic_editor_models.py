@@ -222,8 +222,6 @@ def copy_block_state(source_block: Block, target_block: Block) -> None:
     target_block.procedural_logic = source_block.procedural_logic
     target_block.connection_intents = source_block.connection_intents
     target_block.dynamic_model_contract = source_block.dynamic_model_contract
-    target_block._modal_template_kind = source_block._modal_template_kind
-    target_block._modal_template_config = source_block._modal_template_config
     target_block._jmarti_fit_bundle = source_block._jmarti_fit_bundle
     target_block._jmarti_runtime_data = source_block._jmarti_runtime_data
     target_block.diagram = source_block.diagram

@@ -653,6 +653,47 @@ def _build_dgs_elmgenstat_rms_template(
     return template
 
 
+def _build_dgs_elmsym_fixed_injection_rms_template(
+        circuit: MultiCircuit,
+        device_tpe: DeviceType,
+) -> RmsModelTemplate:
+    """Build an algebraic fallback for an unresolved ElmSym source.
+
+    The fallback has the same constant-power equations as the generic load
+    shell, but its static parameter contract belongs to Generator/Battery.
+    Using generator-specific keys lets the normal device mapper provide P/Q
+    without teaching every Generator model about load-only Pl0/Ql0 keys.
+
+    :param circuit: Circuit owning the shared variable factory.
+    :param device_tpe: Generator or battery presentation type.
+    :return: Fixed-injection RMS shell with generator P/Q mappings.
+    """
+    template: RmsModelTemplate = get_load_rms_template(
+        vfactory=circuit.var_factory,
+        name="DGS unresolved ElmSym fixed injection RMS shell",
+    )
+    template.tpe = device_tpe
+    block: Block
+    for block in template.block.get_all_blocks():
+        active_power: Var | None = block.api_obj_mapping.pop(
+            ParamPowerFlowReferenceType.Pl0,
+            None,
+        )
+        reactive_power: Var | None = block.api_obj_mapping.pop(
+            ParamPowerFlowReferenceType.Ql0,
+            None,
+        )
+        if active_power is not None:
+            block.api_obj_mapping[
+                ParamPowerFlowReferenceType.generator_p_pu
+            ] = active_power
+        if reactive_power is not None:
+            block.api_obj_mapping[
+                ParamPowerFlowReferenceType.generator_q_pu
+            ] = reactive_power
+    return template
+
+
 def _find_registered_thevenin_template(
         circuit: MultiCircuit,
         resistance_pu: float,
@@ -923,9 +964,9 @@ def _build_dgs_default_rms_template(
                                 ):
                                     # Do not fabricate dynamics for an
                                     # unresolved exported synchronous source.
-                                    template = get_load_rms_template(
-                                        vfactory=circuit.var_factory,
-                                        name="DGS unresolved ElmSym fixed injection RMS shell",
+                                    template = _build_dgs_elmsym_fixed_injection_rms_template(
+                                        circuit=circuit,
+                                        device_tpe=device.device_type,
                                     )
                                 elif isinstance(device, (Generator, Battery)):
                                     template = get_genrow_rms_template(

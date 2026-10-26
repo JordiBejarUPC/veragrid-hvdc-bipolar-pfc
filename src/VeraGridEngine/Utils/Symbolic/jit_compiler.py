@@ -48,7 +48,7 @@ import scipy.sparse as sp
 from collections import defaultdict
 
 #RMS
-from VeraGridEngine.Utils.Symbolic.symbolic import expression2numba, get_expression_vars
+from VeraGridEngine.Utils.Symbolic.symbolic import _precedence, expression2numba, get_expression_vars
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
@@ -93,6 +93,16 @@ class GeneratedKernelCacheEntry:
         :rtype: object
         """
         return self._signature_tpe
+
+
+def _get_cse_candidate_benefit(candidate: Tuple[int, str]) -> int:
+    """
+    Return the benefit of one CSE candidate, the only key used to order candidates.
+
+    :param candidate: Pair ``(benefit, expression_hash)``.
+    :return: Benefit (occurrences times complexity).
+    """
+    return candidate[0]
 
 
 def _get_cse_sort_key(entry: Tuple[str, str]) -> int:
@@ -657,8 +667,19 @@ def _compile_to_file(full_source: str, func_name: str) -> Callable:
     filepath = os.path.join(cache_dir, filename)
 
     if not os.path.exists(filepath):
-        with open(filepath, "w") as f:
-            f.write(full_content)
+        # Write a private temporary file and rename it, so a concurrent process sharing the cache
+        # directory never imports a partially written kernel.
+        temporary_path: str = f"{filepath}.{os.getpid()}.tmp"
+        Path(temporary_path).write_text(full_content)
+        try:
+            os.replace(temporary_path, filepath)
+        except OSError:
+            # Windows refuses to replace a file another process holds open. The name is the content
+            # hash, so an existing file already holds this kernel: keep it and drop ours.
+            if os.path.exists(filepath):
+                os.remove(temporary_path)
+            else:
+                raise
 
     if mod_name in sys.modules:
         return sys.modules[mod_name].__dict__[func_name]
@@ -1139,7 +1160,11 @@ class SubexpressionAnalyzer:
                 benefit = count * complexity
                 candidates.append((benefit, expr_hash))
 
-        candidates.sort(reverse=True)
+        # Sort by benefit only: the sort is stable and expr_counts keeps first-occurrence order, so
+        # equal-benefit candidates are numbered in equation order. Breaking ties by the expression
+        # hash would follow the random variable uids, change the generated source in every process
+        # and defeat the content-addressed numba disk cache.
+        candidates.sort(key=_get_cse_candidate_benefit, reverse=True)
         temp_vars: Dict[str, str] = dict()
         for i, (_, expr_hash) in enumerate(candidates):
             temp_vars[expr_hash] = f"_t{i}"
@@ -1374,11 +1399,16 @@ class SymbolicToPythonVisitor:
         self._str_cache: Dict[Tuple[int, int], str] = dict()
 
     def _prec(self, node: Expr) -> int:
-        """Return precedence of a node. Non-operators get 'infinite' precedence."""
-        # BinOp nodes define precedence; everything else we treat as atomic.
-        if isinstance(node, BinOp):
-            return self.OP_PRECEDENCE.get(node.op, 0)
-        return 10 ** 9
+        """
+        Return the precedence of a node with the shared expression rule (symbolic._precedence).
+
+        A unary expression or a negative literal binds weaker than '**', so it is
+        parenthesized as an operand of '**', exactly as expression2numba does.
+
+        :param node: Symbolic expression node.
+        :return: Precedence value.
+        """
+        return _precedence(node)
 
     def _maybe_parenthesize(self,
                             code: str,
@@ -1993,11 +2023,25 @@ class ADVisitor(SymbolicToPythonVisitor):
         rv, rd = self.visit(node.right, curr_prec)
         op = node.op
 
+        # Non-associative operators keep an equal-precedence right operand in
+        # parentheses, as the residual visitor does; literals are never wrapped.
+        right_needs_parentheses: bool = (
+            (op == '-' or op == '/')
+            and isinstance(node.right, BinOp)
+            and self.OP_PRECEDENCE.get(node.right.op, 0) == curr_prec
+            and not _is_zero(rv)
+            and not _is_one(rv)
+        )
+        if right_needs_parentheses:
+            rv = f"({rv})"
+        else:
+            pass
+
         v = ""
         if op == '+':
             v = rv if _is_zero(lv) else (lv if _is_zero(rv) else f"{lv} + {rv}")
         elif op == '-':
-            v = lv if _is_zero(rv) else (f"-{rv}" if _is_zero(lv) else f"{lv} - {rv}")
+            v = lv if _is_zero(rv) else (f"-({rv})" if _is_zero(lv) else f"{lv} - {rv}")
         elif op == '*':
             v = "0.0" if (_is_zero(lv) or _is_zero(rv)) else (
                 rv if _is_one(lv) else (lv if _is_one(rv) else f"{lv} * {rv}"))
@@ -2031,14 +2075,32 @@ class ADVisitor(SymbolicToPythonVisitor):
             if not (_is_zero(ld) and _is_zero(rd)):
                 if isinstance(node.right, Const):
                     val = float(node.right.value)
-                    if val == 1.0:
+                    if val == 0.0:
+                        d = "0.0"
+                    elif val == 1.0:
                         d = ld
                     elif val == 2.0:
                         d = f"2.0*({lv})*({ld})"
                     else:
                         d = f"({val})*(({lv})**({val - 1}))*({ld})"
                 else:
-                    d = f"(({v}) * ( ({rd})*np.log({lv}) + ({rv})*({ld})/({lv}) ))"
+                    # d(u**v) = v*u**(v-1)*du + u**v*log(u)*dv. The base partial has
+                    # no log or division, so it holds wherever u**v is real (negative
+                    # or zero bases included). Each partial is emitted only for a
+                    # derivative that is not a literal zero and evaluated only when
+                    # that derivative is non-zero at run time, so log(u) or an
+                    # infinite u**(v-1) never multiplies a zero seed.
+                    base_term: str = "0.0"
+                    if not _is_zero(ld):
+                        base_term = f"(0.0 if ({ld}) == 0.0 else ({rv})*(({lv})**(({rv}) - 1.0))*({ld}))"
+                    else:
+                        pass
+                    exponent_term: str = "0.0"
+                    if not _is_zero(rd):
+                        exponent_term = f"(0.0 if ({rd}) == 0.0 else ({v})*np.log({lv})*({rd}))"
+                    else:
+                        pass
+                    d = exponent_term if base_term == "0.0" else (base_term if exponent_term == "0.0" else f"({base_term} + {exponent_term})")
 
         return (f"({v})", f"({d})") if curr_prec < prec else (v, d)
 
