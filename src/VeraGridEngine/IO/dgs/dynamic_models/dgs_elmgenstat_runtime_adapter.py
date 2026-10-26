@@ -198,55 +198,84 @@ def is_dgs_elmgenstat_direct_slot_contract(
 def _find_direct_elmgenstat_current_reference_pair(
         direct_result: DgsDirectRootBuildResult,
 ) -> Tuple[Var | None, Var | None]:
-    """Resolve current commands from one exact transient controller slot.
+    """Resolve the current commands cabled to the ElmGenstat slot ports.
 
-    :param direct_result: Direct root with slot-to-child lookup.
+    The frame wires the equipment ports by ``BlkSig`` ordinal, so each port
+    holds the exact controller output whatever its label. Only the current
+    source model is supported: any other cabled TechRef input selects a model
+    this adapter does not build. With the Model attribute left "According to
+    connected input signals", an open ``simModel`` input is zero and selects
+    the current source even when the voltage references are also cabled
+    (TechRef Static Generator, section 6). Port outputs are not produced yet,
+    so a slot whose outputs feed a controller is not supported either.
+
+    :param direct_result: Direct root with slot-to-port lookup.
     :return: Active and reactive command variables, or two ``None`` values.
     """
     direct_entry: ElmCompInstanceEntry
-    child_block: Block | None
-    active_reference: Var | None = None
-    reactive_reference: Var | None = None
+    port_block: Block | None
+    child_block: Block
     child_output: Var
+    child_input: Var
+    produced_uids: Set[int] = set()
+    consumed_uids: Set[int] = set()
+    cabled_inputs: Dict[str, Var] = dict()
+
+    for child_block in direct_result.child_block_by_slot_id.values():
+        for child_output in child_block.out_vars:
+            produced_uids.add(child_output.uid)
+        else:
+            pass
+        for child_input in child_block.in_vars:
+            consumed_uids.add(child_input.uid)
+        else:
+            pass
+    else:
+        pass
 
     for direct_entry in direct_result.direct_entries:
-        if (
-                direct_entry.element_kind == "ElmGenstat"
-                or direct_entry.slot_id is None
-                or not set(["id_ref", "iq_ref"]).issubset(
-                    set(direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    ))
-                )
-        ):
+        if direct_entry.element_kind != "ElmGenstat" or direct_entry.slot_id is None:
             pass
         else:
-            child_block = direct_result.child_block_by_slot_id.get(
+            port_block = direct_result.equipment_block_by_slot_id.get(
                 direct_entry.slot_id,
                 None,
             )
-            if child_block is None:
-                pass
+            port_names: List[str] = direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+            if (
+                    port_block is None
+                    or len(port_block.in_vars) != len(port_names)
+                    or any(port_output.uid in consumed_uids for port_output in port_block.out_vars)
+            ):
+                return None, None
             else:
-                for child_output in child_block.out_vars:
-                    if child_output.name in ("id_ref", "idref"):
-                        if active_reference is None:
-                            active_reference = child_output
-                        else:
-                            return None, None
+                port_index: int
+                port_name: str
+                for port_index, port_name in enumerate(port_names):
+                    if port_block.in_vars[port_index].uid not in produced_uids:
+                        pass
+                    elif port_name in cabled_inputs:
+                        # Two generator slots of one root cannot both command it.
+                        return None, None
                     else:
-                        if child_output.name in ("iq_ref", "iqref"):
-                            if reactive_reference is None:
-                                reactive_reference = child_output
-                            else:
-                                return None, None
-                        else:
-                            pass
+                        cabled_inputs[port_name] = port_block.in_vars[port_index]
                 else:
                     pass
     else:
         pass
-    return active_reference, reactive_reference
+
+    if (
+            "id_ref" not in cabled_inputs
+            or "iq_ref" not in cabled_inputs
+            or not set(cabled_inputs.keys()).issubset(
+                set(["id_ref", "iq_ref", "u1r_in", "u1i_in"])
+            )
+    ):
+        return None, None
+    else:
+        return cabled_inputs["id_ref"], cabled_inputs["iq_ref"]
 
 
 def _is_dgs_elmgenstat_runtime_adapter_contract(block: Block) -> bool:
@@ -699,7 +728,13 @@ def _collect_unowned_named_references(
         ])
         for equation_group in equation_groups:
             for equation in equation_group:
-                for equation_var in equation.get_vars():
+                # ``limfix`` and other inequalities are comparisons, which
+                # expose their variables through their scalar expression.
+                if isinstance(equation, Comparison):
+                    equation_expr: Expr = equation.to_expression()
+                else:
+                    equation_expr = equation
+                for equation_var in equation_expr.get_vars():
                     if (
                             _variable_matches_local_signal(
                                 variable=equation_var,
@@ -1835,10 +1870,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
     terminal_voltage_imaginary: Var = Var(name="Vt_i")
     terminal_current_real: Var = Var(name="It_r")
     terminal_current_imaginary: Var = Var(name="It_i")
-    power_factor_angle_reference: Var = Var(name="PFAref")
-    active_power_reference: Var = Var(name="Pref_in")
-    reactive_power_reference: Var = Var(name="Qext")
-    voltage_reference: Var = Var(name="Vref1")
     system_power_base: Var = Var(name="Sbase")
     equipment_power_base: Var = Var(name="Snom")
     epsilon: Var = Var(name="elmgenstat_epsilon")
@@ -1897,10 +1928,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
         id_ref * relative_angle_sine
         + iq_ref * relative_angle_cosine
     )
-    power_factor_angle_expression: Expr = sym.atan2(
-        reactive_power_equipment,
-        active_power_equipment,
-    )
 
     # Connect every exported measurement occurrence before the wrapper is
     # assembled. Missing optional slots remain explicit controller inputs.
@@ -1920,26 +1947,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
     _connect_named_controller_inputs(control_block, "It_r", terminal_current_real)
     _connect_named_controller_inputs(control_block, "ii", terminal_current_imaginary)
     _connect_named_controller_inputs(control_block, "It_i", terminal_current_imaginary)
-    power_factor_angle_connections: int = _connect_named_controller_inputs(
-        control_block,
-        "PFAref",
-        power_factor_angle_reference,
-    )
-    active_power_reference_connections: int = _connect_named_controller_inputs(
-        control_block,
-        "Pref_in",
-        active_power_reference,
-    )
-    reactive_power_reference_connections: int = _connect_named_controller_inputs(
-        control_block,
-        "Qext",
-        reactive_power_reference,
-    )
-    voltage_reference_connections: int = _connect_named_controller_inputs(
-        control_block,
-        "Vref1",
-        voltage_reference,
-    )
 
     equipment_signals: Dict[str, Var] = dict([
         ("Vm", terminal_voltage),
@@ -1952,10 +1959,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
         ("ui", terminal_voltage_imaginary),
         ("It_r", terminal_current_real),
         ("It_i", terminal_current_imaginary),
-        ("PFAref", power_factor_angle_reference),
-        ("Pref_in", active_power_reference),
-        ("Qext", reactive_power_reference),
-        ("Vref1", voltage_reference),
     ])
     # PowerFactory defines every genuinely disconnected graphical DSL input as
     # zero. Preserve that native baseline only after all physical measurements
@@ -2022,42 +2025,11 @@ def build_dgs_elmgenstat_rms_runtime_template(
     else:
         pass
 
-    # ElmComp exports operating-point references that remain constant until a
-    # user event changes them. Register only ports present in this DGS frame;
-    # their expressions are evaluated after the physical P/Q/V startup values
-    # are known and then retained as the normal runtime event baselines.
-    equipment_reference_values: Dict[Var, Expr] = dict()
-    if power_factor_angle_connections > 0:
-        equipment_reference_values[power_factor_angle_reference] = (
-            power_factor_angle_expression
-        )
-    else:
-        pass
-    if active_power_reference_connections > 0:
-        equipment_reference_values[active_power_reference] = active_power_equipment
-    else:
-        pass
-    if reactive_power_reference_connections > 0:
-        equipment_reference_values[reactive_power_reference] = (
-            reactive_power_equipment
-        )
-    else:
-        pass
-    if voltage_reference_connections > 0:
-        equipment_reference_values[voltage_reference] = terminal_voltage
-    else:
-        pass
-
     api_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict()
     api_mapping[ParamPowerFlowReferenceType.Sbase] = system_power_base
     api_mapping[ParamPowerFlowReferenceType.generator_snom_mva] = equipment_power_base
-    api_mapping[
-        ParamPowerFlowReferenceType.generator_rms_dq_reference_angle_delay_enabled
-    ] = dq_angle_delay_enabled
-    api_mapping[
-        ParamPowerFlowReferenceType
-        .generator_rms_dq_reference_angle_delay_time_constant
-    ] = dq_angle_delay_time_constant
+    # The dq angle delay stays disabled at its parameter defaults until the
+    # declarative ElmGenstat attribute mapping provides iDelay and Tdelay.
 
     wrapper_block: Block = Block(
         name=control_template.name,
@@ -2107,7 +2079,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
         # non-cyclic expressions after imported ``inc()`` and meter passes so
         # every RMS solver receives the same equipment-base operating point.
         post_init_seed_eqs=dict(initial_values),
-        event_dict=equipment_reference_values,
         parameters=dict([
             (system_power_base, Const(100.0)),
             (equipment_power_base, Const(100.0)),
@@ -2147,10 +2118,6 @@ def build_dgs_elmgenstat_rms_runtime_template(
         "Vt_i",
         "It_r",
         "It_i",
-        "PFAref",
-        "Pref_in",
-        "Qext",
-        "Vref1",
     ])
     # These direct algebraic shells are derived measurements, not independent
     # Newton guesses. Refresh them from their canonical wrapper equations after

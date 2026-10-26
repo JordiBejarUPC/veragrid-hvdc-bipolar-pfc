@@ -1513,9 +1513,12 @@ def _resolve_direct_slot_runtime_output_indices(
 ) -> List[int]:
     """Resolve one direct output connector ordinal to scalar runtime indices.
 
-    The instantiated block keeps the slot output order even when its private
-    variable names differ from the public slot names. Connector group widths
-    therefore provide the exact positional translation required for V2 FFS.
+    The cable ordinal addresses the ordered slot contract, and each declared
+    signal identifies its runtime output by name, as on the input side. A
+    block whose private variable names differ from the public slot names (V2
+    FFS) keeps the slot output order, so connector group widths then provide
+    the positional translation. The rule is chosen once per block, so two
+    cables can never resolve to the same output through different rules.
 
     :param entry: Direct root relation owning the typed slot interface.
     :param child_block: Materialized dynamic block behind that slot.
@@ -1527,6 +1530,36 @@ def _resolve_direct_slot_runtime_output_indices(
     )
     resolved_indices: List[int] = list()
     if 0 <= graphical_output_index < len(slot_output_groups):
+        # A block can order its outputs differently from its slot. When every
+        # declared signal names exactly one distinct runtime output, the names
+        # decide for the whole block.
+        runtime_index_by_name: Dict[str, int] = dict()
+        names_resolve: bool = True
+        output_group: List[str]
+        output_name: str
+        for output_group in slot_output_groups:
+            for output_name in output_group:
+                matching_runtime_indices: List[int] = list(
+                    runtime_output_index
+                    for runtime_output_index, runtime_output_var in enumerate(child_block.out_vars)
+                    if runtime_output_var.name == output_name
+                )
+                if len(matching_runtime_indices) == 1 and output_name not in runtime_index_by_name:
+                    runtime_index_by_name[output_name] = matching_runtime_indices[0]
+                else:
+                    names_resolve = False
+            else:
+                pass
+        else:
+            pass
+        if names_resolve:
+            for output_name in slot_output_groups[graphical_output_index]:
+                resolved_indices.append(runtime_index_by_name[output_name])
+            else:
+                pass
+            return resolved_indices
+        else:
+            pass
         scalar_offset: int = 0
         preceding_group_index: int
         for preceding_group_index in range(graphical_output_index):
@@ -2973,6 +3006,8 @@ class DgsDirectRootBuildResult:
         FID.
     :param direct_entries: Exact typed slot relations used for fail-closed
         adapter classification during this conversion only.
+    :param equipment_block_by_slot_id: Built-in element port blocks keyed by
+        slot FID.
     """
 
     __slots__ = (
@@ -2980,6 +3015,7 @@ class DgsDirectRootBuildResult:
         "child_block_by_slot_id",
         "graphical_tree_by_slot_id",
         "direct_entries",
+        "equipment_block_by_slot_id",
     )
 
     def __init__(
@@ -2988,6 +3024,7 @@ class DgsDirectRootBuildResult:
         child_block_by_slot_id: Dict[str, Block],
         graphical_tree_by_slot_id: Dict[str, DgsGraphicTreeResult],
         direct_entries: List[ElmCompInstanceEntry],
+        equipment_block_by_slot_id: Dict[str, Block] | None = None,
     ) -> None:
         """Store the root and exact direct-child lookup tables.
 
@@ -2996,6 +3033,8 @@ class DgsDirectRootBuildResult:
         :param graphical_tree_by_slot_id: Typed graphical results keyed by slot
             FID.
         :param direct_entries: Validated direct source-slot relations.
+        :param equipment_block_by_slot_id: Built-in element port blocks keyed
+            by slot FID.
         :return: None.
         """
         self.root_block: Block = root_block
@@ -3005,6 +3044,10 @@ class DgsDirectRootBuildResult:
             DgsGraphicTreeResult,
         ] = graphical_tree_by_slot_id
         self.direct_entries: List[ElmCompInstanceEntry] = direct_entries
+        if equipment_block_by_slot_id is None:
+            self.equipment_block_by_slot_id: Dict[str, Block] = dict()
+        else:
+            self.equipment_block_by_slot_id = equipment_block_by_slot_id
 
 
 class DgsStatementReportEntry:
@@ -4839,12 +4882,15 @@ def build_direct_root_elmcomp_block(
     circuit: DgsCircuit,
     result: DgsRootBlockResult,
     graphical_indexes: DgsGraphicalIndexes | None = None,
+    equipment_slot_contracts: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]] | None = None,
 ) -> DgsDirectRootBuildResult:
     """Build a root ElmComp block using only its direct DGS child instances.
 
     :param circuit: Parsed DGS circuit.
     :param result: Root selection result.
     :param graphical_indexes: Optional shared graphical indexes.
+    :param equipment_slot_contracts: Built-in element classes whose slots get
+        a port block, mapped to their ordered TechRef input and output signals.
     :return: Root runtime block and exact reusable slot materializations.
     """
     shared_signals: Dict[str, Var] = dict()
@@ -4867,6 +4913,7 @@ def build_direct_root_elmcomp_block(
 
     child_blocks: List[Block] = list()
     child_block_by_slot_id: Dict[str, Block] = dict()
+    equipment_block_by_slot_id: Dict[str, Block] = dict()
     graphical_tree_by_slot_id: Dict[str, DgsGraphicTreeResult] = dict()
     raw_direct_entries: List[ElmCompInstanceEntry] = (
         extract_elmcomp_direct_instances(
@@ -4936,7 +4983,24 @@ def build_direct_root_elmcomp_block(
             pass
 
         if not entry_is_dynamic_instance:
-            pass
+            if (
+                    equipment_slot_contracts is None
+                    or entry.element_kind not in equipment_slot_contracts
+                    or not entry.element_reference_is_resolved
+                    or entry.slot_id is None
+            ):
+                pass
+            else:
+                # The built-in element occupies its slot like any DSL, so the
+                # BlkSig ordinals wire it regardless of the cable labels.
+                port_block: Block | None = _build_dgs_equipment_slot_port_block(
+                    entry=entry,
+                    contract=equipment_slot_contracts[entry.element_kind],
+                )
+                if port_block is None:
+                    pass
+                else:
+                    equipment_block_by_slot_id[entry.slot_id] = port_block
         else:
             if entry.type_id is None:
                 raise ValueError(
@@ -5035,10 +5099,12 @@ def build_direct_root_elmcomp_block(
     # label exposed by their slots. Reproduce the authoritative direct wiring
     # before pruning structural root labels, so connected aliases do not become
     # independent solver variables.
+    wired_block_by_slot_id: Dict[str, Block] = dict(child_block_by_slot_id)
+    wired_block_by_slot_id.update(equipment_block_by_slot_id)
     _connect_direct_root_graphical_signals(
         circuit=circuit,
         direct_entries=direct_entries,
-        child_block_by_slot_id=child_block_by_slot_id,
+        child_block_by_slot_id=wired_block_by_slot_id,
     )
 
     # The importer completes the sole root Block without cloning its Var objects.
@@ -5061,7 +5127,54 @@ def build_direct_root_elmcomp_block(
         child_block_by_slot_id=child_block_by_slot_id,
         graphical_tree_by_slot_id=graphical_tree_by_slot_id,
         direct_entries=direct_entries,
+        equipment_block_by_slot_id=equipment_block_by_slot_id,
     )
+
+
+def _build_dgs_equipment_slot_port_block(
+        entry: ElmCompInstanceEntry,
+        contract: Tuple[Tuple[str, ...], Tuple[str, ...]],
+) -> Block | None:
+    """Materialize the ports of one built-in element slot.
+
+    The ports carry no equations: the element adapter owns the physics. A port
+    left without a cable keeps its own variable, so the adapter can tell an
+    open TechRef input from one fed by a controller. A slot declaring a signal
+    outside the element contract, or the same signal twice, gets no ports: it
+    stays unwired as before and its adapter does not apply.
+
+    :param entry: Direct relation of a resolved built-in element slot.
+    :param contract: Ordered TechRef input and output signals of the element.
+    :return: Port block whose interfaces follow the slot connector order, or
+        ``None`` when the slot does not match the contract.
+    """
+    port_vars: List[List[Var]] = list()
+    direction: DgsSlotSignalDirection
+    contract_signals: Tuple[str, ...]
+    for direction, contract_signals in (
+            (DgsSlotSignalDirection.Input, contract[0]),
+            (DgsSlotSignalDirection.Output, contract[1]),
+    ):
+        side_vars: List[Var] = list()
+        signal_names: List[str] = entry.get_slot_signal_components(direction=direction)
+        signal_name: str
+        if len(set(signal_names)) != len(signal_names):
+            return None
+        else:
+            pass
+        for signal_name in signal_names:
+            if signal_name not in contract_signals:
+                return None
+            else:
+                side_vars.append(Var(name=signal_name))
+        port_vars.append(side_vars)
+
+    return Block(
+        name=str(entry.slot_name or entry.element_kind or ""),
+        in_vars=port_vars[0],
+        out_vars=port_vars[1],
+    )
+
 
 def _build_dgs_element_index(
         circuit: DgsCircuit,

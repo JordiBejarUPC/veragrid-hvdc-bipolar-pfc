@@ -54,6 +54,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     ElmCompInstanceEntry,
     ParsedDgsBlockDefinition,
     UnsupportedDgsExpression,
+    _resolve_direct_slot_runtime_output_indices,
     build_dgs_graphical_indexes,
     build_direct_root_elmcomp_block,
     build_graphical_arithmetic_block,
@@ -965,6 +966,103 @@ def test_v2_direct_root_connects_ffs_by_slot_fid_and_connector_ordinal() -> None
         root_variable.name == "dP_FFS"
         for root_variable in direct_result.root_block.algebraic_vars
     )
+
+
+def test_v3_direct_root_connects_outputs_by_declared_slot_signal() -> None:
+    """Bind each cable to the output its slot declares, whatever the block order.
+
+    The V3 protection block orders its outputs differently from its slot, so
+    the slot ordinal must select the declared signal by name, not by position.
+
+    :return: None.
+    """
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(
+        path=str(_get_complete_hvdc_vsc_dgs_path(
+            file_name="hvdc_vsc_v3_complete_static_dynamic.dgs",
+        ))
+    )
+    parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
+        parse_dgs_block_definitions_from_circuit(circuit=dgs_circuit)
+    )
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=dgs_circuit,
+        parsed_blocks=parsed_blocks,
+        root_name="HVDC Control A",
+    )
+    direct_result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(
+        circuit=dgs_circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=dgs_circuit),
+    )
+    block_by_slot_name: dict[str, Block] = dict()
+    entry_by_slot_name: dict[str, ElmCompInstanceEntry] = dict()
+    direct_entry: ElmCompInstanceEntry
+    for direct_entry in direct_result.direct_entries:
+        if direct_entry.slot_id is not None and direct_entry.slot_id in direct_result.child_block_by_slot_id:
+            block_by_slot_name[str(direct_entry.slot_name)] = (
+                direct_result.child_block_by_slot_id[direct_entry.slot_id]
+            )
+            entry_by_slot_name[str(direct_entry.slot_name)] = direct_entry
+        else:
+            pass
+
+    protection_block: Block = block_by_slot_name["Protection"]
+    limiter_block: Block = block_by_slot_name["Current Limiter"]
+    assert [var.name for var in protection_block.out_vars] != [
+        "trip", "DC_switch_open", "trip_dc", "STATCOM_on", "block", "soft",
+    ]
+    signal_name: str
+    for signal_name in ("block", "soft"):
+        protection_outputs: list[Var] = list(
+            var for var in protection_block.out_vars if var.name == signal_name
+        )
+        assert len(protection_outputs) == 1
+        assert any(
+            limiter_input.uid == protection_outputs[0].uid
+            for limiter_input in limiter_block.in_vars
+        )
+
+    # The vector connector keeps its declared components in slot order.
+    vector_indices: list[int] = _resolve_direct_slot_runtime_output_indices(
+        entry=entry_by_slot_name["Protection"],
+        child_block=protection_block,
+        graphical_output_index=1,
+    )
+    assert [protection_block.out_vars[index].name for index in vector_indices] == [
+        "DC_switch_open", "trip_dc", "STATCOM_on",
+    ]
+
+
+def test_direct_output_ordinals_use_one_rule_per_block() -> None:
+    """Never resolve two ordinals of one block to the same output.
+
+    The slot declares ``a, b`` while the block exposes ``b, x``: ``a`` has no
+    named output, so the whole block keeps the positional translation instead
+    of mixing it with a name match that would reuse ``b``.
+
+    :return: None.
+    """
+    entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
+        slot_id="slot",
+        slot_name="Controller",
+        element_id="controller_fid",
+        element_name="Controller",
+        element_kind="ElmDsl",
+        element_outserv=0,
+        type_id=None,
+        type_name=None,
+        slot_outputs=list(["a,b"]),
+        slot_reference_is_resolved=True,
+        element_reference_is_resolved=True,
+    )
+    block: Block = Block(name="Controller", out_vars=list([Var(name="b"), Var(name="x")]))
+    assert _resolve_direct_slot_runtime_output_indices(
+        entry=entry, child_block=block, graphical_output_index=0,
+    ) == [0]
+    assert _resolve_direct_slot_runtime_output_indices(
+        entry=entry, child_block=block, graphical_output_index=1,
+    ) == [1]
 
 
 def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:

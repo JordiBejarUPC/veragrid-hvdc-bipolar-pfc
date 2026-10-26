@@ -228,6 +228,8 @@ class _DgsElementRuntimeContract:
     :param configured_device_class: Host class required by the configuration.
     :param infers_adapter_kind_from_class: Whether the source class alone
         identifies the adapter when no slot relation is available.
+    :param slot_signals: Ordered TechRef input and output signals of the
+        element when its slot is materialized in the frame, or ``None``.
     """
 
     __slots__ = (
@@ -242,6 +244,7 @@ class _DgsElementRuntimeContract:
         "configure_runtime_template",
         "configured_device_class",
         "infers_adapter_kind_from_class",
+        "slot_signals",
     )
 
     def __init__(
@@ -257,6 +260,7 @@ class _DgsElementRuntimeContract:
             configure_runtime_template: Callable[..., bool] | None = None,
             configured_device_class: type | None = None,
             infers_adapter_kind_from_class: bool = False,
+            slot_signals: Tuple[Tuple[str, ...], Tuple[str, ...]] | None = None,
     ) -> None:
         """Store one element contract.
 
@@ -271,6 +275,7 @@ class _DgsElementRuntimeContract:
         :param configure_runtime_template: Device-specific configuration.
         :param configured_device_class: Host class required by the configuration.
         :param infers_adapter_kind_from_class: Whether the class identifies the adapter.
+        :param slot_signals: TechRef signals of a frame-materialized slot.
         :return: None.
         """
         self.source_classes: Tuple[str, ...] = source_classes
@@ -284,6 +289,7 @@ class _DgsElementRuntimeContract:
         self.configure_runtime_template: Callable[..., bool] | None = configure_runtime_template
         self.configured_device_class: type | None = configured_device_class
         self.infers_adapter_kind_from_class: bool = infers_adapter_kind_from_class
+        self.slot_signals: Tuple[Tuple[str, ...], Tuple[str, ...]] | None = slot_signals
 
     def get_inferred_adapter_kind(self) -> _DgsRuntimeAdapterKind | None:
         """Return the adapter identified by the source class alone.
@@ -413,6 +419,13 @@ def _get_dgs_element_runtime_contracts() -> Tuple[_DgsElementRuntimeContract, ..
                 build_dgs_elmgenstat_rms_runtime_template(control_template=control_template,
                                                           clone_control_block=clone_control_block,
                                                           direct_result=direct_result)),
+            # RMS inputs and outputs of TechRef Static Generator tables 9.1-9.7.
+            slot_signals=(
+                ("id_ref", "iq_ref", "cosref", "sinref", "i2d_ref", "i2q_ref", "cos2ref", "sin2ref", "simModel",
+                 "u1r_in", "u1i_in", "u2r_in", "u2i_in", "u0r_in", "u0i_in", "f0", "F0Hz",
+                 "Pext", "Qext", "scale"),
+                ("xspeed", "id", "iq"),
+            ),
         ),
         _DgsElementRuntimeContract(
             source_classes=("ElmSvs",),
@@ -456,6 +469,23 @@ def _get_dgs_element_runtime_contract(source_element_class: str | None) -> _DgsE
             result = contract
         else:
             pass
+    return result
+
+
+def _get_dgs_frame_equipment_slot_contracts() -> Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]]:
+    """Collect the element classes whose slots the frame materializes.
+
+    :return: TechRef input and output signals by PowerFactory class.
+    """
+    result: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]] = dict()
+    contract: _DgsElementRuntimeContract
+    source_class: str
+    for contract in _get_dgs_element_runtime_contracts():
+        if contract.slot_signals is None:
+            pass
+        else:
+            for source_class in contract.source_classes:
+                result[source_class] = contract.slot_signals
     return result
 
 
@@ -1069,6 +1099,7 @@ def _build_dgs_root_elmcomp_entries_with_progress(
                         circuit=circuit,
                         result=root_result,
                         graphical_indexes=graphical_indexes,
+                        equipment_slot_contracts=_get_dgs_frame_equipment_slot_contracts(),
                     )
                 )
                 direct_root_block: Block = direct_root_build_result.root_block
@@ -4438,6 +4469,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
                     circuit=dgs_circuit,
                     result=root_result,
                     graphical_indexes=graphical_indexes,
+                    equipment_slot_contracts=_get_dgs_frame_equipment_slot_contracts(),
             )
             source_block = direct_result.root_block
         except (
