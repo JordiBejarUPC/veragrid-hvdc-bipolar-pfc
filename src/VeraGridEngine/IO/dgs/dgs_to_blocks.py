@@ -1517,44 +1517,55 @@ def _resolve_direct_slot_runtime_output_indices(
     signal identifies its runtime output by name, as on the input side. A
     block whose private variable names differ from the public slot names (V2
     FFS) keeps the slot output order, so connector group widths then provide
-    the positional translation. The rule is chosen once per block, so two
-    cables can never resolve to the same output through different rules.
+    the positional translation only when no declared signal names a runtime
+    output. Once the names apply to a block, a connector whose signals do not
+    each name exactly one output stays unwired instead of guessing by
+    position, so two cables never resolve to the same output.
 
     :param entry: Direct root relation owning the typed slot interface.
     :param child_block: Materialized dynamic block behind that slot.
     :param graphical_output_index: Raw ``BlkSig.inodfrom`` output ordinal.
-    :return: Ordered scalar output indices for the selected connector group.
+    :return: Ordered scalar output indices for the selected connector group,
+        or an empty collection when the connector cannot be resolved.
     """
     slot_output_groups: List[List[str]] = entry.get_slot_signal_groups(
         direction=DgsSlotSignalDirection.Output,
     )
     resolved_indices: List[int] = list()
     if 0 <= graphical_output_index < len(slot_output_groups):
-        # A block can order its outputs differently from its slot. When every
-        # declared signal names exactly one distinct runtime output, the names
-        # decide for the whole block.
-        runtime_index_by_name: Dict[str, int] = dict()
-        names_resolve: bool = True
+        # A block can order its outputs differently from its slot. A declared
+        # signal resolves by name when it appears once in the slot and names
+        # exactly one runtime output.
+        declared_counts: Dict[str, int] = dict()
         output_group: List[str]
         output_name: str
         for output_group in slot_output_groups:
             for output_name in output_group:
-                matching_runtime_indices: List[int] = list(
-                    runtime_output_index
-                    for runtime_output_index, runtime_output_var in enumerate(child_block.out_vars)
-                    if runtime_output_var.name == output_name
-                )
-                if len(matching_runtime_indices) == 1 and output_name not in runtime_index_by_name:
-                    runtime_index_by_name[output_name] = matching_runtime_indices[0]
-                else:
-                    names_resolve = False
+                declared_counts[output_name] = declared_counts.get(output_name, 0) + 1
             else:
                 pass
         else:
             pass
-        if names_resolve:
+        runtime_index_by_name: Dict[str, int] = dict()
+        declared_count: int
+        for output_name, declared_count in declared_counts.items():
+            matching_runtime_indices: List[int] = list(
+                runtime_output_index
+                for runtime_output_index, runtime_output_var in enumerate(child_block.out_vars)
+                if runtime_output_var.name == output_name
+            )
+            if declared_count == 1 and len(matching_runtime_indices) == 1:
+                runtime_index_by_name[output_name] = matching_runtime_indices[0]
+            else:
+                pass
+        else:
+            pass
+        if len(runtime_index_by_name) > 0:
             for output_name in slot_output_groups[graphical_output_index]:
-                resolved_indices.append(runtime_index_by_name[output_name])
+                if output_name in runtime_index_by_name:
+                    resolved_indices.append(runtime_index_by_name[output_name])
+                else:
+                    return list()
             else:
                 pass
             return resolved_indices

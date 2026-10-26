@@ -1034,14 +1034,15 @@ def test_v3_direct_root_connects_outputs_by_declared_slot_signal() -> None:
     ]
 
 
-def test_direct_output_ordinals_use_one_rule_per_block() -> None:
-    """Never resolve two ordinals of one block to the same output.
+def _resolve_controller_output_names(
+        slot_outputs: str,
+        block_outputs: list[str],
+) -> list[list[str]]:
+    """Resolve every output ordinal of one synthetic controller slot.
 
-    The slot declares ``a, b`` while the block exposes ``b, x``: ``a`` has no
-    named output, so the whole block keeps the positional translation instead
-    of mixing it with a name match that would reuse ``b``.
-
-    :return: None.
+    :param slot_outputs: Comma-separated declared slot outputs.
+    :param block_outputs: Runtime output names of the block, in block order.
+    :return: Resolved runtime output names per ordinal.
     """
     entry: ElmCompInstanceEntry = ElmCompInstanceEntry(
         slot_id="slot",
@@ -1052,17 +1053,44 @@ def test_direct_output_ordinals_use_one_rule_per_block() -> None:
         element_outserv=0,
         type_id=None,
         type_name=None,
-        slot_outputs=list(["a,b"]),
+        slot_outputs=list([slot_outputs]),
         slot_reference_is_resolved=True,
         element_reference_is_resolved=True,
     )
-    block: Block = Block(name="Controller", out_vars=list([Var(name="b"), Var(name="x")]))
-    assert _resolve_direct_slot_runtime_output_indices(
-        entry=entry, child_block=block, graphical_output_index=0,
-    ) == [0]
-    assert _resolve_direct_slot_runtime_output_indices(
-        entry=entry, child_block=block, graphical_output_index=1,
-    ) == [1]
+    block: Block = Block(name="Controller", out_vars=list(Var(name=name) for name in block_outputs))
+    resolved: list[list[str]] = list()
+    ordinal: int
+    for ordinal in range(len(slot_outputs.split(","))):
+        resolved.append(list(
+            block.out_vars[index].name
+            for index in _resolve_direct_slot_runtime_output_indices(
+                entry=entry, child_block=block, graphical_output_index=ordinal,
+            )
+        ))
+    return resolved
+
+
+def test_direct_output_ordinals_leave_unmatched_signals_unwired() -> None:
+    """Resolve by declared name and never guess an unmatched ordinal by position.
+
+    A slot that lists a graphical-only output must still wire the REGC commands
+    by name, and an output without a named match must not reuse another one.
+    Blocks whose names all differ from the slot keep the positional order.
+
+    :return: None.
+    """
+    assert _resolve_controller_output_names(
+        slot_outputs="ur_ref,ui_ref,idref,iqref,ghost",
+        block_outputs=["iqref", "ur_ref", "ui_ref", "idref"],
+    ) == [["ur_ref"], ["ui_ref"], ["idref"], ["iqref"], []]
+    assert _resolve_controller_output_names(
+        slot_outputs="a,b",
+        block_outputs=["b", "x"],
+    ) == [[], ["b"]]
+    assert _resolve_controller_output_names(
+        slot_outputs="dP_FFS",
+        block_outputs=["y"],
+    ) == [["y"]]
 
 
 def test_v1_direct_root_internalizes_slot_omitted_setpoints() -> None:
