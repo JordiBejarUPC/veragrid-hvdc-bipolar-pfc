@@ -80,6 +80,7 @@ class FileOpenOptions:
         "psse_use_short_names",
         "psse_flatten_virtual_taps",
         "dgs_use_vsc_for_injections",
+        "dgs_use_complete_models_for_injections",
         "dgs_use_dynamic_information",
         "dgs_dynamic_simulation_mode",
     )
@@ -101,6 +102,7 @@ class FileOpenOptions:
                  psse_flatten_virtual_taps: bool = False,
                  # DGS
                  dgs_use_vsc_for_injections: bool = False,
+                 dgs_use_complete_models_for_injections: bool = False,
                  dgs_use_dynamic_information: bool = False,
                  dgs_dynamic_simulation_mode: DynamicSimulationMode | None = None,
                  ):
@@ -146,6 +148,7 @@ class FileOpenOptions:
 
         # DGS
         self.dgs_use_vsc_for_injections: bool = dgs_use_vsc_for_injections
+        self.dgs_use_complete_models_for_injections: bool = dgs_use_complete_models_for_injections
         self.dgs_use_dynamic_information: bool = dgs_use_dynamic_information
         self.dgs_dynamic_simulation_mode: DynamicSimulationMode | None = dgs_dynamic_simulation_mode
 
@@ -793,6 +796,7 @@ class FileOpen:
                     self.file_name,
                     logger_=self.logger,
                     use_vsc_for_injections=self.options.dgs_use_vsc_for_injections,
+                    use_complete_models_for_injections=self.options.dgs_use_complete_models_for_injections,
                     use_dynamic_information=self.options.dgs_use_dynamic_information,
                     dynamic_simulation_mode=self.options.dgs_dynamic_simulation_mode,
                 )

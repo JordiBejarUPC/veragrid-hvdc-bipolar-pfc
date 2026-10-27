@@ -37,6 +37,7 @@ from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
     release_dgs_logical_actuator_import_context,
 )
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import bind_dgs_rms_measurements
+from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
     bind_dgs_switch_event_runtime,
     prepare_dgs_circuit_for_rms,
@@ -6272,7 +6273,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             use_vsc_for_injections: bool,
                             logger: Logger,
                             cubics_by_objid: Dict[str, List[StaCubic]],
-                            bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                            bus_by_term_id: Dict[str, dev.Bus],
+                            use_complete_models_for_injections: bool = False,
+                            complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmgenstat devices.
 
@@ -6290,7 +6293,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
         for parallel_index in range(parallel_count):
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
             if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
-                    and (use_vsc_for_injections or elmgenstat.av_mode != 'constv')):
+                    and (use_vsc_for_injections or use_complete_models_for_injections
+                         or elmgenstat.av_mode != 'constv')):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
@@ -6305,18 +6309,34 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     grid.add_bus(dc_bus)
                     grid.add_vsc(vsc)
                 else:
-                    bus, stagen = convert_dgs_to_static_gen(
-                        elmgenstat=elmgenstat,
-                        stacubic_dict=stacubic_dict,
-                        buses=grid.buses,
-                        logger=logger,
-                        cubics_by_objid=cubics_by_objid,
-                        bus_by_term_id=bus_by_term_id,
-                        parallel_index=parallel_index,
-                        parallel_count=parallel_count,
-                        Sbase=grid.Sbase
-                    )
-                    grid.add_static_generator(bus=bus, api_obj=stagen)
+                    if use_complete_models_for_injections:
+                        bus, host = convert_dgs_staticgen_to_gen(
+                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                            buses=grid.buses, logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index, parallel_count=parallel_count,
+                            Sbase=grid.Sbase)
+                        host.Q = float(elmgenstat.qgini)
+                        if elmgenstat.av_mode == 'constv':
+                            host.control_mode = GeneratorControlMode.V
+                        elif elmgenstat.av_mode == 'vdroop':
+                            host.control_mode = GeneratorControlMode.QVDroop
+                            host.k_droop = float(elmgenstat.ddroop)
+                        else:
+                            host.control_mode = GeneratorControlMode.Q
+                        grid.add_generator(bus=bus, api_obj=host)
+                    else:
+                        bus, host = convert_dgs_to_static_gen(
+                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                            buses=grid.buses, logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index, parallel_count=parallel_count,
+                            Sbase=grid.Sbase)
+                        grid.add_static_generator(bus=bus, api_obj=host)
+                    if use_complete_models_for_injections and complete_injection_hosts is not None:
+                        complete_injection_hosts.append(host)
             elif elmgenstat.cCategory == 'HVDC Terminal':
                 bus, gen = convert_dgs_staticgen_to_gen(
                     elmgenstat=elmgenstat,
@@ -6346,7 +6366,22 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                 grid.add_battery(bus=bus, api_obj=battery)
 
             elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
-                  and use_vsc_for_injections):
+                  and (use_vsc_for_injections or use_complete_models_for_injections)):
+                if use_complete_models_for_injections:
+                    bus, host = convert_dgs_staticgen_to_gen(
+                        elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                        buses=grid.buses, logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index, parallel_count=parallel_count,
+                        Sbase=grid.Sbase)
+                    host.Q = float(elmgenstat.qgini)
+                    host.control_mode = GeneratorControlMode.QVDroop
+                    host.k_droop = float(elmgenstat.ddroop)
+                    grid.add_generator(bus=bus, api_obj=host)
+                    if complete_injection_hosts is not None:
+                        complete_injection_hosts.append(host)
+                    continue
                 dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                     elmgenstat=elmgenstat,
                     stacubic_dict=stacubic_dict,
@@ -6483,7 +6518,9 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         use_vsc_for_injections: bool,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
-                        bus_by_term_id: Dict[str, dev.Bus]) -> None:
+                        bus_by_term_id: Dict[str, dev.Bus],
+                        use_complete_models_for_injections: bool = False,
+                        complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmsvs devices.
 
@@ -6518,6 +6555,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 Snom=float(elmsvs.Srated), control_mode=StaticGeneratorControlMode.QVDroop,
                 vset=float(elmsvs.usetp), droop=float(elmsvs.ddroop))
             grid.add_static_generator(bus=bus, api_obj=static_gen)
+            if use_complete_models_for_injections and complete_injection_hosts is not None:
+                complete_injection_hosts.append(static_gen)
         else:
             bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
                 elmsvs=elmsvs,
@@ -6528,6 +6567,8 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 bus_by_term_id=bus_by_term_id
             )
             grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+            if use_complete_models_for_injections and complete_injection_hosts is not None:
+                complete_injection_hosts.append(cshunt)
 
 
 def _add_elmcoup_switches(dgs_grid: DgsCircuit,
@@ -8094,18 +8135,26 @@ def dgs_to_circuit(path: str,
                    use_vsc_for_injections: bool = False,
                    use_dynamic_information: bool = False,
                    dynamic_simulation_mode: DynamicSimulationMode | None = None,
-                   logger_: Logger | None = None) -> dev.MultiCircuit:
+                   logger_: Logger | None = None,
+                   use_complete_models_for_injections: bool = False) -> dev.MultiCircuit:
     """
     Dgs to circuit.
 
     :param path: path parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
+    :param use_complete_models_for_injections: Compose supported DGS injection controllers with internal DC equations.
     :param use_dynamic_information: Import dynamic DGS equations when available.
     :param dynamic_simulation_mode: Explicit RMS or EMT destination for imported dynamic models.
     :param logger_: logger_ parameter.
     :return: Function result.
     """
     logger = Logger() if logger_ is None else logger_
+
+    if use_complete_models_for_injections:
+        if use_vsc_for_injections:
+            raise ValueError("Complete injection models and VSC injection conversion are exclusive")
+        if not use_dynamic_information or dynamic_simulation_mode != DynamicSimulationMode.RMS:
+            raise ValueError("Complete injection models require RMS dynamic DGS import")
 
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
@@ -8194,11 +8243,14 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         phase_map=phase_map,
     )
+    complete_injection_hosts: List[dev.DynamicDevice] = []
     _add_elmgenstat_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
+        use_complete_models_for_injections=use_complete_models_for_injections,
+        complete_injection_hosts=complete_injection_hosts,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8246,6 +8298,8 @@ def dgs_to_circuit(path: str,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
+        use_complete_models_for_injections=use_complete_models_for_injections,
+        complete_injection_hosts=complete_injection_hosts,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
@@ -8449,6 +8503,23 @@ def dgs_to_circuit(path: str,
                 logger=logger,
             )
 
+            if use_complete_models_for_injections:
+                imported_template_ids = {
+                    id(template) for template in templates_by_root_dgs_id.values()
+                    if isinstance(template, RmsModelTemplate)
+                }
+                missing_dgs_models = [
+                    host.name for host in complete_injection_hosts
+                    if host.rms_template is None
+                    or id(host.rms_template) not in imported_template_ids
+                ]
+                if missing_dgs_models:
+                    raise ValueError(
+                        "Complete injection mode requires exported, assignable DGS RMS models; "
+                        f"missing for {len(missing_dgs_models)} devices, including "
+                        + ", ".join(missing_dgs_models[:5])
+                    )
+
             if dynamic_simulation_mode == DynamicSimulationMode.RMS:
                 # Narrow the domain explicitly so logical actuator completion
                 # cannot consume an EMT template through the shared lookup.
@@ -8506,6 +8577,22 @@ def dgs_to_circuit(path: str,
                     elmsym_reference_source_ids=elm_sym_reference_source_ids,
                     typeless_elmlod_source_ids=typeless_elmlod_source_ids,
                 )
+                if use_complete_models_for_injections:
+                    for host in complete_injection_hosts:
+                        if host.rms_template is None:
+                            logger.add_warning(
+                                "Complete injection has no RMS controller to enclose",
+                                device=host.name,
+                                device_class="ElmGenstat",
+                            )
+                            continue
+                        complete_template = build_complete_injection_template(
+                            vfactory=grid.var_factory,
+                            base_template=host.rms_template,
+                            name=f"{host.name} complete injection RMS model",
+                        )
+                        grid.add_rms_model(complete_template)
+                        host.rms_template = complete_template
                 # Passive shells exist now, so exported meter FIDs can place
                 # omitted valve terminals on their exact electrical rails.
                 prepared_actuator_count: int = prepare_dgs_logical_actuator_topology(
