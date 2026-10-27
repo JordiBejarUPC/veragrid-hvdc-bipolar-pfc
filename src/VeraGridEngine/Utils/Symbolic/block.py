@@ -2755,8 +2755,6 @@ class Block:
         'var_mapping',
         '_diagram',
         'dynamic_model_contract',
-        '_modal_template_kind',
-        '_modal_template_config',
         '_jmarti_fit_bundle',
         '_jmarti_runtime_data',
     )
@@ -2893,10 +2891,6 @@ class Block:
         # Runtime identity belongs to the canonical block and stores only
         # scalar flags or UIDs into this block's symbolic variables.
         self.dynamic_model_contract: DynamicModelContract = DynamicModelContract()
-        self._modal_template_kind: str | None = None
-
-        # TODO: (SanPen) object is too lazy, put the proper attribute
-        self._modal_template_config: Dict[str, object] | None = None
 
         # TODO: What is this J-marti stuff doing here?,
         #  are we going to particularize this stuff in the block? sounds bad
@@ -2970,10 +2964,7 @@ class Block:
 
         :return: Template kind or ``None`` when no modal metadata is attached.
         """
-        if self.dynamic_model_contract.modal_template_kind is None:
-            return self._modal_template_kind
-        else:
-            return self.dynamic_model_contract.modal_template_kind
+        return self.dynamic_model_contract.modal_template_kind
 
     @modal_template_kind.setter
     def modal_template_kind(self, kind: str | None) -> None:
@@ -2982,7 +2973,6 @@ class Block:
         :param kind: Template kind, or ``None`` to clear it.
         :return: None.
         """
-        self._modal_template_kind = kind
         self.dynamic_model_contract.modal_template_kind = kind
 
     @property
@@ -2991,10 +2981,7 @@ class Block:
 
         :return: Template configuration or ``None`` when it is not attached.
         """
-        if self.dynamic_model_contract.modal_template_config is None:
-            return self._modal_template_config
-        else:
-            return self.dynamic_model_contract.modal_template_config
+        return self.dynamic_model_contract.modal_template_config
 
     @modal_template_config.setter
     def modal_template_config(self, config: Dict[str, object] | None) -> None:
@@ -3007,7 +2994,6 @@ class Block:
             stored_config: Dict[str, object] | None = None
         else:
             stored_config = dict(config)
-        self._modal_template_config = stored_config
         self.dynamic_model_contract.modal_template_config = stored_config
 
     @property
@@ -3117,8 +3103,6 @@ class Block:
             "procedural_logic": self.serialize_procedural_logic_entries(),
             "connection_intents": [dynamic_connection_intent_to_dict(intent) for intent in self.connection_intents],
             "dynamic_model_contract": self.dynamic_model_contract.to_data(),
-            "modal_template_kind": self.modal_template_kind,
-            "modal_template_config": copy.deepcopy(self.modal_template_config),
 
             "parameters": {
                 k.uid: {
@@ -3256,14 +3240,21 @@ class Block:
             model_family_name=reader.read_model_family_name(),
             uid=reader.read_block_uid(),
         )
+        # Files written before the dynamic-model contract carried modal metadata
+        # (contract version 6, or re-saved with null contract fields) keep it in
+        # legacy top-level keys. Validate them now with the contract's rules and
+        # apply them per field after the contract is parsed, only where the
+        # contract value is null, so the contract stays the single source.
         template_kind: object = reader.read_optional_value("modal_template_kind", None)
         template_config: object = reader.read_optional_value("modal_template_config", None)
         if template_kind is not None and not isinstance(template_kind, str):
             raise TypeError("Modal template kind must be a string or null")
         if template_config is not None and not isinstance(template_config, dict):
             raise TypeError("Modal template config must be a mapping or null")
-        block.modal_template_kind = template_kind
-        block.modal_template_config = copy.deepcopy(template_config)
+        legacy_template_kind: str | None = template_kind
+        legacy_template_config: Dict[str, object] | None = _read_nullable_modal_template_config(
+            dict((("modal_template_config", template_config),))
+        )
 
         # Diagram data is attached only after the symbolic hierarchy validates.
         diagram_record: Dict[str, object] = reader.read_diagram_record()
@@ -3303,9 +3294,6 @@ class Block:
             block.dynamic_model_contract = dynamic_model_contract_from_data(
                 contract_record
             )
-            # The typed contract takes precedence over legacy top-level metadata.
-            block.modal_template_kind = block.dynamic_model_contract.modal_template_kind
-            block.modal_template_config = block.dynamic_model_contract.modal_template_config
             contract_version_data: object = contract_record["version"]
             if (
                     isinstance(contract_version_data, int)
@@ -3332,6 +3320,15 @@ class Block:
             else:
                 raise TypeError("Dynamic-model contract version must be an integer")
             validate_dynamic_model_contract(block)
+
+        if block.dynamic_model_contract.modal_template_kind is None:
+            block.dynamic_model_contract.modal_template_kind = legacy_template_kind
+        else:
+            pass
+        if block.dynamic_model_contract.modal_template_config is None:
+            block.dynamic_model_contract.modal_template_config = legacy_template_config
+        else:
+            pass
 
         return block
 
@@ -3455,8 +3452,6 @@ class Block:
             result.procedural_logic = copy.deepcopy(self.procedural_logic, memo)
             result.connection_intents = copy.deepcopy(self.connection_intents, memo)
             result.dynamic_model_contract = copy.deepcopy(self.dynamic_model_contract, memo)
-            result._modal_template_kind = copy.deepcopy(self._modal_template_kind, memo)
-            result._modal_template_config = copy.deepcopy(self._modal_template_config, memo)
             result._jmarti_fit_bundle = copy.deepcopy(self._jmarti_fit_bundle, memo)
             result._jmarti_runtime_data = None
             result._diagram = copy.deepcopy(self._diagram, memo)

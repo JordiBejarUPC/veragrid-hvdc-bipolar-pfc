@@ -14,12 +14,12 @@ from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import St
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
+from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_default_sparse_lu_solver, report_sparse_solver_warning
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SparseSolver
 from collections.abc import Callable
 from typing import Any
-import warnings
 
 
 EMT_SOLVER_CLASS_MAP = {
@@ -112,14 +112,14 @@ def build_emt_solver(options: EmtOptions,
                           cancel_checker=cancel_checker,
                           newton_tolerance=options.tolerance)
     else:
-        if options.sparse_solver != SparseSolver.SuperLU or len(options.external_sparse_solver_plugin_name) > 0:
-            # These solvers keep their own linear algebra; make the ignored selection visible.
+        default_sparse_solver: SparseSolver = get_default_sparse_lu_solver()
+        if ((options.sparse_solver != SparseSolver.SuperLU and options.sparse_solver != default_sparse_solver)
+                or len(options.external_sparse_solver_plugin_name) > 0):
+            # These solvers keep their own SuperLU-based linear algebra; make an ignored selection visible. The default
+            # is not a user choice, so it is not reported.
             ignored_message: str = (f"sparse_solver {options.sparse_solver.value} is ignored by the "
                                     f"{options.solver_type.value} EMT solver")
-            if logger is None:
-                warnings.warn(ignored_message, RuntimeWarning, stacklevel=2)
-            else:
-                logger.add_warning(ignored_message)
+            report_sparse_solver_warning(ignored_message, logger)
         else:
             pass
         return solver_cls(problem=problem,

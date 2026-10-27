@@ -3839,7 +3839,6 @@ class SparseSolver(Enum):
     GMRES = 'GMRES'
     UMFPACK = 'UmfPack'
     UMFPACKTriangular = 'UmfPackTriangular'
-    GSLV = 'GSLV'  # Native LU runtime of the licensed pygslv package (pygslv.sparse_lu)
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -4947,6 +4946,40 @@ class ResidualRowAffinityCode(IntEnum):
     EXCITATION = 1
     AFFINE = 2
     NONLINEAR = 3
+
+    def __str__(self) -> str:
+        """Return the enum name as text."""
+        return str(self.name)
+
+
+class EmtNativeOpcode(IntEnum):
+    """
+    Closed opcode set of the native EMT program executed by external solvers.
+
+    The values reproduce the GSLV native EMT structural opcodes and are part of
+    the interchange schema veragrid-gslv-emt-program-v1; they must never be
+    renumbered.
+    """
+    __slots__ = tuple()
+
+    CONSTANT = 0
+    RUNTIME = 1
+    DIFFERENTIAL = 2
+    PARAMETER = 3
+    ADD = 4
+    SUBTRACT = 5
+    MULTIPLY = 6
+    DIVIDE = 7
+    POWER_CONSTANT = 8
+    POWER = 9
+    NEGATE = 10
+    SIN = 11
+    COS = 12
+    EXP = 13
+    LOG = 14
+    SQRT = 15
+    ABSOLUTE = 16
+    HEAVISIDE = 17
 
     def __str__(self) -> str:
         """Return the enum name as text."""

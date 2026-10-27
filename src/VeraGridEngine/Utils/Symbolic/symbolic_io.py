@@ -17,6 +17,7 @@ from VeraGridEngine.Utils.Symbolic import SharedVarReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const, BinOp, UnOp, Func, Func2, CmpOp, Comparison
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
+    _read_nullable_modal_template_config,
     DynamicModelContract,
     RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
@@ -1069,8 +1070,6 @@ class BlockSaver:
                                    for intent in blk.connection_intents],
 
             "dynamic_model_contract": dynamic_model_contract_data,
-            "modal_template_kind": blk.modal_template_kind,
-            "modal_template_config": copy.deepcopy(blk.modal_template_config),
 
             "diagram": diagram
         }
@@ -2971,14 +2970,18 @@ class BlockParser:
             uid=block_uid_value,
             model_family_name=model_family_name,
         )
+        # Legacy top-level modal keys are validated with the contract's rules and
+        # applied per field after the contract is parsed, only where it is null.
         template_kind: object = data.get("modal_template_kind")
         template_config: object = data.get("modal_template_config")
         if template_kind is not None and not isinstance(template_kind, str):
             raise TypeError("Modal template kind must be a string or null")
         if template_config is not None and not isinstance(template_config, dict):
             raise TypeError("Modal template config must be a mapping or null")
-        block.modal_template_kind = template_kind
-        block.modal_template_config = copy.deepcopy(template_config)
+        legacy_template_kind: str | None = template_kind
+        legacy_template_config: Dict[str, object] | None = _read_nullable_modal_template_config(
+            dict((("modal_template_config", template_config),))
+        )
 
         dynamic_model_contract_raw: object | None = data.get(
             "dynamic_model_contract",
@@ -3039,12 +3042,17 @@ class BlockParser:
                         "Dynamic-model override expressions must be a mapping"
                     )
                 block.dynamic_model_contract = parsed_contract
-                # The typed contract takes precedence over legacy top-level metadata.
-                block.modal_template_kind = parsed_contract.modal_template_kind
-                block.modal_template_config = parsed_contract.modal_template_config
                 validate_dynamic_model_contract(block)
             else:
                 raise TypeError("Dynamic-model contract must be declarative data")
+        if block.dynamic_model_contract.modal_template_kind is None:
+            block.dynamic_model_contract.modal_template_kind = legacy_template_kind
+        else:
+            pass
+        if block.dynamic_model_contract.modal_template_config is None:
+            block.dynamic_model_contract.modal_template_config = legacy_template_config
+        else:
+            pass
 
         # Children have already been parsed, so both current stable variable
         # UIDs and legacy positional port references can now be resolved.
@@ -4148,8 +4156,6 @@ def _copy_editor_block_identity(
     duplicated_block.connection_intents = copy.deepcopy(source_block.connection_intents)
     duplicated_block.diagram = copy.deepcopy(source_block.diagram)
     duplicated_block.dynamic_model_contract = copy.deepcopy(source_block.dynamic_model_contract)
-    duplicated_block._modal_template_kind = copy.deepcopy(source_block._modal_template_kind)
-    duplicated_block._modal_template_config = copy.deepcopy(source_block._modal_template_config)
     duplicated_block._jmarti_fit_bundle = copy.deepcopy(source_block._jmarti_fit_bundle)
     duplicated_block._jmarti_runtime_data = copy.deepcopy(source_block._jmarti_runtime_data)
 

@@ -25,7 +25,7 @@ from VeraGridEngine.IO.raw.versioned.base.auxiliary import (
 )
 from VeraGridEngine.IO.raw.versioned.base.sub import SubOperation, SubOperationKind
 from VeraGridEngine.IO.raw.versioned.base.mon import MonitoringDefinition, MonitorKind
-from VeraGridEngine.IO.raw.versioned.base.con import Contingency, ContingencyEvent, EventAction, AutomaticContingency, AutomaticKind, ContingencySkip, ContingencyCategory
+from VeraGridEngine.IO.raw.versioned.base.contingency import Contingency, ContingencyEvent, EventAction, AutomaticContingency, AutomaticKind, ContingencySkip, ContingencyCategory
 from VeraGridEngine.IO.raw.versioned.base.seq_records import SequenceEntry, SequenceGenerator, SequenceBranch, SequenceFixedShunt, SequenceTransformer
 from VeraGridEngine.IO.raw.versioned.base.rop_records import (
     RopEntry, RopBusVoltage, RopGeneratorDispatch, RopActiveDispatch, RopPolynomialCost,

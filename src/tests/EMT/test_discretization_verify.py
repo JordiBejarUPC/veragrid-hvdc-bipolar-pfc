@@ -151,6 +151,61 @@ def test_bdf2_derivative_uid_order(
         np.testing.assert_allclose(derivatives[1:, dfast_index] + 2.0 * values[1:, fast_index], 0.0, atol=1e-8, rtol=0)
 
 
+@pytest.mark.parametrize("solver_class", (StructuralVectorizedSolver, StructuralCompiledSolver))
+@pytest.mark.parametrize("method", (DynamicIntegrationMethod.DaeTrapezoidal, DynamicIntegrationMethod.DaeBackEuler))
+@pytest.mark.parametrize("dense_threshold", (0, 100))
+def test_one_step_derivative_uid_order(
+        solver_class: type[StructuralVectorizedSolver] | type[StructuralCompiledSolver],
+        method: DynamicIntegrationMethod,
+        dense_threshold: int) -> None:
+    """Check unequal rates with permuted derivative order under the one-step rules over the whole horizon.
+
+    :param solver_class: Structural EMT backend.
+    :param method: Trapezoidal or backward Euler rule.
+    :param dense_threshold: Force dense or sparse linear solves.
+    :return: None.
+    """
+    reverse: bool
+    solver: StructuralVectorizedSolver | StructuralCompiledSolver
+    problem: GenericEmtProblem
+    times: np.ndarray
+    values: np.ndarray
+    derivatives: np.ndarray
+    well: bool
+    converged: bool
+    for reverse in (False, True):
+        slow: Var = Var("one_step_slow")
+        fast: Var = Var("one_step_fast")
+        dslow: Var = Var("one_step_dslow", base_var=slow)
+        dfast: Var = Var("one_step_dfast", base_var=fast)
+        block: Block = Block(name="OneStepUidOrder",
+                             state_vars=list((fast, slow) if reverse else (slow, fast)),
+                             state_eqs=list((-2.0 * fast, -slow) if reverse else (-slow, -2.0 * fast)),
+                             diff_vars=list((dslow, dfast) if reverse else (dfast, dslow)), parameters=dict())
+        solver, problem = make_solver(solver_class, block, 0.5, 0.01, method, 1e-10, dense_threshold)
+        slow_index: int = problem.uid2idx_vars[slow.uid]
+        fast_index: int = problem.uid2idx_vars[fast.uid]
+        dslow_index: int = problem.uid2idx_diff[dslow.uid]
+        dfast_index: int = problem.uid2idx_diff[dfast.uid]
+        assert slow_index != dslow_index and fast_index != dfast_index
+        seed: np.ndarray = np.empty(2)
+        seed[slow_index] = 1.0
+        seed[fast_index] = 2.0
+        slope: np.ndarray = np.empty(2)
+        slope[dslow_index] = -1.0
+        slope[dfast_index] = -4.0
+        times, values, derivatives, well, converged = solver.simulate(x0=seed, dx0=slope)
+        assert well and converged and times.size == 51
+        if method == DynamicIntegrationMethod.DaeTrapezoidal:
+            assert values[1, slow_index] == pytest.approx(0.995 / 1.005, abs=1e-12)
+            assert values[1, fast_index] == pytest.approx(2.0 * 0.99 / 1.01, abs=1e-12)
+        else:
+            assert values[1, slow_index] == pytest.approx(1.0 / 1.01, abs=1e-12)
+            assert values[1, fast_index] == pytest.approx(2.0 / 1.02, abs=1e-12)
+        np.testing.assert_allclose(derivatives[1:, dslow_index] + values[1:, slow_index], 0.0, atol=1e-8, rtol=0)
+        np.testing.assert_allclose(derivatives[1:, dfast_index] + 2.0 * values[1:, fast_index], 0.0, atol=1e-8, rtol=0)
+
+
 @pytest.mark.parametrize("solver_class", (JitSymbolicSolver, JitAdSolver, StructuralVectorizedSolver, StructuralCompiledSolver))
 def test_bdf2_fresh_run_and_empty_derivatives(
         solver_class: type[JitSymbolicSolver] | type[JitAdSolver] | type[StructuralVectorizedSolver] | type[StructuralCompiledSolver]) -> None:

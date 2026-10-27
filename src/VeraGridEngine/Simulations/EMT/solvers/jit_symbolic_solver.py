@@ -12,6 +12,7 @@ import hashlib
 from scipy.linalg import lu_factor, lu_solve
 from scipy.sparse.linalg import SuperLU, splu
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     get_solver_forced_event_time,
@@ -1011,6 +1012,8 @@ class JitSymbolicSolver:
             pass
 
         active_boundary_updater = resolve_solver_boundary_updater(self.problem, boundary_updater, float(self.t0))
+        # Optional updater APIs are resolved once instead of on every substep.
+        boundary_capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(active_boundary_updater)
 
         self.t[0] = self.t0
         self.y[0, :] = x0.copy()
@@ -1136,6 +1139,7 @@ class JitSymbolicSolver:
                     active_boundary_updater,
                     t_local_prev,
                     t_step_target,
+                    capabilities=boundary_capabilities,
                 )
 
                 if forced_event_time is None:
@@ -1425,6 +1429,7 @@ class JitSymbolicSolver:
                         params=full_params,
                         committed_time=float(t_curr),
                         committed_state=x_iter,
+                        capabilities=boundary_capabilities,
                     )
                 else:
                     pass

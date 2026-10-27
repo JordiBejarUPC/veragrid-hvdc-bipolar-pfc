@@ -6,13 +6,16 @@
 from __future__ import annotations
 
 import math
+import cProfile
 from typing import Any, List, Sequence, Tuple, cast, Dict
 
 import numpy as np
 import pytest
 from scipy.sparse import csc_matrix
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
+from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    EmtProblemTemplate, BoundaryUpdaterCapabilities, get_solver_forced_event_time, resolve_solver_boundary_step,
+)
 from VeraGridEngine.Simulations.EMT.solvers.jit_symbolic_solver import (
     JitSymbolicSolver,
 )
@@ -668,3 +671,51 @@ def test_newton_rejection_preserves_completed_samples(
                 assert solver.get_last_runtime_stats()["macro_steps"] == rows - 1
             else:
                 pass
+
+
+@pytest.mark.parametrize("with_updater", (False, True))
+def test_boundary_capabilities_avoid_repeated_inspection(with_updater: bool) -> None:
+    """Keep event callbacks active without inspecting capabilities in the loop.
+
+    :param with_updater: Whether this run has an event-aware boundary updater.
+    :return: None.
+    """
+    tracker: ForcedEventTracker | None = None
+    if with_updater:
+        tracker = ForcedEventTracker(forced_times=(0.05,))
+    else:
+        pass
+    capabilities: BoundaryUpdaterCapabilities = BoundaryUpdaterCapabilities(tracker)
+    params: np.ndarray = np.zeros(1)
+    state: np.ndarray = np.ones(1)
+    profiler: cProfile.Profile = cProfile.Profile()
+    iteration: int
+    # Profile only the hot path: preparation is deliberately outside the loop.
+    profiler.enable()
+    for iteration in range(10):
+        event_time: float | None = get_solver_forced_event_time(tracker, 0.0, 0.1, capabilities)
+        retry_time: float | None = resolve_solver_boundary_step(
+            tracker, iteration % 2 == 0, params, 0.1, state, capabilities)
+        assert retry_time is None
+        if with_updater:
+            assert event_time == 0.05
+        else:
+            assert event_time is None
+    profiler.disable()
+    # These names detect both dir() and the MRO-based capability checks.
+    forbidden_names: tuple[str, ...] = (
+        "_implements_forced_event_time_api", "_implements_step_resolution_api",
+        "_implements_commit_boundary_api")
+    for entry in profiler.getstats():
+        if isinstance(entry.code, str):
+            assert "builtins.dir" not in entry.code
+        else:
+            assert entry.code.co_name not in forbidden_names
+    if tracker is not None:
+        assert tracker.resolve_calls == list((True, False) * 5)
+        assert len(tracker.commit_calls) == 5
+        assert len(tracker.query_calls) == 10
+    else:
+        assert not capabilities.forced_event_time
+        assert not capabilities.step_resolution
+        assert not capabilities.commit_boundary
