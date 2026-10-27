@@ -6354,6 +6354,7 @@ class RmsVectorizedNodalBalanceKind(Enum):
     ACTIVE_POWER = 1
     REACTIVE_POWER = 2
     CAPACITIVE_DC_POWER = 3
+    FIXED_VOLTAGE = 4
 
     def __str__(self) -> str:
         """Return the enum value as text."""

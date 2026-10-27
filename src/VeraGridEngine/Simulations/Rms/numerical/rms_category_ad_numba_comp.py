@@ -404,16 +404,18 @@ class FullVecCategoryAdJacobian:
     __slots__ = ("_plans", "_blocks", "_fixed", "_evaluation_count", "_raw_rhs", "_state_rhs",
                  "_algebraic_rhs", "_implicit_residual", "_state_count", "_rhs_evaluation_count",
                  "_fixed_rows", "_fixed_columns", "_fixed_weights", "_newton_assembler",
-                 "_coordinator", "_category_inputs", "_runtime_dirty")
+                 "_coordinator", "_category_inputs", "_runtime_dirty", "_constant_rhs")
 
     def __init__(self, specifications: list[CategoryAdSpec], state_count: int,
-                 algebraic_count: int, fixed_entries: list[tuple[int, int, float]]) -> None:
+                 algebraic_count: int, fixed_entries: list[tuple[int, int, float]],
+                 constant_entries: list[tuple[int, float]] | None = None) -> None:
         """Reserve canonical patterns including duplicate nodal contributions.
 
         :param specifications: Structural categories to compile.
         :param state_count: Global differential state count.
         :param algebraic_count: Global algebraic variable/equation count.
         :param fixed_entries: Direct nodal terms, such as a capacitive DC power variable.
+        :param constant_entries: Constant residual offsets, including fixed-voltage targets.
         :return: None.
         """
         self._plans: list[CategoryAdPlan] = list(CategoryAdPlan(spec, state_count) for spec in specifications)
@@ -424,6 +426,15 @@ class FullVecCategoryAdJacobian:
         self._rhs_evaluation_count: int = 0
         self._state_count: int = state_count
         self._raw_rhs: np.ndarray = np.empty(state_count + algebraic_count, dtype=np.float64)
+        # Constant offsets share the fixed global row layout and survive every reset.
+        self._constant_rhs: np.ndarray = np.zeros(state_count + algebraic_count, dtype=np.float64)
+        if constant_entries is not None:
+            constant_row: int
+            offset: float
+            for constant_row, offset in constant_entries:
+                self._constant_rhs[constant_row] += offset
+        else:
+            pass
         self._state_rhs: np.ndarray = np.empty(state_count, dtype=np.float64)
         self._algebraic_rhs: np.ndarray = np.empty(algebraic_count, dtype=np.float64)
         self._implicit_residual: np.ndarray = np.empty(state_count + algebraic_count, dtype=np.float64)
@@ -546,7 +557,7 @@ class FullVecCategoryAdJacobian:
         """
         self._coordinator(values, derivatives, values, 1.0, self._category_inputs, runtime,
                           self._raw_rhs, self._implicit_residual, self._fixed_rows,
-                          self._fixed_columns, self._fixed_weights, self._state_count,
+                          self._fixed_columns, self._fixed_weights, self._constant_rhs, self._state_count,
                           self._runtime_dirty, True, False, False)
         self._runtime_dirty = False
 
@@ -565,7 +576,7 @@ class FullVecCategoryAdJacobian:
         """
         self._coordinator(values, derivatives, previous, h, self._category_inputs, runtime,
                           self._raw_rhs, self._implicit_residual, self._fixed_rows,
-                          self._fixed_columns, self._fixed_weights, self._state_count,
+                          self._fixed_columns, self._fixed_weights, self._constant_rhs, self._state_count,
                           self._runtime_dirty, not reuse_gather, True, True)
         self._runtime_dirty = False
         self._rhs_evaluation_count += 1
@@ -621,7 +632,7 @@ class FullVecCategoryAdJacobian:
         :param h: Effective local step.
         :return: None.
         """
-        self._raw_rhs.fill(0.0)
+        self._raw_rhs[:] = self._constant_rhs
         plan: CategoryAdPlan
         for plan in self._plans:
             inputs: list[np.ndarray] | None = inputs_by_category.get(plan.spec.uid, None)

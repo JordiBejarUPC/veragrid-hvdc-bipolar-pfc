@@ -52,6 +52,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import _precedence, expression2numba
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 #Totally integrated
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
+from VeraGridEngine.Utils.Symbolic.symbolic import _binary_function_to_python, _binary_function_to_ad_python
 from VeraGridEngine.basic_structures import Vec
 
 
@@ -895,6 +896,13 @@ def _fingerprint_codegen_expr(node: Expr,
         arg_fp: str = _fingerprint_codegen_expr(
             node.arg, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         return f"F[{node.op}|{arg_fp}]"
+    elif isinstance(node, Func2):
+        first_fp: str = _fingerprint_codegen_expr(
+            node.arg1, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
+        second_fp: str = _fingerprint_codegen_expr(
+            node.arg2, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
+        # Bindings and argument order are part of both residual and AD cache identity.
+        return f"F2[{node.name}|{first_fp}|{second_fp}]"
     else:
         return f"RAW[{type(node).__name__}|{str(node)}]"
 
@@ -1317,6 +1325,11 @@ class SubexpressionAnalyzer:
             self._count_subexpressions(node.operand)
         elif isinstance(node, Func):
             self._count_subexpressions(node.arg)
+        elif isinstance(node, Func2):
+            self._count_subexpressions(node.arg1)
+            self._count_subexpressions(node.arg2)
+        else:
+            pass
 
     def _calculate_complexity(self, node: Expr) -> int:
         if id(node) in self.memo_complexity:
@@ -1333,6 +1346,8 @@ class SubexpressionAnalyzer:
             res = 1 + self._calculate_complexity(node.operand)
         elif isinstance(node, Func):
             res = 5 + self._calculate_complexity(node.arg)
+        elif isinstance(node, Func2):
+            res = 5 + self._calculate_complexity(node.arg1) + self._calculate_complexity(node.arg2)
         else:
             res = 1
 
@@ -1371,6 +1386,11 @@ class SubexpressionAnalyzer:
             res = f"{node.op}{operand}"
         elif isinstance(node, Func):
             res = f"{node.op}({self._expr_to_canonical_string(node.arg)})"
+        elif isinstance(node, Func2):
+            first: str = self._expr_to_canonical_string(node.arg1)
+            second: str = self._expr_to_canonical_string(node.arg2)
+            # Retain argument order: atan2 and signed-zero limiter values depend on it.
+            res = f"Func2:{node.name}({first},{second})"
         else:
             res = str(node)
 
@@ -1489,6 +1509,8 @@ class SymbolicToPythonVisitor:
                 result = self.visit_var(node, precedence)
             case Func():
                 result = self.visit_func(node, precedence)
+            case Func2():
+                result = self.visit_func2(node, precedence)
             case _:
                 result = self.generic_visit(node, precedence)
 
@@ -1498,6 +1520,17 @@ class SymbolicToPythonVisitor:
 
     def generic_visit(self, node: Expr, _: int) -> str:
         raise NotImplementedError(f"Node not supported: {type(node)}")
+
+    def visit_func2(self, node: Func2, _: int) -> str:
+        """Emit the canonical NumPy value for a binary symbolic function.
+
+        :param node: Binary function with its original ordered arguments.
+        :param _: Parent precedence; a function call is already atomic.
+        :return: Function-call source using elementwise limiter semantics.
+        """
+        first: str = self.visit(node.arg1, 0)
+        second: str = self.visit(node.arg2, 0)
+        return _binary_function_to_python(node.name, first, second)
 
     # def visit_binop(self, node: BinOp, prec: int) -> str:
     #     curr_prec = self.OP_PRECEDENCE.get(node.op, 0)
@@ -1933,6 +1966,8 @@ class ADVisitor(SymbolicToPythonVisitor):
                 res = self.visit_var(node, precedence)
             case Func():
                 res = self.visit_func(node, precedence)
+            case Func2():
+                res = self.visit_func2(node, precedence)
             case _:
                 # Fallback for generic or unsupported nodes
                 res = self.generic_visit(node, precedence)
@@ -1940,6 +1975,21 @@ class ADVisitor(SymbolicToPythonVisitor):
         # 5. Store and Return
         self._str_cache[cache_key] = res
         return res
+
+    def visit_func2(self, node: Func2, _: int) -> Tuple[str, str]:
+        """Apply the chain rule while retaining the existing nonsmooth conventions.
+
+        :param node: Binary function whose arguments may also contain derivatives.
+        :param _: Parent precedence; emitted values and JVPs are grouped explicitly.
+        :return: Value source and directional derivative source.
+        """
+        first: str
+        first_derivative: str
+        second: str
+        second_derivative: str
+        first, first_derivative = self.visit(node.arg1, 0)
+        second, second_derivative = self.visit(node.arg2, 0)
+        return _binary_function_to_ad_python(node.name, first, first_derivative, second, second_derivative)
 
     def visit_const(self, node: Const, _: int) -> Tuple[str, str]:
         return str(node.value), "0.0"

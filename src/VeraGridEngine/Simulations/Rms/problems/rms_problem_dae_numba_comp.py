@@ -49,6 +49,7 @@ from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import RMSCompiler, ProceduralExpressionCompiler
 from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_to_try import RmsBackwardEulerAdEvaluator
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+    build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
@@ -92,53 +93,6 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-def build_inactive_bus_boundary_equations(
-        bus: Bus,
-        init_guess: Dict[int, float | int | complex | None],
-) -> List[Expr]:
-    """
-    Build algebraic boundary equations for one isolated inactive bus.
-
-    Inactive buses can remain stored in legacy grids without any connected
-    active network element.  Their RMS voltage variables are still present in
-    the bus block, but nodal P/Q balances do not exist.  Fixing those detached
-    algebraic variables at the power-flow initial point removes them from the
-    active DAE without adding electrical behavior to the network.
-
-    :param bus: Isolated inactive bus owning the RMS voltage variables.
-    :param init_guess: Global RMS initial-value lookup keyed by variable uid.
-    :return: One DC or two AC voltage boundary equations.
-    """
-    boundary_equations: List[Expr] = list()
-    vdc: Var | None
-    vm: Var | None
-    va: Var | None
-    vdc, vm, va = get_bus_rms_algebraic_vars(bus_rms_model=bus.rms_model)
-
-    if vdc is not None:
-        vdc_initial_raw: float | int | complex | None = init_guess.get(vdc.uid, 1.0)
-        if vdc_initial_raw is None or not np.isfinite(vdc_initial_raw):
-            vdc_initial: float = 1.0
-        else:
-            vdc_initial = float(np.real(vdc_initial_raw))
-        boundary_equations.append(vdc - Const(vdc_initial))
-    elif vm is not None and va is not None:
-        vm_initial_raw: float | int | complex | None = init_guess.get(vm.uid, 1.0)
-        va_initial_raw: float | int | complex | None = init_guess.get(va.uid, 0.0)
-        if vm_initial_raw is None or not np.isfinite(vm_initial_raw):
-            vm_initial: float = 1.0
-        else:
-            vm_initial = float(np.real(vm_initial_raw))
-        if va_initial_raw is None or not np.isfinite(va_initial_raw):
-            va_initial: float = 0.0
-        else:
-            va_initial = float(np.real(va_initial_raw))
-        boundary_equations.append(vm - Const(vm_initial))
-        boundary_equations.append(va - Const(va_initial))
-    else:
-        pass
-
-    return boundary_equations
 
 
 def _is_time_aligned(t_curr: float, event_time: float) -> bool:
