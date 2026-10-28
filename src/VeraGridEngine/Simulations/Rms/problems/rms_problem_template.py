@@ -80,6 +80,10 @@ class RmsProblemTemplate(ABC):
         self.progress_signal =  DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
 
+    def get_forced_event_times(self) -> list[float]:
+        """Scheduled hard boundaries exposed to adaptive integration."""
+        return []
+
     def set_initialize_flag(self):
         self._is_initialized = True
 

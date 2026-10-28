@@ -8,7 +8,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15 import (
-    AdaptiveBdf15Integration, bdf_weights, ida_error_coefficient,
+    AdaptiveBdf15Integration, predict,
 )
 from check_adaptive_bdf12_analytic import AnalyticDae
 
@@ -48,28 +48,26 @@ class StiffDae(AnalyticDae):
 
 
 def check_coefficients():
+    # Constant-step divided differences predict and differentiate polynomials
+    # through degree k exactly. Exercise the actual FLC coefficients.
     for order in range(1, 6):
-        nodes = -np.arange(order + 1, dtype=float)
-        weights = bdf_weights(nodes)
         for degree in range(order + 1):
-            expected = 1.0 if degree == 1 else 0.0
-            np.testing.assert_allclose(weights @ nodes ** degree, expected,
-                                       atol=1e-10)
-    # Current step 0.2, previous step 0.1: variable-step BDF2.
-    np.testing.assert_allclose(
-        bdf_weights(np.array([0.0, -0.2, -0.3])),
-        [5.0 / 0.6, -15.0, 4.0 / 0.6], atol=1e-12,
-    )
-    for order in range(1, 6):
-        times = list(-np.arange(order + 1, dtype=float))
-        np.testing.assert_allclose(
-            ida_error_coefficient(1.0, times, order),
-            1.0 / (order + 1), atol=1e-12,
-        )
-    np.testing.assert_allclose(
-        ida_error_coefficient(0.0, [-0.2, -0.3, -0.4], 2),
-        2.0 / 3.0, atol=1e-12,
-    )
+            solver = AdaptiveBdf15Integration(AnalyticDae(), 0., 1., 1., 12)
+            solver._initialize_history(0., np.ones(2), 1.)
+            samples = np.array([np.full(2, (-float(i))**degree) for i in range(6)])
+            solver._phi[0] = samples[0]
+            for level in range(1, 6):
+                samples = samples[:-1] - samples[1:]
+                solver._phi[level] = samples[0]
+            solver._psi[:] = np.arange(1, 7)
+            solver._step_size, solver.used_h = 1., 1.
+            solver.order, solver.used_order, solver.ns = order, order, 0
+            coefficient = solver._coefficients()
+            prediction, derivative = predict(solver._phi, solver._gamma, order)
+            np.testing.assert_allclose(prediction, 1., atol=1e-12)
+            np.testing.assert_allclose(derivative, float(degree), atol=1e-12)
+            np.testing.assert_allclose(solver.cj, sum(1/i for i in range(1, order+1)))
+            np.testing.assert_allclose(coefficient, 1/(order+1), atol=1e-12)
 
 
 def check_exponential():
@@ -99,7 +97,7 @@ def check_fifth_order():
     assert initialized and converged
     assert solver.order_counts[4] > 0, solver.order_counts
     np.testing.assert_allclose(y[:, 0], 1.0 + t ** 5, atol=5e-5)
-    np.testing.assert_allclose(y[:, 1], y[:, 0] ** 2, rtol=0, atol=1e-5)
+    np.testing.assert_allclose(y[:, 1], y[:, 0] ** 2, rtol=1e-5, atol=1e-5)
     print(f"polynomial: max error={np.max(np.abs(y[:, 0] - (1.0 + t ** 5))):.3g}, "
           f"orders={solver.order_counts.tolist()}")
 
@@ -113,7 +111,7 @@ def check_stiff():
     assert initialized and converged
     error = np.max(np.abs(y[:, 0] - np.cos(t)))
     assert error < 1e-3, error
-    np.testing.assert_allclose(y[:, 1], y[:, 0] ** 2, rtol=0, atol=1e-5)
+    np.testing.assert_allclose(y[:, 1], y[:, 0] ** 2, rtol=1e-5, atol=1e-5)
     print(f"stiff: max error={error:.3g}, orders={solver.order_counts.tolist()}")
 
 

@@ -14,10 +14,13 @@ class AnalyticDae:
     """Semi-explicit index-one DAE with x=exp(-t), z=exp(-2t)."""
 
     def __init__(self):
+        self.logger = None
         self._variable_parameters_values = np.empty(0)
         self._fmu_cs_adapters = []
         self._fmu_me_adapters = []
         self._manufacturer_native_runtime_session = None
+
+    def get_forced_event_times(self): return []
 
     def get_all_vars_number(self):
         return 2

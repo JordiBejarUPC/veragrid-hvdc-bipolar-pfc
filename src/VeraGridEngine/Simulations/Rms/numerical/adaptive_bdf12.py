@@ -14,6 +14,7 @@ from scipy.sparse.linalg import MatrixRankWarning, splu
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
+from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
 
 
 @njit(cache=True)
@@ -47,6 +48,7 @@ class AdaptiveBdf12Integration:
         if h <= 0 or t_end < t0 or max_iter < 1:
             raise ValueError("Adaptive BDF requires positive step and iteration limits")
         self.problem = problem
+        self._problem_adapter = BdfProblemAdapter(problem)
         self.t0 = t0
         self.t_end = t_end
         self.h = h
@@ -82,22 +84,18 @@ class AdaptiveBdf12Integration:
         yp = self._yp_work
         dx = self._dx_empty
         residual = np.empty_like(y)
+        state_rhs, algebraic_rhs = self._problem_adapter.residual_parts(y, dx, self.state_count)
         if self.state_count:
-            residual[:self.state_count] = (
-                yp[:self.state_count] - self.problem.rhs_state(y, dx)
-            )
-        residual[self.state_count:] = self.problem.rhs_algebraic(y, dx)
+            residual[:self.state_count] = yp[:self.state_count] - state_rhs
+        residual[self.state_count:] = algebraic_rhs
         return residual
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
         problem = self.problem
         dx = self._dx_empty
+        j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count)
         if self.state_count == 0:
-            return problem.get_gy_ct(y, dx).tocsc()
-        j11 = problem.get_fx_ct(y, dx)
-        j12 = problem.get_fy_ct(y, dx)
-        j21 = problem.get_gx_ct(y, dx)
-        j22 = problem.get_gy_ct(y, dx)
+            return j22.tocsc()
         return self._jacobian_assembler.assemble_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
         )

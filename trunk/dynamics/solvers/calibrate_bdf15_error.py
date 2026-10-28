@@ -9,7 +9,7 @@ from collections import defaultdict
 import numpy as np
 import scipy.sparse as sp
 
-from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15 import AdaptiveBdf15Integration
+from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15 import AdaptiveBdf15Integration, predict
 from check_adaptive_bdf12_analytic import AnalyticDae
 from check_adaptive_bdf15_analytic import PolynomialDae, StiffDae
 from sweep_adaptive_bdf15 import VeryStiffDae
@@ -51,7 +51,7 @@ def calibrate():
                     target = 0.4
                     previous_h = h / step_ratio
                     times = [target - h - i * previous_h
-                             for i in range(order + 1)]
+                             for i in range(6)]
                     values = [np.array([exact(t), exact(t) ** 2]) for t in times]
                     problem = problem_class()
                     solver = AdaptiveBdf15Integration(
@@ -60,16 +60,27 @@ def calibrate():
                         absolute_tolerance=1e-8,
                         relative_tolerance=1e-8,
                     )
+                    solver._initialize_history(times[0], values[0], target)
+                    # Uniform accepted history is represented by backward
+                    # differences. Coefficient rescaling then handles h/previous_h.
+                    differences = np.array(values)
+                    solver._phi[0] = differences[0]
+                    for level in range(1, 6):
+                        differences = differences[:-1] - differences[1:]
+                        solver._phi[level] = differences[0]
+                    solver._psi[:] = previous_h * np.arange(1, 7)
+                    solver._step_size, solver.order = h, order
+                    solver.used_h, solver.used_order, solver.ns = previous_h, order, 0
+                    solver.weights = solver._weights(values[0])
                     problem.update(target)
-                    if order == 1:
-                        candidate, estimate, _ = solver._candidate(
-                            values[0], None, None, h, times[0], target,
-                        )
-                    else:
-                        candidate, estimate = solver._step(times, values, h, order)
-                    assert candidate is not None and np.isfinite(estimate)
+                    coefficient = solver._coefficients()
+                    prediction, derivative = predict(solver._phi, solver._gamma, order)
+                    correction = solver._newton(target, prediction, derivative)
+                    assert correction is not None
+                    candidate = prediction + correction
+                    estimate = solver._test_error(correction, coefficient)[0]
                     true_value = np.array([exact(target), exact(target) ** 2])
-                    actual = solver._error_norm(candidate, true_value)
+                    actual = solver.norm(candidate - true_value, mask=True)
                     count += 1
                     for tolerance in (1e-3, 5e-5, 1e-5, 1e-7):
                         factor = 1e-8 / tolerance

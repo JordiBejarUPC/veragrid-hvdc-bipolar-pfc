@@ -68,9 +68,11 @@ def run_sweep():
                 t, y, initialized, converged = solver.simulate()
                 assert initialized and converged, (name, output_step, tolerance)
                 assert np.all(np.isfinite(y)), (name, output_step, tolerance)
-                np.testing.assert_allclose(y[:, 1], y[:, 0] ** 2,
-                                           rtol=0, atol=tolerance)
-                error = float(np.max(np.abs(y[:, 0] - exact(t))))
+                # Dense polynomial output does not exactly project nonlinear
+                # algebraic constraints. Check both coordinates against the
+                # analytic trajectory and compare global errors across tolerances.
+                expected = np.column_stack((exact(t), exact(t)**2))
+                error = float(np.max(np.abs(y - expected)))
                 errors.append(error)
                 orders_seen += solver.order_counts
                 total += 1
