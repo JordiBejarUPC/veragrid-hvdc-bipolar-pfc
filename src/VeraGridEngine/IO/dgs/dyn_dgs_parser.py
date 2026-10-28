@@ -112,7 +112,8 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (DgsDynami
                                                                        _DgsRmsMeasurementSpec,
                                                                        _collect_native_dgs_rms_measurement_specs,
                                                                        _build_dgs_direct_runtime_template,
-                                                                       _build_exact_dgs_elmsym_machine_parameters)
+                                                                       _build_exact_dgs_elmsym_machine_parameters,
+                                                                       _activate_dgs_direct_template)
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     RmsPhysicalMeterKind,
@@ -184,6 +185,7 @@ class DynDgsParser:
         self.dynamic_simulation_mode: DynamicSimulationMode = dynamic_simulation_mode
         self.logger: Any = logger
 
+        self.conversion_result: DgsDynamicTemplateConversionResult | None = None
         self.external_grid_source_ids: Set[str] | None = None
         self.elm_gen_stat_source_ids: Set[str] | None = None
         self.elm_sym_source_ids: Set[str] | None = None
@@ -384,7 +386,80 @@ class DynDgsParser:
                     pass
         return unique_root_by_id
 
-    def convert_and_add_dgs_dynamic_templates_to_circuit(self) -> DgsDynamicTemplateConversionResult:
+    def apply_dgs_dynamic_templates_to_devices(
+            self) -> None:
+        """Apply registered DGS templates to exact static devices by root FID.
+
+        This second stage does not reconstruct source entries or duplicate blocks.
+        It resolves the physical host again from the transient DGS graph, retrieves
+        the already registered final template from the minimal FID lookup, configures
+        each structurally proven adapter and assigns the template fail closed.
+
+        :param dgs_circuit: Declarative DGS graph used for exact host resolution.
+        :param circuit: Destination circuit owning devices and registered templates.
+        :param templates_by_root_dgs_id: Final templates indexed by exact root FID.
+        :param logger: Import diagnostics.
+        :return: None.
+        """
+        activated_count: int = 0
+        failed_count: int = 0
+        unique_root_by_id: Dict[str, ElmComp] = self._get_unique_dgs_dynamic_roots_by_id(
+            emit_diagnostics=False,
+        )
+        root_id: str
+        root_element: ElmComp
+        if self.conversion_result is not None:
+            for root_id, root_element in unique_root_by_id.items():
+                template_obj: RmsModelTemplate | EmtModelTemplate | None = (
+                    self.conversion_result.templates_by_root_dgs_id.get(root_id, None)
+                )
+                if template_obj is None:
+                    pass
+                else:
+                    host_identity: Tuple[
+                                       str,
+                                       DeviceType,
+                                       str,
+                                       str | None,
+                                   ] | None = self._resolve_dgs_direct_root_host_identity(root_element=root_element)
+
+                    if host_identity is None:
+                        pass
+                    else:
+                        if (
+                                template_obj.tpe == DeviceType.VscDevice
+                                and host_identity[1] == DeviceType.VscDevice
+                                and host_identity[2] == "ElmVscmono"
+                        ):
+                            adapter_kind: _DgsRuntimeAdapterKind | None = (
+                                _DgsRuntimeAdapterKind.VSC_MONOPOLAR
+                            )
+                        else:
+                            if (
+                                    template_obj.tpe == DeviceType.VscDevice
+                                    and host_identity[1] == DeviceType.VscDevice
+                                    and host_identity[2] == "ElmVsc"
+                            ):
+                                adapter_kind = _DgsRuntimeAdapterKind.VSC_BIPOLAR
+                            else:
+                                adapter_kind = None
+                        if _activate_dgs_direct_template(
+                                circuit=self.grid,
+                                template_obj=template_obj,
+                                host_identity=host_identity,
+                                adapter_kind=adapter_kind,
+                                logger=self.logger,
+                        ):
+                            activated_count += 1
+                        else:
+                            failed_count += 1
+
+        self.logger.add_info(
+            msg="DGS dynamic device assignment completed",
+            value=f"activated={activated_count}, failed={failed_count}",
+        )
+
+    def convert_and_add_dgs_dynamic_templates_to_circuit(self):
         """Convert DGS roots directly into registered final templates.
 
            The automatic file-open path owns one transient DGS parse graph.  Each
@@ -398,13 +473,10 @@ class DynDgsParser:
            :param logger: Import diagnostics.
            :return: Final-template associations plus transient canonical slot lookups.
            """
-        conversion_result: DgsDynamicTemplateConversionResult = (
+        self.conversion_result: DgsDynamicTemplateConversionResult = (
             DgsDynamicTemplateConversionResult()
         )
-        templates_by_root_dgs_id: Dict[
-            str,
-            RmsModelTemplate,
-        ] = conversion_result.templates_by_root_dgs_id
+
         if self.dynamic_simulation_mode not in {
             DynamicSimulationMode.RMS,
         }:
@@ -412,7 +484,7 @@ class DynDgsParser:
                 msg="DGS dynamic model import requires RMS mode",
                 value=self.dynamic_simulation_mode,
             )
-            return conversion_result
+            return
         else:
             pass
 
@@ -447,7 +519,7 @@ class DynDgsParser:
                 msg="DGS dynamic model import is unavailable",
                 value=str(error),
             )
-            return conversion_result
+            return
         # Todo: at this point I think circuit.rms_models should be empty
         if self.dynamic_simulation_mode == DynamicSimulationMode.RMS:
             existing_names: Set[str] = set(
@@ -662,8 +734,8 @@ class DynDgsParser:
                     existing_names=existing_names,
                 )
                 if registered:
-                    templates_by_root_dgs_id[root_id] = template_obj
-                    conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
+                    self.conversion_result.templates_by_root_dgs_id[root_id] = template_obj
+                    self.conversion_result.child_blocks_by_root_and_slot_id[root_id] = (
                         dict(direct_result.child_block_by_slot_id)
                     )
                     materialized_count += 1
@@ -741,12 +813,10 @@ class DynDgsParser:
                                 native_measurement_specs=list(),
                             )
                         )
-                        standalone_registered: bool = _register_dgs_direct_template(
-                            circuit=self.grid,
+                        standalone_registered: bool = self._register_dgs_direct_template(
                             template_obj=standalone_template,
                             root_dgs_id=standalone_id,
                             existing_names=existing_names,
-                            logger=self.logger,
                         )
                     except (
                             KeyError,
@@ -777,7 +847,6 @@ class DynDgsParser:
                 f"failed={failed_count}"
             ),
         )
-        return conversion_result
 
 
 def parse_header(line: str) -> Tuple[str, Dict[str, int]]:

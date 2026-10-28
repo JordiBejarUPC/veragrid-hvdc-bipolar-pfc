@@ -8446,32 +8446,10 @@ def dgs_to_circuit(path: str,
             # In this phase no all static models in the circuit will endup with an assigned dinamic model since
             # in some cases we will not be able to build an rms model with the info provided.
 
-            dgs_dyn_parser.conversion_result = convert_and_add_dgs_dynamic_templates_to_circuit(
-                    dgs_circuit=dgs_grid,
-                    circuit=grid,
-                    target_domain=dynamic_simulation_mode,
-                    logger=logger,
-                )
-
+            dgs_dyn_parser.convert_and_add_dgs_dynamic_templates_to_circuit()
 
             # Apply the model to the static devices of the grid
-            apply_dgs_dynamic_templates_to_devices(
-                dgs_circuit=dgs_grid,
-                circuit=grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                logger=logger,
-            )
-
-
-            # Narrow the domain explicitly so logical actuator completion
-            # cannot consume an EMT template through the shared lookup.
-
-            # Not necessary to distinguish between rms and emt here
-            # rms_templates_by_root_dgs_id: Dict[str, RmsModelTemplate] = dict(
-            #     (root_id, template)
-            #     for root_id, template in templates_by_root_dgs_id.items()
-            #     if isinstance(template, RmsModelTemplate)
-            # )
+            dgs_dyn_parser.apply_dgs_dynamic_templates_to_devices()
 
             # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc)
 
