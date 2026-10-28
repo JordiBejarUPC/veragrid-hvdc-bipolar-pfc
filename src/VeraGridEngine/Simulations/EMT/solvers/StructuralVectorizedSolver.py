@@ -864,7 +864,7 @@ class EquationGroup:
 
 class SparseADJacobian:
     __slots__ = [
-        'verbose', 'equations', 'variables', 'parameters', 'diff_vars', 'method', 'dtype',
+        'verbose', 'equations', 'variables', 'parameters', 'method', 'dtype',
         'n_rows', 'n_cols', 'var_map', 'col_rows', 'J', 'colors', 'n_colors',
         'color_groups', 'color_ptr', 'color_cols', 'col_ptr', 'row_idx', 'data_idx',
         '_compiler', '_ad_kernel', '_master_dispatcher', '_seed_matrix', '_jvp_work_buffer', '_data_buffer'
@@ -874,7 +874,6 @@ class SparseADJacobian:
             equations: List[Expr],
             variables: List[Var],
             parameters: List[Var],
-            diff_vars: List[Var],
             method: DynamicIntegrationMethod,
             use_cse: bool = True,
             dtype: Any = np.float64,
@@ -884,7 +883,6 @@ class SparseADJacobian:
         self.equations = equations
         self.variables = variables
         self.parameters = parameters
-        self.diff_vars = diff_vars
         self.method = method
         self.dtype = dtype
 
@@ -992,7 +990,8 @@ class SparseADJacobian:
         self.col_ptr, self.row_idx, self.data_idx = col_ptr, row_idx, data_idx
 
         # Compile the generic eager AD kernel once and reuse it across graph colors.
-        self._compiler = EagerEquationCompiler(variables=variables, parameters=parameters, diff_vars=diff_vars, method=method)
+        self._compiler: EagerEquationCompiler = EagerEquationCompiler(
+            variables=variables, parameters=parameters, method=method)
         k_name = f"advec_step_generic_{method.name}_{self.n_rows}_{self.n_cols}"
         py_ad, signature_tpe = self._compiler.compile_ad_kernel(
             equations,
@@ -1357,7 +1356,7 @@ class StructuralVectorizedSolver:
         all_params.extend(self._event_parameters)
         all_params.extend(self._parameters)
 
-        vec_compiler = EagerEquationCompiler(self.sorted_vars, all_params, diff_vars=self._diff_vars, method=method)
+        vec_compiler: EagerEquationCompiler = EagerEquationCompiler(self.sorted_vars, all_params, method=method)
 
         residual_compile_t0: float = time.perf_counter()
 
@@ -1419,7 +1418,7 @@ class StructuralVectorizedSolver:
 
         if method not in self.jit_jacobians_ad:
             self.jit_jacobians_ad[method] = SparseADJacobian(
-                full_eq_list, self.sorted_vars, all_params, self._diff_vars, method, verbose=self.verbose
+                full_eq_list, self.sorted_vars, all_params, method, verbose=self.verbose
             )
 
         self.vec_jacobian = self.jit_jacobians_ad[method]
@@ -1540,10 +1539,31 @@ class StructuralVectorizedSolver:
         x_prev: Vec = x0.copy()
         dx_prev: Vec = dx0.copy()
         x_prev2: Vec = x0.copy()
-        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
+        # Kernel history is in runtime-variable order, public dy in diff UID order.
+        base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
         # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
         diff_rows_with_base: np.ndarray = np.flatnonzero(self._diff_base_var_indices >= 0)
         diff_base_rows: np.ndarray = self._diff_base_var_indices[diff_rows_with_base]
+        kernel_derivatives: Vec = base_slopes
+        if bdf2_startup_pending:
+            pass
+        elif self._n_diff == 0:
+            # Without declared differentials the caller's vector already is the history in runtime-variable order.
+            kernel_derivatives = dx_prev
+        else:
+            kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
+        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
+        if method == DynamicIntegrationMethod.DaeTrapezoidal and self._n_diff > 0:
+            missing_states: np.ndarray = np.setdiff1d(np.arange(self._n_state), diff_base_rows)
+            if missing_states.size > 0:
+                raise ValueError(
+                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                    f"missing for {list([self._state_vars[i].name for i in missing_states])}"
+                )
+            else:
+                pass
+        else:
+            pass
         x_iter: Vec = x0.copy()
         res_global: Vec = self._residual_buffer
         trial_state: Vec = self._trial_state_buffer
@@ -1613,7 +1633,7 @@ class StructuralVectorizedSolver:
             states=x_prev,
             params=full_params,
             history=x_prev,
-            d_history=dx_prev,
+            d_history=kernel_derivatives,
             h=h,
             history2=x_prev2,
             residual_out=res_global,
@@ -1622,7 +1642,7 @@ class StructuralVectorizedSolver:
             states=x_prev,
             params=full_params,
             history=x_prev,
-            d_history=dx_prev,
+            d_history=kernel_derivatives,
             h=h,
             history2=x_prev2
         )
@@ -1760,7 +1780,7 @@ class StructuralVectorizedSolver:
                     self._predictor.predict(
                         x_iter=x_iter,
                         x_prev=x_prev,
-                        dx_prev=dx_prev,
+                        dx_prev=kernel_derivatives,
                         h=h_eff,
                         pred_method=self.pred_method,
                     )
@@ -1804,7 +1824,7 @@ class StructuralVectorizedSolver:
                             states=x_iter,
                             params=full_params,
                             history=x_prev,
-                            d_history=dx_prev,
+                            d_history=kernel_derivatives,
                             h=h_eff,
                             history2=x_prev2,
                             residual_out=res_global,
@@ -1869,7 +1889,7 @@ class StructuralVectorizedSolver:
                                 states=x_iter,
                                 params=full_params,
                                 history=x_prev,
-                                d_history=dx_prev,
+                                d_history=kernel_derivatives,
                                 h=h_eff,
                                 history2=x_prev2
                             )
@@ -1933,7 +1953,7 @@ class StructuralVectorizedSolver:
                                 residual_evaluator=residual_evaluator,
                                 full_params=full_params,
                                 x_prev=x_prev,
-                                dx_prev=dx_prev,
+                                dx_prev=kernel_derivatives,
                                 h_eff=h_eff,
                                 x_prev2=x_prev2,
                             )
@@ -2013,14 +2033,20 @@ class StructuralVectorizedSolver:
                                     - dx_prev[:self._n_state]
                             )
                         else:
-                            dx_prev[diff_rows_with_base] = (
+                            kernel_derivatives[diff_base_rows] = (
                                     (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
-                                    - dx_prev[diff_rows_with_base]
+                                    - kernel_derivatives[diff_base_rows]
                             )
-                    else:
+                            dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+                    elif self._n_diff == 0:
                         dx_prev[:self._n_state] = (
                                                           x_iter[:self._n_state] - x_prev[:self._n_state]
                                                   ) / h_eff
+                    else:
+                        kernel_derivatives[diff_base_rows] = (
+                                                                     x_iter[diff_base_rows] - x_prev[diff_base_rows]
+                                                             ) / h_eff
+                        dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
 
                     # The confirming correction does not count toward the adaptive refresh threshold.
                     if confirming_correction_done:

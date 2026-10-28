@@ -2716,7 +2716,8 @@ class StructuralCompiledSolver:
 
         if full_warmup_enabled:
             warmup_x: Vec = self._problem.get_x0().copy()
-            warmup_dx: Vec = self._problem.get_dx0().copy()
+            # Kernel history is in runtime-variable order.
+            warmup_dx: Vec = np.zeros(self._n_vars, dtype=np.float64)
             warmup_x2: Vec = warmup_x.copy()
             warmup_runtime_params: Vec = self._problem.event_params_values.copy()
             warmup_full_params: Vec = self._full_parameter_buffer
@@ -2908,22 +2909,38 @@ class StructuralCompiledSolver:
 
         x_prev2: Vec = x_prev.copy()
         # Compiler history is in runtime-variable order, public dy in diff UID order.
-        base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
-        diff_base_indices: np.ndarray = np.full(dx_prev.size if bdf2_startup_pending else 0, -1, dtype=np.int64)
-        if bdf2_startup_pending:
-            differential: Var
-            for differential in self._diff_vars:
-                if differential.base_var is not None:
-                    diff_index: int = self._problem.uid2idx_diff[differential.uid]
-                    diff_base_indices[diff_index] = self._uid2idx_vars.get(differential.base_var.uid, -1)
-                else:
-                    pass
-            kernel_derivatives: Vec = base_slopes
-        else:
-            kernel_derivatives = dx_prev
+        base_slopes: Vec = np.zeros(x_prev.size, dtype=np.float64)
+        diff_base_indices: np.ndarray = np.full(dx_prev.size, -1, dtype=np.int64)
+        differential: Var
+        for differential in self._diff_vars:
+            if differential.base_var is not None:
+                diff_index: int = self._problem.uid2idx_diff[differential.uid]
+                diff_base_indices[diff_index] = self._uid2idx_vars.get(differential.base_var.uid, -1)
+            else:
+                pass
         # Differentials with a base variable and their base rows, so the history update needs no per-element loop.
         diff_rows_with_base: np.ndarray = np.flatnonzero(diff_base_indices >= 0)
         diff_base_rows: np.ndarray = diff_base_indices[diff_rows_with_base]
+        kernel_derivatives: Vec = base_slopes
+        if bdf2_startup_pending:
+            pass
+        elif self._n_diff == 0:
+            # Without declared differentials the caller's vector already is the history in runtime-variable order.
+            kernel_derivatives = dx_prev
+        else:
+            kernel_derivatives[diff_base_rows] = dx_prev[diff_rows_with_base]
+        # Trapezoidal kernels read a history for every state: a state without a declared differential would keep zero.
+        if self._method == DynamicIntegrationMethod.DaeTrapezoidal and self._n_diff > 0:
+            missing_states: np.ndarray = np.setdiff1d(np.arange(self._n_state), diff_base_rows)
+            if missing_states.size > 0:
+                raise ValueError(
+                    "The trapezoidal rule needs a declared differential for every state once any is declared; "
+                    f"missing for {list([self._state_vars[i].name for i in missing_states])}"
+                )
+            else:
+                pass
+        else:
+            pass
         x_iter: Vec = x_prev.copy()
         trial_state: Vec = self._trial_state_buffer
         trial_residual: Vec = self._trial_residual_buffer
@@ -3142,7 +3159,7 @@ class StructuralCompiledSolver:
 
                 # The first trapezoidal step benefits from a cheap explicit predictor.
                 if step_index == 0 and is_first_local_step and self._method == DynamicIntegrationMethod.DaeTrapezoidal:
-                    self._predictor.predict(x_iter, x_prev, dx_prev, h_eff, self._pred_method)
+                    self._predictor.predict(x_iter, x_prev, kernel_derivatives, h_eff, self._pred_method)
                 else:
                     pass
 
@@ -3400,14 +3417,26 @@ class StructuralCompiledSolver:
                         dx_prev[diff_rows_with_base] = base_slopes[diff_base_rows]
                         bdf2_startup_pending = False
                     elif self._method == DynamicIntegrationMethod.DaeTrapezoidal:
-                        dx_prev[:self._n_state] = (
-                            (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
-                            - dx_prev[:self._n_state]
-                        )
-                    else:
+                        if self._n_diff == 0:
+                            dx_prev[:self._n_state] = (
+                                (2.0 / h_eff) * (x_iter[:self._n_state] - x_prev[:self._n_state])
+                                - dx_prev[:self._n_state]
+                            )
+                        else:
+                            kernel_derivatives[diff_base_rows] = (
+                                (2.0 / h_eff) * (x_iter[diff_base_rows] - x_prev[diff_base_rows])
+                                - kernel_derivatives[diff_base_rows]
+                            )
+                            dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
+                    elif self._n_diff == 0:
                         dx_prev[:self._n_state] = (
                             x_iter[:self._n_state] - x_prev[:self._n_state]
                         ) / h_eff
+                    else:
+                        kernel_derivatives[diff_base_rows] = (
+                            x_iter[diff_base_rows] - x_prev[diff_base_rows]
+                        ) / h_eff
+                        dx_prev[diff_rows_with_base] = kernel_derivatives[diff_base_rows]
 
                     x_prev2[:] = x_prev
 
