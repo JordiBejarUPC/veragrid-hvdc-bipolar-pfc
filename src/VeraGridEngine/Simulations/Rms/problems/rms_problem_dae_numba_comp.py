@@ -47,7 +47,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import RMSCompiler, ProceduralExpressionCompiler
-from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_to_try import RmsBackwardEulerAdEvaluator
+from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsBackwardEulerAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
 )
