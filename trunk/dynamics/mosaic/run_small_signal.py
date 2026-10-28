@@ -49,7 +49,7 @@ def main() -> None:
         options=FileOpenOptions(
             file_type=FileType.DGS,
             crash_on_errors=False,
-            dgs_use_vsc_for_injections=True,
+            dgs_use_vsc_for_injections=False,
             dgs_use_dynamic_information=True,
             dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
         ),

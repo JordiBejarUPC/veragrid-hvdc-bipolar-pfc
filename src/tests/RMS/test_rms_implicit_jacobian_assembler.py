@@ -553,6 +553,24 @@ def test_solver_jacobian_matches_the_replaced_expression() -> None:
             _assert_identical(solver._jacobian_implicit(x, dx, h), reference)
 
 
+def test_bdf_jacobian_uses_current_derivative_coefficient() -> None:
+    """BDF1/BDF2 coefficients change only the state diagonal of the DAE matrix."""
+    j11 = sp.csc_matrix([[2.0, 0.0], [3.0, 4.0]])
+    j12 = sp.csc_matrix([[5.0], [6.0]])
+    j21 = sp.csc_matrix([[7.0, 8.0]])
+    j22 = sp.csc_matrix([[9.0]])
+    assembler = ImplicitJacobianAssembler()
+    for c in (100.0, 150.0):
+        expected = sp.bmat(
+            [[c * sp.eye(2, format="csc") - j11, -j12], [j21, j22]],
+            format="csc",
+        )
+        actual = assembler.assemble_bdf(2, c, j11, j12, j21, j22)
+        np.testing.assert_array_equal(actual.toarray(), expected.toarray())
+    assert assembler.get_pattern_build_count() == 1
+    assert assembler.get_fast_assembly_count() == 2
+
+
 def test_two_bus_trajectory_is_bitwise_identical_to_head() -> None:
     """
     The production solver and the HEAD reference give bit-identical trajectories on fresh 2-bus problems.

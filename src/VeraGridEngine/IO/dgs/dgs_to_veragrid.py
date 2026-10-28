@@ -6275,6 +6275,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             cubics_by_objid: Dict[str, List[StaCubic]],
                             bus_by_term_id: Dict[str, dev.Bus],
                             use_complete_models_for_injections: bool = False,
+                            has_wecc_vdl_lookup: bool = False,
                             complete_injection_hosts: List[dev.DynamicDevice] | None = None) -> None:
     """
     Add elmgenstat devices.
@@ -6294,6 +6295,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
             # Without explicit VSC import, voltage-controlled wind units use the PV path below.
             if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
                     and (use_vsc_for_injections or use_complete_models_for_injections
+                         or has_wecc_vdl_lookup
                          or elmgenstat.av_mode != 'constv')):
                 if use_vsc_for_injections:
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
@@ -6309,7 +6311,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     grid.add_bus(dc_bus)
                     grid.add_vsc(vsc)
                 else:
-                    if use_complete_models_for_injections:
+                    if use_complete_models_for_injections or has_wecc_vdl_lookup:
                         bus, host = convert_dgs_staticgen_to_gen(
                             elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
                             buses=grid.buses, logger=logger,
@@ -6320,7 +6322,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         host.Q = float(elmgenstat.qgini)
                         if elmgenstat.av_mode == 'constv':
                             host.control_mode = GeneratorControlMode.V
-                        elif elmgenstat.av_mode == 'vdroop':
+                        elif (elmgenstat.av_mode == 'vdroop'
+                              and use_complete_models_for_injections):
                             host.control_mode = GeneratorControlMode.QVDroop
                             host.k_droop = float(elmgenstat.ddroop)
                         else:
@@ -8159,6 +8162,24 @@ def dgs_to_circuit(path: str,
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
 
+    # The DGS parser has no numeric array payload for these WECC limiter curves.
+    # Use the exported scalar Imax limit when importing their RMS controllers.
+    has_wecc_vdl_lookup = bool(
+        use_dynamic_information
+        and dynamic_simulation_mode == DynamicSimulationMode.RMS
+        and not use_vsc_for_injections
+        and any(
+            block.loc_name == "VDL"
+            and any("lapprox" in equation for equation in block.equations_raw)
+            for block in dgs_grid.blkdefs
+        )
+    )
+    if has_wecc_vdl_lookup:
+        logger.add_warning(
+            "WECC VDL lookup curves unavailable; using exported Imax as current limit",
+            device_class="ElmGenstat",
+        )
+
     grid = dev.MultiCircuit()
 
     baseMVA = grid.Sbase
@@ -8251,6 +8272,7 @@ def dgs_to_circuit(path: str,
         use_vsc_for_injections=use_vsc_for_injections,
         use_complete_models_for_injections=use_complete_models_for_injections,
         complete_injection_hosts=complete_injection_hosts,
+        has_wecc_vdl_lookup=has_wecc_vdl_lookup,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,

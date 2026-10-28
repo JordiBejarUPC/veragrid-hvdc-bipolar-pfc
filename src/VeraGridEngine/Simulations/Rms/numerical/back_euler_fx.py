@@ -32,6 +32,7 @@ class BackEulerImplicitIntegration:
         "t",
         "y",
         "tol",
+        "weighted_newton_tolerances",
         "_cancel_checker",
         "_sparse_solver_backend_provider",
         "_jacobian_assembler",
@@ -46,7 +47,8 @@ class BackEulerImplicitIntegration:
                  max_iter: int,
                  tolerance: float = 1e-7,
                  cancel_checker: Callable[[], bool] | None = None,
-                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+                 weighted_newton_tolerances: tuple[float, float] | None = None) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.
@@ -69,6 +71,9 @@ class BackEulerImplicitIntegration:
         :type cancel_checker: Callable[[], bool] | None
         :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
+        :param weighted_newton_tolerances: Optional (absolute, relative) scales
+            for an IDA-style weighted correction test with threshold 0.33.
+            None retains the absolute residual stopping rule.
         :return: None
         :rtype: None
         """
@@ -84,6 +89,13 @@ class BackEulerImplicitIntegration:
         self.t: Vec = np.empty(self.steps + 1)
         self.y: Mat = np.empty((self.steps + 1, self.problem.get_all_vars_number()))
         self.tol: float = tolerance
+        if weighted_newton_tolerances is not None and (
+            len(weighted_newton_tolerances) != 2
+            or any(not np.isfinite(value) or value <= 0.0
+                   for value in weighted_newton_tolerances)
+        ):
+            raise ValueError("Weighted Newton tolerances must be two positive finite values")
+        self.weighted_newton_tolerances = weighted_newton_tolerances
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
@@ -320,6 +332,8 @@ class BackEulerImplicitIntegration:
                     n_iter: int = 0
                     substep_converged = state_event_retry_time is not None
                     tol: float = self.tol
+                    first_correction_norm: float | None = None
+                    weighted_correction_estimate: float | None = None
 
                     # Validate the last corrected point, even when no further
                     # correction is permitted, before resolving the FMI boundary.
@@ -355,18 +369,31 @@ class BackEulerImplicitIntegration:
                         else:
                             pass
                         residual = np.linalg.norm(rhs, np.inf)
-                        substep_converged = residual < tol
+                        if self.weighted_newton_tolerances is None:
+                            substep_converged = residual < tol
+                        else:
+                            substep_converged = (
+                                weighted_correction_estimate is not None
+                                and weighted_correction_estimate < 0.33
+                            )
 
                         if not substep_converged:
                             # The residual check consumes no correction budget;
                             # never assemble a Jacobian after that budget is spent.
                             if n_iter >= self.max_iter_0:
+                                if self.weighted_newton_tolerances is None:
+                                    failure_value = residual
+                                    failure_target = tol
+                                else:
+                                    failure_value = (weighted_correction_estimate
+                                                     if weighted_correction_estimate is not None else np.inf)
+                                    failure_target = 0.33
                                 self.problem.logger.add_error(
                                     msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
                                          f"(macro step {step_idx + 1}); the failed step is omitted."),
                                     device="BackEulerImplicitIntegration",
-                                    value=residual,
-                                    expected_value=tol,
+                                    value=failure_value,
+                                    expected_value=failure_target,
                                 )
                                 break
                             else:
@@ -461,6 +488,19 @@ class BackEulerImplicitIntegration:
                             if _dmax > 1.0:
                                 delta = delta * (1.0 / _dmax)
                             x_new += delta
+                            if self.weighted_newton_tolerances is not None:
+                                absolute, relative = self.weighted_newton_tolerances
+                                scale = absolute + relative * np.abs(x_new)
+                                correction_norm = float(np.sqrt(np.mean((delta / scale) ** 2)))
+                                if first_correction_norm is None:
+                                    first_correction_norm = correction_norm
+                                    rate_factor = 20.0
+                                elif first_correction_norm > 0.0:
+                                    rate = (correction_norm / first_correction_norm) ** (1.0 / n_iter)
+                                    rate_factor = rate / (1.0 - rate) if rate < 1.0 else np.inf
+                                else:
+                                    rate_factor = 20.0
+                                weighted_correction_estimate = rate_factor * correction_norm
                             # Finite operands can overflow during the correction;
                             # reject before presenting this point to FMI ME inputs.
                             if not np.all(np.isfinite(x_new)):

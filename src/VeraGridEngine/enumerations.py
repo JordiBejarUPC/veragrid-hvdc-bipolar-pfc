@@ -4818,6 +4818,8 @@ class DynamicIntegrationMethod(Enum):
     # Implicit time-stepping (DAE form)
     DaeTrapezoidal = "DAE_Trapezoidal"
     DaeBackEuler = "DAE_BackEuler"
+    DaeAdaptiveBdf12 = "DAE_Adaptive_BDF_1_2"
+    DaeAdaptiveBdf15 = "DAE_Adaptive_BDF_1_5"
     DaeBDF2 = "DAE_bdf2"
     DaeContinuous = "DAE_Continuous"
 
