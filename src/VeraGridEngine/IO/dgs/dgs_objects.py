@@ -2160,6 +2160,11 @@ class ElmSym(DGSElement):
         "phtech",
         "ip_ctrl",
         "c_pmod",
+        "cgnd",
+        "iintgnd",
+        "resy",
+        "xesy",
+        "bus1n",
     )
     element_type = 'ElmSym'
     properties_list = [
@@ -2188,6 +2193,12 @@ class ElmSym(DGSElement):
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
         DgsProperty('ip_ctrl', 'i', 'Reference machine', py_name='ip_ctrl'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
+        DgsProperty('cgnd', 'i', 'Star Point:Connected:Not connected', py_name='cgnd', optional=True),
+        DgsProperty('iintgnd', 'i', 'N-Connection:None:At terminal:Separate terminal',
+                    py_name='iintgnd', optional=True),
+        DgsProperty('resy', 'r', 'Internal Grounding Resistance in Ohm', py_name='resy', optional=True),
+        DgsProperty('xesy', 'r', 'Internal Grounding Reactance in Ohm', py_name='xesy', optional=True),
+        DgsProperty('bus1n', 'p', 'Separate Neutral Cubicle', py_name='bus1n', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2216,6 +2227,11 @@ class ElmSym(DGSElement):
         self.phtech: int = 0
         self.ip_ctrl: int = 0
         self.c_pmod: str = ""
+        self.cgnd: int | None = None
+        self.iintgnd: int | None = None
+        self.resy: float | None = None
+        self.xesy: float | None = None
+        self.bus1n: str | None = None
 
 
 class ElmTerm(DGSElement):
@@ -4421,11 +4437,11 @@ class TypSym(DGSElement):
         DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in MVAr', py_name='q_max'),
         DgsProperty('for_name', 'a:50', 'Foreign Key', py_name='for_name'),
         DgsProperty('nphase', 'i', 'Number of Phases', py_name='nphase'),
-        DgsProperty('nslty', 'i', 'Neutral Grounding Type Code', py_name='nslty'),
-        DgsProperty('x0sy', 'r', 'Zero-Sequence Reactance in p.u.', py_name='x0sy'),
-        DgsProperty('r0sy', 'r', 'Zero-Sequence Resistance in p.u.', py_name='r0sy'),
-        DgsProperty('x2sy', 'r', 'Negative-Sequence Reactance in p.u.', py_name='x2sy'),
-        DgsProperty('r2sy', 'r', 'Negative-Sequence Resistance in p.u.', py_name='r2sy'),
+        DgsProperty('nslty', 'i', 'Connection:D:Y:YN', py_name='nslty', optional=True),
+        DgsProperty('x0sy', 'r', 'Zero-Sequence Reactance in p.u.', py_name='x0sy', optional=True),
+        DgsProperty('r0sy', 'r', 'Zero-Sequence Resistance in p.u.', py_name='r0sy', optional=True),
+        DgsProperty('x2sy', 'r', 'Negative-Sequence Reactance in p.u.', py_name='x2sy', optional=True),
+        DgsProperty('r2sy', 'r', 'Negative-Sequence Resistance in p.u.', py_name='r2sy', optional=True),
         DgsProperty('iopt_data', 'i', 'Machine Data Option Code', py_name='iopt_data'),
         DgsProperty('xds', 'r', 'Transient d-Axis Reactance in p.u.', py_name='xds'),
         DgsProperty('xqs', 'r', 'Transient q-Axis Reactance in p.u.', py_name='xqs'),
@@ -4459,11 +4475,11 @@ class TypSym(DGSElement):
         self.q_max: float = 0.0
         self.for_name: str = ""
         self.nphase: int = 3
-        self.nslty: int = 0
-        self.x0sy: float = 0.0
-        self.r0sy: float = 0.0
-        self.x2sy: float = 0.0
-        self.r2sy: float = 0.0
+        self.nslty: int | None = None
+        self.x0sy: float | None = None
+        self.r0sy: float | None = None
+        self.x2sy: float | None = None
+        self.r2sy: float | None = None
         self.iopt_data: int = 0
         self.xds: float = 0.0
         self.xqs: float = 0.0

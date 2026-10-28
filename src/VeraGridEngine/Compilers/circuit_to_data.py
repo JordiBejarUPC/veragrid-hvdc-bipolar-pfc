@@ -1071,46 +1071,45 @@ def get_shunt_data(
                 data.Y[ii] += complex(cum_g[s], cum_b[s])
 
             if fill_three_phase:
+                if elm.conn == ShuntConnectionType.GroundedStar:
+                    pattern: np.ndarray = np.eye(3, dtype=complex)
+                elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
+                    pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+                else:
+                    raise ValueError('Controllable shunt does not support an explicit neutral in ABC: '
+                                     + elm.name)
+                # Reuse the actual scalar step: step zero has exactly zero admittance.
+                admittance: complex = data.Y[ii]
                 if elm.control_mode == ShuntControlMode.Continuous:
-                    # U1 control solves a common susceptance in the existing controller.
-                    # Keep only conductance here, avoiding a second fixed B contribution.
-                    if elm.conn == ShuntConnectionType.GroundedStar:
-                        pattern: np.ndarray = np.eye(3, dtype=complex)
-                    elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
-                        pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
-                    else:
-                        raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
-                                         + elm.name)
-                    admittance: complex = complex(data.Y[ii].real)
-                    if bus_data.bus_types[i] == BusMode.Slack_tpe.value:
-                        # The ideal slack supplies voltage control; retain this shunt's fixed step.
-                        admittance = data.Y[ii]
+                    if bus_data.bus_types[i] != BusMode.Slack_tpe.value:
+                        # U1 control supplies B; do not also stamp it as a fixed shunt.
+                        admittance = complex(admittance.real)
                     else:
                         pass
-                    if elm.use_kw:
-                        admittance /= 1000.0
-                    else:
-                        pass
-                    data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
-                        pattern * admittance * data.active[ii] / 3.0)
                     data.qmin[ii] /= 1000.0 if elm.use_kw else 1.0
                     data.qmax[ii] /= 1000.0 if elm.use_kw else 1.0
-                elif elm.conn == ShuntConnectionType.GroundedStar:
-
-                    data.Y3_star[3 * ii + 0, 1] = elm.get_Ya_at(t_idx)
-                    data.Y3_star[3 * ii + 1, 2] = elm.get_Yb_at(t_idx)
-                    data.Y3_star[3 * ii + 2, 3] = elm.get_Yc_at(t_idx)
-
-                elif elm.conn == ShuntConnectionType.Delta:
-
-                    data.Y3_star[4 * ii:4 * ii + 4, [0, 1, 2, 3]] = delta2StarAdmittance(
-                        Yab=elm.get_Ya_at(t_idx),
-                        Ybc=elm.get_Yb_at(t_idx),
-                        Yca=elm.get_Yc_at(t_idx)
-                    )
-
                 else:
-                    raise Exception(f"Unhandled connection type {elm.conn}")
+                    pass
+                block: np.ndarray = pattern * admittance / 3.0
+                if elm.control_mode == ShuntControlMode.Locked:
+                    phase_y: np.ndarray = np.array((elm.get_Ya_at(t_idx), elm.get_Yb_at(t_idx),
+                                                   elm.get_Yc_at(t_idx)))
+                    # Preserve explicit phase data, excluding the historical constructor defaults.
+                    if np.any(phase_y) and not np.all(phase_y == complex(1e-20, 1e-20)):
+                        if elm.conn == ShuntConnectionType.GroundedStar:
+                            block = np.diag(phase_y)
+                        elif elm.conn == ShuntConnectionType.Delta:
+                            block = delta2StarAdmittance(*phase_y)[1:4, 1:4]
+                        elif np.sum(phase_y) != 0j:
+                            block = np.diag(phase_y) - np.outer(phase_y, phase_y) / np.sum(phase_y)
+                        else:
+                            raise ValueError('Floating shunt phase admittances sum to zero: ' + elm.name)
+                    else:
+                        pass
+                else:
+                    pass
+                data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
+                    block * data.active[ii] / (1000.0 if elm.use_kw else 1.0))
 
             if elm.control_mode == ShuntControlMode.Continuous and data.active[ii]:
                 if elm.control_bus is not None:

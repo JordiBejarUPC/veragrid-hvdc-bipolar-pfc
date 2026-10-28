@@ -306,6 +306,11 @@ the nominal susceptance limits using the same range as the existing VSC import r
 native `qmin` alone is a single capacitor step. Reimport the DGS to refresh those limits
 and the connection. The control uses existing solvers and Jacobian routines.
 
+Discrete controllable shunts use their actual cumulative step admittance in ABC;
+step zero contributes exactly zero. Each device occupies its own NABC block.
+Locked shunts retain explicit phase admittances when supplied, otherwise they use
+the scalar G/B value and their connection.
+
 Without explicit VSC import, `ElmGenstat` elements with `av_mode=constv`, including wind units,
 use the existing PV generator model and retain their active-power and voltage setpoints.
 All PV generators in three-phase power flow regulate `abs(U1)` to `Vset`, where
@@ -383,6 +388,18 @@ or missing/invalid impedance data also produce import warnings; required impedan
 must be completed before running U1 power flow. Other phase technologies and externally
 controlled negative-sequence currents are outside this passive three-phase model.
 
+For synchronous machines (`ElmSym` / `TypSym`), export `nslty`, `r0sy`, `x0sy`,
+`r2sy` and `x2sy` from the type, and `cgnd`, `iintgnd`, `resy`, `xesy` and `bus1n`
+from the element. The element variable identifiers are `e:cgnd`, `e:iintgnd`,
+`e:resy`, `e:xesy` and `e:bus1n`. All sequence impedances are converted using
+`Z_system = Z_machine * Sbase/sgn * (ugn/Vnom_bus)^2`.
+For a grounded YN machine without an explicit neutral conductor, the importer adds
+`3 * (resy + j*xesy) / Zbase_bus` to Z0; `resy` and `xesy` are in ohms.
+D and isolated Y block terminal I0. An explicit neutral remains unsupported by the
+U1 controller. Older exports with missing connection/grounding fields retain the
+legacy grounded assumption with a warning. An exported zero impedance is preserved
+as zero, distinct from an absent field; it is not replaced with an assumed value.
+
 An older DGS without these optional columns cannot reproduce the corresponding sequence
 response; re-export the required fields or supply verified data manually. Missing or
 invalid required impedances produce a diagnostic identifying
@@ -453,6 +470,13 @@ remains separate. Applying a transformer catalogue template also copies its cloc
 This corrects the previous ABC behaviour, which ignored the clock and imposed an
 implicit winding shift. Single-phase transformer primitives and the balanced
 power-flow equations are unchanged.
+
+On a fresh ABC solve, the solver propagates initial angles from the slack buses
+using the positive-sequence projections of the existing NABC terminal admittance
+blocks. This accounts for transformer clocks and taps, including the 3W arms,
+without adding stored clock arrays or work to positive-sequence studies.
+It supplies only an initial guess: network equations and Jacobians are unchanged.
+Explicit voltage guesses and `use_stored_guess=True` bypass this initialization.
 
 Three-winding transformers use their existing internal bus and three `Winding`
 branches in ABC power flow. Export `TypTr3.uk0hm`, `uk0ml`, `uk0hl` and

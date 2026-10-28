@@ -5293,8 +5293,14 @@ def convert_dgs_to_generator(elmsym: ElmSym,
 
     # Optional sequence data from type (best-effort, may not exist in all exports)
     if typsym is not None:
-        r1 = typsym.rstr * baseMVA / snom
-        x1 = typsym.xstr * baseMVA / snom
+        # All three sequences use the machine base in PF and the system base in VG.
+        impedance_scale: float = baseMVA / snom
+        if typsym.ugn > 0.0 and bus.Vnom > 0.0:
+            impedance_scale *= (typsym.ugn / bus.Vnom) ** 2
+        else:
+            pass
+        r1 = typsym.rstr * impedance_scale
+        x1 = typsym.xstr * impedance_scale
 
         if r1 != 0.0 or x1 != 0.0:
             gen.R1 = float(r1)
@@ -5302,17 +5308,52 @@ def convert_dgs_to_generator(elmsym: ElmSym,
         else:
             pass
 
-        if float(typsym.r0sy) != 0.0 or float(typsym.x0sy) != 0.0:
-            gen.R0 = float(typsym.r0sy)
-            gen.X0 = float(typsym.x0sy)
+        if typsym.r0sy is not None and typsym.x0sy is not None:
+            gen.R0 = float(typsym.r0sy) * impedance_scale
+            gen.X0 = float(typsym.x0sy) * impedance_scale
         else:
-            pass
+            logger.add_warning('Missing synchronous generator Z0; export TypSym r0sy/x0sy for ABC',
+                               device=name, device_class='ElmSym')
 
-        if float(typsym.r2sy) != 0.0 or float(typsym.x2sy) != 0.0:
-            gen.R2 = float(typsym.r2sy)
-            gen.X2 = float(typsym.x2sy)
+        if typsym.r2sy is not None and typsym.x2sy is not None:
+            gen.R2 = float(typsym.r2sy) * impedance_scale
+            gen.X2 = float(typsym.x2sy) * impedance_scale
         else:
-            pass
+            logger.add_warning('Missing synchronous generator Z2; export TypSym r2sy/x2sy for ABC',
+                               device=name, device_class='ElmSym')
+
+        if typsym.nslty == 0:
+            gen.conn = ShuntConnectionType.Delta
+        elif typsym.nslty == 1:
+            gen.conn = ShuntConnectionType.FloatingStar
+        elif typsym.nslty == 2:
+            if elmsym.iintgnd not in (None, 0) or _ref_id(elmsym.bus1n):
+                gen.conn = ShuntConnectionType.NeutralStar
+                logger.add_warning('Synchronous generator explicit neutral is not supported in ABC',
+                                   device=name, device_class='ElmSym')
+            elif elmsym.cgnd == 1:
+                gen.conn = ShuntConnectionType.FloatingStar
+            else:
+                gen.conn = ShuntConnectionType.GroundedStar
+                if elmsym.cgnd is None:
+                    logger.add_warning('YN grounding was not exported; retaining the legacy grounded connection',
+                                       device=name, device_class='ElmSym')
+                elif elmsym.cgnd != 0:
+                    raise ValueError('Unsupported synchronous generator grounding: ' + name)
+                else:
+                    pass
+                if (elmsym.resy is not None and elmsym.xesy is not None
+                        and typsym.r0sy is not None and typsym.x0sy is not None):
+                    # Neutral current is 3*I0; PF grounding impedances are in ohms.
+                    gen.R0 += 3.0 * elmsym.resy * baseMVA / bus.Vnom ** 2
+                    gen.X0 += 3.0 * elmsym.xesy * baseMVA / bus.Vnom ** 2
+                else:
+                    pass
+        elif typsym.nslty is None:
+            logger.add_warning('Generator connection was not exported; retaining the legacy grounded connection',
+                               device=name, device_class='ElmSym')
+        else:
+            raise ValueError('Unsupported synchronous generator connection: ' + name)
 
     return bus, gen
 
