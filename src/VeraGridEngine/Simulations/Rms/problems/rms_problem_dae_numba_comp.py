@@ -48,6 +48,9 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import RMSCompiler, ProceduralExpressionCompiler
 from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_to_try import RmsBackwardEulerAdEvaluator
+from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
+    RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
+)
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
@@ -1744,47 +1747,8 @@ class RmsProblemDae(RmsProblemTemplate):
         )
         timings["Event parameters"] = _toc(t0)
 
-        t0 = _tic()
-        self._rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs, "rhs_algeb")
-        timings["RHS algebraic"] = _toc(t0)
-
-        if len(self._state_eqs) != 0:
-            t0 = _tic()
-            self._rhs_state_fn = rms_compiler.compile_rhs(self._state_eqs, "rhs_state")
-            timings["RHS state"] = _toc(t0)
-
-            t0 = _tic()
-            self._j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs, self._state_vars, "j11")
-            timings["J11 (dF/dx)"] = _toc(t0)
-            self._fx_ct_fn = self._j11_fn
-
-            t0 = _tic()
-            self._j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs, self._algebraic_vars, "j12")
-            timings["J12 (dF/dy)"] = _toc(t0)
-            self._fy_ct_fn = self._j12_fn
-
-            t0 = _tic()
-            self._j21_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._state_vars, "j21")
-            timings["J21 (dG/dx)"] = _toc(t0)
-            self._gx_ct_fn = self._j21_fn
-
-            t0 = _tic()
-            self._j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._algebraic_vars, "j22")
-            timings["J22 (dG/dy)"] = _toc(t0)
-            self._gy_ct_fn = self._j22_fn
-
-        else:
-            t0 = _tic()
-            self._j22_fn = rms_compiler.compile_sparse_jacobian(self._algebraic_eqs, self._algebraic_vars, "j22")
-            timings["J22 only (no states)"] = _toc(t0)
-            self._gy_ct_fn = self._j22_fn
-
-        if self.options.verbose > 0:
-            print(f"Model compiled with {self._n_vars} variables")
-            print("\nCompilation timing summary:")
-            for k, v in timings.items():
-                print(f"  {k:30s}: {v:8.4f} s")
-            print(f"\nTotal JIT compile time: {sum(timings.values()):.4f} s")
+        # Raw f/g and all four blocks are bound below to the batched owner.
+        # Generating legacy global derivative source here recreates the memory spike.
 
         variable_parameters_init = np.ones(self.get_variable_parameter_number())
 
@@ -1800,10 +1764,48 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._constant_params = np.array([const.value for const in self._parameters_values])
 
+        # Prepare a single native batch family before any consistent initialization
+        # requests raw f/g or J22. No monolithic symbolic Jacobian is generated.
+        t0 = _tic()
+        self._backward_euler_ad = RmsBackwardEulerAdEvaluator(
+            state_vars=self._state_vars, algebraic_vars=self._algebraic_vars,
+            state_equations=self._state_eqs, algebraic_equations=self._algebraic_eqs,
+            diff_vars=self._diff_vars, runtime_parameters=self._variable_parameters,
+            constant_parameters=self._constant_parameters,
+        )
+        state_count: int = len(self._state_vars)
+        self._rhs_state_fn = RmsScalarResidualView(
+            self._backward_euler_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.STATE,
+        )
+        self._rhs_algeb_fn = RmsScalarResidualView(
+            self._backward_euler_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.ALGEBRAIC,
+        )
+        self._j11_fn = RmsScalarJacobianView(
+            self._backward_euler_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.STATE,
+        )
+        self._j12_fn = RmsScalarJacobianView(
+            self._backward_euler_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.ALGEBRAIC,
+        )
+        self._j21_fn = RmsScalarJacobianView(
+            self._backward_euler_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.STATE,
+        )
+        self._j22_fn = RmsScalarJacobianView(
+            self._backward_euler_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.ALGEBRAIC,
+        )
+        self._fx_ct_fn = self._j11_fn
+        self._fy_ct_fn = self._j12_fn
+        self._gx_ct_fn = self._j21_fn
+        self._gy_ct_fn = self._j22_fn
+        timings["Batched scalar f/g and AD"] = _toc(t0)
+
         # Both RMS update paths must share the same isolated runtime state.
         self._block_boundary_updater = self._procedural_logic_updater
 
         if self.options.verbose > 0:
+            print(f"Model compiled with {self._n_vars} variables")
+            print("\nPreparation timing summary:")
+            for k, v in timings.items():
+                print(f"  {k:30s}: {v:8.4f} s")
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
 
         # we mark the problem as ready for simulation
@@ -1826,13 +1828,6 @@ class RmsProblemDae(RmsProblemTemplate):
             pass
         # A failed new group must remain retryable instead of looking accepted.
         self._active_events_group = rms_events_group
-        # Both event segments share the same compiled residual and global CSC buffers.
-        self._backward_euler_ad = RmsBackwardEulerAdEvaluator(
-            state_vars=self._state_vars, algebraic_vars=self._algebraic_vars,
-            state_equations=self._state_eqs, algebraic_equations=self._algebraic_eqs,
-            diff_vars=self._diff_vars, runtime_parameters=self._variable_parameters,
-            constant_parameters=self._constant_parameters,
-        )
         self.set_initialize_flag()
 
     def _set_manufacturer_native_runtime_session(
