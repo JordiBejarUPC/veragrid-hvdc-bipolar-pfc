@@ -34,6 +34,7 @@ from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient,
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
+    CompiledScalarRmsProblem,
     rectangular_current_from_power,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
@@ -485,7 +486,7 @@ def _run_rms_model_pseudo_transient(*,
         return kwargs["init_guess"]
 
 
-class RmsProblemDae(RmsProblemTemplate):
+class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
     """
     DAE (Differential-Algebraic Equation) class to store and manage.
 

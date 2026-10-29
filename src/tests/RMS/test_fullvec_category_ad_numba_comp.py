@@ -17,7 +17,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec as LegacyProblem
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import RmsProblemDaeFullVec as NativeProblem
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration as LegacySolver
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized_numba_comp import BackEulerImplicitIntegrationFullVec as NativeSolver
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration as NativeSolver
 from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
     CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian, NewtonCscAssembler,
 )
@@ -175,13 +175,11 @@ def test_ieee14_native_solver_evaluates_categories_once(ieee14_problems: tuple[N
     values: np.ndarray = problem.get_x0()
     derivatives: np.ndarray = np.zeros(problem.get_diff_var_number())
     solver: NativeSolver = NativeSolver(problem, 0.0, 0.001, 0.001, 1000)
-    solver._timings = dict(rhs_gather_time=0.0, rhs_algeb_eval_time=0.0, rhs_state_eval_time=0.0, rhs_category_eval_time=0.0,
-                           jac_gather_time=0.0, jac_category_ad_time=0.0)
-    solver._rhs_implicit_vec(values, derivatives, values, 0.001)
+    solver._timings = dict(rhs_evaluation_time=0.0, jacobian_blocks_time=0.0)
+    solver._rhs_implicit(values, derivatives, values, 0.001)
     before: int = problem.get_category_ad_backend().get_evaluation_count()
     solver._jacobian_implicit(values, derivatives, 0.001)
     assert problem.get_category_ad_backend().get_evaluation_count() == before + 1
-    assert solver._timings["jac_gather_time"] == 0.0
 
 
 def test_ieee14_native_event_trajectory_matches_fullvec(ieee14_problems: tuple[NativeProblem, LegacyProblem]) -> None:

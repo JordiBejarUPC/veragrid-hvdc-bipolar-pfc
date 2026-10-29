@@ -38,6 +38,7 @@ from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient,
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
+    CompiledFullVectorizedRmsProblem,
     rectangular_current_from_power,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
@@ -596,7 +597,7 @@ def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, L
     return [uid for uids in block_composition_dict.values() for uid in uids]
 
 
-class RmsProblemDaeFullVec(RmsProblemTemplate):
+class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate):
     """
     DAE (Differential-Algebraic Equation) class to store and manage.
 

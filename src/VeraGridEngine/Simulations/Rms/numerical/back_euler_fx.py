@@ -11,6 +11,8 @@ from collections.abc import Callable
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
+    CompiledScalarRmsProblem,
+    CompiledFullVectorizedRmsProblem,
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
@@ -36,6 +38,9 @@ class BackEulerImplicitIntegration:
         "_sparse_solver_backend_provider",
         "_jacobian_assembler",
         "_timings",
+        "_compiled_gather_x",
+        "_compiled_gather_dx",
+        "_compiled_previous_values",
     )
 
     def __init__(self,
@@ -88,6 +93,9 @@ class BackEulerImplicitIntegration:
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
         self._jacobian_assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+        self._compiled_gather_x: Vec | None = None
+        self._compiled_gather_dx: Vec | None = None
+        self._compiled_previous_values: Vec | None = None
 
     def _rhs_implicit(self,
                       x: Vec,
@@ -96,6 +104,20 @@ class BackEulerImplicitIntegration:
                       h: float) -> Vec:
         """Form the Backward Euler residual from problem equation values."""
         _t0 = time.time()
+        if isinstance(self.problem, CompiledFullVectorizedRmsProblem):
+            residual = self.problem.evaluate_implicit_residual_numba(x, dx, xn, h)
+            self._compiled_gather_x = x
+            self._compiled_gather_dx = dx
+            self._timings["rhs_evaluation_time"] += time.time() - _t0
+            return residual
+        if isinstance(self.problem, CompiledScalarRmsProblem):
+            self._compiled_previous_values = xn
+            residual = self.problem.get_backward_euler_ad_evaluator().evaluate_residual(
+                x, dx, xn, self.problem._variable_parameters_values,
+                self.problem._constant_params, h,
+            )
+            self._timings["rhs_evaluation_time"] += time.time() - _t0
+            return residual
         f_state, f_algeb = self.problem.evaluate_rhs(x, dx)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
 
@@ -111,6 +133,22 @@ class BackEulerImplicitIntegration:
                            h: float) -> sp.csc_matrix:
         """Form ``[[I-h J11, -h J12], [J21, J22]]`` from problem blocks."""
         t0 = time.time()
+        if isinstance(self.problem, CompiledFullVectorizedRmsProblem):
+            reuse_gather = x is self._compiled_gather_x and dx is self._compiled_gather_dx
+            self._compiled_gather_x = None
+            self._compiled_gather_dx = None
+            matrix = self.problem.evaluate_newton_matrix_numba(x, dx, h, reuse_gather=reuse_gather)
+            self._timings["jacobian_blocks_time"] += time.time() - t0
+            return matrix
+        if isinstance(self.problem, CompiledScalarRmsProblem):
+            if self._compiled_previous_values is None:
+                raise ValueError("The compiled scalar Jacobian requires the previous accepted values")
+            matrix = self.problem.get_backward_euler_ad_evaluator().evaluate_jacobian(
+                x, dx, self._compiled_previous_values, self.problem._variable_parameters_values,
+                self.problem._constant_params, h,
+            )
+            self._timings["jacobian_blocks_time"] += time.time() - t0
+            return matrix
         j11_val, j12_val, j21_val, j22_val = self.problem.evaluate_jacobian_blocks(x, dx, h)
         self._timings["jacobian_blocks_time"] += time.time() - t0
         n_states = self.problem.get_states_number()

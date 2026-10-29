@@ -60,6 +60,14 @@ def rectangular_current_from_power(
     return current_real, current_imaginary
 
 
+class CompiledScalarRmsProblem:
+    """Marker for the global compiled RMS residual and Jacobian evaluator."""
+
+
+class CompiledFullVectorizedRmsProblem:
+    """Marker for the category compiled RMS residual and Jacobian evaluator."""
+
+
 class RmsProblemTemplate(ABC):
     """
     Abstract base class for RMS dynamic simulation problems.
