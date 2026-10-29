@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Dict, Iterator, List, Type, Optional, Tuple, Any, Set
+from typing import Dict, Iterator, List, Type, Optional, Tuple, Any, Set, Iterable
 
 from VeraGridEngine.Templates.Rms.line_rms_template import (
     get_dc_line_rms_template,
@@ -16,6 +16,7 @@ from VeraGridEngine.Templates.Rms.line_rms_template import (
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
+from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -24,7 +25,8 @@ from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside
+from VeraGridEngine.Utils.procedural_logic import sampled_value, DelayedSwitchEventLogic
 from VeraGridEngine.enumerations import (
     ConverterControlType,
     DeviceType,
@@ -42,7 +44,16 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import (
     build_dgs_elmsym_rms_runtime_template,
     configure_dgs_elmsym_runtime_template_for_device,
 )
+
+from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (_find_common_passive_bus,
+                                                                _collect_unique_named_vars,
+                                                                _resolve_terminal_id,
+                                                                _DgsLogicalActuatorBranchBindingPlan,
+                                                                _build_logical_actuator_branch_plan,
+                                                                _can_seed_open_resistive_actuator,
+                                                                _seed_open_resistive_actuator)
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.IO.dgs.dgs_objects import (
     BlkDef,
     BlkDiv,
@@ -146,7 +157,8 @@ from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_cap
                                                         _select_ideal_ac_connector_constraint_ids,
                                                        _build_dgs_default_rms_template,
                                                        _bind_dgs_elmsym_reference_frequencies,
-                                                       _seed_rms_conduction_status_from_device)
+                                                       _seed_rms_conduction_status_from_device,
+                                                       _find_unique_rms_conduction_parameter)
 
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
@@ -203,6 +215,18 @@ def _ref_id(x: str | None) -> str | None:
         return s
 
 
+def _entry_slot_sort_key(entry: ElmCompInstanceEntry) -> int:
+    """Return the exported frame order of one direct DGS entry.
+
+    :param entry: Transient direct root-slot entry.
+    :return: Source slot index, with absent indices sorted last.
+    """
+    slot_index: int | None = entry.slot_index
+    if slot_index is None:
+        return 2_147_483_647
+    else:
+        return slot_index
+
 class DynDgsParser:
     """
     DynDgsParser
@@ -217,7 +241,8 @@ class DynDgsParser:
                  "elm_gen_stat_source_ids",
                  "elm_sym_source_ids",
                  "elm_sym_reference_source_ids",
-                 "typeless_elmlod_source_ids")
+                 "effective_elm_sym_reference_source_ids",
+                 "typeless_elm_lod_source_ids")
 
     def __init__(self,
                  dgs_grid:  DgsCircuit,
@@ -235,14 +260,698 @@ class DynDgsParser:
         self.dynamic_simulation_mode: DynamicSimulationMode = dynamic_simulation_mode
         self.logger: Any = logger
 
-        self.conversion_result: DgsDynamicTemplateConversionResult | None = None
+        self.conversion_result: DgsDynamicTemplateConversionResult = DgsDynamicTemplateConversionResult()
         self.external_grid_source_ids: Set[str] = set()
         self.elm_gen_stat_source_ids: Set[str] = set()
         self.elm_sym_source_ids: Set[str] = set()
         self.elm_sym_reference_source_ids: Set[str] = set()
-        self.typeless_elmlod_source_ids: Set[str] = set()
+        self.effective_elm_sym_reference_source_ids: Set[str] = set()
+        self.typeless_elm_lod_source_ids: Set[str] = set()
 
+    def bind_dgs_switch_event_runtime(self):
+        """Connect imported guarded switch modes to physical RMS conduction states.
 
+        Multiple physical switches can sit in series on one equipment object. Their
+        exported binary positions are multiplied so opening either terminal removes
+        that equipment from the fixed-size RMS equations.
+
+        :param circuit: Prepared circuit containing physical RMS shells.
+        :param templates_by_root_dgs_id: Imported composite templates keyed by root FID.
+        :param logger: Import diagnostic sink.
+        :return: Number of physical RMS shells connected to switch-event modes.
+        """
+        device_by_idtag: Dict[str, DynamicDevice] = dict()
+        physical_device: DynamicDevice
+        for physical_device in self.grid.get_branches_iter(
+                add_vsc=False,
+                add_hvdc=False,
+                add_switch=True,
+        ):
+            device_by_idtag[physical_device.idtag] = physical_device
+
+        modes_by_device_idtag: Dict[str, List[Var]] = dict()
+        root_template: RmsModelTemplate | EmtModelTemplate
+        root_block: Block
+        logic_entry: object
+        mode_block: Block
+        mode_parameter: Var
+        for root_template in self.conversion_result.templates_by_root_dgs_id.values():
+            if isinstance(root_template, RmsModelTemplate):
+                pass
+            else:
+                raise ValueError(
+                    "DGS RMS switch-event binding received a non-RMS template"
+                )
+            for root_block in root_template.block.get_all_blocks():
+                for logic_entry in root_block.procedural_logic:
+                    if isinstance(logic_entry, DelayedSwitchEventLogic):
+                        if logic_entry.command_closed:
+                            self.logger.add_warning(
+                                msg="DGS close-switch event binding is not supported",
+                                device=logic_entry.name,
+                                value=logic_entry.target_switch_idtag,
+                            )
+                        else:
+                            matching_modes: List[Var] = list()
+                            matching_mode_uids: Set[int] = set()
+                            for mode_block in root_template.block.get_all_blocks():
+                                for mode_parameter in mode_block.mode_dict.keys():
+                                    if mode_parameter.name == logic_entry.output_var_name:
+                                        if mode_parameter.uid not in matching_mode_uids:
+                                            matching_modes.append(mode_parameter)
+                                            matching_mode_uids.add(mode_parameter.uid)
+                                        else:
+                                            pass
+                                    else:
+                                        pass
+                            if len(matching_modes) == 1:
+                                device_modes: List[Var] | None = modes_by_device_idtag.get(
+                                    logic_entry.target_device_idtag,
+                                    None,
+                                )
+                                if device_modes is None:
+                                    device_modes = list()
+                                    device_modes.append(matching_modes[0])
+                                    modes_by_device_idtag[
+                                        logic_entry.target_device_idtag
+                                    ] = device_modes
+                                else:
+                                    mode_is_new: bool = True
+                                    existing_device_mode: Var
+                                    for existing_device_mode in device_modes:
+                                        if existing_device_mode.uid == matching_modes[0].uid:
+                                            mode_is_new = False
+                                        else:
+                                            pass
+                                    if mode_is_new:
+                                        device_modes.append(matching_modes[0])
+                                    else:
+                                        pass
+                            else:
+                                self.logger.add_warning(
+                                    msg="DGS switch event mode is missing or ambiguous",
+                                    device=logic_entry.name,
+                                    value=(
+                                        f"{logic_entry.output_var_name}; "
+                                        f"matches={len(matching_modes)}"
+                                    ),
+                                )
+                    else:
+                        pass
+
+        bound_count: int = 0
+        device_idtag: str
+        switch_modes: List[Var]
+        for device_idtag, switch_modes in modes_by_device_idtag.items():
+            physical_device = device_by_idtag.get(device_idtag, None)
+            if physical_device is None or physical_device.rms_model.empty():
+                self.logger.add_warning(
+                    msg="DGS switch event physical target is unavailable",
+                    device=device_idtag,
+                )
+            else:
+                conduction_owner: Block | None
+                conduction_parameter: Var | None
+                conduction_owner, conduction_parameter = (
+                    _find_unique_rms_conduction_parameter(
+                        block=physical_device.rms_model,
+                    )
+                )
+                if conduction_owner is None or conduction_parameter is None:
+                    self.logger.add_warning(
+                        msg="DGS switch event target has no unique RMS conduction state",
+                        device=device_idtag,
+                    )
+                else:
+                    conduction_expression: Expr | Const = conduction_owner.event_dict[
+                        conduction_parameter
+                    ]
+                    switch_mode: Var
+                    for switch_mode in switch_modes:
+                        conduction_expression = conduction_expression * switch_mode
+                    conduction_owner.event_dict[conduction_parameter] = (
+                        conduction_expression
+                    )
+                    bound_count += 1
+        return bound_count
+
+    def bind_dgs_logical_actuator_runtime(self) -> int:
+        """Bind each complete logical actuator group as one atomic operation.
+        :return: Number of passive actuator RMS models bound.
+        """
+        branches_by_root_id: Dict[str, List[Line | SeriesReactance]] = dict()
+        open_resistance_by_root_id: Dict[str, float] = dict()
+        conflicting_root_ids: set[str] = set()
+        candidate_branch: object
+        for candidate_branch in self.grid.get_branches_iter(
+                add_vsc=False,
+                add_hvdc=False,
+                add_switch=False,
+        ):
+            if isinstance(candidate_branch, (Line, SeriesReactance)):
+                root_id: str | None = (
+                    candidate_branch.rms_model.dynamic_model_contract.dgs_logical_actuator_root_id
+                )
+                resistance_ohm: float | None = (
+                    candidate_branch.rms_model.dynamic_model_contract.dgs_open_resistance_ohm
+                )
+                if root_id is None:
+                    pass
+                else:
+                    root_branches: List[Line | SeriesReactance] | None = (
+                        branches_by_root_id.get(root_id, None)
+                    )
+                    if root_branches is None:
+                        root_branches = list()
+                        branches_by_root_id[root_id] = root_branches
+                    else:
+                        pass
+                    root_branches.append(candidate_branch)
+
+                    if (
+                            resistance_ohm is not None
+                            and math.isfinite(resistance_ohm)
+                            and resistance_ohm > 0.0
+                    ):
+                        existing_resistance: float | None = (
+                            open_resistance_by_root_id.get(root_id, None)
+                        )
+                        if existing_resistance is None:
+                            open_resistance_by_root_id[root_id] = resistance_ohm
+                        else:
+                            if math.isclose(
+                                    existing_resistance,
+                                    resistance_ohm,
+                                    rel_tol=1.0e-12,
+                                    abs_tol=1.0e-12,
+                            ):
+                                pass
+                            else:
+                                conflicting_root_ids.add(root_id)
+                    else:
+                        pass
+            else:
+                pass
+
+        bound_count: int = 0
+        root_id: str
+        for root_id in sorted(branches_by_root_id.keys()):
+            root_template: RmsModelTemplate | None = self.conversion_result.templates_by_root_dgs_id.get(
+                root_id,
+                None,
+            )
+            template_gate_vars: List[Var] = list()
+            template_resistance_vars: List[Var] = list()
+            if isinstance(root_template, RmsModelTemplate):
+                template_gate_vars = _collect_unique_named_vars(
+                    block=root_template.block,
+                    variable_name="gate",
+                )
+                template_resistance_vars = _collect_unique_named_vars(
+                    block=root_template.block,
+                    variable_name="R",
+                )
+            else:
+                pass
+
+            branch_plans: List[_DgsLogicalActuatorBranchBindingPlan] = list()
+            plan_is_complete: bool = True
+            branch: Line | SeriesReactance
+            for branch in branches_by_root_id[root_id]:
+                branch_plan: _DgsLogicalActuatorBranchBindingPlan | None = (
+                    _build_logical_actuator_branch_plan(
+                        line=branch,
+                        circuit=self.grid,
+                    )
+                )
+                if branch_plan is None:
+                    plan_is_complete = False
+                else:
+                    branch_plans.append(branch_plan)
+
+            if (
+                    root_id in conflicting_root_ids
+                    or not isinstance(root_template, RmsModelTemplate)
+                    or root_template.block.empty()
+                    or len(template_gate_vars) != 1
+                    or len(template_resistance_vars) != 1
+                    or not plan_is_complete
+                    or len(branch_plans) == 0
+            ):
+                self.logger.add_warning(
+                    msg="DGS logical actuator group is incomplete or contradictory",
+                    device=root_id,
+                    value=len(branch_plans),
+                    expected_value=len(branches_by_root_id[root_id]),
+                )
+            else:
+                controller_block: Block = duplicate_block(
+                    block=root_template.block,
+                    var_factory=self.grid.var_factory,
+                )
+                seed_applied: bool = _seed_open_resistive_actuator(
+                    block=controller_block,
+                    open_resistance_ohm=open_resistance_by_root_id.get(root_id, None),
+                )
+                controller_gate_vars: List[Var] = _collect_unique_named_vars(
+                    block=controller_block,
+                    variable_name="gate",
+                )
+                controller_resistance_vars: List[Var] = _collect_unique_named_vars(
+                    block=controller_block,
+                    variable_name="R",
+                )
+                if (
+                        seed_applied
+                        and len(controller_gate_vars) == 1
+                        and len(controller_resistance_vars) == 1
+                ):
+                    # The first branch owns the sole controller instance. Every
+                    # other pole references its variables in the final RMS graph.
+                    branch_plans[0].line.rms_model.add(controller_block)
+                    gate_expression: Expr = heaviside(controller_gate_vars[0])
+                    branch_plan: _DgsLogicalActuatorBranchBindingPlan
+                    for branch_plan in branch_plans:
+                        branch_plan.status_owner.event_dict[
+                            branch_plan.status_var
+                        ] = gate_expression
+                        branch_plan.status_owner.procedural_logic.append(
+                            sampled_value(
+                                output=branch_plan.status_var,
+                                source=gate_expression,
+                                name=(
+                                    f"project_{branch_plan.status_var.name}"
+                                    "_from_gate"
+                                ),
+                            )
+                        )
+
+                        branch_plan.resistance_owner.parameters.pop(
+                            branch_plan.resistance_parameter,
+                            None,
+                        )
+                        resistance_expression: Expr = (
+                                controller_resistance_vars[0]
+                                / Const(branch_plan.impedance_base_ohm)
+                        )
+                        branch_plan.resistance_owner.event_dict[
+                            branch_plan.resistance_parameter
+                        ] = resistance_expression
+                        branch_plan.resistance_owner.procedural_logic.append(
+                            sampled_value(
+                                output=branch_plan.resistance_parameter,
+                                source=resistance_expression,
+                                name=(
+                                    f"project_{branch_plan.resistance_parameter.name}"
+                                    "_from_resistance"
+                                ),
+                            )
+                        )
+
+                        if (
+                                branch_plan.inductance_parameter is not None
+                                and branch_plan.inductance_owner is not None
+                                and branch_plan.inductance_pu_seconds is not None
+                        ):
+                            branch_plan.inductance_owner.parameters[
+                                branch_plan.inductance_parameter
+                            ] = Const(branch_plan.inductance_pu_seconds)
+                        else:
+                            pass
+                        # A successfully bound branch remains outside the static
+                        # admittance matrix because its RMS model represents the
+                        # complete valve-plus-impedance assembly.
+                        branch_plan.line.active = False
+                        branch_plan.line.active_prof.fill(False)
+                        bound_count += 1
+                else:
+                    self.logger.add_warning(
+                        msg="DGS logical actuator controller initialization is incomplete",
+                        device=root_id,
+                    )
+
+        return bound_count
+
+    def get_unambiguous_elmcomp_direct_instances(
+            self, entries: Iterable[ElmCompInstanceEntry],
+    ) -> List[ElmCompInstanceEntry]:
+        """Select complete pblk/pelm relations with one unique slot identifier.
+
+        Incomplete relations remain available in the source catalogue, but cannot
+        become executable children or provide runtime parameter values.
+
+        :param entries: Extracted direct relations, including source gaps.
+        :return: Complete relations whose slot identifier occurs exactly once.
+        """
+        unique_slot_entries: List[ElmCompInstanceEntry] = (
+            get_unique_elmcomp_slot_entries(entries=entries)
+        )
+        selected_entries: List[ElmCompInstanceEntry] = list()
+        entry: ElmCompInstanceEntry
+        for entry in unique_slot_entries:
+            if (
+                    entry.element_id is None
+                    or not entry.element_reference_is_resolved
+            ):
+                pass
+            else:
+                selected_entries.append(entry)
+
+        return selected_entries
+
+    def prepare_dgs_logical_actuator_topology(self) -> int:
+        """Reconstruct zero-impedance valve placement for logical composites.
+
+        PowerFactory frames may export valve slots without physical ``ElmValve``
+        rows. The paired passive branch and voltage-measurement terminals still
+        define the exact series topology. Replacing the isolated valve-side node by
+        the measured rail is electrically equivalent once the passive RMS branch
+        receives the exported gate status.
+
+        :param circuit: Imported VeraGrid circuit.
+        :param dgs_circuit: Parsed source DGS tables.
+        :param templates_by_root_dgs_id: Registered RMS templates by exact root FID.
+        :param logger: Import diagnostic sink.
+        :return: Number of passive actuator branches prepared for RMS.
+        """
+        dgs_element_by_id: Dict[str, DGSElement] = self.dgs_grid.build_dgs_element_index()
+
+        bus_by_id: Dict[str, Bus] = dict()
+        bus: Bus
+        for bus in self.grid.buses:
+            bus_by_id[str(bus.idtag)] = bus
+
+        line_by_id: Dict[str, Line | SeriesReactance] = dict()
+        physical_branch: object
+        for physical_branch in self.grid.get_branches_iter(
+                add_vsc=False,
+                add_hvdc=False,
+                add_switch=False,
+        ):
+            if isinstance(physical_branch, (Line, SeriesReactance)):
+                line_by_id[str(physical_branch.idtag)] = physical_branch
+            else:
+                pass
+
+        prepared_count: int = 0
+        source_root: ElmComp
+        for source_root in self.dgs_grid.elmcomps:
+            root_id: str = str(source_root.ID)
+            root_template: RmsModelTemplate | None = self.conversion_result.templates_by_root_dgs_id.get(
+                root_id,
+                None,
+            )
+            if (
+                    isinstance(root_template, RmsModelTemplate)
+                    and int(source_root.outserv) == 0
+            ):
+                direct_entries: List[ElmCompInstanceEntry] = (
+                    self.get_unambiguous_elmcomp_direct_instances(
+                        entries=extract_elmcomp_direct_instances(
+                            circuit=self.dgs_grid,
+                            root_element=source_root,
+                        )
+                    )
+                )
+                passive_entries: List[ElmCompInstanceEntry] = list()
+                voltage_entries: List[ElmCompInstanceEntry] = list()
+                direct_entry: ElmCompInstanceEntry
+                for direct_entry in direct_entries:
+                    if direct_entry.element_kind == "ElmSind":
+                        passive_entries.append(direct_entry)
+                    else:
+                        if direct_entry.element_kind == "StaVmea":
+                            voltage_entries.append(direct_entry)
+                        else:
+                            pass
+
+                passive_entries.sort(key=_entry_slot_sort_key)
+                voltage_entries.sort(key=_entry_slot_sort_key)
+                passive_lines: List[Line | SeriesReactance] = list()
+                passive_entry: ElmCompInstanceEntry
+                for passive_entry in passive_entries:
+                    passive_source_id: str | None = passive_entry.element_id
+                    passive_line: Line | SeriesReactance | None = (
+                        line_by_id.get(passive_source_id, None)
+                        if passive_source_id is not None
+                        else None
+                    )
+                    if passive_line is None:
+                        pass
+                    else:
+                        passive_lines.append(passive_line)
+
+                common_bus: Bus | None = _find_common_passive_bus(lines=passive_lines)
+                if (
+                        common_bus is None
+                        or len(passive_lines) == 0
+                        or len(passive_lines) != len(passive_entries)
+                        or len(passive_lines) != len(voltage_entries)
+                ):
+                    if len(passive_entries) > 0:
+                        self.logger.add_warning(
+                            msg="DGS logical actuator topology is ambiguous",
+                            device=source_root.loc_name,
+                            value=(
+                                f"lines={len(passive_lines)}, "
+                                f"meters={len(voltage_entries)}"
+                            ),
+                            expected_value=f"ElmSind={len(passive_entries)}",
+                        )
+                    else:
+                        pass
+                else:
+                    rail_buses: List[Bus | None] = list(
+                        None for passive_line in passive_lines
+                    )
+                    open_resistance_by_pair: List[float | None] = list(
+                        None for passive_line in passive_lines
+                    )
+                    topology_is_complete: bool = True
+                    root_open_resistance_ohm: float | None = None
+                    resistance_is_coherent: bool = True
+                    physical_resistance_declared: bool = False
+                    legacy_resistance_omitted: bool = False
+                    template_gate_vars: List[Var] = _collect_unique_named_vars(
+                        block=root_template.block,
+                        variable_name="gate",
+                    )
+                    template_resistance_vars: List[Var] = _collect_unique_named_vars(
+                        block=root_template.block,
+                        variable_name="R",
+                    )
+                    if (
+                            len(template_gate_vars) == 1
+                            and len(template_resistance_vars) == 1
+                    ):
+                        pass
+                    else:
+                        topology_is_complete = False
+                        self.logger.add_warning(
+                            msg="DGS logical actuator controller interface is incomplete",
+                            device=root_id,
+                        )
+                    pair_index: int
+                    for pair_index, passive_line in enumerate(passive_lines):
+                        passive_source_id: str | None = passive_entries[
+                            pair_index
+                        ].element_id
+                        passive_source_element: DGSElement | None = (
+                            dgs_element_by_id.get(passive_source_id, None)
+                            if passive_source_id is not None
+                            else None
+                        )
+                        if isinstance(passive_source_element, ElmSind):
+                            if passive_source_element.initial_resistance_column_declared:
+                                physical_resistance_declared = True
+                                if (
+                                        passive_source_element.Rin is not None
+                                        and math.isfinite(passive_source_element.Rin)
+                                        and passive_source_element.Rin > 0.0
+                                ):
+                                    pair_resistance_ohm: float = float(
+                                        passive_source_element.Rin
+                                    )
+                                    open_resistance_by_pair[pair_index] = pair_resistance_ohm
+                                    if root_open_resistance_ohm is None:
+                                        root_open_resistance_ohm = pair_resistance_ohm
+                                    else:
+                                        if math.isclose(
+                                                root_open_resistance_ohm,
+                                                pair_resistance_ohm,
+                                                rel_tol=1.0e-12,
+                                                abs_tol=1.0e-12,
+                                        ):
+                                            pass
+                                        else:
+                                            resistance_is_coherent = False
+                                else:
+                                    topology_is_complete = False
+                                    self.logger.add_warning(
+                                        msg="DGS logical actuator has invalid physical open resistance",
+                                        device=passive_source_id,
+                                        value=passive_source_element.Rin,
+                                    )
+                            else:
+                                legacy_resistance_omitted = True
+                        else:
+                            topology_is_complete = False
+                            self.logger.add_warning(
+                                msg="DGS logical actuator physical source could not be resolved",
+                                device=passive_source_id,
+                            )
+
+                        voltage_source_id: str | None = voltage_entries[
+                            pair_index
+                        ].element_id
+                        voltage_meter: DGSElement | None = (
+                            dgs_element_by_id.get(voltage_source_id, None)
+                            if voltage_source_id is not None
+                            else None
+                        )
+                        terminal_id: str | None = (
+                            _resolve_terminal_id(
+                                pointer_id=voltage_meter.pbusbar,
+                                dgs_element_by_id=dgs_element_by_id,
+                            )
+                            if isinstance(voltage_meter, StaVmea)
+                            else None
+                        )
+                        rail_bus: Bus | None = (
+                            bus_by_id.get(terminal_id, None)
+                            if terminal_id is not None
+                            else None
+                        )
+                        if rail_bus is None:
+                            topology_is_complete = False
+                            self.logger.add_warning(
+                                msg="DGS logical actuator rail could not be resolved",
+                                device=passive_line.name,
+                                value=voltage_source_id,
+                            )
+                        else:
+                            rail_buses[pair_index] = rail_bus
+                            if (
+                                    passive_line.bus_from is common_bus
+                                    or passive_line.bus_to is common_bus
+                            ):
+                                pass
+                            else:
+                                topology_is_complete = False
+                                self.logger.add_warning(
+                                    msg="DGS passive actuator does not touch the shared node",
+                                    device=passive_line.name,
+                                    value=root_id,
+                                )
+                            existing_template: RmsModelTemplate | None = (
+                                passive_line.rms_template
+                            )
+                            if isinstance(existing_template, RmsModelTemplate):
+                                if passive_line.bus_from is common_bus:
+                                    future_voltage_base_kv: float = float(
+                                        passive_line.bus_from.Vnom
+                                    )
+                                else:
+                                    future_voltage_base_kv = float(rail_bus.Vnom)
+                                branch_plan: _DgsLogicalActuatorBranchBindingPlan | None = (
+                                    _build_logical_actuator_branch_plan(
+                                        line=passive_line,
+                                        circuit=self.grid,
+                                        voltage_base_kv=future_voltage_base_kv,
+                                    )
+                                )
+                                if branch_plan is None:
+                                    topology_is_complete = False
+                                    self.logger.add_warning(
+                                        msg="DGS logical actuator branch interface is incomplete",
+                                        device=passive_line.name,
+                                        value=root_id,
+                                    )
+                                else:
+                                    pass
+                            else:
+                                topology_is_complete = False
+                                self.logger.add_warning(
+                                    msg="DGS passive actuator has no RMS template",
+                                    device=passive_line.name,
+                                    value=root_id,
+                                )
+
+                    if resistance_is_coherent:
+                        pass
+                    else:
+                        topology_is_complete = False
+                        self.logger.add_warning(
+                            msg="DGS logical actuator has conflicting physical open resistances",
+                            device=root_id,
+                        )
+                    if physical_resistance_declared and legacy_resistance_omitted:
+                        topology_is_complete = False
+                        self.logger.add_warning(
+                            msg="DGS logical actuator mixes enriched and legacy resistance evidence",
+                            device=root_id,
+                        )
+                    else:
+                        pass
+                    if _can_seed_open_resistive_actuator(
+                            block=root_template.block,
+                            open_resistance_ohm=root_open_resistance_ohm,
+                    ):
+                        pass
+                    else:
+                        topology_is_complete = False
+                        self.logger.add_warning(
+                            msg="DGS logical actuator controller seed is incomplete",
+                            device=root_id,
+                        )
+
+                    if topology_is_complete:
+                        for pair_index, passive_line in enumerate(passive_lines):
+                            rail_bus = rail_buses[pair_index]
+                            existing_template = passive_line.rms_template
+                            if (
+                                    rail_bus is not None
+                                    and isinstance(existing_template, RmsModelTemplate)
+                            ):
+                                if passive_line.bus_from is common_bus:
+                                    passive_line.bus_to = rail_bus
+                                else:
+                                    passive_line.bus_from = rail_bus
+
+                                # The first shell was connected to the source's
+                                # valve-side placeholder bus. Reassigning the same
+                                # template reconnects it to the resolved rail.
+                                passive_line.rms_template = existing_template
+
+                                # The retained impedance is only one part of the
+                                # PowerFactory valve-plus-impedance assembly. An
+                                # exported in-service ElmSind must therefore not
+                                # enter the static power flow by itself when the
+                                # omitted ElmValve is open. Keep the physical shell
+                                # out of the static admittance matrix. The DAE RMS
+                                # formulation compiles every non-empty branch model,
+                                # where gate and resistance are projected from the
+                                # logical controller.
+                                passive_line.active = False
+                                passive_line.active_prof.fill(False)
+                                passive_line.rms_model.dynamic_model_contract.dgs_logical_actuator_root_id = root_id
+                                pair_resistance_ohm: float | None = (
+                                    open_resistance_by_pair[pair_index]
+                                )
+                                if pair_resistance_ohm is not None:
+                                    passive_line.rms_model.dynamic_model_contract.dgs_open_resistance_ohm = float(
+                                        pair_resistance_ohm
+                                    )
+                                else:
+                                    pass
+                                prepared_count += 1
+                            else:
+                                pass
+                    else:
+                        pass
+            else:
+                pass
+        return prepared_count
 
     def _prepare_dgs_rms_device(
             self,
@@ -260,7 +969,7 @@ class DynDgsParser:
                 external_grid_source_ids=self.external_grid_source_ids,
                 elmgenstat_source_ids=self.elm_gen_stat_source_ids,
                 elmsym_source_ids=self.elm_sym_source_ids,
-                typeless_elmlod_source_ids=self.typeless_elmlod_source_ids,
+                typeless_elmlod_source_ids=self.typeless_elm_lod_source_ids,
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
             )
             if template is None:
@@ -309,41 +1018,8 @@ class DynDgsParser:
         It does not replace imported dynamic models: only empty runtime slots receive
         standard electrical shells so the circuit can enter the normal RMS workflow.
 
-        :param circuit: Imported circuit to prepare.
-        :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet``.
-        :param logger: Diagnostic sink for unsupported classes and partial failures.
-        :param elmgenstat_source_ids: Optional exact FIDs exported from ``ElmGenstat``.
-        :param elmsym_source_ids: Optional exact FIDs exported from ``ElmSym``.
-        :param elmsym_reference_source_ids: Optional active ``ElmSym.ip_ctrl=1``
-            FIDs defining the frequency frame of each connected AC area.
-        :param typeless_elmlod_source_ids: Optional exact FIDs exported from
-            ``ElmLod`` without a ``TypLod`` reference.
         :return: Structured preparation report.
         """
-
-        effective_elmgenstat_source_ids: Set[str]
-        if self.elm_gen_stat_source_ids is None:
-            effective_elmgenstat_source_ids = set()
-        else:
-            effective_elmgenstat_source_ids = self.elm_gen_stat_source_ids
-
-        effective_elmsym_source_ids: Set[str]
-        if self.elm_sym_source_ids is None:
-            effective_elmsym_source_ids = set()
-        else:
-            effective_elmsym_source_ids = self.elm_sym_source_ids
-        effective_elmsym_reference_source_ids: Set[str]
-
-        if self.elm_sym_reference_source_ids is None:
-            effective_elmsym_reference_source_ids = set()
-        else:
-            effective_elmsym_reference_source_ids = self.elm_sym_reference_source_ids
-
-        effective_typeless_elmlod_source_ids: Set[str]
-        if self.typeless_elmlod_source_ids is None:
-            effective_typeless_elmlod_source_ids = set()
-        else:
-            effective_typeless_elmlod_source_ids = self.typeless_elmlod_source_ids
 
         bus: Bus
         branch_devices: List[DynamicDevice] = list(
@@ -468,7 +1144,7 @@ class DynDgsParser:
         _bind_dgs_elmsym_reference_frequencies(
             circuit=self.grid,
             branch_devices=branch_devices,
-            elmsym_reference_source_ids=effective_elmsym_reference_source_ids,
+            elmsym_reference_source_ids=self.elm_sym_reference_source_ids,
             logger=self.logger,
         )
 
@@ -506,7 +1182,7 @@ class DynDgsParser:
                     elmlod_source.ID != ""
                     and _ref_id(elmlod_source.typ_id) in {None, ""}
             ):
-                self.typeless_elmlod_source_ids.add(elmlod_source.ID)
+                self.typeless_elm_lod_source_ids.add(elmlod_source.ID)
             else:
                 pass
 
@@ -791,9 +1467,6 @@ class DynDgsParser:
            :param logger: Import diagnostics.
            :return: Final-template associations plus transient canonical slot lookups.
            """
-        self.conversion_result: DgsDynamicTemplateConversionResult = (
-            DgsDynamicTemplateConversionResult()
-        )
 
         if self.dynamic_simulation_mode not in {
             DynamicSimulationMode.RMS,

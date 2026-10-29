@@ -8447,35 +8447,22 @@ def dgs_to_circuit(path: str,
             # in some cases we will not be able to build an rms model with the info provided.
 
             dgs_dyn_parser.convert_and_add_dgs_dynamic_templates_to_circuit()
+
             # Apply the model to the static devices of the grid
             dgs_dyn_parser.apply_dgs_dynamic_templates_to_devices()
+
             # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
             dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+
             dgs_dyn_parser.prepare_dgs_circuit_for_rms()
 
             # Passive shells exist now, so exported meter FIDs can place
             # omitted valve terminals on their exact electrical rails.
-            prepared_actuator_count: int = prepare_dgs_logical_actuator_topology(
-                circuit=grid,
-                dgs_circuit=dgs_grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                logger=logger,
-            )
 
-            # Finalize early meter outputs against the prepared physical
-            # topology before actuator runtime consumes their signals.
-            bind_dgs_rms_measurements(
-                circuit=grid,
-                dgs_circuit=dgs_grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                child_blocks_by_root_and_slot_id=dgs_dyn_parser.conversion_result.child_blocks_by_root_and_slot_id,
-                logger=logger,
-            )
-            bound_actuator_count: int = bind_dgs_logical_actuator_runtime(
-                circuit=grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                logger=logger,
-            )
+            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
+
+            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
+
             if 0 < prepared_actuator_count == bound_actuator_count:
                 release_dgs_logical_actuator_import_context(circuit=grid)
             else:
@@ -8487,11 +8474,7 @@ def dgs_to_circuit(path: str,
                     )
                 else:
                     pass
-            bind_dgs_switch_event_runtime(
-                circuit=grid,
-                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                logger=logger,
-            )
+            dgs_dyn_parser.bind_dgs_switch_event_runtime()
 
     else:
         pass
