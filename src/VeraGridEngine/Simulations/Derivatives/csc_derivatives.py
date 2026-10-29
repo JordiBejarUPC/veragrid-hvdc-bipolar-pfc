@@ -185,48 +185,6 @@ def dSbus_dV_csc(Ybus: csc_matrix, V: CxVec, Vm) -> Tuple[CxCSC, CxCSC]:
     return dS_dVm, dS_dVa
 
 
-@njit(cache=True)
-def dIbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: Vec) -> Tuple[CxVec, CxVec]:
-    """
-    Compute the network current derivatives in the admittance CSC pattern.
-    :param Yx: data of Ybus in CSC format
-    :param Yp: indptr of Ybus in CSC format
-    :param Yi: indices of Ybus in CSC format
-    :param V: Voltages vector
-    :param Vm: voltage modules vector
-    :return: d(YV)/dVm and d(YV)/dVa data in CSC order.
-    """
-
-    """
-    d(YV)/dVa = Ybus * diag(1j * V)
-    d(YV)/dVm = Ybus * diag(V / abs(V))
-    """
-
-    # init buffer vector
-    n = len(Yp) - 1
-    dI_dVm_x = Yx.copy()
-    dI_dVa_x = Yx.copy()
-    E = V.copy()
-
-    # pass 1: perform the matrix-vector products
-    for j in range(n):  # for each column ...
-
-        # compute the unitary vector of the voltage
-        if Vm[j] != 0.0:  # this is because now we can have negative voltages at the negative DC poles
-            E[j] /= Vm[j]
-
-        for k in range(Yp[j], Yp[j + 1]):  # for each row ...
-            # row index
-            i = Yi[k]
-
-            # Ibus = Ybus * V
-            I = Yx[k] * V[j]
-
-            dI_dVm_x[k] = Yx[k] * E[j]
-            dI_dVa_x[k] = 1j * I
-
-    return dI_dVm_x, dI_dVa_x
-
 # ----------------------------------------------------------------------------------------------------------------------
 
 

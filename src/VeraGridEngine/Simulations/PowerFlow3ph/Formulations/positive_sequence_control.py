@@ -72,6 +72,43 @@ def sequence_source_currents(voltage: np.ndarray, power: CxVec,
     return i1[:, None] * rotation + passive_current
 
 
+def sequence_source_current_derivative(
+        voltage: CxVec,
+        d_voltage: CxVec,
+        power: complex,
+        d_power: complex,
+        admittance: np.ndarray,
+        rotation: CxVec,
+        total_power: bool) -> CxVec:
+    """Differentiate one positive-sequence source and its passive response.
+
+    The source current is ``conj(Peff / U1) * rotation + Ipass``, where
+    ``U1 = voltage @ conj(rotation) / 3`` and ``Ipass = -Yabc @ voltage``.
+    When ``total_power`` is set, ``Peff`` subtracts the passive complex
+    power, so that term must be differentiated as well.
+
+    :param voltage: Three ABC terminal voltages.
+    :param d_voltage: Changes in those voltages.
+    :param power: Source power in system pu.
+    :param d_power: Change in source power in system pu.
+    :param admittance: Passive ABC admittance.
+    :param rotation: Positive-sequence ABC rotation.
+    :param total_power: Include passive-power compensation.
+    :return: ABC current change in system pu.
+    """
+    v1: complex = voltage @ rotation.conj() / 3.0
+    d_v1: complex = d_voltage @ rotation.conj() / 3.0
+    passive: CxVec = -(admittance @ voltage)
+    d_passive: CxVec = -(admittance @ d_voltage)
+    if total_power:
+        d_power -= np.sum(d_voltage * passive.conj() + voltage * d_passive.conj()) / 3.0
+        power -= np.sum(voltage * passive.conj()) / 3.0
+    else:
+        pass
+    d_i1: complex = np.conj(d_power / v1 - power * d_v1 / v1 ** 2)
+    return d_i1 * rotation + d_passive
+
+
 class PositiveSequenceControl:
     """Local U1 control for generators and continuous shunts, preserving their connections."""
 
@@ -266,6 +303,149 @@ class PositiveSequenceControl:
         static_v1: CxVec = voltage[self.static_phases] @ self.rotation.conj() / 3.0
         static_i1: CxVec = np.conj(self.static_power / static_v1)
         np.add.at(currents, self.static_phases, static_i1[:, None] * self.rotation * self.sbase / 3.0)
+
+    def current_derivative_blocks(self, voltage: CxVec, q: Vec,
+                                  bus_lookup: IntVec) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Differentiate all positive-sequence source and shunt injections.
+
+        Angle and magnitude arrays have shape ``(original_buses, 4, 4)`` in
+        NABC terminal order: injected-current terminal, then changed-voltage
+        terminal. The reactive array has shape ``(controls, 4)``. Controlled
+        generators, batteries, static injections, droop, and continuous
+        shunts follow the same active branches as the current evaluator.
+
+        :param voltage: Retained conductor voltages.
+        :param q: Reactive control coordinates.
+        :param bus_lookup: Full NABC to retained conductor lookup.
+        :return: Local angle, magnitude, and reactive-control current derivatives in system pu.
+        """
+        nbus: int = len(bus_lookup) // 4
+        d_va: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+        d_vm: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+        d_q: np.ndarray = np.zeros((len(self.bus_idx), 4), dtype=np.complex128)
+        original_bus: IntVec = np.empty(len(voltage), dtype=np.int32)
+        for slot in range(len(bus_lookup)):
+            conductor: int = bus_lookup[slot]
+            if conductor >= 0:
+                original_bus[conductor] = slot // 4
+            else:
+                pass
+
+        d_voltage: CxVec = np.zeros(3, dtype=np.complex128)
+        zero_voltage: CxVec = np.zeros(3, dtype=np.complex128)
+        for control in range(len(self.bus_idx)):
+            phases: IntVec = self.phases[control]
+            local_voltage: CxVec = voltage[phases]
+            source_power: complex = (self.p[control]
+                                     + 1j * (self.generator_offset[control]
+                                             + self.generator_share[control] * q[control]))
+            shunt: np.ndarray = self.shunt_offset[control] + q[control] * self.shunt_slope[control]
+            for phase in range(3):
+                conductor = phases[phase]
+                d_voltage[phase] = 1j * local_voltage[phase]
+                angle_change: CxVec = sequence_source_current_derivative(
+                    voltage=local_voltage,
+                    d_voltage=d_voltage,
+                    power=source_power,
+                    d_power=0j,
+                    admittance=self.yabc[control],
+                    rotation=self.rotation,
+                    total_power=True) - 1j * (shunt @ d_voltage)
+                d_va[self.bus_idx[control], 1:4, phase + 1] += angle_change
+
+                d_voltage[phase] = local_voltage[phase] / abs(local_voltage[phase])
+                magnitude_change: CxVec = sequence_source_current_derivative(
+                    voltage=local_voltage,
+                    d_voltage=d_voltage,
+                    power=source_power,
+                    d_power=0j,
+                    admittance=self.yabc[control],
+                    rotation=self.rotation,
+                    total_power=True) - 1j * (shunt @ d_voltage)
+                d_vm[self.bus_idx[control], 1:4, phase + 1] += magnitude_change
+                d_voltage[phase] = 0j
+
+            control_change: CxVec = sequence_source_current_derivative(
+                voltage=local_voltage,
+                d_voltage=zero_voltage,
+                power=source_power,
+                d_power=1j * self.generator_share[control],
+                admittance=self.yabc[control],
+                rotation=self.rotation,
+                total_power=True)
+            d_q[control, 1:4] = control_change - 1j * (self.shunt_slope[control] @ local_voltage)
+
+        for battery in range(len(self.battery_power)):
+            phases = self.battery_phases[battery]
+            local_voltage = voltage[phases]
+            bus: int = original_bus[phases[0]]
+            for phase in range(3):
+                d_voltage[phase] = 1j * local_voltage[phase]
+                d_va[bus, 1:4, phase + 1] += sequence_source_current_derivative(
+                    voltage=local_voltage,
+                    d_voltage=d_voltage,
+                    power=self.battery_power[battery],
+                    d_power=0j,
+                    admittance=self.battery_yabc[battery],
+                    rotation=self.rotation,
+                    total_power=False)
+                d_voltage[phase] = local_voltage[phase] / abs(local_voltage[phase])
+                d_vm[bus, 1:4, phase + 1] += sequence_source_current_derivative(
+                    voltage=local_voltage,
+                    d_voltage=d_voltage,
+                    power=self.battery_power[battery],
+                    d_power=0j,
+                    admittance=self.battery_yabc[battery],
+                    rotation=self.rotation,
+                    total_power=False)
+                d_voltage[phase] = 0j
+
+        for static in range(len(self.static_power)):
+            phases = self.static_phases[static]
+            local_voltage = voltage[phases]
+            bus = original_bus[phases[0]]
+            v1: complex = local_voltage @ self.rotation.conj() / 3.0
+            i1: complex = np.conj(self.static_power[static] / v1)
+            for phase in range(3):
+                d_voltage[phase] = 1j * local_voltage[phase]
+                d_v1: complex = d_voltage @ self.rotation.conj() / 3.0
+                d_va[bus, 1:4, phase + 1] -= i1 * np.conj(d_v1 / v1) * self.rotation
+                d_voltage[phase] = local_voltage[phase] / abs(local_voltage[phase])
+                d_v1 = d_voltage @ self.rotation.conj() / 3.0
+                d_vm[bus, 1:4, phase + 1] -= i1 * np.conj(d_v1 / v1) * self.rotation
+                d_voltage[phase] = 0j
+
+        droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
+        droop_power: CxVec = self.static_droop.power(droop_v1)
+        for droop in range(len(droop_power)):
+            phases = self.droop_phases[droop]
+            local_voltage = voltage[phases]
+            bus = original_bus[phases[0]]
+            v1 = droop_v1[droop]
+            slope: float = (self.static_droop.snom[droop] * 100.0
+                            / (self.static_droop.droop[droop] + 1e-20)
+                            / self.static_droop.sbase)
+            for phase in range(3):
+                d_voltage[phase] = 1j * local_voltage[phase]
+                d_v1 = d_voltage @ self.rotation.conj() / 3.0
+                if self.static_droop.vmin[droop] < abs(v1) < self.static_droop.vmax[droop]:
+                    d_power: complex = -1j * slope * np.real(np.conj(v1) * d_v1) / abs(v1)
+                else:
+                    d_power = 0j
+                d_va[bus, 1:4, phase + 1] += np.conj(
+                    d_power / v1 - droop_power[droop] * d_v1 / v1 ** 2) * self.rotation
+
+                d_voltage[phase] = local_voltage[phase] / abs(local_voltage[phase])
+                d_v1 = d_voltage @ self.rotation.conj() / 3.0
+                if self.static_droop.vmin[droop] < abs(v1) < self.static_droop.vmax[droop]:
+                    d_power = -1j * slope * np.real(np.conj(v1) * d_v1) / abs(v1)
+                else:
+                    d_power = 0j
+                d_vm[bus, 1:4, phase + 1] += np.conj(
+                    d_power / v1 - droop_power[droop] * d_v1 / v1 ** 2) * self.rotation
+                d_voltage[phase] = 0j
+
+        return d_va, d_vm, d_q
 
     def residual(self, voltage: CxVec, q: Vec) -> Vec:
         """Return U1 constraints, or fixed Q constraints after a capability limit.
