@@ -558,7 +558,7 @@ def main() -> None:
     integration_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeTrapezoidal
     emt_options: EmtOptions = EmtOptions(
         time_step=time_step, simulation_time=stop_time, tolerance=runtime_newton_tolerance,
-        solver_type=EmtSolverTypes.Automatic,
+        solver_type=EmtSolverTypes.StructuralCompiled,
         initialization_method=EmtInitializationMethod.Auto,
         init_newton_tol=initialization_newton_tolerance,
         integration_method=integration_method,
