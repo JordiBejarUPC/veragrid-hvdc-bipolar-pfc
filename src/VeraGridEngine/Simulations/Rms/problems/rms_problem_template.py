@@ -84,6 +84,19 @@ class RmsProblemTemplate(ABC):
         """Scheduled hard boundaries exposed to adaptive integration."""
         return []
 
+    def evaluate_rhs(self, x: Vec, dx: Vec):
+        """Return differential and algebraic equation values at ``(x, dx)``."""
+        algebraic = self.rhs_algebraic(x, dx)
+        state = self.rhs_state(x, dx) if self.get_states_number() else None
+        return state, algebraic
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Return the equation Jacobian blocks at ``(x, dx)``."""
+        if not self.get_states_number():
+            return None, None, None, self.get_j22(x, dx, h)
+        return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
+                self.get_j21(x, dx, h), self.get_j22(x, dx, h))
+
     def set_initialize_flag(self):
         self._is_initialized = True
 

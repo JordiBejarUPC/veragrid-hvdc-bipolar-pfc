@@ -128,9 +128,8 @@ class RmsOptions(OptionsTemplate):
         :param init_fix_pf_bus_voltages: Keep RMS bus voltages fixed at their power-flow seeds during consistent initialization.
         :param tolerance: Absolute Newton residual tolerance in the default
             mode, also used for the initial algebraic projection.
-        :param use_weighted_newton_correction: Stop Backward Euler Newton iteration
-            using an IDA-style weighted correction estimate instead of the
-            absolute equation residual. Supported by the PowerBalance solver.
+        :param use_weighted_newton_correction: Legacy setting; Backward Euler now
+            consistently uses the residual norm and rejects this when enabled.
         :param weighted_newton_absolute_tolerance: Absolute scale for the
             weighted correction norm.
         :param weighted_newton_relative_tolerance: Relative scale for the

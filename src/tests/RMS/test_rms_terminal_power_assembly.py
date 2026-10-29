@@ -21,12 +21,7 @@ from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import (
-    BackEulerImplicitIntegrationFullVec,
-)
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import (
-    BackEulerImplicitIntegrationVec,
-)
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
     RmsProblemDae,
     _evaluate_rms_runtime_parameter_value_from_events,
@@ -1451,7 +1446,7 @@ def test_dae_constructors_preserve_legacy_vsc_power_coupling() -> None:
 
 
 def test_vectorized_integrators_use_supported_initial_projection() -> None:
-    """Exercise the shared algebraic projector through both vectorized solvers.
+    """Exercise the shared algebraic projector with both vectorized problems.
 
     A zero-macro-step run isolates initialization and cleanup while still
     dispatching the real ``rhs_algebraic`` projection interface selected by
@@ -1502,8 +1497,8 @@ def test_vectorized_integrators_use_supported_initial_projection() -> None:
     assert np.array_equal(partial_generic_jacobian, partial_vectorized_jacobian)
     assert np.any(np.abs(partial_vectorized_jacobian) > 0.0)
 
-    partial_solver: BackEulerImplicitIntegrationVec = (
-        BackEulerImplicitIntegrationVec(
+    partial_solver: BackEulerImplicitIntegration = (
+        BackEulerImplicitIntegration(
             problem=partial_problem,
             t0=0.0,
             t_end=0.0,
@@ -1538,8 +1533,8 @@ def test_vectorized_integrators_use_supported_initial_projection() -> None:
         pf_results=full_power_flow_results,
     )
     full_problem.set_events_group(rms_events_group=RmsEventsGroup())
-    full_solver: BackEulerImplicitIntegrationFullVec = (
-        BackEulerImplicitIntegrationFullVec(
+    full_solver: BackEulerImplicitIntegration = (
+        BackEulerImplicitIntegration(
             problem=full_problem,
             t0=0.0,
             t_end=0.0,
@@ -2459,7 +2454,7 @@ def test_rms_line_physical_shunt_power() -> None:
         grid=grid, options=RmsOptions(), pf_results=pf_results,
     )
     problem.set_events_group(rms_events_group=RmsEventsGroup())
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0.0, t_end=0.0, h=1.0e-3, max_iter=25,
     )
     times: np.ndarray

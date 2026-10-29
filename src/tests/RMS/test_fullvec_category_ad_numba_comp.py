@@ -16,7 +16,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriv
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec as LegacyProblem
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import RmsProblemDaeFullVec as NativeProblem
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec as LegacySolver
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration as LegacySolver
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized_numba_comp import BackEulerImplicitIntegrationFullVec as NativeSolver
 from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
     CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian, NewtonCscAssembler,

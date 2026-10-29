@@ -3148,6 +3148,21 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Reuse the supported vectorized residual assembly without duplicating equations.
         return self.rhs_algebraic_vec(x=x, dx=dx)
 
+    def evaluate_rhs(self, x: Vec, dx: Vec):
+        """Gather once for both vectorized RHS blocks."""
+        self.update_input_matrices_by_model(x, dx)
+        algebraic = self.rhs_algebraic_vec(x, dx)
+        state = self.rhs_state_vec() if self.get_states_number() else None
+        return state, algebraic
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Gather once and evaluate the vectorized equation Jacobian blocks."""
+        self.update_input_matrices_by_model(x, dx)
+        if not self.get_states_number():
+            return None, None, None, self.get_j22_vec(x, dx, h)
+        return (self.get_j11_vec(h), self.get_j12_vec(h),
+                self.get_j21_vec(h), self.get_j22_vec(x, dx, h))
+
     def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
         """Evaluate the algebraic Jacobian through the vectorized owner.
 

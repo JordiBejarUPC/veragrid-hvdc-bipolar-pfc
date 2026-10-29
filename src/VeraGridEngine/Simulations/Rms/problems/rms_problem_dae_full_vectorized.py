@@ -716,6 +716,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_vp_gather_idx",
         "_cp_gather_idx",
         "_input_matrices_by_model",
+        "_implicit_gather_x",
+        "_implicit_gather_dx",
         "_model_algebraic_eq_start_idx",
         "_model_state_eq_start_idx",
         "_jac_algeb_col_off",
@@ -810,6 +812,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         # imput matrices by model for vectorization
         self._input_matrices_by_model: Dict[int, List[Vec]] = dict()
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
 
         # precomputed gather indices for vectorized input assembly
         self._x_gather_idx: Dict[int, np.ndarray] = dict()
@@ -3838,6 +3842,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 pass
 
     def update_input_matrices_by_model(self, x: Vec, dx: Vec):
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
         _t0 = time.time()
         for model_type in self._rhs_algeb_fn_by_types.keys():
             self._input_matrices_by_model[model_type][0] = x[self._x_gather_idx[model_type]]
@@ -4040,6 +4046,27 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self.update_input_matrices_by_model(x=x, dx=dx)
         # Reuse the supported full-vectorized assembly without duplicating equations.
         return self.rhs_algebraic_vec(x=x, dx=dx)
+
+    def evaluate_rhs(self, x: Vec, dx: Vec):
+        """Gather once for both RHS blocks and record the Newton trial."""
+        self.update_input_matrices_by_model(x, dx)
+        self._implicit_gather_x = x
+        self._implicit_gather_dx = dx
+        algebraic = self.rhs_algebraic_vec(x, dx)
+        state = self.rhs_state_vec() if self.get_states_number() else None
+        return state, algebraic
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Evaluate equation Jacobian blocks, reusing an identical RHS gather."""
+        reuse = x is self._implicit_gather_x and dx is self._implicit_gather_dx
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
+        if not reuse:
+            self.update_input_matrices_by_model(x, dx)
+        if not self.get_states_number():
+            return None, None, None, self.get_j22_vec(x, dx, h)
+        return (self.get_j11_vec(h), self.get_j12_vec(h),
+                self.get_j21_vec(x, dx, h), self.get_j22_vec(x, dx, h))
 
     def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
         """Evaluate the algebraic Jacobian through the full-vectorized owner.

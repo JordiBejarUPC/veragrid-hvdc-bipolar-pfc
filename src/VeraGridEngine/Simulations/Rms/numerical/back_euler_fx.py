@@ -9,8 +9,8 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    RmsProblemTemplate,
     project_initial_algebraic_state,
     solve_rms_newton_correction,
 )
@@ -32,7 +32,6 @@ class BackEulerImplicitIntegration:
         "t",
         "y",
         "tol",
-        "weighted_newton_tolerances",
         "_cancel_checker",
         "_sparse_solver_backend_provider",
         "_jacobian_assembler",
@@ -40,22 +39,21 @@ class BackEulerImplicitIntegration:
     )
 
     def __init__(self,
-                 problem: RmsProblemDae,
+                 problem: RmsProblemTemplate,
                  t0: float,
                  t_end: float,
                  h: float,
                  max_iter: int,
                  tolerance: float = 1e-7,
                  cancel_checker: Callable[[], bool] | None = None,
-                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
-                 weighted_newton_tolerances: tuple[float, float] | None = None) -> None:
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.
 
         :param problem: The DAE solver problem instance containing the system equations and other solver
             configurations.
-        :type problem: RmsProblemDae
+        :type problem: RmsProblemTemplate
         :param t0: The initial time of the simulation.
         :type t0: float
         :param t_end: The final time of the simulation.
@@ -71,9 +69,6 @@ class BackEulerImplicitIntegration:
         :type cancel_checker: Callable[[], bool] | None
         :param sparse_solver_backend_provider: Sparse LU provider for the Newton corrections; None keeps SciPy spsolve.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
-        :param weighted_newton_tolerances: Optional (absolute, relative) scales
-            for an IDA-style weighted correction test with threshold 0.33.
-            None retains the absolute residual stopping rule.
         :return: None
         :rtype: None
         """
@@ -81,7 +76,7 @@ class BackEulerImplicitIntegration:
         # if not problem.is_initialized():
         #     raise Exception('Problem is not initialized')
 
-        self.problem: RmsProblemDae = problem
+        self.problem: RmsProblemTemplate = problem
         self.t0: float = t0
         self.h: float = h
         self.max_iter_0: int = max_iter
@@ -89,13 +84,6 @@ class BackEulerImplicitIntegration:
         self.t: Vec = np.empty(self.steps + 1)
         self.y: Mat = np.empty((self.steps + 1, self.problem.get_all_vars_number()))
         self.tol: float = tolerance
-        if weighted_newton_tolerances is not None and (
-            len(weighted_newton_tolerances) != 2
-            or any(not np.isfinite(value) or value <= 0.0
-                   for value in weighted_newton_tolerances)
-        ):
-            raise ValueError("Weighted Newton tolerances must be two positive finite values")
-        self.weighted_newton_tolerances = weighted_newton_tolerances
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
@@ -106,72 +94,66 @@ class BackEulerImplicitIntegration:
                       dx: Vec,
                       xn: Vec,
                       h: float) -> Vec:
-        """
-        Return 𝑑x/dt given the current *state* vector.
-        :param x: get the right-hand-side give a state vector
-        :param dx:
-        :param xn:
-        :return f_state_update or f_algeb
-        """
+        """Form the Backward Euler residual from problem equation values."""
         _t0 = time.time()
-        f_algeb = self.problem.rhs_algebraic(x, dx)
-        self._timings["rhs_algeb_time"] += time.time() - _t0
+        f_state, f_algeb = self.problem.evaluate_rhs(x, dx)
+        self._timings["rhs_evaluation_time"] += time.time() - _t0
 
-        if self.problem.get_states_number() > 0:
-            _t0 = time.time()
-            f_state = self.problem.rhs_state(x, dx)
-            self._timings["rhs_state_time"] += time.time() - _t0
-            f_state_update = x[:self.problem.get_states_number()] - xn[:self.problem.get_states_number()] - h * f_state
-            return np.r_[f_state_update, f_algeb]
-
-        else:
+        n_states = self.problem.get_states_number()
+        if n_states == 0:
             return f_algeb
+        state_residual = x[:n_states] - xn[:n_states] - h * f_state
+        return np.r_[state_residual, f_algeb]
 
     def _jacobian_implicit(self,
                            x: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """
-        :param x: vector or variables' values
-        :param dx: vector of diff values
-        :param h: step
-        :return:
-        """
-
-        """
-                  state Var    algeb var
-        state eq |I - h * J11 | - h* J12  |    | ∆ state var|    | ∆ state eq |
-                 |            |           |    |            |    |            |
-                 -------------------------- x  |------------|  = |------------|
-        algeb eq |J21         | J22       |    | ∆ algeb var|    | ∆ algeb eq |
-                 |            |           |    |            |    |            |
-        """
-
-        # returns only j22 if no states, returns J if states
-        if self.problem.get_states_number() == 0:
-            t0 = time.time()
-            j22: sp.csc_matrix = self.problem.get_j22(x, dx, h)
-            self._timings["jac_j22_time"] += time.time() - t0
-            return j22
-
+        """Form ``[[I-h J11, -h J12], [J21, J22]]`` from problem blocks."""
         t0 = time.time()
-        j11_val: csc_matrix = self.problem.get_j11(x, dx, h)
-        self._timings["jac_j11_time"] += time.time() - t0
-        t0 = time.time()
-        j12_val: csc_matrix = self.problem.get_j12(x, dx, h)
-        self._timings["jac_j12_time"] += time.time() - t0
-        t0 = time.time()
-        j21_val: csc_matrix = self.problem.get_j21(x, dx, h)
-        self._timings["jac_j21_time"] += time.time() - t0
-        t0 = time.time()
-        j22_val: csc_matrix = self.problem.get_j22(x, dx, h)
-        self._timings["jac_j22_time"] += time.time() - t0
+        j11_val, j12_val, j21_val, j22_val = self.problem.evaluate_jacobian_blocks(x, dx, h)
+        self._timings["jacobian_blocks_time"] += time.time() - t0
+        n_states = self.problem.get_states_number()
+        if n_states == 0:
+            return j22_val
 
-        # Same matrix as pack_4_by_4_scipy((I - h*J11).tocsc(), -h*J12, J21, J22), without rebuilding its pattern.
-        J: sp.csc_matrix = self._jacobian_assembler.assemble(self.problem.get_states_number(), h,
-                                                            j11_val, j12_val, j21_val, j22_val)
+        return self._jacobian_assembler.assemble(n_states, h, j11_val, j12_val, j21_val, j22_val)
 
-        return J
+    def _solve_linear_correction(self, jacobian: sp.csc_matrix, residual: Vec,
+                                 reference_column: int | None) -> Vec:
+        """Try the direct solve, regularization, then least squares."""
+        delta = np.full(jacobian.shape[1], np.nan)
+        try:
+            delta = solve_rms_newton_correction(
+                jacobian=jacobian,
+                residual=residual,
+                reference_column=reference_column,
+                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+            )
+        except (RuntimeError, ValueError, np.linalg.LinAlgError):
+            pass
+        if np.all(np.isfinite(delta)):
+            return delta
+
+        if jacobian.shape[0] == jacobian.shape[1]:
+            lam = 1e-4
+            while lam <= 1e-1:
+                try:
+                    delta = sp.linalg.spsolve(
+                        (jacobian + lam * sp.eye(jacobian.shape[0], format="csc")).tocsc(),
+                        -residual,
+                    )
+                except (RuntimeError, ValueError, np.linalg.LinAlgError):
+                    pass
+                if np.all(np.isfinite(delta)):
+                    return delta
+                lam *= 1000.0
+
+        try:
+            delta = sp.linalg.lsqr(jacobian, -residual)[0]
+        except (RuntimeError, ValueError, np.linalg.LinAlgError):
+            pass
+        return delta
 
     def simulate(self) -> tuple[Vec, Mat, bool, bool]:
         """Integrate accepted local steps with a bounded Newton correction count.
@@ -184,7 +166,6 @@ class BackEulerImplicitIntegration:
         """
         converged: bool = False
         completed_samples: int = 1
-        linear_system_saved: bool = False
 
         x0: Vec = self.problem.get_x0()
 
@@ -213,7 +194,7 @@ class BackEulerImplicitIntegration:
         else:
             self.problem.logger.add_error(
                 msg="RMS algebraic initial projection did not converge",
-                device="BackEulerImplicitIntegration",
+                device=type(self).__name__,
                 value=initial_residual,
                 expected_value=self.tol,
             )
@@ -227,6 +208,8 @@ class BackEulerImplicitIntegration:
             "initial_step_time": 0.0,
             "rhs_algeb_time": 0.0,
             "rhs_state_time": 0.0,
+            "rhs_evaluation_time": 0.0,
+            "jacobian_blocks_time": 0.0,
             "jac_j11_time": 0.0,
             "jac_j12_time": 0.0,
             "jac_j21_time": 0.0,
@@ -294,7 +277,7 @@ class BackEulerImplicitIntegration:
                                  f"Completed results through "
                                  f"{self.t[completed_samples - 1]:g} s are retained; "
                                  f"the failed step is omitted."),
-                            device="BackEulerImplicitIntegration",
+                            device=type(self).__name__,
                         )
                         substep_converged = False
                         converged = False
@@ -332,8 +315,6 @@ class BackEulerImplicitIntegration:
                     n_iter: int = 0
                     substep_converged = state_event_retry_time is not None
                     tol: float = self.tol
-                    first_correction_norm: float | None = None
-                    weighted_correction_estimate: float | None = None
 
                     # Validate the last corrected point, even when no further
                     # correction is permitted, before resolving the FMI boundary.
@@ -342,7 +323,7 @@ class BackEulerImplicitIntegration:
                             self.problem.logger.add_error(
                                 msg=(f"Non-finite RMS candidate at {t_curr:g} s "
                                      f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                device="BackEulerImplicitIntegration",
+                                device=type(self).__name__,
                             )
                             break
                         else:
@@ -363,37 +344,24 @@ class BackEulerImplicitIntegration:
                             self.problem.logger.add_error(
                                 msg=(f"Non-finite RMS residual at {t_curr:g} s "
                                      f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                device="BackEulerImplicitIntegration",
+                                device=type(self).__name__,
                             )
                             break
                         else:
                             pass
                         residual = np.linalg.norm(rhs, np.inf)
-                        if self.weighted_newton_tolerances is None:
-                            substep_converged = residual < tol
-                        else:
-                            substep_converged = (
-                                weighted_correction_estimate is not None
-                                and weighted_correction_estimate < 0.33
-                            )
+                        substep_converged = residual < tol
 
                         if not substep_converged:
                             # The residual check consumes no correction budget;
                             # never assemble a Jacobian after that budget is spent.
                             if n_iter >= self.max_iter_0:
-                                if self.weighted_newton_tolerances is None:
-                                    failure_value = residual
-                                    failure_target = tol
-                                else:
-                                    failure_value = (weighted_correction_estimate
-                                                     if weighted_correction_estimate is not None else np.inf)
-                                    failure_target = 0.33
                                 self.problem.logger.add_error(
                                     msg=(f"RMS Newton correction budget exhausted at {t_curr:g} s "
                                          f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                    device="BackEulerImplicitIntegration",
-                                    value=failure_value,
-                                    expected_value=failure_target,
+                                    device=type(self).__name__,
+                                    value=residual,
+                                    expected_value=tol,
                                 )
                                 break
                             else:
@@ -412,61 +380,11 @@ class BackEulerImplicitIntegration:
                             else:
                                 reference_column = None
 
-                            # Preserve the first Newton system before its residual
-                            # is reused or its correction changes the candidate.
-                            if not linear_system_saved:
-                                sp.save_npz("J_for_benchmark_ieee14_RMS.npz", Jf.tocsc())
-                                np.savez(
-                                    "F_for_benchmark_ieee14_RMS.npz",
-                                    F=-rhs,
-                                    res=rhs,
-                                    reference_column=(
-                                        reference_column if reference_column is not None else -1
-                                    ),
-                                )
-                                linear_system_saved = True
-                            else:
-                                pass
-
-                            # Exclude one-time export I/O from linear solve timings.
                             linear_start = time.time()
-                            delta: Vec = solve_rms_newton_correction(
-                                jacobian=Jf,
-                                residual=rhs,
-                                reference_column=reference_column,
-                                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
-                            )
+                            delta: Vec = self._solve_linear_correction(Jf, rhs, reference_column)
                             linear_end = time.time()
                             timings["linear_solver_time"] += linear_end - linear_start
                             solved = np.all(np.isfinite(delta))
-
-                            if not solved and Jf.shape[0] == Jf.shape[1]:
-                                # Tikhonov-regularized Newton step
-                                lam = 1e-4
-                                while lam <= 1e-1 and not solved:
-                                    delta = sp.linalg.spsolve(
-                                        (Jf + lam * sp.eye(Jf.shape[0], format='csc')).tocsc(), -rhs)
-                                    solved = np.all(np.isfinite(delta))
-                                    lam *= 1000.0
-
-                            if not solved:
-                                delta, *_ = sp.linalg.lsqr(Jf, -rhs)
-                                solved = np.all(np.isfinite(delta))
-                                _, s, vh = np.linalg.svd(Jf.toarray() if sp.issparse(Jf) else Jf)
-                                singular_dirs = np.where(s < tol)[0]
-                                for i in singular_dirs:
-                                    v = vh.T[:, i]  # variable-space vector
-                                    abs_v = np.abs(v)
-                                    dominant_idx = np.argsort(abs_v, kind="stable")[::-1][:5]  # top 5 vars
-                                    print(f"\nSingular direction {i}, σ={s[i]:.3e}")
-                                    for j in dominant_idx:
-                                        if j < self.problem.get_algebraic_var_number():
-                                            var_name = self.problem.algebraic_vars[j].name
-                                            print(f"  {var_name:20s} {v[j]:+.3e}")
-                                print("Using LSQR")
-                                print(f"residual is {residual} for timestep {step_idx}")
-                            else:
-                                pass
 
                             if not solved:
                                 nonfinite_rhs = np.flatnonzero(~np.isfinite(rhs)).tolist()
@@ -478,36 +396,19 @@ class BackEulerImplicitIntegration:
                                          f"Completed results through "
                                          f"{self.t[completed_samples - 1]:g} s are retained; "
                                          f"the failed step is omitted."),
-                                    device="BackEulerImplicitIntegration",
+                                    device=type(self).__name__,
                                 )
                                 substep_converged = False
                                 break
 
-                            # Damped Newton
-                            _dmax = np.max(np.abs(delta))
-                            if _dmax > 1.0:
-                                delta = delta * (1.0 / _dmax)
                             x_new += delta
-                            if self.weighted_newton_tolerances is not None:
-                                absolute, relative = self.weighted_newton_tolerances
-                                scale = absolute + relative * np.abs(x_new)
-                                correction_norm = float(np.sqrt(np.mean((delta / scale) ** 2)))
-                                if first_correction_norm is None:
-                                    first_correction_norm = correction_norm
-                                    rate_factor = 20.0
-                                elif first_correction_norm > 0.0:
-                                    rate = (correction_norm / first_correction_norm) ** (1.0 / n_iter)
-                                    rate_factor = rate / (1.0 - rate) if rate < 1.0 else np.inf
-                                else:
-                                    rate_factor = 20.0
-                                weighted_correction_estimate = rate_factor * correction_norm
                             # Finite operands can overflow during the correction;
                             # reject before presenting this point to FMI ME inputs.
                             if not np.all(np.isfinite(x_new)):
                                 self.problem.logger.add_error(
                                     msg=(f"Non-finite corrected RMS candidate at {t_curr:g} s "
                                          f"(macro step {step_idx + 1}); the failed step is omitted."),
-                                    device="BackEulerImplicitIntegration",
+                                    device=type(self).__name__,
                                 )
                                 break
                             else:
@@ -526,17 +427,10 @@ class BackEulerImplicitIntegration:
                                 )
                                 if state_event_retry_time is not None:
                                     if co_simulation_advanced:
-                                        self.problem.logger.add_error(
-                                            msg=(f"RMS FMI ME state event at {t_curr:g} s "
-                                                 f"cannot retry after Co-Simulation devices advanced. "
-                                                 f"Completed results through "
-                                                 f"{self.t[completed_samples - 1]:g} s are retained; "
-                                                 f"the failed step is omitted."),
-                                            device="BackEulerImplicitIntegration",
+                                        raise RuntimeError(
+                                            "RMS FMI ME state event cannot retry after "
+                                            f"Co-Simulation devices advanced at {t_curr:g} s"
                                         )
-                                        substep_converged = False
-                                        converged = False
-                                        break
                                     else:
                                         substep_converged = True
                                 else:
@@ -552,8 +446,7 @@ class BackEulerImplicitIntegration:
                             else:
                                 pass
                             self.problem.resolve_manufacturer_native_boundary(
-                                t=float(t_curr),
-                                x=x_new,
+                                t=float(t_curr), x=x_new,
                             )
                             dx_last = dx.copy()
                             x_prev = x_new.copy()
