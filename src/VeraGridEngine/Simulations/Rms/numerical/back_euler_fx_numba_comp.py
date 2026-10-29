@@ -410,10 +410,9 @@ class BackEulerImplicitIntegration:
                                 substep_converged = False
                                 break
 
-                            # Damped Newton
-                            _dmax = np.max(np.abs(delta))
-                            if _dmax > 1.0:
-                                delta = delta * (1.0 / _dmax)
+                            # Match the vectorized integrator's full Newton step;
+                            # a fixed clipping threshold otherwise adds iterations
+                            # unrelated to scalar versus category evaluation.
                             x_new += delta
                             # Finite operands can overflow during the correction;
                             # reject before presenting this point to FMI ME inputs.

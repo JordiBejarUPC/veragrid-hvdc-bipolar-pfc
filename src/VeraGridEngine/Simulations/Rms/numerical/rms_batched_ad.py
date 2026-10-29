@@ -6,13 +6,13 @@ from time import perf_counter
 from typing import Any
 
 import numpy as np
-from numba import njit, types
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import RmsEagerEquationCompiler
 from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import greedy_color_columns
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Func, Func2, UnOp, Var
 from VeraGridEngine.Simulations.Rms.numerical.rms_batch_codegen import compile_batch_pair
+from VeraGridEngine.Simulations.Rms.numerical.rms_batch_coordinator import RmsBatchCoordinator
 from VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker import (
     KernelCompileJob, LoadedKernel, kernel_compile_job, prepare_kernel_group,
 )
@@ -59,24 +59,6 @@ def analyze_equation(equation: Expr, variable_positions: dict[int, int]) -> tupl
         else:
             pass
     return columns, len(seen)
-
-
-@njit(cache=True, fastmath=False, error_model="numpy")
-def scatter_batch(work: np.ndarray, rows: np.ndarray, positions: np.ndarray,
-                  first: int, last: int, data: np.ndarray) -> None:
-    """Scatter one batch/color JVP into precomputed global CSC data positions.
-
-    :param work: Reusable batch-local JVP output.
-    :param rows: Local JVP row for each scatter entry.
-    :param positions: Matching global CSC data positions.
-    :param first: First entry belonging to the current color.
-    :param last: Exclusive final entry belonging to the current color.
-    :param data: Global matrix numeric storage.
-    :return: None.
-    """
-    entry: int
-    for entry in range(first, last):
-        data[positions[entry]] = work[rows[entry]]
 
 
 def resident_mib() -> float | None:
@@ -163,7 +145,7 @@ class RmsAdBatch:
 class RmsBatchedAd:
     """Evaluate bounded scalar kernels into fixed global residual/CSC buffers."""
 
-    __slots__ = ("matrix", "n_colors", "_batches", "_seeds", "_work", "_scatter", "_helper_compile_seconds")
+    __slots__ = ("matrix", "n_colors", "_batches", "_seeds", "_work", "_groups")
 
     def __init__(self, equations: list[Expr], variables: list[Var], parameters: list[Var],
                  derivatives: list[Var], max_rows: int = 128, max_nodes: int = 1000,
@@ -243,6 +225,7 @@ class RmsBatchedAd:
         print(f"RMS scalar batches: global CSC={self.matrix.shape}, stored nnz={self.matrix.nnz}, "
               f"colors={self.n_colors}, batches={len(ranges)}, JVP workspace={self._work.nbytes} bytes", flush=True)
         batches: list[RmsAdBatch] = list()
+        groups: list[RmsBatchCoordinator] = list()
         batch_index: int
         group_start: int
         for group_start in range(0, len(ranges), compile_group_size):
@@ -264,20 +247,26 @@ class RmsBatchedAd:
                 local_index: int = 2 * (batch_index - group_start)
                 batch = batches[batch_index]
                 batch.bind_kernels(loaded[local_index], loaded[local_index + 1])
+            # Keep symbolic compilation bounded, but move repeated batch/color
+            # dispatch into a generic native coordinator with runtime functions.
+            group_batches: list[RmsAdBatch] = batches[group_start:group_stop]
+            group: RmsBatchCoordinator = RmsBatchCoordinator(
+                tuple(batch.residual_kernel for batch in group_batches),
+                tuple(batch.ad_kernel for batch in group_batches),
+                group_batches[0].jobs[0].signature, group_batches[0].jobs[1].signature,
+                tuple(batch.colors for batch in group_batches),
+                tuple(batch.pointers for batch in group_batches),
+                tuple(batch.rows for batch in group_batches),
+                tuple(batch.positions for batch in group_batches),
+                np.array([batch.stop - batch.start for batch in group_batches], dtype=np.int64),
+            )
+            groups.append(group)
             print(f"RMS scalar batches {group_start + 1}-{group_stop}/{len(ranges)} ready: "
-                  f"Numba_worker={sum(kernel.compile_seconds for kernel in loaded):.3f}s "
+                  f"Numba_worker={sum(kernel.compile_seconds for kernel in loaded) + group.compile_seconds:.3f}s "
                   f"cache_load={sum(kernel.load_seconds for kernel in loaded):.3f}s "
                   f"preparation={perf_counter() - began:.3f}s RSS_MiB={resident_mib()}", flush=True)
         self._batches: tuple[RmsAdBatch, ...] = tuple(batches)
-        # The small scatter helper follows the same cache-only rule as the large
-        # generated kernels, avoiding a hidden first-call specialization later.
-        vector: Any = types.float64[::1]
-        integers: Any = types.int64[::1]
-        helper: LoadedKernel = prepare_kernel_group((kernel_compile_job(
-            scatter_batch, types.void(vector, integers, integers, types.int64, types.int64, vector),
-        ),))[0]
-        self._scatter: Any = helper.dispatcher
-        self._helper_compile_seconds: float = helper.compile_seconds
+        self._groups: tuple[RmsBatchCoordinator, ...] = tuple(groups)
 
     def evaluate_residual(self, values: np.ndarray, parameters: np.ndarray, previous: np.ndarray,
                           derivatives: np.ndarray, h: float, output: np.ndarray) -> None:
@@ -291,9 +280,9 @@ class RmsBatchedAd:
         :param output: Persistent global residual buffer.
         :return: None.
         """
-        batch: RmsAdBatch
-        for batch in self._batches:
-            batch.residual_kernel(values, parameters, previous, derivatives, h, output, previous)
+        group: RmsBatchCoordinator
+        for group in self._groups:
+            group.evaluate_residual(values, parameters, previous, derivatives, h, output)
 
     def evaluate_jacobian(self, values: np.ndarray, parameters: np.ndarray, previous: np.ndarray,
                           derivatives: np.ndarray, h: float) -> csc_matrix:
@@ -306,16 +295,10 @@ class RmsBatchedAd:
         :param h: Effective local step.
         :return: Borrowed global CSC matrix, with unchanged storage identities.
         """
-        batch: RmsAdBatch
-        for batch in self._batches:
-            color_index: int
-            color: int
-            for color_index, color in enumerate(batch.colors):
-                batch.ad_kernel(values, self._seeds[color], parameters, previous, derivatives,
-                                h, self._work[:batch.stop - batch.start], previous)
-                self._scatter(self._work, batch.rows, batch.positions,
-                              int(batch.pointers[color_index]), int(batch.pointers[color_index + 1]),
-                              self.matrix.data)
+        group: RmsBatchCoordinator
+        for group in self._groups:
+            group.evaluate_jacobian(self._seeds, values, parameters, previous, derivatives,
+                                    h, self._work, self.matrix.data)
         return self.matrix
 
     def get_statistics(self) -> tuple[tuple[int, int, int, float], ...]:
@@ -330,4 +313,5 @@ class RmsBatchedAd:
 
         :return: Worker compilation seconds, excluding imports, waiting and cache loads.
         """
-        return self._helper_compile_seconds + sum(batch.compile_seconds for batch in self._batches)
+        return (sum(group.compile_seconds for group in self._groups)
+                + sum(batch.compile_seconds for batch in self._batches))
