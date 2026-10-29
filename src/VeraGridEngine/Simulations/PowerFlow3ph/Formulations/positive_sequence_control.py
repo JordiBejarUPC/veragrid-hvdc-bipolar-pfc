@@ -87,24 +87,25 @@ class PositiveSequenceControl:
         :param bus_lookup: Mapping from full NABC slots to retained voltage unknowns.
         """
         asynchronous: BoolVec = nc.generator_data.active.astype(bool) & (
-            nc.generator_data.tpe_int == GeneratorType.Asynchronous.idx())
+                nc.generator_data.tpe_int == GeneratorType.Asynchronous.idx())
         if np.any(asynchronous & (nc.generator_data.control_mode_int != GeneratorControlMode.Q.idx())):
             raise ValueError('Asynchronous generators require Q control mode in ABC; '
                              'their reactive power is calculated from the equivalent circuit.')
         else:
             pass
         pv: BoolVec = nc.generator_data.active.astype(bool) & (
-            nc.generator_data.control_mode_int == GeneratorControlMode.V.idx())
+                nc.generator_data.control_mode_int == GeneratorControlMode.V.idx())
         selected: BoolVec = pv & (
-            nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
+                nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
         battery_selected: BoolVec = nc.battery_data.active.astype(bool) & (
-            nc.battery_data.control_mode_int == GeneratorControlMode.V.idx()) & (
-            nc.bus_data.bus_types[nc.battery_data.bus_idx] != BusMode.Slack_tpe.value)
+                nc.battery_data.control_mode_int == GeneratorControlMode.V.idx()) & (
+                                            nc.bus_data.bus_types[nc.battery_data.bus_idx] != BusMode.Slack_tpe.value)
         shunts: BoolVec = nc.shunt_data.active & (
-            nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx()) & (
-            nc.bus_data.bus_types[nc.shunt_data.bus_idx] != BusMode.Slack_tpe.value)
+                nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx()) & (
+                                  nc.bus_data.bus_types[nc.shunt_data.bus_idx] != BusMode.Slack_tpe.value)
         self.bus_idx: IntVec = np.union1d(np.union1d(nc.generator_data.bus_idx[selected],
-            nc.battery_data.bus_idx[battery_selected]), nc.shunt_data.bus_idx[shunts])
+                                                     nc.battery_data.bus_idx[battery_selected]),
+                                          nc.shunt_data.bus_idx[shunts])
         self.phases: np.ndarray = bus_lookup[4 * self.bus_idx[:, None] + np.array((1, 2, 3))]
         self.regular_idx: IntVec = np.flatnonzero(nc.generator_data.active.astype(bool) & ~selected)
         count: int = len(self.bus_idx)
@@ -119,7 +120,7 @@ class PositiveSequenceControl:
         self.sbase: float = nc.Sbase
         # Fixed-Q storage uses the same sequence source without adding control unknowns.
         battery_idx: IntVec = np.flatnonzero(nc.battery_data.active.astype(bool) & (
-            nc.battery_data.control_mode_int == GeneratorControlMode.Q.idx()))
+                nc.battery_data.control_mode_int == GeneratorControlMode.Q.idx()))
         self.battery_phases: np.ndarray = bus_lookup[
             4 * nc.battery_data.bus_idx[battery_idx, None] + np.array((1, 2, 3))]
         self.battery_power: CxVec = (nc.battery_data.p[battery_idx]
@@ -128,7 +129,8 @@ class PositiveSequenceControl:
         if np.any(self.battery_phases < 0):
             raise ValueError('Battery sequence model requires all three terminal phases.')
         elif np.any(nc.battery_data.active.astype(bool) & ~np.isin(nc.battery_data.control_mode_int,
-                (GeneratorControlMode.Q.idx(), GeneratorControlMode.V.idx()))):
+                                                                   (GeneratorControlMode.Q.idx(),
+                                                                    GeneratorControlMode.V.idx()))):
             raise ValueError('Battery ABC power flow supports fixed Q or positive-sequence voltage control.')
         else:
             pass
@@ -143,7 +145,7 @@ class PositiveSequenceControl:
         self.shunt_offset: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
         static_idx: IntVec = np.flatnonzero(nc.load_data.active & nc.load_data.is_positive_sequence
-                                          & (nc.load_data.S != 0j))
+                                            & (nc.load_data.S != 0j))
         self.static_phases: np.ndarray = bus_lookup[
             4 * nc.load_data.bus_idx[static_idx, None] + np.array((1, 2, 3))]
         self.static_power: CxVec = -nc.load_data.S[static_idx] / nc.Sbase
@@ -220,7 +222,7 @@ class PositiveSequenceControl:
                     if connection == ShuntConnectionType.GroundedStar.idx():
                         pattern: np.ndarray = np.eye(3, dtype=complex)
                     elif connection in (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx()):
-                        pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+                        pattern = fortescue_012_to_abc(0j, 1 + 0j, 1 + 0j)
                     else:
                         raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
                                          + str(nc.shunt_data.names[member]))
@@ -240,28 +242,30 @@ class PositiveSequenceControl:
         :param q: Group Q / nominal shunt susceptance, in system pu.
         """
         generator_q: Vec = self.generator_offset + self.generator_share * q
-        currents[self.phases] += sequence_source_currents(voltage[self.phases], self.p + 1j * generator_q,
-            self.yabc, self.rotation, total_power=True) * self.sbase / 3.0
+        currents[self.phases] += sequence_source_currents(voltage[self.phases],
+                                                          self.p + 1j * generator_q,
+                                                          self.yabc,
+                                                          self.rotation, total_power=True) * self.sbase / 3.0
+
         np.add.at(currents, self.battery_phases,
-            sequence_source_currents(voltage[self.battery_phases], self.battery_power,
-                self.battery_yabc, self.rotation, total_power=False) * self.sbase / 3.0)
+                  sequence_source_currents(voltage[self.battery_phases], self.battery_power,
+                                           self.battery_yabc, self.rotation, total_power=False) * self.sbase / 3.0)
+
         # A shunt changes one common B, rather than injecting only positive-sequence current.
         # Its connection therefore retains the physical negative/zero-sequence response.
         shunt_admittance: np.ndarray = self.shunt_offset + q[:, None, None] * self.shunt_slope
-        currents[self.phases] -= (1j * np.einsum('nij,nj->ni', shunt_admittance, voltage[self.phases])
-                                  * self.sbase / 3.0)
+        currents[self.phases] -= (1j * np.einsum('nij,nj->ni',
+                                                 shunt_admittance, voltage[self.phases]) * self.sbase / 3.0)
         # Reuse the same U1 projection and ABC rotation for controlled static injections.
         # Their Q is an explicit function of U1, so no additional Newton unknown is needed.
         droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
         droop_i1: CxVec = np.conj(self.static_droop.power(droop_v1) / droop_v1)
-        np.add.at(currents, self.droop_phases,
-                  droop_i1[:, None] * self.rotation * self.sbase / 3.0)
+        np.add.at(currents, self.droop_phases, droop_i1[:, None] * self.rotation * self.sbase / 3.0)
         # Fixed-power sequence injections use the same U1 projection. Their passive
         # I0/I2 response is already compiled into Ybus, so do not add it here again.
         static_v1: CxVec = voltage[self.static_phases] @ self.rotation.conj() / 3.0
         static_i1: CxVec = np.conj(self.static_power / static_v1)
-        np.add.at(currents, self.static_phases,
-                  static_i1[:, None] * self.rotation * self.sbase / 3.0)
+        np.add.at(currents, self.static_phases, static_i1[:, None] * self.rotation * self.sbase / 3.0)
 
     def residual(self, voltage: CxVec, q: Vec) -> Vec:
         """Return U1 constraints, or fixed Q constraints after a capability limit.

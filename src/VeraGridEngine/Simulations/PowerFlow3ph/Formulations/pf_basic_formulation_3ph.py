@@ -10,7 +10,8 @@ from scipy.sparse.linalg import splu
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
-from VeraGridEngine.Simulations.Derivatives.ac_jacobian import create_J_vc_csc
+from VeraGridEngine.Simulations.Derivatives.ac_jacobian import make_lookup
+from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dIbus_dV_numba_sparse_csc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     compute_fx_error, power_flow_post_process_nonlinear_3ph, floating_star_currents, floating_star_powers,
     asynchronous_gen_currents
@@ -29,6 +30,106 @@ from VeraGridEngine.Utils.Sparse.csc2 import (CSC, scipy_to_mat)
 from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
+
+
+@nb.jit(nopython=True)
+def create_J_Ibus_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
+                      idx_dtheta: IntVec, idx_dVm: IntVec, idx_dP: IntVec, idx_dQ: IntVec) -> CSC:
+    """
+    Calculates Jacobian in CSC format.
+
+    J has the shape
+
+              idx_dtheta      idx_dVm
+    idx_dP  | dP_dVa        | dP_dVm |
+    idx_dQ  | dQ_dVa        | dQ_dVm |
+
+    :param nbus:
+    :param Yx:
+    :param Yp:
+    :param Yi:
+    :param V:
+    :param idx_dtheta: pv, pq, p, pqv
+    :param idx_dVm: pq, p
+    :param idx_dP: pv, pq, p, pqv
+    :param idx_dQ: pq, pqv
+    :return: Jacobina matrix
+    """
+
+    # create Jacobian from fast calc of dS_dV
+    dI_dVm_x, dI_dVa_x = dIbus_dV_numba_sparse_csc(Yx, Yp, Yi, V, np.abs(V))
+
+    nj = len(idx_dtheta) + len(idx_dVm)
+    nnz_estimate = 5 * len(dI_dVm_x)
+    J = CSC(nj, nj, nnz_estimate, False)
+
+    # Note: The row and column pointer of dVm and dVa are the same as the one from Ybus
+    lookup_dP = make_lookup(nbus, idx_dP)
+    lookup_dQ = make_lookup(nbus, idx_dQ)
+
+    # get length of vectors
+    n_no_slack = len(idx_dtheta)
+
+    # nonzeros in J
+    nnz = 0
+    p = 0
+    J.indptr[p] = nnz
+
+    # J1 and J3 -----------------------------------------------------------------------------------------
+    for j in idx_dtheta:  # columns
+
+        # J1
+        for k in range(Yp[j], Yp[j + 1]):  # rows
+            i = Yi[k]
+            ii = lookup_dP[i]
+
+            if idx_dtheta[ii] == i:
+                J.data[nnz] = dI_dVa_x[k].real
+                J.indices[nnz] = ii
+                nnz += 1
+
+        # J3
+        for k in range(Yp[j], Yp[j + 1]):  # rows
+            i = Yi[k]
+            ii = lookup_dQ[i]
+
+            if idx_dQ[ii] == i:
+                J.data[nnz] = dI_dVa_x[k].imag
+                J.indices[nnz] = ii + n_no_slack
+                nnz += 1
+
+        p += 1
+        J.indptr[p] = nnz
+
+    # J2 and J4 -----------------------------------------------------------------------------------------
+    for j in idx_dVm:  # columns
+
+        # J2
+        for k in range(Yp[j], Yp[j + 1]):
+            i = Yi[k]  # row at Y
+            ii = lookup_dP[i]
+
+            if idx_dtheta[ii] == i:
+                J.data[nnz] = dI_dVm_x[k].real
+                J.indices[nnz] = ii
+                nnz += 1
+
+        # J4
+        for k in range(Yp[j], Yp[j + 1]):  # rows
+            i = Yi[k]
+            ii = lookup_dQ[i]
+
+            if idx_dQ[ii] == i:
+                J.data[nnz] = dI_dVm_x[k].imag
+                J.indices[nnz] = ii + n_no_slack
+                nnz += 1
+
+        p += 1
+        J.indptr[p] = nnz
+
+    J.indptr[p] = nnz
+    J.resize(nnz)
+    return J
 
 
 @nb.jit(cache=True)
@@ -218,9 +319,7 @@ def compute_ybus(nc: NumericalCircuit) -> Tuple[csc_matrix, csc_matrix, csc_matr
 
     bus_has_neutral[0::4] &= nc.bus_data.bus_types != BusMode.Slack_tpe.value
 
-    grounded_shunt_buses = nc.shunt_data.bus_idx[
-        nc.shunt_data.active & nc.shunt_data.grounds_neutral
-    ]
+    grounded_shunt_buses = nc.shunt_data.bus_idx[nc.shunt_data.active & nc.shunt_data.grounds_neutral]
     bus_has_neutral[4 * grounded_shunt_buses] = False
 
     # aplica la prioridad: si algún trafo, shunt o el slack aterra el neutro, el neutro se elimina del solver
@@ -883,6 +982,11 @@ def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h: float = 1e-6) 
         x_plus_h[j] += h
         f_plus_h = func(x_plus_h)
         row = (f_plus_h - f0) / h
+
+        any_nan = np.isnan(row)
+        if any_nan:
+            print(any_nan)
+
         for i in range(n_rows):
             if row[i] != 0.0:
                 jac[i, j] = row[i]
@@ -1065,7 +1169,6 @@ def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
 
 
 class PfBasicFormulation3Ph(PfFormulationTemplate):
-
     __slots__ = (
         "Ybus",
         "Yf",
@@ -1115,9 +1218,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param nc: NumericalCircuit
         :param options: PowerFlowOptions
         """
-        self.full_admittances: tuple = compute_ybus(nc)
-        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = self.full_admittances
+        # self.full_admittances: tuple = compute_ybus(nc)
+        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc)
+
         self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask)
+
         if self.voltage_lift is not None:
             # Schur complement of passive N equations, using the existing solver unchanged.
             self.Ybus = (self.Ybus[self.retained, :] @ self.voltage_lift).tocsc()
@@ -1128,9 +1233,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.mask = np.zeros_like(self.mask)
             self.mask[retained_full] = True
             self.bus_lookup = lookup_from_mask(self.mask)
+            V0new = V0[self.mask]
         else:
-            pass
-        V0new = V0[self.mask]
+            V0new = V0[self.mask]
 
         self.Un_floating_current = np.zeros(len(V0new), dtype=complex)
         self.Un_floating_power = np.zeros(len(V0new), dtype=complex)
@@ -1165,8 +1270,26 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
 
+        # ybus: csc_matrix = admittances[0]
+        # yf: csc_matrix = admittances[1]
+        # yt: csc_matrix = admittances[2]
+        # mask: BoolVec = admittances[4]
+        # full_lookup: IntVec = admittances[5]
+
+        # self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc)
+
         self.common_mode: CommonModeControl = CommonModeControl(
-            nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+            nc=nc,
+            ybus=self.Ybus,
+            yf=self.Yf,
+            yt=self.Yt,
+            mask=self.mask,
+            full_lookup=self.bus_lookup,
+            lookup=self.bus_lookup,
+            idx_p=self.idx_dP,
+            idx_q=self.idx_dQ,
+            positive=self.positive_sequence
+        )
 
     def x2var(self, x: Vec) -> None:
         """
@@ -1211,8 +1334,21 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
 
-        self.common_mode = CommonModeControl(
-            self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+        # self.common_mode = CommonModeControl(
+        #     self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+
+        self.common_mode: CommonModeControl = CommonModeControl(
+            nc=self.nc,
+            ybus=self.Ybus,
+            yf=self.Yf,
+            yt=self.Yt,
+            mask=self.mask,
+            full_lookup=self.bus_lookup,
+            lookup=self.bus_lookup,
+            idx_p=self.idx_dP,
+            idx_q=self.idx_dQ,
+            positive=self.positive_sequence
+        )
 
     def size(self) -> int:
         """
@@ -1527,17 +1663,19 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                                                                                      Istar=self.nc.load_data.I3_star,
                                                                                      Idelta=self.nc.load_data.I3_delta,
                                                                                      Ifloating=self.nc.load_data.I3_floatingstar)
+        E = self.V / np.abs(self.V)
+        Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / E
+        Icalc = compute_current(self.Ybus, self.V) / E
 
-        Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
-        Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
-
-        self._f = np.r_[compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
-                        self.positive_sequence.residual(self.V, self.positive_sequence.q)]
+        self._f = np.r_[
+            compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
+            self.positive_sequence.residual(self.V, self.positive_sequence.q)
+        ]
 
         self.common_mode.apply(self.V, self._f)
         return self._f
 
-    def Jacobian(self, autodiff: bool = True) -> CSC:
+    def Jacobian(self, autodiff: bool = False) -> CSC:
         """
         :param autodiff: If True, use autodiff to compute the Jacobian
 
@@ -1559,8 +1697,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             nbus = self.Ybus.shape[0]
 
             # Create J in CSC order
-            J = create_J_vc_csc(nbus, self.Ybus.data, self.Ybus.indptr, self.Ybus.indices,
-                                self.V, self.idx_dVa, self.idx_dVm, self.idx_dP, self.idx_dQ)
+            J = create_J_Ibus_csc(nbus, self.Ybus.data, self.Ybus.indptr, self.Ybus.indices,
+                                  self.V, self.idx_dVa, self.idx_dVm, self.idx_dP, self.idx_dQ)
 
         return J
 
@@ -1594,7 +1732,15 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :return: NumericPowerFlowResults
         """
         # Reconstruct passive neutrals before the existing full-network post-processing.
-        ybus, yf, yt, ysh, mask, lookup, branch_lookup = self.full_admittances
+        # ybus, yf, yt, ysh, mask, lookup, branch_lookup = self.full_admittances
+        ybus = self.Ybus
+        yf = self.Yf
+        yt = self.Yt
+        mask = self.mask
+        lookup = self.bus_lookup
+        branch_lookup = self.branch_lookup
+        ysh = self.Yshunt_bus
+
         voltage: CxVec = self.V
         floating: CxVec = self.Un_floating_current + self.Un_floating_power
         if self.voltage_lift is not None:

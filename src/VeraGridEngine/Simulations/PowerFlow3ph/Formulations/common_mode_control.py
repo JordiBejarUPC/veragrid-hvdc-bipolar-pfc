@@ -40,22 +40,27 @@ class CommonModeControl:
 
     __slots__ = ('phases', 'real_rows', 'imag_rows')
 
-    def __init__(self, nc: NumericalCircuit, admittances: tuple, lookup: IntVec,
+    def __init__(self, nc: NumericalCircuit, ybus: csc_matrix,
+                 yf: csc_matrix,
+                 yt: csc_matrix,
+                 mask: BoolVec,
+                 full_lookup: IntVec,  lookup: IntVec,
                  idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl) -> None:
         """Find independent floating groups using existing terminal matrices and injection models.
 
         :param nc: Compiled island, with the current topology and active devices.
-        :param admittances: Original full NABC admittances, before passive-neutral reduction.
+
         :param lookup: Retained voltage indices after passive-neutral reduction.
         :param idx_p: Voltage indices with a real current-balance equation.
         :param idx_q: Voltage indices with an imaginary current-balance equation.
         :param positive: Existing positive-sequence injection and control classification.
         """
-        ybus: csc_matrix = admittances[0]
-        yf: csc_matrix = admittances[1]
-        yt: csc_matrix = admittances[2]
-        mask: BoolVec = admittances[4]
-        full_lookup: IntVec = admittances[5]
+        # ybus: csc_matrix = admittances[0]
+        # yf: csc_matrix = admittances[1]
+        # yt: csc_matrix = admittances[2]
+        # mask: BoolVec = admittances[4]
+        # full_lookup: IntVec = admittances[5]
+
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
         blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
         # All retained conductors at a bus translate together, including an explicit neutral.
