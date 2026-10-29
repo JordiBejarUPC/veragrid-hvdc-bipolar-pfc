@@ -8,6 +8,33 @@ import math
 from pathlib import Path
 from typing import Dict, Iterator, List, Type, Optional, Tuple, Any, Set
 
+from VeraGridEngine.Templates.Rms.line_rms_template import (
+    get_dc_line_rms_template,
+    get_ideal_ac_connector_rms_template,
+    get_line_rms_template,
+)
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.dc_line import DcLine
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
+from VeraGridEngine.Devices.Branches.switch import Switch
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Devices.Injections.shunt import Shunt
+
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.enumerations import (
+    ConverterControlType,
+    DeviceType,
+    ParamPowerFlowReferenceType,
+    VarPowerFlowReferenceType,
+)
+from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+    initialize_bus_rms,
+    promote_dc_bus_voltage_to_capacitive_state,
+)
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import (
     DgsElmSymMachineParameters,
@@ -114,6 +141,13 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (DgsDynami
                                                                        _build_dgs_direct_runtime_template,
                                                                        _build_exact_dgs_elmsym_machine_parameters,
                                                                        _activate_dgs_direct_template)
+
+from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_capacitance_pu_seconds,
+                                                        _select_ideal_ac_connector_constraint_ids,
+                                                       _build_dgs_default_rms_template,
+                                                       _bind_dgs_elmsym_reference_frequencies,
+                                                       _seed_rms_conduction_status_from_device)
+
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
     RmsPhysicalMeterKind,
@@ -153,6 +187,22 @@ from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
 )
 
+def _ref_id(x: str | None) -> str | None:
+    """
+    Ref id.
+
+    :param x: x parameter.
+    :return: Function result.
+    """
+    if x is None:
+        return None
+    s = str(x)
+    if "\\" in s:
+        return s.split("\\")[-1]
+    else:
+        return s
+
+
 class DynDgsParser:
     """
     DynDgsParser
@@ -186,11 +236,279 @@ class DynDgsParser:
         self.logger: Any = logger
 
         self.conversion_result: DgsDynamicTemplateConversionResult | None = None
-        self.external_grid_source_ids: Set[str] | None = None
-        self.elm_gen_stat_source_ids: Set[str] | None = None
-        self.elm_sym_source_ids: Set[str] | None = None
-        self.elm_sym_reference_source_ids: Set[str] | None = None
-        self.typeless_elmlod_source_ids: Set[str] | None = None
+        self.external_grid_source_ids: Set[str] = set()
+        self.elm_gen_stat_source_ids: Set[str] = set()
+        self.elm_sym_source_ids: Set[str] = set()
+        self.elm_sym_reference_source_ids: Set[str] = set()
+        self.typeless_elmlod_source_ids: Set[str] = set()
+
+
+
+    def _prepare_dgs_rms_device(
+            self,
+            device: DynamicDevice,
+            ideal_ac_connector_constraint_ids)-> None:
+        """
+        Preserve or prepare the RMS model of one DGS physical device.
+        :param device: Physical device to inspect.
+        :return: None.
+        """
+        if device.rms_model.empty():
+            template: RmsModelTemplate | None = _build_dgs_default_rms_template(
+                circuit=self.grid,
+                device=device,
+                external_grid_source_ids=self.external_grid_source_ids,
+                elmgenstat_source_ids=self.elm_gen_stat_source_ids,
+                elmsym_source_ids=self.elm_sym_source_ids,
+                typeless_elmlod_source_ids=self.typeless_elmlod_source_ids,
+                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+            )
+            if template is None:
+
+                self.logger.add_warning(
+                    msg="DGS device has no standard RMS shell",
+                    device=device.name,
+                    device_class=device.device_type.value,
+                )
+            else:
+                try:
+                    # The regular template setter duplicates and connects the model
+                    # through the same path used by VeraGrid's Dynamic Editor.
+                    device.rms_template = template
+                    # The device keeps a typed reference to its reusable template.
+                    # Register that public object in the circuit so VeraGrid
+                    # persistence writes the referenced declaration before devices
+                    # are reconstructed on reopen.
+                    if template in self.grid.rms_models:
+                        pass
+                    else:
+                        self.grid.add_rms_model(template)
+                except (TypeError, ValueError, KeyError) as exc:
+                    self.logger.add_warning(
+                        msg="DGS standard RMS shell could not be assigned",
+                        device=device.name,
+                        device_class=device.device_type.value,
+                        value=str(exc),
+                    )
+                else:
+                    pass
+            # Imported DGS controllers have priority over generic electrical shells.
+
+
+        # Apply the physical in/out-of-service state after either assignment path.
+        # Imported and standard branch models therefore share the same startup
+        # contract without relying on template-specific default constants.
+        _seed_rms_conduction_status_from_device(device=device)
+
+    def prepare_dgs_circuit_for_rms(
+            self):
+        """
+        Complete missing standard RMS shells after one massive DGS import.
+
+        The function is deterministic, idempotent and independent of PowerFactory.
+        It does not replace imported dynamic models: only empty runtime slots receive
+        standard electrical shells so the circuit can enter the normal RMS workflow.
+
+        :param circuit: Imported circuit to prepare.
+        :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet``.
+        :param logger: Diagnostic sink for unsupported classes and partial failures.
+        :param elmgenstat_source_ids: Optional exact FIDs exported from ``ElmGenstat``.
+        :param elmsym_source_ids: Optional exact FIDs exported from ``ElmSym``.
+        :param elmsym_reference_source_ids: Optional active ``ElmSym.ip_ctrl=1``
+            FIDs defining the frequency frame of each connected AC area.
+        :param typeless_elmlod_source_ids: Optional exact FIDs exported from
+            ``ElmLod`` without a ``TypLod`` reference.
+        :return: Structured preparation report.
+        """
+
+        effective_elmgenstat_source_ids: Set[str]
+        if self.elm_gen_stat_source_ids is None:
+            effective_elmgenstat_source_ids = set()
+        else:
+            effective_elmgenstat_source_ids = self.elm_gen_stat_source_ids
+
+        effective_elmsym_source_ids: Set[str]
+        if self.elm_sym_source_ids is None:
+            effective_elmsym_source_ids = set()
+        else:
+            effective_elmsym_source_ids = self.elm_sym_source_ids
+        effective_elmsym_reference_source_ids: Set[str]
+
+        if self.elm_sym_reference_source_ids is None:
+            effective_elmsym_reference_source_ids = set()
+        else:
+            effective_elmsym_reference_source_ids = self.elm_sym_reference_source_ids
+
+        effective_typeless_elmlod_source_ids: Set[str]
+        if self.typeless_elmlod_source_ids is None:
+            effective_typeless_elmlod_source_ids = set()
+        else:
+            effective_typeless_elmlod_source_ids = self.typeless_elmlod_source_ids
+
+        bus: Bus
+        branch_devices: List[DynamicDevice] = list(
+            self.grid.get_branches_iter(
+                add_vsc=False,
+                add_hvdc=False,
+                add_switch=True,
+            )
+        )
+        ideal_ac_connector_constraint_ids: Set[str] = (
+            _select_ideal_ac_connector_constraint_ids(
+                circuit=self.grid,
+                branch_devices=branch_devices,
+            )
+        )
+        injection_devices: List[DynamicDevice] = list(self.grid.get_injection_devices_iter())
+        device: DynamicDevice
+        dc_bus_capacitance: Dict[Bus, float] = dict()
+
+        # Split each active physical cable capacitance equally between its terminal
+        # nodes, which is the standard lumped pi representation used by RMS.
+        for bus in self.grid.buses:
+            dc_bus_capacitance[bus] = 0.0
+        dc_line: DcLine
+        for dc_line in self.grid.dc_lines:
+            if dc_line.active:
+                dynamic_values: tuple[float, float] = dc_line.get_dynamic_values_pu_seconds(
+                    Sbase=float(self.grid.Sbase),
+                    logger=self.logger,
+                )
+                terminal_capacitance: float = 0.5 * max(
+                    0.0,
+                    float(dynamic_values[1]),
+                )
+                dc_bus_capacitance[dc_line.bus_from] += terminal_capacitance
+                dc_bus_capacitance[dc_line.bus_to] += terminal_capacitance
+            else:
+                pass
+
+        # A native monopolar converter places its exported cell energy directly at
+        # its single DC terminal.  Add it to the same nodal coefficient as cable
+        # shunts so the solver advances one physical voltage state rather than two
+        # constrained copies of the same DC-link voltage.
+        converter: VSC
+        for converter in self.grid.get_vsc():
+            converter_capacitance: float = (
+                _get_monopolar_vsc_dc_capacitance_pu_seconds(
+                    converter=converter,
+                    system_base_mva=float(self.grid.Sbase),
+                )
+            )
+            if converter_capacitance > 0.0:
+                dc_bus_capacitance[converter.bus_from] += converter_capacitance
+            else:
+                pass
+
+        # Every device template connects against an existing bus shell, so buses are
+        # initialized first and only when an imported model has not already done it.
+        for bus in self.grid.buses:
+            if bus.is_dc and not bus.is_grounded:
+                bus_capacitance: float = dc_bus_capacitance.get(bus, 0.0)
+            else:
+                bus_capacitance = 0.0
+            vdc_shell_var: Var | None = bus.rms_model.external_mapping.get(
+                VarPowerFlowReferenceType.Vdc,
+                None,
+            )
+            is_replaceable_dc_shell: bool = (
+                    bus_capacitance > 0.0
+                    and vdc_shell_var is not None
+                    and len(bus.rms_model.state_vars) == 0
+                    and len(bus.rms_model.algebraic_vars) == 1
+                    and len(bus.rms_model.algebraic_eqs) == 0
+                    and len(bus.rms_model.children) == 0
+            )
+            if bus.rms_model.empty():
+                initialize_bus_rms(
+                    bus=bus,
+                    vf=self.grid.var_factory,
+                    dc_shunt_capacitance_pu_seconds=bus_capacitance,
+                )
+
+            elif is_replaceable_dc_shell and vdc_shell_var is not None:
+                # Dynamic association has already connected controller inputs to
+                # this exact Vdc UID. Promote the existing variable in place so no
+                # imported symbolic connection is invalidated by a replacement.
+                promote_dc_bus_voltage_to_capacitive_state(
+                    bus_rms_model=bus.rms_model,
+                    vf=self.grid.var_factory,
+                    dc_shunt_capacitance_pu_seconds=bus_capacitance,
+                )
+
+            else:
+                pass
+
+        # Branches are connected before injections so all passive network equations
+        # are available when the RMS problem compiles its nodal balances.
+        for device in branch_devices:
+            self._prepare_dgs_rms_device(
+                device=device,
+                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+
+            )
+
+        for device in self.grid.get_vsc():
+            self._prepare_dgs_rms_device(
+                device=device,
+                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+
+            )
+
+        for device in injection_devices:
+            self._prepare_dgs_rms_device(
+                device=device,
+                ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids
+            )
+
+        # PowerFactory evaluates every synchronous-machine angle in its connected
+        # area's exported reference frame. This second pass must happen after all
+        # generator wrappers exist because the equation references another device's
+        # speed state through its globally stable symbolic UID.
+        _bind_dgs_elmsym_reference_frequencies(
+            circuit=self.grid,
+            branch_devices=branch_devices,
+            elmsym_reference_source_ids=effective_elmsym_reference_source_ids,
+            logger=self.logger,
+        )
+
+    def classify_static_dev_and_build_missing_models(self):
+
+        external_grid_source: ElmXnet
+        for external_grid_source in self.dgs_grid.elmxnets:
+            if external_grid_source.ID == "":
+                pass
+            else:
+                self.external_grid_source_ids.add(external_grid_source.ID)
+
+        elm_gen_stat_source: ElmGenstat
+        for elm_gen_stat_source in self.dgs_grid.elmgenstats:
+            if elm_gen_stat_source.ID == "":
+                pass
+            else:
+                self.elm_gen_stat_source_ids.add(elm_gen_stat_source.ID)
+
+        elm_sym_reference_source_ids: Set[str] = set()
+        elm_sym_source: ElmSym
+        for elm_sym_source in self.dgs_grid.elmsyms:
+            if elm_sym_source.ID == "":
+                pass
+            else:
+                self.elm_sym_source_ids.add(elm_sym_source.ID)
+                if int(elm_sym_source.ip_ctrl) == 1:
+                    elm_sym_reference_source_ids.add(elm_sym_source.ID)
+                else:
+                    pass
+
+        elmlod_source: ElmLod
+        for elmlod_source in self.dgs_grid.elmlods:
+            if (
+                    elmlod_source.ID != ""
+                    and _ref_id(elmlod_source.typ_id) in {None, ""}
+            ):
+                self.typeless_elmlod_source_ids.add(elmlod_source.ID)
+            else:
+                pass
 
     def _register_dgs_direct_template(
             self,

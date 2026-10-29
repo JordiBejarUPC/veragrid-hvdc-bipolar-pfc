@@ -8447,64 +8447,12 @@ def dgs_to_circuit(path: str,
             # in some cases we will not be able to build an rms model with the info provided.
 
             dgs_dyn_parser.convert_and_add_dgs_dynamic_templates_to_circuit()
-
             # Apply the model to the static devices of the grid
             dgs_dyn_parser.apply_dgs_dynamic_templates_to_devices()
+            # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
+            dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+            dgs_dyn_parser.prepare_dgs_circuit_for_rms()
 
-            # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc)
-
-            # Todo: This has to be a separate method that returns external_grid_source_ids, elm_gen_stat_source_ids, elm_sym_source_ids, typeless_elmlod_source_ids
-            ###############################################################################
-            # classify_static_dev
-            external_grid_source_ids: Set[str] = set()
-            external_grid_source: ElmXnet
-            for external_grid_source in dgs_grid.elmxnets:
-                if external_grid_source.ID == "":
-                    pass
-                else:
-                    external_grid_source_ids.add(external_grid_source.ID)
-            elm_gen_stat_source_ids: Set[str] = set()
-            elm_gen_stat_source: ElmGenstat
-            for elm_gen_stat_source in dgs_grid.elmgenstats:
-                if elm_gen_stat_source.ID == "":
-                    pass
-                else:
-                    elm_gen_stat_source_ids.add(elm_gen_stat_source.ID)
-            elm_sym_source_ids: Set[str] = set()
-            elm_sym_reference_source_ids: Set[str] = set()
-            elm_sym_source: ElmSym
-            for elm_sym_source in dgs_grid.elmsyms:
-                if elm_sym_source.ID == "":
-                    pass
-                else:
-                    elm_sym_source_ids.add(elm_sym_source.ID)
-                    if int(elm_sym_source.ip_ctrl) == 1:
-                        elm_sym_reference_source_ids.add(elm_sym_source.ID)
-                    else:
-                        pass
-            typeless_elmlod_source_ids: Set[str] = set()
-            elmlod_source: ElmLod
-            for elmlod_source in dgs_grid.elmlods:
-                if (
-                        elmlod_source.ID != ""
-                        and _ref_id(elmlod_source.typ_id) in {None, ""}
-                ):
-                    typeless_elmlod_source_ids.add(elmlod_source.ID)
-                else:
-                    pass
-            #######################################################################################
-
-            # since some static models might not have a complete dynamic model assigned,
-            # whith the info gathered we can assign dynamic models or complete them using this function
-            prepare_dgs_circuit_for_rms(
-                circuit=grid,
-                external_grid_source_ids=external_grid_source_ids,
-                logger=logger,
-                elmgenstat_source_ids=elm_gen_stat_source_ids,
-                elmsym_source_ids=elm_sym_source_ids,
-                elmsym_reference_source_ids=elm_sym_reference_source_ids,
-                typeless_elmlod_source_ids=typeless_elmlod_source_ids,
-            )
             # Passive shells exist now, so exported meter FIDs can place
             # omitted valve terminals on their exact electrical rails.
             prepared_actuator_count: int = prepare_dgs_logical_actuator_topology(
