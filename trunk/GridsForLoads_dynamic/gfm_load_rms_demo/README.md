@@ -181,3 +181,27 @@ The principal quantities of interest are:
 ## Intended use
 
 This reduced case is intended for live demonstrations, controller-level analysis and rapid verification of the GridForLoads grid-forming-load concept. It complements rather than replaces the complete EMT benchmark. Detailed phase-domain waveform comparisons, breaker transients, transformer inrush and nonlinear rectifier behaviour must continue to be studied with the full EMT model.
+
+## Practical usage guide
+
+For normal use, run `gfm_load_rms_demo.py` from the configured VeraGrid Python environment or from the project IDE. This is the only file that needs to be executed: it builds the network, attaches the RMS dynamic models, creates the event sequence, runs the power flow and RMS simulation, saves the assembled case and generates the result files.
+
+The files under `models/` are model definitions and should not be executed directly:
+
+- `models/gfm_load.py` defines the grid-forming load.
+- `models/res_converter.py` defines the hybrid GFM/GFL RES converter.
+- `models/external_grid.py` defines the switched external-grid equivalent.
+- `models/common.py` contains shared symbolic connections and PLL functionality.
+
+After a successful run, inspect:
+
+1. `gfm_load_rms_demo.veragrid` to open the complete saved network and its dynamic models in VeraGrid.
+2. `results/signals.csv` for the exported numerical signals.
+3. `results/paper_style_full_sequence.png` for the complete event sequence.
+4. `results/control_handover_detail.png` for the RES GFM-to-GFL transfer.
+5. `results/gfm_load_dc_energy_response.png` for the demand disturbance and GFM-load energy response.
+6. `results/paper_style_grid_synchronization.png` for synchronisation, breaker closure and post-connection behaviour.
+
+The expected workflow is therefore: run `gfm_load_rms_demo.py`, confirm that the simulation converged and reached 8.0 s, inspect the generated plots, and then open `gfm_load_rms_demo.veragrid` when the network or the GUI-friendly model hierarchy needs to be examined interactively.
+
+If a run stops before 8.0 s, its CSV and plots are partial results and should not be interpreted as a completed demonstration. The warning concerning an unavailable or outdated optional GSLV installation does not by itself mean that the RMS simulation failed; the convergence message and final retained time determine whether the run completed.

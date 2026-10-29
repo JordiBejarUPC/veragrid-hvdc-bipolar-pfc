@@ -284,3 +284,42 @@ The complete EMT case is intended for:
 - Investigation of numerical behaviour during EMT topology changes.
 
 For interactive demonstrations where waveform-level effects are not required, use the reduced RMS case instead.
+
+## Practical usage guide
+
+Use the dedicated case scripts when validating the benchmark progressively. Run them from the configured VeraGrid Python environment or from the project IDE in the following order:
+
+1. `vsc_startup.py` to validate only the RES energisation of the dead island.
+2. `vsc_gfml_startup.py` to add the GFM-load connection, demand ramp and RES GFM-to-GFL transfer.
+3. `island_load_tests.py` to add the resistive and diode-rectifier disturbances.
+4. `full_black_start.py` to execute the complete transformer-energisation and grid-reconnection sequence.
+
+Each script builds its own clean case. It does not require the result of the preceding script as an input; the recommended order is a validation strategy that makes it easier to identify which newly introduced subsystem causes a discrepancy.
+
+`complete_GFL_model_script.py` is the alternative common runner. Edit only the `selected_cases` list in `get_cases_to_run()` when one or more cumulative cases must be generated through that runner. Do not edit the event sequences merely to select a case.
+
+The files under `models/` define reusable EMT components and should not be executed directly:
+
+- `models/res_converter.py` defines the complete RES converter and its GFM/GFL control transition.
+- `models/gfm_load.py` defines the complete grid-forming load and LAGFM control.
+- `models/diode_rectifier.py` defines the nonlinear six-pulse rectifier.
+- `models/external_grid.py` defines the external source, grid branches and grid PLL.
+- `models/pi_line_nyquist_damped.py` is an alternative diagnostic utility and is not part of the active benchmark topology.
+
+After running a case, verify that `results/<case_name>/solver_status.txt` reports successful initialization and convergence and that the stored result reaches the expected stop time. Then inspect:
+
+1. `results/<case_name>/<case_name>.veragrid` for the saved network, dynamic models and event group.
+2. `results/<case_name>/csv/signals.csv` for numerical analysis.
+3. `results/<case_name>/plots/` for the case-specific VeraGrid overview figures.
+
+To compare a completed case with Simulink, select the same `case_name` near the beginning of `veragrid_vs_simulink.py` and then run that comparison script. The required order is:
+
+1. Run the selected VeraGrid case.
+2. Confirm convergence and complete stop time.
+3. Select the matching case in `veragrid_vs_simulink.py`.
+4. Run the comparison.
+5. Inspect `comparison_simulink/<case_name>/comparison_summary.csv`, the paper figures and the relevant `full_resolution_*` event windows.
+
+Do not edit or regenerate the four `GridForLoads_BlackStart_*.csv` files: they are the read-only Simulink reference solutions. The `.npy`, CSV and PNG files under `results/` and `comparison_simulink/` are generated outputs rather than model definitions.
+
+The `full_black_start` case contains approximately 2.3 million fixed EMT steps and is expected to take substantially longer than the other cases. During development, run the shortest case that contains the subsystem being investigated instead of repeatedly executing the complete benchmark.
