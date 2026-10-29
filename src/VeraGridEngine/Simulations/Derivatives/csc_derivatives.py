@@ -188,33 +188,24 @@ def dSbus_dV_csc(Ybus: csc_matrix, V: CxVec, Vm) -> Tuple[CxCSC, CxCSC]:
 @njit(cache=True)
 def dIbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: Vec) -> Tuple[CxVec, CxVec]:
     """
-    Compute the power injection derivatives w.r.t the voltage module and angle
+    Compute the network current derivatives in the admittance CSC pattern.
     :param Yx: data of Ybus in CSC format
     :param Yp: indptr of Ybus in CSC format
     :param Yi: indices of Ybus in CSC format
     :param V: Voltages vector
     :param Vm: voltage modules vector
-    :return: dS_dVm, dS_dVa data ordered in the CSC format to match the indices of Ybus
+    :return: d(YV)/dVm and d(YV)/dVa data in CSC order.
     """
 
     """
-    The matrix operations that this is performing are:
-    S = V · (Y x V)*
-    ->
-    diagV = diags(V)
-    diagE = diags(V / np.abs(V))
-    Ibus = Ybus * V
-    diagIbus = diags(Ibus)
-
-    dIbus_dVa = 1j * (diagIbus - Ybus * diagV)
-    dIbus_dVm = Ybus * diagE + diagIbus
+    d(YV)/dVa = Ybus * diag(1j * V)
+    d(YV)/dVm = Ybus * diag(V / abs(V))
     """
 
     # init buffer vector
     n = len(Yp) - 1
-    Ibus = np.zeros(n, dtype=complex128)
-    dS_dVm_x = Yx.copy()
-    dS_dVa_x = Yx.copy()
+    dI_dVm_x = Yx.copy()
+    dI_dVa_x = Yx.copy()
     E = V.copy()
 
     # pass 1: perform the matrix-vector products
@@ -231,40 +222,10 @@ def dIbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: V
             # Ibus = Ybus * V
             I = Yx[k] * V[j]
 
-            # store in the Ibus vector
-            Ibus[i] += I  # Yx[k] -> Y(i,j)
+            dI_dVm_x[k] = Yx[k] * E[j]
+            dI_dVa_x[k] = 1j * I
 
-            # Ybus * diagE
-            dS_dVm_x[k] = Yx[k] * E[j]
-
-            # Ybus * diag(V)
-            dS_dVa_x[k] = I
-
-    # pass 2: finalize the operations
-    for j in range(n):  # for each column ...
-
-        # set buffer variable:
-        # this operation cannot be done in the pass1
-        # because Ibus is not fully formed, but here it is.
-        buffer = Ibus[j]
-
-        for k in range(Yp[j], Yp[j + 1]):  # for each row ...
-
-            # row index
-            i = Yi[k]
-
-            # diag(V) * conj(Ybus * diagE)
-            # dS_dVm_x[k] = V[i] * np.conj(dS_dVm_x[k])
-
-            if j == i:
-                # diagonal elements
-                dS_dVa_x[k] += Ibus[j]  # diagIbus, after this it contains: diagIbus - Ybus * diagV
-                dS_dVm_x[k] += buffer  # conj(I(j)) * E(j), after this it contains; diag(V) * conj(Ybus * diagE) + conj(diagIbus) * diagE
-
-            # 1j * (diagIbus - Ybus * diagV)
-            dS_dVa_x[k] = 1j * dS_dVa_x[k]
-
-    return dS_dVm_x, dS_dVa_x
+    return dI_dVm_x, dI_dVa_x
 
 # ----------------------------------------------------------------------------------------------------------------------
 

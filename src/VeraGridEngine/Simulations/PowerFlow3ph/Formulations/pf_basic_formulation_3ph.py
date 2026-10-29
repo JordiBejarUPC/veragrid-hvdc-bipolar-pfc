@@ -132,6 +132,182 @@ def create_J_Ibus_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
     return J
 
 
+@nb.njit(cache=True)
+def current_device_derivative(current: complex, voltage: complex, voltage_derivative: complex,
+                              constant_power: bool) -> complex:
+    """Differentiate one power or phasor-following current branch.
+
+    :param current: Oriented branch current at the operating point.
+    :param voltage: Branch voltage at the operating point.
+    :param voltage_derivative: Branch voltage derivative for one state coordinate.
+    :param constant_power: Whether current follows ``conj(S / voltage)``.
+    :return: Oriented branch-current derivative.
+    """
+    if constant_power:
+        return -current * np.conj(voltage_derivative / voltage)
+    else:
+        magnitude: float = abs(voltage)
+        return current * (voltage_derivative / voltage
+                          - np.real(np.conj(voltage) * voltage_derivative) / magnitude ** 2)
+
+
+@nb.njit(cache=True)
+def add_load_current_derivatives(bus_idx: IntVec, lookup: IntVec, voltage: CxVec,
+                                 voltage_derivative: CxVec, Sstar: CxVec, Sdelta: CxVec,
+                                 Istar: CxVec, Idelta: CxVec, result: CxVec) -> None:
+    """Accumulate the active star/delta load branch derivatives.
+
+    :param bus_idx: Load bus indices.
+    :param lookup: Full NABC to retained-voltage lookup.
+    :param voltage: Retained voltages.
+    :param voltage_derivative: Voltage derivative for one state coordinate.
+    :param Sstar: Star power loads.
+    :param Sdelta: Delta power loads.
+    :param Istar: Star current loads.
+    :param Idelta: Delta current loads.
+    :param result: Device-current derivative accumulator.
+    :return: None.
+    """
+    for k in range(len(bus_idx)):
+        bus: int = bus_idx[k]
+        terminals: IntVec = lookup[4 * bus:4 * bus + 4]
+        phases: IntVec = terminals[1:]
+        for model in range(2):
+            constant_power: bool = model == 0
+            if constant_power:
+                powers: CxVec = Sstar
+                currents: CxVec = Sdelta
+            else:
+                powers = Istar
+                currents = Idelta
+            start: int = 4 * k
+            star: CxVec = powers[start:start + 4]
+            delta: CxVec = currents[start:start + 4]
+            if np.any(delta[1:] != 0):
+                # The evaluator selects a full delta only when all three branches exist.
+                full: bool = np.all(delta[1:] != 0)
+                if full:
+                    if np.all(phases >= 0):
+                        first_branch: int = -1
+                    elif phases[0] < 0:
+                        first_branch = 1
+                    elif phases[1] < 0:
+                        first_branch = 2
+                    else:
+                        first_branch = 0
+                else:
+                    if delta[1] != 0:
+                        first_branch = 0
+                    elif delta[2] != 0:
+                        first_branch = 1
+                    else:
+                        first_branch = 2
+                for branch in range(3):
+                    selected: bool = (first_branch < 0 or branch == first_branch)
+                    if selected:
+                        first: int = phases[branch]
+                        second: int = phases[(branch + 1) % 3]
+                        if first >= 0 and second >= 0:
+                            difference: complex = voltage[first] - voltage[second]
+                            change: complex = voltage_derivative[first] - voltage_derivative[second]
+                            if constant_power:
+                                branch_current: complex = np.conj(delta[branch + 1] / difference)
+                            else:
+                                branch_current = np.conj(delta[branch + 1] / np.sqrt(3)) * difference / abs(difference)
+                            derivative: complex = current_device_derivative(branch_current, difference, change,
+                                                                            constant_power)
+                            result[first] -= derivative
+                            result[second] += derivative
+                        else:
+                            pass
+                    else:
+                        pass
+            elif np.any(star[1:] != 0):
+                neutral: int = terminals[0]
+                explicit: bool = star[0] != 0 and neutral >= 0
+                for phase in range(3):
+                    terminal: int = phases[phase]
+                    if terminal >= 0 and star[phase + 1] != 0:
+                        difference = voltage[terminal] - voltage[neutral] if explicit else voltage[terminal]
+                        change = (voltage_derivative[terminal] - voltage_derivative[neutral]
+                                  if explicit else voltage_derivative[terminal])
+                        if constant_power:
+                            branch_current = np.conj(star[phase + 1] / difference)
+                        else:
+                            branch_current = np.conj(star[phase + 1]) * difference / abs(difference)
+                        derivative = current_device_derivative(branch_current, difference, change, constant_power)
+                        result[terminal] -= derivative
+                        if explicit:
+                            result[neutral] += derivative
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+
+
+def create_J_current_equations(problem: "PfBasicFormulation3Ph") -> CSC:
+    """Assemble the analytic Jacobian of the supported current equations.
+
+    :param problem: Three-phase current-equation formulation.
+    :return: Real CSC Jacobian in solver row and column order.
+    """
+    x: Vec = problem.var2x()
+    voltage: CxVec = polar_to_rect(problem.Vm, problem.Va)
+    nbus: int = len(voltage)
+    n_angle: int = len(problem.idx_dVa)
+    n_magnitude: int = len(problem.idx_dVm)
+    unit: CxVec = voltage / np.abs(voltage)
+    generator: CxVec = problem.generator_currents(voltage, x[n_angle + n_magnitude:])
+    power, _, _ = compute_power_loads(problem.nc.load_data.bus_idx, problem.bus_lookup, voltage,
+                                      problem.nc.load_data.S3_star, problem.nc.load_data.S3_floatingstar,
+                                      problem.nc.load_data.S3_delta)
+    current, _, _ = compute_current_loads(problem.nc.load_data.bus_idx, problem.bus_lookup, voltage,
+                                          problem.nc.load_data.I3_star, problem.nc.load_data.I3_delta,
+                                          problem.nc.load_data.I3_floatingstar)
+    scale: float = 3.0 / problem.nc.Sbase
+    mismatch: CxVec = (problem.Ybus @ voltage - scale * (generator + power + current)) / unit
+    d_vm, d_va = dIbus_dV_numba_sparse_csc(problem.Ybus.data, problem.Ybus.indptr,
+                                            problem.Ybus.indices, voltage, np.abs(voltage))
+    matrix: lil_matrix = lil_matrix((len(problem.idx_dP) + len(problem.idx_dQ),
+                                     n_angle + n_magnitude), dtype=float)
+    for column in range(n_angle + n_magnitude):
+        angle: bool = column < n_angle
+        bus: int = problem.idx_dVa[column] if angle else problem.idx_dVm[column - n_angle]
+        d_voltage: CxVec = np.zeros(nbus, dtype=complex)
+        d_voltage[bus] = 1j * voltage[bus] if angle else unit[bus]
+        d_device: CxVec = np.zeros(nbus, dtype=complex)
+        for generator_idx in problem.positive_sequence.regular_idx:
+            generator_bus: int = problem.nc.generator_data.bus_idx[generator_idx]
+            for phase in range(1, 4):
+                terminal: int = problem.bus_lookup[4 * generator_bus + phase]
+                if terminal == bus:
+                    q: float = (0.0 if problem.nc.generator_data.control_mode_int[generator_idx] == 1
+                                else problem.nc.generator_data.q[generator_idx])
+                    branch_current: complex = np.conj((problem.nc.generator_data.p[generator_idx] + 1j * q)
+                                                      / 3.0 / voltage[terminal])
+                    d_device[terminal] += current_device_derivative(branch_current, voltage[terminal],
+                                                                    d_voltage[terminal], True)
+                else:
+                    pass
+        add_load_current_derivatives(problem.nc.load_data.bus_idx, problem.bus_lookup, voltage, d_voltage,
+                                     problem.nc.load_data.S3_star, problem.nc.load_data.S3_delta,
+                                     problem.nc.load_data.I3_star, problem.nc.load_data.I3_delta, d_device)
+        d_network: CxVec = np.zeros(nbus, dtype=complex)
+        start: int = problem.Ybus.indptr[bus]
+        end: int = problem.Ybus.indptr[bus + 1]
+        d_network[problem.Ybus.indices[start:end]] = d_va[start:end] if angle else d_vm[start:end]
+        derivative: CxVec = (d_network - scale * d_device) / unit
+        if angle:
+            derivative[bus] -= 1j * mismatch[bus]
+        else:
+            pass
+        matrix[:len(problem.idx_dP), column] = derivative[problem.idx_dP].real[:, None]
+        matrix[len(problem.idx_dP):, column] = derivative[problem.idx_dQ].imag[:, None]
+    return scipy_to_mat(matrix.tocsc())
+
+
 @nb.jit(cache=True)
 def lookup_from_mask(mask: BoolVec) -> IntVec:
     """
@@ -684,7 +860,14 @@ def compute_current_loads(bus_idx: IntVec,
 
 
 @nb.njit(cache=True)
-def calc_current(Sdelta, Va, Vb):
+def calc_current(Sdelta: complex, Va: complex, Vb: complex):
+    """
+    Performs I = conj(S / (Va - Vb))
+    :param Sdelta:
+    :param Va:
+    :param Vb:
+    :return:
+    """
     dV = Va - Vb
     if dV != 0.0:
         return np.conj(Sdelta / dV)
@@ -1684,7 +1867,19 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         if self.Ybus.format != 'csc':
             self.Ybus = self.Ybus.tocsc()
 
-        if autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0:
+        unsupported: bool = (len(self.positive_sequence.q) > 0
+                             or len(self.common_mode.phases) > 0
+                             or len(self.positive_sequence.battery_power) > 0
+                             or len(self.positive_sequence.static_power) > 0
+                             or len(self.positive_sequence.droop_phases) > 0
+                             or np.any(self.nc.load_data.S3_floatingstar != 0)
+                             or np.any(self.nc.load_data.I3_floatingstar != 0)
+                             or np.any(np.bincount(self.nc.load_data.bus_idx[
+                                 np.any(self.nc.load_data.I3_delta.reshape(-1, 4)[:, 1:] != 0, axis=1)],
+                                 minlength=self.nc.nbus) > 1)
+                             or np.any(self.nc.generator_data.tpe_int[self.positive_sequence.regular_idx]
+                                       == GeneratorType.Asynchronous.idx()))
+        if autodiff or unsupported:
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
@@ -1692,11 +1887,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             return J
 
         else:
-            nbus = self.Ybus.shape[0]
-
-            # Create J in CSC order
-            J = create_J_Ibus_csc(nbus, self.Ybus.data, self.Ybus.indptr, self.Ybus.indices,
-                                  self.V, self.idx_dVa, self.idx_dVm, self.idx_dP, self.idx_dQ)
+            J = create_J_current_equations(self)
 
         return J
 
