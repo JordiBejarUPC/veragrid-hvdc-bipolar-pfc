@@ -6,6 +6,9 @@ from scipy.sparse.linalg import LinearOperator
 
 from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15 import AdaptiveBdf15Integration
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
+from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes
+from tests.Base.test_dynamic_results_save_load import _build_rms_driver
 
 
 class DecayDae:
@@ -40,6 +43,45 @@ def make_solver(problem=None, end=.3, **kwargs):
     return AdaptiveBdf15Integration(DecayDae() if problem is None else problem,
                                    0., end, .01, 8, tolerance=1e-12,
                                    absolute_tolerance=1e-9, relative_tolerance=1e-7, **kwargs)
+
+
+def test_vectorized_rms_derivative_variables_use_the_bdf_coefficient():
+    """Integrate both vectorized grids and check an algebraic derivative column."""
+    trajectories = []
+    for problem_type in (RmsProblemTypes.PowerBalanceVectorized,
+                         RmsProblemTypes.PowerBalanceFullVectorized):
+        built = _build_rms_driver()
+        options = RmsOptions(
+            time_step=0.01, simulation_time=0.03, tolerance=1e-6,
+            problem_type=problem_type,
+            initialization_method=RmsInitializationMethod.Explicit,
+            use_init_values=False,
+        )
+        problem = build_rms_problem(built.grid, options, built.pf_results)
+        problem.set_events_group(built.grid.rms_events_groups[0])
+        problem.reset_boundary_update_state(0.0)
+        solver = AdaptiveBdf15Integration(problem, 0.0, 0.03, 0.01, 20, tolerance=1e-6)
+
+        initial = problem.get_x0()
+        alpha = 100.0
+        history = -alpha * initial
+        residual = solver._residual(initial, alpha, history)
+        jacobian = solver._jacobian(initial, alpha)
+        column = int(solver._derivative_base_indices[0])
+        perturbed = initial.copy()
+        perturbed[column] += 1e-7
+        numerical_column = (solver._residual(perturbed, alpha, history) - residual) / 1e-7
+        np.testing.assert_allclose(
+            jacobian[:, column].toarray().ravel(), numerical_column,
+            rtol=1e-5, atol=1e-5,
+        )
+
+        times, values, initialized, converged = solver.simulate()
+        assert initialized and converged
+        np.testing.assert_allclose(times, [0.0, 0.01, 0.02, 0.03], rtol=0, atol=1e-14)
+        assert np.all(np.isfinite(values))
+        trajectories.append(values)
+    np.testing.assert_allclose(trajectories[0], trajectories[1], rtol=1e-8, atol=1e-10)
 
 
 @pytest.mark.parametrize('order', [1, 2, 3, 4, 5])

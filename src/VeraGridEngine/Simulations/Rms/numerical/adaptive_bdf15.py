@@ -105,14 +105,25 @@ class AdaptiveBdf15Integration:
         self.fmu_y = np.empty((self.steps + 1, 0))
         self.fmu_event_retries = 0
         self._forced_event_times = problem.get_forced_event_times()
-        if problem.get_diff_var_number():
+        self._derivative_base_indices = np.empty(problem.get_diff_var_number(), dtype=np.intp)
+        if problem.get_diff_var_number() and not self._problem_adapter.vectorized:
             equations = problem._state_eqs + problem._algebraic_eqs
             derivatives = {v.uid for v in problem._diff_vars}
             if not equations or not derivatives or any(
                     v.uid in derivatives for equation in equations for v in equation.get_vars()):
                 raise ValueError("Adaptive BDF requires semi-explicit equations without derivative symbols on the RHS")
+        if problem.get_diff_var_number() and self._problem_adapter.vectorized:
+            for position, derivative in enumerate(problem._diff_vars):
+                base = derivative.base_var
+                if base is None or base.uid not in problem.uid2idx_vars:
+                    raise ValueError("Adaptive BDF supports first derivatives of declared RMS variables only")
+                self._derivative_base_indices[position] = problem.uid2idx_vars[base.uid]
+            self._differential_indices = np.unique(np.r_[self._differential_indices,
+                                                          self._derivative_base_indices])
+            if self._fmu_adapters:
+                raise NotImplementedError("Adaptive BDF does not support FMU coupling with vectorized derivative variables")
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
-        self._dx_empty = np.zeros(problem.get_diff_var_number(), dtype=float)
+        self._dx_work = np.zeros(problem.get_diff_var_number(), dtype=float)
         self._jacobian_assembler = ImplicitJacobianAssembler()
         self.jacobian_refreshes = 0
         self.jacobian_reuses = 0
@@ -168,7 +179,9 @@ class AdaptiveBdf15Integration:
         self.residual_evaluations += 1
         evaluate_bdf_derivatives(y, alpha, beta, self._yp_work)
         yp = self._yp_work
-        dx = self._dx_empty
+        dx = self._dx_work
+        if self._problem_adapter.vectorized:
+            dx[:] = yp[self._derivative_base_indices]
         residual = np.empty_like(y)
         network = y[:self.network_count]
         if self._fmu_adapters:
@@ -187,7 +200,7 @@ class AdaptiveBdf15Integration:
 
     def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
         problem = self.problem
-        dx = self._dx_empty
+        dx = self._dx_work
         if self._fmu_adapters:
             # Include direct feedthrough and both network/FMU coupling blocks.
             # A numerical baseline is used until FMU directional derivatives are wired.
@@ -201,9 +214,10 @@ class AdaptiveBdf15Integration:
                 columns.append((self._residual(trial, 0.0, zero) - base) / delta)
             self._residual(y, 0.0, zero)
             diagonal = np.zeros(len(y))
-            diagonal[self._differential_indices] = alpha
+            diagonal[:self.state_count] = alpha
+            diagonal[self.network_count:] = alpha
             return sp.csc_matrix(np.column_stack(columns)) + sp.diags(diagonal, format="csc")
-        j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count)
+        j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count, alpha)
         if self.state_count == 0:
             return j22.tocsc()
         return self._jacobian_assembler.assemble_bdf(
@@ -697,7 +711,7 @@ class AdaptiveBdf15Integration:
                 self._fmu_slices.append(slice(offset, offset + len(state)))
                 offset += len(state)
             current = np.concatenate([current, *states])
-            self._differential_indices = np.r_[np.arange(self.state_count), np.arange(self.network_count, offset)]
+            self._differential_indices = np.r_[self._differential_indices, np.arange(self.network_count, offset)]
             self._yp_work = np.empty(offset)
             self.fmu_y = np.empty((self.steps + 1, offset - self.network_count))
             current = self._synchronize_fmu_point(self.t0, current)

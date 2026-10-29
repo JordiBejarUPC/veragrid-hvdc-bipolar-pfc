@@ -4350,7 +4350,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
     return -1
 
 
-def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[int]], Dict[int, List[int]]]:
+def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
     """
     Compare n blocks structurally and group equivalent blocks by their uid.
 
@@ -4360,9 +4360,12 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
     3. Corresponding variables are located in corresponding attributes
 
     :param blocks: List of n blocks to compare
+    :param by_class: Keep variable alignments under their representative block UID.
+        This is required when distinct groups share an external variable UID.
     :return: Tuple of:
         - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
-        - Dict with variable uid as keys and lists of equivalent variable uids as values
+        - Dict with variable uid as keys and lists of equivalent variable uids as values,
+          or a dict of those mappings keyed by representative UID when by_class is true
     """
     if len(blocks) == 0:
         return {}, {}
@@ -4411,17 +4414,21 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
         model_result[eq_class[0]] = eq_class[1:]
 
     var_result = {}
+    var_result_by_class = {}
     for ref_idx, alignments in equivalence_alignments:
         if not alignments:
             continue
         first_alignment = next(iter(alignments.values()))
+        class_vars = {}
         for ref_var_uid in first_alignment:
             equivalent_uids = []
             for alignment in alignments.values():
                 equivalent_uids.append(alignment[ref_var_uid])
             var_result[ref_var_uid] = equivalent_uids
+            class_vars[ref_var_uid] = equivalent_uids
+        var_result_by_class[blocks[ref_idx].uid] = class_vars
 
-    return model_result, var_result
+    return model_result, var_result_by_class if by_class else var_result
 
 
 #

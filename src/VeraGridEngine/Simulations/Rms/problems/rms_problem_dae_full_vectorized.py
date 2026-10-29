@@ -1968,7 +1968,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         t0 = _tic()
         # here we iterate throurgh equivalence_dict and fill the self._rhs_by_types
         for model_type in self.equivalence_dict.keys():
-            if  self._algebraic_eqs_equiv_class_dict[model_type] or self._state_eqs_equiv_class_dict[model_type]:
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
 
                 rms_compiler = RMSCompilerVec(
                     variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
@@ -2223,6 +2224,12 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     (data, rows, np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32)))),
                     shape=(n_algebraic, n_algebraic),
                 )
+
+    def get_forced_event_times(self) -> list[float]:
+        """Include aligned symbolic parameter events from the active group."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)

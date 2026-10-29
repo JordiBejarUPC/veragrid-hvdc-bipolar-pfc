@@ -24,7 +24,7 @@ class BdfProblemAdapter:
             state = self.problem.rhs_state(y, dx) if state_count else None
         return state, algebraic
 
-    def jacobian_blocks(self, y, dx, state_count):
+    def jacobian_blocks(self, y, dx, state_count, alpha=1.0):
         problem = self.problem
         if not self.vectorized:
             if not state_count:
@@ -33,9 +33,10 @@ class BdfProblemAdapter:
                     problem.get_gx_ct(y, dx), problem.get_gy_ct(y, dx))
 
         problem.update_input_matrices_by_model(y, dx)
-        # These evaluators differentiate the continuous-time RHS. Their h
-        # argument is retained for the compiler signature, as in Backward Euler.
-        h = 1.0
+        # The compiled vectorized Jacobians apply the derivative-variable
+        # chain rule with coefficient 1/h. BDF needs that coefficient to be
+        # alpha = d(yp)/d(y), including in algebraic rows.
+        h = 1.0 / alpha if alpha else 1.0e15
         if not state_count:
             return None, None, None, problem.get_j22_vec(y, dx, h)
         j11 = problem.get_j11_vec(h)
