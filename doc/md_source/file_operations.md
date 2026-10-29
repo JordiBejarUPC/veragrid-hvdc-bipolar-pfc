@@ -400,6 +400,15 @@ U1 controller. Older exports with missing connection/grounding fields retain the
 legacy grounded assumption with a warning. An exported zero impedance is preserved
 as zero, distinct from an absent field; it is not replaced with an assumed value.
 
+In ABC power flow, synchronous PQ machines use the same passive sequence response
+as PV machines: `I2 = -U2/Z2` and, for Yg, `I0 = -U0/Z0_effective`.
+The positive-sequence current preserves **total terminal P/Q**: in system pu,
+`S1 = (P + j*Q)/Sbase - U0*conj(I0) - U2*conj(I2)` and `I1 = conj(S1/U1)`.
+PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from
+the positive-sequence power convention of fixed-Q `ElmGenstat`/storage equivalents.
+Both synchronous modes require valid passive sequence impedances for the actual
+connection; selecting PQ does not bypass those checks or create an earth path.
+
 An older DGS without these optional columns cannot reproduce the corresponding sequence
 response; re-export the required fields or supply verified data manually. Missing or
 invalid required impedances produce a diagnostic identifying
