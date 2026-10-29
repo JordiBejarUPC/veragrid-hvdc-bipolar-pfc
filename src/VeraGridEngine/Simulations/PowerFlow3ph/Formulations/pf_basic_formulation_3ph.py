@@ -1353,7 +1353,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "mask",
         "bus_lookup",
         "branch_lookup",
-        "full_admittances",
+        "Ybus_full",
+        "Yf_full",
+        "Yt_full",
+        "Yshunt_bus_full",
+        "bus_lookup_full",
         "retained",
         "voltage_lift",
         "Un_floating_current",
@@ -1394,8 +1398,13 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param nc: NumericalCircuit
         :param options: PowerFlowOptions
         """
-        # self.full_admittances: tuple = compute_ybus(nc)
         self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc)
+        # Post-processing uses the original conductor layout after passive neutrals are reconstructed.
+        self.Ybus_full: csc_matrix = self.Ybus
+        self.Yf_full: csc_matrix = self.Yf
+        self.Yt_full: csc_matrix = self.Yt
+        self.Yshunt_bus_full: CxMat = self.Yshunt_bus
+        self.bus_lookup_full: IntVec = self.bus_lookup
 
         self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask)
 
@@ -1509,9 +1518,6 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dVm = np.r_[self.pq, self.p]
         self.idx_dP = self.idx_dVa
         self.idx_dQ = np.r_[self.pq, self.pqv]
-
-        # self.common_mode = CommonModeControl(
-        #     self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
 
         self.common_mode: CommonModeControl = CommonModeControl(
             nc=self.nc,
@@ -1920,16 +1926,6 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param iterations: Iteration number
         :return: NumericPowerFlowResults
         """
-        # Reconstruct passive neutrals before the existing full-network post-processing.
-        # ybus, yf, yt, ysh, mask, lookup, branch_lookup = self.full_admittances
-        ybus = self.Ybus
-        yf = self.Yf
-        yt = self.Yt
-        mask = self.mask
-        lookup = self.bus_lookup
-        branch_lookup = self.branch_lookup
-        ysh = self.Yshunt_bus
-
         voltage: CxVec = self.V
         floating: CxVec = self.Un_floating_current + self.Un_floating_power
         if self.voltage_lift is not None:
@@ -1947,14 +1943,14 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             T=expand_indices_3ph(self.nc.passive_branch_data.T),
             pv=self.retained[self.pv],
             vd=self.retained[self.vd],
-            Ybus=ybus,
-            Yf=yf,
-            Yt=yt,
-            Yshunt_bus=ysh,
+            Ybus=self.Ybus_full,
+            Yf=self.Yf_full,
+            Yt=self.Yt_full,
+            Yshunt_bus=self.Yshunt_bus_full,
             branch_rates=expand3ph(self.nc.passive_branch_data.rates),
             Sbase=self.nc.Sbase,
-            bus_lookup=lookup,
-            branch_lookup=branch_lookup
+            bus_lookup=self.bus_lookup_full,
+            branch_lookup=self.branch_lookup
         )
 
         return NumericPowerFlowResults(
