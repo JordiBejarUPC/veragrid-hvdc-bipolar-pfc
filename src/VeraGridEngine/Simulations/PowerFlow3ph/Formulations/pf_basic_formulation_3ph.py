@@ -683,6 +683,15 @@ def compute_current_loads(bus_idx: IntVec,
     return I, Y_current_linear, Un_floating
 
 
+@nb.njit(cache=True)
+def calc_current(Sdelta, Va, Vb):
+    dV = Va - Vb
+    if dV != 0.0:
+        return np.conj(Sdelta / dV)
+    else:
+        return 1e20
+
+
 # @nb.jit(cache=True)
 def compute_power_loads(bus_idx: IntVec,
                         bus_lookup: IntVec,
@@ -747,30 +756,30 @@ def compute_power_loads(bus_idx: IntVec,
         if delta and ab_connected and bc_connected and ca_connected:
 
             if a2 >= 0 and b2 >= 0 and c2 >= 0:
-                I[a2] -= np.conj(Sdelta[ab] / (V[a2] - V[b2]))
-                I[a2] -= np.conj(Sdelta[ca] / (V[a2] - V[c2]))
-                I[b2] -= np.conj(Sdelta[ab] / (V[b2] - V[a2]))
-                I[b2] -= np.conj(Sdelta[bc] / (V[b2] - V[c2]))
-                I[c2] -= np.conj(Sdelta[bc] / (V[c2] - V[b2]))
-                I[c2] -= np.conj(Sdelta[ca] / (V[c2] - V[a2]))
+                I[a2] -= calc_current(Sdelta[ab],V[a2], V[b2])
+                I[a2] -= calc_current(Sdelta[ca],V[a2], V[c2])
+                I[b2] -= calc_current(Sdelta[ab],V[b2], V[a2])
+                I[b2] -= calc_current(Sdelta[bc],V[b2], V[c2])
+                I[c2] -= calc_current(Sdelta[bc],V[c2], V[b2])
+                I[c2] -= calc_current(Sdelta[ca],V[c2], V[a2])
 
             elif a2 < 0:
-                I[b2] -= np.conj(Sdelta[bc] / (V[b2] - V[c2]))
-                I[c2] -= np.conj(Sdelta[bc] / (V[c2] - V[b2]))
+                I[b2] -= calc_current(Sdelta[bc], V[b2], V[c2])
+                I[c2] -= calc_current(Sdelta[bc], V[c2], V[b2])
 
             elif b2 < 0:
-                I[a2] -= np.conj(Sdelta[ca] / (V[a2] - V[c2]))
-                I[c2] -= np.conj(Sdelta[ca] / (V[c2] - V[a2]))
+                I[a2] -= calc_current(Sdelta[ca], V[a2], V[c2])
+                I[c2] -= calc_current(Sdelta[ca], V[c2], V[a2])
 
             elif c2 < 0:
-                I[a2] -= np.conj(Sdelta[ab] / (V[a2] - V[b2]))
-                I[b2] -= np.conj(Sdelta[ab] / (V[b2] - V[a2]))
+                I[a2] -= calc_current(Sdelta[ab], V[a2], V[b2])
+                I[b2] -= calc_current(Sdelta[ab], V[b2], V[a2])
 
         elif delta and ab_connected:
 
             if a2 >= 0 and b2 >= 0:
-                I[a2] -= np.conj(Sdelta[ab] / (V[a2] - V[b2]))
-                I[b2] -= np.conj(Sdelta[ab] / (V[b2] - V[a2]))
+                I[a2] -= calc_current(Sdelta[ab], V[a2], V[b2])
+                I[b2] -= calc_current(Sdelta[ab], V[b2], V[a2])
             else:
                 I[a2] -= zero_load
                 I[b2] -= zero_load
@@ -778,8 +787,8 @@ def compute_power_loads(bus_idx: IntVec,
         elif delta and bc_connected:
 
             if b2 >= 0 and c2 >= 0:
-                I[b2] -= np.conj(Sdelta[bc] / (V[b2] - V[c2]))
-                I[c2] -= np.conj(Sdelta[bc] / (V[c2] - V[b2]))
+                I[b2] -= calc_current(Sdelta[bc], V[b2], V[c2])
+                I[c2] -= calc_current(Sdelta[bc], V[c2], V[b2])
             else:
                 I[b2] -= zero_load
                 I[c2] -= zero_load
@@ -787,21 +796,17 @@ def compute_power_loads(bus_idx: IntVec,
         elif delta and ca_connected:
 
             if c2 >= 0 and a2 >= 0:
-                I[c2] -= np.conj(Sdelta[ca] / (V[c2] - V[a2]))
-                I[a2] -= np.conj(Sdelta[ca] / (V[a2] - V[c2]))
+                I[c2] -= calc_current(Sdelta[ca], V[c2], V[a2])
+                I[a2] -= calc_current(Sdelta[ca], V[a2], V[c2])
             else:
                 I[c2] -= zero_load
                 I[a2] -= zero_load
 
         elif star and a_connected and b_connected and c_connected and n_connected:
 
-            Uan = V[a2] - V[n2]
-            Ubn = V[b2] - V[n2]
-            Ucn = V[c2] - V[n2]
-
-            Ian = np.conj(Sstar[ab] / Uan)
-            Ibn = np.conj(Sstar[bc] / Ubn)
-            Icn = np.conj(Sstar[ca] / Ucn)
+            Ian = calc_current(Sstar[ab], V[a2], V[n2])
+            Ibn = calc_current(Sstar[bc], V[b2], V[n2])
+            Icn = calc_current(Sstar[ca], V[c2], V[n2])
 
             I[a2] -= Ian
             I[b2] -= Ibn
@@ -810,11 +815,8 @@ def compute_power_loads(bus_idx: IntVec,
 
         elif star and a_connected and b_connected and n_connected:
 
-            Uan = V[a2] - V[n2]
-            Ubn = V[b2] - V[n2]
-
-            Ian = np.conj(Sstar[ab] / Uan)
-            Ibn = np.conj(Sstar[bc] / Ubn)
+            Ian = calc_current(Sstar[ab], V[a2], V[n2])
+            Ibn = calc_current(Sstar[bc], V[b2], V[n2])
 
             I[a2] -= Ian
             I[b2] -= Ibn
@@ -822,11 +824,8 @@ def compute_power_loads(bus_idx: IntVec,
 
         elif star and b_connected and c_connected and n_connected:
 
-            Ubn = V[b2] - V[n2]
-            Ucn = V[c2] - V[n2]
-
-            Ibn = np.conj(Sstar[bc] / Ubn)
-            Icn = np.conj(Sstar[ca] / Ucn)
+            Ibn = calc_current(Sstar[bc], V[b2], V[n2])
+            Icn = calc_current(Sstar[ca], V[c2], V[n2])
 
             I[b2] -= Ibn
             I[c2] -= Icn
@@ -834,11 +833,8 @@ def compute_power_loads(bus_idx: IntVec,
 
         elif star and a_connected and c_connected and n_connected:
 
-            Uan = V[a2] - V[n2]
-            Ucn = V[c2] - V[n2]
-
-            Ian = np.conj(Sstar[ab] / Uan)
-            Icn = np.conj(Sstar[ca] / Ucn)
+            Ian = calc_current(Sstar[ab], V[a2], V[n2])
+            Icn = calc_current(Sstar[ca], V[c2], V[n2])
 
             I[a2] -= Ian
             I[c2] -= Icn
@@ -846,22 +842,19 @@ def compute_power_loads(bus_idx: IntVec,
 
         elif star and a_connected and n_connected:
 
-            Uan = V[a2] - V[n2]
-            Ian = np.conj(Sstar[ab] / Uan)
+            Ian = calc_current(Sstar[ab], V[a2], V[n2])
             I[a2] -= Ian
             I[n2] += Ian
 
         elif star and b_connected and n_connected:
 
-            Ubn = V[b2] - V[n2]
-            Ibn = np.conj(Sstar[bc] / Ubn)
+            Ibn = calc_current(Sstar[bc], V[b2], V[n2])
             I[b2] -= Ibn
             I[n2] += Ibn
 
         elif star and c_connected and n_connected:
 
-            Ucn = V[c2] - V[n2]
-            Icn = np.conj(Sstar[ca] / Ucn)
+            Icn = calc_current(Sstar[ca], V[c2], V[n2])
             I[c2] -= Icn
             I[n2] += Icn
 
@@ -984,8 +977,8 @@ def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h: float = 1e-6) 
         row = (f_plus_h - f0) / h
 
         any_nan = np.isnan(row)
-        if any_nan:
-            print(any_nan)
+        if any_nan.any():
+            print(any_nan.any())
 
         for i in range(n_rows):
             if row[i] != 0.0:
@@ -1470,6 +1463,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         ]
 
         self.common_mode.apply(V, _f)
+
+        any_nan = np.isnan(_f)
+        if any_nan.any():
+            print(any_nan.any())
+
         return _f
 
     def check_error(self, x: Vec) -> Tuple[float, Vec]:
