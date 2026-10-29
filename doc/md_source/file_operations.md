@@ -289,14 +289,17 @@ So DGS import is best understood as "bring the electrical model into VeraGrid", 
 PowerFactory project database exactly".
 
 Without explicit VSC import, voltage-droop `ElmSvs` elements (`i_ctrl=1`, `i_droop!=0`)
-become [StaticGenerator](devices/static_generator.md) devices in Q-V droop mode.
+become [ControllableShunt](devices/controllable_shunt.md) devices in Q-V droop mode.
 `Srated`, `ddroop` and `usetp` retain the existing VSC curve's rating, percentage
-and local voltage reference; P/Q references remain zero. Positive-sequence and
+and local voltage reference, with zero reactive reference. Positive-sequence and
 ABC power flow evaluate this curve inside the nonlinear solve; ABC uses `abs(U1)`
-and positive-sequence current. Other SVC modes and the explicit VSC import route
+to set total Q and adjusts one physical AB/BC/CA susceptance. This preserves I2
+and blocks terminal I0. Other SVC modes and the explicit VSC import route
 keep their existing mappings. The voltage clamps are 0.9 and 1.1 pu by default;
 the VSC curve currently does not clip reactive power. Native `.veragrid` files
-retain these settings; DGS export does not yet represent this static-generator control.
+retain these settings; the reverse DGS exporter does not yet represent this droop control.
+Reimport the original DGS to replace older SVC equivalents saved as static generators;
+generic static generators and batteries with droop keep their existing current-source model.
 
 Voltage-controlled `ElmSvs` without droop remains a
 [ControllableShunt](devices/controllable_shunt.md), with its physical AB/BC/CA connection.
@@ -332,8 +335,10 @@ capability. Remote U1 control and missing phases are rejected explicitly.
 U1 generators automatically use `R2 + j*X2`. The existing `conn` property determines
 the homopolar response: **Yg** uses `R0 + j*X0`, whereas **Y** and **D** block terminal
 zero-sequence current. There are no separate switches for using the impedances. All
-required impedances are in system-base pu and must be finite and nonzero; missing data
-and legacy near-zero short-circuit placeholders are rejected before the U1 calculation.
+required impedances are in system-base pu. Z2 must be finite and nonzero. For Yg,
+an exactly zero effective Z0 imposes the physical condition U0 = 0; its I0 is
+determined by terminal KCL. Nonfinite impedances and nonzero magnitudes below
+1e-12 pu are rejected before the U1 calculation.
 Supply physical sequence data for three-phase voltage-controlled generators. The explicit
 neutral connection **Yn** is not supported by this U1 controller and is rejected rather
 than interpreted as a direct earth connection. Connection and impedance data persist
@@ -341,12 +346,17 @@ in native VeraGrid files. Balanced positive-sequence power flow and the ideal AB
 retain their existing equations.
 
 The ABC solver reuses the Fortescue transformation to form the passive admittance
-`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`, with `Y2 = 1/Z2` and `Y0 = 1/Z0` for Yg,
+`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`, with `Y2 = 1/Z2` and `Y0 = 1/Z0` for finite nonzero Yg impedances,
 or `Y0 = 0` for Y/D. It adds `-Yabc * Uabc` to the controlled positive-sequence
 current. The positive-sequence source compensates the powers absorbed by these passive
 responses so that the specified P and solved/limited Q remain **total terminal powers**.
 The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
-zero-sequence path means `Y0 = 0`, not `Z0 = 0`.
+zero-sequence path means `Y0 = 0`, not `Z0 = 0`. An ideal Yg Z0 = 0 has no finite
+admittance stamp: the ABC formulation eliminates its unknown common current from
+KCL and imposes U0 = 0. This is a physical source condition, distinct from choosing
+a reference for a floating voltage mode. Colocated ideal sources share one condition;
+KCL determines their total I0. No artificial impedance is introduced. At U0 = 0,
+this current contributes no terminal power. The existing Jacobian routines are unchanged.
 
 Fixed-PQ `ElmGenstat` devices imported as `StaticGenerator` use the same connection
 and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
@@ -363,8 +373,8 @@ Their connection and sequence impedances use the same conversion as other
 I0/I2 response, following the fixed-PQ convention above. Positive P discharges into
 the network; negative P charges. Manually created voltage-controlled batteries
 reuse the generator U1 controller and its total-terminal-power convention, including
-Q limits and colocated generators/shunts. Supply finite, nonzero Z2 and, for Yg, Z0
-for both battery modes. The storage identity, energy parameters and profiles remain
+Q limits and colocated generators/shunts. Both battery modes require finite, nonzero
+Z2 and use the same finite-Z0 or ideal U0 = 0 treatment for Yg. The storage identity, energy parameters and profiles remain
 available; this snapshot electrical model does not simulate state-of-charge evolution.
 
 Storage records with `av_mode=vdroop` instead become `StaticGenerator` devices with
@@ -401,7 +411,8 @@ legacy grounded assumption with a warning. An exported zero impedance is preserv
 as zero, distinct from an absent field; it is not replaced with an assumed value.
 
 In ABC power flow, synchronous PQ machines use the same passive sequence response
-as PV machines: `I2 = -U2/Z2` and, for Yg, `I0 = -U0/Z0_effective`.
+as PV machines: `I2 = -U2/Z2` and, for Yg with finite nonzero Z0,
+`I0 = -U0/Z0_effective`. Exactly zero effective Z0 instead imposes U0 = 0 as above.
 The positive-sequence current preserves **total terminal P/Q**: in system pu,
 `S1 = (P + j*Q)/Sbase - U0*conj(I0) - U2*conj(I2)` and `I1 = conj(S1/U1)`.
 PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from

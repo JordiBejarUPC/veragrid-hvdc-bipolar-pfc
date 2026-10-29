@@ -20,7 +20,6 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls imp
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_current,
                                                                                     compute_power,
-                                                                                    compute_fx,
                                                                                     polar_to_rect,
                                                                                     fortescue_012_to_abc)
 from VeraGridEngine.Topology.simulation_indices import compile_types
@@ -1332,6 +1331,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         Icalc = compute_current(self.Ybus, V) / (V / np.abs(V))
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(V, dI)
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -1389,6 +1389,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # print('Icalc =', abs(Icalc))
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(V, dI)
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -1441,6 +1442,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.Scalc = compute_power(self.Ybus, self.V)
 
         dI = (Icalc - Ibus)  # compute the mismatch
+        self.common_mode.remove_ideal_current(self.V, dI)
         self._f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
@@ -1536,7 +1538,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
         Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
 
-        self._f = np.r_[compute_fx(Icalc, Ibus, self.idx_dP, self.idx_dQ),
+        dI = Icalc - Ibus
+        self.common_mode.remove_ideal_current(self.V, dI)
+        self._f = np.r_[dI[self.idx_dP].real, dI[self.idx_dQ].imag,
                         self.positive_sequence.residual(self.V, self.positive_sequence.q)]
 
         self.common_mode.apply(self.V, self._f)

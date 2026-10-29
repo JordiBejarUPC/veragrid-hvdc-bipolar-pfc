@@ -18,7 +18,7 @@ def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.nd
 
     :param data: Compiled generator or battery data, on the system base.
     :param members: Active device indices to combine.
-    :return: ABC admittance with no passive positive-sequence branch.
+    :return: Finite ABC admittance; an ideal Z0=0 is constrained by CommonModeControl.
     """
     y0: complex = 0j
     y2: complex = 0j
@@ -27,8 +27,12 @@ def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.nd
         connection: int = data.conn[member]
         if connection == ShuntConnectionType.GroundedStar.idx():
             z0: complex = complex(data.r0[member], data.x0[member])
-            if not np.isfinite(z0) or abs(z0) < 1e-12:
-                raise ValueError('U1 power-flow Z0 must be finite and nonzero for a grounded generator: '
+            if z0 == 0j:
+                # The ABC formulation imposes U0=0 and recovers I0 from KCL.
+                pass
+            elif not np.isfinite(z0) or abs(z0) < 1e-12:
+                raise ValueError('U1 power-flow Z0 must be finite and nonzero (at least 1e-12 pu), '
+                                 'or exactly zero for an ideal grounded source: '
                                  + str(data.names[member])
                                  + '. Check R0/X0; for DGS imports, export r0 and x0 from PowerFactory.')
             else:
@@ -45,7 +49,7 @@ def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.nd
                              + '. Check R2/X2; for DGS imports, export r2 and x2 from PowerFactory.')
         else:
             y2 += 1.0 / z2
-    # A blocked zero sequence is Y0=0, never Z0=0.
+    # An ideal Z0=0 has no finite stamp; it is distinct from a blocked I0 path.
     return fortescue_012_to_abc(y0, 0j, y2)
 
 
@@ -79,7 +83,7 @@ class PositiveSequenceControl:
                  'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases',
                  'static_phases', 'static_power', 'generator_share', 'generator_offset',
                  'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc',
-                 'pq_phases', 'pq_power', 'pq_yabc')
+                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -171,9 +175,19 @@ class PositiveSequenceControl:
         self.droop_phases: np.ndarray = bus_lookup[
             4 * self.static_droop.bus_idx[:, None] + np.array((1, 2, 3))]
         if np.any(self.droop_phases < 0):
-            raise ValueError('Static generator Q-V droop requires all three terminal phases.')
+            raise ValueError('Q-V droop requires all three terminal phases.')
         else:
             pass
+        self.droop_shunt_pattern: np.ndarray = np.zeros((len(self.static_droop.shunt_idx), 3, 3), dtype=complex)
+        for index, member in enumerate(self.static_droop.shunt_idx):
+            connection: int = nc.shunt_data.conn[member]
+            if connection == ShuntConnectionType.GroundedStar.idx():
+                self.droop_shunt_pattern[index] = np.eye(3, dtype=complex)
+            elif connection in (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx()):
+                self.droop_shunt_pattern[index] = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+            else:
+                raise ValueError('Shunt Q-V droop does not support an explicit neutral: '
+                                 + str(nc.shunt_data.names[member]))
 
         # Colocated regulators share one voltage constraint and aggregate Q capability.
         index: int
@@ -273,9 +287,18 @@ class PositiveSequenceControl:
         # Reuse the same U1 projection and ABC rotation for controlled static injections.
         # Their Q is an explicit function of U1, so no additional Newton unknown is needed.
         droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
-        droop_i1: CxVec = np.conj(self.static_droop.power(droop_v1) / droop_v1)
-        np.add.at(currents, self.droop_phases,
+        droop_power: CxVec = self.static_droop.power(droop_v1)
+        nstatic: int = len(self.static_droop.idx)
+        droop_i1: CxVec = np.conj(droop_power[:nstatic] / droop_v1[:nstatic])
+        np.add.at(currents, self.droop_phases[:nstatic],
                   droop_i1[:, None] * self.rotation * self.sbase / 3.0)
+        # A physical SVC shares one susceptance across its conducting sequences.
+        # Normalise by their total squared voltage to retain the same Q-U1 law.
+        shunt_voltage: np.ndarray = np.einsum('nij,nj->ni', self.droop_shunt_pattern,
+                                              voltage[self.droop_phases[nstatic:]])
+        shunt_b: Vec = droop_power[nstatic:].imag / np.mean(np.abs(shunt_voltage)**2, axis=1)
+        np.add.at(currents, self.droop_phases[nstatic:],
+                  -1j * shunt_b[:, None] * shunt_voltage * self.sbase / 3.0)
         # Fixed-power sequence injections use the same U1 projection. Their passive
         # I0/I2 response is already compiled into Ybus, so do not add it here again.
         static_v1: CxVec = voltage[self.static_phases] @ self.rotation.conj() / 3.0

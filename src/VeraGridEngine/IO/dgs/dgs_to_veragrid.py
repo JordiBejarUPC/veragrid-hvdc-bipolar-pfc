@@ -5106,7 +5106,10 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
         Gmax=0.0,
         active=(elmsvs.outserv == 0),
         vset=vset,
-        control_mode=ShuntControlMode.Continuous,
+        control_mode=(ShuntControlMode.QVDroop if elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0
+                      else ShuntControlMode.Continuous),
+        Snom=float(elmsvs.Srated),
+        droop=float(elmsvs.ddroop),
         control_bus=bus
     )
 
@@ -6540,16 +6543,6 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
             grid.add_bus(dc_bus)
             grid.add_vsc(vsc)
-        elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
-            # Keep the established VSC droop parameters without inventing a DC terminal for ABC.
-            bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
-                buses=grid.buses, cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-            static_gen: dev.StaticGenerator = dev.StaticGenerator(
-                name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
-                idtag=_ref_id(elmsvs.ID), active=not bool(elmsvs.outserv), P=0.0, Q=0.0,
-                Snom=float(elmsvs.Srated), control_mode=StaticGeneratorControlMode.QVDroop,
-                vset=float(elmsvs.usetp), droop=float(elmsvs.ddroop))
-            grid.add_static_generator(bus=bus, api_obj=static_gen)
         else:
             bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
                 elmsvs=elmsvs,

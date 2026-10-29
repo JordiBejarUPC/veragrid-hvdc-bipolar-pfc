@@ -36,9 +36,9 @@ def common_mode_constraints(matrix: csc_matrix, shifts: csc_matrix) -> csc_matri
 
 
 class CommonModeControl:
-    """Select references only for structurally invariant, ungrounded common voltage modes."""
+    """Apply physical ideal U0 constraints and references for genuinely free voltage modes."""
 
-    __slots__ = ('phases', 'real_rows', 'imag_rows')
+    __slots__ = ('phases', 'real_rows', 'imag_rows', 'ideal_phases')
 
     def __init__(self, nc: NumericalCircuit, admittances: tuple, lookup: IntVec,
                  idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl) -> None:
@@ -105,12 +105,17 @@ class CommonModeControl:
                     pass
         # Legacy per-phase generator powers are earth-referenced. U1 sources and induction
         # machines are invariant only when their actual connection blocks I0.
+        ideal: BoolVec = np.zeros(nc.nbus, dtype=bool)
         generators: GeneratorData
         for generators in (nc.generator_data, nc.battery_data):
             for k in range(generators.nelm):
                 if generators.active[k]:
                     regular: bool = generators is nc.generator_data and k in positive.regular_idx
                     asynchronous: bool = generators.tpe_int[k] == GeneratorType.Asynchronous.idx()
+                    if (not regular and not asynchronous
+                            and generators.conn[k] == ShuntConnectionType.GroundedStar.idx()
+                            and generators.r0[k] == 0.0 and generators.x0[k] == 0.0):
+                        ideal[generators.bus_idx[k]] = True
                     if ((regular and not asynchronous) or generators.conn[k] not in
                             (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
                         blocked[generators.bus_idx[k]] = True
@@ -122,7 +127,8 @@ class CommonModeControl:
         # The connection also protects tiny fixed earth paths in sequence-based stamps.
         for k in range(nc.shunt_data.nelm):
             if (nc.shunt_data.active[k] and nc.shunt_data.conn[k] == ShuntConnectionType.GroundedStar.idx()
-                    and (nc.shunt_data.control_mode_int[k] == ShuntControlMode.Continuous.idx()
+                    and (nc.shunt_data.control_mode_int[k] in (ShuntControlMode.Continuous.idx(),
+                                                              ShuntControlMode.QVDroop.idx())
                          or np.any(nc.shunt_data.Y3_star[4 * k:4 * k + 4] != 0))):
                 blocked[nc.shunt_data.bus_idx[k]] = True
             else:
@@ -155,7 +161,11 @@ class CommonModeControl:
                 else:
                     # Ambiguous groups keep their original equations rather than adding a reference.
                     pass
-        self.phases: np.ndarray = phases[references[:used]]
+        # Fixed slack voltages have no KCL unknown to eliminate. Colocated ideal
+        # sources impose one physical condition; only their total I0 is determined.
+        ideal &= np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q), axis=1)
+        self.ideal_phases: np.ndarray = phases[ideal]
+        self.phases: np.ndarray = np.vstack((phases[references[:used]], self.ideal_phases))
         # Explicit lookup also works when the legacy PQ/PV equation order is not sorted.
         p_rows: IntVec = np.full(len(lookup), -1, dtype=int)
         q_rows: IntVec = np.full(len(lookup), -1, dtype=int)
@@ -163,6 +173,17 @@ class CommonModeControl:
         q_rows[idx_q] = len(idx_p) + np.arange(len(idx_q))
         self.real_rows: IntVec = p_rows[self.phases[:, 0]]
         self.imag_rows: IntVec = q_rows[self.phases[:, 0]]
+
+    def remove_ideal_current(self, voltage: CxVec, mismatch: CxVec) -> None:
+        """Eliminate the ideal source I0 from phase-aligned complex KCL residuals.
+
+        :param voltage: Retained NABC voltages in pu.
+        :param mismatch: Current mismatch divided by each voltage's unit phasor; updated in place.
+        :return: None. U1/U2 balances remain; apply() supplies the missing U0=0 equation.
+        """
+        rotation: np.ndarray = voltage[self.ideal_phases] / np.abs(voltage[self.ideal_phases])
+        i0: CxVec = np.mean(mismatch[self.ideal_phases] * rotation, axis=1)
+        mismatch[self.ideal_phases] -= i0[:, None] / rotation
 
     def apply(self, voltage: CxVec, residual: Vec) -> None:
         """Replace one redundant complex KCL equation per group by its voltage reference.

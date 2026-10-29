@@ -39,9 +39,15 @@ class ControllableShunt(ShuntParent):
         '_Vmax',
         '_Vset_prof',
         'control_mode',
+        'Snom',
+        'droop',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(prop_name='Snom', units='MVA', tpe=float,
+               definition='Rated power for Q-V droop control.', cat=[PrpCat.PF]),
+        GCProp(prop_name='droop', units='%', tpe=float,
+               definition='Voltage droop at rated reactive power; zero Q at Vset.', cat=[PrpCat.PF]),
         GCProp(
             prop_name='control_mode',
             units='',
@@ -130,7 +136,7 @@ class ControllableShunt(ShuntParent):
             prop_name='Vmin',
             units='p.u.',
             tpe=float,
-            definition='Lower range voltage value when regulating with Discrete mode',
+            definition='Lower voltage band in Discrete mode, or measurement clamp in Q-V droop mode.',
             cat=[PrpCat.PF, PrpCat.OPF],
             dyn_ref=ParamPowerFlowReferenceType.controllable_shunt_vmin_pu,
         ),
@@ -147,7 +153,7 @@ class ControllableShunt(ShuntParent):
             prop_name='Vmax',
             units='p.u.',
             tpe=float,
-            definition='Upper range voltage value when regulating with Discrete mode.',
+            definition='Upper voltage band in Discrete mode, or measurement clamp in Q-V droop mode.',
             cat=[PrpCat.PF, PrpCat.OPF],
             dyn_ref=ParamPowerFlowReferenceType.controllable_shunt_vmax_pu,
         ),
@@ -186,7 +192,9 @@ class ControllableShunt(ShuntParent):
                  opex: float = 0.0,
                  control_bus: Bus = None,
                  control_mode: ShuntControlMode = ShuntControlMode.Continuous,
-                 build_status: BuildStatus = BuildStatus.Commissioned):
+                 build_status: BuildStatus = BuildStatus.Commissioned,
+                 Snom: float = 0.0,
+                 droop: float = 3.0):
         """
         The controllable shunt object implements the so-called ZIP model, in which the load can be
         represented by a combination of power (P), current(I), and impedance (Z).
@@ -257,6 +265,8 @@ class ControllableShunt(ShuntParent):
         self.Vmax = float(vmax)
 
         self.control_mode: ShuntControlMode = control_mode
+        self.Snom: float = Snom
+        self.droop: float = droop
 
     @property
     def step(self):

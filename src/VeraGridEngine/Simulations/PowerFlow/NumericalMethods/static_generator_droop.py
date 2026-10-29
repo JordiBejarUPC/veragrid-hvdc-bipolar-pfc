@@ -10,9 +10,9 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 
 
 class StaticGeneratorDroop:
-    """VSC-equivalent AC injections shared by balanced and ABC power flows."""
+    """Shared VSC Q-V law for static injections and variable susceptances."""
 
-    __slots__ = ('idx', 'bus_idx', 'reference', 'snom', 'droop', 'vset', 'vmin', 'vmax', 'sbase', 'nbus')
+    __slots__ = ('idx', 'shunt_idx', 'bus_idx', 'reference', 'snom', 'droop', 'vset', 'vmin', 'vmax', 'sbase', 'nbus')
 
     def __init__(self, nc: NumericalCircuit) -> None:
         """Select active droop devices without changing their fixed P/Q reference.
@@ -27,6 +27,14 @@ class StaticGeneratorDroop:
         self.vset: Vec = nc.load_data.q_droop_vset[self.idx]
         self.vmin: Vec = nc.load_data.q_droop_vmin[self.idx]
         self.vmax: Vec = nc.load_data.q_droop_vmax[self.idx]
+        self.shunt_idx: IntVec = np.flatnonzero(nc.shunt_data.active & (nc.shunt_data.q_droop > 0.0))
+        self.bus_idx = np.r_[self.bus_idx, nc.shunt_data.bus_idx[self.shunt_idx]]
+        self.reference = np.r_[self.reference, np.zeros(len(self.shunt_idx), dtype=complex)]
+        self.snom = np.r_[self.snom, nc.shunt_data.q_droop_snom[self.shunt_idx]]
+        self.droop = np.r_[self.droop, nc.shunt_data.q_droop[self.shunt_idx]]
+        self.vset = np.r_[self.vset, nc.shunt_data.vset[self.shunt_idx]]
+        self.vmin = np.r_[self.vmin, nc.shunt_data.vmin[self.shunt_idx]]
+        self.vmax = np.r_[self.vmax, nc.shunt_data.vmax[self.shunt_idx]]
         self.sbase: float = nc.Sbase
         self.nbus: int = nc.nbus
 
@@ -38,7 +46,7 @@ class StaticGeneratorDroop:
         """
         power: CxVec = self.reference.copy()
         k: int
-        for k in range(len(self.idx)):
+        for k in range(len(self.bus_idx)):
             # The VSC function uses absorbed Q; a static generator uses injected Q.
             # Keep its voltage clamps and its existing (unclipped) reactive-power law.
             power[k] = complex(self.reference[k].real, -voltage_q_droop(

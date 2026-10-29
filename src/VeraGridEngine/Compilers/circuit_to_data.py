@@ -1070,6 +1070,21 @@ def get_shunt_data(
                 s = elm.step if 0 <= elm.step < len(cum_b) else 0
                 data.Y[ii] += complex(cum_g[s], cum_b[s])
 
+            if elm.control_mode == ShuntControlMode.QVDroop:
+                if data.active[ii] and (
+                        not np.all(np.isfinite((elm.Snom, elm.droop, data.vset[ii], elm.Vmin, elm.Vmax)))
+                        or elm.Snom <= 0.0 or elm.droop <= 0.0 or elm.Vmin <= 0.0
+                        or not elm.Vmin <= data.vset[ii] <= elm.Vmax
+                        or elm.bus.is_dc or not (elm.phA and elm.phB and elm.phC)
+                        or (elm.control_bus is not None and elm.control_bus != elm.bus)):
+                    raise ValueError('Shunt Q-V droop requires a local AC three-phase bus, positive rating/droop '
+                                     'and ordered voltage clamps: ' + elm.name)
+                else:
+                    data.q_droop[ii] = elm.droop
+                    data.q_droop_snom[ii] = elm.Snom / (1000.0 if elm.use_kw else 1.0)
+                    # The droop controller supplies B; retain only fixed conductance.
+                    data.Y[ii] = complex(elm.get_Y_at(t_idx).real)
+
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
                     pattern: np.ndarray = np.eye(3, dtype=complex)
