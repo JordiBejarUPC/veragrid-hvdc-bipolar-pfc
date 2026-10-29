@@ -5249,22 +5249,15 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     else:
         pass
 
-    # Limits (q_min/q_max are often in p.u. on Sbase in DGS exports)
-    qmin_raw = float(elmsym.q_min)
-    qmax_raw = float(elmsym.q_max)
-    if qmin_raw == 0.0 and typsym is not None:
-        qmin_raw = float(typsym.q_min)
-    else:
-        pass
-    if qmax_raw == 0.0 and typsym is not None:
-        qmax_raw = float(typsym.q_max)
-    else:
-        pass
-
-    qmin = _interpret_pu_limit(value=qmin_raw, baseMVA=baseMVA, reference_abs=abs(q_mvar),
-                               logger=logger, name=name, field="q_min")
-    qmax = _interpret_pu_limit(value=qmax_raw, baseMVA=baseMVA, reference_abs=abs(q_mvar),
-                               logger=logger, name=name, field="q_max")
+    # PF fixed q_min/q_max are pu on one machine's nominal MVA, independent of
+    # qgini and the network base. iqtype selects type limits; zero is a valid limit.
+    q_source: ElmSym | TypSym = typsym if elmsym.iqtype == 1 and typsym is not None else elmsym
+    q_scale: float = snom if typsym is not None else 1.0
+    if typsym is None:
+        logger.add_warning('Missing synchronous generator type; cannot convert Q limits to MVAr, retaining raw values',
+                           device=name, device_class='ElmSym')
+    qmin = float(q_source.q_min) * q_scale
+    qmax = float(q_source.q_max) * q_scale
 
     # Optional P limits if present in schema
     pmin = float(elmsym.Pmin_uc)

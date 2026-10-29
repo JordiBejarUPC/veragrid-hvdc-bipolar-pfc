@@ -624,8 +624,8 @@ def convert_generator(gen: dev.Generator, tpe_new_id: str, new_id: str,
 
     e.qgini = q
 
-    e.q_min = gen.get_Qmin_at(t) / Sbase
-    e.q_max = gen.get_Qmax_at(t) / Sbase
+    e.q_min = gen.get_Qmin_at(t) / tpe.sgn
+    e.q_max = gen.get_Qmax_at(t) / tpe.sgn
     e.usetp = gen.get_Vset_at(t)
     if gen.bus is not None:
         e.ip_ctrl = 1 if gen.bus.get_is_slack_at(t) else 0

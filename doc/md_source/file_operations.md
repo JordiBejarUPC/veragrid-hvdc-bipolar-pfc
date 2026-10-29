@@ -414,9 +414,17 @@ response; re-export the required fields or supply verified data manually. Missin
 invalid required impedances produce a diagnostic identifying
 **Z0 or Z2**, the affected generator and the resistance/reactance fields to check.
 The three-phase GUI displays the simulation error log instead of suggesting a missing
-slack when the engine has reported such an error. DGS reactive-limit import behaviour
-is unchanged; inspect the imported generator's Q limits
-before enabling them. These additions do not establish complete PowerFactory equivalence
+slack when the engine has reported such an error.
+
+Synchronous fixed reactive limits `q_min/q_max` are in pu on the machine's nominal
+`sgn` (MVA), so the importer multiplies them by `sgn`, independently of `qgini`
+and the system base. `iqtype=1` selects the type limits; otherwise the element
+limits apply. Explicit zero limits remain zero. Parallel machines retain these
+per-machine limits. Export `ElmSym.iqtype` and `q_min/q_max` from both `ElmSym`
+and `TypSym` to preserve that selection. If the type is missing, the importer warns and retains the
+raw limits, which must be checked before enabling Q-limit control. This conversion
+does not add support for capability curves or enable limits that were disabled
+in the load-flow settings. These additions do not establish complete PowerFactory equivalence
 for other equipment or control functions.
 
 Lines defined by `TypLne` sequence parameters use the line length, connected-bus voltage base
