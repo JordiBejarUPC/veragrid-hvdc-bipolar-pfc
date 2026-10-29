@@ -2606,7 +2606,12 @@ def create_J_Ibus_csc(
         Istar: CxVec,
         Idelta: CxVec,
         Ifloating: CxVec,
-        positive_sequence: PositiveSequenceControl,
+        source_dVa: np.ndarray,
+        source_dVm: np.ndarray,
+        source_dq: np.ndarray,
+        control_phases: np.ndarray,
+        control_rotation: CxVec,
+        control_limited: BoolVec,
         regular_generator_idx: IntVec,
         asynchronous_generator_idx: IntVec,
         generator_bus_idx: IntVec,
@@ -2657,7 +2662,12 @@ def create_J_Ibus_csc(
     :param Istar: Star load current parameters.
     :param Idelta: Delta load current parameters.
     :param Ifloating: Floating-star load current parameters.
-    :param positive_sequence: Source model supplying local analytic derivatives.
+    :param source_dVa: Positive-sequence source angle derivatives by local terminal.
+    :param source_dVm: Positive-sequence source magnitude derivatives by local terminal.
+    :param source_dq: Positive-sequence source reactive-control derivatives.
+    :param control_phases: Retained ABC terminal indices of each controlled bus.
+    :param control_rotation: Positive-sequence ABC rotation.
+    :param control_limited: Fixed-Q equation flags for controlled buses.
     :param regular_generator_idx: Cached ordinary generator indices.
     :param asynchronous_generator_idx: Cached asynchronous generator indices.
     :param generator_bus_idx: Original bus index of each generator.
@@ -2689,12 +2699,6 @@ def create_J_Ibus_csc(
         P=generator_p[regular_generator_idx],
         Q=generator_q[regular_generator_idx],
         control_mode_int=generator_control_mode[regular_generator_idx]
-    )
-
-    source_dVa, source_dVm, source_dq = positive_sequence.current_derivative_blocks(
-        voltage=V,
-        q=positive_sequence.q,
-        bus_lookup=bus_lookup
     )
 
     asynchronous_dVa, asynchronous_dVm = asynchronous_current_derivative_blocks(
@@ -2743,7 +2747,7 @@ def create_J_Ibus_csc(
         scale=scale
     )
 
-    if len(positive_sequence.q) > 0:
+    if len(control_limited) > 0:
         Jcomplete: CSC = append_positive_sequence_control_jacobian(
             Jx=Jvoltage.data,
             Jp=Jvoltage.indptr,
@@ -2756,9 +2760,9 @@ def create_J_Ibus_csc(
             lookup_q=lookup_q,
             lookup_angle=lookup_angle,
             lookup_magnitude=lookup_magnitude,
-            phases=positive_sequence.phases,
-            rotation=positive_sequence.rotation,
-            limited=positive_sequence.limited,
+            phases=control_phases,
+            rotation=control_rotation,
+            limited=control_limited,
             source_dq=source_dq
         )
     else:
@@ -2877,8 +2881,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.S0: CxVec = S0[self.mask].copy()
         self.positive_sequence: PositiveSequenceControl = PositiveSequenceControl(nc, self.bus_lookup)
         regular: IntVec = self.positive_sequence.regular_idx
-        asynchronous: BoolVec = (
-            nc.generator_data.tpe_int[regular] == GeneratorType.Asynchronous.idx())
+        asynchronous: BoolVec = nc.generator_data.tpe_int[regular] == GeneratorType.Asynchronous.idx()
         self.regular_generator_idx: IntVec = regular[~asynchronous]
         self.asynchronous_generator_idx: IntVec = regular[asynchronous]
 
@@ -3363,6 +3366,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             Idelta=self.nc.load_data.I3_delta,
             Ifloating=self.nc.load_data.I3_floatingstar)
 
+        source_dVa, source_dVm, source_dq = self.positive_sequence.current_derivative_blocks(
+            voltage=self.V,
+            q=self.positive_sequence.q,
+            bus_lookup=self.bus_lookup)
+
         return create_J_Ibus_csc(
             Yx=self.Ybus.data,
             Yp=self.Ybus.indptr,
@@ -3387,7 +3395,12 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             Istar=self.nc.load_data.I3_star,
             Idelta=self.nc.load_data.I3_delta,
             Ifloating=self.nc.load_data.I3_floatingstar,
-            positive_sequence=self.positive_sequence,
+            source_dVa=source_dVa,
+            source_dVm=source_dVm,
+            source_dq=source_dq,
+            control_phases=self.positive_sequence.phases,
+            control_rotation=self.positive_sequence.rotation,
+            control_limited=self.positive_sequence.limited,
             regular_generator_idx=self.regular_generator_idx,
             asynchronous_generator_idx=self.asynchronous_generator_idx,
             generator_bus_idx=self.nc.generator_data.bus_idx,
