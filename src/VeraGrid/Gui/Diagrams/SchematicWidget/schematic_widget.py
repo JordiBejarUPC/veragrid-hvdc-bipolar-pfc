@@ -4504,7 +4504,7 @@ class SchematicWidget(BaseDiagramWidget):
         :param max_flow:
         :return:
         """
-        if hvdc_Pf is None:
+        if hvdc_Pf is None or hvdc_loading is None:
             return
 
         hvdc_sending_power_norm = np.abs(hvdc_Pf) / (max_flow + 1e-20)

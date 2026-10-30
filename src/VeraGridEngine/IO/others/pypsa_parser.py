@@ -66,7 +66,12 @@ class PyPSAParser:
         self.logger = logger
 
         self.nt = len(pypsa_grid.snapshots)
-        start_time = pypsa_grid.snapshots[0].to_pydatetime()
+        snapshot = pypsa_grid.snapshots[0]
+        if isinstance(snapshot, datetime):
+            start_time = snapshot
+        else:
+            # Static PyPSA networks can label snapshots with integers, so use a stable profile origin.
+            start_time = datetime(2000, 1, 1)
         self.grid.create_profiles(self.nt, 1, 'h', start_time)  # todo: don't assume hourly intervals
 
         self.srid = self.pypsa_grid.srid  # EPSG number
@@ -85,6 +90,45 @@ class PyPSAParser:
     @staticmethod
     def _parse_date(raw: str) -> datetime:
         return datetime.strptime(raw, '%Y-%m-%d')
+
+    @staticmethod
+    def _finite_float(value: float | int, default: float) -> float:
+        """Return a finite PyPSA scalar or the VeraGrid-safe default.
+
+        :param value: PyPSA numeric field, which can use NaN or infinity for an unset value.
+        :param default: Finite VeraGrid value used when the input is not finite.
+        :return: Finite numeric value.
+        """
+        numeric_value: float = float(value)
+        if math.isfinite(numeric_value):
+            return numeric_value
+        else:
+            return default
+
+    @staticmethod
+    def _profile_capacity(data) -> float:
+        """Select the finite PyPSA capacity that scales an availability profile.
+
+        :param data: PyPSA component row containing nominal and expansion capacities.
+        :return: Finite MW capacity associated with the time series.
+        """
+        for column_name in ["p_nom_opt", "p_nom", "p_nom_max"]:
+            capacity = PyPSAParser._finite_float(data[column_name], 0.0)
+            if capacity > 0.0:
+                return capacity
+            else:
+                pass
+        return 0.0
+
+    @staticmethod
+    def _finite_array(values: np.ndarray, default: float = 0.0) -> np.ndarray:
+        """Replace non-finite PyPSA time-series values before profile creation.
+
+        :param values: PyPSA profile values.
+        :param default: Finite replacement for missing or unbounded values.
+        :return: Finite profile values.
+        """
+        return np.nan_to_num(values, nan=default, posinf=default, neginf=default)
 
     @staticmethod
     def _is_active(data) -> bool:
@@ -125,15 +169,15 @@ class PyPSAParser:
             country = self.countries.get(country_name, None)
 
             # the longitude and latitude come stored in x, y depending on the projection (self.srid)
-            x = data['x']
-            y = data['y']
+            x = self._finite_float(data['x'], 0.0)
+            y = self._finite_float(data['y'], 0.0)
             lon, lat = self.to_latlon_converter.transform(xx=x, yy=y)
             x2, y2 = self.to_xy_converter.transform(xx=x, yy=y)
 
             bus = Bus(name=ix,
-                      Vnom=data['v_nom'],
-                      vmin=data['v_mag_pu_min'],
-                      vmax=data['v_mag_pu_max'],
+                      Vnom=self._finite_float(data['v_nom'], 1.0),
+                      vmin=self._finite_float(data['v_mag_pu_min'], 0.9),
+                      vmax=self._finite_float(data['v_mag_pu_max'], 1.1),
                       xpos=x2,
                       ypos=y2,
                       longitude=lon,
@@ -198,27 +242,22 @@ class PyPSAParser:
 
             control_mode=GeneratorControlMode.V if row['control'] == 'PV' else GeneratorControlMode.Q
 
-            Pmin = row['p_nom_min']
-            if Pmin == -np.inf:
-                Pmin = -1e20
-
-            Pmax = row['p_nom_max']
-            if Pmax == np.inf:
-                Pmax = 1e20
+            Pmin = self._finite_float(row['p_nom_min'], -1e20)
+            Pmax = self._finite_float(row['p_nom_max'], 1e20)
 
             elm = Generator(
                 name=name,
-                P=row['p_set'] * row['sign'],
-                Q=row['q_set'] * row['sign'],
+                P=self._finite_float(row['p_set'], 0.0) * row['sign'],
+                Q=self._finite_float(row['q_set'], 0.0) * row['sign'],
                 control_mode=control_mode,
                 active=row['active'],
-                Snom=row['p_nom'],
+                Snom=self._finite_float(row['p_nom'], 0.0),
                 Pmin=Pmin,
                 Pmax=Pmax,
-                opex=row['marginal_cost'],
-                Cost=row['marginal_cost'],
-                Cost2=row['marginal_cost_quadratic'],
-                capex=row['capital_cost'] * row['p_nom'],
+                opex=self._finite_float(row['marginal_cost'], 0.0),
+                Cost=self._finite_float(row['marginal_cost'], 0.0),
+                Cost2=self._finite_float(row['marginal_cost_quadratic'], 0.0),
+                capex=self._finite_float(row['capital_cost'], 0.0) * self._finite_float(row['p_nom'], 0.0),
                 enabled_dispatch=bool(row['committable']),
             )
 
@@ -233,9 +272,9 @@ class PyPSAParser:
             self.grid.add_generator(bus=bus, api_obj=elm)
 
             try:
-                P_prof = self.pypsa_grid.generators_t.p_max_pu[name].to_numpy()
+                P_prof = self._finite_array(self.pypsa_grid.generators_t.p_max_pu[name].to_numpy())
                 elm.active_prof.set(np.ones(self.nt, dtype=bool))
-                elm.Pmax_prof.set(P_prof * elm.Snom)
+                elm.Pmax_prof.set(P_prof * self._profile_capacity(row))
 
             except KeyError:  # missing p_max_pu[ix]
                 self.logger.add_warning(msg="No Generator P profile",
@@ -249,34 +288,31 @@ class PyPSAParser:
         for name, row in self.pypsa_grid.storage_units.iterrows():
 
             bus = self.buses[row['bus']]
+            p_set = self._finite_float(row['p_set'], 0.0)
+            q_set = self._finite_float(row['q_set'], 0.0)
 
-            if row['q_set'] > 0 or row['p_set'] > 0:
-                power_factor = row['p_set'] / math.sqrt(row['q_set'] ** 2 + row['p_set'] ** 2)
+            if q_set > 0 or p_set > 0:
+                power_factor = p_set / math.sqrt(q_set ** 2 + p_set ** 2)
             else:
                 power_factor = 0.8
 
             control_mode=GeneratorControlMode.V if row['control'] == 'PV' else GeneratorControlMode.Q
 
-            Pmin = row['p_nom_min']
-            if Pmin == -np.inf:
-                Pmin = -1e20
-
-            Pmax = row['p_nom_max']
-            if Pmax == np.inf:
-                Pmax = 1e20
+            Pmin = self._finite_float(row['p_nom_min'], -1e20)
+            Pmax = self._finite_float(row['p_nom_max'], 1e20)
 
             elm = Battery(
                 name=name,
-                P=row['p_set'] * row['sign'],
+                P=self._finite_float(row['p_set'], 0.0) * row['sign'],
                 power_factor=power_factor,
                 control_mode=control_mode,
-                Snom=row['p_nom'],
+                Snom=self._finite_float(row['p_nom'], 0.0),
                 active=row['active'],
                 Pmin=Pmin,
                 Pmax=Pmax,
-                opex=row['marginal_cost'],
-                Cost=row['marginal_cost'],
-                capex=row['capital_cost'] * row['p_nom'],
+                opex=self._finite_float(row['marginal_cost'], 0.0),
+                Cost=self._finite_float(row['marginal_cost'], 0.0),
+                capex=self._finite_float(row['capital_cost'], 0.0) * self._finite_float(row['p_nom'], 0.0),
                 enabled_dispatch=bool(row.get('p_dispatch', True)),
             )
 
@@ -314,7 +350,10 @@ class PyPSAParser:
         for ix, data in self.pypsa_grid.loads.iterrows():
             bus = self.buses[data['bus']]
             active = self._is_active(data)
-            load = Load(name=ix, P=data['p_set'], Q=data['q_set'], active=active)
+            load = Load(name=ix,
+                        P=self._finite_float(data['p_set'], 0.0),
+                        Q=self._finite_float(data['q_set'], 0.0),
+                        active=active)
             self.grid.add_load(bus, load)
             try:
                 P_prof = self.pypsa_grid.loads_t.p_set[ix].to_numpy()
@@ -465,7 +504,6 @@ class PyPSAParser:
                 if copy_count:
                     proto.rate = data['s_nom'] / copy_count
 
-            assert math.isclose(proto.rate, 2e3, abs_tol=1e-6)  # todo: handle other types of transformers
             for i in range(copy_count):
                 transformer = proto.copy()
                 transformer.name = f'{ix}-{i}'

@@ -600,6 +600,22 @@ class EditableDevice(metaclass=EditableDeviceMeta):
     CLASS_NON_EDITABLE_PROPERTIES: Tuple[str, ...] = tuple()
     CLASS_PROPERTIES_WITH_PROFILE: Dict[str, str] = dict()
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Reject non-finite scalar values before they enter a device.
+
+        :param name: Device attribute being assigned.
+        :param value: Proposed attribute value.
+        :return: None.
+        :raises ValueError: When a numeric attribute is NaN or infinite.
+        """
+        if isinstance(value, (float, np.floating)):
+            if np.isfinite(value):
+                object.__setattr__(self, name, value)
+            else:
+                raise ValueError(f"Non-finite value rejected for {type(self).__name__}.{name}")
+        else:
+            object.__setattr__(self, name, value)
+
     def __init__(self,
                  name: str,
                  idtag: Union[str, None],
