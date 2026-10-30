@@ -2176,7 +2176,7 @@ class TimeDelayLogic(ProceduralLogicBase):
             source_expr=_subs_expr_like(self.source_expr, var_mapping),
             delay_expr=_subs_expr_like(self.delay_expr, var_mapping),
             name=self.name,
-            output_var_uid=_remap_var_uid( var_uid=self.output_var_uid, var_mapping=var_mapping ),
+            output_var_uid=_remap_var_uid(var_uid=self.output_var_uid, var_mapping=var_mapping),
             continuous=self.continuous,
         )
 
