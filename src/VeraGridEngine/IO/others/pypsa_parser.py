@@ -74,8 +74,8 @@ class PyPSAParser:
         # geo_crs: EPSG:4326  # general geographic projection, not used for metric measures. "EPSG:4326" is the standard used by OSM and google maps
         # distance_crs: EPSG:3857  # projection for distance measurements only. Possible recommended values are "EPSG:3857" (used by OSM and Google Maps)
         # area_crs: ESRI:54009  # projection for area measurements only. Possible recommended values are Global Mollweide "ESRI:54009"
-        self.to_latlon_converter = pyproj.Transformer.from_crs(self.srid, 4326, always_xy=False)
-        self.to_xy_converter = pyproj.Transformer.from_crs(self.srid, 3857, always_xy=False)
+        self.to_latlon_converter = pyproj.Transformer.from_crs(self.srid, 4326, always_xy=True)
+        self.to_xy_converter = pyproj.Transformer.from_crs(self.srid, 3857, always_xy=True)
 
         self.countries = self._parse_countries()
         self.buses = self._parse_buses()
@@ -129,6 +129,10 @@ class PyPSAParser:
             y = data['y']
             lon, lat = self.to_latlon_converter.transform(xx=x, yy=y)
             x2, y2 = self.to_xy_converter.transform(xx=x, yy=y)
+            lon = self._finite_float(lon, x)
+            lat = self._finite_float(lat, y)
+            x2 = self._finite_float(x2, 0.0)
+            y2 = self._finite_float(y2, 0.0)
 
             bus = Bus(name=ix,
                       Vnom=data['v_nom'],
@@ -222,13 +226,13 @@ class PyPSAParser:
                 enabled_dispatch=bool(row['committable']),
             )
 
-            elm.Cost2 = row.get('marginal_cost_quadratic', 0.0)
-            elm.startup_cost = row.get('start_up_cost', 0.0)
-            elm.shutdown_cost = row.get('shut_down_cost', 0.0)
-            elm.min_time_up = row.get('min_up_time', 0.0)
-            elm.min_time_down = row.get('min_down_time', 0.0)
-            elm.ramp_up = row.get('ramp_limit_up', 1e20)
-            elm.ramp_down = row.get('ramp_limit_down', 1e20)
+            elm.Cost2 = self._finite_float(row.get('marginal_cost_quadratic', 0.0), 0.0)
+            elm.startup_cost = self._finite_float(row.get('start_up_cost', 0.0), 0.0)
+            elm.shutdown_cost = self._finite_float(row.get('shut_down_cost', 0.0), 0.0)
+            elm.min_time_up = self._finite_float(row.get('min_up_time', 0.0), 0.0)
+            elm.min_time_down = self._finite_float(row.get('min_down_time', 0.0), 0.0)
+            elm.ramp_up = self._finite_float(row.get('ramp_limit_up', 1e20), 1e20)
+            elm.ramp_down = self._finite_float(row.get('ramp_limit_down', 1e20), 1e20)
 
             self.grid.add_generator(bus=bus, api_obj=elm)
 
@@ -412,10 +416,10 @@ class PyPSAParser:
                              bus_to=to_bus,
                              name=ix,
                              active=active,
-                             rate=data['p_nom'] * data['p_max_pu'],
-                             Pset=data['p_set'],
-                             opex=data['capital_cost'],
-                             length=data['length'])
+                             rate=self._finite_float(data['p_nom'], 0.0) * self._finite_float(data['p_max_pu'], 1.0),
+                             Pset=self._finite_float(data['p_set'], 0.0),
+                             opex=self._finite_float(data['capital_cost'], 0.0),
+                             length=self._finite_float(data['length'], 0.0))
                 )
             else:
                 self.logger.add_warning(msg="Non-electric PyPSA link not imported", device=ix)
