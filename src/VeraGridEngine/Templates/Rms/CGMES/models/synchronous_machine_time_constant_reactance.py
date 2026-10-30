@@ -186,7 +186,6 @@ def build_synchronous_machine_time_constant_reactance_template(
                 parameter_values['xQuadSubtrans'] = parameter_values['xDirectSubtrans']
             else:
                 pass
-            parameter_values['tppqo'] = 0.0
             parameter_values['saturationFactorQAxis'] = 0.0
             parameter_values['saturationFactor120QAxis'] = 0.0
         if 'saturationFactorQAxis' not in parameter_values and 'saturationFactor' in parameter_values:
@@ -680,16 +679,22 @@ def build_subtransient_machine_block(
     block.init_eqs[iq_var] = sym.imag(current_dq)
     block.init_eqs[vd_var] = vm_var * sym.sin(delta_var - va_var)
     block.init_eqs[vq_var] = vm_var * sym.cos(delta_var - va_var)
+    # The air-gap flux magnitude is rotation invariant, so derive it from the
+    # terminal phasors before the saturated q-axis angle is initialized.
     block.init_eqs[psi_airgap_var] = sym.sqrt(
-        (vq_var + iq_var * resistance_var + id_var * leakage_var) ** two
-        + (vd_var + id_var * resistance_var - iq_var * leakage_var) ** two
+        (vm_var * sym.cos(va_var) + resistance_var * current_real
+         - leakage_var * current_imaginary) ** two
+        + (vm_var * sym.sin(va_var) + resistance_var * current_imaginary
+           + leakage_var * current_real) ** two
     )
     block.init_eqs[saturation_d_var] = saturation_d_expression
     if saturation_q_var is not None:
         block.init_eqs[saturation_q_var] = saturation_q_expression
     else:
         pass
-    block.init_eqs[eq1_var] = efd_generator_base / saturation_d_expression
+    # Recover the field winding state from the terminal operating point;
+    # deriving it from Efd would cycle through Efd's own initializer.
+    block.init_eqs[eq1_var] = eq_subtransient_var + id_var * xd_damper_subtransient
     block.init_eqs[eq2_var] = sym.Const(0.0)
     block.init_eqs[ed1_var] = sym.Const(0.0)
     block.init_eqs[ed2_var] = sym.Const(0.0)

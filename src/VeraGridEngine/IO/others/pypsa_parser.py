@@ -66,7 +66,7 @@ class PyPSAParser:
         self.logger = logger
 
         self.nt = len(pypsa_grid.snapshots)
-        start_time = self._parse_date(pypsa_grid.meta['snapshots']['start'])
+        start_time = pypsa_grid.snapshots[0].to_pydatetime()
         self.grid.create_profiles(self.nt, 1, 'h', start_time)  # todo: don't assume hourly intervals
 
         self.srid = self.pypsa_grid.srid  # EPSG number
@@ -104,7 +104,7 @@ class PyPSAParser:
         :return: a mapping from country name to VeraGrid `Country` objects.
         """
         by_name = {}
-        for name in self.pypsa_grid.meta['countries']:
+        for name in self.pypsa_grid.meta.get('countries', list()):
             country = Country(name)
             self.grid.add_country(country)
             by_name[name] = country
@@ -121,7 +121,8 @@ class PyPSAParser:
             active = self._is_active(data)
             is_slack = data['control'] == 'Slack'  # otherwise 'PQ' or 'PV'
             is_dc = data['carrier'] == 'DC'
-            country = self.countries[data['country']]
+            country_name = data.get('country', None)
+            country = self.countries.get(country_name, None)
 
             # the longitude and latitude come stored in x, y depending on the projection (self.srid)
             x = data['x']
@@ -403,17 +404,21 @@ class PyPSAParser:
         for ix, data in self.pypsa_grid.links.iterrows():
             from_bus = self.buses[data['bus0']]
             to_bus = self.buses[data['bus1']]
-            active = self._is_active(data)
-            self.grid.add_hvdc(
-                HvdcLine(bus_from=from_bus,
-                         bus_to=to_bus,
-                         name=ix,
-                         active=active,
-                         rate=data['p_nom'] * data['p_max_pu'],
-                         Pset=data['p_set'],
-                         opex=data['capital_cost'],
-                         length=data['length'])
-            )
+            carrier = str(data['carrier']).lower()
+            if carrier in ['', 'dc', 'hvdc']:
+                active = self._is_active(data)
+                self.grid.add_hvdc(
+                    HvdcLine(bus_from=from_bus,
+                             bus_to=to_bus,
+                             name=ix,
+                             active=active,
+                             rate=data['p_nom'] * data['p_max_pu'],
+                             Pset=data['p_set'],
+                             opex=data['capital_cost'],
+                             length=data['length'])
+                )
+            else:
+                self.logger.add_warning(msg="Non-electric PyPSA link not imported", device=ix)
 
     def _parse_transformer_types(self) -> Dict[str, TransformerType]:
         """

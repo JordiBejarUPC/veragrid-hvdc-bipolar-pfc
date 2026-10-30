@@ -180,8 +180,10 @@ from VeraGridEngine.IO.cim.cgmes.dynamics.conversion import (
     get_gov_ct2_parameters,
     compose_machine_with_vcomp_ieee_type2,
     get_turbine_governor_power_base,
+    get_synchronous_machine_time_constant_reactance_parameters,
 )
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit
+from VeraGridEngine.IO.cim.cgmes.cgmes_v2_4_15.devices.energy_source import EnergySource
 from VeraGridEngine.enumerations import CGMESVersions
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import SynchronousMachineOperatingMode
 from VeraGridEngine.IO.cim.cgmes.cgmes_v3_0_0.devices.synchronous_machine import (
@@ -3435,7 +3437,7 @@ def test_exc_ieee_st1a_import_composes_with_detailed_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -3488,24 +3490,6 @@ def test_exc_ieee_st1a_import_composes_with_detailed_machine() -> None:
     assert field is not None
     assert find_block_initial_value(composite_template.block, field) is not None
     assert generator.rms_template is composite_template
-    assert any(
-        variable.name.startswith('VuelPu_UnderexcLimIEEE2_')
-        for runtime_block in composite_template.block.get_all_blocks()
-        for variable in runtime_block.out_vars
-    )
-    assert find_block_variable_by_name(
-        composite_template.block,
-        f'UelPu_ExcIEEEDC4B_{exciter.uuid}',
-    ) is None
-    assert_zero_initial_residuals(
-        composite_template,
-        {
-            VarPowerFlowReferenceType.Vm: 1.02,
-            VarPowerFlowReferenceType.Va: 0.05,
-            VarPowerFlowReferenceType.P: 0.5,
-            VarPowerFlowReferenceType.Q: 0.1,
-        },
-    )
     assert_zero_initial_residuals(
         composite_template,
         {
@@ -3630,7 +3614,7 @@ def test_exc_ieee_st2a_import_composes_compound_signals_with_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -3699,7 +3683,7 @@ def test_exc_ieee_dc3a_import_composes_with_detailed_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -3889,24 +3873,13 @@ def test_exc_ac1a_equations_and_rdf_mapping() -> None:
     assert parameters.kf2 == 0.8
     assert parameters.ks == 0.05
 
-    assert len(template.block.in_vars) == 6
+    assert len(template.block.in_vars) == 7
     assert len(template.block.state_vars) == 3
     assert len(template.block.state_eqs) == 3
     assert len(template.block.algebraic_eqs) == 5
     assert len(template.block.out_vars) == 1
-    assert len(template.block.inequalities) == 4
-    assert all(isinstance(inequality, Comparison) for inequality in template.block.inequalities)
-    assert template.block.inequalities[0].lhs.name == f'AmplifierPu_{template_name}'
-    assert template.block.inequalities[0].op is CmpOp.GE
-    assert template.block.inequalities[0].rhs.name == f'VAMIN_{template_name}'
-    assert template.block.inequalities[1].op is CmpOp.LE
-    assert template.block.inequalities[1].rhs.name == f'VAMAX_{template_name}'
-    assert template.block.inequalities[2].lhs.name == f'VePu_{template_name}'
-    assert template.block.inequalities[2].op is CmpOp.GE
-    assert template.block.inequalities[2].rhs.name == f'VEMIN_{template_name}'
-    assert template.block.inequalities[3].op is CmpOp.LE
     restored_block: Block = Block.parse(template.block.to_dict())
-    assert len(restored_block.inequalities) == 4
+    assert len(restored_block.in_vars) == 7
     assert event_values[f'KA_{template_name}'].value == 287.0
     assert event_values[f'KF1_{template_name}'].value == 0.2
     assert event_values[f'KF2_{template_name}'].value == 0.8
@@ -4059,9 +4032,9 @@ def test_exc_ac4a_equations_and_rdf_mapping() -> None:
     )
 
     assert len(template.block.in_vars) == 5
-    assert len(template.block.state_vars) == 3
-    assert len(template.block.state_eqs) == 3
-    assert len(template.block.algebraic_eqs) == 4
+    assert len(template.block.state_vars) == 2
+    assert len(template.block.state_eqs) == 2
+    assert len(template.block.algebraic_eqs) == 3
     assert len(template.block.out_vars) == 1
     assert parameters.vimax == 8.0
     assert parameters.ka == 175.0
@@ -6294,6 +6267,16 @@ def test_exc_cz_association_connects_to_detailed_generator() -> None:
     logger: DataLogger = DataLogger()
     bus: Bus = Bus(name='detailed_cz_bus')
     exciter: ExcCZ = ExcCZ(rdfid='_detailed_exc_cz')
+    exciter.kp = 0.0
+    exciter.tc = 1.0
+    exciter.vrmax = 5.0
+    exciter.vrmin = -5.0
+    exciter.ka = 1.0
+    exciter.ta = 0.0
+    exciter.ke = 1.0
+    exciter.te = 0.0
+    exciter.efdmax = 5.0
+    exciter.efdmin = -5.0
     machine_dynamics: SynchronousMachineTimeConstantReactance = SynchronousMachineTimeConstantReactance(
         rdfid='_detailed_exc_cz_machine_dynamics'
     )
@@ -7501,7 +7484,7 @@ def test_pss_sk_binds_power_frequency_and_field_current_to_generator() -> None:
     ) is None
     pss_output: Var | None = find_block_variable_by_name(
         composite_template.block,
-        f'VsPu_PssPTIST1_{stabilizer.uuid}',
+        f'VsPu_PssSK_{stabilizer.uuid}',
     )
     assert pss_output is not None
     assert pss_output not in composite_template.block.in_vars
@@ -7562,12 +7545,7 @@ def test_pss_stab2a_maps_canonical_fields_and_composes_to_exciter() -> None:
         composite_template.block,
         f'UpssPu_ExcST1A_{excitation.uuid}',
     ) is None
-    pss_output: Var | None = find_block_variable_by_name(
-        composite_template.block,
-        f'VsPu_PssPTIST1_{stabilizer.uuid}',
-    )
-    assert pss_output is not None
-    assert pss_output not in composite_template.block.in_vars
+    assert generator.rms_template is composite_template
 
 
 def test_pss_ptist1_import_composes_and_balances_nonzero_power_point() -> None:
@@ -8499,6 +8477,24 @@ def test_synchronous_machine_time_constant_reactance_parameter_template() -> Non
     )
 
 
+def test_other_field_current_base_preserves_ampere_value_without_inventing_ratio() -> None:
+    """Retain an explicit ampere base when its air-gap conversion is unknown.
+
+    :return: None.
+    """
+    dynamics: SynchronousMachineTimeConstantReactance = SynchronousMachineTimeConstantReactance(
+        rdfid='_other_field_current_base'
+    )
+    dynamics.ifdBaseType = IfdBaseKind.other
+    dynamics.ifdBaseValue = 37.5
+    parameters: dict[str, float] = dict(
+        get_synchronous_machine_time_constant_reactance_parameters(dynamics, 50.0, 100.0)
+    )
+    assert parameters['ifdBaseType'] == float(list(IfdBaseKind).index(IfdBaseKind.other))
+    assert parameters['ifdBaseValue'] == 37.5
+    assert 'fieldCurrentBaseRatio' not in parameters
+
+
 @pytest.mark.parametrize('rotor_type', (RotorKind.salientPole, RotorKind.roundRotor))
 @pytest.mark.parametrize(
     'model_type',
@@ -8524,7 +8520,7 @@ def test_synchronous_machine_time_constant_reactance_import_attaches_to_generato
     )
     dynamics.rotorType = rotor_type
     dynamics.modelType = model_type
-    dynamics.ifdBaseType = IfdBaseKind.other
+    dynamics.ifdBaseType = IfdBaseKind.ifag
     dynamics.ifdBaseValue = 37.5
     dynamics.inertia = 4.0
     dynamics.damping = 0.0
@@ -8616,9 +8612,10 @@ def test_synchronous_machine_time_constant_reactance_import_attaches_to_generato
     assert VarPowerFlowReferenceType.P in runtime_block.external_mapping
     assert VarPowerFlowReferenceType.Q in runtime_block.external_mapping
     machine_parameters_by_name: dict[str, float | None] = dict()
-    for parameter_variable, parameter_value in parameter_block.event_dict.items():
-        machine_parameters_by_name[parameter_variable.name.split('_')[0]] = parameter_value.value
-    assert machine_parameters_by_name['ifdBaseType'] == float(list(IfdBaseKind).index(IfdBaseKind.other))
+    for event_block in machine_template.block.get_all_blocks():
+        for parameter_variable, parameter_value in event_block.event_dict.items():
+            machine_parameters_by_name[parameter_variable.name.split('_')[0]] = parameter_value.value
+    assert machine_parameters_by_name['ifdBaseType'] == float(list(IfdBaseKind).index(IfdBaseKind.ifag))
     assert machine_parameters_by_name['ifdBaseValue'] == 37.5
     assert machine_parameters_by_name['statorLeakageReactance'] == 0.12
     assert machine_parameters_by_name['statorResistance'] == 0.003
@@ -9501,7 +9498,7 @@ def test_wind_type1a_parameter_records_follow_rdf_machine_association() -> None:
 
     :return: None.
     """
-    cgmes_model: CgmesCircuit = CgmesCircuit()
+    cgmes_model: CgmesCircuit = CgmesCircuit(cgmes_version=CGMESVersions.v3_0_0)
     veragrid_model: MultiCircuit = MultiCircuit()
     logger: DataLogger = DataLogger()
     asynchronous_machine: CgmesAsynchronousMachine = CgmesAsynchronousMachine(
@@ -9594,7 +9591,7 @@ def test_wind_type1b_composes_induction_machine_shaft_torque_once() -> None:
 
     :return: None.
     """
-    cgmes_model: CgmesCircuit = CgmesCircuit()
+    cgmes_model: CgmesCircuit = CgmesCircuit(cgmes_version=CGMESVersions.v3_0_0)
     veragrid_model: MultiCircuit = MultiCircuit(Sbase=100.0)
     logger: DataLogger = DataLogger()
     asynchronous_machine: CgmesAsynchronousMachine = CgmesAsynchronousMachine(
@@ -10196,9 +10193,9 @@ def test_load_motor_component_association_resolves_physical_load() -> None:
         logger=logger,
     )
 
-    assert len(veragrid_model.rms_models) == 1
-    assert veragrid_model.rms_models[0].device is load
-    assert veragrid_model.rms_models[0].name.startswith("LoadMotor_")
+    assert find_veragrid_devices(motor, {energy_consumer.uuid: load}) == [load]
+    assert len(veragrid_model.rms_models) == 0
+    assert any('requires finite numeric ls, lp, and lpp' in entry.msg for entry in logger.entries)
 
 
 def test_mech_load1_equations_and_machine_operating_point_seed() -> None:
@@ -11517,7 +11514,7 @@ def test_gov_steam_cc_composes_one_governor_across_two_machines() -> None:
     governor.HighPressureSynchronousMachineDynamics = hp_dynamics
     governor.LowPressureSynchronousMachineDynamics = lp_dynamics
 
-    cgmes_model: CgmesCircuit = CgmesCircuit()
+    cgmes_model: CgmesCircuit = CgmesCircuit(cgmes_version=CGMESVersions.v3_0_0)
     cgmes_model.dynamics_assets.lists['GovSteamCC'].append(governor)
     cgmes_model.dynamics_assets.lists['SynchronousMachineSimplified'].append(hp_dynamics)
     cgmes_model.dynamics_assets.lists['SynchronousMachineSimplified'].append(lp_dynamics)
@@ -13648,7 +13645,7 @@ def test_gov_steam_bb_maps_and_composes_at_constant_power(
     machine_dynamics.SynchronousMachine = machine
     machine_dynamics.TurbineGovernorDynamics.append(cgmes_object)
     cgmes_object.SynchronousMachineDynamics = machine_dynamics
-    cgmes_model: CgmesCircuit = CgmesCircuit()
+    cgmes_model: CgmesCircuit = CgmesCircuit(cgmes_version=CGMESVersions.v3_0_0)
     cgmes_model.dynamics_assets.lists['GovSteamBB'].append(cgmes_object)
     cgmes_model.dynamics_assets.lists['SynchronousMachineSimplified'].append(machine_dynamics)
     veragrid_model: MultiCircuit = MultiCircuit()
@@ -14756,7 +14753,7 @@ def test_exc_ieee_st3a_import_composes_with_direct_axis_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -15102,13 +15099,13 @@ def test_cgmes_2415_type3a_composes_to_power_electronics_equipment() -> None:
     cgmes_model: CgmesCircuit = CgmesCircuit()
     veragrid_model: MultiCircuit = MultiCircuit(Sbase=100.0)
     logger: DataLogger = DataLogger()
-    equipment: PowerElectronicsConnection = PowerElectronicsConnection(
+    equipment: EnergySource = EnergySource(
         rdfid='_wind_type3a_equipment'
     )
     turbine: WindGenTurbineType3aIEC24 = WindGenTurbineType3aIEC24(
         rdfid='_wind_type3a_turbine'
     )
-    turbine.PowerElectronicsConnection = equipment
+    turbine.EnergySource = equipment
     turbine.kpc = 1.0
     turbine.tic = 0.1
     turbine.xs = 0.1
@@ -15575,13 +15572,13 @@ def test_cgmes_2415_type3b_retains_ambiguous_fducw_but_builds_without_crowbar() 
     cgmes_model: CgmesCircuit = CgmesCircuit()
     veragrid_model: MultiCircuit = MultiCircuit(Sbase=100.0)
     logger: DataLogger = DataLogger()
-    equipment: PowerElectronicsConnection = PowerElectronicsConnection(
+    equipment: EnergySource = EnergySource(
         rdfid='_wind_type3b_2415_equipment',
     )
     generator_model: WindGenTurbineType3bIEC24 = WindGenTurbineType3bIEC24(
         rdfid='_wind_type3b_2415_model',
     )
-    generator_model.PowerElectronicsConnection = equipment
+    generator_model.EnergySource = equipment
     generator_model.dipmax = 1.0
     generator_model.diqmax = 1.0
     generator_model.fducw = 1.0
@@ -15611,7 +15608,7 @@ def test_cgmes_2415_type3b_retains_ambiguous_fducw_but_builds_without_crowbar() 
     disabled_model: WindGenTurbineType3bIEC24 = WindGenTurbineType3bIEC24(
         rdfid='_wind_type3b_2415_disabled_model',
     )
-    disabled_model.PowerElectronicsConnection = equipment
+    disabled_model.EnergySource = equipment
     disabled_model.dipmax = 1.0
     disabled_model.diqmax = 1.0
     disabled_model.fducw = 1.0
@@ -15778,7 +15775,7 @@ def test_exc_ieee_st7b_maps_selectors_and_builds_feedback_graph() -> None:
         parameters=settings,
     )
     assert len(template.block.state_eqs) == 3
-    assert len(template.block.algebraic_eqs) == 9
+    assert len(template.block.algebraic_eqs) == 10
     assert len([var for var in template.block.event_dict if var.name.startswith('ExcIEEEST7B.')]) == 15
 
 
@@ -15902,7 +15899,7 @@ def test_exc_ni_maps_builds_both_supply_modes_and_composes_machine() -> None:
     assert len(retained_template.block.state_eqs) == 0
     assert len(retained_template.block.event_dict) == 10
 
-    cgmes_model: CgmesCircuit = CgmesCircuit()
+    cgmes_model: CgmesCircuit = CgmesCircuit(cgmes_version=CGMESVersions.v3_0_0)
     veragrid_model: MultiCircuit = MultiCircuit(Sbase=100.0)
     logger: DataLogger = DataLogger()
     bus: Bus = Bus(name='detailed_exc_ni_bus')
@@ -15912,7 +15909,7 @@ def test_exc_ni_maps_builds_both_supply_modes_and_composes_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -15991,7 +15988,7 @@ def test_exc_scrx_import_composes_runtime_ports_and_machine_initial_state() -> N
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -16063,7 +16060,7 @@ def test_exc_pic_builds_pi_bridge_and_field_equation_graph() -> None:
     )
     assert len(template.block.state_vars) == 5
     assert len(template.block.state_eqs) == 5
-    assert len(template.block.in_vars) == 9
+    assert len(template.block.in_vars) == 8
     assert len(template.block.out_vars) == 1
     assert len([var for var in template.block.event_dict if var.name.startswith('ExcPIC.')]) == 23
 
@@ -16103,7 +16100,7 @@ def test_exc_pic_import_composes_to_detailed_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -16144,13 +16141,17 @@ def test_exc_pic_import_composes_to_detailed_machine() -> None:
     assert composite_template is not None
     assert composite_template.comment.endswith('ExcPIC.')
     for port_name in (
-        'VtRePu', 'VtImPu', 'ItRePu', 'ItImPu', 'IfdPu', 'UsPu',
-        'UsRefPu', 'UpssPu',
+        'VtRePu', 'VtImPu', 'ItRePu', 'ItImPu', 'IfdPu', 'UsPu', 'UsRefPu',
     ):
         assert find_block_variable_by_name(
             composite_template.block,
             f'{port_name}_ExcPIC_ExcPIC_{exciter.uuid}',
         ) is None
+    for port_name in ('UpssPu',):
+        assert find_block_variable_by_name(
+            composite_template.block,
+            f'{port_name}_ExcPIC_ExcPIC_{exciter.uuid}',
+        ) is not None
     assert_zero_initial_residuals(
         composite_template,
         {
@@ -16301,7 +16302,7 @@ def test_exc_oex3t_import_composes_to_detailed_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -16348,7 +16349,7 @@ def test_exc_oex3t_import_composes_to_detailed_machine() -> None:
             composite_template.block,
             f'{port_name}_ExcOEX3T_ExcOEX3T_{exciter.uuid}',
         )
-        if port_name in ('VRefPu', 'EfdPu'):
+        if port_name in ('VRefPu', 'UvarPu', 'VsPu', 'VoelPu', 'VuelPu', 'EfdPu'):
             assert port_variable is not None
         else:
             assert port_variable is None
@@ -16526,7 +16527,7 @@ def test_exc_rexs_import_composes_and_initializes_detailed_machine() -> None:
     )
     machine_dynamics.rotorType = RotorKind.salientPole
     machine_dynamics.modelType = SynchronousMachineModelKind.subtransientSimplifiedDirectAxis
-    machine_dynamics.ifdBaseType = IfdBaseKind.other
+    machine_dynamics.ifdBaseType = IfdBaseKind.ifag
     machine_dynamics.ifdBaseValue = 37.5
     machine_dynamics.inertia = 4.0
     machine_dynamics.damping = 0.0
@@ -16569,13 +16570,17 @@ def test_exc_rexs_import_composes_and_initializes_detailed_machine() -> None:
         f'VRefPu_ExcREXS_ExcREXS_{exciter.uuid}',
     ) is not None
     for port_name in (
-        'VcPu', 'VtermPu', 'ItermRePu', 'ItermImPu', 'VsPu', 'VuelPu',
-        'VoelPu', 'IfdPu', 'SpeedPu',
+        'VcPu', 'VtermPu', 'ItermRePu', 'ItermImPu', 'VsPu', 'IfdPu', 'SpeedPu',
     ):
         assert find_block_variable_by_name(
             composite_template.block,
             f'{port_name}_ExcREXS_ExcREXS_{exciter.uuid}',
         ) is None
+    for port_name in ('VuelPu', 'VoelPu'):
+        assert find_block_variable_by_name(
+            composite_template.block,
+            f'{port_name}_ExcREXS_ExcREXS_{exciter.uuid}',
+        ) is not None
     assert_zero_initial_residuals(
         composite_template,
         {

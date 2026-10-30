@@ -6464,6 +6464,7 @@ def convert_cgmes_dynamics(
                                     composite_template = compose_detailed_machine_with_exc_ieee_st5b(
                                         machine_template=attached_machine_template,
                                         exciter_template=exciter_template,
+                                        parameters=get_exc_ieee_st5b_parameters(excitation_model),
                                     )
                                 elif isinstance(excitation_model, (ExcIEEEST7B, ExcST7B)):
                                     composite_template = compose_detailed_machine_with_exc_ieee_st7b(
@@ -6475,6 +6476,7 @@ def convert_cgmes_dynamics(
                                     composite_template = compose_detailed_machine_with_exc_ni(
                                         machine_template=attached_machine_template,
                                         exciter_template=exciter_template,
+                                        parameters=get_exc_ni_parameters(excitation_model),
                                     )
                                 elif isinstance(excitation_model, ExcOEX3T):
                                     composite_template = compose_detailed_machine_with_exc_oex3t(
@@ -6509,6 +6511,12 @@ def convert_cgmes_dynamics(
                                         machine_template=attached_machine_template,
                                         exciter_template=exciter_template,
                                         parameters=get_exc_ieee_ac3a_parameters(excitation_model),
+                                    )
+                                elif isinstance(excitation_model, ExcIEEEST1A):
+                                    composite_template = compose_detailed_machine_with_ieee_ac_exciter(
+                                        machine_template=attached_machine_template,
+                                        exciter_template=exciter_template,
+                                        parameters=get_exc_ieee_st1a_parameters(excitation_model),
                                     )
                                 else:
                                     composite_template = compose_detailed_machine_with_ieee_ac_exciter(
@@ -6567,11 +6575,12 @@ def convert_cgmes_dynamics(
                                     veragrid_model.add_rms_model(composite_template)
                                     attached_exciter_device.rms_template = composite_template
                                 else:
+                                    # Type F/J machine selectors omit the field-current
+                                    # feedback required by this exciter. Keep its graph
+                                    # available without inventing that machine port.
+                                    exciter_template.device = attached_exciter_device
                                     logger.add_warning(
-                                        msg=(
-                                            "CGMES ExcIEEEAC1A machine ports could not be composed; "
-                                            "the standalone exciter remains attached"
-                                        ),
+                                        msg="CGMES machine selector does not provide the complete ExcIEEEAC1A feedback ports; standalone exciter retained",
                                         device=excitation_model.rdfid,
                                         device_class=excitation_model.__class__.__name__,
                                     )
@@ -10614,9 +10623,21 @@ def compose_wind_type1or2_components(
         machine_voltage_d = find_block_variable_by_name(
             composite_template.block, f'VdPu_{machine_template.name}',
         )
+        if machine_voltage_d is None:
+            machine_voltage_d = find_block_variable_by_name(
+                composite_template.block, f'VdNetworkPu_{machine_template.name}',
+            )
+        else:
+            pass
         machine_voltage_q = find_block_variable_by_name(
             composite_template.block, f'VqPu_{machine_template.name}',
         )
+        if machine_voltage_q is None:
+            machine_voltage_q = find_block_variable_by_name(
+                composite_template.block, f'VqNetworkPu_{machine_template.name}',
+            )
+        else:
+            pass
         machine_current_d = find_block_variable_by_name(
             composite_template.block, f'IrPu_{machine_template.name}',
         )
@@ -15234,8 +15255,6 @@ def compose_simplified_machines_with_gov_steam_cc(
                 return None
         else:
             return None
-    else:
-        return None
         hp_reference_block: Block
         for hp_reference_block in hp_template.block.get_all_blocks():
             reference_variable: Var
@@ -15252,6 +15271,9 @@ def compose_simplified_machines_with_gov_steam_cc(
         hp_template.comment = 'CGMES GovSteamCC HP machine with the shared governor states.'
         lp_template.comment = 'CGMES GovSteamCC LP machine linked to the HP governor root.'
         return hp_template, lp_template
+    else:
+        return None
+
 def connect_gov_steam_cc_runtime_roots(
         high_pressure_device: Generator,
         low_pressure_device: Generator,
@@ -16720,7 +16742,7 @@ def compose_detailed_machine_with_exc_sexs(
 def compose_detailed_machine_with_ieee_ac_exciter(
         machine_template: RmsModelTemplate,
         exciter_template: RmsModelTemplate,
-        parameters: ExcIEEEAC1AParameters | ExcIEEEAC3AParameters | None = None,
+        parameters: ExcIEEEAC1AParameters | ExcIEEEAC3AParameters | ExcIEEEST1AParameters | None = None,
 ) -> RmsModelTemplate | None:
     """Bind IEEE AC1A-family voltage, field-current, and field-voltage ports.
 
@@ -16846,6 +16868,37 @@ def compose_detailed_machine_with_ieee_ac_exciter(
                     terminal_voltage=machine_voltage,
                     field_output=machine_field_voltage_initial,
                 )
+            else:
+                pass
+            if (
+                    isinstance(parameters, ExcIEEEST1AParameters)
+                    and machine_field_current_initial is not None
+                    and parameters.ka != 0.0
+            ):
+                regulator_target: Expr = (
+                    machine_field_voltage_initial
+                    + Const(parameters.klr)
+                    * sym.max(machine_field_current_initial - Const(parameters.ilr), Const(0.0))
+                )
+                regulator_input: Expr = regulator_target / Const(parameters.ka)
+                initial_values: tuple[tuple[str, Expr], ...] = (
+                    (f'UsRefPu_{exciter_template.name}', machine_voltage + regulator_input),
+                    (f'RegulatorInputPu_{exciter_template.name}', regulator_input),
+                    (f'LeadLag1Pu_{exciter_template.name}', regulator_input),
+                    (f'LeadLag1PuState_{exciter_template.name}', regulator_input),
+                    (f'LeadLag2Pu_{exciter_template.name}', regulator_input),
+                    (f'LeadLag2PuState_{exciter_template.name}', regulator_input),
+                    (f'RegulatorStagePu_{exciter_template.name}', regulator_target),
+                    (f'RegulatorOutputPu_{exciter_template.name}', regulator_target),
+                    (f'FeedbackPuMemory_{exciter_template.name}', machine_field_voltage_initial),
+                )
+                for runtime_block in composite_template.block.get_all_blocks():
+                    for initial_variable in runtime_block.init_eqs:
+                        for variable_name, initial_value in initial_values:
+                            if initial_variable.name == variable_name:
+                                runtime_block.init_eqs[initial_variable] = initial_value
+                            else:
+                                pass
             else:
                 pass
         else:
@@ -17670,10 +17723,6 @@ def compose_detailed_machine_with_exc_ieee_st2a(
             composite_template.block,
             machine_field_voltage,
         )
-        if machine_voltage_initial is None:
-            machine_voltage_initial = machine_voltage
-        else:
-            pass
         connect_cgmes_runtime_blocks(
             block=composite_template.block,
             variables_to_substitute=[
@@ -18075,11 +18124,13 @@ def compose_detailed_machine_with_exc_rqb(
 def compose_detailed_machine_with_exc_ni(
         machine_template: RmsModelTemplate,
         exciter_template: RmsModelTemplate,
+        parameters: ExcNIParameters,
 ) -> RmsModelTemplate | None:
     """Connect terminal/independent EXNI supply and field feedback ports.
 
     :param machine_template: Equation-backed direct-axis machine graph.
     :param exciter_template: Standalone CGMES ExcNI graph.
+    :param parameters: Canonical bridge supply and amplifier settings.
     :return: Composite graph, or ``None`` when machine ports are unavailable.
     """
     composite_name: str = f'{machine_template.name}_with_{exciter_template.name}'
@@ -18136,11 +18187,29 @@ def compose_detailed_machine_with_exc_ni(
             ],
         )
         if machine_efd_initial is not None:
+            regulator_initial: Expr = (
+                machine_efd_initial if parameters.bus_fed_selector
+                else machine_efd_initial / machine_voltage
+            )
+            initial_values: tuple[tuple[str, Expr], ...] = (
+                (f'MeasuredPu_{exciter_template.name}', machine_voltage),
+                (f'RatePuMemory_{exciter_template.name}', regulator_initial),
+                (f'RawRegulatorPu_{exciter_template.name}', regulator_initial),
+                (f'LimitedRegulatorPu_{exciter_template.name}', regulator_initial),
+                (f'UsRefPu_{exciter_template.name}',
+                 machine_voltage + regulator_initial / Const(parameters.ka)),
+            )
             for runtime_block in composite_template.block.get_all_blocks():
                 if exciter_field_voltage in runtime_block.out_vars:
                     runtime_block.init_eqs[exciter_field_voltage] = machine_efd_initial
                 else:
                     pass
+                for variable_name, initial_value in initial_values:
+                    for initial_variable in runtime_block.init_eqs:
+                        if initial_variable.name == variable_name:
+                            runtime_block.init_eqs[initial_variable] = initial_value
+                        else:
+                            pass
         else:
             pass
         composite_template.comment = 'CGMES direct-axis synchronous machine with ExcNI.'
@@ -19338,11 +19407,13 @@ def initialize_cgmes_exc_st6b_control_states(
 def compose_detailed_machine_with_exc_ieee_st5b(
         machine_template: RmsModelTemplate,
         exciter_template: RmsModelTemplate,
+        parameters: ExcIEEEST5BParameters,
 ) -> RmsModelTemplate | None:
     """Connect ST5B sensing, field current, and absent limiter pass-throughs.
 
     :param machine_template: Equation-backed direct-axis machine graph.
     :param exciter_template: Standalone CGMES ST5B graph.
+    :param parameters: Canonical regulator and field-current coefficients.
     :return: Composite graph, or ``None`` when machine ports are unavailable.
     """
     composite_name: str = f'{machine_template.name}_with_{exciter_template.name}'
@@ -19414,6 +19485,10 @@ def compose_detailed_machine_with_exc_ieee_st5b(
             composite_template.block,
             machine_field_voltage,
         )
+        machine_ifd_initial: Expr | Const | None = find_block_initial_value(
+            composite_template.block,
+            machine_field_current,
+        )
         connect_cgmes_runtime_blocks(
             block=composite_template.block,
             variables_to_substitute=[
@@ -19433,6 +19508,35 @@ def compose_detailed_machine_with_exc_ieee_st5b(
                     runtime_block.init_eqs[exciter_field_voltage] = machine_efd_initial
                 else:
                     pass
+            if machine_ifd_initial is not None:
+                channel_initial: Expr = (
+                    machine_efd_initial + Const(parameters.kc) * machine_ifd_initial
+                ) / Const(parameters.kr)
+                for runtime_block in composite_template.block.get_all_blocks():
+                    for initial_variable in runtime_block.init_eqs:
+                        if initial_variable.name.startswith('UsRefPu_'):
+                            runtime_block.init_eqs[initial_variable] = machine_voltage + channel_initial
+                        elif (
+                                initial_variable.name.startswith((
+                                    'PreMinimumPu_', 'PreMaximumPu_', 'CommonDemandPu_',
+                                    'NormalFirstPu_', 'NormalChannelPu_', 'MinimumFirstPu_',
+                                    'MinimumChannelPu_', 'MaximumFirstPu_', 'MaximumChannelPu_',
+                                    'SelectedDemandPu_',
+                                ))
+                                or (
+                                    'PuMemory_' in initial_variable.name
+                                    and initial_variable.name.startswith(('Normal', 'Minimum', 'Maximum'))
+                                )
+                        ):
+                            runtime_block.init_eqs[initial_variable] = channel_initial
+                        elif initial_variable.name.startswith((
+                                'FieldForcingPu_', 'FieldMemoryPu_',
+                        )):
+                            runtime_block.init_eqs[initial_variable] = machine_efd_initial
+                        else:
+                            pass
+            else:
+                pass
         else:
             pass
         composite_template.comment = 'CGMES direct-axis synchronous machine with ExcIEEEST5B.'
@@ -24397,9 +24501,15 @@ def seed_type_fj_govsteam0_from_machine_torque(
         if torque_initial is not None and len(reference_ports) == 1:
             reference_block: Block = reference_ports[0][0]
             reference_port: Var = reference_ports[0][1]
-            reference_block.init_eqs[reference_port] = (
-                torque_initial / Const(governor_power_scale)
-            )
+            governor_power_initial: Expr = torque_initial / Const(governor_power_scale)
+            for runtime_block in composite_block.get_all_blocks():
+                for initial_variable in runtime_block.init_eqs:
+                    if initial_variable == reference_port or initial_variable.name.startswith((
+                            'ValvePu_', 'TurbineLagPu_', 'PmPu_',
+                    )):
+                        runtime_block.init_eqs[initial_variable] = governor_power_initial
+                    else:
+                        pass
             return True
         else:
             return False
@@ -27937,7 +28047,7 @@ def initialize_governor_power_reference(
                         elif variable_name.startswith('TurbinePowerPu_'):
                             initial_value = operating_power
                         elif variable_name.startswith('TurbinePowerPuState_'):
-                            initial_value = ggov1.kturb * (fuel_initial - ggov1.wfnl)
+                            initial_value = ggov2.kturb * (fuel_initial - ggov2.wfnl)
                         elif variable_name.startswith('PmPu_'):
                             initial_value = operating_power
                         else:
@@ -27949,7 +28059,7 @@ def initialize_governor_power_reference(
                                 'PeMeasuredPu_', 'PmwSetPu_', 'MwIntegralPu_',
                                 'SpeedErrorPu_', 'LoadErrorPu_', 'LoadDemandPu_',
                                 'LoadIntegralPu_', 'FrequencyFuelCeilingPu_',
-                                'TurbinePowerPu_', 'PmPu_',
+                                'TurbinePowerPu_', 'TurbinePowerPuState_', 'PmPu_',
                         )):
                             if variable_name.startswith('PRefPu_'):
                                 initial_value = reference_pu
@@ -27986,7 +28096,7 @@ def initialize_governor_power_reference(
                         fuel_initial / ggov1.kpgov if ggov1.kigov == 0.0 else 0.0
                     )
                     reference_pu = (
-                        operating_speed_pu
+                        operating_speed_pu - 1.0
                         + ggov1.r * droop_feedback
                         + proportional_error
                     )
@@ -28355,7 +28465,7 @@ def initialize_governor_power_reference(
                         gate_position: float = operating_point[0]
                         turbine_flow_value: float = operating_point[1]
                         if weh.feedbackSignal:
-                            reference_pu = (1.0 + weh.rpg) * gate_position
+                            reference_pu = weh.rpg * gate_position
                         else:
                             reference_pu = (
                                 weh.rpp * electrical_operating_power + weh.rpg * gate_position

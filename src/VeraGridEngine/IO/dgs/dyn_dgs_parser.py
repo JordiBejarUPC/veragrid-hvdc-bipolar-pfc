@@ -1470,9 +1470,10 @@ class DynDgsParser:
 
         if self.dynamic_simulation_mode not in {
             DynamicSimulationMode.RMS,
+            DynamicSimulationMode.EMT,
         }:
             self.logger.add_error(
-                msg="DGS dynamic model import requires RMS mode",
+                msg="DGS dynamic model import requires RMS or EMT mode",
                 value=self.dynamic_simulation_mode,
             )
             return

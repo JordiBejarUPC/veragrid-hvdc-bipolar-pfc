@@ -23,7 +23,7 @@ from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.sparse_solve import solve_sparse_system_once
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Const, Expr, Var
 from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType
 
 
@@ -735,6 +735,75 @@ def run_rms_consistent_initialization(
     accepted: bool = bool(
         converged and np.all(np.isfinite(x)) and np.all(np.isfinite(original_residual))
         and original_residual_norm <= options.tolerance)
+    exc_ac3a_outside_bounds: bool = False
+    if accepted:
+        # The AC3A field and amplifier stops are operating-point constraints.
+        # Check the solved candidate before it replaces the prepared snapshot.
+        exc_ac3a_blocks: List[Block] = list()
+        for runtime_block in problem.sys_block.get_all_blocks():
+            if runtime_block.name.startswith('ExcAC3A_'):
+                exc_ac3a_blocks.append(runtime_block)
+            else:
+                pass
+        if len(exc_ac3a_blocks) > 0:
+            bound_values: Dict[int, float] = dict()
+            for variable_collection in (problem.state_vars, problem.algebraic_vars):
+                for variable in variable_collection:
+                    variable_index: int | None = problem.uid2idx_vars.get(variable.uid, None)
+                    if variable_index is not None:
+                        bound_values[variable.uid] = float(x[variable_index])
+                    else:
+                        pass
+            for parameter_uid, parameter_index in problem.uid2idx_event_params.items():
+                bound_values[parameter_uid] = float(runtime_params[parameter_index])
+            for runtime_block in exc_ac3a_blocks:
+                for parameter_variable, parameter_value in runtime_block.event_dict.items():
+                    if isinstance(parameter_value, Const) and isinstance(parameter_value.value, (int, float)):
+                        bound_values[parameter_variable.uid] = float(parameter_value.value)
+                    else:
+                        pass
+                for parameter_variable, parameter_value in runtime_block.parameters.items():
+                    if isinstance(parameter_value, Const) and isinstance(parameter_value.value, (int, float)):
+                        bound_values[parameter_variable.uid] = float(parameter_value.value)
+                    else:
+                        pass
+                for inequality in runtime_block.inequalities:
+                    lhs_expression: Expr = inequality.lhs
+                    rhs_expression: Expr | float = inequality.rhs
+                    rhs_dependencies: List[Var] = (
+                        rhs_expression.get_vars() if isinstance(rhs_expression, Expr) else list()
+                    )
+                    if (
+                            all(variable.uid in bound_values for variable in lhs_expression.get_vars())
+                            and all(variable.uid in bound_values for variable in rhs_dependencies)
+                    ):
+                        lhs_value: float = float(lhs_expression.eval_uid(bound_values))
+                        rhs_value: float = (
+                            float(rhs_expression.eval_uid(bound_values))
+                            if isinstance(rhs_expression, Expr) else float(rhs_expression)
+                        )
+                        if not np.isfinite(lhs_value) or not np.isfinite(rhs_value):
+                            exc_ac3a_outside_bounds = True
+                        elif inequality.op is CmpOp.LE:
+                            exc_ac3a_outside_bounds = (
+                                exc_ac3a_outside_bounds or lhs_value > rhs_value + options.tolerance
+                            )
+                        elif inequality.op is CmpOp.GE:
+                            exc_ac3a_outside_bounds = (
+                                exc_ac3a_outside_bounds or lhs_value < rhs_value - options.tolerance
+                            )
+                        else:
+                            pass
+                    else:
+                        exc_ac3a_outside_bounds = True
+        else:
+            pass
+        if exc_ac3a_outside_bounds:
+            accepted = False
+        else:
+            pass
+    else:
+        pass
     if accepted:
         _apply_solution(problem, x)
         return True
@@ -754,8 +823,9 @@ def run_rms_consistent_initialization(
         return False
     else:
         error_message: str = (
-            "RMS consistent Newton initialization did not converge; "
-            "simulation construction is stopping."
+            "ExcAC3A operating bounds reject the initialized candidate."
+            if exc_ac3a_outside_bounds else
+            "RMS consistent Newton initialization did not converge; simulation construction is stopping."
         )
         if logger is None:
             pass

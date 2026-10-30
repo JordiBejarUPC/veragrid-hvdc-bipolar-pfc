@@ -8453,28 +8453,38 @@ def dgs_to_circuit(path: str,
 
             # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
             dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
+                dgs_dyn_parser.prepare_dgs_circuit_for_rms()
 
-            dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+                prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
 
-            # Passive shells exist now, so exported meter FIDs can place
-            # omitted valve terminals on their exact electrical rails.
+                # Native meter binding also restores VSC terminal power targets
+                # before the static power flow and actuator runtime consume them.
+                bind_dgs_rms_measurements(
+                    circuit=grid,
+                    dgs_circuit=dgs_grid,
+                    templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
+                    child_blocks_by_root_and_slot_id=(
+                        dgs_dyn_parser.conversion_result.child_blocks_by_root_and_slot_id
+                    ),
+                    logger=logger,
+                )
+                bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
 
-            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
-
-            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
-
-            if 0 < prepared_actuator_count == bound_actuator_count:
-                release_dgs_logical_actuator_import_context(circuit=grid)
-            else:
-                if bound_actuator_count != prepared_actuator_count:
-                    logger.add_warning(
-                        msg="DGS logical actuator import context retained after incomplete binding",
-                        value=bound_actuator_count,
-                        expected_value=prepared_actuator_count,
-                    )
+                if 0 < prepared_actuator_count == bound_actuator_count:
+                    release_dgs_logical_actuator_import_context(circuit=grid)
                 else:
-                    pass
-            dgs_dyn_parser.bind_dgs_switch_event_runtime()
+                    if bound_actuator_count != prepared_actuator_count:
+                        logger.add_warning(
+                            msg="DGS logical actuator import context retained after incomplete binding",
+                            value=bound_actuator_count,
+                            expected_value=prepared_actuator_count,
+                        )
+                    else:
+                        pass
+                dgs_dyn_parser.bind_dgs_switch_event_runtime()
+            else:
+                pass
 
     else:
         pass

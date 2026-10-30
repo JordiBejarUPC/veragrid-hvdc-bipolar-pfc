@@ -1867,6 +1867,7 @@ def build_rms_control_library_branch() -> Dict[str, object]:
     standard_category_map: tuple[tuple[str, str], ...] = (
         ("Governors", "Governors"),
         ("Voltage compensators", "Reactive power and voltage"),
+        ("Auxiliary signals", "Auxiliary signals"),
         ("Excitation systems", "Exciters"),
         ("Excitation limiters", "Limiters"),
         ("Power system stabilizers", "Stabilizers"),
@@ -2836,7 +2837,7 @@ def get_basic_procedural_category_path(
     elif logic_tpe == ProceduralLogicType.MovingAverage:
         category_path = ("Memory and discrete-time", "Moving average")
     elif logic_tpe == ProceduralLogicType.WrappedDerivative:
-        category_path = ("Measurements and Units", "Frequency measurement")
+        category_path = ("Measurements and conversions", "Electrical measurements")
     elif logic_tpe == ProceduralLogicType.HardSaturation:
         category_path = ("Limits and nonlinearities", "Saturation")
     elif logic_tpe == ProceduralLogicType.GradientLimiter:

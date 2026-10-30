@@ -1457,31 +1457,35 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    # A detached bus has voltage variables but no nodal
-                    # residuals. This also applies to active one-node islands
-                    # intentionally ignored by power flow.
-                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
-                        bus=elm,
-                        init_guess=self.init_guess,
-                    )
-                    if len(boundary_equations) > 0:
-                        self._algebraic_eqs.extend(boundary_equations)
+                    if elm.active:
                         if self.logger is not None:
-                            self.logger.add_info(
-                                "Isolated bus fixed at its power-flow voltage",
-                                device=elm.name,
-                            )
+                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
                         else:
                             pass
                     else:
-                        if self.logger is not None:
-                            self.logger.add_error(
-                                "Invalid RMS model for isolated bus",
-                                device=elm.name,
-                                value=i,
-                            )
+                        # Inactive buses retain voltage variables that need fixed-value residuals.
+                        boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                            bus=elm,
+                            init_guess=self.init_guess,
+                        )
+                        if len(boundary_equations) > 0:
+                            self._algebraic_eqs.extend(boundary_equations)
+                            if self.logger is not None:
+                                self.logger.add_info(
+                                    "Inactive isolated bus fixed at its initial voltage",
+                                    device=elm.name,
+                                )
+                            else:
+                                pass
                         else:
-                            pass
+                            if self.logger is not None:
+                                self.logger.add_error(
+                                    "Invalid RMS model for inactive isolated bus",
+                                    device=elm.name,
+                                    value=i,
+                                )
+                            else:
+                                pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(
