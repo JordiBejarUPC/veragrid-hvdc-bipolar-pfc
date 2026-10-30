@@ -320,7 +320,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         initial_closed=False, manual_closed_conductance=lv_base_ohm / 0.01,
         open_conductance=lv_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
-        zero_current_opening=True, zero_current_threshold=1.0e-3,
+        zero_current_opening=True, zero_current_threshold=1.0e-9,
         name="S4_resistive_load_breaker_EMT",
     ).block
     resistive_model: Block = get_shunt_r_emt_template(vf=grid.var_factory, name="Resistive_load_EMT").block
@@ -329,7 +329,7 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         initial_closed=False, manual_closed_conductance=lv_base_ohm / 0.01,
         open_conductance=lv_base_ohm / 1.0e9,
         closed_parallel_conductance=lv_base_ohm / 1.0e9, algebraic_branch=True,
-        zero_current_opening=True, zero_current_threshold=1.0e-3,
+        zero_current_opening=True, zero_current_threshold=1.0e-9,
         name="S5_rectifier_breaker_EMT",
     ).block
     rectifier_model: Block = get_complete_diode_rectifier(vf=grid.var_factory).block
@@ -958,7 +958,7 @@ def recover_saved_signal_csv() -> bool:
         time_step=time_step,
         simulation_time=stop_time,
         tolerance=1.0e-7,
-        solver_type=EmtSolverTypes.Automatic,
+        solver_type=EmtSolverTypes.StructuralCompiled,
         initialization_method=EmtInitializationMethod.Auto,
         init_newton_tol=1.0e-11,
         integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
@@ -1049,7 +1049,7 @@ def main() -> None:
     :return: None.
     """
     time_step: float = 1.0e-5
-    stop_time: float = 1.0
+    stop_time: float = 23.0
     output_folder: Path = Path(__file__).resolve().parent / "results" / "full_black_start"
     output_folder.mkdir(parents=True, exist_ok=True)
     grid: gce.MultiCircuit
