@@ -85,8 +85,8 @@ class DemoSignals:
     __slots__ = (
         "time", "res_p", "load_p", "grid_p", "res_q", "load_q", "grid_q",
         "res_frequency", "load_frequency", "pcc_voltage", "load_voltage",
-        "grid_voltage", "vdc", "dc_power", "res_vq", "res_vd", "load_vq",
-        "load_vd", "res_iq", "res_id", "load_iq", "load_id", "gfm_weight",
+        "grid_voltage", "vdc", "dc_power", "res_vd", "res_vq", "load_vd",
+        "load_vq", "res_id", "res_iq", "load_id", "load_iq", "gfm_weight",
         "gfl_weight", "phase_error", "breaker_closed",
     )
 
@@ -96,9 +96,9 @@ class DemoSignals:
             grid_q: np.ndarray, res_frequency: np.ndarray,
             load_frequency: np.ndarray, pcc_voltage: np.ndarray,
             load_voltage: np.ndarray, grid_voltage: np.ndarray, vdc: np.ndarray,
-            dc_power: np.ndarray, res_vq: np.ndarray, res_vd: np.ndarray,
-            load_vq: np.ndarray, load_vd: np.ndarray, res_iq: np.ndarray,
-            res_id: np.ndarray, load_iq: np.ndarray, load_id: np.ndarray,
+            dc_power: np.ndarray, res_vd: np.ndarray, res_vq: np.ndarray,
+            load_vd: np.ndarray, load_vq: np.ndarray, res_id: np.ndarray,
+            res_iq: np.ndarray, load_id: np.ndarray, load_iq: np.ndarray,
             gfm_weight: np.ndarray, gfl_weight: np.ndarray,
             phase_error: np.ndarray, breaker_closed: np.ndarray,
     ) -> None:
@@ -118,14 +118,14 @@ class DemoSignals:
         :param grid_voltage: External-grid terminal voltage magnitude in pu.
         :param vdc: GFM-load DC-link voltage in pu.
         :param dc_power: Controlled DC-load power in pu on the system base.
-        :param res_vq: RES-frame q-axis terminal voltage in peak pu.
-        :param res_vd: RES-frame d-axis terminal voltage in peak pu.
-        :param load_vq: GFM-load-frame q-axis terminal voltage in peak pu.
-        :param load_vd: GFM-load-frame d-axis terminal voltage in peak pu.
-        :param res_iq: RES q-axis terminal current in peak pu.
-        :param res_id: RES d-axis terminal current in peak pu.
-        :param load_iq: GFM-load q-axis current injection in peak pu.
+        :param res_vd: RES voltage-aligned d-axis terminal voltage in peak pu.
+        :param res_vq: RES quadrature q-axis terminal voltage in peak pu.
+        :param load_vd: GFM-load voltage-aligned d-axis terminal voltage in peak pu.
+        :param load_vq: GFM-load quadrature q-axis terminal voltage in peak pu.
+        :param res_id: RES voltage-aligned d-axis terminal current in peak pu.
+        :param res_iq: RES quadrature q-axis terminal current in peak pu.
         :param load_id: GFM-load d-axis current injection in peak pu.
+        :param load_iq: GFM-load q-axis current injection in peak pu.
         :param gfm_weight: Slew-limited RES primitive-GFM weight.
         :param gfl_weight: Slew-limited RES GFL weight.
         :param phase_error: Grid minus GFM-load terminal-PLL phase in radians.
@@ -146,14 +146,14 @@ class DemoSignals:
         self.grid_voltage: np.ndarray = grid_voltage
         self.vdc: np.ndarray = vdc
         self.dc_power: np.ndarray = dc_power
-        self.res_vq: np.ndarray = res_vq
         self.res_vd: np.ndarray = res_vd
-        self.load_vq: np.ndarray = load_vq
+        self.res_vq: np.ndarray = res_vq
         self.load_vd: np.ndarray = load_vd
-        self.res_iq: np.ndarray = res_iq
+        self.load_vq: np.ndarray = load_vq
         self.res_id: np.ndarray = res_id
-        self.load_iq: np.ndarray = load_iq
+        self.res_iq: np.ndarray = res_iq
         self.load_id: np.ndarray = load_id
+        self.load_iq: np.ndarray = load_iq
         self.gfm_weight: np.ndarray = gfm_weight
         self.gfl_weight: np.ndarray = gfl_weight
         self.phase_error: np.ndarray = phase_error
@@ -213,7 +213,7 @@ def build_case() -> DemoCase:
         grid.var_factory,
         load_model.external_grid_angle_input,
         external_grid_angle,
-        "GFM_complete_load_RMS_theta_external_grid",
+        "gfl_th_grid",
     )
     grid.var_factory.add_connection(
         var_to_subs=breaker_model.close_command,
@@ -339,35 +339,35 @@ def result_time(results: RmsResults) -> np.ndarray:
     return seconds
 
 
-def derive_qd_current(
+def derive_dq_current(
         active_power: np.ndarray, reactive_power: np.ndarray,
-        voltage_q: np.ndarray, voltage_d: np.ndarray,
+        voltage_d: np.ndarray, voltage_q: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Recover peak-pu qd current from terminal power and voltage.
+    """Recover peak-pu dq current with the d axis aligned to voltage.
 
     The equations invert the same power convention used by the dynamic models:
-    ``p = 0.5 * (vq * iq + vd * id)`` and
-    ``q = 0.5 * (vd * iq - vq * id)``.
+    ``p = 0.5 * (vd * id + vq * iq)`` and
+    ``q = 0.5 * (vq * id - vd * iq)``.
 
     :param active_power: Terminal active-power injection in pu.
     :param reactive_power: Terminal reactive-power injection in pu.
-    :param voltage_q: q-axis terminal voltage in peak pu.
     :param voltage_d: d-axis terminal voltage in peak pu.
-    :return: q- and d-axis terminal-current injection in peak pu.
+    :param voltage_q: q-axis terminal voltage in peak pu.
+    :return: d- and q-axis terminal-current injection in peak pu.
     """
     voltage_squared: np.ndarray = np.maximum(
-        voltage_q * voltage_q + voltage_d * voltage_d,
-        np.full(voltage_q.shape, 1.0e-12, dtype=float),
-    )
-    current_q: np.ndarray = (
-        2.0 * (active_power * voltage_q + reactive_power * voltage_d)
-        / voltage_squared
+        voltage_d * voltage_d + voltage_q * voltage_q,
+        np.full(voltage_d.shape, 1.0e-12, dtype=float),
     )
     current_d: np.ndarray = (
-        2.0 * (active_power * voltage_d - reactive_power * voltage_q)
+        2.0 * (active_power * voltage_d + reactive_power * voltage_q)
         / voltage_squared
     )
-    return current_q, current_d
+    current_q: np.ndarray = (
+        2.0 * (active_power * voltage_q - reactive_power * voltage_d)
+        / voltage_squared
+    )
+    return current_d, current_q
 
 
 def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
@@ -411,17 +411,17 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
         results, case.load_model.synchronization_angle,
     )
     square_root_two: float = math.sqrt(2.0)
-    res_vq: np.ndarray = square_root_two * pcc_voltage * np.cos(pcc_angle - res_angle)
-    res_vd: np.ndarray = square_root_two * pcc_voltage * np.sin(res_angle - pcc_angle)
-    load_vq: np.ndarray = square_root_two * load_voltage * np.cos(load_angle - gfm_angle)
-    load_vd: np.ndarray = square_root_two * load_voltage * np.sin(gfm_angle - load_angle)
-    load_iq: np.ndarray
+    res_vd: np.ndarray = square_root_two * pcc_voltage * np.cos(pcc_angle - res_angle)
+    res_vq: np.ndarray = square_root_two * pcc_voltage * np.sin(res_angle - pcc_angle)
+    load_vd: np.ndarray = square_root_two * load_voltage * np.cos(load_angle - gfm_angle)
+    load_vq: np.ndarray = square_root_two * load_voltage * np.sin(gfm_angle - load_angle)
     load_id: np.ndarray
-    load_iq, load_id = derive_qd_current(
-        load_p_injection, load_q_injection, load_vq, load_vd,
+    load_iq: np.ndarray
+    load_id, load_iq = derive_dq_current(
+        load_p_injection, load_q_injection, load_vd, load_vq,
     )
     # Report the same voltage-angle error used by the synchronizer. The LAGFM
-    # internal angle remains the reference for qd converter quantities, but it
+    # internal angle remains the reference for dq converter quantities, but it
     # is not the phase measured across the synchronization boundary.
     phase_error: np.ndarray = np.angle(
         np.exp(1j * (grid_angle - synchronization_angle)),
@@ -449,20 +449,20 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
         pcc_voltage, load_voltage, grid_voltage,
         result_series(results, case.load_model.dc_voltage),
         result_series(results, case.load_model.dc_power),
-        res_vq, res_vd, load_vq, load_vd,
-        result_series(results, case.res_model.current_q),
+        res_vd, res_vq, load_vd, load_vq,
         result_series(results, case.res_model.current_d),
-        load_iq, load_id,
+        result_series(results, case.res_model.current_q),
+        load_id, load_iq,
         gfm_weight, gfl_weight,
         phase_error, result_series(results, case.load_model.breaker_closed),
     )
 
 
-def plot_paper_style_window(
+def plot_operating_signals_window(
         signals: DemoSignals, directory: Path, file_name: str, title: str,
         start_time: float, end_time: float, event_times: list[float],
 ) -> None:
-    """Create a six-panel operating figure following the paper layout.
+    """Create a six-panel view of electrical and control quantities.
 
     :param signals: Aligned RMS demonstration signals.
     :param directory: Result directory receiving the PNG.
@@ -495,28 +495,28 @@ def plot_paper_style_window(
                     color="#D55E00", label="GFM-L consumption")
     axes[1, 0].plot(signals.time[time_mask], signals.grid_q[time_mask],
                     color="#009E73", label="External grid")
-    axes[1, 1].plot(signals.time[time_mask], signals.res_vq[time_mask],
-                    color="#0072B2", label="q RES")
-    axes[1, 1].plot(signals.time[time_mask], signals.load_vq[time_mask],
-                    color="#56B4E9", label="q GFM-L")
     axes[1, 1].plot(signals.time[time_mask], signals.res_vd[time_mask],
-                    color="#E69F00", linestyle="--", label="d RES")
+                    color="#0072B2", label="d RES")
     axes[1, 1].plot(signals.time[time_mask], signals.load_vd[time_mask],
-                    color="#CC79A7", linestyle="--", label="d GFM-L")
-    axes[2, 0].plot(signals.time[time_mask], signals.res_iq[time_mask],
+                    color="#56B4E9", label="d GFM-L")
+    axes[1, 1].plot(signals.time[time_mask], signals.res_vq[time_mask],
+                    color="#E69F00", linestyle="--", label="q RES")
+    axes[1, 1].plot(signals.time[time_mask], signals.load_vq[time_mask],
+                    color="#CC79A7", linestyle="--", label="q GFM-L")
+    axes[2, 0].plot(signals.time[time_mask], signals.res_id[time_mask],
                     color="#0072B2", label="RES injection")
-    axes[2, 0].plot(signals.time[time_mask], -signals.load_iq[time_mask],
+    axes[2, 0].plot(signals.time[time_mask], -signals.load_id[time_mask],
                     color="#D55E00", label="GFM-L consumption")
-    axes[2, 1].plot(signals.time[time_mask], signals.res_id[time_mask],
+    axes[2, 1].plot(signals.time[time_mask], signals.res_iq[time_mask],
                     color="#0072B2", label="RES injection")
-    axes[2, 1].plot(signals.time[time_mask], -signals.load_id[time_mask],
+    axes[2, 1].plot(signals.time[time_mask], -signals.load_iq[time_mask],
                     color="#D55E00", label="GFM-L consumption")
     axes[0, 0].set_ylabel("P [pu]")
     axes[0, 1].set_ylabel("f [Hz]")
     axes[1, 0].set_ylabel("Q [pu]")
-    axes[1, 1].set_ylabel("vqd [peak pu]")
-    axes[2, 0].set_ylabel("iq [peak pu]")
-    axes[2, 1].set_ylabel("id [peak pu]")
+    axes[1, 1].set_ylabel("vdq [peak pu]")
+    axes[2, 0].set_ylabel("id [peak pu]")
+    axes[2, 1].set_ylabel("iq [peak pu]")
     row_index: int
     column_index: int
     event_time: float
@@ -613,7 +613,7 @@ def plot_dc_energy_response(signals: DemoSignals, directory: Path) -> None:
 
 
 def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
-    """Create a paper-style grid synchronization and power-exchange figure.
+    """Create a grid-synchronization and power-exchange figure.
 
     :param signals: Aligned RMS demonstration signals.
     :param directory: Result directory receiving the PNG.
@@ -653,8 +653,11 @@ def plot_grid_synchronization(signals: DemoSignals, directory: Path) -> None:
             axis.legend(loc="best")
     figure.suptitle("Grid synchronization and reconnection")
     figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.97))
-    figure.savefig(directory / "paper_style_grid_synchronization.png", dpi=180, bbox_inches="tight")
-    figure.savefig(directory / "synchronization.png", dpi=180, bbox_inches="tight")
+    figure.savefig(
+        directory / "grid_synchronization_phase_frequency_breaker_power.png",
+        dpi=180,
+        bbox_inches="tight",
+    )
     plt.close(figure)
 
 
@@ -667,6 +670,27 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
     :return: None.
     """
     directory.mkdir(parents=True, exist_ok=True)
+
+    # Remove only superseded figure names so a newly generated result folder
+    # cannot mix current plots with stale files from the previous naming
+    # convention. Numerical results and unrelated user files remain intact.
+    superseded_figure_names: tuple[str, ...] = (
+        "rms_demo.png",
+        "paper_style_full_sequence.png",
+        "paper_style_startup_coordination.png",
+        "paper_style_disturbance_response.png",
+        "paper_style_grid_synchronization.png",
+        "synchronization.png",
+    )
+    superseded_figure_name: str
+    superseded_figure_path: Path
+    for superseded_figure_name in superseded_figure_names:
+        superseded_figure_path = directory / superseded_figure_name
+        if superseded_figure_path.exists():
+            superseded_figure_path.unlink()
+        else:
+            pass
+
     signals: DemoSignals = collect_demo_signals(case, results)
     table: np.ndarray = np.empty((len(signals.time), 26), dtype=float)
     table[:, 0] = signals.time
@@ -683,14 +707,14 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
     table[:, 11] = signals.grid_voltage
     table[:, 12] = signals.vdc
     table[:, 13] = signals.dc_power
-    table[:, 14] = signals.res_vq
-    table[:, 15] = signals.res_vd
-    table[:, 16] = signals.load_vq
-    table[:, 17] = signals.load_vd
-    table[:, 18] = signals.res_iq
-    table[:, 19] = signals.res_id
-    table[:, 20] = signals.load_iq
-    table[:, 21] = signals.load_id
+    table[:, 14] = signals.res_vd
+    table[:, 15] = signals.res_vq
+    table[:, 16] = signals.load_vd
+    table[:, 17] = signals.load_vq
+    table[:, 18] = signals.res_id
+    table[:, 19] = signals.res_iq
+    table[:, 20] = signals.load_id
+    table[:, 21] = signals.load_iq
     table[:, 22] = signals.gfm_weight
     table[:, 23] = signals.gfl_weight
     table[:, 24] = np.degrees(signals.phase_error)
@@ -700,9 +724,9 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
         "res_q_injection_pu,gfm_load_q_consumption_pu,grid_q_injection_pu,"
         "res_frequency_hz,gfm_load_frequency_hz,pcc_voltage_pu,"
         "gfm_load_terminal_voltage_pu,external_grid_voltage_pu,gfm_load_vdc_pu,"
-        "gfm_load_dc_power_pu,res_vq_peak_pu,res_vd_peak_pu,gfm_load_vq_peak_pu,"
-        "gfm_load_vd_peak_pu,res_iq_peak_pu,res_id_peak_pu,gfm_load_iq_injection_peak_pu,"
-        "gfm_load_id_injection_peak_pu,res_gfm_weight,res_gfl_weight,"
+        "gfm_load_dc_power_pu,res_vd_peak_pu,res_vq_peak_pu,gfm_load_vd_peak_pu,"
+        "gfm_load_vq_peak_pu,res_id_peak_pu,res_iq_peak_pu,gfm_load_id_injection_peak_pu,"
+        "gfm_load_iq_injection_peak_pu,res_gfm_weight,res_gfl_weight,"
         "grid_minus_gfm_load_terminal_phase_deg,breaker_closed"
     )
     np.savetxt(directory / "signals.csv", table, delimiter=",", comments="", header=header)
@@ -729,21 +753,26 @@ def save_results(case: DemoCase, results: RmsResults, directory: Path) -> None:
         axis.grid(True, alpha=0.3)
         axis.legend(loc="best")
     figure.tight_layout()
-    figure.savefig(directory / "rms_demo.png", dpi=180, bbox_inches="tight")
+    figure.savefig(
+        directory / "power_frequency_ac_dc_voltage_overview.png",
+        dpi=180,
+        bbox_inches="tight",
+    )
     plt.close(figure)
     event_times: list[float] = list([0.50, 2.00, 2.50, 3.00, 3.40, 4.00])
-    plot_paper_style_window(
-        signals, directory, "paper_style_full_sequence.png",
+    final_result_time: float = float(signals.time[-1])
+    plot_operating_signals_window(
+        signals, directory, "full_sequence_power_frequency_voltage_current.png",
         "Grid-for-Loads RMS demonstration - complete sequence",
-        0.0, 10.0, event_times,
+        0.0, final_result_time, event_times,
     )
-    plot_paper_style_window(
-        signals, directory, "paper_style_startup_coordination.png",
+    plot_operating_signals_window(
+        signals, directory, "startup_res_handover_power_frequency_voltage_current.png",
         "Startup coordination and RES control handover",
         0.0, 2.80, event_times,
     )
-    plot_paper_style_window(
-        signals, directory, "paper_style_disturbance_response.png",
+    plot_operating_signals_window(
+        signals, directory, "gfm_load_disturbance_power_frequency_voltage_current.png",
         "GFM-load disturbance response",
         2.80, 3.80, event_times,
     )
