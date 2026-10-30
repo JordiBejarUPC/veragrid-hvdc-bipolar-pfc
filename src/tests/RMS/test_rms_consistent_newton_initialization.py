@@ -180,12 +180,83 @@ class _MissingStateInitializationProblem(_ScalarRmsInitializationProblem):
         return np.asarray((initial_value,), dtype=np.float64)
 
 
+class _ExcAC3AFeasibilityProblem(_ScalarRmsInitializationProblem):
+    """Scalar consistency fixture with an optional ExcAC3A-named bound.
+
+    :param target: Algebraic root to project to.
+    :param exc_ac3a_name: Whether the target variable carries the CGMES model prefix.
+    """
+
+    __slots__ = ("target",)
+
+    def __init__(self, target: float, exc_ac3a_name: bool) -> None:
+        """Set a scalar root and an inequality that bounds it above three.
+
+        :param target: Exact root of the scalar algebraic residual.
+        :param exc_ac3a_name: Select the model-specific or ordinary variable name.
+        """
+        super().__init__()
+        variable_name: str = "VePu_ExcAC3A_fixture" if exc_ac3a_name else "ordinary_y"
+        self.y = Var(variable_name)
+        self.target: float = target
+        self.options = RmsOptions(
+            initialization_method=RmsInitializationMethod.ConsistentNewton,
+            tolerance=1.0e-10,
+            max_iter=20,
+        )
+        self.init_guess = {self.y.uid: 9.0}
+        self.sys_block = Block(
+            name="ExcAC3A_fixture" if exc_ac3a_name else "ordinary_fixture",
+            inequalities=[self.y >= 0.0, self.y <= 3.0],
+        )
+        self.algebraic_vars = [self.y]
+        self.algebraic_eqs = [self.y - Const(target)]
+        self.uid2idx_vars = {self.y.uid: 0}
+
+    def rhs_algebraic(self, values: np.ndarray, diff_values: np.ndarray) -> np.ndarray:
+        """Evaluate the scalar target residual.
+
+        :param values: Candidate scalar variable.
+        :param diff_values: Empty derivative vector.
+        :return: Candidate minus its target.
+        """
+        return np.asarray((values[0] - self.target,), dtype=np.float64)
+
+
 def test_consistent_newton_is_an_rms_initialization_option() -> None:
     """Expose the global solver as an RMS initialization choice.
 
     :return: None.
     """
     assert "ConsistentNewton" in RmsInitializationMethod.list()
+
+
+@pytest.mark.parametrize(
+    "target,exc_ac3a_name,expected",
+    ((2.0, True, True), (4.0, True, False), (4.0, False, True)),
+)
+def test_exc_ac3a_operating_bounds_gate_only_matching_candidates(
+        target: float,
+        exc_ac3a_name: bool,
+        expected: bool,
+) -> None:
+    """Reject only out-of-range candidates carrying ExcAC3A bound variables.
+
+    :param target: Scalar algebraic root.
+    :param exc_ac3a_name: Whether model-specific filtering should apply.
+    :param expected: Expected consistency acceptance.
+    """
+    problem: _ExcAC3AFeasibilityProblem = _ExcAC3AFeasibilityProblem(
+        target=target,
+        exc_ac3a_name=exc_ac3a_name,
+    )
+    if expected:
+        assert run_rms_consistent_initialization(problem, problem.options)
+        assert problem.init_guess[problem.y.uid] == pytest.approx(target)
+    else:
+        with pytest.raises(RuntimeError, match="ExcAC3A operating bounds"):
+            run_rms_consistent_initialization(problem, problem.options)
+        assert problem.init_guess[problem.y.uid] == 9.0
 
 
 @pytest.mark.parametrize("method", (RmsInitializationMethod.ConsistentNewton, RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient))

@@ -3380,7 +3380,15 @@ def test_procedural_menu_inserts_selected_logic_into_active_owner() -> None:
         else:
             pass
 
-    assert set(concrete_types) == set(ProceduralLogicType) - set((ProceduralLogicType.Base, ProceduralLogicType.ManufacturerNativeController))
+    # Controller-specific sampled stages require fixed constructor parameters.
+    internal_types: set[ProceduralLogicType] = set((
+        ProceduralLogicType.Base,
+        ProceduralLogicType.ManufacturerNativeController,
+        ProceduralLogicType.PeriodicSample,
+        ProceduralLogicType.SampledPiLimiter,
+        ProceduralLogicType.PssPTIST3SampledOutput,
+    ))
+    assert set(concrete_types) == set(ProceduralLogicType) - internal_types
     assert time_delay_action is not None
     time_delay_action.trigger()
 

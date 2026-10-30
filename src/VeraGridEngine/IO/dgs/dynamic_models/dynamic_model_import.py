@@ -242,7 +242,7 @@ class DgsDynamicTemplateConversionResult:
         """
         self.templates_by_root_dgs_id: Dict[
             str,
-            RmsModelTemplate | EmtModelTemplate,
+            RmsModelTemplate
         ] = dict()
         self.child_blocks_by_root_and_slot_id: Dict[
             str,
@@ -4175,7 +4175,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
     )
     templates_by_root_dgs_id: Dict[
         str,
-        RmsModelTemplate | EmtModelTemplate,
+        RmsModelTemplate,
     ] = conversion_result.templates_by_root_dgs_id
     if target_domain not in {
         DynamicSimulationMode.RMS,
@@ -4225,7 +4225,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
             value=str(error),
         )
         return conversion_result
-
+    # Todo: at this point I think circuit.rms_models should be empty
     if target_domain == DynamicSimulationMode.RMS:
         existing_names: Set[str] = set(
             template.name for template in circuit.rms_models

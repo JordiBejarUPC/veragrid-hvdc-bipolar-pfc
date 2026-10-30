@@ -10,7 +10,9 @@ from pathlib import Path
 import re
 from typing import Any
 from VeraGridEngine.IO.raw.dyr_to_veragrid import PsseDynamicBinding, dynamic_binding
-from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr, DynamicModelSchema, UserDynamicModelSchema
+from VeraGridEngine.IO.raw.versioned.base.dyr import (
+    RawDyr, DynamicModelSchema, UserDynamicModelSchema, UserModelType,
+)
 from VeraGridEngine.IO.raw.versioned.v33.dyr import RawDyrV33
 from VeraGridEngine.IO.raw.versioned.v34.dyr import RawDyrV34
 from VeraGridEngine.IO.raw.versioned.v35.dyr import RawDyrV35
@@ -22,6 +24,7 @@ class ImportCoverage(Enum):
     """Source binding evidence, independent of existing native catalogue entries."""
 
     REVIEWED = 'reviewed_with_restrictions'
+    DOCUMENTED_PROJECTION = 'documented_ieeest_projection'
     PENDING = 'pending'
 
 
@@ -92,27 +95,34 @@ def layout_description(document: RawDyr, name: str) -> str:
     :return: Built-in/user layout metadata, or retained/unreviewed status.
     """
     builtin: DynamicModelSchema | None = document.get_model_schema(name)
+    auxiliary: DynamicModelSchema | None = document.get_auxiliary_signal_schema(name)
     user: UserDynamicModelSchema | None = document.get_user_model_schema(name)
     if builtin is not None:
         return (f'builtin;ICON={len(builtin.icon_names)};CON={len(builtin.parameters)};'
                 'ICON_FIELDS='+','.join(builtin.icon_names)+';CON_FIELDS='+','.join(builtin.parameters))
+    elif auxiliary is not None:
+        return (f'auxiliary;ICON={len(auxiliary.icon_names)};CON={len(auxiliary.parameters)};'
+                'ICON_FIELDS='+','.join(auxiliary.icon_names)+';CON_FIELDS='+','.join(auxiliary.parameters))
     elif user is not None:
-        return (f'USRMDL;IC={int(user.model_type)};IT={user.call_type};ICON={len(user.layout.icon_names)};'
-                f'CON={len(user.layout.parameters)};NS={user.state_count};NV={user.variable_count};'
-                'ICON_FIELDS='+','.join(user.layout.icon_names)+';CON_FIELDS='+','.join(user.layout.parameters))
+        keyword: str = 'USRLOD' if user.model_type == UserModelType.LOAD else 'USRMDL'
+        reserved: str = '' if user.reserved_icon_count is None else ';NR='+str(user.reserved_icon_count)
+        return (f'{keyword};IC={int(user.model_type)};IT={user.call_type};ICON={len(user.layout.icon_names)};'
+                f'CON={len(user.layout.parameters)};NS={user.state_count};NV={user.variable_count}'
+                + reserved + ';ICON_FIELDS='+','.join(user.layout.icon_names)
+                + ';CON_FIELDS='+','.join(user.layout.parameters))
     else:
         return 'retained_unreviewed'
 
 
-def render_coverage(models: tuple[InventoryModel,...]) -> tuple[str,int]:
+def render_coverage(models: tuple[InventoryModel,...]) -> tuple[str,int,int]:
     """Combine the inventory with live explicit bindings and release schema selection.
 
     Native catalogue availability is a separate column and never promotes a
-    pending binding to reviewed. Reviewed means the documented restricted scope,
-    not all parameter combinations or source-runtime equivalence.
+    pending binding to reviewed. PSS1A is recorded as a documented IEEEST
+    parameter projection because PSS/E supplies no direct PSS1A DYR record.
 
     :param models: Validated complete documentary source inventory.
-    :return: Deterministic CSV and number of reviewed source bindings.
+    :return: CSV, reviewed direct bindings, and documented projections.
     """
     stream: io.StringIO = io.StringIO(newline='')
     writer: Any = csv.writer(stream,lineterminator='\n')
@@ -121,16 +131,28 @@ def render_coverage(models: tuple[InventoryModel,...]) -> tuple[str,int]:
     catalogue: dict[str,str] = dict((model.value.upper(),model.value) for model in InternationalStandardModel)
     profiles: tuple[RawDyr,...] = (RawDyrV33(),RawDyrV34(),RawDyrV35(),RawDyrV36())
     reviewed: int = 0
+    projections: int = 0
     for model in models:
         binding: PsseDynamicBinding | None = dynamic_binding(model.name)
-        state: ImportCoverage = ImportCoverage.PENDING if binding is None else ImportCoverage.REVIEWED
-        target: str = '' if binding is None else ('dedicated_native_builder' if binding.standard is None else binding.standard.value)
-        role: str = '' if binding is None else binding.role.value
+        if binding is None and model.name == 'PSS1A':
+            state: ImportCoverage = ImportCoverage.DOCUMENTED_PROJECTION
+            target: str = 'IEEEST_parameter_projection'
+            role: str = 'stabilizer'
+            projections += 1
+        elif binding is None:
+            state = ImportCoverage.PENDING
+            target = ''
+            role = ''
+        else:
+            state = ImportCoverage.REVIEWED
+            target = 'dedicated_native_builder' if binding.standard is None else binding.standard.value
+            role = binding.role.value
+
         reviewed += int(state == ImportCoverage.REVIEWED)
         writer.writerow((model.name,model.family,model.snapshot,state.value,catalogue.get(model.name.upper(),''),
             target,role,layout_description(profiles[0],model.name),layout_description(profiles[1],model.name),
             layout_description(profiles[2],model.name),layout_description(profiles[3],model.name)))
-    return stream.getvalue(),reviewed
+    return stream.getvalue(),reviewed,projections
 
 
 def main() -> int:
@@ -145,7 +167,8 @@ def main() -> int:
     models: tuple[InventoryModel,...] = read_inventory(root/'src/VeraGridEngine/IO/raw/PSSE_FILE_FORMATS.md')
     content: str
     reviewed: int
-    content,reviewed = render_coverage(models)
+    projections: int
+    content,reviewed,projections = render_coverage(models)
     destination: Path = Path(__file__).resolve().parent/'MODEL_COVERAGE.csv'
     if arguments.check:
         if not destination.exists() or destination.read_text() != content:
@@ -155,7 +178,9 @@ def main() -> int:
             pass
     else:
         destination.write_text(content)
-    print(f'{reviewed}/{len(models)} reviewed source bindings; {len(models)-reviewed} pending; {len(InternationalStandardModel)} native catalogue entries.')
+    pending: int = len(models) - reviewed - projections
+    print(f'{reviewed}/{len(models)} reviewed source bindings; {projections} documented projections; '
+          f'{pending} pending; {len(InternationalStandardModel)} native catalogue entries.')
     return 0
 
 

@@ -35,8 +35,8 @@ def main() -> int:
     # ---------------------------------------------------------------------
     # case_name: str = "vsc_startup"
     # case_name: str = "vsc_gfml_startup"
-    case_name: str = "island_load_tests"
-    # case_name: str = "full_black_start"
+    # case_name: str = "island_load_tests"
+    case_name: str = "full_black_start"
 
     # Keep every input and output below the benchmark folder, with a separate
     # destination for the selected case so previous comparisons are preserved.

@@ -50,6 +50,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ThreePhaseCarrierSampledModulationLogic,
     TimeDelayLogic,
     ValveStateLogic,
+    WrappedDerivativeLogic,
 )
 from VeraGridEngine.Templates.BasicBlockCatalog import (
     BasicBlockTemplateDescriptor,
@@ -211,6 +212,21 @@ def test_every_existing_procedural_type_roundtrips_through_typed_drafts() -> Non
         rebuilt.append(build_runtime_logic_entry(entry, namespace))
     assert len(rebuilt) == 17
     assert [entry.logic_tpe for entry in rebuilt] == [entry.logic_tpe for entry in block.procedural_logic]
+
+
+def test_wrapped_derivative_keeps_optional_rate_empty() -> None:
+    """Keep the engine's unbounded derivative choice through the editor draft.
+
+    :return: None.
+    """
+    source: Var = Var("angle")
+    block: Block = Block(name="wrapped_derivative")
+    block.procedural_logic.append(WrappedDerivativeLogic("rate", source, None, "rate_logic"))
+    drafts: RuntimeLogicDraftCollection = RuntimeLogicDraftCollection(block)
+    namespace: Dict[str, Expr] = {"angle": source}
+    rebuilt: ProceduralLogicBase = build_runtime_logic_entry(drafts.get_entries()[0], namespace)
+    assert isinstance(rebuilt, WrappedDerivativeLogic)
+    assert rebuilt.maximum_rate_expr is None
 
 
 def test_every_procedural_type_roundtrips_through_model_code() -> None:

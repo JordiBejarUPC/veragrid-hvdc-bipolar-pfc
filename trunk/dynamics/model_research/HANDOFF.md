@@ -564,12 +564,16 @@ next steps, not already completed work or permission requests.
 
 ### Renewables and load hosts
 
-REGCA1/REECA1/REPCA1 and their legacy wrappers remain a high-impact pending chain.
-Do not attach a synchronous rotor as a converter proxy. Need a native
-network-facing current-injection host, power/current bases, live network voltage,
-real frequency measurements, current priorities, low-voltage recovery and plant
-references. Existing REECB/REECC/REPCA/REGCbCS/current-source assemblies are reuse
-candidates only, not reviewed source bindings.
+The restricted 35.2 REGCA1/REECA1 direct records and 33.10 REGCAU1/REECAU1
+wrappers now attach as a network-facing current source; local REPCA1/REPCAU1
+P/Q control is optional. This does not attach a synchronous rotor as a proxy.
+Activation requires polar RMS, REGCA1 KHV=0, local REECA1 direct-power and
+constant-Q selectors, and REPCA1 local Q-control with frequency response off.
+Remote measurements, remaining selectors, REPCTA1/REPCTAU1, and PSS/E's nonzero
+KHV network-iteration behavior remain pending. The current-source phasor base
+mapping also remains unresolved; do not edit the solver path to work around it.
+Coverage is 137/445, with these six renewable identifiers marked
+reviewed-with-restrictions. See `RENEWABLES.md` and the restricted import tests.
 
 REGC_A's high-voltage reactive-current logic includes network-iteration details;
 Accel is not a physical time constant. Do not convert it to a guessed state.
@@ -598,7 +602,8 @@ by parsing a record under a machine identity.
 - AC8BBU2 includes an outer remote-bus controller/update period beyond AC8C;
   do not ignore it when enabled or invent its sampling semantics.
 - TGOV2/TGOV3 fast valving has event-time/intercept-valve behavior, not just
-  different TGOV1 gains. Runtime trigger integration needs a real contract.
+  different TGOV1 gains. TGOV3 exposes the source `TI` VAR as a runtime event
+  (default 9999 seconds); it is not a DYR constant.
 - CSVGN/CSTATT and other nonrotating devices need a correct native network host.
   Parsing their constants is not sufficient to attach them to a rotor model.
 - Many exciters allow source KE=0/VRMAX=0 automatic calibration. Unless separately

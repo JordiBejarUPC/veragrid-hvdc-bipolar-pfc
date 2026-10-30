@@ -12,7 +12,7 @@ Independent evidence is archived as [PowerWorld description](sources/powerworld_
 [regulator/source diagram](sources/powerworld_ac8c_diagram_1.svg),
 [rotating-field diagram](sources/powerworld_ac8c_diagram_2.svg) and
 [EMTP specification](sources/emtp_ac8c_reference.pdf). The
-[MathWorks description](https://uk.mathworks.com/help/simscape-electrical/ref/smac8c.html)
+[MathWorks description](sources/mathworks_ac8c_reference.html)
 independently explains the supplied winding and power-source components.
 Only physical diagrams/descriptions were used, without executable model code.
 Platform-specific automatic limit relaxation and time-step corrections are not

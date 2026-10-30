@@ -12,7 +12,7 @@ from VeraGridEngine.IO.raw.mon_parser import parse_mon
 from VeraGridEngine.IO.raw.psse_auxiliary import AuxiliaryFormat, BusInputMode, PsseVersion, parse_command_file
 from VeraGridEngine.IO.raw.sub_parser import parse_sub
 from VeraGridEngine.IO.raw.versioned.base.auxiliary import BranchReference, EquipmentKind, Quantity, RecordStatus, SelectionKind, ValueUnit
-from VeraGridEngine.IO.raw.versioned.base.contingency import AutomaticContingency, AutomaticKind, Contingency, ContingencySkip, EventAction, RawCon
+from VeraGridEngine.IO.raw.versioned.base.con_ import AutomaticContingency, AutomaticKind, Contingency, ContingencySkip, EventAction, RawCon
 from VeraGridEngine.IO.raw.versioned.base.dyr import DyrRecord, RawDyr
 from VeraGridEngine.IO.raw.versioned.base.mon import MonitorKind, MonitoringDefinition, RawMon
 from VeraGridEngine.IO.raw.versioned.base.sub import Comparison, RawSub, SubOperation, SubOperationKind, Subsystem
@@ -24,10 +24,10 @@ from VeraGridEngine.IO.raw.versioned.v33.mon import RawMonV33
 from VeraGridEngine.IO.raw.versioned.v34.mon import RawMonV34
 from VeraGridEngine.IO.raw.versioned.v35.mon import RawMonV35
 from VeraGridEngine.IO.raw.versioned.v36.mon import RawMonV36
-from VeraGridEngine.IO.raw.versioned.v33.contingency import RawConV33
-from VeraGridEngine.IO.raw.versioned.v34.contingency import RawConV34
-from VeraGridEngine.IO.raw.versioned.v35.contingency import RawConV35
-from VeraGridEngine.IO.raw.versioned.v36.contingency import RawConV36
+from VeraGridEngine.IO.raw.versioned.v33.con_ import RawConV33
+from VeraGridEngine.IO.raw.versioned.v34.con_ import RawConV34
+from VeraGridEngine.IO.raw.versioned.v35.con_ import RawConV35
+from VeraGridEngine.IO.raw.versioned.v36.con_ import RawConV36
 from VeraGridEngine.IO.raw.versioned.v33.dyr import RawDyrV33
 from VeraGridEngine.IO.raw.versioned.v34.dyr import RawDyrV34
 from VeraGridEngine.IO.raw.versioned.v35.dyr import RawDyrV35

@@ -170,7 +170,7 @@ def test_procedural_completion_inserts_complete_documented_call() -> None:
     :return: None.
     """
     context: DaeLanguageContext = build_language_context()
-    source: str = "procedural_logic = [\n    tim"
+    source: str = "procedural_logic = [\n    time_d"
     position: DaeCompletionPosition = analyze_dae_completion_position(
         source,
         len(source),

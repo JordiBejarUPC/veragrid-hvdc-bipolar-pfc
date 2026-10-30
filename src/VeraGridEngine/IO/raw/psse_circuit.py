@@ -16,7 +16,7 @@ from VeraGridEngine.IO.raw.psse_auxiliary import BusInputMode, PsseVersion, reso
 from VeraGridEngine.IO.raw.raw_types import PsseAuxiliaryDocument
 from VeraGridEngine.IO.raw.versioned.base.sub import RawSub
 from VeraGridEngine.IO.raw.versioned.base.mon import RawMon
-from VeraGridEngine.IO.raw.versioned.base.contingency import RawCon
+from VeraGridEngine.IO.raw.versioned.base.con_ import RawCon
 from VeraGridEngine.IO.raw.versioned.base.dyr import RawDyr
 from VeraGridEngine.IO.raw.versioned.base.seq import RawSeq, Sequence35Layout
 from VeraGridEngine.IO.raw.versioned.base.rop import RawRop

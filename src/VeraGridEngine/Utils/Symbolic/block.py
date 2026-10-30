@@ -21,14 +21,14 @@ from VeraGridEngine.enumerations import (
     RmsTerminalSide,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import equivalent_systems
+from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import equivalent_systems, structural_hash
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      DynamicConnectionIntentOrigin,
                                                                      dynamic_connection_intent_from_dict,
                                                                      dynamic_connection_intent_to_dict,
                                                                      reconcile_dynamic_connection_intent_target)
-from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables
+from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables, VariableAlignmentData
 from VeraGridEngine.Utils.procedural_logic_contract import (
     ProceduralLogicCodecContract,
     ProceduralLogicData,
@@ -4350,7 +4350,77 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
     return -1
 
 
-def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
+class _BlockClassificationData:
+    """Prepare a read-only flat model view once per classification invocation."""
+
+    __slots__ = ("_equations", "_attributes", "_equation_key", "_alignment_data")
+
+    def __init__(self, block: Block) -> None:
+        """Collect the same equations and variable roles as copy/unify did.
+
+        :param block: Original block hierarchy, which remains unmodified.
+        :return: None.
+        """
+        # Only classification inputs are collected; expressions and logic are not copied.
+        flat: Block = Block()
+        child: Block
+        for child in block.get_all_blocks():
+            flat.state_vars.extend(child.state_vars)
+            flat.state_eqs.extend(child.state_eqs)
+            flat.algebraic_vars.extend(child.algebraic_vars)
+            flat.algebraic_eqs.extend(child.algebraic_eqs)
+            flat.diff_vars.extend(child.diff_vars)
+            flat.differential_eqs.extend(child.differential_eqs)
+            flat.reformulated_vars.extend(child.reformulated_vars)
+            flat.parameters.update(child.parameters)
+            flat.event_dict.update(child.event_dict)
+
+        # unify_blocks retained the root inputs rather than collecting child inputs.
+        flat.in_vars = block.in_vars
+        self._equations: List[Expr] = flat.get_all_equations_list()
+        self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
+        equation: Expr
+        self._equation_key: Tuple[str, ...] = tuple(sorted(
+            structural_hash(equation) for equation in self._equations
+        ))
+        self._alignment_data: VariableAlignmentData | None = None
+
+    def get_equation_key(self) -> Tuple[str, ...]:
+        """Expose the exact sorted-hash key used by equivalent_systems.
+
+        :return: Immutable equation multiset key, retaining duplicate equations.
+        """
+        return self._equation_key
+
+    def align_with(self, other: "_BlockClassificationData") -> Dict[int, int]:
+        """Match same-key models while preserving the existing attribute checks.
+
+        :param other: Candidate model prepared for the same classification run.
+        :return: Accepted variable mapping, or an empty lookup on rejection.
+        """
+        # Signatures are only needed when an equation-compatible pair is encountered.
+        if self._alignment_data is None:
+            self._alignment_data = VariableAlignmentData(self._equations)
+        else:
+            pass
+        if other._alignment_data is None:
+            other._alignment_data = VariableAlignmentData(other._equations)
+        else:
+            pass
+        alignment: Dict[int, int] = align_variables(
+            self._equations, other._equations, self._alignment_data, other._alignment_data,
+        )
+        source_uid: int
+        target_uid: int
+        for source_uid, target_uid in alignment.items():
+            if self._attributes.get(source_uid, None) != other._attributes.get(target_uid, None):
+                return dict()
+            else:
+                pass
+        return alignment
+
+
+def _compare_n_blocks_structurally_by_class(blocks: List[Block]):
     """
     Compare n blocks structurally and group equivalent blocks by their uid.
 
@@ -4427,6 +4497,84 @@ def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False
             var_result[ref_var_uid] = equivalent_uids
             class_vars[ref_var_uid] = equivalent_uids
         var_result_by_class[blocks[ref_idx].uid] = class_vars
+
+    return model_result, var_result_by_class
+
+
+def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
+    """
+    Classify models using read-only snapshots local to this invocation.
+
+    Two blocks are considered structurally equivalent if:
+    1. Their unified equation systems are equivalent
+    2. Variables can be aligned between them
+    3. Corresponding variables are located in corresponding attributes
+
+    :param blocks: Ordered model roots; the first accepted root remains representative.
+    :return: Representative block UIDs mapped to equivalent block UIDs, followed
+        by representative variable UIDs mapped to equivalent variable UIDs.
+    """
+    if by_class:
+        return _compare_n_blocks_structurally_by_class(blocks)
+
+    model_result: Dict[int, List[int]] = dict()
+    var_result: Dict[int, List[int]] = dict()
+    var_result_by_class: Dict[int, Dict[int, List[int]]] = dict()
+    count: int = len(blocks)
+    if count < 2:
+        if count == 1:
+            model_result[blocks[0].uid] = list()
+        else:
+            pass
+    else:
+        # Bucket by the exact previous equivalence test before attempting alignments.
+        block: Block
+        prepared: List[_BlockClassificationData] = list(_BlockClassificationData(block) for block in blocks)
+        buckets: Dict[Tuple[str, ...], List[int]] = dict()
+        index: int
+        candidate_index: int
+        data: _BlockClassificationData
+        for index, data in enumerate(prepared):
+            bucket: List[int] | None = buckets.get(data.get_equation_key(), None)
+            if bucket is None:
+                buckets[data.get_equation_key()] = list((index,))
+            else:
+                bucket.append(index)
+
+        processed: List[bool] = list((False,)) * count
+        for index, data in enumerate(prepared):
+            if not processed[index]:
+                processed[index] = True
+                equivalents: List[int] = list()
+                alignments: List[Dict[int, int]] = list()
+                candidates: List[int] | None = buckets.get(data.get_equation_key(), None)
+                if candidates is not None:
+                    for candidate_index in candidates:
+                        if candidate_index > index and not processed[candidate_index]:
+                            alignment: Dict[int, int] = data.align_with(prepared[candidate_index])
+                            if alignment:
+                                equivalents.append(blocks[candidate_index].uid)
+                                alignments.append(alignment)
+                                processed[candidate_index] = True
+                            else:
+                                pass
+                        else:
+                            pass
+                else:
+                    pass
+                model_result[blocks[index].uid] = equivalents
+                if alignments:
+                    class_vars: Dict[int, List[int]] = dict()
+                    source_uid: int
+                    for source_uid in alignments[0]:
+                        equivalents_for_var = list(alignment[source_uid] for alignment in alignments)
+                        var_result[source_uid] = equivalents_for_var
+                        class_vars[source_uid] = equivalents_for_var
+                    var_result_by_class[blocks[index].uid] = class_vars
+                else:
+                    pass
+            else:
+                pass
 
     return model_result, var_result_by_class if by_class else var_result
 

@@ -39,7 +39,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import RmsProblemDaeFullVec
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.shunt_template import get_shunt_template
@@ -431,7 +431,8 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     compilation_start: float = perf_counter()
     problem.set_events_group(rms_events_group=events_group)
     compilation_seconds: float = perf_counter() - compilation_start
-    print(f"RMS FullVec preparation: {compilation_seconds:.6f} s")
+    print(f"RMS category AD preparation: {compilation_seconds:.6f} s; "
+          f"groups={len(problem.get_category_ad_backend().get_statistics())}")
     problem.reset_boundary_update_state(0.0)
 
     solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(

@@ -49,6 +49,7 @@ from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+    build_isolated_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
@@ -92,53 +93,6 @@ def _toc(t0):
     return time.perf_counter() - t0
 
 
-def build_isolated_bus_boundary_equations(
-        bus: Bus,
-        init_guess: Dict[int, float | int | complex | None],
-) -> List[Expr]:
-    """
-    Build algebraic boundary equations for one electrically isolated bus.
-
-    Isolated buses can remain stored without any connected active network
-    element, including active single-node islands intentionally ignored by the
-    power-flow solver. Their RMS voltage variables are still present, but no
-    nodal P/Q balances exist. Fixing those detached algebraic variables at the
-    power-flow operating point closes the DAE without adding network behavior.
-
-    :param bus: Isolated bus owning the RMS voltage variables.
-    :param init_guess: Global RMS initial-value lookup keyed by variable uid.
-    :return: One DC or two AC voltage boundary equations.
-    """
-    boundary_equations: List[Expr] = list()
-    vdc: Var | None
-    vm: Var | None
-    va: Var | None
-    vdc, vm, va = get_bus_rms_algebraic_vars(bus_rms_model=bus.rms_model)
-
-    if vdc is not None:
-        vdc_initial_raw: float | int | complex | None = init_guess.get(vdc.uid, 1.0)
-        if vdc_initial_raw is None or not np.isfinite(vdc_initial_raw):
-            vdc_initial: float = 1.0
-        else:
-            vdc_initial = float(np.real(vdc_initial_raw))
-        boundary_equations.append(vdc - Const(vdc_initial))
-    elif vm is not None and va is not None:
-        vm_initial_raw: float | int | complex | None = init_guess.get(vm.uid, 1.0)
-        va_initial_raw: float | int | complex | None = init_guess.get(va.uid, 0.0)
-        if vm_initial_raw is None or not np.isfinite(vm_initial_raw):
-            vm_initial: float = 1.0
-        else:
-            vm_initial = float(np.real(vm_initial_raw))
-        if va_initial_raw is None or not np.isfinite(va_initial_raw):
-            va_initial: float = 0.0
-        else:
-            va_initial = float(np.real(va_initial_raw))
-        boundary_equations.append(vm - Const(vm_initial))
-        boundary_equations.append(va - Const(va_initial))
-    else:
-        pass
-
-    return boundary_equations
 
 
 def build_inactive_bus_boundary_equations(
@@ -1503,31 +1457,35 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    # A detached bus has voltage variables but no nodal
-                    # residuals. This also applies to active one-node islands
-                    # intentionally ignored by power flow.
-                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
-                        bus=elm,
-                        init_guess=self.init_guess,
-                    )
-                    if len(boundary_equations) > 0:
-                        self._algebraic_eqs.extend(boundary_equations)
+                    if elm.active:
                         if self.logger is not None:
-                            self.logger.add_info(
-                                "Isolated bus fixed at its power-flow voltage",
-                                device=elm.name,
-                            )
+                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
                         else:
                             pass
                     else:
-                        if self.logger is not None:
-                            self.logger.add_error(
-                                "Invalid RMS model for isolated bus",
-                                device=elm.name,
-                                value=i,
-                            )
+                        # Inactive buses retain voltage variables that need fixed-value residuals.
+                        boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                            bus=elm,
+                            init_guess=self.init_guess,
+                        )
+                        if len(boundary_equations) > 0:
+                            self._algebraic_eqs.extend(boundary_equations)
+                            if self.logger is not None:
+                                self.logger.add_info(
+                                    "Inactive isolated bus fixed at its initial voltage",
+                                    device=elm.name,
+                                )
+                            else:
+                                pass
                         else:
-                            pass
+                            if self.logger is not None:
+                                self.logger.add_error(
+                                    "Invalid RMS model for inactive isolated bus",
+                                    device=elm.name,
+                                    value=i,
+                                )
+                            else:
+                                pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(

@@ -2,25 +2,14 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-from __future__ import annotations
 from typing import Dict, List, Callable, Any, Tuple, Set, Optional
 import time
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
-try:
-    from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
-        CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
-    )
-    _native_category_ad_available = True
-except ModuleNotFoundError as exc:
-    if exc.name not in (
-        "VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp",
-        "VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp",
-    ):
-        raise
-    _native_category_ad_available = False
-
+from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
+    CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
+)
 
 from VeraGridEngine.enumerations import (
     DeviceType,
@@ -57,12 +46,15 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
     resolve_rms_mapped_power_references,
 )
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance import RmsVectorizedNodalBalanceLayout
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+    RmsBusVoltageBoundary,
+    build_isolated_bus_voltage_boundaries,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
@@ -278,106 +270,6 @@ class RmsVectorizedMappedPowerBalanceLayout:
             reactive_index += 1
 
 
-class RmsVectorizedNodalBalanceLayout:
-    """Store the exact compiled nodal rows shared by RHS and Jacobians.
-
-    Each entry records its physical bus and evaluation rule at equation-build
-    time. Capacitive DC rows additionally retain the UID of their bus-local
-    power variable; other row kinds must not own one.
-    """
-
-    __slots__ = (
-        "_kinds",
-        "_bus_indices",
-        "_local_power_variable_uids",
-    )
-
-    def __init__(self) -> None:
-        """Create an initially empty nodal layout.
-
-        :return: None.
-        """
-        self._kinds: List[RmsVectorizedNodalBalanceKind] = list()
-        self._bus_indices: List[int] = list()
-        self._local_power_variable_uids: List[int | None] = list()
-
-    def add_row(
-            self,
-            kind: RmsVectorizedNodalBalanceKind,
-            bus_index: int,
-            local_power_variable_uid: int | None,
-    ) -> None:
-        """Register one row at the same time its equation is compiled.
-
-        :param kind: Runtime evaluation rule of the row.
-        :param bus_index: Physical bus owning the balance.
-        :param local_power_variable_uid: Bus-local P variable for capacitive DC.
-        :return: None.
-        """
-        if kind is RmsVectorizedNodalBalanceKind.CAPACITIVE_DC_POWER:
-            if local_power_variable_uid is None:
-                raise ValueError("Capacitive DC nodal row lacks its local power variable")
-            else:
-                pass
-        else:
-            if local_power_variable_uid is None:
-                pass
-            else:
-                raise ValueError("Non-capacitive nodal row cannot own a local power variable")
-        self._kinds.append(kind)
-        self._bus_indices.append(bus_index)
-        self._local_power_variable_uids.append(local_power_variable_uid)
-
-    def evaluate(
-            self,
-            variables: Vec,
-            variable_index_by_uid: Dict[int, int],
-            active_power_balance: ObjVec,
-            reactive_power_balance: ObjVec,
-    ) -> np.ndarray:
-        """Evaluate exactly the nodal rows registered during construction.
-
-        :param variables: Current global state and algebraic variable vector.
-        :param variable_index_by_uid: Global variable UID-to-index mapping.
-        :param active_power_balance: Runtime active-power accumulator.
-        :param reactive_power_balance: Runtime reactive-power accumulator.
-        :return: Nodal residual values in compiled row order.
-        """
-        values: np.ndarray = np.empty(len(self._kinds))
-        row_index: int = 0
-        while row_index < len(self._kinds):
-            kind: RmsVectorizedNodalBalanceKind = self._kinds[row_index]
-            bus_index: int = self._bus_indices[row_index]
-            if kind is RmsVectorizedNodalBalanceKind.ACTIVE_POWER:
-                values[row_index] = active_power_balance[bus_index]
-            else:
-                if kind is RmsVectorizedNodalBalanceKind.REACTIVE_POWER:
-                    values[row_index] = reactive_power_balance[bus_index]
-                else:
-                    if kind is RmsVectorizedNodalBalanceKind.CAPACITIVE_DC_POWER:
-                        local_power_uid: int | None = (
-                            self._local_power_variable_uids[row_index]
-                        )
-                        if local_power_uid is None:
-                            raise ValueError("Capacitive DC row lost its local power variable")
-                        else:
-                            local_power_index: int | None = variable_index_by_uid.get(
-                                local_power_uid,
-                                None,
-                            )
-                            if local_power_index is None:
-                                raise ValueError(
-                                    "Capacitive DC local power variable is not compiled"
-                                )
-                            else:
-                                values[row_index] = (
-                                    variables[local_power_index]
-                                    - active_power_balance[bus_index]
-                                )
-                    else:
-                        raise ValueError("Unsupported RMS vectorized nodal balance kind")
-            row_index += 1
-        return values
 
 def assign_static_parameters(elm:Any, parameter_reference: ParamPowerFlowReferenceType) -> Const:
     if elm.device_type == DeviceType.LineDevice:
@@ -1595,8 +1487,43 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # add the nodal balance equations
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
-                raise ValueError("Isolated RMS bus has no nodal balance equation")
+                if elm.active:
+                    raise ValueError(
+                        f"Isolated RMS bus has no nodal balance equation: "
+                        f"{elm.name} (active=True, index={i}, idtag={elm.idtag})"
+                    )
+                else:
+                    pass
+                if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
+                    # Retain the capacitive state and close its power bridge at zero.
+                    P[i] = Const(0.0)
+                    P_used[i] = True
+                else:
+                    boundaries: List[RmsBusVoltageBoundary] = build_isolated_bus_voltage_boundaries(
+                        bus=elm, init_guess=self.init_guess,
+                    )
+                    if len(boundaries) == 0:
+                        raise ValueError(f"Invalid RMS voltage model for inactive isolated bus: {elm.name}")
+                    else:
+                        pass
+                    boundary: RmsBusVoltageBoundary
+                    for boundary in boundaries:
+                        self._algebraic_eqs.append(boundary.equation)
+                        self._balance_equations.append(boundary.equation)
+                        self._nodal_balance_layout.add_row(
+                            kind=RmsVectorizedNodalBalanceKind.FIXED_VOLTAGE,
+                            bus_index=i, local_power_variable_uid=None,
+                            fixed_voltage_variable_uid=boundary.variable.uid,
+                            fixed_voltage_initial_value=boundary.initial_value,
+                        )
+                if self.logger is not None:
+                    self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
+                                         device=elm.name, value=i)
+                else:
+                    pass
             else:
+                pass
+            if P_used[i] or Q_used[i]:
                 if elm.is_dc:
                     dc_balance_equation: Expr | Const = build_dc_bus_nodal_power_equation(
                         bus_rms_model=elm.rms_model,
@@ -1646,6 +1573,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                         bus_index=i,
                         local_power_variable_uid=None,
                     )
+
+            else:
+                pass
 
         # Imported time inputs retain their source UIDs but share one typed
         # runtime value slot. Register it before dt/delta so the established
@@ -2127,6 +2057,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         nodal_start: int = state_count + self._n_algebraic - len(self._balance_equations)
         nodal_lookup: Dict[Tuple[int, RmsVectorizedNodalBalanceKind], Tuple[int, float]] = dict()
         fixed_entries: List[Tuple[int, int, float]] = list()
+        constant_entries: List[Tuple[int, float]] = list()
         index: int
         kind: RmsVectorizedNodalBalanceKind
         for index, kind in enumerate(self._nodal_balance_layout._kinds):
@@ -2138,6 +2069,18 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                     raise ValueError("Capacitive nodal derivative has no local power variable")
                 else:
                     fixed_entries.append((nodal_start + index, self._uid2idx_vars[power_uid], 1.0))
+            elif kind is RmsVectorizedNodalBalanceKind.FIXED_VOLTAGE:
+                voltage_uid: int | None = self._nodal_balance_layout._fixed_voltage_variable_uids[index]
+                voltage_index: int | None = (
+                    self._uid2idx_vars.get(voltage_uid, None) if voltage_uid is not None else None
+                )
+                if voltage_index is None:
+                    raise ValueError("Fixed-voltage nodal coordinate is not compiled")
+                else:
+                    fixed_entries.append((nodal_start + index, voltage_index, 1.0))
+                    constant_entries.append((
+                        nodal_start + index, -self._nodal_balance_layout._fixed_voltage_initial_values[index],
+                    ))
             else:
                 nodal_lookup[(bus, kind)] = (nodal_start + index, 1.0)
 
@@ -2206,7 +2149,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 ))
             else:
                 pass
-        self._category_ad_jacobian = FullVecCategoryAdJacobian(specifications, state_count, self._n_algebraic, fixed_entries)
+        self._category_ad_jacobian = FullVecCategoryAdJacobian(
+            specifications, state_count, self._n_algebraic, fixed_entries, constant_entries,
+        )
         self._category_ad_jacobian.prepare_category_inputs(
             self._input_matrices_by_model, self._dx_gather_idx, self._vp_gather_idx,
             self._cp_gather_idx, self._constant_params, self.get_x0(),
@@ -4352,11 +4297,3 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value
-
-
-if not _native_category_ad_available:
-    # The consolidated Backward Euler path uses the regular FullVec problem.
-    # Keep the historical import valid when the retired category compiler is absent.
-    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import (
-        RmsProblemDaeFullVec,
-    )

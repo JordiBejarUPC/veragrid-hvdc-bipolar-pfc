@@ -7,8 +7,8 @@
 
 from __future__ import annotations
 
-from importlib.resources import files
 from importlib.resources.abc import Traversable
+from pathlib import Path
 from typing import List, Tuple
 
 import pytest
@@ -50,15 +50,18 @@ def _non_portable_entries(root: Traversable, label: str) -> List[str]:
         node, node_label = pending.pop()
         child: Traversable
         for child in node.iterdir():
-            child_label: str = node_label + "/" + child.name
-            if not _is_portable_path(child_label):
-                found.append(child_label)
-            else:
+            if child.name == '__pycache__':
                 pass
-            if child.is_dir():
-                pending.append((child, child_label))
             else:
-                pass
+                child_label: str = node_label + "/" + child.name
+                if not _is_portable_path(child_label):
+                    found.append(child_label)
+                else:
+                    pass
+                if child.is_dir():
+                    pending.append((child, child_label))
+                else:
+                    pass
     return sorted(found)
 
 
@@ -70,7 +73,8 @@ def test_packages_have_portable_entry_names(package: str) -> None:
     :param package: Importable package name.
     :return: None.
     """
-    assert _non_portable_entries(files(package), package) == list()
+    package_root: Path = Path(__file__).resolve().parents[2] / package
+    assert _non_portable_entries(package_root, package) == list()
 
 
 def test_portable_path_rule_reports_the_former_contingency_modules() -> None:

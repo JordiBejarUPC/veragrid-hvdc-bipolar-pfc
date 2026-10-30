@@ -122,7 +122,6 @@ def test_supervisory_reset_uses_electrical_power(feedback: GovernorDroopFeedback
     TrackedGovernorParameters(governor_gains=(0.,1.,0.)),
     TrackedGovernorParameters(governor_gains=(1.,1.,1.),derivative_time=0),
     TrackedGovernorParameters(valve_limits=(0.,1.1)),
-    TrackedGovernorParameters(load_gains=(1.,0.)),
     TrackedGovernorParameters(turbine_times=(.1,0.)),
     TrackedGovernorParameters(temperature_times=(.1,0.)),
 ))
@@ -136,13 +135,14 @@ def test_unreviewed_or_invalid_fuel_settings_are_rejected(setting: TrackedGovern
 
 
 @pytest.mark.parametrize('opening', (False,True))
-def test_load_output_slew_limits(opening: bool) -> None:
+@pytest.mark.parametrize('load_gains', ((1.,1.), (1.,0.)))
+def test_load_output_slew_limits(opening: bool, load_gains: tuple[float, float]) -> None:
     """The total PI demand, including proportional measurement response, obeys independent slew bounds.
 
     :param opening: Increasing rather than decreasing fuel demand.
     """
     block: Block = build_ggov1_template(VarFactory(), 'fuel', TrackedGovernorParameters(
-        load_time=.2, load_rates=(-.03,.04))).block
+        load_time=.2, load_gains=load_gains, load_rates=(-.03,.04))).block
     values: dict[int,float] = initialized_values(block)
     states: np.ndarray = np.asarray([values[var.uid] for var in block.state_vars])
     measurement_index: int = next(index for index,var in enumerate(block.state_vars) if var.name.startswith('LoadMeasuredPu_'))

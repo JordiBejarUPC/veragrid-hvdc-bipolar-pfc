@@ -111,6 +111,15 @@ class RmsProblemTemplate(ABC):
     def is_initialized(self) -> bool:
         return self._is_initialized
 
+    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
+        """Complete an accepted RMS step when no manufacturer controller is present.
+
+        :param t: Accepted solver time.
+        :param x: Accepted state vector.
+        :return: None.
+        """
+        pass
+
     def get_vars_info(self) -> Dict[ALL_DEV_TYPES, List[Var]]:
         raise NotImplementedError("get_device_vars_dict")
 

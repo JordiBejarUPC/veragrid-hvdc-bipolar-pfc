@@ -469,6 +469,8 @@ def test_single_phase_transformer_dd_non_auto_phases_ab():
     res = vge.power_flow3ph(grid=grid, options=vge.PowerFlowOptions(solver_type=SolverType.NR,
                                                                     retry_with_other_methods=False))
 
+    assert res.converged
+
     U_reference = 2 * 0.8516 / np.sqrt(3)
     U_result = np.abs(res.voltage_A[2] - res.voltage_B[2]) / np.sqrt(3)
 

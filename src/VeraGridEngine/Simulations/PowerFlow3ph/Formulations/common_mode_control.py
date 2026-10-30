@@ -40,24 +40,31 @@ class CommonModeControl:
 
     __slots__ = ('phases', 'real_rows', 'imag_rows')
 
-    def __init__(self, nc: NumericalCircuit, admittances: tuple, lookup: IntVec,
+    def __init__(self, nc: NumericalCircuit, ybus: csc_matrix,
+                 yf: csc_matrix,
+                 yt: csc_matrix,
+                 mask: BoolVec,
+                 full_lookup: IntVec,  lookup: IntVec,
                  idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl) -> None:
         """Find independent floating groups using existing terminal matrices and injection models.
 
         :param nc: Compiled island, with the current topology and active devices.
-        :param admittances: Original full NABC admittances, before passive-neutral reduction.
+
         :param lookup: Retained voltage indices after passive-neutral reduction.
         :param idx_p: Voltage indices with a real current-balance equation.
         :param idx_q: Voltage indices with an imaginary current-balance equation.
         :param positive: Existing positive-sequence injection and control classification.
         """
-        ybus: csc_matrix = admittances[0]
-        yf: csc_matrix = admittances[1]
-        yt: csc_matrix = admittances[2]
-        mask: BoolVec = admittances[4]
-        full_lookup: IntVec = admittances[5]
+        # ybus: csc_matrix = admittances[0]
+        # yf: csc_matrix = admittances[1]
+        # yt: csc_matrix = admittances[2]
+        # mask: BoolVec = admittances[4]
+        # full_lookup: IntVec = admittances[5]
+
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
-        blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
+        connected: BoolVec = phases >= 0
+        has_equations: BoolVec = np.isin(phases, idx_p) & np.isin(phases, idx_q)
+        blocked: BoolVec = ~np.any(connected, axis=1) | np.any(connected & ~has_equations, axis=1)
         # All retained conductors at a bus translate together, including an explicit neutral.
         slots: IntVec = np.flatnonzero(mask)
         shifts: csc_matrix = csc_matrix((np.ones(len(slots)), (np.arange(len(slots)), slots // 4)),
@@ -161,8 +168,9 @@ class CommonModeControl:
         q_rows: IntVec = np.full(len(lookup), -1, dtype=int)
         p_rows[idx_p] = np.arange(len(idx_p))
         q_rows[idx_q] = len(idx_p) + np.arange(len(idx_q))
-        self.real_rows: IntVec = p_rows[self.phases[:, 0]]
-        self.imag_rows: IntVec = q_rows[self.phases[:, 0]]
+        first_phase: IntVec = np.min(np.where(self.phases >= 0, self.phases, len(lookup)), axis=1)
+        self.real_rows: IntVec = p_rows[first_phase]
+        self.imag_rows: IntVec = q_rows[first_phase]
 
     def apply(self, voltage: CxVec, residual: Vec) -> None:
         """Replace one redundant complex KCL equation per group by its voltage reference.
@@ -171,6 +179,8 @@ class CommonModeControl:
         :param residual: Existing real current/control equations, updated in place.
         :return: None.
         """
-        reference: CxVec = np.mean(voltage[self.phases], axis=1)
+        connected: BoolVec = self.phases >= 0
+        indices: IntVec = np.where(connected, self.phases, 0)
+        reference: CxVec = np.sum(np.where(connected, voltage[indices], 0j), axis=1) / np.sum(connected, axis=1)
         residual[self.real_rows] = reference.real
         residual[self.imag_rows] = reference.imag

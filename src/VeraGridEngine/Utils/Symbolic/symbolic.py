@@ -1312,6 +1312,58 @@ def _evaluate_binary_function(name: str, arg1: NUMBER, arg2: NUMBER) -> NUMBER:
         raise ValueError(f"Unknown binary function '{name}'")
 
 
+def _binary_function_to_ad_python(name: str, arg1: str, derivative1: str,
+                                  arg2: str, derivative2: str) -> Tuple[str, str]:
+    """Emit binary values and JVPs using the symbolic derivative conventions.
+
+    :param name: Supported binary symbolic function name.
+    :param arg1: Source for the first argument value.
+    :param derivative1: Source for its directional derivative.
+    :param arg2: Source for the second argument value.
+    :param derivative2: Source for its directional derivative.
+    :return: Value source and directional derivative source.
+    """
+    if name not in ("min", "max", "atan2"):
+        raise NotImplementedError(f"Binary function '{name}' is not supported in AD")
+    else:
+        pass
+    value: str = _binary_function_to_python(name, arg1, arg2)
+    zero_sources: Tuple[str, ...] = ("0.0", "0", "0.00", "(-0.0)")
+    first_zero: bool = derivative1 in zero_sources
+    second_zero: bool = derivative2 in zero_sources
+    derivative: str
+    if first_zero and second_zero:
+        # Constant arguments do not evaluate a possibly singular derivative formula.
+        derivative = "0.0"
+    elif name == "atan2":
+        numerator: str
+        if first_zero:
+            numerator = f"(-({arg1}) * ({derivative2}))"
+        elif second_zero:
+            numerator = f"(({arg2}) * ({derivative1}))"
+        else:
+            numerator = f"(({arg2}) * ({derivative1}) - ({arg1}) * ({derivative2}))"
+        # Preserve the true singularity at the origin rather than adding an epsilon.
+        derivative = f"({numerator} / (({arg1}) ** 2 + ({arg2}) ** 2))"
+    else:
+        first_gate: str
+        second_gate: str
+        if name == "min":
+            first_gate = f"_heaviside(({arg2}) - ({arg1}))"
+            second_gate = f"_heaviside(({arg1}) - ({arg2}))"
+        else:
+            first_gate = f"_heaviside(({arg1}) - ({arg2}))"
+            second_gate = f"_heaviside(({arg2}) - ({arg1}))"
+        # H(0)=0 matches Func2._diff1(), including equal limiter arguments.
+        if first_zero:
+            derivative = f"({second_gate} * ({derivative2}))"
+        elif second_zero:
+            derivative = f"({first_gate} * ({derivative1}))"
+        else:
+            derivative = f"({first_gate} * ({derivative1}) + {second_gate} * ({derivative2}))"
+    return value, derivative
+
+
 def _binary_function_to_python(name: str, arg1: str, arg2: str) -> str:
     """
     Emit the NumPy source for one binary symbolic function.

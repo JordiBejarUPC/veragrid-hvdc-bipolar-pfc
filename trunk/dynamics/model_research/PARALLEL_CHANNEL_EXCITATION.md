@@ -6,8 +6,9 @@ The supplied 33.10 section 6.59 and 35.2 section 6.77 define matching ST5B
 records with eighteen CONs and no caller-supplied ICONs. Their full physical
 diagrams show three parallel two-stage channels, high/low input gates and an
 explicit channel selector. The archived NEPLAN exciter guide pages 143–144
-provides independent physical context. A new public ST5B page download failed;
-that failure is recorded in SOURCES.md without a placeholder payload.
+provides independent physical context. The publisher's
+[ST5B/ESST5B diagram](sources/powerworld_esst5b_st5b_diagram.pdf) is also archived;
+the initially guessed ST5B page URL failed and is recorded in SOURCES.md.
 
 The non-windup stage behavior is established by the mathematical block diagram
 in supplied PAGV2 35.2 section 24.8, figures 24.37/24.38, printed page 536.
@@ -69,7 +70,7 @@ remain in PsseCircuit.conversion_report rather than device attributes.
 ST5C is now reviewed for the supplied 35.2 section 6.78: eighteen CONs and
 OEL, UEL ICONs in that order, each one for signed reference summation or two
 for takeover. Earlier profiles are not backfilled; 36 inherits provisionally.
-The independent [MathWorks description](https://www.mathworks.com/help/simscape-electrical/ref/smst5c.html)
+The independent [MathWorks description](sources/mathworks_st5c_reference.html)
 explains dedicated-channel switching at alternate takeover locations; the
 [EMTP specification](https://emtp.com/documents/EMTP-Documentation/doc/toolboxes/exciters-governors/exciter-st5c.pdf) confirms the two physical
 locations. These independently support the interpretation that summed signals
