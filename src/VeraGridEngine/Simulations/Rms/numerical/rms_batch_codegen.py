@@ -4,7 +4,7 @@
 import hashlib
 from typing import Any
 
-from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import (
+from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import (
     EagerKernelKind, RmsEagerEquationCompiler, RmsResidualVisitor, RmsAdVisitor,
     _compile_to_file, _is_zero,
 )

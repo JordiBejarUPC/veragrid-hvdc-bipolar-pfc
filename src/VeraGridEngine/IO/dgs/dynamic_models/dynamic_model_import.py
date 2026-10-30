@@ -242,7 +242,7 @@ class DgsDynamicTemplateConversionResult:
         """
         self.templates_by_root_dgs_id: Dict[
             str,
-            RmsModelTemplate | EmtModelTemplate,
+            RmsModelTemplate
         ] = dict()
         self.child_blocks_by_root_and_slot_id: Dict[
             str,
@@ -4175,14 +4175,13 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
     )
     templates_by_root_dgs_id: Dict[
         str,
-        RmsModelTemplate | EmtModelTemplate,
+        RmsModelTemplate,
     ] = conversion_result.templates_by_root_dgs_id
     if target_domain not in {
         DynamicSimulationMode.RMS,
-        DynamicSimulationMode.EMT,
     }:
         logger.add_error(
-            msg="DGS dynamic model import requires RMS or EMT mode",
+            msg="DGS dynamic model import requires RMS mode",
             value=target_domain,
         )
         return conversion_result
