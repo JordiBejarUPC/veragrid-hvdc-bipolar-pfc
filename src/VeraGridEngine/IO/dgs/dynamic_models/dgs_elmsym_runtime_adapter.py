@@ -5,12 +5,12 @@ import math
 from typing import Dict, Iterable, List, Set, Tuple
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult,
     DgsSlotSignalDirection,
     ElmCompInstanceEntry,
 )
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, TypSym
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -37,6 +37,159 @@ def _float_tuple(values: Iterable[float]) -> Tuple[float, ...]:
     return tuple(result_values)
 
 
+class DgsElmSymMachineParameters:
+    """Transient physical machine data used only while adapting one DGS root."""
+
+    __slots__ = (
+        "Snom", "rated_power_factor", "Rs", "Xd", "Xq", "Xd_prime",
+        "Xq_prime", "Xd_2prime", "Xq_2prime", "Xl", "Td0_prime",
+        "Tq0_prime", "Td0_2prime", "Tq0_2prime",
+        "rms_acceleration_time_constant", "rms_dpu", "rms_dkd",
+        "rms_dpe", "rms_rotor_coupling_reactance_d",
+        "rms_rotor_coupling_reactance_q", "rms_td_prime_short_circuit",
+        "rms_tq_prime_short_circuit", "rms_td_2prime_short_circuit",
+        "rms_tq_2prime_short_circuit", "rms_excitation_current_base",
+        "rms_excitation_voltage_base_ratio", "rms_excitation_gain",
+        "rms_rated_field_voltage", "rms_saturation_curve_type",
+        "rms_saturation_axis_mode", "rms_saturation_smoothing_factor",
+        "rms_speed_variation_mode", "rms_saturation_sg10",
+        "rms_saturation_sg12", "rms_saturation_sg10q",
+        "rms_saturation_sg12q", "rms_saturation_voltage_points",
+        "rms_saturation_excitation_points",
+        "rms_saturation_q_voltage_points",
+        "rms_saturation_q_excitation_points",
+    )
+
+    def __init__(self, **values: object) -> None:
+        """Store one already validated importer-local parameter mapping."""
+        slot_name: str
+        for slot_name in self.__slots__:
+            if slot_name not in values:
+                raise ValueError(
+                    f"Missing DGS ElmSym machine parameter: {slot_name}"
+                )
+            setattr(self, slot_name, values[slot_name])
+        unknown_names: Set[str] = set(values.keys()) - set(self.__slots__)
+        if len(unknown_names) > 0:
+            raise ValueError(
+                "Unknown DGS ElmSym machine parameters: "
+                + ", ".join(sorted(unknown_names))
+            )
+
+
+def _open_circuit_time_constant(
+        short_circuit_time: float,
+        numerator_reactance: float,
+        denominator_reactance: float,
+) -> float:
+    """Convert one PowerFactory short-circuit constant to open-circuit form."""
+    if short_circuit_time > 0.0 and denominator_reactance > 0.0:
+        return short_circuit_time * numerator_reactance / denominator_reactance
+    return 0.0
+
+
+def _aligned_saturation_points(
+        coordinates: Iterable[float | None],
+        values: Iterable[float | None],
+) -> Tuple[Tuple[float, ...], Tuple[float, ...]]:
+    """Keep only aligned finite points from one exported saturation curve."""
+    result_coordinates: List[float] = list()
+    result_values: List[float] = list()
+    coordinate: float | None
+    value: float | None
+    for coordinate, value in zip(coordinates, values):
+        if coordinate is None or value is None:
+            pass
+        elif math.isfinite(float(coordinate)) and math.isfinite(float(value)):
+            result_coordinates.append(float(coordinate))
+            result_values.append(float(value))
+        else:
+            pass
+    return tuple(result_coordinates), tuple(result_values)
+
+
+def build_dgs_elmsym_machine_parameters(
+        source_machine: ElmSym,
+        source_type: TypSym,
+        operating_power_factor: float,
+) -> DgsElmSymMachineParameters:
+    """Build an importer-local machine contract from exact ElmSym/TypSym rows."""
+    d_voltage, d_excitation = _aligned_saturation_points(
+        source_type.saturation_voltage_points,
+        source_type.saturation_excitation_points,
+    )
+    q_voltage, q_excitation = _aligned_saturation_points(
+        source_type.saturation_q_voltage_points,
+        source_type.saturation_q_excitation_points,
+    )
+    if source_type.calculated_tag is not None and float(source_type.calculated_tag) > 0.0:
+        acceleration_time = float(source_type.calculated_tag)
+    elif source_type.tag is not None:
+        acceleration_time = float(source_type.tag)
+    else:
+        acceleration_time = 0.0
+    speed_mode_raw: int = int(source_type.speed_variation_mode or 0)
+    if speed_mode_raw == 1:
+        speed_mode = SynchronousMachineSpeedVariationMode.Considered
+    elif speed_mode_raw == 2:
+        speed_mode = SynchronousMachineSpeedVariationMode.PartiallyNeglected
+    else:
+        speed_mode = SynchronousMachineSpeedVariationMode.Neglected
+    rated_power_factor: float = abs(float(source_type.cosn))
+    if rated_power_factor <= 0.0:
+        rated_power_factor = abs(float(operating_power_factor))
+    excitation_current_base: float = float(source_machine.excitation_current_base or 1.0)
+    excitation_voltage_base_ratio: float = float(source_machine.excitation_voltage_base_ratio or 1.0)
+    return DgsElmSymMachineParameters(
+        Snom=float(source_type.sgn),
+        rated_power_factor=rated_power_factor,
+        Rs=float(source_type.rstr),
+        Xd=float(source_type.xd),
+        Xq=float(source_type.xq),
+        Xd_prime=float(source_type.xds),
+        Xq_prime=float(source_type.xqs),
+        Xd_2prime=float(source_type.xdss),
+        Xq_2prime=float(source_type.xqss),
+        Xl=float(source_type.xl),
+        Td0_prime=_open_circuit_time_constant(float(source_type.tds), float(source_type.xd), float(source_type.xds)),
+        Tq0_prime=_open_circuit_time_constant(float(source_type.tqs), float(source_type.xq), float(source_type.xqs)),
+        Td0_2prime=_open_circuit_time_constant(float(source_type.tdss), float(source_type.xds), float(source_type.xdss)),
+        Tq0_2prime=_open_circuit_time_constant(
+            float(source_type.tqss),
+            float(source_type.xq if float(source_type.tqs) <= 0.0 else source_type.xqs),
+            float(source_type.xqss),
+        ),
+        rms_acceleration_time_constant=acceleration_time,
+        rms_dpu=float(source_type.dpu or 0.0),
+        rms_dkd=float(source_type.dkd or 0.0),
+        rms_dpe=float(source_type.dpe or 0.0),
+        rms_rotor_coupling_reactance_d=float(source_type.xrl or 0.0),
+        rms_rotor_coupling_reactance_q=float(source_type.xrlq),
+        rms_td_prime_short_circuit=float(source_type.tds),
+        rms_tq_prime_short_circuit=float(source_type.tqs),
+        rms_td_2prime_short_circuit=float(source_type.tdss),
+        rms_tq_2prime_short_circuit=float(source_type.tqss),
+        rms_excitation_current_base=max(1.0e-12, excitation_current_base),
+        rms_excitation_voltage_base_ratio=max(1.0e-12, excitation_voltage_base_ratio),
+        rms_excitation_gain=0.0,
+        rms_rated_field_voltage=float(source_machine.rated_field_voltage or 0.0),
+        rms_saturation_curve_type=(
+            -1 if int(source_type.satur) == 0 else int(source_type.isat or 0)
+        ),
+        rms_saturation_axis_mode=int(source_type.isat_salient or 0),
+        rms_saturation_smoothing_factor=float(source_type.saturation_smoothing_factor or 0.0),
+        rms_speed_variation_mode=speed_mode,
+        rms_saturation_sg10=float(source_type.sg10 or 0.0),
+        rms_saturation_sg12=float(source_type.sg12 or 0.0),
+        rms_saturation_sg10q=float(source_type.sg10q or 0.0),
+        rms_saturation_sg12q=float(source_type.sg12q or 0.0),
+        rms_saturation_voltage_points=d_voltage,
+        rms_saturation_excitation_points=d_excitation,
+        rms_saturation_q_voltage_points=q_voltage,
+        rms_saturation_q_excitation_points=q_excitation,
+    )
+
+
 
 
 
@@ -60,19 +213,31 @@ def is_dgs_elmsym_direct_slot_contract(
     required_inputs: Set[str] = set(["pt", "ve"])
 
     for direct_entry in direct_result.direct_entries:
+        declared_outputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_outputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        declared_inputs: Set[str] = set(
+            direct_entry.get_slot_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
+        declared_inputs.update(
+            direct_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
         if (
                 direct_entry.element_reference_is_resolved
                 and direct_entry.element_kind == "ElmSym"
-                and required_outputs.issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Output,
-                    )
-                ))
-                and required_inputs.issubset(set(
-                    direct_entry.get_slot_signal_components(
-                        direction=DgsSlotSignalDirection.Input,
-                    )
-                ))
+                and required_outputs.issubset(declared_outputs)
+                and required_inputs.issubset(declared_inputs)
         ):
             matching_count += 1
         else:
@@ -341,6 +506,49 @@ def _connect_named_controller_inputs(
     return len(matching_inputs)
 
 
+def _connect_private_output_initialization_aliases(block: Block) -> None:
+    """Bind a private ``NAME_`` cable to its unique public output ``NAME``."""
+    public_output_by_name: Dict[str, Var] = dict()
+    ambiguous_output_names: Set[str] = set()
+    candidate_block: Block
+    output_var: Var
+    for candidate_block in block.get_all_blocks():
+        for output_var in candidate_block.out_vars:
+            existing_output: Var | None = public_output_by_name.get(
+                output_var.name,
+                None,
+            )
+            if existing_output is None:
+                public_output_by_name[output_var.name] = output_var
+            elif existing_output.uid != output_var.uid:
+                ambiguous_output_names.add(output_var.name)
+
+    replacements: Dict[Var, Var] = dict()
+    init_expression: Expr
+    dependency_var: Var
+    for candidate_block in block.get_all_blocks():
+        for init_expression in candidate_block.init_eqs.values():
+            for dependency_var in init_expression.get_vars():
+                private_name: str = dependency_var.name.rsplit("__", 1)[-1]
+                if private_name.endswith("_"):
+                    public_name: str = private_name[:-1]
+                    public_output: Var | None = public_output_by_name.get(
+                        public_name,
+                        None,
+                    )
+                    if (
+                            public_output is not None
+                            and public_name not in ambiguous_output_names
+                            and dependency_var.uid != public_output.uid
+                    ):
+                        replacements[dependency_var] = public_output
+                else:
+                    pass
+
+    if len(replacements) > 0:
+        block.update_model_bulk(replacements)
+
+
 
 
 
@@ -415,6 +623,27 @@ def install_unconnected_dgs_control_input_defaults(
         pass
 
 
+def _remove_controller_root_input_aliases_from_unknowns(block: Block) -> None:
+    """Keep composite root inputs as aliases rather than DAE unknowns.
+
+    Direct DGS roots initially expose their slot boundary variables in both
+    ``in_vars`` and ``algebraic_vars``.  Once the equipment adapter substitutes
+    those inputs with machine variables or parameters, the entries in
+    ``algebraic_vars`` are aliases: their owner is the machine wrapper or the
+    parameter table.  Registering them again creates variables without
+    residual equations.
+
+    :param block: Controller composite root updated in place.
+    :return: None.
+    """
+    input_uids: Set[int] = set(input_var.uid for input_var in block.in_vars)
+    block.algebraic_vars = list(
+        algebraic_var
+        for algebraic_var in block.algebraic_vars
+        if algebraic_var.uid not in input_uids
+    )
+
+
 def build_dgs_elmsym_rms_runtime_template(
         control_template: RmsModelTemplate,
         clone_control_block: bool = True,
@@ -454,38 +683,38 @@ def build_dgs_elmsym_rms_runtime_template(
         return None
 
 
-def _machine_parameter_contract_is_valid(device: Generator) -> bool:
+def _machine_parameter_contract_is_valid(machine_parameters: DgsElmSymMachineParameters) -> bool:
     """Validate parameters required by the supported standard RMS machine.
 
     :param device: Exact DGS synchronous-machine host.
     :return: ``True`` when the DGS contains a finite physical parameter set.
     """
     strictly_positive_values: Tuple[float, ...] = (
-        float(device.rms_acceleration_time_constant),
-        float(device.Snom),
-        float(device.rated_power_factor),
-        float(device.Xd),
-        float(device.Xq),
-        float(device.Xd_prime),
-        float(device.Xd_2prime),
-        float(device.Xq_2prime),
-        float(device.Td0_prime),
-        float(device.Td0_2prime),
-        float(device.Tq0_2prime),
+        float(machine_parameters.rms_acceleration_time_constant),
+        float(machine_parameters.Snom),
+        float(machine_parameters.rated_power_factor),
+        float(machine_parameters.Xd),
+        float(machine_parameters.Xq),
+        float(machine_parameters.Xd_prime),
+        float(machine_parameters.Xd_2prime),
+        float(machine_parameters.Xq_2prime),
+        float(machine_parameters.Td0_prime),
+        float(machine_parameters.Td0_2prime),
+        float(machine_parameters.Tq0_2prime),
     )
     nonnegative_values: Tuple[float, ...] = (
-        float(device.Rs),
-        float(device.Xl),
-        float(device.Tq0_prime),
-        float(device.rms_dpu),
-        float(device.rms_dkd),
-        float(device.rms_dpe),
-        float(device.rms_rotor_coupling_reactance_d),
-        float(device.rms_rotor_coupling_reactance_q),
-        float(device.rms_td_prime_short_circuit),
-        float(device.rms_tq_prime_short_circuit),
-        float(device.rms_td_2prime_short_circuit),
-        float(device.rms_tq_2prime_short_circuit),
+        float(machine_parameters.Rs),
+        float(machine_parameters.Xl),
+        float(machine_parameters.Tq0_prime),
+        float(machine_parameters.rms_dpu),
+        float(machine_parameters.rms_dkd),
+        float(machine_parameters.rms_dpe),
+        float(machine_parameters.rms_rotor_coupling_reactance_d),
+        float(machine_parameters.rms_rotor_coupling_reactance_q),
+        float(machine_parameters.rms_td_prime_short_circuit),
+        float(machine_parameters.rms_tq_prime_short_circuit),
+        float(machine_parameters.rms_td_2prime_short_circuit),
+        float(machine_parameters.rms_tq_2prime_short_circuit),
     )
     value: float
 
@@ -499,16 +728,16 @@ def _machine_parameter_contract_is_valid(device: Generator) -> bool:
             pass
         else:
             return False
-    if float(device.Xd) >= float(device.Xd_prime) >= float(device.Xd_2prime):
+    if float(machine_parameters.Xd) >= float(machine_parameters.Xd_prime) >= float(machine_parameters.Xd_2prime):
         pass
     else:
         return False
-    if float(device.Xq) >= float(device.Xq_2prime):
+    if float(machine_parameters.Xq) >= float(machine_parameters.Xq_2prime):
         pass
     else:
         return False
-    if float(device.Tq0_prime) > 0.0:
-        return float(device.Xq_prime) >= float(device.Xq_2prime)
+    if float(machine_parameters.Tq0_prime) > 0.0:
+        return float(machine_parameters.Xq_prime) >= float(machine_parameters.Xq_2prime)
     else:
         return True
 
@@ -849,8 +1078,10 @@ def _build_saturation_coefficient(
     :param sg12: Saturation at 1.2 p.u. flux.
     :return: Runtime saturation coefficient ``csat``.
     """
-    if curve_type == 2:
-        coefficient: Expr = _build_tabular_saturation_coefficient(
+    if curve_type < 0:
+        coefficient: Expr = Const(0.0)
+    elif curve_type == 2:
+        coefficient = _build_tabular_saturation_coefficient(
             flux_magnitude=flux_magnitude,
             voltage_points=voltage_points,
             excitation_points=excitation_points,
@@ -969,7 +1200,7 @@ def _calculate_two_loop_equivalent_axis(
 
 
 def _calculate_powerfactory_equivalent_circuit(
-        device: Generator,
+        machine_parameters: DgsElmSymMachineParameters,
 ) -> _PowerFactoryEquivalentCircuit | None:
     """Convert the stored DGS short-circuit contract to rotor parameters.
 
@@ -978,62 +1209,63 @@ def _calculate_powerfactory_equivalent_circuit(
     values at RMS preparation time, so normal conversion never needs the
     licensed API and edits to the static machine remain effective.
 
-    :param device: Generator that retained the source ``TypSym`` contract.
+    :param machine_parameters: Importer-local physical parameters built from
+        the exact source ``ElmSym`` and ``TypSym`` rows.
     :return: Exact equivalent circuit, or ``None`` for invalid source data.
     """
     direct_transient_short_time: float = float(
-        device.rms_td_prime_short_circuit
+        machine_parameters.rms_td_prime_short_circuit
     )
     if direct_transient_short_time > 0.0:
         pass
     else:
         direct_transient_short_time = (
-            float(device.Td0_prime) * float(device.Xd_prime)
-            / float(device.Xd)
+            float(machine_parameters.Td0_prime) * float(machine_parameters.Xd_prime)
+            / float(machine_parameters.Xd)
         )
     direct_subtransient_short_time: float = float(
-        device.rms_td_2prime_short_circuit
+        machine_parameters.rms_td_2prime_short_circuit
     )
     if direct_subtransient_short_time > 0.0:
         pass
     else:
         direct_subtransient_short_time = (
-            float(device.Td0_2prime) * float(device.Xd_2prime)
-            / float(device.Xd_prime)
+            float(machine_parameters.Td0_2prime) * float(machine_parameters.Xd_2prime)
+            / float(machine_parameters.Xd_prime)
         )
-    round_rotor: bool = float(device.Tq0_prime) > 0.0
+    round_rotor: bool = float(machine_parameters.Tq0_prime) > 0.0
     quadrature_transient_short_time: float = float(
-        device.rms_tq_prime_short_circuit
+        machine_parameters.rms_tq_prime_short_circuit
     )
     if quadrature_transient_short_time > 0.0 or not round_rotor:
         pass
     else:
         quadrature_transient_short_time = (
-            float(device.Tq0_prime) * float(device.Xq_prime)
-            / float(device.Xq)
+            float(machine_parameters.Tq0_prime) * float(machine_parameters.Xq_prime)
+            / float(machine_parameters.Xq)
         )
     quadrature_subtransient_short_time: float = float(
-        device.rms_tq_2prime_short_circuit
+        machine_parameters.rms_tq_2prime_short_circuit
     )
     if quadrature_subtransient_short_time > 0.0:
         pass
     else:
         if round_rotor:
-            quadrature_subtransient_numerator: float = float(device.Xq_prime)
+            quadrature_subtransient_numerator: float = float(machine_parameters.Xq_prime)
         else:
-            quadrature_subtransient_numerator = float(device.Xq)
+            quadrature_subtransient_numerator = float(machine_parameters.Xq)
         quadrature_subtransient_short_time = (
-            float(device.Tq0_2prime) * float(device.Xq_2prime)
+            float(machine_parameters.Tq0_2prime) * float(machine_parameters.Xq_2prime)
             / quadrature_subtransient_numerator
         )
 
     d_axis: Tuple[float, float, float, float] | None = (
         _calculate_two_loop_equivalent_axis(
-            synchronous_reactance=float(device.Xd),
-            transient_reactance=float(device.Xd_prime),
-            subtransient_reactance=float(device.Xd_2prime),
-            leakage_reactance=float(device.Xl),
-            coupling_reactance=float(device.rms_rotor_coupling_reactance_d),
+            synchronous_reactance=float(machine_parameters.Xd),
+            transient_reactance=float(machine_parameters.Xd_prime),
+            subtransient_reactance=float(machine_parameters.Xd_2prime),
+            leakage_reactance=float(machine_parameters.Xl),
+            coupling_reactance=float(machine_parameters.rms_rotor_coupling_reactance_d),
             transient_short_circuit_time=direct_transient_short_time,
             subtransient_short_circuit_time=direct_subtransient_short_time,
         )
@@ -1049,12 +1281,12 @@ def _calculate_powerfactory_equivalent_circuit(
     if round_rotor:
         q_axis: Tuple[float, float, float, float] | None = (
             _calculate_two_loop_equivalent_axis(
-                synchronous_reactance=float(device.Xq),
-                transient_reactance=float(device.Xq_prime),
-                subtransient_reactance=float(device.Xq_2prime),
-                leakage_reactance=float(device.Xl),
+                synchronous_reactance=float(machine_parameters.Xq),
+                transient_reactance=float(machine_parameters.Xq_prime),
+                subtransient_reactance=float(machine_parameters.Xq_2prime),
+                leakage_reactance=float(machine_parameters.Xl),
                 coupling_reactance=float(
-                    device.rms_rotor_coupling_reactance_q
+                    machine_parameters.rms_rotor_coupling_reactance_q
                 ),
                 transient_short_circuit_time=quadrature_transient_short_time,
                 subtransient_short_circuit_time=(
@@ -1070,18 +1302,18 @@ def _calculate_powerfactory_equivalent_circuit(
             t_sigma_1q: float = q_axis[2]
             t_sigma_2q: float = q_axis[3]
     else:
-        q_axis_denominator: float = float(device.Xq) - float(device.Xq_2prime)
+        q_axis_denominator: float = float(machine_parameters.Xq) - float(machine_parameters.Xq_2prime)
         if q_axis_denominator > 1.0e-12:
             x1q = (
-                (float(device.Xq) - float(device.Xl))
-                * (float(device.Xq_2prime) - float(device.Xl))
+                (float(machine_parameters.Xq) - float(machine_parameters.Xl))
+                * (float(machine_parameters.Xq_2prime) - float(machine_parameters.Xl))
                 / q_axis_denominator
             )
         else:
             return None
         rotor_rate: float = (
-            float(device.Xq_2prime) / float(device.Xq)
-            * (float(device.Xq) - float(device.Xl) + x1q)
+            float(machine_parameters.Xq_2prime) / float(machine_parameters.Xq)
+            * (float(machine_parameters.Xq) - float(machine_parameters.Xl) + x1q)
             / quadrature_subtransient_short_time
         )
         if x1q > 0.0 and rotor_rate > 0.0 and math.isfinite(rotor_rate):
@@ -1092,10 +1324,10 @@ def _calculate_powerfactory_equivalent_circuit(
             return None
 
     equivalent: _PowerFactoryEquivalentCircuit = _PowerFactoryEquivalentCircuit(
-        xad=float(device.Xd) - float(device.Xl),
-        xaq=float(device.Xq) - float(device.Xl),
-        xrld=float(device.rms_rotor_coupling_reactance_d),
-        xrlq=float(device.rms_rotor_coupling_reactance_q),
+        xad=float(machine_parameters.Xd) - float(machine_parameters.Xl),
+        xaq=float(machine_parameters.Xq) - float(machine_parameters.Xl),
+        xrld=float(machine_parameters.rms_rotor_coupling_reactance_d),
+        xrlq=float(machine_parameters.rms_rotor_coupling_reactance_q),
         xfd=xfd,
         x1d=x1d,
         x1q=x1q,
@@ -1106,39 +1338,39 @@ def _calculate_powerfactory_equivalent_circuit(
         t_sigma_2q=t_sigma_2q,
         excitation_current_base=max(
             1.0e-12,
-            float(device.rms_excitation_current_base),
+            float(machine_parameters.rms_excitation_current_base),
         ),
         excitation_voltage_base_ratio=max(
             1.0e-12,
-            float(device.rms_excitation_voltage_base_ratio),
+            float(machine_parameters.rms_excitation_voltage_base_ratio),
         ),
-        saturation_curve_type=int(device.rms_saturation_curve_type),
-        saturation_axis_mode=int(device.rms_saturation_axis_mode),
+        saturation_curve_type=int(machine_parameters.rms_saturation_curve_type),
+        saturation_axis_mode=int(machine_parameters.rms_saturation_axis_mode),
         saturation_smoothing_factor=float(
-            device.rms_saturation_smoothing_factor
+            machine_parameters.rms_saturation_smoothing_factor
         ),
-        speed_variation_mode=device.rms_speed_variation_mode,
+        speed_variation_mode=machine_parameters.rms_speed_variation_mode,
         saturation_voltage_points=_float_tuple(
-            values=device.rms_saturation_voltage_points
+            values=machine_parameters.rms_saturation_voltage_points
         ),
         saturation_excitation_points=_float_tuple(
-            values=device.rms_saturation_excitation_points
+            values=machine_parameters.rms_saturation_excitation_points
         ),
-        saturation_sg10=float(device.rms_saturation_sg10),
-        saturation_sg12=float(device.rms_saturation_sg12),
+        saturation_sg10=float(machine_parameters.rms_saturation_sg10),
+        saturation_sg12=float(machine_parameters.rms_saturation_sg12),
         saturation_q_voltage_points=_float_tuple(
-            values=device.rms_saturation_q_voltage_points
+            values=machine_parameters.rms_saturation_q_voltage_points
         ),
         saturation_q_excitation_points=_float_tuple(
-            values=device.rms_saturation_q_excitation_points
+            values=machine_parameters.rms_saturation_q_excitation_points
         ),
-        saturation_sg10q=float(device.rms_saturation_sg10q),
-        saturation_sg12q=float(device.rms_saturation_sg12q),
+        saturation_sg10q=float(machine_parameters.rms_saturation_sg10q),
+        saturation_sg12q=float(machine_parameters.rms_saturation_sg12q),
     )
     return equivalent
 
 
-def _calculate_unsaturated_rated_field_voltage(device: Generator) -> float:
+def _calculate_unsaturated_rated_field_voltage(machine_parameters: DgsElmSymMachineParameters) -> float:
     """Calculate the native ``ve_rated`` signal from the rated machine point.
 
     PowerFactory's unsaturated ``ElmSym`` exposes the excitation voltage needed
@@ -1149,13 +1381,13 @@ def _calculate_unsaturated_rated_field_voltage(device: Generator) -> float:
     :param device: Synchronous generator with a validated physical contract.
     :return: Positive rated field voltage in the machine excitation coordinate.
     """
-    rated_power_factor: float = abs(float(device.rated_power_factor))
+    rated_power_factor: float = abs(float(machine_parameters.rated_power_factor))
     rated_reactive_power: float = math.sqrt(
         max(0.0, 1.0 - rated_power_factor * rated_power_factor)
     )
-    stator_resistance: float = float(device.Rs)
-    quadrature_reactance: float = float(device.Xq)
-    direct_reactance: float = float(device.Xd)
+    stator_resistance: float = float(machine_parameters.Rs)
+    quadrature_reactance: float = float(machine_parameters.Xq)
+    direct_reactance: float = float(machine_parameters.Xd)
 
     # At rated terminal voltage the internal q-axis phasor behind Xq fixes the
     # rotor reference.  Resolve it in rectangular coordinates to preserve the
@@ -1192,10 +1424,10 @@ def _calculate_unsaturated_rated_field_voltage(device: Generator) -> float:
             + stator_resistance * quadrature_current
         )
         excitation_base_scale: float = (
-            max(1.0e-12, float(device.rms_excitation_current_base))
+            max(1.0e-12, float(machine_parameters.rms_excitation_current_base))
             * max(
                 1.0e-12,
-                float(device.rms_excitation_voltage_base_ratio),
+                float(machine_parameters.rms_excitation_voltage_base_ratio),
             )
         )
         rated_field_voltage: float = (
@@ -1210,7 +1442,7 @@ def _calculate_unsaturated_rated_field_voltage(device: Generator) -> float:
         return 1.0
 
 
-def _calculate_machine_active_base_factor(device: Generator) -> float:
+def _calculate_machine_active_base_factor(machine_parameters: DgsElmSymMachineParameters) -> float:
     """Return the non-singular active-power base used by machine dynamics.
 
     PowerFactory exports synchronous condensers with ``cosn`` close to zero so
@@ -1222,7 +1454,7 @@ def _calculate_machine_active_base_factor(device: Generator) -> float:
     :param device: Configured synchronous machine host.
     :return: Rated power factor for generators, or unity for a zero-P machine.
     """
-    rated_power_factor: float = abs(float(device.rated_power_factor))
+    rated_power_factor: float = abs(float(machine_parameters.rated_power_factor))
     if rated_power_factor > 1.0e-6:
         return rated_power_factor
     else:
@@ -1297,6 +1529,8 @@ def _build_dgs_elmsym_runtime_block(
     else:
         pt: Var = turbine_power
         ve: Var = excitation_voltage
+
+    _connect_private_output_initialization_aliases(block=control_block)
 
     # Network-facing variables use the ordinary Generator RMS contract.
     terminal_voltage: Var = Var(
@@ -1414,6 +1648,7 @@ def _build_dgs_elmsym_runtime_block(
     equipment_signals: Dict[str, Var] = dict()
     equipment_signals["speed"] = speed
     equipment_signals["VT"] = terminal_voltage
+    equipment_signals["Vm"] = terminal_voltage
     equipment_signals["VTD"] = direct_voltage
     equipment_signals["VTQ"] = quadrature_voltage
     equipment_signals["ID"] = direct_current
@@ -1459,6 +1694,9 @@ def _build_dgs_elmsym_runtime_block(
             return None
         else:
             pass
+
+
+    _remove_controller_root_input_aliases_from_unknowns(block=control_block)
 
     # Preserve PowerFactory's defined zero value for every external controller
     # input that remains unconnected after the exact machine wiring pass.
@@ -2185,7 +2423,7 @@ def _build_dgs_elmsym_runtime_block(
         )
     )
 
-    # The coupling reactances remain source properties on the host Generator.
+    # The coupling reactances come from the importer-local equivalent circuit.
     # Their numeric values are frozen only for this compiled template instance.
     direct_coupling_value: float = equivalent_circuit.xrld
     quadrature_coupling_value: float = equivalent_circuit.xrlq
@@ -2250,27 +2488,8 @@ def _build_dgs_elmsym_runtime_block(
     api_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict()
     api_mapping[ParamPowerFlowReferenceType.freq] = nominal_frequency
     api_mapping[ParamPowerFlowReferenceType.omega_base] = angular_frequency
-    api_mapping[ParamPowerFlowReferenceType.M] = acceleration_time
-    api_mapping[ParamPowerFlowReferenceType.Rs] = stator_resistance
-    api_mapping[ParamPowerFlowReferenceType.Xd] = xd
-    api_mapping[ParamPowerFlowReferenceType.Xq] = xq
-    api_mapping[ParamPowerFlowReferenceType.Xd_prime] = xd_transient
-    api_mapping[ParamPowerFlowReferenceType.Xq_prime] = xq_transient
-    api_mapping[ParamPowerFlowReferenceType.Xd_2prime] = xd_subtransient
-    api_mapping[ParamPowerFlowReferenceType.Xq_2prime] = xq_subtransient
-    api_mapping[ParamPowerFlowReferenceType.Xl] = leakage_reactance
-    api_mapping[ParamPowerFlowReferenceType.Td0_prime] = td_transient
-    api_mapping[ParamPowerFlowReferenceType.Tq0_prime] = tq_transient
-    api_mapping[ParamPowerFlowReferenceType.Td0_2prime] = td_subtransient
-    api_mapping[ParamPowerFlowReferenceType.Tq0_2prime] = tq_subtransient
-    api_mapping[ParamPowerFlowReferenceType.generator_rms_dpu] = damping_friction
-    api_mapping[ParamPowerFlowReferenceType.generator_rms_dkd] = damping_torque
-    api_mapping[ParamPowerFlowReferenceType.generator_rms_dpe] = damping_power
     api_mapping[ParamPowerFlowReferenceType.Sbase] = system_power_base
     api_mapping[ParamPowerFlowReferenceType.generator_snom_mva] = machine_power_base
-    api_mapping[
-        ParamPowerFlowReferenceType.generator_rated_power_factor
-    ] = rated_power_factor
 
     wrapper_block: Block = Block(
         name="DGS synchronous machine and controls",
@@ -2332,14 +2551,15 @@ def _build_dgs_elmsym_runtime_block(
 
 def configure_dgs_elmsym_runtime_template_for_device(
         template: RmsModelTemplate,
-        device: Generator,
+        machine_parameters: DgsElmSymMachineParameters | None,
         system_base_mva: float,
         direct_result: DgsDirectRootBuildResult | None = None,
 ) -> bool:
     """Materialize one exact synchronous-machine/controller runtime template.
 
     :param template: Pending or already configured DGS template.
-    :param device: Exact Generator host selected through the DGS FID.
+    :param machine_parameters: Importer-local physical parameters built from
+        the exact source ``ElmSym`` and ``TypSym`` rows.
     :param system_base_mva: VeraGrid system base used for validation.
     :param direct_result: Optional transient direct-root conversion context.
     :return: ``True`` only for a complete, physically valid adapter.
@@ -2359,20 +2579,21 @@ def configure_dgs_elmsym_runtime_template_for_device(
             or direct_result is None
             or not math.isfinite(system_base_mva)
             or system_base_mva <= 0.0
-            or not _machine_parameter_contract_is_valid(device=device)
+            or machine_parameters is None
+            or not _machine_parameter_contract_is_valid(machine_parameters=machine_parameters)
     ):
         return False
     else:
         pass
 
     equivalent_circuit: _PowerFactoryEquivalentCircuit | None = (
-        _calculate_powerfactory_equivalent_circuit(device=device)
+        _calculate_powerfactory_equivalent_circuit(machine_parameters=machine_parameters)
     )
     if equivalent_circuit is None:
         return False
     else:
         pass
-    round_rotor: bool = float(device.Tq0_prime) > 0.0
+    round_rotor: bool = float(machine_parameters.Tq0_prime) > 0.0
     if direct_result is None:
         control_block: Block = copy.deepcopy(template.block)
     else:
@@ -2392,19 +2613,19 @@ def configure_dgs_elmsym_runtime_template_for_device(
         rated_field_voltage_uid_raw: int | None = (
             configured_block.dynamic_model_contract.dgs_elmsym_rated_field_voltage_var_uid
         )
-        if float(device.rms_rated_field_voltage) > 1.0e-12:
+        if float(machine_parameters.rms_rated_field_voltage) > 1.0e-12:
             rated_field_voltage_value: float = float(
-                device.rms_rated_field_voltage
+                machine_parameters.rms_rated_field_voltage
             )
         else:
             rated_field_voltage_value = (
-                _calculate_unsaturated_rated_field_voltage(device=device)
+                _calculate_unsaturated_rated_field_voltage(machine_parameters=machine_parameters)
             )
         excitation_gain_uid_raw: int | None = (
             configured_block.dynamic_model_contract.dgs_elmsym_excitation_gain_var_uid
         )
-        if float(device.rms_excitation_gain) > 1.0e-12:
-            excitation_gain_value: float = float(device.rms_excitation_gain)
+        if float(machine_parameters.rms_excitation_gain) > 1.0e-12:
+            excitation_gain_value: float = float(machine_parameters.rms_excitation_gain)
         else:
             # Older DGS files do not carry the calculated ElmSym boundary.
             # Unity retains their historical air-gap-base behavior explicitly.
@@ -2413,14 +2634,45 @@ def configure_dgs_elmsym_runtime_template_for_device(
             configured_block.dynamic_model_contract.dgs_elmsym_active_base_factor_var_uid
         )
         active_base_factor_value: float = (
-            _calculate_machine_active_base_factor(device=device)
+            _calculate_machine_active_base_factor(machine_parameters=machine_parameters)
+        )
+        machine_rated_active_power: float = abs(
+            float(machine_parameters.Snom)
+            * float(machine_parameters.rated_power_factor)
         )
         parameter_var: Var
+        source_parameter_values: Dict[str, float] = {
+            "M": float(machine_parameters.rms_acceleration_time_constant),
+            "Rs": float(machine_parameters.Rs),
+            "Xd": float(machine_parameters.Xd),
+            "Xq": float(machine_parameters.Xq),
+            "Xd_prime": float(machine_parameters.Xd_prime),
+            "Xq_prime": float(machine_parameters.Xq_prime),
+            "Xd_2prime": float(machine_parameters.Xd_2prime),
+            "Xq_2prime": float(machine_parameters.Xq_2prime),
+            "Xl": float(machine_parameters.Xl),
+            "Td0_prime": float(machine_parameters.Td0_prime),
+            "Tq0_prime": float(machine_parameters.Tq0_prime),
+            "Td0_2prime": float(machine_parameters.Td0_2prime),
+            "Tq0_2prime": float(machine_parameters.Tq0_2prime),
+            "dpu": float(machine_parameters.rms_dpu),
+            "dkd": float(machine_parameters.rms_dkd),
+            "dpe": float(machine_parameters.rms_dpe),
+            "cosn": float(machine_parameters.rated_power_factor),
+        }
         rated_field_voltage_assigned: bool = False
         excitation_gain_assigned: bool = False
         active_base_factor_assigned: bool = False
         for parameter_var in configured_block.parameters.keys():
-            if parameter_var.uid == rated_field_voltage_uid_raw:
+            source_parameter_value: float | None = source_parameter_values.get(
+                parameter_var.name,
+                None,
+            )
+            if source_parameter_value is not None:
+                configured_block.parameters[parameter_var] = Const(
+                    source_parameter_value
+                )
+            elif parameter_var.uid == rated_field_voltage_uid_raw:
                 # TypSym.satur=0 uses the exact unsaturated rated-point value.
                 # This scales AVR state limits in the same excitation
                 # coordinate as the machine EFD equation.
@@ -2447,6 +2699,31 @@ def configure_dgs_elmsym_runtime_template_for_device(
                 pass
         else:
             pass
+
+        # PowerFactory uses PN=0 as the "no separate turbine base" sentinel.
+        # Its standard conversion blocks then retain the machine active-power
+        # base.  The exported governor initialization equations contain PN in
+        # explicit denominators, so materialize that effective base here.
+        # A positive explicit PN remains authoritative.
+        configured_child: Block
+        event_parameter: Var
+        event_expression: Expr | Const
+        for configured_child in configured_block.get_all_blocks():
+            for event_parameter, event_expression in list(
+                configured_child.event_dict.items()
+            ):
+                if (
+                        event_parameter.name == "gov_GOV__PN"
+                        and isinstance(event_expression, Const)
+                        and event_expression.value is not None
+                        and float(event_expression.value) == 0.0
+                        and machine_rated_active_power > 0.0
+                ):
+                    configured_child.event_dict[event_parameter] = Const(
+                        machine_rated_active_power
+                    )
+                else:
+                    pass
         if (
                 rated_field_voltage_assigned
                 and excitation_gain_assigned

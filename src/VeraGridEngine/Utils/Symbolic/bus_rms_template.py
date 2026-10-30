@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import math
-from typing import Tuple, Optional
+from typing import Dict, List, Tuple, Optional
+
+import numpy as np
 
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -15,6 +17,75 @@ from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 
 from VeraGridEngine.Devices.Substation.bus import Bus
+
+
+class RmsBusVoltageBoundary:
+    """Keep one fixed-voltage residual and its numeric target together."""
+
+    __slots__ = ("variable", "initial_value", "equation")
+
+    def __init__(self, variable: Var, initial_value: float) -> None:
+        """Describe one detached algebraic voltage coordinate.
+
+        :param variable: Bus voltage coordinate to retain in the DAE.
+        :param initial_value: Finite operating-point value of that coordinate.
+        :return: None.
+        """
+        self.variable: Var = variable
+        self.initial_value: float = initial_value
+        self.equation: Expr = variable - Const(initial_value)
+
+
+def build_isolated_bus_voltage_boundaries(
+        bus: Bus,
+        init_guess: Dict[int, float | int | complex | None],
+) -> List[RmsBusVoltageBoundary]:
+    """Resolve isolated algebraic voltage targets using the scalar RMS rules.
+
+    :param bus: Detached bus whose voltage variables need boundary equations.
+    :param init_guess: Global operating-point values keyed by symbolic UID.
+    :return: One DC boundary or two AC boundaries, or none for an invalid model.
+    """
+    vdc: Var | None
+    vm: Var | None
+    va: Var | None
+    vdc, vm, va = get_bus_rms_algebraic_vars(bus.rms_model)
+    coordinates: Tuple[Tuple[Var, float], ...]
+    if vdc is not None:
+        coordinates = ((vdc, 1.0),)
+    elif vm is not None and va is not None:
+        coordinates = ((vm, 1.0), (va, 0.0))
+    else:
+        coordinates = tuple()
+
+    boundaries: List[RmsBusVoltageBoundary] = list()
+    variable: Var
+    fallback: float
+    for variable, fallback in coordinates:
+        raw_value: float | int | complex | None = init_guess.get(variable.uid, fallback)
+        # Preserve the same finite-value fallback for scalar and vectorized paths.
+        initial_value: float
+        if raw_value is None or not np.isfinite(raw_value):
+            initial_value = fallback
+        else:
+            initial_value = float(np.real(raw_value))
+        boundaries.append(RmsBusVoltageBoundary(variable, initial_value))
+    return boundaries
+
+
+def build_isolated_bus_boundary_equations(
+        bus: Bus,
+        init_guess: Dict[int, float | int | complex | None],
+) -> List[Expr]:
+    """Expose shared boundary residuals to the scalar RMS assemblers.
+
+    :param bus: Isolated bus owning the voltage coordinates.
+    :param init_guess: Global operating-point values keyed by symbolic UID.
+    :return: Boundary equations in DC or AC magnitude/angle order.
+    """
+    boundaries: List[RmsBusVoltageBoundary] = build_isolated_bus_voltage_boundaries(bus, init_guess)
+    boundary: RmsBusVoltageBoundary
+    return list(boundary.equation for boundary in boundaries)
 
 
 def promote_dc_bus_voltage_to_capacitive_state(

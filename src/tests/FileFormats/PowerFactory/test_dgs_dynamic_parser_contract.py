@@ -36,6 +36,7 @@ from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import (
     bind_dgs_rms_measurements,
 )
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
+    _build_dgs_elmsym_fixed_injection_rms_template,
     bind_dgs_switch_event_runtime,
 )
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
@@ -96,6 +97,8 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     export_user_dynamic_template_json_from_block,
     load_user_dynamic_template_json_payload,
 )
+
+
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
@@ -153,8 +156,33 @@ from VeraGridEngine.enumerations import (
     DeviceType,
     DynamicSimulationMode,
     FileType,
+    ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+
+@pytest.mark.parametrize(
+    "device_type",
+    (DeviceType.GeneratorDevice, DeviceType.BatteryDevice),
+)
+def test_unresolved_elmsym_shell_uses_generator_power_mapping(
+        device_type: DeviceType,
+) -> None:
+    """An ElmSym fallback must use its owning generator-family P/Q contract."""
+    circuit: MultiCircuit = MultiCircuit()
+    template: RmsModelTemplate = _build_dgs_elmsym_fixed_injection_rms_template(
+        circuit=circuit,
+        device_tpe=device_type,
+    )
+    mappings: dict[ParamPowerFlowReferenceType, Var] = dict()
+    for block in template.block.get_all_blocks():
+        mappings.update(block.api_obj_mapping)
+
+    assert template.tpe is device_type
+    assert ParamPowerFlowReferenceType.generator_p_pu in mappings
+    assert ParamPowerFlowReferenceType.generator_q_pu in mappings
+    assert ParamPowerFlowReferenceType.Pl0 not in mappings
+    assert ParamPowerFlowReferenceType.Ql0 not in mappings
 
 
 def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
@@ -4680,6 +4708,36 @@ def test_dgs_not_equal_is_supported_inside_a_selector_condition() -> None:
     )
 
     assert parsed.unsupported_lines == []
+
+
+def test_dgs_inactive_selector_division_has_finite_value_and_derivative() -> None:
+    """Preserve lazy branch semantics when a bypassed time constant is zero."""
+    definition: BlkDef = BlkDef()
+    definition.ID = "ZERO_TIME_CONSTANT_SELECTOR_DEFINITION"
+    definition.loc_name = "Zero time constant selector"
+    definition.inputs = ["T", "source"]
+    definition.outputs = ["result"]
+    definition.equations_raw = [
+        "result=select(T>0,source/T,0.0)",
+    ]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+
+    parsed: ParsedDgsBlockDefinition = (
+        parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+    )
+    result_expression: Expr = parsed.algebraic_rhs["result"]
+    selector_var: Var = next(iter(parsed.mode_dict))
+    time_constant: Var = parsed.symbol_table["T"]
+    source: Var = parsed.symbol_table["source"]
+    bindings: dict[int, float] = {
+        selector_var.uid: 0.0,
+        time_constant.uid: 0.0,
+        source.uid: 2.0,
+    }
+
+    assert result_expression.eval_uid(bindings) == 0.0
+    assert result_expression.diff(source).eval_uid(bindings) == 0.0
 
 
 def test_dgs_network_mode_helpers_use_the_explicit_target_domain() -> None:

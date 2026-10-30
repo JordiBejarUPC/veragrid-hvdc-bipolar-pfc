@@ -311,19 +311,32 @@ def get_switch_emt_template(
 
         # Simulink's discrete three-phase breaker retains each conducting phase
         # after the open command until that phase current reaches its next zero.
-        # Detect both an exact/small sampled current and a sign change between
-        # accepted samples so a zero cannot be skipped by the fixed 10 us grid.
+        # Detection and topology application use separate accepted boundaries:
+        # this prevents a branch from opening in the same boundary whose solved
+        # current is being inspected for the zero crossing.
         if zero_current_opening:
             # The procedural latch resolves its output by symbolic name in the
             # complete block tree. Include the device name so several breakers
             # can use zero-current opening without producing ambiguous names.
             phase_closed_mode_name: str = f"switch_phase_{phase_label}_closed_mode_{name}"
+            open_pending_mode_name: str = f"switch_phase_{phase_label}_open_pending_{name}"
+            zero_detected_mode_name: str = f"switch_phase_{phase_label}_zero_detected_{name}"
             previous_current_name: str = f"switch_phase_{phase_label}_previous_current_{name}"
             phase_closed_mode: Var = vf.add_var(phase_closed_mode_name)
+            open_pending_mode: Var = vf.add_var(open_pending_mode_name)
+            zero_detected_mode: Var = vf.add_var(zero_detected_mode_name)
             previous_current: Var = vf.add_var(previous_current_name)
             templ.block.mode_dict[phase_closed_mode] = Const(
                 1.0 if initial_closed else 0.0,
                 name=phase_closed_mode_name,
+            )
+            templ.block.mode_dict[open_pending_mode] = Const(
+                0.0,
+                name=open_pending_mode_name,
+            )
+            templ.block.mode_dict[zero_detected_mode] = Const(
+                0.0,
+                name=zero_detected_mode_name,
             )
             templ.block.mode_dict[previous_current] = Const(
                 0.0,
@@ -350,9 +363,23 @@ def get_switch_emt_template(
                 rhs=Const(0.0),
             )
             open_at_current_zero: Expr = bool_and(
+                open_pending_mode,
+                zero_detected_mode,
+            )
+            open_pending_set: Expr = bool_and(
                 command_open,
+                phase_closed_mode,
+            )
+            open_pending_reset: Expr = bool_or(
+                command_closed,
+                open_at_current_zero,
+            )
+            zero_detected_now: Expr = bool_and(
+                open_pending_mode,
                 bool_or(sampled_zero, crossed_zero),
             )
+            # Apply a zero already detected at the preceding accepted boundary.
+            # A close command still sets the phase latch immediately.
             templ.block.procedural_logic.append(
                 flipflop(
                     boolset=command_closed,
@@ -361,8 +388,29 @@ def get_switch_emt_template(
                     name=f"switch_phase_{phase_label}_zero_current_opening_{name}",
                 )
             )
-            # This sampler follows the latch in the procedural list, so the
-            # latch compares the accepted current with the preceding sample.
+            # Preserve an open request while the phase remains conducting. The
+            # pending state is cleared only by a close request or by the actual
+            # zero-current opening applied above.
+            templ.block.procedural_logic.append(
+                flipflop(
+                    boolset=open_pending_set,
+                    boolreset=open_pending_reset,
+                    output=open_pending_mode,
+                    name=f"switch_phase_{phase_label}_open_pending_memory_{name}",
+                )
+            )
+            # Record the current-boundary detection after both latches have
+            # consumed the preceding modes. It can therefore affect topology
+            # only at the next accepted boundary.
+            templ.block.procedural_logic.append(
+                sampled_value(
+                    output=zero_detected_mode,
+                    source=zero_detected_now,
+                    name=f"switch_phase_{phase_label}_zero_detection_memory_{name}",
+                )
+            )
+            # Update the current history last so zero detection compares the
+            # present accepted current with the preceding accepted current.
             templ.block.procedural_logic.append(
                 sampled_value(
                     output=previous_current,

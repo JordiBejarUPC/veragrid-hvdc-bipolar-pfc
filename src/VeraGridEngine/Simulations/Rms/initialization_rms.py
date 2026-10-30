@@ -22,7 +22,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection import solve_sparse_system_once
+from VeraGridEngine.Utils.NumericalMethods.sparse_solve import solve_sparse_system_once
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType
 

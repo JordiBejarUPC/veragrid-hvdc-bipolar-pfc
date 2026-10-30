@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import time
+import cProfile as profile
 import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
@@ -171,6 +172,7 @@ class BackEulerImplicitIntegration:
         """
         converged: bool = False
         completed_samples: int = 1
+        linear_system_saved: bool = False
 
         x0: Vec = self.problem.get_x0()
 
@@ -240,6 +242,9 @@ class BackEulerImplicitIntegration:
             has_fmu_me = False
 
         try:
+            # pr = profile.Profile()
+            # pr.disable()
+            # pr.enable()
             for step_idx in range(self.steps):
                 if self._cancel_checker is not None and self._cancel_checker():
                     return self.t[:step_idx + 1].copy(), self.y[:step_idx + 1, :].copy(), well_initialized, converged
@@ -371,7 +376,6 @@ class BackEulerImplicitIntegration:
                             Jf = self._jacobian_implicit(x_new, dx, h_eff)
                             jac_end = time.time()
                             timings["jacobian_time"] += jac_end - jac_start
-                            linear_start = time.time()
                             reference_indices: tuple[int, int] | None = (
                                 self.problem.get_small_signal_reference_indices()
                             )
@@ -380,6 +384,25 @@ class BackEulerImplicitIntegration:
                                 reference_column = reference_indices[1]
                             else:
                                 reference_column = None
+
+                            # Preserve the first Newton system before its residual
+                            # is reused or its correction changes the candidate.
+                            if not linear_system_saved:
+                                sp.save_npz("J_for_benchmark_ieee14_RMS.npz", Jf.tocsc())
+                                np.savez(
+                                    "F_for_benchmark_ieee14_RMS.npz",
+                                    F=-rhs,
+                                    res=rhs,
+                                    reference_column=(
+                                        reference_column if reference_column is not None else -1
+                                    ),
+                                )
+                                linear_system_saved = True
+                            else:
+                                pass
+
+                            # Exclude one-time export I/O from linear solve timings.
+                            linear_start = time.time()
                             delta: Vec = solve_rms_newton_correction(
                                 jacobian=Jf,
                                 residual=rhs,
@@ -523,6 +546,10 @@ class BackEulerImplicitIntegration:
                 timings["lag_update_time"] += lag_update_end - lag_update_start
                 converged = True
                 completed_samples = step_idx + 2
+
+            # pr.disable()
+            # pr.dump_stats("profile_ieee14_simulation_1_second_rms_events.pstat")
+
         finally:
             if has_fmu_cs:
                 self.problem.close_fmu_cs_devices()

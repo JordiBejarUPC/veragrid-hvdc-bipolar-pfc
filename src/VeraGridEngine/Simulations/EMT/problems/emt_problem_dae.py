@@ -86,7 +86,6 @@ from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly impor
     assemble_emt_mapped_current_references,
 )
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    StaticParameterMappingDiagnostics,
     abc_to_nabc,
     assign_static_api_object_mapping_for_device,
     converter_control_code,
@@ -1338,7 +1337,6 @@ class EmtProblemDae(EmtProblemTemplate):
         "_device_models_with_init_eqs_seen",
         "_device_models_for_ptc",
         "_local_external_mapping_by_block_uid",
-        "_static_parameter_mapping_diagnostics",
         "_temp_init_guess",
         "_temp_diff_init_guess",
         "_temp_post_init_guess",
@@ -1370,12 +1368,6 @@ class EmtProblemDae(EmtProblemTemplate):
         # Structural collection can emit diagnostics before the base problem is
         # constructed. Keep the supplied owner or create one for default callers.
         self.logger: Logger = Logger() if logger is None else logger
-        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
-            StaticParameterMappingDiagnostics(
-                logger=self.logger,
-                simulation_mode=DynamicSimulationMode.EMT,
-            )
-        )
         self.grid = grid
         self.options = options
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
@@ -3471,6 +3463,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         problem=self,
                         mdl=inj_emt_model,
                     )
+                    connected_phases: Set[VarPowerFlowReferenceType] = set()
                     if injection_external_mapping is not None:
                         injection_phase: VarPowerFlowReferenceType
                         for injection_phase in ac_phases:
@@ -3479,7 +3472,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                 None,
                             )
                             if injection_voltage_var is not None:
-                                bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
+                                connected_phases.add(injection_phase)
                             else:
                                 pass
                     else:
@@ -3490,9 +3483,6 @@ class EmtProblemDae(EmtProblemTemplate):
                     has_registered_injection_mapping: bool = (
                         inj_emt_model.uid in self._local_external_mapping_by_block_uid
                     )
-                    # Registration turns legacy hierarchy inputs referenced v_N into
-                    # the neutral terminal; unregistered fixtures mirror that here.
-                    injection_exposes_neutral_input: bool = False
                     if has_registered_injection_mapping:
                         pass
                     else:
@@ -3501,24 +3491,18 @@ class EmtProblemDae(EmtProblemTemplate):
                             injection_in_var: Var
                             for injection_in_var in injection_block.in_vars:
                                 if injection_in_var.ref in ac_phases:
-                                    bus_phase_connections[(inj_bus, injection_in_var.ref)].add(
-                                        f"injection:{inj.idtag}"
-                                    )
-                                else:
-                                    pass
-                                if injection_in_var.ref == VarPowerFlowReferenceType.v_N:
-                                    injection_exposes_neutral_input = True
+                                    connected_phases.add(injection_in_var.ref)
                                 else:
                                     pass
 
+                    for injection_phase in connected_phases:
+                        bus_phase_connections[(inj_bus, injection_phase)].add(f"injection:{inj.idtag}")
+
                     # An internal star-point ground does not connect the bus
-                    # neutral. Only a neutral terminal (the external voltage
-                    # mapping, or a legacy v_N input of an unregistered model)
-                    # can declare that conductor connected to this injection.
-                    if (has_emt_internal_grounding_link(block=inj_emt_model)
-                            and ((injection_external_mapping is not None
-                                  and injection_external_mapping.get(VarPowerFlowReferenceType.v_N, None) is not None)
-                                 or injection_exposes_neutral_input)):
+                    # neutral unless this injection already has a counted
+                    # external neutral voltage connection.
+                    if (VarPowerFlowReferenceType.v_N in connected_phases
+                            and has_emt_internal_grounding_link(block=inj_emt_model)):
                         bus_phase_connections[(inj_bus, VarPowerFlowReferenceType.v_N)].add(
                             f"internal_ground:{inj.idtag}"
                         )
@@ -4129,7 +4113,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=branch,
             mdl=br_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self._static_parameter_mapping_diagnostics,
+            logger=self.logger,
         )
 
         if branch.device_type == DeviceType.VscDevice:
@@ -4821,7 +4805,7 @@ class EmtProblemDae(EmtProblemTemplate):
             device=injection,
             mdl=inj_working_mdl,
             problem_mapping=static_parameter_values_mapping,
-            logger=self._static_parameter_mapping_diagnostics,
+            logger=self.logger,
         )
         self._assign_event_mapping_value_if_present(
             mdl=inj_working_mdl,
@@ -5875,9 +5859,9 @@ class EmtProblemDae(EmtProblemTemplate):
         uses totals split equally across ABC. Consumption is negative injection.
         """
         if self.power_flow_results_3ph is not None:
-            active_power, reactive_power = get_load_power_phase_values_pu_abc(load, self.grid)
-            current_real, current_imag = get_load_current_phase_values_pu_abc(load, self.grid)
-            conductance, susceptance = get_load_impedance_phase_values_pu_abc(load, self.grid)
+            active_power, reactive_power = get_load_power_phase_values_pu_abc(load, self.grid.Sbase)
+            current_real, current_imag = get_load_current_phase_values_pu_abc(load, self.grid.Sbase)
+            conductance, susceptance = get_load_impedance_phase_values_pu_abc(load, self.grid.Sbase)
             constant_power = active_power + 1j * reactive_power
             current_coefficient = current_real - 1j * current_imag
             impedance_coefficient = conductance - 1j * susceptance
@@ -5910,7 +5894,7 @@ class EmtProblemDae(EmtProblemTemplate):
         conductance: np.ndarray
         susceptance: np.ndarray
         if self.power_flow_results_3ph is not None:
-            conductance, susceptance = get_shunt_phase_values_pu_abc(shunt, self.grid)
+            conductance, susceptance = get_shunt_phase_values_pu_abc(shunt, self.grid.Sbase)
         else:
             unit_scale: float = 1000.0 if shunt.use_kw else 1.0
             phase_base: float = 3.0 * self.grid.Sbase * unit_scale
@@ -6326,13 +6310,13 @@ class EmtProblemDae(EmtProblemTemplate):
                         phase_q_abc: np.ndarray
                         phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
                             load=injection,
-                            grid=grid,
+                            Sbase=grid.Sbase,
                         )
                         phase_power[1:4] = phase_p_abc + 1.0j * phase_q_abc
                     elif injection.device_type == DeviceType.ExternalGridDevice:
                         phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
                             load=injection,
-                            grid=grid,
+                            Sbase=grid.Sbase,
                         )
                         phase_power[1:4] = -(phase_p_abc + 1.0j * phase_q_abc)
                     elif injection.device_type == DeviceType.ShuntDevice:
@@ -6350,7 +6334,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         current_imaginary_abc: np.ndarray
                         current_real_abc, current_imaginary_abc = get_current_injection_phase_values_pu_abc(
                             current_injection=injection,
-                            grid=grid,
+                            Sbase=grid.Sbase,
                         )
                         voltage_vector: np.ndarray = self._get_bus_voltage_vector(bus_index)
                         phase_index: int = 1

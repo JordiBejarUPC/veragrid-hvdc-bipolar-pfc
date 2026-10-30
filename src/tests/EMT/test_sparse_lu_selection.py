@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib
 from types import ModuleType
-from typing import Any, Dict, Iterator, List, Tuple
+from typing import Any, Dict, List
 
 import numpy as np
 import pytest
@@ -17,11 +17,10 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 
-import VeraGridEngine.Compilers.Gslv.activation as gslv_activation
 import VeraGridEngine.Simulations.EMT.emt_solver_factory as emt_solver_factory
 import VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry as sparse_registry
 import VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend as native_backend_module
-import VeraGridEngine.Utils.NumericalMethods.sparse_lu_selection as sparse_selection
+import VeraGridEngine.Utils.NumericalMethods.sparse_solve as sparse_solve
 from tests.EMT.test_kundur_emt_initialization import _build_kundur_problem
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
@@ -40,18 +39,6 @@ from VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend import (
 )
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtSolverTypes, SparseSolver
-
-
-@pytest.fixture(autouse=True)
-def isolated_provider_cache() -> Iterator[None]:
-    """
-    Clear the process-wide native provider cache around every test.
-
-    :return: Iterator yielding once.
-    """
-    sparse_selection.clear_sparse_lu_provider_cache()
-    yield None
-    sparse_selection.clear_sparse_lu_provider_cache()
 
 
 def _fake_analyze(indptr: np.ndarray, indices: np.ndarray, n: int) -> Dict[str, Any]:
@@ -207,28 +194,6 @@ class _RecordingAnalyze:
         return symbolic
 
 
-class _MissingRuntimeLoader:
-    """load_native_lu_runtime stand-in reporting a missing package and counting calls."""
-
-    __slots__ = ("calls",)
-
-    def __init__(self) -> None:
-        """Create an empty call list."""
-        self.calls: List[str] = list()
-
-    def __call__(self, module_name: str, top_level_module: str, distribution_name: str) -> Tuple[ModuleType | None, str]:
-        """
-        Record the call and report the package as missing.
-
-        :param module_name: Runtime module name.
-        :param top_level_module: Top-level import name.
-        :param distribution_name: Distribution name.
-        :return: No runtime and the reason.
-        """
-        self.calls.append(module_name)
-        return None, "veragrid-cvxoptklu is not installed"
-
-
 class _PluginLoader:
     """load_sparse_solver_backend_provider stand-in returning a prepared provider."""
 
@@ -349,35 +314,36 @@ def test_loader_reports_reasons_without_raising(monkeypatch: pytest.MonkeyPatch,
     assert validate_native_lu_runtime(_fake_runtime("complete")) == ""
 
 
-def test_selection_falls_back_to_superlu_with_a_logged_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An unavailable selection logs its reason once per resolution and uses SciPy SuperLU."""
-    missing_loader: _MissingRuntimeLoader = _MissingRuntimeLoader()
-    monkeypatch.setattr(sparse_selection, "load_native_lu_runtime", missing_loader)
+def test_selection_falls_back_to_superlu_with_a_logged_reason() -> None:
+    """A solver without a factorisation-reusing provider logs its reason once per resolution and uses SciPy SuperLU."""
     logger: Logger = Logger()
-    provider: SparseLinearSolverBackendProvider = sparse_selection.resolve_sparse_lu_provider(SparseSolver.KLU, logger)
+    provider: SparseLinearSolverBackendProvider = sparse_solve.resolve_sparse_lu_provider(SparseSolver.UMFPACKTriangular, logger)
     assert isinstance(provider, SuperLUSparseBackendProvider)
     assert len(logger) == 1
-    assert "Sparse LU solver KLU is unavailable: veragrid-cvxoptklu is not installed" in str(logger)
-    sparse_selection.resolve_sparse_lu_provider(SparseSolver.KLU, logger)
-    assert missing_loader.calls == ["cvxoptklu._klu_native"]
-    with pytest.warns(RuntimeWarning, match="Sparse LU solver KLU is unavailable"):
-        sparse_selection.resolve_sparse_lu_provider(SparseSolver.KLU, None)
+    assert ("Sparse LU solver UmfPackTriangular is unavailable: no factorisation-reusing provider is registered for UmfPackTriangular. "
+            "Using SciPy SuperLU.") in str(logger)
+    with pytest.warns(RuntimeWarning, match="Sparse LU solver UmfPackTriangular is unavailable"):
+        sparse_solve.resolve_sparse_lu_provider(SparseSolver.UMFPACKTriangular, None)
 
 
 def test_selection_status_without_fallback() -> None:
     """SuperLU is always available; solvers without a reuse provider report why."""
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.SuperLU)
+    provider: SparseLinearSolverBackendProvider | None
+    reason: str
+    provider, reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.SuperLU)
     assert isinstance(provider, SuperLUSparseBackendProvider)
     assert reason == ""
     for solver_type in (SparseSolver.Pardiso, SparseSolver.UMFPACK, SparseSolver.ILU, SparseSolver.GMRES, SparseSolver.UMFPACKTriangular):
-        provider, reason = sparse_selection.get_sparse_lu_provider_status(solver_type)
+        provider, reason = sparse_solve.get_sparse_lu_provider_status(solver_type)
         assert provider is None
         assert reason == "no factorisation-reusing provider is registered for " + solver_type.value
 
 
 def test_klu_provider_is_available_whenever_the_runtime_imports() -> None:
     """No silent skip: the native KLU provider is available exactly when its runtime imports."""
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.KLU)
+    provider: SparseLinearSolverBackendProvider | None
+    reason: str
+    provider, reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.KLU)
     try:
         runtime: ModuleType = importlib.import_module("cvxoptklu._klu_native")
     except ImportError:
@@ -391,29 +357,27 @@ def test_klu_provider_is_available_whenever_the_runtime_imports() -> None:
             assert provider is None
 
 
-def test_gslv_slot_follows_activation_and_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    """GSLV is available only with an activated pygslv exposing a complete sparse_lu attribute."""
-    monkeypatch.setattr(gslv_activation, "GSLV_AVAILABLE", False)
-    monkeypatch.setattr(gslv_activation, "GSLV_UNAVAILABLE_REASON", "not licensed")
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.GSLV)
-    assert provider is None
-    assert reason == "GSLV unavailable: not licensed"
+def test_sparse_solve_is_the_single_selection_point() -> None:
+    """sparse_solve exposes both selection faces and SparseSolver has no GSLV member."""
+    assert "GSLV" not in SparseSolver.__members__
+    assert callable(sparse_solve.get_linear_solver)
+    assert callable(sparse_solve.resolve_sparse_lu_provider)
 
-    sparse_selection.clear_sparse_lu_provider_cache()
-    monkeypatch.setattr(gslv_activation, "GSLV_AVAILABLE", True)
-    monkeypatch.setattr(gslv_activation, "pg", ModuleType("fake_pygslv_without_lu"))
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.GSLV)
-    assert provider is None
-    assert reason == "the installed pygslv does not expose the sparse_lu native LU runtime"
 
-    sparse_selection.clear_sparse_lu_provider_cache()
-    fake_pygslv: ModuleType = ModuleType("fake_pygslv")
-    fake_pygslv.sparse_lu = _fake_runtime("sparse_lu")
-    monkeypatch.setattr(gslv_activation, "pg", fake_pygslv)
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.GSLV)
-    assert isinstance(provider, NativeLuRuntimeBackendProvider)
-    assert provider.get_solver_type() == SparseSolver.GSLV
-    assert reason == ""
+def test_klu_provider_is_cached_per_process() -> None:
+    """When the native KLU runtime is available, its provider object is resolved once per process."""
+    first: SparseLinearSolverBackendProvider | None
+    first_reason: str
+    second: SparseLinearSolverBackendProvider | None
+    second_reason: str
+    first, first_reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.KLU)
+    second, second_reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.KLU)
+    if first is None:
+        assert second is None
+        assert second_reason == first_reason
+    else:
+        assert second is first
+        assert first_reason == "" and second_reason == ""
 
 
 def test_registry_plugin_branches(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -439,32 +403,30 @@ def test_registry_plugin_branches(monkeypatch: pytest.MonkeyPatch) -> None:
         sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.SuperLU, "fake", "", True, None)
 
 
-def test_registry_internal_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_registry_internal_resolution() -> None:
     """Internal resolution logs and falls back, or raises with the reason when fallback is off."""
-    monkeypatch.setattr(sparse_selection, "load_native_lu_runtime", _MissingRuntimeLoader())
     logger: Logger = Logger()
-    provider = sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.KLU, "", "", True, logger)
+    provider: SparseLinearSolverBackendProvider = sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.UMFPACKTriangular, "", "", True, logger)
     assert isinstance(provider, SuperLUSparseBackendProvider)
     assert len(logger) == 1
-    with pytest.raises(RuntimeError, match="veragrid-cvxoptklu is not installed"):
-        sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.KLU, "", "", False, logger)
+    with pytest.raises(RuntimeError, match="no factorisation-reusing provider is registered for UmfPackTriangular"):
+        sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.UMFPACKTriangular, "", "", False, logger)
     assert isinstance(sparse_registry.resolve_emt_sparse_solver_backend_provider(SparseSolver.SuperLU, "", "", False, None), SuperLUSparseBackendProvider)
 
 
 def test_factory_passes_logger_and_reports_ignored_selection(monkeypatch: pytest.MonkeyPatch) -> None:
     """build_emt_solver forwards its logger and reports a selection ignored by non-structural solvers."""
-    monkeypatch.setattr(sparse_selection, "load_native_lu_runtime", _MissingRuntimeLoader())
     for solver_type in (EmtSolverTypes.StructuralCompiled, EmtSolverTypes.StructuralAD, EmtSolverTypes.Symbolic, EmtSolverTypes.Automatic):
         monkeypatch.setitem(emt_solver_factory.EMT_SOLVER_CLASS_MAP, solver_type, _RecordingSolver)
     structural_logger: Logger = Logger()
-    solver = emt_solver_factory.build_emt_solver(options=EmtOptions(solver_type=EmtSolverTypes.StructuralCompiled, sparse_solver=SparseSolver.KLU),
-                                                 problem=None, t0=0.0, t_end=1.0, h=1.0, logger=structural_logger)
+    solver: _RecordingSolver = emt_solver_factory.build_emt_solver(options=EmtOptions(solver_type=EmtSolverTypes.StructuralCompiled, sparse_solver=SparseSolver.UMFPACKTriangular),
+                                                                   problem=None, t0=0.0, t_end=1.0, h=1.0, logger=structural_logger)
     assert isinstance(solver.kwargs["sparse_solver_backend_provider"], SuperLUSparseBackendProvider)
     assert len(structural_logger) == 1
     symbolic_logger: Logger = Logger()
-    emt_solver_factory.build_emt_solver(options=EmtOptions(solver_type=EmtSolverTypes.Symbolic, sparse_solver=SparseSolver.KLU),
+    emt_solver_factory.build_emt_solver(options=EmtOptions(solver_type=EmtSolverTypes.Symbolic, sparse_solver=SparseSolver.UMFPACKTriangular),
                                         problem=None, t0=0.0, t_end=1.0, h=1.0, logger=symbolic_logger)
-    assert "sparse_solver KLU is ignored by the" in str(symbolic_logger)
+    assert "sparse_solver UmfPackTriangular is ignored by the" in str(symbolic_logger)
     default_logger: Logger = Logger()
     emt_solver_factory.build_emt_solver(options=EmtOptions(solver_type=EmtSolverTypes.Symbolic), problem=None, t0=0.0, t_end=1.0, h=1.0, logger=default_logger)
     assert len(default_logger) == 0
@@ -486,7 +448,9 @@ def _klu_provider_or_skip() -> SparseLinearSolverBackendProvider:
 
     :return: Native KLU provider.
     """
-    provider, reason = sparse_selection.get_sparse_lu_provider_status(SparseSolver.KLU)
+    provider: SparseLinearSolverBackendProvider | None
+    reason: str
+    provider, reason = sparse_solve.get_sparse_lu_provider_status(SparseSolver.KLU)
     if provider is None:
         pytest.skip("native KLU runtime unavailable: " + reason)
     else:

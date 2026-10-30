@@ -21,14 +21,14 @@ from VeraGridEngine.enumerations import (
     RmsTerminalSide,
     VarPowerFlowReferenceType,
 )
-from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import equivalent_systems
+from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import equivalent_systems, structural_hash
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      DynamicConnectionIntentOrigin,
                                                                      dynamic_connection_intent_from_dict,
                                                                      dynamic_connection_intent_to_dict,
                                                                      reconcile_dynamic_connection_intent_target)
-from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables
+from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables, VariableAlignmentData
 from VeraGridEngine.Utils.procedural_logic_contract import (
     ProceduralLogicCodecContract,
     ProceduralLogicData,
@@ -2755,8 +2755,6 @@ class Block:
         'var_mapping',
         '_diagram',
         'dynamic_model_contract',
-        '_modal_template_kind',
-        '_modal_template_config',
         '_jmarti_fit_bundle',
         '_jmarti_runtime_data',
     )
@@ -2893,10 +2891,6 @@ class Block:
         # Runtime identity belongs to the canonical block and stores only
         # scalar flags or UIDs into this block's symbolic variables.
         self.dynamic_model_contract: DynamicModelContract = DynamicModelContract()
-        self._modal_template_kind: str | None = None
-
-        # TODO: (SanPen) object is too lazy, put the proper attribute
-        self._modal_template_config: Dict[str, object] | None = None
 
         # TODO: What is this J-marti stuff doing here?,
         #  are we going to particularize this stuff in the block? sounds bad
@@ -2970,10 +2964,7 @@ class Block:
 
         :return: Template kind or ``None`` when no modal metadata is attached.
         """
-        if self.dynamic_model_contract.modal_template_kind is None:
-            return self._modal_template_kind
-        else:
-            return self.dynamic_model_contract.modal_template_kind
+        return self.dynamic_model_contract.modal_template_kind
 
     @modal_template_kind.setter
     def modal_template_kind(self, kind: str | None) -> None:
@@ -2982,7 +2973,6 @@ class Block:
         :param kind: Template kind, or ``None`` to clear it.
         :return: None.
         """
-        self._modal_template_kind = kind
         self.dynamic_model_contract.modal_template_kind = kind
 
     @property
@@ -2991,10 +2981,7 @@ class Block:
 
         :return: Template configuration or ``None`` when it is not attached.
         """
-        if self.dynamic_model_contract.modal_template_config is None:
-            return self._modal_template_config
-        else:
-            return self.dynamic_model_contract.modal_template_config
+        return self.dynamic_model_contract.modal_template_config
 
     @modal_template_config.setter
     def modal_template_config(self, config: Dict[str, object] | None) -> None:
@@ -3007,7 +2994,6 @@ class Block:
             stored_config: Dict[str, object] | None = None
         else:
             stored_config = dict(config)
-        self._modal_template_config = stored_config
         self.dynamic_model_contract.modal_template_config = stored_config
 
     @property
@@ -3117,8 +3103,6 @@ class Block:
             "procedural_logic": self.serialize_procedural_logic_entries(),
             "connection_intents": [dynamic_connection_intent_to_dict(intent) for intent in self.connection_intents],
             "dynamic_model_contract": self.dynamic_model_contract.to_data(),
-            "modal_template_kind": self.modal_template_kind,
-            "modal_template_config": copy.deepcopy(self.modal_template_config),
 
             "parameters": {
                 k.uid: {
@@ -3256,14 +3240,21 @@ class Block:
             model_family_name=reader.read_model_family_name(),
             uid=reader.read_block_uid(),
         )
+        # Files written before the dynamic-model contract carried modal metadata
+        # (contract version 6, or re-saved with null contract fields) keep it in
+        # legacy top-level keys. Validate them now with the contract's rules and
+        # apply them per field after the contract is parsed, only where the
+        # contract value is null, so the contract stays the single source.
         template_kind: object = reader.read_optional_value("modal_template_kind", None)
         template_config: object = reader.read_optional_value("modal_template_config", None)
         if template_kind is not None and not isinstance(template_kind, str):
             raise TypeError("Modal template kind must be a string or null")
         if template_config is not None and not isinstance(template_config, dict):
             raise TypeError("Modal template config must be a mapping or null")
-        block.modal_template_kind = template_kind
-        block.modal_template_config = copy.deepcopy(template_config)
+        legacy_template_kind: str | None = template_kind
+        legacy_template_config: Dict[str, object] | None = _read_nullable_modal_template_config(
+            dict((("modal_template_config", template_config),))
+        )
 
         # Diagram data is attached only after the symbolic hierarchy validates.
         diagram_record: Dict[str, object] = reader.read_diagram_record()
@@ -3303,9 +3294,6 @@ class Block:
             block.dynamic_model_contract = dynamic_model_contract_from_data(
                 contract_record
             )
-            # The typed contract takes precedence over legacy top-level metadata.
-            block.modal_template_kind = block.dynamic_model_contract.modal_template_kind
-            block.modal_template_config = block.dynamic_model_contract.modal_template_config
             contract_version_data: object = contract_record["version"]
             if (
                     isinstance(contract_version_data, int)
@@ -3332,6 +3320,15 @@ class Block:
             else:
                 raise TypeError("Dynamic-model contract version must be an integer")
             validate_dynamic_model_contract(block)
+
+        if block.dynamic_model_contract.modal_template_kind is None:
+            block.dynamic_model_contract.modal_template_kind = legacy_template_kind
+        else:
+            pass
+        if block.dynamic_model_contract.modal_template_config is None:
+            block.dynamic_model_contract.modal_template_config = legacy_template_config
+        else:
+            pass
 
         return block
 
@@ -3455,8 +3452,6 @@ class Block:
             result.procedural_logic = copy.deepcopy(self.procedural_logic, memo)
             result.connection_intents = copy.deepcopy(self.connection_intents, memo)
             result.dynamic_model_contract = copy.deepcopy(self.dynamic_model_contract, memo)
-            result._modal_template_kind = copy.deepcopy(self._modal_template_kind, memo)
-            result._modal_template_config = copy.deepcopy(self._modal_template_config, memo)
             result._jmarti_fit_bundle = copy.deepcopy(self._jmarti_fit_bundle, memo)
             result._jmarti_runtime_data = None
             result._diagram = copy.deepcopy(self._diagram, memo)
@@ -4355,76 +4350,142 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
     return -1
 
 
+class _BlockClassificationData:
+    """Prepare a read-only flat model view once per classification invocation."""
+
+    __slots__ = ("_equations", "_attributes", "_equation_key", "_alignment_data")
+
+    def __init__(self, block: Block) -> None:
+        """Collect the same equations and variable roles as copy/unify did.
+
+        :param block: Original block hierarchy, which remains unmodified.
+        :return: None.
+        """
+        # Only classification inputs are collected; expressions and logic are not copied.
+        flat: Block = Block()
+        child: Block
+        for child in block.get_all_blocks():
+            flat.state_vars.extend(child.state_vars)
+            flat.state_eqs.extend(child.state_eqs)
+            flat.algebraic_vars.extend(child.algebraic_vars)
+            flat.algebraic_eqs.extend(child.algebraic_eqs)
+            flat.diff_vars.extend(child.diff_vars)
+            flat.differential_eqs.extend(child.differential_eqs)
+            flat.reformulated_vars.extend(child.reformulated_vars)
+            flat.parameters.update(child.parameters)
+            flat.event_dict.update(child.event_dict)
+
+        # unify_blocks retained the root inputs rather than collecting child inputs.
+        flat.in_vars = block.in_vars
+        self._equations: List[Expr] = flat.get_all_equations_list()
+        self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
+        equation: Expr
+        self._equation_key: Tuple[str, ...] = tuple(sorted(
+            structural_hash(equation) for equation in self._equations
+        ))
+        self._alignment_data: VariableAlignmentData | None = None
+
+    def get_equation_key(self) -> Tuple[str, ...]:
+        """Expose the exact sorted-hash key used by equivalent_systems.
+
+        :return: Immutable equation multiset key, retaining duplicate equations.
+        """
+        return self._equation_key
+
+    def align_with(self, other: "_BlockClassificationData") -> Dict[int, int]:
+        """Match same-key models while preserving the existing attribute checks.
+
+        :param other: Candidate model prepared for the same classification run.
+        :return: Accepted variable mapping, or an empty lookup on rejection.
+        """
+        # Signatures are only needed when an equation-compatible pair is encountered.
+        if self._alignment_data is None:
+            self._alignment_data = VariableAlignmentData(self._equations)
+        else:
+            pass
+        if other._alignment_data is None:
+            other._alignment_data = VariableAlignmentData(other._equations)
+        else:
+            pass
+        alignment: Dict[int, int] = align_variables(
+            self._equations, other._equations, self._alignment_data, other._alignment_data,
+        )
+        source_uid: int
+        target_uid: int
+        for source_uid, target_uid in alignment.items():
+            if self._attributes.get(source_uid, None) != other._attributes.get(target_uid, None):
+                return dict()
+            else:
+                pass
+        return alignment
+
+
 def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[int]], Dict[int, List[int]]]:
     """
-    Compare n blocks structurally and group equivalent blocks by their uid.
+    Classify models using read-only snapshots local to this invocation.
 
     Two blocks are considered structurally equivalent if:
     1. Their unified equation systems are equivalent
     2. Variables can be aligned between them
     3. Corresponding variables are located in corresponding attributes
 
-    :param blocks: List of n blocks to compare
-    :return: Tuple of:
-        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
-        - Dict with variable uid as keys and lists of equivalent variable uids as values
+    :param blocks: Ordered model roots; the first accepted root remains representative.
+    :return: Representative block UIDs mapped to equivalent block UIDs, followed
+        by representative variable UIDs mapped to equivalent variable UIDs.
     """
-    if len(blocks) == 0:
-        return {}, {}
+    model_result: Dict[int, List[int]] = dict()
+    var_result: Dict[int, List[int]] = dict()
+    count: int = len(blocks)
+    if count < 2:
+        if count == 1:
+            model_result[blocks[0].uid] = list()
+        else:
+            pass
+    else:
+        # Bucket by the exact previous equivalence test before attempting alignments.
+        block: Block
+        prepared: List[_BlockClassificationData] = list(_BlockClassificationData(block) for block in blocks)
+        buckets: Dict[Tuple[str, ...], List[int]] = dict()
+        index: int
+        candidate_index: int
+        data: _BlockClassificationData
+        for index, data in enumerate(prepared):
+            bucket: List[int] | None = buckets.get(data.get_equation_key(), None)
+            if bucket is None:
+                buckets[data.get_equation_key()] = list((index,))
+            else:
+                bucket.append(index)
 
-    if len(blocks) == 1:
-        return {blocks[0].uid: []}, {}
-
-    n = len(blocks)
-    equivalence_classes = []
-    equivalence_alignments = []
-    processed = [False] * n
-
-    for i in range(n):
-        if not processed[i]:
-            current_group = [blocks[i].uid]
-            processed[i] = True
-            current_alignments = {}
-
-            for j in range(i + 1, n):
-                if not processed[j]:
-
-                    block_i_copy = blocks[i].copy()
-                    block_i_copy.unify_blocks()
-                    block_j_copy = blocks[j].copy()
-                    block_j_copy.unify_blocks()
-
-                    block_i_eqs = block_i_copy.get_all_equations_list()
-                    block_j_eqs = block_j_copy.get_all_equations_list()
-
-                    if equivalent_systems(block_i_eqs, block_j_eqs):
-
-                        variables_alignment = align_variables(block_i_eqs, block_j_eqs)
-                        if variables_alignment:
-
-                            variables_mappings = [variables_alignment]
-                            if variables_in_corresponding_attributes([block_i_copy, block_j_copy], variables_mappings):
-                                current_group.append(blocks[j].uid)
-                                processed[j] = True
-                                current_alignments[j] = variables_alignment
-
-            equivalence_classes.append(current_group)
-            equivalence_alignments.append((i, current_alignments))
-
-    model_result = {}
-    for eq_class in equivalence_classes:
-        model_result[eq_class[0]] = eq_class[1:]
-
-    var_result = {}
-    for ref_idx, alignments in equivalence_alignments:
-        if not alignments:
-            continue
-        first_alignment = next(iter(alignments.values()))
-        for ref_var_uid in first_alignment:
-            equivalent_uids = []
-            for alignment in alignments.values():
-                equivalent_uids.append(alignment[ref_var_uid])
-            var_result[ref_var_uid] = equivalent_uids
+        processed: List[bool] = list((False,)) * count
+        for index, data in enumerate(prepared):
+            if not processed[index]:
+                processed[index] = True
+                equivalents: List[int] = list()
+                alignments: List[Dict[int, int]] = list()
+                candidates: List[int] | None = buckets.get(data.get_equation_key(), None)
+                if candidates is not None:
+                    for candidate_index in candidates:
+                        if candidate_index > index and not processed[candidate_index]:
+                            alignment: Dict[int, int] = data.align_with(prepared[candidate_index])
+                            if alignment:
+                                equivalents.append(blocks[candidate_index].uid)
+                                alignments.append(alignment)
+                                processed[candidate_index] = True
+                            else:
+                                pass
+                        else:
+                            pass
+                else:
+                    pass
+                model_result[blocks[index].uid] = equivalents
+                if alignments:
+                    source_uid: int
+                    for source_uid in alignments[0]:
+                        var_result[source_uid] = list(alignment[source_uid] for alignment in alignments)
+                else:
+                    pass
+            else:
+                pass
 
     return model_result, var_result
 

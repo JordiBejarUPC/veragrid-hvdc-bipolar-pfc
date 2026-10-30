@@ -62,6 +62,8 @@ from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
 from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
 from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi
 from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs
+from VeraGridEngine.IO.dgs.dgs_objects import ElmSym
+from VeraGridEngine.IO.dgs.dgs_objects import TypSym
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dgs_objects import StaPqmea
 from VeraGridEngine.IO.dgs.dgs_objects import StaVmea
@@ -90,6 +92,8 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmvsc_runtime_adapter import (
     is_dgs_elmvsc_slot_contract,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import (
+    DgsElmSymMachineParameters,
+    build_dgs_elmsym_machine_parameters,
     build_dgs_elmsym_rms_runtime_template,
     configure_dgs_elmsym_runtime_template_for_device,
 )
@@ -1395,7 +1399,10 @@ def is_dgs_dynamic_block_runtime_assignable(
                 VarPowerFlowReferenceType.Vat,
             )
     else:
-        if device_tpe == DeviceType.ControllableShuntDevice:
+        if device_tpe in {
+                DeviceType.ControllableShuntDevice,
+                DeviceType.StaticGeneratorDevice,
+        }:
             required_mapping_values = (
                 VarPowerFlowReferenceType.P,
                 VarPowerFlowReferenceType.Q,
@@ -1515,6 +1522,18 @@ def _get_dgs_direct_runtime_adapter_kind(
         )
         output_names: Set[str] = set(output_components)
         input_names: Set[str] = set(input_components)
+        contract_output_names: Set[str] = set(output_names)
+        contract_output_names.update(
+            equipment_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Output,
+            )
+        )
+        contract_input_names: Set[str] = set(input_names)
+        contract_input_names.update(
+            equipment_entry.get_connected_signal_components(
+                direction=DgsSlotSignalDirection.Input,
+            )
+        )
         contract_is_unique_and_directional: bool = bool(
             len(output_names) == len(output_components)
             and len(input_names) == len(input_components)
@@ -1567,8 +1586,8 @@ def _get_dgs_direct_runtime_adapter_kind(
                         ])
                         required_inputs = set(["pt", "ve"])
                         if (
-                                required_outputs.issubset(output_names)
-                                and required_inputs.issubset(input_names)
+                                required_outputs.issubset(contract_output_names)
+                                and required_inputs.issubset(contract_input_names)
                         ):
                             adapter_kind = (
                                 _DgsRuntimeAdapterKind.SYNCHRONOUS_MACHINE_PENDING
@@ -1587,9 +1606,11 @@ def _get_dgs_direct_runtime_adapter_kind(
                                 adapter_kind = None
                         else:
                             if (
-                                    host_source_class == "ElmSvs"
-                                    and host_device_tpe
-                                    == DeviceType.ControllableShuntDevice
+                                host_source_class == "ElmSvs"
+                                and host_device_tpe in {
+                                    DeviceType.ControllableShuntDevice,
+                                    DeviceType.StaticGeneratorDevice,
+                                }
                             ):
                                 required_outputs = set([
                                     "ysvs", "qreact", "qcap", "qfixcap",
@@ -1597,8 +1618,8 @@ def _get_dgs_direct_runtime_adapter_kind(
                                 ])
                                 required_inputs = set(["bsvs"])
                                 if (
-                                        required_outputs.issubset(output_names)
-                                        and required_inputs.issubset(input_names)
+                                        required_outputs.issubset(contract_output_names)
+                                        and required_inputs.issubset(contract_input_names)
                                 ):
                                     adapter_kind = (
                                         _DgsRuntimeAdapterKind.STATIC_VAR_SYSTEM
@@ -1608,6 +1629,44 @@ def _get_dgs_direct_runtime_adapter_kind(
                             else:
                                 adapter_kind = None
     return adapter_kind
+
+
+def _build_exact_dgs_elmsym_machine_parameters(
+        dgs_circuit: DgsCircuit,
+        source_machine_id: str,
+        host_device: Generator,
+) -> DgsElmSymMachineParameters | None:
+    """Resolve exact source ElmSym/TypSym rows without modifying the host."""
+    source_machine: ElmSym | None = None
+    candidate_machine: ElmSym
+    for candidate_machine in dgs_circuit.elmsyms:
+        if str(candidate_machine.ID).lstrip("#") == source_machine_id.lstrip("#"):
+            if source_machine is None:
+                source_machine = candidate_machine
+            else:
+                return None
+        else:
+            pass
+    if source_machine is None:
+        return None
+    source_type_id: str = str(source_machine.typ_id).lstrip("#")
+    source_type: TypSym | None = None
+    candidate_type: TypSym
+    for candidate_type in dgs_circuit.typsyms:
+        if str(candidate_type.ID).lstrip("#") == source_type_id:
+            if source_type is None:
+                source_type = candidate_type
+            else:
+                return None
+        else:
+            pass
+    if source_type is None:
+        return None
+    return build_dgs_elmsym_machine_parameters(
+        source_machine=source_machine,
+        source_type=source_type,
+        operating_power_factor=float(host_device.Pf),
+    )
 
 
 def guess_dynamic_model_import_hierarchy_device_tpe(
@@ -3088,6 +3147,7 @@ def _build_dgs_direct_runtime_template(
                                     clone_control_block=False,
                                     direct_result=direct_result,
                                     source_svs=source_svs,
+                                    host_device_tpe=device_tpe,
                                 )
                             )
                         else:
@@ -3741,6 +3801,7 @@ def _assign_dgs_dynamic_template_to_host(
 
 def _resolve_dgs_direct_root_host_identity(
         dgs_circuit: DgsCircuit,
+        circuit: MultiCircuit,
         root_element: ElmComp,
         logger: Logger,
 ) -> Tuple[str, DeviceType, str, str | None] | None:
@@ -3795,9 +3856,33 @@ def _resolve_dgs_direct_root_host_identity(
     if len(identities) == 1:
         exact_host_key: Tuple[str, DeviceType] = next(iter(identities))
         exact_host_source: Tuple[str, str | None] = identities[exact_host_key]
+        resolved_device_tpe: DeviceType = exact_host_key[1]
+        if exact_host_source[0] == "ElmSvs":
+            imported_svs_types: List[DeviceType] = list()
+            candidate_svs_type: DeviceType
+            candidate_svs_obj: object
+            for candidate_svs_type in (
+                    DeviceType.ControllableShuntDevice,
+                    DeviceType.StaticGeneratorDevice,
+                    DeviceType.VscDevice,
+            ):
+                for candidate_svs_obj in circuit.get_elements_by_type(
+                        device_type=candidate_svs_type,
+                ):
+                    if (
+                            isinstance(candidate_svs_obj, DynamicDevice)
+                            and candidate_svs_obj.idtag == exact_host_key[0]
+                    ):
+                        imported_svs_types.append(candidate_svs_type)
+                    else:
+                        pass
+            if len(imported_svs_types) == 1:
+                resolved_device_tpe = imported_svs_types[0]
+            else:
+                pass
         result: Tuple[str, DeviceType, str, str | None] | None = (
             exact_host_key[0],
-            exact_host_key[1],
+            resolved_device_tpe,
             exact_host_source[0],
             exact_host_source[1],
         )
@@ -3928,7 +4013,7 @@ def _activate_dgs_direct_template(
                 adapter_configuration_ready = (
                     configure_dgs_elmsym_runtime_template_for_device(
                         template=template_obj,
-                        device=host_device,
+                        machine_parameters=None,
                         system_base_mva=float(circuit.Sbase),
                     )
                 )
@@ -4140,7 +4225,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
             value=str(error),
         )
         return conversion_result
-
+    # Todo: at this point I think circuit.rms_models should be empty
     if target_domain == DynamicSimulationMode.RMS:
         existing_names: Set[str] = set(
             template.name for template in circuit.rms_models
@@ -4158,6 +4243,7 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
         host_identity: Tuple[str, DeviceType, str, str | None] | None = (
             _resolve_dgs_direct_root_host_identity(
                 dgs_circuit=dgs_circuit,
+                circuit=circuit,
                 root_element=root_element,
                 logger=logger,
             )
@@ -4320,10 +4406,17 @@ def convert_and_add_dgs_dynamic_templates_to_circuit(
                 else:
                     pass
                 if isinstance(exact_host_device, Generator):
+                    machine_parameters: DgsElmSymMachineParameters | None = (
+                        _build_exact_dgs_elmsym_machine_parameters(
+                            dgs_circuit=dgs_circuit,
+                            source_machine_id=host_identity[0],
+                            host_device=exact_host_device,
+                        )
+                    )
                     elmsym_configuration_ready: bool = (
                         configure_dgs_elmsym_runtime_template_for_device(
                             template=template_obj,
-                            device=exact_host_device,
+                            machine_parameters=machine_parameters,
                             system_base_mva=float(circuit.Sbase),
                             direct_result=direct_result,
                         )
@@ -4516,6 +4609,7 @@ def apply_dgs_dynamic_templates_to_devices(
                 str | None,
             ] | None = _resolve_dgs_direct_root_host_identity(
                 dgs_circuit=dgs_circuit,
+                circuit=circuit,
                 root_element=root_element,
                 logger=logger,
             )
@@ -4731,7 +4825,7 @@ def activate_unambiguous_dgs_dynamic_models_in_circuit(
                                 adapter_configuration_ready = (
                                     configure_dgs_elmsym_runtime_template_for_device(
                                         template=template_obj,
-                                        device=host_device,
+                                        machine_parameters=None,
                                         system_base_mva=float(circuit.Sbase),
                                     )
                                 )

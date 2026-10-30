@@ -43,12 +43,15 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
     resolve_rms_mapped_power_references,
 )
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance import RmsVectorizedNodalBalanceLayout
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
+    RmsBusVoltageBoundary,
+    build_isolated_bus_voltage_boundaries,
     build_dc_bus_nodal_power_equation,
     dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
@@ -74,7 +77,6 @@ from VeraGridEngine.IO.fmu.model_exchange import (
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
-    StaticParameterMappingDiagnostics,
     assign_static_api_object_mapping_for_device,
     get_api_parameter_initial_value_by_uid,
     resolve_constant_parameter_initial_value,
@@ -265,106 +267,6 @@ class RmsVectorizedMappedPowerBalanceLayout:
             reactive_index += 1
 
 
-class RmsVectorizedNodalBalanceLayout:
-    """Store the exact compiled nodal rows shared by RHS and Jacobians.
-
-    Each entry records its physical bus and evaluation rule at equation-build
-    time. Capacitive DC rows additionally retain the UID of their bus-local
-    power variable; other row kinds must not own one.
-    """
-
-    __slots__ = (
-        "_kinds",
-        "_bus_indices",
-        "_local_power_variable_uids",
-    )
-
-    def __init__(self) -> None:
-        """Create an initially empty nodal layout.
-
-        :return: None.
-        """
-        self._kinds: List[RmsVectorizedNodalBalanceKind] = list()
-        self._bus_indices: List[int] = list()
-        self._local_power_variable_uids: List[int | None] = list()
-
-    def add_row(
-            self,
-            kind: RmsVectorizedNodalBalanceKind,
-            bus_index: int,
-            local_power_variable_uid: int | None,
-    ) -> None:
-        """Register one row at the same time its equation is compiled.
-
-        :param kind: Runtime evaluation rule of the row.
-        :param bus_index: Physical bus owning the balance.
-        :param local_power_variable_uid: Bus-local P variable for capacitive DC.
-        :return: None.
-        """
-        if kind is RmsVectorizedNodalBalanceKind.CAPACITIVE_DC_POWER:
-            if local_power_variable_uid is None:
-                raise ValueError("Capacitive DC nodal row lacks its local power variable")
-            else:
-                pass
-        else:
-            if local_power_variable_uid is None:
-                pass
-            else:
-                raise ValueError("Non-capacitive nodal row cannot own a local power variable")
-        self._kinds.append(kind)
-        self._bus_indices.append(bus_index)
-        self._local_power_variable_uids.append(local_power_variable_uid)
-
-    def evaluate(
-            self,
-            variables: Vec,
-            variable_index_by_uid: Dict[int, int],
-            active_power_balance: ObjVec,
-            reactive_power_balance: ObjVec,
-    ) -> np.ndarray:
-        """Evaluate exactly the nodal rows registered during construction.
-
-        :param variables: Current global state and algebraic variable vector.
-        :param variable_index_by_uid: Global variable UID-to-index mapping.
-        :param active_power_balance: Runtime active-power accumulator.
-        :param reactive_power_balance: Runtime reactive-power accumulator.
-        :return: Nodal residual values in compiled row order.
-        """
-        values: np.ndarray = np.empty(len(self._kinds))
-        row_index: int = 0
-        while row_index < len(self._kinds):
-            kind: RmsVectorizedNodalBalanceKind = self._kinds[row_index]
-            bus_index: int = self._bus_indices[row_index]
-            if kind is RmsVectorizedNodalBalanceKind.ACTIVE_POWER:
-                values[row_index] = active_power_balance[bus_index]
-            else:
-                if kind is RmsVectorizedNodalBalanceKind.REACTIVE_POWER:
-                    values[row_index] = reactive_power_balance[bus_index]
-                else:
-                    if kind is RmsVectorizedNodalBalanceKind.CAPACITIVE_DC_POWER:
-                        local_power_uid: int | None = (
-                            self._local_power_variable_uids[row_index]
-                        )
-                        if local_power_uid is None:
-                            raise ValueError("Capacitive DC row lost its local power variable")
-                        else:
-                            local_power_index: int | None = variable_index_by_uid.get(
-                                local_power_uid,
-                                None,
-                            )
-                            if local_power_index is None:
-                                raise ValueError(
-                                    "Capacitive DC local power variable is not compiled"
-                                )
-                            else:
-                                values[row_index] = (
-                                    variables[local_power_index]
-                                    - active_power_balance[bus_index]
-                                )
-                    else:
-                        raise ValueError("Unsupported RMS vectorized nodal balance kind")
-            row_index += 1
-        return values
 
 def assign_static_parameters(elm:Any, parameter_reference: ParamPowerFlowReferenceType) -> Const:
     if elm.device_type == DeviceType.LineDevice:
@@ -643,7 +545,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_constant_parameters_equiv_class_dict",
         "_parameters_values",
         "_static_parameters_values_mapping",
-        "_static_parameter_mapping_diagnostics",
         "_runtime_all_parameters_source",
         "_runtime_all_eqs_source",
         "_runtime_continuous_parameters",
@@ -780,12 +681,6 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                          progress_text=progress_text)
 
         self.logger: Logger | None = logger
-        self._static_parameter_mapping_diagnostics: StaticParameterMappingDiagnostics = (
-            StaticParameterMappingDiagnostics(
-                logger=self.logger,
-                simulation_mode=DynamicSimulationMode.RMS,
-            )
-        )
         self.grid: MultiCircuit = grid
         self.power_flow_results: PowerFlowResults = pf_results
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
@@ -1049,7 +944,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -1190,7 +1085,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self._static_parameter_mapping_diagnostics)
+                                                            logger=self.logger)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -1407,7 +1302,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     device=elm,
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
-                    logger=self._static_parameter_mapping_diagnostics,
+                    logger=self.logger,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
@@ -1587,8 +1482,43 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # add the nodal balance equations
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
-                raise ValueError("Isolated RMS bus has no nodal balance equation")
+                if elm.active:
+                    raise ValueError(
+                        f"Isolated RMS bus has no nodal balance equation: "
+                        f"{elm.name} (active=True, index={i}, idtag={elm.idtag})"
+                    )
+                else:
+                    pass
+                if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
+                    # Retain the capacitive state and close its power bridge at zero.
+                    P[i] = Const(0.0)
+                    P_used[i] = True
+                else:
+                    boundaries: List[RmsBusVoltageBoundary] = build_isolated_bus_voltage_boundaries(
+                        bus=elm, init_guess=self.init_guess,
+                    )
+                    if len(boundaries) == 0:
+                        raise ValueError(f"Invalid RMS voltage model for inactive isolated bus: {elm.name}")
+                    else:
+                        pass
+                    boundary: RmsBusVoltageBoundary
+                    for boundary in boundaries:
+                        self._algebraic_eqs.append(boundary.equation)
+                        self._balance_equations.append(boundary.equation)
+                        self._nodal_balance_layout.add_row(
+                            kind=RmsVectorizedNodalBalanceKind.FIXED_VOLTAGE,
+                            bus_index=i, local_power_variable_uid=None,
+                            fixed_voltage_variable_uid=boundary.variable.uid,
+                            fixed_voltage_initial_value=boundary.initial_value,
+                        )
+                if self.logger is not None:
+                    self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
+                                         device=elm.name, value=i)
+                else:
+                    pass
             else:
+                pass
+            if P_used[i] or Q_used[i]:
                 if elm.is_dc:
                     dc_balance_equation: Expr | Const = build_dc_bus_nodal_power_equation(
                         bus_rms_model=elm.rms_model,
@@ -1638,6 +1568,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         bus_index=i,
                         local_power_variable_uid=None,
                     )
+
+            else:
+                pass
 
         # Imported time inputs retain their source UIDs but share one typed
         # runtime value slot. Register it before dt/delta so the established
