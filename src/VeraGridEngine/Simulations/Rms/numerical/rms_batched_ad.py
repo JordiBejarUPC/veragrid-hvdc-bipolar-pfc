@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from scipy.sparse import csc_matrix
 
-from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_to_try import RmsEagerEquationCompiler
+from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import RmsEagerEquationCompiler
 from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import greedy_color_columns
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Func, Func2, UnOp, Var
 from VeraGridEngine.Simulations.Rms.numerical.rms_batch_codegen import compile_batch_pair
