@@ -12,6 +12,8 @@ It exposes the imported public interface, explicit symbolic equations, and
 
 from __future__ import annotations
 
+import math
+
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -22,19 +24,92 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Expr
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp
 
-def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
-    """
-    Materialize the international-standard EMT template.
+
+class St9cParameters:
+    """PSS/E ST9C physical settings with phase angle in radians."""
+
+    __slots__ = (
+        'tr', 'tcd', 'tbd', 'za', 'ka', 'ku', 'ta', 'tauel', 'vrmax',
+        'vrmin', 'kas', 'tas', 'kp', 'thetap_rad', 'ki', 'xl', 'kc', 'vbmax',
+    )
+
+    def __init__(self, tr: float = 0.02, tcd: float = 0.02, tbd: float = 0.02,
+                 za: float = 0.0, ka: float = 200.0, ku: float = 0.0,
+                 ta: float = 0.02, tauel: float = 0.02, vrmax: float = 5.0,
+                 vrmin: float = -5.0, kas: float = 1.0, tas: float = 0.02,
+                 kp: float = 1.0, thetap_rad: float = 0.0, ki: float = 0.0,
+                 xl: float = 0.0, kc: float = 0.0, vbmax: float = 5.0) -> None:
+        """Store the 18 physical source values without release-specific selectors.
+
+        :param tr: Terminal-voltage filter time in seconds.
+        :param tcd: AVR derivative numerator time in seconds.
+        :param tbd: AVR derivative denominator time in seconds.
+        :param za: AVR derivative deadband in per unit.
+        :param ka: AVR gain.
+        :param ku: UEL takeover gain.
+        :param ta: AVR integration time in seconds.
+        :param tauel: UEL integration time in seconds.
+        :param vrmax: Maximum regulator output in per unit.
+        :param vrmin: Minimum regulator output in per unit.
+        :param kas: Power-converter gain.
+        :param tas: Power-converter time in seconds.
+        :param kp: Potential-circuit voltage gain.
+        :param thetap_rad: Potential-circuit phase angle in radians.
+        :param ki: Potential-circuit current gain.
+        :param xl: Compound-source reactance in per unit.
+        :param kc: Rectifier commutation/loading factor.
+        :param vbmax: Maximum exciter voltage in per unit.
+        """
+        values: tuple[float, ...] = (
+            tr, tcd, tbd, za, ka, ku, ta, tauel, vrmax, vrmin, kas, tas,
+            kp, thetap_rad, ki, xl, kc, vbmax,
+        )
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError('ST9C coefficients must be finite')
+        elif min(tr, tbd, ta, tauel, tas, kas, vbmax) <= 0.0:
+            raise ValueError('ST9C denominator times and source voltage/gain must be positive')
+        elif min(tcd, za, ka, ku, kp, ki, xl, kc) < 0.0:
+            raise ValueError('ST9C derivative, deadband and source coefficients must be nonnegative')
+        elif vrmax <= vrmin:
+            raise ValueError('ST9C regulator limits must be ordered')
+        else:
+            pass
+        self.tr: float = tr
+        self.tcd: float = tcd
+        self.tbd: float = tbd
+        self.za: float = za
+        self.ka: float = ka
+        self.ku: float = ku
+        self.ta: float = ta
+        self.tauel: float = tauel
+        self.vrmax: float = vrmax
+        self.vrmin: float = vrmin
+        self.kas: float = kas
+        self.tas: float = tas
+        self.kp: float = kp
+        self.thetap_rad: float = thetap_rad
+        self.ki: float = ki
+        self.xl: float = xl
+        self.kc: float = kc
+        self.vbmax: float = vbmax
+
+
+def build_st9c_template(vf: VarFactory, name: str | None = None,
+                        parameters: St9cParameters | None = None) -> RmsModelTemplate:
+    """Build ST9C with a live compound potential source.
 
     :param vf: Variable factory used to allocate the symbolic surface.
     :param name: Optional explicit runtime template name.
-    :returns: Materialized EMT template.
+    :param parameters: Physical ST9C coefficients; the phase angle is radians.
+    :return: Materialized RMS template.
+    :raises ValueError: The physical coefficients do not define this realization.
     """
     template_name: str
     if name is None:
         template_name: str = 'St9c'
     else:
         template_name: str = name
+    settings: St9cParameters = St9cParameters() if parameters is None else parameters
 
     # Allocate the template container before building the symbolic surface.
     template: RmsModelTemplate = RmsModelTemplate()
@@ -217,6 +292,15 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     algebraic_equations: list[Expr] = list()
     algebraic_equations.append((avr_gain3_y - (avr_gain3_k * avr_limiter1_y)))
     algebraic_equations.append((avr_add1_y - ((avr_add1_k1 * avr_gain3_y) + (avr_add1_k2 * avr_const_k))))
+    # No native UEL takeover gate is connected, so retain the normal AVR rate.
+    algebraic_equations.append((avr_limiter1_y - sym.Const(0.0)))
+    # The compound source uses live terminal phasors; current is not a fixed
+    # initialization value because it changes both source magnitude and angle.
+    algebraic_equations.append((avr_potentialCircuit_v1_re - (avr_potentialCircuit_Kp * ((sym.cos(avr_potentialCircuit_Theta) * avr_utPu_re) - (sym.sin(avr_potentialCircuit_Theta) * avr_utPu_im)))))
+    algebraic_equations.append((avr_potentialCircuit_v1_im - (avr_potentialCircuit_Kp * ((sym.sin(avr_potentialCircuit_Theta) * avr_utPu_re) + (sym.cos(avr_potentialCircuit_Theta) * avr_utPu_im)))))
+    algebraic_equations.append((avr_potentialCircuit_v2_re - (-((avr_potentialCircuit_Kp * avr_potentialCircuit_X * sym.sin(avr_potentialCircuit_Theta)) * avr_itPu_re) - ((avr_potentialCircuit_Ki + (avr_potentialCircuit_Kp * avr_potentialCircuit_X * sym.cos(avr_potentialCircuit_Theta))) * avr_itPu_im))))
+    algebraic_equations.append((avr_potentialCircuit_v2_im - (((avr_potentialCircuit_Ki + (avr_potentialCircuit_Kp * avr_potentialCircuit_X * sym.cos(avr_potentialCircuit_Theta))) * avr_itPu_re) - ((avr_potentialCircuit_Kp * avr_potentialCircuit_X * sym.sin(avr_potentialCircuit_Theta)) * avr_itPu_im))))
+    algebraic_equations.append((avr_potentialCircuit_vE - sym.sqrt(((avr_potentialCircuit_v1_re + avr_potentialCircuit_v2_re) ** sym.Const(2.0)) + ((avr_potentialCircuit_v1_im + avr_potentialCircuit_v2_im) ** sym.Const(2.0)))))
     algebraic_equations.append((avr_switch_y - ((avr_booleanConstant_k * avr_potentialCircuit_vE) + ((sym.Const(1.0) - avr_booleanConstant_k) * avr_const1_k))))
     algebraic_equations.append((avr_division_y - (avr_gain2_k / avr_switch_y)))
     algebraic_equations.append((avr_rectifierRegulationCharacteristic_y - ((sym.heaviside(((sym.Const(0.0) - avr_division_y) + sym.Const(1e-06))) * sym.Const(1.0)) + ((sym.Const(1.0) - sym.heaviside(((sym.Const(0.0) - avr_division_y) + sym.Const(1e-06)))) * ((((sym.heaviside(((avr_division_y - sym.Const(0.0)) - sym.Const(1e-06))) * sym.heaviside(((avr_division_y - sym.Const(0.0)) - sym.Const(1e-06)))) * sym.heaviside(((avr_rectifierRegulationCharacteristic_ULow - avr_division_y) + sym.Const(1e-06)))) * (sym.Const(1.0) - (avr_rectifierRegulationCharacteristic_A1 * avr_division_y))) + ((sym.Const(1.0) - ((sym.heaviside(((avr_division_y - sym.Const(0.0)) - sym.Const(1e-06))) * sym.heaviside(((avr_division_y - sym.Const(0.0)) - sym.Const(1e-06)))) * sym.heaviside(((avr_rectifierRegulationCharacteristic_ULow - avr_division_y) + sym.Const(1e-06))))) * ((((sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_ULow) - sym.Const(1e-06))) * sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_ULow) - sym.Const(1e-06)))) * sym.heaviside(((avr_rectifierRegulationCharacteristic_UHigh - avr_division_y) - sym.Const(1e-06)))) * sym.sqrt((avr_rectifierRegulationCharacteristic_UHigh - (avr_division_y ** sym.Const(2.0))))) + ((sym.Const(1.0) - ((sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_ULow) - sym.Const(1e-06))) * sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_ULow) - sym.Const(1e-06)))) * sym.heaviside(((avr_rectifierRegulationCharacteristic_UHigh - avr_division_y) - sym.Const(1e-06))))) * ((((sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_UHigh) + sym.Const(1e-06))) * sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_UHigh) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(1.0) - avr_division_y) + sym.Const(1e-06)))) * (avr_rectifierRegulationCharacteristic_A2 * (sym.Const(1.0) - avr_division_y))) + ((sym.Const(1.0) - ((sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_UHigh) + sym.Const(1e-06))) * sym.heaviside(((avr_division_y - avr_rectifierRegulationCharacteristic_UHigh) + sym.Const(1e-06)))) * sym.heaviside(((sym.Const(1.0) - avr_division_y) + sym.Const(1e-06))))) * sym.Const(0.0)))))))))))
@@ -250,42 +334,20 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     algebraic_variables.append(avr_product1_y)
     algebraic_variables.append(avr_limiter1_y)
     algebraic_variables.append(avr_potentialCircuit_vE)
-    algebraic_variables.append(avr_IrPu)
-    algebraic_variables.append(avr_UOelPu)
-    algebraic_variables.append(avr_UPssPu)
-    algebraic_variables.append(avr_USclOelPu)
-    algebraic_variables.append(avr_USclUelPu)
-    algebraic_variables.append(avr_UUelPu)
-    algebraic_variables.append(avr_UsPu)
-    algebraic_variables.append(avr_UsRefPu)
-    algebraic_variables.append(avr_itPu_im)
-    algebraic_variables.append(avr_itPu_re)
-    algebraic_variables.append(avr_utPu_im)
-    algebraic_variables.append(avr_utPu_re)
-    algebraic_variables.append(avr_limiter_simplifiedExpr)
-    algebraic_variables.append(avr_integrator_local_reset)
-    algebraic_variables.append(avr_integrator_local_set)
-    algebraic_variables.append(avr_limiter2_simplifiedExpr)
-    algebraic_variables.append(avr_limiter1_simplifiedExpr)
-    algebraic_variables.append(START_avr_firstOrder_y)
-    algebraic_variables.append(START_avr_firstOrder1_y)
-    algebraic_variables.append(START_avr_derivative_x)
     algebraic_variables.append(avr_potentialCircuit_v2_re)
     algebraic_variables.append(avr_potentialCircuit_v2_im)
     algebraic_variables.append(avr_potentialCircuit_v1_re)
     algebraic_variables.append(avr_potentialCircuit_v1_im)
-    algebraic_variables.append(avr_gain1_y)
-    algebraic_variables.append(avr_sum1_u_6)
-    algebraic_variables.append(avr_sum1_u_7)
-    algebraic_variables.append(avr_sum1_u_8)
-    algebraic_variables.append(avr_realExpression_y)
     differential_variables: list[Var] = list()
     differential_variables.append(d_avr_firstOrder_y)
     differential_variables.append(d_avr_derivative_x)
     differential_variables.append(d_avr_firstOrder1_y)
     differential_variables.append(d_avr_integrator_y)
     input_variables: list[Var] = list()
-    input_variables.append(avr_IrPu)
+    input_variables.append(avr_utPu_re)
+    input_variables.append(avr_utPu_im)
+    input_variables.append(avr_itPu_re)
+    input_variables.append(avr_itPu_im)
     input_variables.append(avr_UOelPu)
     input_variables.append(avr_UPssPu)
     input_variables.append(avr_USclOelPu)
@@ -298,24 +360,24 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     event_parameters: dict[Var, Expr | Const] = dict()
     event_parameters[avr_Efd0Pu] = vf.add_const(1.0, name='')
     event_parameters[avr_Ir0Pu] = vf.add_const(1.0, name='')
-    event_parameters[avr_Ka] = vf.add_const(200.0, name='')
-    event_parameters[avr_Kas] = vf.add_const(1.0, name='')
-    event_parameters[avr_Kc] = vf.add_const(0.0, name='')
-    event_parameters[avr_Ki] = vf.add_const(0.0, name='')
-    event_parameters[avr_Kp] = vf.add_const(1.0, name='')
-    event_parameters[avr_Ku] = vf.add_const(0.0, name='')
-    event_parameters[avr_Thetap] = vf.add_const(0.0, name='')
+    event_parameters[avr_Ka] = vf.add_const(settings.ka, name='')
+    event_parameters[avr_Kas] = vf.add_const(settings.kas, name='')
+    event_parameters[avr_Kc] = vf.add_const(settings.kc, name='')
+    event_parameters[avr_Ki] = vf.add_const(settings.ki, name='')
+    event_parameters[avr_Kp] = vf.add_const(settings.kp, name='')
+    event_parameters[avr_Ku] = vf.add_const(settings.ku, name='')
+    event_parameters[avr_Thetap] = vf.add_const(settings.thetap_rad, name='')
     event_parameters[avr_UOel0Pu] = vf.add_const(0.0, name='')
     event_parameters[avr_USclOel0Pu] = vf.add_const(0.0, name='')
     event_parameters[avr_USclUel0Pu] = vf.add_const(0.0, name='')
     event_parameters[avr_UUel0Pu] = vf.add_const(0.0, name='')
     event_parameters[avr_Us0Pu] = vf.add_const(1.0, name='')
     event_parameters[avr_Vb0Pu] = vf.add_const(1.0, name='')
-    event_parameters[avr_VbMaxPu] = vf.add_const(5.0, name='')
-    event_parameters[avr_VrMaxPu] = vf.add_const(5.0, name='')
-    event_parameters[avr_VrMinPu] = vf.add_const(-5.0, name='')
-    event_parameters[avr_XlPu] = vf.add_const(0.0, name='')
-    event_parameters[avr_ZaPu] = vf.add_const(0.0, name='')
+    event_parameters[avr_VbMaxPu] = vf.add_const(settings.vbmax, name='')
+    event_parameters[avr_VrMaxPu] = vf.add_const(settings.vrmax, name='')
+    event_parameters[avr_VrMinPu] = vf.add_const(settings.vrmin, name='')
+    event_parameters[avr_XlPu] = vf.add_const(settings.xl, name='')
+    event_parameters[avr_ZaPu] = vf.add_const(settings.za, name='')
     event_parameters[avr_add_k1] = vf.add_const(1.0, name='')
     event_parameters[avr_add_k2] = vf.add_const(1.0, name='')
     event_parameters[avr_add1_k1] = vf.add_const(1.0, name='')
@@ -363,12 +425,12 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     event_parameters[avr_sum1_k_6] = vf.add_const(1.0, name='')
     event_parameters[avr_sum1_k_7] = vf.add_const(1.0, name='')
     event_parameters[avr_sum1_k_8] = vf.add_const(-1.0, name='')
-    event_parameters[avr_tA] = vf.add_const(0.02, name='')
-    event_parameters[avr_tAUel] = vf.add_const(0.02, name='')
-    event_parameters[avr_tAs] = vf.add_const(0.02, name='')
-    event_parameters[avr_tBd] = vf.add_const(0.02, name='')
-    event_parameters[avr_tCd] = vf.add_const(0.02, name='')
-    event_parameters[avr_tR] = vf.add_const(0.02, name='')
+    event_parameters[avr_tA] = vf.add_const(settings.ta, name='')
+    event_parameters[avr_tAUel] = vf.add_const(settings.tauel, name='')
+    event_parameters[avr_tAs] = vf.add_const(settings.tas, name='')
+    event_parameters[avr_tBd] = vf.add_const(settings.tbd, name='')
+    event_parameters[avr_tCd] = vf.add_const(settings.tcd, name='')
+    event_parameters[avr_tR] = vf.add_const(settings.tr, name='')
     event_parameters[avr_ut0Pu_im] = vf.add_const(0.0, name='')
     event_parameters[avr_ut0Pu_re] = vf.add_const(1.0, name='')
     event_parameters[avr_PositionOel] = vf.add_const(0.0, name='')
@@ -404,7 +466,6 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     initial_equations[avr_firstOrder1_y] = avr_firstOrder1_y_start
     initial_equations[avr_integrator_y] = avr_integrator_y_start
     initial_equations[avr_EfdPu] = vf.add_const(1.0, name='')
-    initial_equations[avr_IrPu] = vf.add_const(1.0, name='')
     initial_equations[avr_UOelPu] = vf.add_const(0.0, name='')
     initial_equations[avr_UPssPu] = vf.add_const(0.0, name='')
     initial_equations[avr_USclOelPu] = vf.add_const(0.0, name='')
@@ -414,22 +475,13 @@ def build_st9c_template(vf: VarFactory, name: str | None = None) -> RmsModelTemp
     initial_equations[avr_UsRefPu] = vf.add_const(1.0, name='')
     initial_equations[avr_division_y] = vf.add_const(0.0, name='')
     initial_equations[avr_gain3_y] = vf.add_const(0.0, name='')
-    initial_equations[avr_itPu_im] = vf.add_const(0.0, name='')
-    initial_equations[avr_itPu_re] = vf.add_const(0.8, name='')
     initial_equations[avr_switch_y] = vf.add_const(1.0, name='')
-    initial_equations[avr_utPu_im] = vf.add_const(0.0, name='')
-    initial_equations[avr_utPu_re] = vf.add_const(1.0, name='')
     initial_equations[avr_limiter_simplifiedExpr] = vf.add_const(0.0, name='')
     initial_equations[avr_integrator_local_reset] = vf.add_const(0.0, name='')
     initial_equations[avr_integrator_local_set] = vf.add_const(0.0, name='')
     initial_equations[avr_limiter2_simplifiedExpr] = vf.add_const(0.0, name='')
     initial_equations[avr_limiter1_simplifiedExpr] = vf.add_const(0.0, name='')
     initial_equations[avr_limiter1_y] = ((sym.heaviside(((sym.Const(0.0) - avr_limiter1_uMax) - sym.Const(1e-06))) * avr_limiter1_uMax) + ((sym.Const(1.0) - sym.heaviside(((sym.Const(0.0) - avr_limiter1_uMax) - sym.Const(1e-06)))) * ((sym.heaviside(((avr_limiter1_uMin - sym.Const(0.0)) - sym.Const(1e-06))) * avr_limiter1_uMin) + ((sym.Const(1.0) - sym.heaviside(((avr_limiter1_uMin - sym.Const(0.0)) - sym.Const(1e-06)))) * sym.Const(0.0)))))
-    initial_equations[avr_potentialCircuit_v2_re] = (sym.Const(0.8) * (avr_potentialCircuit_Ki + (avr_potentialCircuit_X * (avr_potentialCircuit_Kp * sym.cos(avr_potentialCircuit_Theta)))))
-    initial_equations[avr_potentialCircuit_v2_im] = (sym.Const(0.8) * (avr_potentialCircuit_X * (avr_potentialCircuit_Kp * sym.sin(avr_potentialCircuit_Theta))))
-    initial_equations[avr_potentialCircuit_v1_re] = (avr_potentialCircuit_Kp * sym.cos(avr_potentialCircuit_Theta))
-    initial_equations[avr_potentialCircuit_v1_im] = (avr_potentialCircuit_Kp * sym.sin(avr_potentialCircuit_Theta))
-    initial_equations[avr_potentialCircuit_vE] = ((((avr_potentialCircuit_v1_re - avr_potentialCircuit_v2_im) ** sym.Const(2.0)) + ((avr_potentialCircuit_v1_im + avr_potentialCircuit_v2_re) ** sym.Const(2.0))) ** sym.Const(0.5))
     initial_equations[avr_gain1_y] = vf.add_const(0.0, name='')
     initial_equations[avr_sum1_u_6] = vf.add_const(0.0, name='')
     initial_equations[avr_sum1_u_7] = vf.add_const(0.0, name='')

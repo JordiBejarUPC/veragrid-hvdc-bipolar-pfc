@@ -38,6 +38,8 @@ def build_vtgtpa_template(vf: VarFactory, name: str | None = None) -> RmsModelTe
         upper_name="VU",
         lower_default=0.45,
         upper_default=1.2,
+        pickup_default=0.0,
+        breaker_default=0.0,
     )
     template.tpe = DeviceType.GeneratorDevice
     template.comment = 'Generator voltage trip relay VTGTPA'

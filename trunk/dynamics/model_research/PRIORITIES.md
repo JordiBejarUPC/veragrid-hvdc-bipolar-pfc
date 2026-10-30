@@ -13,7 +13,7 @@ substitute for making the common renewable or governor chains work.
 | 3 | PSS2A, PSS2B, then PSS2C | Dual-input stabilizers matter to oscillatory damping and already have reviewed measurement infrastructure to reuse. | Parameterized ramp-tracking order, both measurement paths, bypasses, input/output limits, signal bases and connected initialization. |
 | 4 | ESST1A, ESST4B, ESAC8B / AC8B | Static and digital excitation controllers broaden common synchronous generation coverage. | Distinct gate locations, PI/PID realizations, supply scaling and field/current limits. |
 | 5 | REECC1 / REECCU1, DERA1, REGCBU1 | Storage, aggregated DER and weaker-grid converter behavior. | SOC/energy states, bidirectional limits, voltage/frequency protection and different converter interfaces; do not alias these to REGCA1. |
-| 6 | CIM5/CIM6, CMPLDW variants and protection | Load recovery, induction motors and protection materially affect voltage stability. | Shared physical load models plus explicit bus/owner/zone/area scope expansion and relay/event integration. |
+| 6 | CIM5/CIM6/CIMW, CMPLDW variants and protection | Load recovery, induction motors and protection materially affect voltage stability. | CIM5/CIM6/CIMW now have restricted 35.2 equations, initialization and all five load scopes. Continue with CMPLDW variants, relay action semantics and release-specific evidence. |
 
 Implementation starts with PSS2A/PSS2B while specifying the larger renewable
 assembly. They reuse existing symbolic stages and selected-measurement wiring;
@@ -41,7 +41,11 @@ renewable control block as a working plant.
 PSS2A/PSS2B and single-shaft IEEEG1/IEEEG1D are reviewed. LCFB1 is connected to
 its reviewed IEEEG1 host. GGOV1/direct-35 GGOV1D now have tracked native kernels
 and bindings with explicit acceleration/delay/gain restrictions; see GGOV1.md.
-Renewable converter/network integration remains the first large pending family.
+The restricted local REGCA1/REECA1 current-source chain and optional REPCA1
+paths are implemented for the reviewed 33.10/35.2 records. Remote measurements,
+unsupported selectors and REGCA1 nonzero-KHV behavior remain gated; continue
+with the next high-impact governor/stabilizer/exciter restrictions and the
+storage/DER/load families below.
 
 The reviewed deadband-governor family is complete within its recorded restrictions.
 Exciter additions now include PID rotating excitation, all three compound-source
@@ -61,5 +65,6 @@ catalogue presence alone never activates a source binding.
 Reviewed excitation now also includes AC1C/AC2C/AC5C, ST1C and ST7B/ST7C.
 AC3C's 28-versus-22-CON record conflict and AC6A/ESAC6A's differing non-windup
 rules are recorded in EXCITERS.md/PROGRESS.md. IVOGO/IVOST now have reviewed rational-stage bindings within their documented
-source-degeneration restrictions; WESGOV/WESGOVD require actual
-sampled-control semantics and must not be approximated as continuous PI aliases.
+source-degeneration restrictions. WESGOV/WESGOVD now have sampled PI, separate
+speed/power holds and ALIM behavior with connected 33.10/35.2 source bindings;
+PSS/E 34/36 layouts remain unreviewed.

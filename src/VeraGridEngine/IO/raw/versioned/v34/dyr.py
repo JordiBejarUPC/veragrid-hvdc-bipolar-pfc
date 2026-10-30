@@ -27,11 +27,22 @@ class RawDyrV34(RawDyrV33):
         :param model: Source model identifier, case insensitive.
         :return: Reviewed inherited layout, or None for ambiguous ordering.
         """
-        if model.upper() == 'BUDCZT':
-            # Supplied 33.10 and 35.2 sheets disagree on TA/TE; 34 is unverified.
+        if model.upper() in ('BBGOV1', 'BEPSST', 'BUDCZT', 'CGEN1', 'COMPCC', 'FRQTPAT', 'GAST2A', 'MAXEX1', 'MAXEX2', 'OSTB2T', 'OSTB5T', 'PSS4B', 'ST6B', 'TGOV2', 'TGOV3', 'TGOV4', 'TGOV5', 'VTGTPAT', 'WESGOV'):
+            # These source sheets do not establish the exact PSS/E 34 layouts.
             return None
         else:
             return super().get_model_schema(model)
+
+    def get_auxiliary_signal_schema(self, model: str) -> DynamicModelSchema | None:
+        """Decline CPAAUT until a PSS/E 34 source sheet is reviewed.
+
+        :param model: Source model identifier, case-insensitive.
+        :return: None for unreviewed CPAAUT, otherwise the unchanged inherited layout.
+        """
+        if model.upper() == 'CPAAUT':
+            return None
+        else:
+            return super().get_auxiliary_signal_schema(model)
 
     def get_user_model_schema(self, name: str) -> UserDynamicModelSchema | None:
         """Keep legacy wrapper contracts unreviewed without a release-specific sheet.

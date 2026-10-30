@@ -71,6 +71,25 @@ The physical kernels are reused with their reviewed base/deadband conversions;
 original USRMDL records remain intact. The source-table discrepancies and
 cross-compound identity correction are recorded in LEGACY_WRAPPERS.md.
 
+TGOV3 now has a source-oriented six-memory native realization. Its speed path,
+T3 governor integrator, UO/UC rate bounds, PMAX/PMIN stops and T4/T5/T6 turbine
+chain follow the PSS/E 33.10 §7.36 diagram and 35.2 §7.43 state/constant sheet.
+The intercept-valve timing uses `TI` as the absolute event start; `TA` closes,
+`TB` starts reopening and `TC` completes reopening. Its plot specifies only the
+points `(0,0)`, `(0.3,0.8)` and `(1,1)`, so the native builder linearly
+interpolates them. The DYR binding supports the matching 33.10 and 35.2 direct
+records, seeds its six states from solved machine torque, and leaves the
+out-of-record `TI` event at 9999 seconds by default; users can set the native
+event when a fast-valving scenario is intended. The chart interpolation and
+default event are explicit restrictions, so source-trajectory equivalence is
+not claimed. PSS/E 34 remains unreviewed. TGOV3D/TGOV3DU now share this kernel
+with the documented asymmetric speed deadband and turbine-rating conversion.
+Positive TRATE scales the turbine pu output through MW, while zero uses machine
+MVA; both 35.2 direct and 33.10 wrapper records are covered. Their valve chart
+and fast-valving restrictions are inherited from TGOV3. The exact `T1=T2=0`
+speed-path reduction is supported; a nonzero numerator with zero `T1` is
+rejected.
+
 
 ## Deadband family and nonlinear hydraulic correction
 

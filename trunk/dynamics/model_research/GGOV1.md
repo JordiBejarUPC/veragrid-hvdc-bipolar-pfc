@@ -63,9 +63,12 @@ proportional and integral contributions both enter the slew bound. Clipping only
 the integral derivative would leave an uncontrolled proportional output rate.
 The fixed load reference is a construction coefficient, not an exposed live
 signal; varying it would require a reviewed reference-rate/event realization.
-This is why enabled load control requires positive Tfload. Native-only both-zero
-load gains provide an explicit bypass; this is **not** activated as a source
-binding because source zero-gain initialization has not been established.
+With `Kiload=0`, tracking is zero while the proportional error-rate response
+and slew limits remain active; this proportional-only branch is supported.
+Enabled load control still requires positive `Tfload`. `Kpload=0` pure-integral
+operation remains unsupported because its source initialization/tracking
+convention has not been established. Both-zero source gains are not activated
+through the DYR binding.
 
 Supervisory reset integrates `Kimw*(Pmwset-Pe)` without the 1.1*r bounds used by
 another platform. The supplied source diagram omits those bounds. Initial
@@ -102,8 +105,9 @@ Changing structural parameter signs or zeros requires rebuilding the graph.
 - TENG must be zero. No approximate lag replaces a transport delay.
 - KA must be zero. The documented acceleration override contains DELT, a
   simulator time-step operation; substituting a new continuous gain is unreviewed.
-- Source load Kpload/Kiload and Tfload must be positive. Native bypass and
-  pure-integral/degenerate source load-control cases remain distinct gaps.
+- Source load Kpload and Tfload must be positive; Kiload may be zero. Pure-integral
+  load control, both-zero source bypass, and the disabled-source initialization
+  convention remain unsupported.
 - Constant load-power limit only; no event mapping that changes Ldref is claimed.
 - External LCFB1 remains limited to its separately reviewed IEEEG1 assembly.
 

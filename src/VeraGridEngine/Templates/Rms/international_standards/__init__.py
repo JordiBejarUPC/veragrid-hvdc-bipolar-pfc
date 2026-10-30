@@ -7,13 +7,18 @@ from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac1a import build_ac1a_template
+from VeraGridEngine.Templates.Rms.international_standards.auxiliary_signals.cpaaut import build_cpaaut_template
+from VeraGridEngine.Templates.Rms.international_standards.renewable_controls.wt12t1_drive_train import build_wt12t1_drive_train_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac1c import build_ac1c_template
-from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6a import build_ac6a_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6a import build_ac6a_template, build_esac6a_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6c import build_ac6c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac6c2 import build_ac6c2_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac7b import build_ac7b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac7c import build_ac7c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8b import build_ac8b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac8c import build_ac8c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac9c import build_ac9c_controller_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac11c import build_ac11c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.bbsex1 import build_bbsex1_template
 from VeraGridEngine.Templates.Rms.international_standards.battery_energy_storage.besscbcurrentsourcenoplantcontrol import build_besscbcurrentsourcenoplantcontrol_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc1a import build_dc1a_template
@@ -44,6 +49,7 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.dc4b import build_dc4b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac4c import build_ac4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac2c import build_ac2c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac3c import build_ac3c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ac5c import build_ac5c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeet3 import build_ieeet3_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeex3 import build_ieeex3_template
@@ -74,8 +80,12 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oe
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel4c import build_oel4c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.oel5c import build_oel5c_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ivost import build_ivost_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ostb2t import build_ostb2t_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.bepsst import build_bepsst_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1aomega import build_pss1aomega_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ieeest import build_ieeest_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1a import build_pss1a_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss4b import build_pss4b_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.iee2st import build_iee2st_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss1apgen import build_pss1apgen_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss2a import build_pss2a_template
@@ -84,6 +94,8 @@ from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilize
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss3b import build_pss3b_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss3c import build_pss3c_template
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss6c import build_pss6c_template
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss7c import build_pss7c_template
+from VeraGridEngine.Templates.Rms.ramp_tracking_stabilizer import RampStabilizerParameters
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.psskundur import build_psskundur_template
 from VeraGridEngine.Templates.Rms.international_standards.solar_pv_generation.pvcurrentsourcebnoplantcontrol import build_pvcurrentsourcebnoplantcontrol_template
 from VeraGridEngine.Templates.Rms.international_standards.solar_pv_generation.pvvoltagesourceanoplantcontrol import build_pvvoltagesourceanoplantcontrol_template
@@ -106,8 +118,12 @@ from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st6
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st6c import build_st6c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st7b import build_st7b_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st7c import build_st7c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st8c import build_st8c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st9c import build_st9c_template
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.st10c import build_st10c_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov3 import build_tgov3_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.tgov2 import build_tgov2_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.tgov4 import build_tgov4_thermal_train
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.uel1 import build_uel1_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.uel2c import build_uel2c_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.vrkundur import build_vrkundur_template
@@ -121,10 +137,26 @@ from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wtg4ac
 from VeraGridEngine.Templates.Rms.international_standards.wind_generation.wtg4bcurrentsource import build_wtg4bcurrentsource_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.ieeevc_1981 import build_ieeevc_1981_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.esdc2a import build_esdc2a_template
+from VeraGridEngine.Templates.Rms.international_standards.protection_relays.frqtpat import build_frqtpat_template
+from VeraGridEngine.Templates.Rms.international_standards.protection_relays.vtgtpat import build_vtgtpat_template
 from VeraGridEngine.Templates.Rms.international_standards.protection_relays.frqtpa import build_frqtpa_template
 from VeraGridEngine.Templates.Rms.international_standards.protection_relays.vtgtpa import build_vtgtpa_template
 from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr1 import build_cimtr1_template
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr2 import build_cimtr2_template
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr3 import build_cimtr3_template
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimtr4 import build_cimtr4_template
 from VeraGridEngine.Templates.Rms.international_standards.induction_machines.cimw import build_cimw_template
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.psse_cim_motor import (
+    build_cim5_template,
+    build_cim6_template,
+)
+from VeraGridEngine.Templates.Rms.international_standards.induction_machines.psse_cim_motor import (
+    PsseCimMotorModel,
+    PsseCimMotorParameters,
+    PsseCimMotorType,
+    build_psse_cim_motor_template,
+    calculate_cimw_c0,
+)
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensal import build_gensal_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.genrou import build_genrou_template
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gentra import build_gentra_template
@@ -132,6 +164,7 @@ from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.g
 from VeraGridEngine.Templates.Rms.international_standards.synchronous_machines.gensae import build_gensae_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1 import build_ggov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ggov1d import build_ggov1d_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.bbgov1 import build_bbgov1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov import build_hygov_template
 from VeraGridEngine.Templates.Rms.international_standards.excitation_limiters.ieel import build_ieel_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1 import build_tgov1_template
@@ -139,11 +172,13 @@ from VeraGridEngine.Templates.Rms.international_standards.governors.gastd import
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgod import build_ieesgod_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygovd import build_hygovd_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov2 import build_hygov2_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.hygovr1 import build_hygovr1_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.hygov2d import build_hygov2d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.pidgov import build_pidgov_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.pidgovd import build_pidgovd_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.tgov1d import build_tgov1d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.gast import build_gast_template
+from VeraGridEngine.Templates.Rms.international_standards.governors.gast2a import build_gast2a_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3 import build_ieeeg3_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieeeg3d import build_ieeeg3d_template
 from VeraGridEngine.Templates.Rms.international_standards.governors.ieesgo import build_ieesgo_template
@@ -277,8 +312,12 @@ def build_international_standard_template(
         template = build_ac1c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC6A:
         template = build_ac6a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ESAC6A:
+        template = build_esac6a_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC6C:
         template = build_ac6c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.AC6C2:
+        template = build_ac6c2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC7B:
         template = build_ac7b_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC7C:
@@ -287,10 +326,16 @@ def build_international_standard_template(
         template = build_ac8b_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC8C:
         template = build_ac8c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.AC9C:
+        template = build_ac9c_controller_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.AC11C:
+        template = build_ac11c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.BBSEX1:
         template = build_bbsex1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.BESSCBCURRENTSOURCENOPLANTCONTROL:
         template = build_besscbcurrentsourcenoplantcontrol_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.BBGOV1:
+        template = build_bbgov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.DC1A:
         template = build_dc1a_template(vf=vf, name=name)
     elif model == InternationalStandardModel.DC1C:
@@ -359,6 +404,11 @@ def build_international_standard_template(
         template = build_pss3c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.PSS6C:
         template = build_pss6c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.PSS7C:
+        template = build_pss7c_template(vf=vf, name='PSS7C' if name is None else name,
+            parameters=RampStabilizerParameters(),
+            canonical_gains=(1.0,1.0,1.0,1.0,1.0), canonical_times=(1.0,1.0,1.0,1.0),
+            canonical_stage_gains=(1.0,1.0), pss_on=-1.0, pss_off=0.0, xcomp=0.0, tcomp=1.0)
     elif model == InternationalStandardModel.PSSKUNDUR:
         template = build_psskundur_template(vf=vf, name=name)
     elif model == InternationalStandardModel.PVCURRENTSOURCEBNOPLANTCONTROL:
@@ -403,10 +453,20 @@ def build_international_standard_template(
         template = build_st7b_template(vf=vf, name=name)
     elif model == InternationalStandardModel.ST7C:
         template = build_st7c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ST8C:
+        template = build_st8c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.ST9C:
         template = build_st9c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.ST10C:
+        template = build_st10c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.TGOV2:
+        template = build_tgov2_template(vf=vf, name=name)
     elif model == InternationalStandardModel.TGOV3:
         template = build_tgov3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.TGOV4:
+        template = build_tgov4_thermal_train(
+            vf=vf, name='TGOV4' if name is None else name,
+        )
     elif model == InternationalStandardModel.UEL1:
         template = build_uel1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.UEL2C:
@@ -437,8 +497,22 @@ def build_international_standard_template(
         template = build_frqtpa_template(vf=vf, name=name)
     elif model == InternationalStandardModel.VTGTPA:
         template = build_vtgtpa_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.FRQTPAT:
+        template = build_frqtpat_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.VTGTPAT:
+        template = build_vtgtpat_template(vf=vf, name=name)
     elif model == InternationalStandardModel.CIMTR1:
         template = build_cimtr1_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CIMTR2:
+        template = build_cimtr2_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CIMTR3:
+        template = build_cimtr3_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CIMTR4:
+        template = build_cimtr4_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CIM5:
+        template = build_cim5_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CIM6:
+        template = build_cim6_template(vf=vf, name=name)
     elif model == InternationalStandardModel.CIMW:
         template = build_cimw_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GENSAL:
@@ -457,6 +531,8 @@ def build_international_standard_template(
         template = build_ieesgod_template(vf=vf, name=name)
     elif model == InternationalStandardModel.HYGOV2:
         template = build_hygov2_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.HYGOVR1:
+        template = build_hygovr1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.PIDGOV:
         template = build_pidgov_template(vf=vf, name=name)
     elif model == InternationalStandardModel.PIDGOVD:
@@ -477,6 +553,10 @@ def build_international_standard_template(
         template = build_tgov1_template(vf=vf, name=name)
     elif model == InternationalStandardModel.GAST:
         template = build_gast_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.GAST2A:
+        template = build_gast2a_template(
+            vf=vf, name='GAST2A' if name is None else name,
+        )
     elif model == InternationalStandardModel.IEEEG3:
         template = build_ieeeg3_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEG3D:
@@ -497,6 +577,16 @@ def build_international_standard_template(
         template = build_stabni_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEEEST:
         template = build_ieeest_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.BEPSST:
+        template = build_bepsst_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.OSTB2T:
+        template = build_ostb2t_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.OSTB5T:
+        template = build_ostb2t_template(vf=vf, name='OSTB5T' if name is None else name)
+    elif model == InternationalStandardModel.PSS1A:
+        template = build_pss1a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.PSS4B:
+        template = build_pss4b_template(vf=vf, name=name)
     elif model == InternationalStandardModel.IEE2ST:
         template = build_iee2st_template(vf=vf, name=name)
     elif model == InternationalStandardModel.BUDCZT:
@@ -525,6 +615,8 @@ def build_international_standard_template(
         template = build_ac5c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC2C:
         template = build_ac2c_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.AC3C:
+        template = build_ac3c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.AC4C:
         template = build_ac4c_template(vf=vf, name=name)
     elif model == InternationalStandardModel.ESAC4A:
@@ -567,6 +659,12 @@ def build_international_standard_template(
         template = build_compcc_template(vf=vf, name=name)
     elif model == InternationalStandardModel.CCOMP4A:
         template = build_ccomp4a_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.CPAAUT:
+        template = build_cpaaut_template(vf=vf, name=name)
+    elif model == InternationalStandardModel.WT12T1:
+        template = build_wt12t1_drive_train_template(
+            vf=vf, name='WT12T1 drive train' if name is None else name,
+        )
     elif model == InternationalStandardModel.REMCMP:
         template = build_remcmp_template(vf=vf, name=name)
     elif model == InternationalStandardModel.MNLEX1:

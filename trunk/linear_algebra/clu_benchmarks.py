@@ -15,9 +15,9 @@ import scipy.io
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
-from trunk.linear_algebra.clu import (Numeric, Options, Statistics, Status, Symbolic,
-                                      Workspace, _FactoredMatrix, analyze, factorize,
-                                      solve, status_name)
+from VeraGridEngine.Utils.Sparse.clu import (Numeric, Options, Statistics, Status, Symbolic,
+                                             Workspace, _FactoredMatrix, analyze, factorize,
+                                             solve, status_name)
 
 
 def prepare_matrix(path: Path) -> sp.csc_matrix:

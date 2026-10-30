@@ -16,6 +16,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedSwitchEventLogic,
     DelayedThresholdLatchLogic,
+    TimedPulseLogic,
     ProceduralLogicBase,
     ThreePhaseCarrierPwmLogic,
     ThreePhaseCarrierSampledModulationLogic,
@@ -31,6 +32,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     reset,
     sampled_value,
     startup_handover,
+    wrapped_derivative,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -86,6 +88,8 @@ def build_procedural_block_description(logic_tpe: ProceduralLogicType) -> str:
         description = "Outputs the input value from a configurable amount of time in the past."
     elif logic_tpe == ProceduralLogicType.MovingAverage:
         description = "Averages the input over a configurable historical time window."
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        description = "Measures a periodic phase-angle rate and clips it to a symmetric limit."
     elif logic_tpe == ProceduralLogicType.HardSaturation:
         description = "Clamps the input between configurable minimum and maximum values."
     elif logic_tpe == ProceduralLogicType.GradientLimiter:
@@ -96,6 +100,8 @@ def build_procedural_block_description(logic_tpe: ProceduralLogicType) -> str:
         description = "Stores an analog input value when set and clears it when reset."
     elif logic_tpe == ProceduralLogicType.PickupDropoff:
         description = "Delays Boolean activation and deactivation by independent pickup and dropoff times."
+    elif logic_tpe == ProceduralLogicType.TimedPulse:
+        description = "Raises a mode once on a condition edge and clears it after a duration sampled at pickup."
     elif logic_tpe == ProceduralLogicType.DelayedThresholdLatch:
         description = "Latches a threshold comparison after its configured delay has elapsed."
     elif logic_tpe == ProceduralLogicType.ConditionalDiagnostic:
@@ -299,6 +305,12 @@ def _build_procedural_logic_entry(
             Tlength=parameter_variables[1],
             output=retained_modes[0],
         )
+    elif logic_tpe == ProceduralLogicType.WrappedDerivative:
+        logic_entry = wrapped_derivative(
+            input_expr=input_variables[0],
+            maximum_rate_expr=parameter_variables[0],
+            output=retained_modes[0],
+        )
     elif logic_tpe == ProceduralLogicType.GradientLimiter:
         logic_entry = gradlim_const(
             input_expr=input_variables[0],
@@ -325,6 +337,13 @@ def _build_procedural_logic_entry(
             boolexpr=input_variables[0],
             Tpick=parameter_variables[0],
             Tdrop=parameter_variables[1],
+        )
+    elif logic_tpe == ProceduralLogicType.TimedPulse:
+        logic_entry = TimedPulseLogic(
+            output_var_name=retained_modes[0].name,
+            trigger_expr=input_variables[0],
+            duration_expr=parameter_variables[0],
+            name=retained_modes[0].name,
         )
     elif logic_tpe == ProceduralLogicType.ResetOnRisingEdge:
         logic_entry = reset(
