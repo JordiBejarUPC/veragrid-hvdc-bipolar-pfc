@@ -12,6 +12,7 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_discrete_event import (
     DgsDiscreteEventAction,
     DgsDiscreteEventCommand,

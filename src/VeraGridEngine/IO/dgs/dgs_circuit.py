@@ -689,3 +689,19 @@ class DgsCircuit:
                             f.write(serialized_line + "\n")
 
                     f.write("\n")
+
+    def build_dgs_element_index(self) -> Dict[str, DGSElement]:
+        """
+        Build an exact FID lookup over every parsed DGS class.
+
+        :return: DGS element lookup keyed by FID.
+        """
+        element_by_id: Dict[str, DGSElement] = dict()
+        element: DGSElement
+
+        for element in self.get_all_elements_iter():
+            if element.ID == "":
+                pass
+            else:
+                element_by_id[element.ID] = element
+        return element_by_id

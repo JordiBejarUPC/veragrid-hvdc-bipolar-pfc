@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 import re
 import numpy as np
-from typing import Dict, List, Set, Tuple, TypeVar
+from typing import Dict, List, Set, Tuple, TypeVar, Any
 
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
@@ -24,11 +24,15 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     DynamicSimulationMode,
 )
+
+
 import VeraGridEngine.Devices as dev
+
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
 from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType, WireInTower
-from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
@@ -70,6 +74,8 @@ _GLOBAL_PHASE_INDEX: Dict[str, int] = {
     "B": 2,
     "C": 3,
 }
+
+
 
 
 def _is_element_closed_by_cubicle_switches(
@@ -8416,6 +8422,8 @@ def dgs_to_circuit(path: str,
         branch_group_by_id=branch_group_by_id,
     )
 
+    # until here all static devices and info is parsed and we have a complete static grid
+
     if use_dynamic_information:
         if dynamic_simulation_mode is None:
             logger.add_error(
@@ -8425,129 +8433,54 @@ def dgs_to_circuit(path: str,
                 ),
             )
         else:
-            # 1: Convert each DGS root to its final template, register it in
-            # MultiCircuit and retain only the irreducible root-FID lookup.
-            conversion_result: DgsDynamicTemplateConversionResult = (
-                convert_and_add_dgs_dynamic_templates_to_circuit(
-                    dgs_circuit=dgs_grid,
-                    circuit=grid,
-                    target_domain=dynamic_simulation_mode,
-                    logger=logger,
-                )
-            )
-            templates_by_root_dgs_id: Dict[
-                str,
-                RmsModelTemplate | EmtModelTemplate,
-            ] = conversion_result.templates_by_root_dgs_id
 
-            # 2: Apply the registered templates to exact static devices using
-            # that minimal lookup and the original declarative FID relations.
-            apply_dgs_dynamic_templates_to_devices(
-                dgs_circuit=dgs_grid,
-                circuit=grid,
-                templates_by_root_dgs_id=templates_by_root_dgs_id,
-                logger=logger,
-            )
+            # Todo: Here we should start creating the object that will orchestrate the dynamics parsing
+            dgs_dyn_parser = DynDgsParser(dgs_grid = dgs_grid,
+                                          grid = grid,
+                                          dynamic_simulation_mode = dynamic_simulation_mode,
+                                          logger = logger)
 
-            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
-                # Narrow the domain explicitly so logical actuator completion
-                # cannot consume an EMT template through the shared lookup.
-                rms_templates_by_root_dgs_id: Dict[str, RmsModelTemplate] = dict(
-                    (root_id, template)
-                    for root_id, template in templates_by_root_dgs_id.items()
-                    if isinstance(template, RmsModelTemplate)
-                )
+            # 1
+            # Iterate through elmcomp in dgs circuit and build models (blocks) from equations, parameters and other info from dgs.
+            # Assign the built models to the static models of the circuit.
+            # In this phase no all static models in the circuit will endup with an assigned dinamic model since
+            # in some cases we will not be able to build an rms model with the info provided.
 
-                # RMS completion is not a third template-transfer stage. It
-                # fills only empty electrical shells, then binds exact native
-                # measurement FIDs to the already assigned controller block.
-                external_grid_source_ids: Set[str] = set()
-                external_grid_source: ElmXnet
-                for external_grid_source in dgs_grid.elmxnets:
-                    if external_grid_source.ID == "":
-                        pass
-                    else:
-                        external_grid_source_ids.add(external_grid_source.ID)
-                elm_gen_stat_source_ids: Set[str] = set()
-                elm_gen_stat_source: ElmGenstat
-                for elm_gen_stat_source in dgs_grid.elmgenstats:
-                    if elm_gen_stat_source.ID == "":
-                        pass
-                    else:
-                        elm_gen_stat_source_ids.add(elm_gen_stat_source.ID)
-                elm_sym_source_ids: Set[str] = set()
-                elm_sym_reference_source_ids: Set[str] = set()
-                elm_sym_source: ElmSym
-                for elm_sym_source in dgs_grid.elmsyms:
-                    if elm_sym_source.ID == "":
-                        pass
-                    else:
-                        elm_sym_source_ids.add(elm_sym_source.ID)
-                        if int(elm_sym_source.ip_ctrl) == 1:
-                            elm_sym_reference_source_ids.add(elm_sym_source.ID)
-                        else:
-                            pass
-                typeless_elmlod_source_ids: Set[str] = set()
-                elmlod_source: ElmLod
-                for elmlod_source in dgs_grid.elmlods:
-                    if (
-                            elmlod_source.ID != ""
-                            and _ref_id(elmlod_source.typ_id) in {None, ""}
-                    ):
-                        typeless_elmlod_source_ids.add(elmlod_source.ID)
-                    else:
-                        pass
-                prepare_dgs_circuit_for_rms(
-                    circuit=grid,
-                    external_grid_source_ids=external_grid_source_ids,
-                    logger=logger,
-                    elmgenstat_source_ids=elm_gen_stat_source_ids,
-                    elmsym_source_ids=elm_sym_source_ids,
-                    elmsym_reference_source_ids=elm_sym_reference_source_ids,
-                    typeless_elmlod_source_ids=typeless_elmlod_source_ids,
-                )
-                # Passive shells exist now, so exported meter FIDs can place
-                # omitted valve terminals on their exact electrical rails.
-                prepared_actuator_count: int = prepare_dgs_logical_actuator_topology(
-                    circuit=grid,
-                    dgs_circuit=dgs_grid,
-                    templates_by_root_dgs_id=rms_templates_by_root_dgs_id,
-                    logger=logger,
-                )
+            dgs_dyn_parser.convert_and_add_dgs_dynamic_templates_to_circuit()
 
-                # Finalize early meter outputs against the prepared physical
-                # topology before actuator runtime consumes their signals.
-                bind_dgs_rms_measurements(
-                    circuit=grid,
-                    dgs_circuit=dgs_grid,
-                    templates_by_root_dgs_id=templates_by_root_dgs_id,
-                    child_blocks_by_root_and_slot_id=conversion_result.child_blocks_by_root_and_slot_id,
-                    logger=logger,
-                )
-                bound_actuator_count: int = bind_dgs_logical_actuator_runtime(
-                    circuit=grid,
-                    templates_by_root_dgs_id=rms_templates_by_root_dgs_id,
-                    logger=logger,
-                )
-                if 0 < prepared_actuator_count == bound_actuator_count:
-                    release_dgs_logical_actuator_import_context(circuit=grid)
-                else:
-                    if bound_actuator_count != prepared_actuator_count:
-                        logger.add_warning(
-                            msg="DGS logical actuator import context retained after incomplete binding",
-                            value=bound_actuator_count,
-                            expected_value=prepared_actuator_count,
-                        )
-                    else:
-                        pass
-                bind_dgs_switch_event_runtime(
-                    circuit=grid,
-                    templates_by_root_dgs_id=templates_by_root_dgs_id,
-                    logger=logger,
-                )
+            # Apply the model to the static devices of the grid
+            dgs_dyn_parser.apply_dgs_dynamic_templates_to_devices()
+
+            # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
+            dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+
+            dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+
+            # Passive shells exist now, so exported meter FIDs can place
+            # omitted valve terminals on their exact electrical rails.
+
+            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
+
+            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
+
+            if 0 < prepared_actuator_count == bound_actuator_count:
+                release_dgs_logical_actuator_import_context(circuit=grid)
             else:
-                pass
+                if bound_actuator_count != prepared_actuator_count:
+                    logger.add_warning(
+                        msg="DGS logical actuator import context retained after incomplete binding",
+                        value=bound_actuator_count,
+                        expected_value=prepared_actuator_count,
+                    )
+                else:
+                    pass
+            dgs_dyn_parser.bind_dgs_switch_event_runtime()
+
     else:
         pass
 
     return grid
+
+
+
+
