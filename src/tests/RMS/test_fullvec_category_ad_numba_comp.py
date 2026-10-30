@@ -103,7 +103,7 @@ def ieee14_problems() -> tuple[NativeProblem, LegacyProblem]:
     :return: Native problem and reference FullVec problem.
     """
     if find_spec("andes") is None:
-        pytest.skip("ANDES IEEE14 workbook is unavailable")
+        pytest.skip("ANDES is not installed in this Python environment")
     else:
         pass
     grid: MultiCircuit
