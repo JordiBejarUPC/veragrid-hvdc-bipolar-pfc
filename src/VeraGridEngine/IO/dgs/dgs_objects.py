@@ -2157,6 +2157,7 @@ class ElmSym(DGSElement):
         "cosgini",
         "pf_recap",
         "av_mode",
+        "ddroop",
         "phtech",
         "ip_ctrl",
         "c_pmod",
@@ -2189,7 +2190,8 @@ class ElmSym(DGSElement):
         DgsProperty('cCategory', 'a', 'Generator Category', py_name='cCategory'),
         DgsProperty('cosgini', 'r', 'Initial Power Factor', py_name='cosgini'),
         DgsProperty('pf_recap', 'i', 'Power Factor Sign: Overexcited:Underexcited', py_name='pf_recap'),
-        DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
+        DgsProperty('av_mode', 'a', 'Local Controller Mode', py_name='av_mode'),
+        DgsProperty('ddroop', 'r', 'Voltage droop in percent on rated apparent power', py_name='ddroop', optional=True),
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
         DgsProperty('ip_ctrl', 'i', 'Reference machine', py_name='ip_ctrl'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
@@ -2224,6 +2226,7 @@ class ElmSym(DGSElement):
         self.cosgini: float = 0.0
         self.pf_recap: int = 0
         self.av_mode: str = ""
+        self.ddroop: float | None = None
         self.phtech: int = 0
         self.ip_ctrl: int = 0
         self.c_pmod: str = ""
@@ -5838,6 +5841,7 @@ class TypTow(DGSElement):
         "nlcir",
         "gearth",
         "i_mode",
+        "iTransMode",
         "pcond_e_SIZEROW",
         "pcond_e",
         "nphas_SIZEROW",
@@ -5890,6 +5894,7 @@ class TypTow(DGSElement):
         DgsProperty(name='nlcir', dgs_type='i', description='Number of Line Circuits', py_name='nlcir'),
         DgsProperty(name='gearth', dgs_type='r', description='Earth conductivity in uS/cm', py_name='gearth'),
         DgsProperty(name='i_mode', dgs_type='i', description='Tower model mode code', py_name='i_mode'),
+        DgsProperty(name='iTransMode', dgs_type='i', description='Transposition: 0 none, 1 circuit-wise, 2 symmetrical, 3 perfect', py_name='iTransMode'),
         DgsProperty(name='pcond_e:SIZEROW', dgs_type='i', description='Earth conductor vector size',
                     py_name='pcond_e_SIZEROW'),
         DgsProperty(name='pcond_e:0', dgs_type='p', description='Earth conductor pointer 0', py_name='pcond_e_0'),
@@ -5990,6 +5995,7 @@ class TypTow(DGSElement):
         self.nlcir: int = 1
         self.gearth: float = 0.0
         self.i_mode: int = 0
+        self.iTransMode: int = 0
 
         # Dynamic fields (variable-size vectors/matrices)
         self.pcond_e_SIZEROW: int = 0

@@ -1411,6 +1411,7 @@
 |emt_fmu_import_config   |str                |            |False    |         |Serialized FMU Co-Simulation EMT configuration                                  |False      |       |
 |rms_fmu_me_import_config|str                |            |False    |         |Serialized FMU Model Exchange RMS configuration                                 |False      |       |
 |emt_fmu_me_import_config|str                |            |False    |         |Serialized FMU Model Exchange EMT configuration                                 |False      |       |
+|transposed              |bool               |            |False    |         |Perfect transposition of a single ABC circuit, after earth-wire reduction.      |False      |       |
 |earth_resistivity       |float              |Ohm/m3      |False    |         |Earth resistivity                                                               |False      |       |
 |frequency               |float              |Hz          |False    |         |Frequency                                                                       |False      |       |
 |Vnom                    |float              |kV          |False    |         |Voltage rating of the line                                                      |False      |       |

@@ -2663,7 +2663,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             if self.discrete_shunt_control.apply(Vm=self.Vm, adm=self.adm):
                 any_change = True
 
-            if self.qv_droop_control.apply(S0=self.S0, Vm=self.Vm):
+            # Synchronous droop is already evaluated with the other Q-V injections.
+            if len(self.static_droop.generator_idx) == 0 and self.qv_droop_control.apply(S0=self.S0, Vm=self.Vm):
                 any_change = True
 
             # update Slack control

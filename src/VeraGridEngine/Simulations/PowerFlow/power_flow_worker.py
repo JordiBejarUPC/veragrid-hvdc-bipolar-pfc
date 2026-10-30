@@ -1013,7 +1013,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 V0 = nc.bus_data.Vbus
 
     static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
-    has_static_droop: bool = len(static_droop.bus_idx) > 0
+    has_static_droop: bool = (len(static_droop.idx) + len(static_droop.shunt_idx) > 0
+                             or (len(static_droop.generator_idx) > 0 and options.solver_type != SolverType.HELM))
     if has_static_droop or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
@@ -1048,7 +1049,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         V_for_q = results.voltage[nc.bus_data.original_idx] if nc.topology_performed else results.voltage
         q0_gen = _get_generator_q_for_split(nc=nc, V=V_for_q)
-        droop_q: Vec = static_droop.delta_q_bus(V_for_q) * nc.Sbase
+        # The result splitter already evaluates generator k_droop; exclude it here.
+        droop_q: Vec = static_droop.delta_q_bus(V_for_q, include_generators=False) * nc.Sbase
         if nc.topology_performed:
             droop_q = nc.propagate_bus_result(droop_q)
         else:

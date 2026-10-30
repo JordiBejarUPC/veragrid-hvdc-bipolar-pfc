@@ -5,14 +5,17 @@
 import numpy as np
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
+from VeraGridEngine.enumerations import GeneratorControlMode, BusMode
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop, generator_qv_droop
 
 
 class StaticGeneratorDroop:
-    """Shared VSC Q-V law for static injections and variable susceptances."""
+    """Evaluate existing Q-V laws for static/synchronous generators and shunts."""
 
-    __slots__ = ('idx', 'shunt_idx', 'bus_idx', 'reference', 'snom', 'droop', 'vset', 'vmin', 'vmax', 'sbase', 'nbus')
+    __slots__ = ('idx', 'shunt_idx', 'generator_idx', 'generator_data', 'bus_idx', 'reference',
+                 'snom', 'droop', 'vset', 'vmin', 'vmax', 'sbase', 'nbus')
 
     def __init__(self, nc: NumericalCircuit) -> None:
         """Select active droop devices without changing their fixed P/Q reference.
@@ -35,6 +38,13 @@ class StaticGeneratorDroop:
         self.vset = np.r_[self.vset, nc.shunt_data.vset[self.shunt_idx]]
         self.vmin = np.r_[self.vmin, nc.shunt_data.vmin[self.shunt_idx]]
         self.vmax = np.r_[self.vmax, nc.shunt_data.vmax[self.shunt_idx]]
+        self.generator_data: GeneratorData = nc.generator_data
+        self.generator_idx: IntVec = np.flatnonzero(nc.generator_data.active
+            & (nc.generator_data.control_mode_int == GeneratorControlMode.QVDroop.idx())
+            & (nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value))
+        self.bus_idx = np.r_[self.bus_idx, nc.generator_data.bus_idx[self.generator_idx]]
+        self.reference = np.r_[self.reference, (nc.generator_data.p[self.generator_idx]
+            + 1j * nc.generator_data.q[self.generator_idx]) / nc.Sbase]
         self.sbase: float = nc.Sbase
         self.nbus: int = nc.nbus
 
@@ -46,22 +56,31 @@ class StaticGeneratorDroop:
         """
         power: CxVec = self.reference.copy()
         k: int
-        for k in range(len(self.bus_idx)):
+        offset: int = len(self.idx) + len(self.shunt_idx)
+        for k in range(offset):
             # The VSC function uses absorbed Q; a static generator uses injected Q.
             # Keep its voltage clamps and its existing (unclipped) reactive-power law.
             power[k] = complex(self.reference[k].real, -voltage_q_droop(
                 ut=voltage[k], u_setpoint_min=self.vmin[k], u_setpoint_max=self.vmax[k],
                 u_setpoint=self.vset[k], Q_setpoint=-self.reference[k].imag,
                 S_r=self.snom[k], droop=self.droop[k], Q_min=-np.inf, Q_max=np.inf, S_base=self.sbase))
+        for k, member in enumerate(self.generator_idx):
+            data = self.generator_data
+            q: float = generator_qv_droop(abs(voltage[offset + k]), data.v[member], data.k_droop[member],
+                data.dead_band[member], data.qmin[member], data.qmax[member])
+            power[offset + k] = complex(power[offset + k].real, q / self.sbase)
         return power
 
-    def delta_q_bus(self, voltage: CxVec) -> Vec:
+    def delta_q_bus(self, voltage: CxVec, include_generators: bool = True) -> Vec:
         """Correct the fixed Q reference already present in balanced bus injections.
 
         :param voltage: Bus voltages in pu.
+        :param include_generators: Exclude generators when preparing the fixed non-generator result split.
         :return: Additional injected Q per bus, system pu.
         """
         result: Vec = np.zeros(self.nbus)
-        np.add.at(result, self.bus_idx, self.power(voltage[self.bus_idx]).imag - self.reference.imag)
+        count: int = len(self.bus_idx) if include_generators else len(self.idx) + len(self.shunt_idx)
+        np.add.at(result, self.bus_idx[:count],
+                  (self.power(voltage[self.bus_idx]).imag - self.reference.imag)[:count])
         return result
 

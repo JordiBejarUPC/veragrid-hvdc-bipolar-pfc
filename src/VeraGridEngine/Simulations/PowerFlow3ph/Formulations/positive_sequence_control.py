@@ -83,7 +83,7 @@ class PositiveSequenceControl:
                  'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases',
                  'static_phases', 'static_power', 'generator_share', 'generator_offset',
                  'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc',
-                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern')
+                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern', 'generator_droop_idx')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -103,7 +103,8 @@ class PositiveSequenceControl:
         selected: BoolVec = pv & (
             nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
         pq: BoolVec = nc.generator_data.active.astype(bool) & ~asynchronous & (
-            nc.generator_data.control_mode_int == GeneratorControlMode.Q.idx()) & (
+            (nc.generator_data.control_mode_int == GeneratorControlMode.Q.idx())
+            | (nc.generator_data.control_mode_int == GeneratorControlMode.QVDroop.idx())) & (
             nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
         battery_selected: BoolVec = nc.battery_data.active.astype(bool) & (
             nc.battery_data.control_mode_int == GeneratorControlMode.V.idx()) & (
@@ -163,6 +164,7 @@ class PositiveSequenceControl:
         self.shunt_slope: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.shunt_offset: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.static_droop: StaticGeneratorDroop = StaticGeneratorDroop(nc)
+        self.generator_droop_idx: IntVec = np.searchsorted(pq_idx, self.static_droop.generator_idx)
         static_idx: IntVec = np.flatnonzero(nc.load_data.active & nc.load_data.is_positive_sequence
                                           & (nc.load_data.S != 0j))
         self.static_phases: np.ndarray = bus_lookup[
@@ -271,10 +273,17 @@ class PositiveSequenceControl:
         :param q: Group Q / nominal shunt susceptance, in system pu.
         """
         generator_q: Vec = self.generator_offset + self.generator_share * q
+        droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
+        droop_power: CxVec = self.static_droop.power(droop_v1)
+        nstatic: int = len(self.static_droop.idx)
+        shunt_end: int = nstatic + len(self.static_droop.shunt_idx)
+        # Only Q changes; the existing synchronous source retains terminal P and I0/I2.
+        pq_power: CxVec = self.pq_power.copy()
+        pq_power[self.generator_droop_idx] = droop_power[shunt_end:]
         currents[self.phases] += sequence_source_currents(voltage[self.phases], self.p + 1j * generator_q,
             self.yabc, self.rotation, total_power=True) * self.sbase / 3.0
         np.add.at(currents, self.pq_phases,
-            sequence_source_currents(voltage[self.pq_phases], self.pq_power,
+            sequence_source_currents(voltage[self.pq_phases], pq_power,
                 self.pq_yabc, self.rotation, total_power=True) * self.sbase / 3.0)
         np.add.at(currents, self.battery_phases,
             sequence_source_currents(voltage[self.battery_phases], self.battery_power,
@@ -286,18 +295,15 @@ class PositiveSequenceControl:
                                   * self.sbase / 3.0)
         # Reuse the same U1 projection and ABC rotation for controlled static injections.
         # Their Q is an explicit function of U1, so no additional Newton unknown is needed.
-        droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
-        droop_power: CxVec = self.static_droop.power(droop_v1)
-        nstatic: int = len(self.static_droop.idx)
         droop_i1: CxVec = np.conj(droop_power[:nstatic] / droop_v1[:nstatic])
         np.add.at(currents, self.droop_phases[:nstatic],
                   droop_i1[:, None] * self.rotation * self.sbase / 3.0)
         # A physical SVC shares one susceptance across its conducting sequences.
         # Normalise by their total squared voltage to retain the same Q-U1 law.
         shunt_voltage: np.ndarray = np.einsum('nij,nj->ni', self.droop_shunt_pattern,
-                                              voltage[self.droop_phases[nstatic:]])
-        shunt_b: Vec = droop_power[nstatic:].imag / np.mean(np.abs(shunt_voltage)**2, axis=1)
-        np.add.at(currents, self.droop_phases[nstatic:],
+                                              voltage[self.droop_phases[nstatic:shunt_end]])
+        shunt_b: Vec = droop_power[nstatic:shunt_end].imag / np.mean(np.abs(shunt_voltage)**2, axis=1)
+        np.add.at(currents, self.droop_phases[nstatic:shunt_end],
                   -1j * shunt_b[:, None] * shunt_voltage * self.sbase / 3.0)
         # Fixed-power sequence injections use the same U1 projection. Their passive
         # I0/I2 response is already compiled into Ybus, so do not add it here again.

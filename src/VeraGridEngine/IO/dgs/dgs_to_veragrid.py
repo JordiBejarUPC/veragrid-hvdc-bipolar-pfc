@@ -1223,6 +1223,10 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
 
     earth_res = _convert_gearth_us_per_cm_to_resistivity_ohm_m(float(typtow.gearth))
 
+    if typtow.iTransMode not in (0, 3) or (typtow.iTransMode == 3 and typtow.nlcir != 1):
+        raise ValueError(f'{name}: unsupported TypTow transposition mode {typtow.iTransMode} '
+                         f'with {typtow.nlcir} circuits; export electrical parameters instead.')
+
     # Determine nominal voltage from referenced conductor types.
     v_candidates: List[float] = list()
     for ptr in typtow.pcond_c:
@@ -1252,6 +1256,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
         Vnom=vnom,
         earth_resistivity=earth_res,
         frequency=freq,
+        transposed=typtow.iTransMode == 3,
     )
 
     # Earth wires (phase 0)
@@ -5230,6 +5235,11 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     if elmsym.av_mode != "":
         if elmsym.av_mode == "constv":
             control_mode = GeneratorControlMode.V
+        elif elmsym.av_mode == "vdroop":
+            if elmsym.ddroop is None or not np.isfinite(elmsym.ddroop) or elmsym.ddroop <= 0.0:
+                raise ValueError(f'{name}: voltage droop requires a positive ElmSym ddroop; '
+                                 'export it with DGS Export Definitions 8 - VeraGrid.')
+            control_mode = GeneratorControlMode.QVDroop
         else:
             control_mode = GeneratorControlMode.Q
     else:
@@ -5252,6 +5262,10 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     else:
         pass
 
+    if control_mode == GeneratorControlMode.QVDroop and (
+            typsym is None or not np.isfinite(snom) or snom <= 0.0):
+        raise ValueError(f'{name}: percentage Q-V droop requires a positive TypSym sgn rating.')
+
     # PF fixed q_min/q_max are pu on one machine's nominal MVA, independent of
     # qgini and the network base. iqtype selects type limits; zero is a valid limit.
     q_source: ElmSym | TypSym = typsym if elmsym.iqtype == 1 and typsym is not None else elmsym
@@ -5261,6 +5275,15 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                            device=name, device_class='ElmSym')
     qmin = float(q_source.q_min) * q_scale
     qmax = float(q_source.q_max) * q_scale
+
+    k_droop: float = 1.0
+    if control_mode == GeneratorControlMode.QVDroop:
+        if not np.isfinite(qmax) or qmax <= 0.0:
+            raise ValueError(f'{name}: converting voltage droop to k_droop requires a positive finite Qmax.')
+        # PF uses percent on Snom; VeraGrid uses a gain on Qmax, centred on Q=0.
+        slope: float = 100.0 * snom / float(elmsym.ddroop)
+        k_droop = slope / qmax
+        vset += q_mvar / slope
 
     # Optional P limits if present in schema
     pmin = float(elmsym.Pmin_uc)
@@ -5279,6 +5302,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                         power_factor=pf,
                         vset=vset,
                         control_mode=control_mode,
+                        k_droop=k_droop,
                         Qmin=qmin,
                         Qmax=qmax,
                         Snom=snom,
