@@ -7,6 +7,11 @@ import pytest
 from scipy.sparse import csc_matrix
 from typing import Callable
 
+pytest.importorskip(
+    "VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp",
+    reason="Native category AD compiler is not available in the consolidated RMS solver path",
+)
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator

@@ -439,6 +439,11 @@ class BackEulerImplicitIntegration:
                                 substep_converged = False
                                 break
 
+                            # Bound large Newton corrections at discontinuities. A full
+                            # step can jump to the zero-voltage power-balance root.
+                            correction_max = np.max(np.abs(delta))
+                            if correction_max > 1.0:
+                                delta = delta / correction_max
                             x_new += delta
                             # Finite operands can overflow during the correction;
                             # reject before presenting this point to FMI ME inputs.

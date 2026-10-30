@@ -2,14 +2,24 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
 from typing import Dict, List, Callable, Any, Tuple, Set, Optional
 import time
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
-from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
-    CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
-)
+try:
+    from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
+        CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
+    )
+    _native_category_ad_available = True
+except ModuleNotFoundError as exc:
+    if exc.name not in (
+        "VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp",
+        "VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp",
+    ):
+        raise
+    _native_category_ad_available = False
 
 
 from VeraGridEngine.enumerations import (
@@ -4342,3 +4352,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
 
         return E_value
+
+
+if not _native_category_ad_available:
+    # The consolidated Backward Euler path uses the regular FullVec problem.
+    # Keep the historical import valid when the retired category compiler is absent.
+    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import (
+        RmsProblemDaeFullVec,
+    )

@@ -1023,6 +1023,7 @@ class JitSymbolicSolver:
         dx_prev = dx0.copy()
         x_prev2 = x0.copy()
         bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
+        trapezoidal_restart_pending: bool = False
         # Kernels index history by runtime variable; dy has canonical diff slots.
         base_slopes: Vec = np.zeros(x_prev.size if bdf2_startup_pending else 0, dtype=np.float64)
         diff_base_indices: IntVec = np.full(dx_prev.size if bdf2_startup_pending else 0, -1, dtype=np.int64)
@@ -1061,7 +1062,8 @@ class JitSymbolicSolver:
 
         startup_method: DynamicIntegrationMethod = DynamicIntegrationMethod.DaeBackEuler
         startup_jac_key: str = f"{startup_method}_{is_sparse}"
-        if bdf2_startup_pending:
+        if bdf2_startup_pending or (method == DynamicIntegrationMethod.DaeTrapezoidal
+                                    and active_boundary_updater is not None):
             if startup_method not in self.jit_kernels:
                 self.build_jit_kernel(startup_method)
             else:
@@ -1171,7 +1173,7 @@ class JitSymbolicSolver:
 
                 effective_method = (
                     startup_method
-                    if bdf2_startup_pending
+                    if bdf2_startup_pending or trapezoidal_restart_pending
                     else method
                 )
                 kernel_list_eff = self.jit_kernels[effective_method]
@@ -1190,8 +1192,15 @@ class JitSymbolicSolver:
                 if active_boundary_updater is None:
                     state_event_retry_time: float | None = None
                 else:
+                    # A forced event is a discontinuity at the *end* of this
+                    # substep. Integrate up to it with the left-limit modes;
+                    # committing the new modes here applies a PWM edge over
+                    # the interval that precedes the edge.
+                    boundary_eval_time = float(t_curr)
+                    if forced_event_time is not None:
+                        boundary_eval_time -= min(1.0e-10, 0.5 * h_eff)
                     state_event_retry_time = active_boundary_updater.update(
-                        t_curr,
+                        boundary_eval_time,
                         x_prev,
                         full_params,
                     )
@@ -1441,6 +1450,18 @@ class JitSymbolicSolver:
                     pass
 
                 if substep_converged and state_event_retry_time is None:
+                    # Trapezoidal history describes the left derivative at a
+                    # discontinuity. Recover a consistent right derivative with
+                    # one backward-Euler substep before resuming trapezoidal.
+                    # This also resolves algebraic jumps in inductive networks,
+                    # where evaluating the RHS at the old algebraic state is
+                    # insufficient. Rejected candidates must not consume restart.
+                    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+                        trapezoidal_restart_pending = forced_event_time is not None
+                    if forced_event_time is not None and active_boundary_updater is not None:
+                        # Publish the right-limit modes only after accepting
+                        # the left-limit solution at the event boundary.
+                        active_boundary_updater.update(float(t_curr), x_iter, full_params)
                     # A post-acceptance native sample may publish new held
                     # outputs. Retain them for the next aligned sub-step.
                     ev_params[:] = full_params[:n_event_params]

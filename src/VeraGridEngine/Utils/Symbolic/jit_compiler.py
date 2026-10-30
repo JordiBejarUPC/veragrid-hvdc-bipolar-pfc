@@ -1489,6 +1489,8 @@ class SymbolicToPythonVisitor:
                 result = self.visit_var(node, precedence)
             case Func():
                 result = self.visit_func(node, precedence)
+            case Func2():
+                result = self.visit_func2(node, precedence)
             case _:
                 result = self.generic_visit(node, precedence)
 
@@ -1587,6 +1589,14 @@ class SymbolicToPythonVisitor:
             return f"np.abs({arg})"
 
         return f"np.{op}({arg})"
+
+    def visit_func2(self, node: Func2, _precedence: int) -> str:
+        left = self.visit(node.arg1, 0)
+        right = self.visit(node.arg2, 0)
+        operations = {"atan2": "arctan2", "min": "minimum", "max": "maximum"}
+        if node.name not in operations:
+            raise NotImplementedError(f"Function not supported: {node.name}")
+        return f"np.{operations[node.name]}({left}, {right})"
 
 
 class RuntimeParameterToPythonVisitor(SymbolicToPythonVisitor):

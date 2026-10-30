@@ -154,12 +154,12 @@ def build_emt_gfm_aggregated_model(
         vq_c - vq_f - (Rf * iq_c + omega * Lf * id_c),
         iq_c - iq_g - (-Cf * omega * vq_f + vd_f / Rcap),
         id_c - id_g - (Cf * omega * vd_f + vq_f / Rcap),
-        p_a - (v_a * i_a),
-        p_b - (v_b * i_b),
-        p_c - (v_c * i_c),
-        q_a - (vd_g * iq_g),
-        q_b - (vf.add_const(-0.5) * vd_g * iq_g + vf.add_const(np.sqrt(3.0) / 2.0) * vq_g * iq_g),
-        q_c - (vf.add_const(-0.5) * vd_g * iq_g - vf.add_const(np.sqrt(3.0) / 2.0) * vq_g * iq_g),
+        p_a - (v_a * i_a) / 3.0,
+        p_b - (v_b * i_b) / 3.0,
+        p_c - (v_c * i_c) / 3.0,
+        q_a - (v_b - v_c) * i_a / (3.0 * np.sqrt(3.0)),
+        q_b - (v_c - v_a) * i_b / (3.0 * np.sqrt(3.0)),
+        q_c - (v_a - v_b) * i_c / (3.0 * np.sqrt(3.0)),
         p - (p_a + p_b + p_c),
         q - (q_a + q_b + q_c),
     ]
@@ -202,7 +202,7 @@ def build_emt_gfm_aggregated_model(
 
     im = sym.sqrt(id_c ** 2 + iq_c ** 2 + vf.add_const(1e-5))
     p_loss = a0 + a1 * im + a2 * im ** 2
-    p_conv = vf.add_const(1.5) * (vq_c * iq_c + vd_c * id_c)
+    p_conv = vf.add_const(0.5) * (vq_c * iq_c + vd_c * id_c)
     eqs += [
         pf + p_conv - p_loss,
         qf - vf.add_const(0.0),
@@ -251,8 +251,10 @@ def build_emt_gfm_aggregated_model(
             p_lp: p, q_lp: q,
             z_vd: vf.add_const(0.0), z_vq: vf.add_const(0.0),
             z_id: vf.add_const(0.0), z_iq: vf.add_const(0.0),
-            p_a: vf.add_const(0.0), p_b: vf.add_const(0.0), p_c: vf.add_const(0.0),
-            q_a: vf.add_const(0.0), q_b: vf.add_const(0.0), q_c: vf.add_const(0.0),
+            p_a: v_a * i_a / 3.0, p_b: v_b * i_b / 3.0, p_c: v_c * i_c / 3.0,
+            q_a: (v_b - v_c) * i_a / (3.0 * np.sqrt(3.0)),
+            q_b: (v_c - v_a) * i_b / (3.0 * np.sqrt(3.0)),
+            q_c: (v_a - v_b) * i_c / (3.0 * np.sqrt(3.0)),
             v_mag: vf.add_const(1.0),
             vd_ref: vf.add_const(0.0), vq_ref: v_mag,
             id_g: vf.add_const(0.0), iq_g: vf.add_const(0.0),
