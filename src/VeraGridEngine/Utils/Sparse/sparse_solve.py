@@ -33,8 +33,8 @@ from typing import Tuple, Union
 from threading import Lock
 from collections.abc import Callable
 from scipy.sparse import csr_matrix, csc_matrix, spmatrix
-from scipy.sparse.linalg import MatrixRankWarning
-from VeraGridEngine.basic_structures import CscMat, Logger, Vec, Mat
+from scipy.sparse.linalg import MatrixRankWarning, spsolve
+from VeraGridEngine.basic_structures import CscMat, Logger, Vec, Mat, CxVec
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, pg
 from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
@@ -437,3 +437,56 @@ def solve_sparse_system_once(matrix: spmatrix, rhs: Vec, provider: SparseLinearS
             warnings.warn("Matrix is exactly singular", MatrixRankWarning, stacklevel=2)
             solution = np.full(int(matrix.shape[0]), np.nan, dtype=np.float64)
     return solution
+
+
+
+def safe_spsolve(system_matrix: csc_matrix,
+                 rhs: CxVec,
+                 logger: Logger | None,
+                 context: str,
+                 fault_impedance: complex) -> CxVec | None:
+    """
+    Solve a sparse linear system and report singular/non-finite states as errors.
+
+    :param system_matrix: Sparse system matrix.
+    :param rhs: Right-hand side vector.
+    :param logger: Logger where the numerical error must be reported.
+    :param context: Text identifying the short-circuit solve stage.
+    :param fault_impedance: Fault impedance used for the case.
+    :return: Solution vector, or ``None`` when the solve is unusable.
+    """
+    solution: CxVec | None
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", category=MatrixRankWarning)
+
+        try:
+            solution = np.asarray(spsolve(system_matrix, rhs), dtype=complex)
+        except MatrixRankWarning:
+            solution = None
+        except RuntimeError:
+            solution = None
+        except ValueError:
+            solution = None
+
+    if solution is None:
+        if logger is not None:
+            logger.add_error(msg="Short-circuit matrix is singular",
+                             device=context,
+                             value=fault_impedance,
+                             expected_value="Non-singular matrix and valid fault impedance")
+        else:
+            pass
+        return None
+    else:
+        if np.all(np.isfinite(solution)):
+            return solution
+        else:
+            if logger is not None:
+                logger.add_error(msg="Short-circuit solve produced non-finite values",
+                                 device=context,
+                                 value=fault_impedance,
+                                 expected_value="Finite solution")
+            else:
+                pass
+            return None

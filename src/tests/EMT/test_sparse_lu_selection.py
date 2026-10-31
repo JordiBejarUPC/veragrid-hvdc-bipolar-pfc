@@ -20,7 +20,7 @@ from scipy.sparse.linalg import splu
 import VeraGridEngine.Simulations.EMT.emt_solver_factory as emt_solver_factory
 import VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry as sparse_registry
 import VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend as native_backend_module
-import VeraGridEngine.Utils.NumericalMethods.sparse_solve as sparse_solve
+import VeraGridEngine.Utils.Sparse.sparse_solve as sparse_solve
 from tests.EMT.test_kundur_emt_initialization import _build_kundur_problem
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae

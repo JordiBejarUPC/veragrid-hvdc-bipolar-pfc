@@ -10,7 +10,7 @@ from VeraGridEngine.Simulations.options_template import OptionsTemplate
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledWarmupPolicy
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, EmtInitializationMethod, EmtSolverTypes, EmtProblemTypes, SparseSolver
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_default_sparse_lu_solver
+from VeraGridEngine.Utils.Sparse.sparse_solve import get_default_sparse_lu_solver
 
 
 
