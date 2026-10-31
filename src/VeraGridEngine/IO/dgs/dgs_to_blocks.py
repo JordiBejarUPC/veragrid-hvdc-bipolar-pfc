@@ -5347,7 +5347,12 @@ def build_direct_root_elmcomp_block(
                 element_kind_patterns=slot_contract_element_kinds,
                 element_kind=entry.element_kind,
             )
-        if slot_requires_dynamic_instance and (
+        if entry.element_id is None:
+            # PowerFactory allows an empty slot: its inputs and outputs are
+            # simply not connected (User Manual, chapter 30.2), so the inputs
+            # it would have fed stay open at their inc() value or zero.
+            continue
+        elif slot_requires_dynamic_instance and (
                 not entry.element_reference_is_resolved
                 or not entry_is_dynamic_instance
         ):

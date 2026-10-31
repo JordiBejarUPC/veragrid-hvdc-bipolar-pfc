@@ -92,10 +92,14 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaCubic,
     TypLne,
 )
+import VeraGridEngine.Devices.Parents.dynamic_parent as dynamic_parent_module
+import VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import as dgs_dynamic_model_import
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     DgsDynamicTemplateConversionResult,
     _DgsRuntimeAdapterKind,
+    _activate_dgs_direct_template,
     _add_required_dgs_rms_measurements,
+    _assign_dgs_dynamic_template_to_host,
     _assign_dgs_external_input_references,
     _DgsElementRuntimeContract,
     _get_dgs_element_runtime_contracts,
@@ -3801,9 +3805,12 @@ def test_dgs_direct_builder_accepts_a_specialized_dynamic_role() -> None:
     assert direct_result.root_block.children[0].name == dynamic_definition.loc_name
 
 
-# Dynamic contract: a specialized dynamic role requires a resolvable pelm.
-def test_dgs_direct_builder_rejects_a_missing_specialized_dynamic_role() -> None:
-    """Reject an unregistered wildcard role whose dynamic wrapper is absent.
+# Dynamic contract: an empty specialized dynamic role stays unconnected (User Manual 30.2).
+def test_dgs_direct_builder_leaves_an_empty_specialized_dynamic_role_unconnected() -> None:
+    """Build a root whose specialized dynamic role is left empty, as PowerFactory allows.
+
+    An empty Composite Model slot is legal whatever its filter (User Manual
+    30.2); its inputs and outputs are simply not connected.
 
     :return: None.
     """
@@ -3821,15 +3828,13 @@ def test_dgs_direct_builder_rejects_a_missing_specialized_dynamic_role() -> None
         root_typ_id=root_element.typ_id,
         root_dgs_id=root_element.ID,
     )
-    with pytest.raises(
-        ValueError,
-        match="has no resolved ElmDsl or ElmComp instance",
-    ):
-        build_direct_root_elmcomp_block(
-            circuit=circuit,
-            result=root_result,
-            graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
-        )
+    direct_result: DgsDirectRootBuildResult = build_direct_root_elmcomp_block(
+        circuit=circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert dynamic_slot.ID not in direct_result.child_block_by_slot_id
 
 
 def test_direct_dynamic_import_rejects_partial_graphical_topology() -> None:
@@ -5820,3 +5825,161 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
     )
 
     assert tables == dict([("array_vdl", enclosing), ("array_own", nested_own)])
+
+
+def _build_v2_slave_root(empty_ffs: bool, ffs_element_id: str | None = None) -> DgsDirectRootBuildResult:
+    """Build the V2 SlavePWM_Model root, optionally replacing the element of its FFS slot.
+
+    :param empty_ffs: Replace the FFS ``pelm`` by ``ffs_element_id``.
+    :param ffs_element_id: Replacement ``pelm`` (``None`` empties the slot).
+    :return: Direct root build result.
+    """
+    dgs_circuit: DgsCircuit = DgsCircuit()
+    dgs_circuit.parse_dgs(
+        path=str(_get_complete_hvdc_vsc_dgs_path(
+            file_name="hvdc_vsc_v2_complete_static_dynamic.dgs",
+        ))
+    )
+    if empty_ffs:
+        root: ElmComp = next(comp for comp in dgs_circuit.elmcomps if comp.loc_name == "SlavePWM_Model")
+        slot_name_by_id: dict[str, str] = dict((slot.ID, slot.loc_name) for slot in dgs_circuit.blkslots)
+        ffs_index: int = next(
+            index for index, slot_id in enumerate(root.pblk) if slot_name_by_id.get(slot_id, "") == "FFS"
+        )
+        root.pelm[ffs_index] = ffs_element_id
+    else:
+        pass
+    parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
+        parse_dgs_block_definitions_from_circuit(circuit=dgs_circuit)
+    )
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=dgs_circuit,
+        parsed_blocks=parsed_blocks,
+        root_name="SlavePWM_Model",
+    )
+    return build_direct_root_elmcomp_block(
+        circuit=dgs_circuit,
+        result=root_result,
+        graphical_indexes=build_dgs_graphical_indexes(circuit=dgs_circuit),
+    )
+
+
+def test_empty_dynamic_slot_leaves_its_cables_unconnected() -> None:
+    """Build a root whose DSL slot is empty, as PowerFactory allows.
+
+    The empty slot gets no child; every other slot is built as before.
+
+    :return: None.
+    """
+    complete: DgsDirectRootBuildResult = _build_v2_slave_root(empty_ffs=False)
+    without_ffs: DgsDirectRootBuildResult = _build_v2_slave_root(empty_ffs=True, ffs_element_id=None)
+    ffs_entry: ElmCompInstanceEntry = next(
+        entry for entry in without_ffs.direct_entries if entry.slot_name == "FFS"
+    )
+
+    assert ffs_entry.element_id is None
+    assert ffs_entry.slot_id not in without_ffs.child_block_by_slot_id
+    assert ffs_entry.slot_id in complete.child_block_by_slot_id
+    assert set(without_ffs.child_block_by_slot_id) == set(complete.child_block_by_slot_id) - {ffs_entry.slot_id}
+
+
+def test_unresolved_dynamic_slot_element_is_still_rejected() -> None:
+    """Keep rejecting a slot whose element pointer names a missing object.
+
+    :return: None.
+    """
+    with pytest.raises(ValueError, match="no resolved ElmDsl or ElmComp instance"):
+        _build_v2_slave_root(empty_ffs=True, ffs_element_id="MISSING_FID")
+
+
+def test_rejected_dgs_template_is_not_left_assigned_to_its_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore the empty host when the template setter rejects the runtime model.
+
+    The setter stores the template before it validates the model, so the import
+    must undo the assignment when validation fails. The pre-assignment contract
+    check is bypassed so the template reaches the setter, as the GB REGC roots do.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :return: None.
+    """
+    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
+                        lambda block, device_tpe, adapter_kind: True)
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
+    template.block = Block(name="Incomplete REGC")
+    template.tpe = DeviceType.GeneratorDevice
+    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
+
+    activated: bool = _activate_dgs_direct_template(
+        circuit=circuit,
+        template_obj=template,
+        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
+        adapter_kind=None,
+        logger=Logger(),
+    )
+
+    assert not activated
+    assert generator.rms_template is None
+
+
+def test_rejected_dgs_emt_template_restores_the_previous_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore both the empty template and the previous EMT model when attaching fails.
+
+    The EMT setter publishes the new model before it attaches it to the buses,
+    so a failure there must also bring the previous model back.
+
+    :param monkeypatch: Pytest monkeypatch fixture.
+    :return: None.
+    """
+    def _reject_attachment(*args, **kwargs) -> None:
+        raise ValueError("EMT bus attachment rejected")
+
+    monkeypatch.setattr(dgs_dynamic_model_import, "is_dgs_dynamic_block_runtime_assignable",
+                        lambda block, device_tpe, adapter_kind: True)
+    monkeypatch.setattr(dynamic_parent_module, "connect_bus_variables_emt", _reject_attachment)
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    previous_model: Block = generator.emt_model
+    template: EmtModelTemplate = EmtModelTemplate(name="Unattachable EMT")
+    template.block = Block(name="Unattachable EMT")
+    template.tpe = DeviceType.GeneratorDevice
+
+    activated: bool = _activate_dgs_direct_template(
+        circuit=circuit,
+        template_obj=template,
+        host_identity=("GEN_FID", DeviceType.GeneratorDevice, "ElmGenstat", "Z01 Battery"),
+        adapter_kind=None,
+        logger=Logger(),
+    )
+
+    assert not activated
+    assert generator.emt_template is None
+    assert generator.emt_model is previous_model
+
+
+def test_bundle_assignment_does_not_leave_a_rejected_template_on_its_host() -> None:
+    """Restore the empty host in the bundle activation path when the setter rejects the model.
+
+    :return: None.
+    """
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="B1")
+    circuit.add_bus(bus)
+    generator: Generator = Generator(name="Z01 Battery", idtag="GEN_FID")
+    circuit.add_generator(bus, generator)
+    template: RmsModelTemplate = RmsModelTemplate(name="Incomplete REGC")
+    template.block = Block(name="Incomplete REGC")
+    template.block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
+    report: DgsDynamicModelActivationReport = DgsDynamicModelActivationReport()
+
+    _assign_dgs_dynamic_template_to_host(host_device=generator, template_obj=template, activation_report=report)
+
+    assert report.get_failed_count() == 1
+    assert generator.rms_template is None

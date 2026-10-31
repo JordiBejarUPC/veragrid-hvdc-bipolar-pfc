@@ -4015,6 +4015,8 @@ def _assign_dgs_dynamic_template_to_host(
                 try:
                     host_device.rms_template = template_obj
                 except (TypeError, ValueError, KeyError):
+                    # The setter stores the template before validating its model.
+                    host_device.rms_template = None
                     activation_report.record_failed()
                 else:
                     activation_report.record_physical_activated()
@@ -4025,9 +4027,15 @@ def _assign_dgs_dynamic_template_to_host(
             activation_report.record_already_active()
         else:
             if current_template is None:
+                # The EMT setter publishes the new model before attaching it
+                # to the buses, so a failure must restore the previous model too.
+                previous_emt_model: Block = host_device.emt_model
                 try:
                     host_device.emt_template = template_obj
                 except (TypeError, ValueError, KeyError):
+                    # The setter stores the template before validating its model.
+                    host_device.emt_template = None
+                    host_device.emt_model = previous_emt_model
                     activation_report.record_failed()
                 else:
                     activation_report.record_physical_activated()
@@ -4283,12 +4291,23 @@ def _activate_dgs_direct_template(
                 )
                 activated = False
             else:
+                # The EMT setter publishes the new model before attaching it
+                # to the buses, so a failure must restore the previous model too.
+                previous_emt_model: Block = host_device.emt_model
                 try:
                     if isinstance(template_obj, RmsModelTemplate):
                         host_device.rms_template = template_obj
                     else:
                         host_device.emt_template = template_obj
                 except (TypeError, ValueError, KeyError) as error:
+                    # The template setter stores the template before it builds
+                    # and validates the runtime model. Restore the empty host so
+                    # a rejected template is never left assigned without a model.
+                    if isinstance(template_obj, RmsModelTemplate):
+                        host_device.rms_template = None
+                    else:
+                        host_device.emt_template = None
+                        host_device.emt_model = previous_emt_model
                     logger.add_warning(
                         msg="DGS dynamic template assignment failed",
                         device=source_element_name,
