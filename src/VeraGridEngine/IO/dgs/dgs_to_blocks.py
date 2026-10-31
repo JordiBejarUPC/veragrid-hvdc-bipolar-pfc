@@ -4587,6 +4587,128 @@ def _bind_graphical_reference_parameters(
         child_block.event_dict[child_parameter_var] = Const(numeric_binding)
 
 
+def _find_block_vars_by_name(block: Block, name: str) -> List[Var]:
+    """Find the runtime variables of a block, with its descendants, carrying a name.
+
+    :param block: Materialized block.
+    :param name: Exact runtime variable name.
+    :return: Matching variables with distinct UIDs.
+    """
+    vars_by_uid: Dict[int, Var] = dict()
+    _collect_block_vars_recursive(block, vars_by_uid, dict())
+    return list(var for var in vars_by_uid.values() if var.name == name)
+
+
+def _get_block_computed_uids(block: Block) -> Set[int]:
+    """Collect the UIDs a block computes with its own runtime equations.
+
+    :param block: Materialized block.
+    :return: State and algebraic variable UIDs.
+    """
+    return set(var.uid for var in list(block.state_vars) + list(block.algebraic_vars))
+
+
+def _bind_graphical_reference_internals(
+    reference: BlkRef,
+    parsed_child: ParsedDgsBlockDefinition,
+    child_block: Block,
+    parsed_parent: ParsedDgsBlockDefinition,
+    parent_block: Block,
+) -> None:
+    """Identify child internals with the enclosing variables named on ``BlkRef``.
+
+    PowerFactory graphical macros list in ``BlkRef.sIntern`` one enclosing
+    variable name per internal of the referenced definition, in its declared
+    order. Both names denote one variable, computed by either side: a REEC_C
+    ``inc(Vref)`` feeds its ``Vref0_select`` child, while an SVS undervoltage
+    trip child computes the ``uv1`` its enclosing block initialises.
+
+    A name absent from the runtime equations of either side has nothing to
+    share and is left as it is. Every other conflict fails closed.
+
+    :param reference: Graphical child reference owning ``sIntern``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :param child_block: Materialized child updated in place.
+    :param parsed_parent: Parsed enclosing definition.
+    :param parent_block: Materialized enclosing block updated in place.
+    :return: None.
+    """
+    if len(reference.internals) == 0:
+        return
+    elif len(reference.internals) != len(parsed_child.blkdef.internals):
+        raise ValueError(
+            "Graphical BlkRef internal bindings do not match the referenced "
+            f"definition: {reference.ID}"
+        )
+    else:
+        pass
+
+    # Each token names a different variable, so one snapshot of the computed
+    # variables of both sides is valid for the whole reference.
+    child_computed_uids: Set[int] = _get_block_computed_uids(block=child_block)
+    parent_computed_uids: Set[int] = _get_block_computed_uids(block=parent_block)
+    parent_port_uids: Set[int] = set(var.uid for var in list(parent_block.in_vars) + list(parent_block.out_vars))
+    child_internal_name: str
+    parent_name: str
+    for child_internal_name, parent_name in zip(parsed_child.blkdef.internals, reference.internals):
+        binding_label: str = f"{reference.ID}.{child_internal_name.strip()}={parent_name.strip()}"
+        parsed_child_var: Var | None = parsed_child.symbol_table.get(child_internal_name.strip(), None)
+        parsed_parent_var: Var | None = parsed_parent.symbol_table.get(parent_name.strip(), None)
+        if parsed_child_var is None or parsed_parent_var is None:
+            continue
+        else:
+            pass
+        child_matches: List[Var] = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
+        parent_matches: List[Var] = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        if len(child_matches) > 1 or len(parent_matches) > 1:
+            raise ValueError(f"Graphical BlkRef internal binding is ambiguous: {binding_label}")
+        elif len(child_matches) == 0 or len(parent_matches) == 0:
+            continue
+        else:
+            pass
+        child_var: Var = child_matches[0]
+        parent_var: Var = parent_matches[0]
+        if child_var.uid == parent_var.uid:
+            continue
+        elif parent_var.uid in parent_port_uids:
+            # Ports are bound by cables; rebinding one here would bypass the
+            # resolved macro outputs.
+            raise ValueError(f"Graphical BlkRef internal names an enclosing port: {binding_label}")
+        else:
+            pass
+
+        child_computes: bool = child_var.uid in child_computed_uids
+        parent_computes: bool = parent_var.uid in parent_computed_uids
+        child_initializes: bool = child_var in child_block.event_dict or child_var in child_block.init_eqs
+        parent_initializes: bool = parent_var in parent_block.event_dict or parent_var in parent_block.init_eqs
+        if child_computes and parent_computes:
+            raise ValueError(
+                "Graphical BlkRef internal is computed by both the child and "
+                f"the enclosing block: {binding_label}"
+            )
+        elif child_initializes and parent_initializes:
+            raise ValueError(
+                "Graphical BlkRef internal is initialized by both the child "
+                f"and the enclosing block: {binding_label}"
+            )
+        elif child_computes:
+            # An enclosing ``inc()`` of a child-computed internal is its
+            # initial value, not a second runtime parameter.
+            parent_initial_value: Expr | Const | None = parent_block.event_dict.pop(parent_var, None)
+            parent_block.update_model(parent_var, child_var)
+            if parent_initial_value is None:
+                pass
+            else:
+                parent_block.init_eqs[child_var] = parent_initial_value
+        elif parent_computes and child_initializes:
+            raise ValueError(
+                "Graphical BlkRef internal is initialized by the child but "
+                f"computed by the enclosing block: {binding_label}"
+            )
+        else:
+            child_block.update_model(child_var, parent_var)
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
@@ -8872,6 +8994,21 @@ def extract_root_slot_graphical_tree_from_circuit(
             node_by_id=node_by_id,
         )
     )
+
+    # Internals shared through BlkRef.sIntern are bound once every cable and
+    # parent inc() dependency has its final UID.
+    for node_id in child_node_ids:
+        internal_reference: object = node_by_id.get(node_id, None)
+        if isinstance(internal_reference, BlkRef):
+            _bind_graphical_reference_internals(
+                reference=internal_reference,
+                parsed_child=result.parsed_blocks[internal_reference.typ_id],
+                child_block=child_lookup[node_id],
+                parsed_parent=selection.parsed_block,
+                parent_block=selected_runtime_block,
+            )
+        else:
+            pass
 
     view_block = Block(
         name=selection.parsed_block.blkdef.loc_name,

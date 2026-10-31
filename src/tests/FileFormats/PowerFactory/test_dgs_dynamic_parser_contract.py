@@ -55,6 +55,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     ElmCompInstanceEntry,
     ParsedDgsBlockDefinition,
     UnsupportedDgsExpression,
+    _bind_graphical_reference_internals,
     _bind_graphical_reference_lookup_tables,
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
@@ -5983,3 +5984,237 @@ def test_bundle_assignment_does_not_leave_a_rejected_template_on_its_host() -> N
 
     assert report.get_failed_count() == 1
     assert generator.rms_template is None
+
+
+def _build_internal_binding_fixture(
+        parent_equations: list[str],
+        child_equations: list[str],
+        bound_names: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro and one child sharing an internal through ``sIntern``.
+
+    :param parent_equations: Enclosing definition equations.
+    :param child_equations: Child definition equations.
+    :param bound_names: Enclosing names written on the ``BlkRef``.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    parent: BlkDef = BlkDef()
+    parent.ID = "INTERN_PARENT"
+    parent.loc_name = "REEC"
+    parent.inputs = ["Vt"]
+    parent.outputs = ["Verr"]
+    parent.internals = ["Vref"]
+    parent.equations_raw = parent_equations
+    child: BlkDef = BlkDef()
+    child.ID = "INTERN_CHILD"
+    child.loc_name = "Vref0_select"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.internals = ["Vsel"]
+    child.equations_raw = child_equations
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.extend([parent, child])
+    parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
+    reference: BlkRef = BlkRef()
+    reference.ID = "284"
+    reference.internals = list(bound_names)
+    return (reference, parsed["INTERN_CHILD"], _build_block_from_parsed(parsed["INTERN_CHILD"], dict()),
+            parsed["INTERN_PARENT"], _build_block_from_parsed(parsed["INTERN_PARENT"], dict()))
+
+
+def _uids_read_by(block: Block) -> set[int]:
+    """Collect the UIDs read by the runtime equations of one block.
+
+    :param block: Materialized block.
+    :return: Variable UIDs.
+    """
+    return set(var.uid for equation in block.algebraic_eqs for var in equation.get_vars())
+
+
+def test_dgs_reference_internal_reads_the_enclosing_initialized_variable() -> None:
+    """Let a child read the enclosing ``inc()`` variable named in ``sIntern``.
+
+    GB REEC_C sets ``inc(Vref) = Vt`` and its ``Vref0_select`` child reads the
+    same ``Vref`` under its own internal name.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vref"],
+    )
+    parent_vref: Var = next(var for var in parent_block.event_dict if var.name == "REEC__Vref")
+
+    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                        parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert parent_vref.uid in _uids_read_by(child_block)
+    assert not any(var.name == "Vref0_select__Vsel" for var in child_block.algebraic_eqs[0].get_vars())
+
+
+def test_dgs_reference_internal_computed_by_the_child_takes_the_enclosing_inc_as_initial_value() -> None:
+    """Treat an enclosing ``inc()`` of a child-computed internal as its initial value.
+
+    GB SVS frames set ``inc(uv1) = 0`` while the Undervoltage Trip child
+    computes ``uv1``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = 0.25"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel"],
+        bound_names=["Vref"],
+    )
+    child_vsel: Var = next(var for var in child_block.algebraic_vars if var.name == "Vref0_select__Vsel")
+
+    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                        parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_vsel.uid in _uids_read_by(parent_block)
+    # The shared variable is computed, so it cannot also stay a runtime parameter.
+    assert all(var.name != "REEC__Vref" and var.uid != child_vsel.uid for var in parent_block.event_dict)
+    assert parent_block.init_eqs[child_vsel].value == pytest.approx(0.25)
+
+
+def test_dgs_reference_internal_computed_on_both_sides_fails_closed() -> None:
+    """Reject one ``sIntern`` variable computed by the child and the enclosing block.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Vref = Vt", "Verr = Vref - Vt"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="computed by both"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_count_must_match_the_child_definition() -> None:
+    """Reject an ``sIntern`` list that does not name every child internal.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vref", "Vt"],
+    )
+
+    with pytest.raises(ValueError, match="do not match"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_initialized_on_both_sides_fails_closed() -> None:
+    """Reject one ``sIntern`` variable given an ``inc()`` by both sides.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = 0.25"],
+        child_equations=["Vsel = 2 * yi", "yo = Vsel", "inc(Vsel) = 0.5"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_initialized_by_the_child_but_computed_by_the_enclosing_block_fails_closed() -> None:
+    """Reject a child ``inc()`` of a variable the enclosing block computes.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Vref = Vt", "Verr = Vref - Vt"],
+        child_equations=["yo = Vsel + yi", "inc(Vsel) = 1.0"],
+        bound_names=["Vref"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by the child but computed"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_dgs_reference_internal_naming_an_enclosing_port_fails_closed() -> None:
+    """Reject an ``sIntern`` token naming an enclosing input or output.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_internal_binding_fixture(
+        parent_equations=["Verr = Vref - Vt", "inc(Vref) = Vt"],
+        child_equations=["yo = Vsel + yi"],
+        bound_names=["Vt"],
+    )
+
+    with pytest.raises(ValueError, match="enclosing port"):
+        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+                                            child_block=child_block, parsed_parent=parsed_parent,
+                                            parent_block=parent_block)
+
+
+def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -> None:
+    """Bind ``sIntern`` while building a complete graphical macro.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.internals.append("held")
+    macro.equations_raw.append("inc(held) = external_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "SELECTOR_DEFINITION"
+    child_definition.loc_name = "Selector"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.internals = ["Vsel"]
+    child_definition.equations_raw = ["yo = Vsel + yi"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "SELECTOR_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Selector instance"
+    child_reference.internals = ["held"]
+    circuit.blkrefs.append(child_reference)
+    child_signal: BlkSig = BlkSig()
+    child_signal.ID = "ROOT_TO_SELECTOR"
+    child_signal.loc_name = "external_x"
+    child_signal.inodfrom = 0
+    child_signal.iconfrom = 1
+    child_signal.inodto = 0
+    child_signal.iconto = 1
+    child_signal.pnodfrom = "MACRO"
+    child_signal.pnodto = child_reference.ID
+    circuit.blksigs.append(child_signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    held: Var = next(var for var in graphical_tree.view_block.event_dict if var.name.endswith("__held"))
+    selector: Block = next(child for child in graphical_tree.view_block.children
+                           if child.name == child_reference.cdisName)
+    assert held.uid in _uids_read_by(selector)
