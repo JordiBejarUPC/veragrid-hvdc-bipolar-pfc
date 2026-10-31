@@ -91,7 +91,11 @@ class CommonModeControl:
             if nc.passive_branch_data.G0[k] != 0 or nc.passive_branch_data.B0[k] != 0:
                 for bus, connection in ((nc.passive_branch_data.F[k], nc.passive_branch_data.conn_f[k]),
                                         (nc.passive_branch_data.T[k], nc.passive_branch_data.conn_t[k])):
-                    if connection not in (WindingType.Delta.idx(), WindingType.FloatingStar.idx()):
+                    # Lines share sequence defaults but cannot create a transformer neutral earth path.
+                    if nc.passive_branch_data.is_transformer[k] and connection in (WindingType.GroundedStar.idx(),
+                                      WindingType.NeutralZigZag.idx(),
+                                      WindingType.FloatingZigZag.idx(),
+                                      WindingType.GroundedZigZag.idx()):
                         blocked[bus] = True
                     else:
                         pass

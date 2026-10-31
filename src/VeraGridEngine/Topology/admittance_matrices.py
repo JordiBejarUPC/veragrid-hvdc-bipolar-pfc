@@ -8,7 +8,6 @@ import numpy as np
 import numba as nb
 import scipy.sparse as sp
 from typing import Union, Tuple, List
-from VeraGridEngine.enumerations import WindingsConnection
 from VeraGridEngine.basic_structures import ObjVec, Vec, CxVec, IntVec
 
 

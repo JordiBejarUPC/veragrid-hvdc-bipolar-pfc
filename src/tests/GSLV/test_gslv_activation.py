@@ -40,7 +40,6 @@ def write_backend_fixture(folder: Path, version: str, licensed: bool, missing_ap
         'BusMode PQ PV Slack P PQV',
         'ShuntConnectionType GroundedStar FloatingStar NeutralStar Delta',
         'WindingType GroundedStar NeutralStar Delta ZigZag',
-        'WindingsConnection GG GS GD SS SD DD',
     )
     for definition in enums:
         name: str

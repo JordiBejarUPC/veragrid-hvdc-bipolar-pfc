@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
+import numba as nb
 
 import scipy.sparse as sp
 from typing import Tuple
@@ -18,9 +19,96 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx imp
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     compute_asynchronous_generator_q, polar_to_rect
 )
-from VeraGridEngine.enumerations import FaultType, ConverterControlType, GeneratorType, WindingsConnection
+from VeraGridEngine.enumerations import FaultType, ConverterControlType, GeneratorType, WindingType
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results import ShortCircuitResults
 from VeraGridEngine.Topology.admittance_matrices import AdmittanceMatrices
+
+
+@nb.njit(cache=True)
+def compute_zero_sequence_series_admittances(ys: CxVec,
+                                             conn_f: IntVec,
+                                             conn_t: IntVec,
+                                             neutral_star: int,
+                                             floating_star: int,
+                                             grounded_star: int,
+                                             delta: int,
+                                             neutral_zigzag: int,
+                                             floating_zigzag: int,
+                                             grounded_zigzag: int) -> tuple[CxVec, CxVec, CxVec]:
+    """Build the terminal and mutual zero-sequence series admittances.
+
+    :param ys: Branch series admittances.
+    :param conn_f: From-side winding connection codes.
+    :param conn_t: To-side winding connection codes.
+    :param neutral_star: Neutral-star code.
+    :param floating_star: Floating-star code.
+    :param grounded_star: Grounded-star code.
+    :param delta: Delta code.
+    :param neutral_zigzag: Neutral-zig-zag code.
+    :param floating_zigzag: Floating-zig-zag code.
+    :param grounded_zigzag: Grounded-zig-zag code.
+    :return: From self, to self, and mutual zero-sequence series admittances.
+    """
+    ysf: CxVec = np.zeros(ys.size, dtype=np.complex128)
+    yst: CxVec = np.zeros(ys.size, dtype=np.complex128)
+    ysft: CxVec = np.zeros(ys.size, dtype=np.complex128)
+
+    branch_index: int
+    for branch_index in range(ys.size):
+        from_connection: int = conn_f[branch_index]
+        to_connection: int = conn_t[branch_index]
+
+        # A grounded star and every zig-zag label use the grounded zig-zag I0 primitive.
+        if from_connection == grounded_star:
+            from_grounded: bool = True
+        elif from_connection == neutral_zigzag:
+            from_grounded = True
+        elif from_connection == floating_zigzag:
+            from_grounded = True
+        elif from_connection == grounded_zigzag:
+            from_grounded = True
+        elif from_connection == neutral_star:
+            from_grounded = False
+        elif from_connection == floating_star:
+            from_grounded = False
+        elif from_connection == delta:
+            from_grounded = False
+        else:
+            from_grounded = False
+
+        # Apply exactly the same canonical model to the to terminal independently.
+        if to_connection == grounded_star:
+            to_grounded: bool = True
+        elif to_connection == neutral_zigzag:
+            to_grounded = True
+        elif to_connection == floating_zigzag:
+            to_grounded = True
+        elif to_connection == grounded_zigzag:
+            to_grounded = True
+        elif to_connection == neutral_star:
+            to_grounded = False
+        elif to_connection == floating_star:
+            to_grounded = False
+        elif to_connection == delta:
+            to_grounded = False
+        else:
+            to_grounded = False
+
+        # A grounded terminal sees the leakage path; both terminals need it for branch coupling.
+        if from_grounded:
+            ysf[branch_index] = ys[branch_index]
+        else:
+            pass
+        if to_grounded:
+            yst[branch_index] = ys[branch_index]
+        else:
+            pass
+        if from_grounded and to_grounded:
+            ysft[branch_index] = ys[branch_index]
+        else:
+            pass
+
+    return ysf, yst, ysft
 
 
 def compute_admittances_seq(R: Vec,
@@ -34,7 +122,9 @@ def compute_admittances_seq(R: Vec,
                             Cf: sp.csc_matrix,
                             Ct: sp.csc_matrix,
                             Yshunt_bus: CxVec,
-                            conn: IntVec,
+                            conn_f: IntVec,
+                            conn_t: IntVec,
+                            vector_group_number: IntVec,
                             seq: int,) -> AdmittanceMatrices:
     """
     Compute the complete admittance matrices for the general power flow methods (Newton-Raphson based)
@@ -51,29 +141,32 @@ def compute_admittances_seq(R: Vec,
     :param Ct: Connectivity branch-bus "to" with the branch states computed
     :param Yshunt_bus: array of shunts equivalent power per bus, from the shunt devices (p.u.)
     :param seq: Sequence [0, 1, 2]
-    :param conn: array of windings connections codes (numpy array of WindingsConnection values)
+    :param conn_f: array of from-side winding connection codes
+    :param conn_t: array of to-side winding connection codes
+    :param vector_group_number: transformer clock number from the from side to the to side
     :return: Admittance instance
     """
     # form the admittance matrices
     ys = 1.0 / (R + 1.0j * (X + 1e-20))  # series admittance
     ysh_2 = (G + 1j * B) / 2.0  # shunt admittance
 
-    r30_deg = np.exp(1.0j * np.pi / 6.0)
+    # Clock rotation belongs to symmetrical components; tap_angle remains the physical phase shifter.
+    clock_rotation = np.exp(1.0j * np.pi * vector_group_number / 6.0)
 
     if seq == 0:  # zero sequence
-        # add always the shunt term, the series depends on the connection
-        # one ys vector for the from side, another for the to side, and the shared one
-        ysf = np.zeros(len(ys), dtype=complex)
-        yst = np.zeros(len(ys), dtype=complex)
-        ysft = np.zeros(len(ys), dtype=complex)
-
-        for i, con in enumerate(conn):
-            if con == WindingsConnection.GG.idx():
-                ysf[i] = ys[i]
-                yst[i] = ys[i]
-                ysft[i] = ys[i]
-            elif con == WindingsConnection.GD.idx():
-                ysf[i] = ys[i]
+        # The Numba kernel documents and classifies every winding state per branch.
+        ysf, yst, ysft = compute_zero_sequence_series_admittances(
+            ys=ys,
+            conn_f=conn_f,
+            conn_t=conn_t,
+            neutral_star=WindingType.NeutralStar.idx(),
+            floating_star=WindingType.FloatingStar.idx(),
+            grounded_star=WindingType.GroundedStar.idx(),
+            delta=WindingType.Delta.idx(),
+            neutral_zigzag=WindingType.NeutralZigZag.idx(),
+            floating_zigzag=WindingType.FloatingZigZag.idx(),
+            grounded_zigzag=WindingType.GroundedZigZag.idx(),
+        )
 
         yff = (ysf + ysh_2) / (tap_module * tap_module * vtap_f * vtap_f)
         yft = -ysft / (tap_module * np.exp(-1.0j * tap_angle) * vtap_f * vtap_t)
@@ -81,26 +174,17 @@ def compute_admittances_seq(R: Vec,
         ytt = (yst + ysh_2) / (vtap_t * vtap_t)
 
     elif seq == 2:  # negative sequence
-        # only need to include the phase shift of +-30 degrees
-        factor_psh = np.array([r30_deg
-                               if con == WindingsConnection.GD.idx() or con == WindingsConnection.SD.idx() else 1
-                               for con in conn])
-
+        # Negative sequence rotates opposite to positive sequence through the transformer clock.
         yff = (ys + ysh_2) / (tap_module * tap_module * vtap_f * vtap_f)
-        yft = -ys / (tap_module * np.exp(+1.0j * tap_angle) * vtap_f * vtap_t) * np.conj(factor_psh)
-        ytf = -ys / (tap_module * np.exp(-1.0j * tap_angle) * vtap_t * vtap_f) * factor_psh
+        yft = -ys / (tap_module * np.exp(+1.0j * tap_angle) * vtap_f * vtap_t) * np.conj(clock_rotation)
+        ytf = -ys / (tap_module * np.exp(-1.0j * tap_angle) * vtap_t * vtap_f) * clock_rotation
         ytt = (ys + ysh_2) / (vtap_t * vtap_t)
 
     elif seq == 1:  # positive sequence
-
-        # only need to include the phase shift of +-30 degrees
-        factor_psh = np.array([r30_deg
-                               if con == WindingsConnection.GD.idx() or con == WindingsConnection.SD.idx() else 1.0
-                               for con in conn])
-
+        # Positive sequence follows the signed clock stored in the compiled branch direction.
         yff = (ys + ysh_2) / (tap_module * tap_module * vtap_f * vtap_f)
-        yft = -ys / (tap_module * np.exp(-1.0j * tap_angle) * vtap_f * vtap_t) * factor_psh
-        ytf = -ys / (tap_module * np.exp(1.0j * tap_angle) * vtap_t * vtap_f) * np.conj(factor_psh)
+        yft = -ys / (tap_module * np.exp(-1.0j * tap_angle) * vtap_f * vtap_t) * clock_rotation
+        ytf = -ys / (tap_module * np.exp(1.0j * tap_angle) * vtap_t * vtap_f) * np.conj(clock_rotation)
         ytt = (ys + ysh_2) / (vtap_t * vtap_t)
     else:
         raise Exception('Unsupported sequence when computing the admittance matrix sequence={}'.format(seq))
@@ -554,7 +638,9 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
                                    Cf=Cf,
                                    Ct=Ct,
                                    Yshunt_bus=Yshunt_bus0,
-                                   conn=nc.passive_branch_data.conn,
+                                   conn_f=nc.passive_branch_data.conn_f,
+                                   conn_t=nc.passive_branch_data.conn_t,
+                                   vector_group_number=nc.passive_branch_data.vector_group_number,
                                    seq=0)
 
     Y_gen1 = nc.generator_data.get_Yshunt(seq=1)
@@ -572,7 +658,9 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
                                    Cf=Cf,
                                    Ct=Ct,
                                    Yshunt_bus=Yshunt_bus1,
-                                   conn=nc.passive_branch_data.conn,
+                                   conn_f=nc.passive_branch_data.conn_f,
+                                   conn_t=nc.passive_branch_data.conn_t,
+                                   vector_group_number=nc.passive_branch_data.vector_group_number,
                                    seq=1)
 
     Y_gen2 = nc.generator_data.get_Yshunt(seq=2)
@@ -590,7 +678,9 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
                                    Cf=Cf,
                                    Ct=Ct,
                                    Yshunt_bus=Yshunt_bus2,
-                                   conn=nc.passive_branch_data.conn,
+                                   conn_f=nc.passive_branch_data.conn_f,
+                                   conn_t=nc.passive_branch_data.conn_t,
+                                   vector_group_number=nc.passive_branch_data.vector_group_number,
                                    seq=2)
 
     """
@@ -626,7 +716,9 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
                                          Cf=Cf,
                                          Ct=Ct,
                                          Yshunt_bus=np.zeros(nbus, dtype=complex),
-                                         conn=nc.passive_branch_data.conn,
+                                         conn_f=nc.passive_branch_data.conn_f,
+                                         conn_t=nc.passive_branch_data.conn_t,
+                                         vector_group_number=nc.passive_branch_data.vector_group_number,
                                          seq=1)
 
     indices = nc.get_simulation_indices()

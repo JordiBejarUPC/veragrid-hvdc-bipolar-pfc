@@ -21,7 +21,7 @@ from VeraGridEngine.IO.raw.versioned.v35.bus import RawBusV35
 from VeraGridEngine.IO.raw.versioned.v35.branch import RawBranchV35
 from VeraGridEngine.IO.raw.versioned.v35.generator import RawGeneratorV35
 from VeraGridEngine.IO.raw.versioned.v35.transformer import RawTransformerV35
-from VeraGridEngine.enumerations import WindingsConnection
+from VeraGridEngine.enumerations import WindingType
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -226,9 +226,15 @@ def test_neutral_sequence_update_does_not_add_grounding_twice() -> None:
     assert grid.generators[0].X0 == pytest.approx(.22*2+3*.05*2)
 
 
-@pytest.mark.parametrize('code,connection', ((1,WindingsConnection.GG),(2,WindingsConnection.GD),
-                                           (14,WindingsConnection.DD)))
-def test_simple_transformer_sequence_topology_and_base(code: int, connection: WindingsConnection) -> None:
+@pytest.mark.parametrize(
+    'code,conn_f,conn_t',
+    ((1, WindingType.GroundedStar, WindingType.GroundedStar),
+     (2, WindingType.GroundedStar, WindingType.Delta),
+     (14, WindingType.Delta, WindingType.Delta)),
+)
+def test_simple_transformer_sequence_topology_and_base(code: int,
+                                                        conn_f: WindingType,
+                                                        conn_t: WindingType) -> None:
     """Each supported zero-sequence topology keeps its grounded winding orientation."""
     case: PsseCircuit = make_raw_case()
     transformer: RawTransformerV35 = RawTransformerV35()
@@ -246,7 +252,8 @@ def test_simple_transformer_sequence_topology_and_base(code: int, connection: Wi
     text: str = '0,35\n'+'0\n'*5+f'1,2,0,T,2,1,{code},0,0,.03,.2,0,0,0,0,0,0\nQ'
     assert case.add_auxiliary(parse_seq(text, version=35))
     grid: MultiCircuit = psse_to_veragrid(case, logger=Logger())
-    assert grid.transformers2w[0].conn == connection
+    assert grid.transformers2w[0].conn_f == conn_f
+    assert grid.transformers2w[0].conn_t == conn_t
     assert grid.transformers2w[0].R0 == pytest.approx(.06)
     assert grid.transformers2w[0].X0 == pytest.approx(.4)
 

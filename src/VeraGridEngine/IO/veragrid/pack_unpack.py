@@ -31,7 +31,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (BlockSaver, BlockParser, 
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicCodec
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
-from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType, TapPhaseControl, TapModuleControl,
+from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType,
                                          ContingencyOperationTypes)
 
 ProfileDictionary = Dict[str, bool | int | str | dict[str, dict[int, Any | None] | dict[Any, Any]] | Any]
@@ -1122,7 +1122,9 @@ def parse_object_type_from_dataframe(
             property_name = str(property_name_)
 
             if property_name != 'idtag':  # idtag was set already
-                gc_prop: GCProp = look_for_property(elm=elm, property_name=property_name)
+
+                gc_prop: GCProp | None = look_for_property(elm=elm, property_name=property_name)
+
                 if gc_prop is not None:
 
                     if valid_value(property_value):
@@ -1297,32 +1299,25 @@ def parse_object_type_from_dataframe(
                 else:
                     # The property exists under neither its current nor legacy name.
                     skip = False
+                    if property_name == 'conn' and isinstance(elm, (dev.Transformer2W, dev.Winding)):
+                        if not elm.set_legacy_connection(str(property_value)):
+                            logger.add_warning('Unknown legacy transformer connection',
+                                               device=elm.idtag,
+                                               value=property_value)
+                        else:
+                            pass
+                        skip = True
+                    else:
+                        pass
+
                     if template_elm.device_type == DeviceType.ShuntDevice:
                         if property_name in ['is_controlled', 'Bmin', 'Bmax', 'Vset']:
                             skip = True
 
-                    if template_elm.device_type == DeviceType.Transformer2WDevice:
-                        if property_name == 'control_mode':
-                            if "Pf" in property_value:
-                                elm.tap_phase_control_mode = TapPhaseControl.Pf
-                                skip = True
-                            if "Pt" in property_value:
-                                elm.tap_phase_control_mode = TapPhaseControl.Pt
-                                skip = True
-                            if "V" in property_value:
-                                elm.tap_module_control_mode = TapModuleControl.Vm
-                                elm.regulation_bus = elm.bus_to
-                                skip = True
-                            if "Qf" in property_value:
-                                elm.tap_module_control_mode = TapModuleControl.Qf
-                                skip = True
-                            if "Qt" in property_value:
-                                elm.tap_module_control_mode = TapModuleControl.Qt
-                                skip = True
-                            if "fixed" in property_value:
-                                elm.tap_module_control_mode = TapModuleControl.fixed
-                                elm.tap_phase_control_mode = TapPhaseControl.fixed
-                                skip = True
+                    if property_name == 'control_mode' and isinstance(elm, dev.Transformer2W):
+                        skip = elm.set_legacy_control_mode(str(property_value))
+                    else:
+                        pass
 
                     if property_name == 'contingency_enabled':
                         # this is a branch with the legacy property "contingency_enabled", hence, create a contingency
@@ -1788,6 +1783,19 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
             else:
                 # The object property was not present in the JSON entry.
                 pass
+
+        if 'conn' in json_entry and 'conn' not in template_elm.registered_properties:
+            if isinstance(elm, (dev.Transformer2W, dev.Winding)):
+                if not elm.set_legacy_connection(str(json_entry['conn'])):
+                    logger.add_warning('Unknown legacy transformer connection',
+                                       device=elm.idtag,
+                                       value=json_entry['conn'])
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
 
         if template_elm.device_type == DeviceType.Transformer3WDevice:
             for property_name in ('r12', 'r23', 'r31', 'x12', 'x23', 'x31', 'rate1', 'rate2', 'rate3'):

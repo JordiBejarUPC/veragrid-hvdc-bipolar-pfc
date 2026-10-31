@@ -1855,9 +1855,12 @@ def get_branch_data(
              data.phB[ii],
              data.phC[ii]) = elm.transformer_phases(logger=logger)
 
-        data.conn[ii] = elm.conn.idx()
         data.conn_f[ii] = elm.conn_f.idx()
         data.conn_t[ii] = elm.conn_t.idx()
+        # Store the clock in branch direction: reversing HV/LV reverses its sequence rotation.
+        _, _, hv_at_from = elm.get_from_to_nominal_voltages()
+        data.vector_group_number[ii] = elm.vector_group_number if hv_at_from else -elm.vector_group_number
+        data.is_transformer[ii] = True
         data.m_taps[ii] = elm.tap_changer.tap_modules_array
         data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 
@@ -1919,12 +1922,15 @@ def get_branch_data(
             else:
                 pass
 
-            data.conn[ii] = elm.conn.idx()
             winding_conn_f: WindingType
             winding_conn_t: WindingType
             winding_conn_f, winding_conn_t = elm.get_winding_connections()
             data.conn_f[ii] = winding_conn_f.idx()
             data.conn_t[ii] = winding_conn_t.idx()
+            # Star-equivalent windings still need their physical transformer clock in sequence studies.
+            _, _, hv_at_from = elm.get_from_to_nominal_voltages()
+            data.vector_group_number[ii] = elm.vector_group_number if hv_at_from else -elm.vector_group_number
+            data.is_transformer[ii] = True
             data.m_taps[ii] = elm.tap_changer.tap_modules_array
             data.tau_taps[ii] = elm.tap_changer.tap_angles_array
 

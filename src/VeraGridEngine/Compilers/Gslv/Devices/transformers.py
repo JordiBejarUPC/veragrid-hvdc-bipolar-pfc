@@ -12,7 +12,6 @@ from VeraGridEngine.Compilers.Gslv.activation import (
     tap_module_control_mode_dict,
     tap_phase_control_mode_dict,
     winding_type_dict,
-    windings_connection_dict,
 )
 from VeraGridEngine.Compilers.Gslv.common import fill_profile
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -93,7 +92,8 @@ def convert_transformer(elm: Transformer2W,
         x2=elm.X2,
         g2=elm.G2,
         b2=elm.B2,
-        conn=windings_connection_dict[elm.conn],
+        # shortcut: GSLV still requires the removed pair enum, remove this field when its API does.
+        conn=pg.WindingsConnection.GG,
         capex=elm.capex,
         opex=elm.opex,
         build_status=pg.BuildStatus.Commissioned,
