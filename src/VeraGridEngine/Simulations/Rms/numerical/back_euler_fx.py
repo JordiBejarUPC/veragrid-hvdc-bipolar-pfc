@@ -444,7 +444,21 @@ class BackEulerImplicitIntegration:
                             correction_max = np.max(np.abs(delta))
                             if correction_max > 1.0:
                                 delta = delta / correction_max
+                            else:
+                                pass
+                            previous_candidate: Vec = x_new.copy()
                             x_new += delta
+                            # A finite correction below the current floating-point resolution cannot improve the residual.
+                            if np.array_equal(x_new, previous_candidate):
+                                self.problem.logger.add_error(
+                                    msg=(f"RMS Newton correction did not change the candidate at "
+                                         f"{t_curr:g} s (macro step {step_idx + 1}); "
+                                         f"the failed step is omitted."),
+                                    device=type(self).__name__,
+                                )
+                                break
+                            else:
+                                pass
                             # Finite operands can overflow during the correction;
                             # reject before presenting this point to FMI ME inputs.
                             if not np.all(np.isfinite(x_new)):

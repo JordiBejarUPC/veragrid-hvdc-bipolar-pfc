@@ -1789,8 +1789,6 @@ class GridMapWidget(BaseDiagramWidget):
                         graphic_object.set_arrows_with_hvdc_power(Pf=float(hvdc_Pf[i]), Pt=-hvdc_Pf[i])
 
                     graphic_object.set_colour(color=color, style=style, tool_tip=tooltip)
-        else:
-            pass
 
         else:
             # Studies without HVDC results must leave existing HVDC graphics unchanged.

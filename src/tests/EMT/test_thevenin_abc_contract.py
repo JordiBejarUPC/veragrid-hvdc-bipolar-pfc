@@ -646,10 +646,8 @@ def test_source_default_impedance_fallback_is_runtime_only() -> None:
 @pytest.mark.parametrize("r1,x1,r0,x0,r2,x2,connection", (
     (-0.01, 0.2, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.0, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
-    (0.02, np.nan, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.0, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, -0.04, 0.6, 0.02, 0.2, ShuntConnectionType.GroundedStar),
-    (0.02, 0.2, 0.04, np.inf, 0.02, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 0.03, 0.35, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 1e-20, 0.2, ShuntConnectionType.GroundedStar),
     (0.02, 0.2, 0.04, 0.6, 0.02, 0.2, ShuntConnectionType.Delta),
@@ -691,6 +689,18 @@ def test_source_rejects_known_incompatible_family(
             declared_value=block.parameters[parameter],
             problem_mapping=mapping,
         )
+
+
+@pytest.mark.parametrize('x1,x0', ((np.nan, 0.6), (0.2, np.inf)))
+def test_source_rejects_nonfinite_sequence_impedances_at_construction(x1: float, x0: float) -> None:
+    """Reject non-finite Thevenin sequence impedances before EMT validation.
+
+    :param x1: Positive-sequence reactance.
+    :param x0: Zero-sequence reactance.
+    :return: None.
+    """
+    with pytest.raises(ValueError, match='Non-finite value rejected'):
+        gce.Generator(r1=0.02, x1=x1, r0=0.04, x0=x0, r2=0.02, x2=0.2)
 
 
 @pytest.mark.parametrize("mode", (TheveninSourceVoltageMode.Balanced, TheveninSourceVoltageMode.Phase))
