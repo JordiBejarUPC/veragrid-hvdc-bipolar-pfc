@@ -4709,6 +4709,114 @@ def _bind_graphical_reference_internals(
             child_block.update_model(child_var, parent_var)
 
 
+def _bind_graphical_reference_states(
+    reference: BlkRef,
+    parsed_child: ParsedDgsBlockDefinition,
+    child_block: Block,
+    parsed_parent: ParsedDgsBlockDefinition,
+    parent_block: Block,
+) -> None:
+    """Identify child states with the enclosing states named on ``BlkRef``.
+
+    PowerFactory graphical macros list in ``BlkRef.sStates`` one enclosing
+    state name per state of the referenced definition, in its declared order.
+    The enclosing macro declares the state and its ``inc()``, while the child
+    integrates it: REGC_C initialises ``xp`` with
+    ``inc(xp)=selfix(RateFlag>0.5,Ipcmd*Vt,Ipcmd)`` and its ``[{1/(1+sT)}]``
+    child integrates it as ``x``. The enclosing ``inc()`` becomes the initial
+    value of the child state.
+
+    A name absent from the runtime of either side has nothing to share and is
+    left as it is. Every other conflict fails closed.
+
+    :param reference: Graphical child reference owning ``sStates``.
+    :param parsed_child: Parsed definition referenced by ``reference``.
+    :param child_block: Materialized child updated in place.
+    :param parsed_parent: Parsed enclosing definition.
+    :param parent_block: Materialized enclosing block updated in place.
+    :return: None.
+    """
+    if len(reference.states) == 0:
+        return
+    elif len(reference.states) != len(parsed_child.blkdef.states):
+        raise ValueError(
+            "Graphical BlkRef state bindings do not match the referenced "
+            f"definition: {reference.ID}"
+        )
+    else:
+        pass
+
+    child_state_uids: Set[int] = set(var.uid for var in child_block.state_vars)
+    parent_computed_uids: Set[int] = _get_block_computed_uids(block=parent_block)
+    parent_port_uids: Set[int] = set(var.uid for var in list(parent_block.in_vars) + list(parent_block.out_vars))
+    child_state_name: str
+    parent_name: str
+    for child_state_name, parent_name in zip(parsed_child.blkdef.states, reference.states):
+        binding_label: str = f"{reference.ID}.{child_state_name.strip()}={parent_name.strip()}"
+        parsed_child_var: Var | None = parsed_child.symbol_table.get(child_state_name.strip(), None)
+        parsed_parent_var: Var | None = parsed_parent.symbol_table.get(parent_name.strip(), None)
+        if parsed_child_var is None or parsed_parent_var is None:
+            continue
+        else:
+            pass
+        child_matches: List[Var] = _find_block_vars_by_name(block=child_block, name=parsed_child_var.name)
+        parent_matches: List[Var] = _find_block_vars_by_name(block=parent_block, name=parsed_parent_var.name)
+        if len(child_matches) > 1 or len(parent_matches) > 1:
+            raise ValueError(f"Graphical BlkRef state binding is ambiguous: {binding_label}")
+        elif len(child_matches) == 0 or len(parent_matches) == 0:
+            continue
+        else:
+            pass
+        child_var: Var = child_matches[0]
+        parent_var: Var = parent_matches[0]
+        if child_var.uid == parent_var.uid:
+            continue
+        elif child_var.uid not in child_state_uids:
+            # Only the referenced definition's own states are bound; a state
+            # owned by a nested child of a macro child fails closed as well.
+            raise ValueError(f"Graphical BlkRef state names a child variable that is not a state: {binding_label}")
+        elif parent_var.uid in parent_port_uids:
+            raise ValueError(f"Graphical BlkRef state names an enclosing port: {binding_label}")
+        elif parent_var.uid in parent_computed_uids:
+            raise ValueError(
+                "Graphical BlkRef state is integrated by the child but computed "
+                f"by the enclosing block: {binding_label}"
+            )
+        elif parent_var in parent_block.event_dict:
+            raise ValueError(f"Graphical BlkRef state names an enclosing parameter: {binding_label}")
+        elif (parent_var in parent_block.init_eqs or parent_var in parent_block.diff_init_eqs) and (
+                child_var in child_block.init_eqs
+                or child_var in child_block.diff_init_eqs
+                or child_var in child_block.event_dict
+        ):
+            raise ValueError(
+                "Graphical BlkRef state is initialized by both the child and "
+                f"the enclosing block: {binding_label}"
+            )
+        else:
+            pass
+
+        # update_model re-keys initial values by object identity, while the
+        # enclosing inc() may be keyed by another object with the same UID, so
+        # each initial value is moved by UID and its own reference rewritten.
+        # update_model also rebuilds both dictionaries, so they are read back
+        # by name afterwards.
+        initial_value_fields: Tuple[str, str] = ("init_eqs", "diff_init_eqs")
+        moved_values: List[Expr | Const | None] = [
+            getattr(parent_block, field).pop(parent_var, None) for field in initial_value_fields
+        ]
+        parent_block.update_model(parent_var, child_var)
+        field: str
+        moved_value: Expr | Const | None
+        for field, moved_value in zip(initial_value_fields, moved_values):
+            if moved_value is None:
+                pass
+            elif isinstance(moved_value, Expr):
+                getattr(parent_block, field)[child_var] = moved_value.subs({parent_var: child_var})
+            else:
+                getattr(parent_block, field)[child_var] = moved_value
+
+
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
@@ -8995,12 +9103,19 @@ def extract_root_slot_graphical_tree_from_circuit(
         )
     )
 
-    # Internals shared through BlkRef.sIntern are bound once every cable and
-    # parent inc() dependency has its final UID.
+    # Internals and states shared through BlkRef.sIntern and BlkRef.sStates
+    # are bound once every cable and parent inc() dependency has its final UID.
     for node_id in child_node_ids:
         internal_reference: object = node_by_id.get(node_id, None)
         if isinstance(internal_reference, BlkRef):
             _bind_graphical_reference_internals(
+                reference=internal_reference,
+                parsed_child=result.parsed_blocks[internal_reference.typ_id],
+                child_block=child_lookup[node_id],
+                parsed_parent=selection.parsed_block,
+                parent_block=selected_runtime_block,
+            )
+            _bind_graphical_reference_states(
                 reference=internal_reference,
                 parsed_child=result.parsed_blocks[internal_reference.typ_id],
                 child_block=child_lookup[node_id],

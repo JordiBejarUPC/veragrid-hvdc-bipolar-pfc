@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+import copy
 import hashlib
 import math
 from pathlib import Path
@@ -56,6 +57,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     ParsedDgsBlockDefinition,
     UnsupportedDgsExpression,
     _bind_graphical_reference_internals,
+    _bind_graphical_reference_states,
     _bind_graphical_reference_lookup_tables,
     _build_block_from_parsed,
     _resolve_graphical_child_lookup_tables,
@@ -6218,3 +6220,348 @@ def test_graphical_macro_child_reads_the_enclosing_internal_named_in_sintern() -
     selector: Block = next(child for child in graphical_tree.view_block.children
                            if child.name == child_reference.cdisName)
     assert held.uid in _uids_read_by(selector)
+
+
+def _build_state_binding_fixture(
+        parent_equations: list[str],
+        child_equations: list[str],
+        bound_names: list[str],
+) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+    """Build an enclosing macro and one child sharing a state through ``sStates``.
+
+    :param parent_equations: Enclosing definition equations.
+    :param child_equations: Child definition equations.
+    :param bound_names: Enclosing names written on the ``BlkRef``.
+    :return: Reference, parsed child, child block, parsed parent and parent block.
+    """
+    parent: BlkDef = BlkDef()
+    parent.ID = "STATE_PARENT"
+    parent.loc_name = "REGC"
+    parent.inputs = ["Ipcmd"]
+    parent.outputs = ["idref"]
+    parent.states = ["xp"]
+    parent.equations_raw = parent_equations
+    child: BlkDef = BlkDef()
+    child.ID = "STATE_CHILD"
+    child.loc_name = "Lag"
+    child.inputs = ["yi"]
+    child.outputs = ["yo"]
+    child.states = ["x"]
+    child.equations_raw = child_equations
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.extend([parent, child])
+    parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
+    reference: BlkRef = BlkRef()
+    reference.ID = "290"
+    reference.states = list(bound_names)
+    return (reference, parsed["STATE_CHILD"], _build_block_from_parsed(parsed["STATE_CHILD"], dict()),
+            parsed["STATE_PARENT"], _build_block_from_parsed(parsed["STATE_PARENT"], dict()))
+
+
+def test_dgs_reference_state_takes_the_enclosing_inc_as_initial_value() -> None:
+    """Initialize a child state from the enclosing ``inc()`` named in ``sStates``.
+
+    GB REGC_C sets ``inc(xp)`` while its ``[{1/(1+sT)}]`` child integrates
+    the same state as ``x``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = 2 * Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_ipcmd: Var = parent_block.in_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x in parent_block.init_eqs
+    assert parent_ipcmd.uid in set(var.uid for var in parent_block.init_eqs[child_x].get_vars())
+    assert all(var.name != "REGC__xp" for var in parent_block.init_eqs)
+
+
+def test_dgs_reference_state_read_by_the_enclosing_block_reads_the_child_state() -> None:
+    """Replace the enclosing state by the child state in the enclosing equations.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x.uid in _uids_read_by(parent_block)
+    assert all(var.name != "REGC__xp" for equation in parent_block.algebraic_eqs for var in equation.get_vars())
+
+
+def test_dgs_reference_state_self_referencing_inc_reads_the_child_state() -> None:
+    """Rewrite an enclosing ``inc()`` that reads its own state onto the child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd + 0 * xp"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert all(var.name != "REGC__xp" for var in parent_block.init_eqs[child_x].get_vars())
+
+
+def test_dgs_reference_state_naming_an_enclosing_parameter_fails_closed() -> None:
+    """Reject an ``sStates`` token naming an enclosing runtime parameter.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    parent_block.event_dict[parent_xp] = parent_block.init_eqs.pop(parent_xp)
+
+    with pytest.raises(ValueError, match="enclosing parameter"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_with_a_child_derivative_initialization_fails_closed() -> None:
+    """Reject an enclosing ``inc()`` of a state the child initializes through ``diff_init_eqs``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_block.diff_init_eqs[child_block.state_vars[0]] = Const(0.0)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_enclosing_derivative_initialization_moves_to_the_child_state() -> None:
+    """Move an enclosing ``diff_init_eqs`` entry of a bound state onto the child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    # Keyed by another object with the same UID, which update_model cannot re-key by identity.
+    parent_block.diff_init_eqs[copy.copy(parent_xp)] = Const(0.0)
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x in parent_block.diff_init_eqs
+    assert all(var.name != "REGC__xp" for var in parent_block.diff_init_eqs)
+
+
+def test_dgs_reference_state_with_an_enclosing_derivative_initialization_and_a_child_inc_fails_closed() -> None:
+    """Reject a child ``inc()`` of a state the enclosing block initializes through ``diff_init_eqs``.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = 2 * xp", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x", "inc(x) = yi"],
+        bound_names=["xp"],
+    )
+    parent_xp: Var = next(var for var in parent_block.init_eqs if var.name == "REGC__xp")
+    parent_block.diff_init_eqs[parent_xp] = parent_block.init_eqs.pop(parent_xp)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_with_a_child_parameter_initialization_fails_closed() -> None:
+    """Reject an enclosing ``inc()`` of a state the child holds as a runtime parameter value.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_block.event_dict[child_block.state_vars[0]] = Const(0.0)
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_absent_from_the_enclosing_runtime_is_skipped() -> None:
+    """Leave a child state alone when the enclosing state is never used.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+    child_x: Var = child_block.state_vars[0]
+
+    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                     parsed_parent=parsed_parent, parent_block=parent_block)
+
+    assert child_x not in parent_block.init_eqs
+    assert child_block.state_vars[0] is child_x
+
+
+def test_dgs_reference_state_count_must_match_the_child_definition() -> None:
+    """Reject an ``sStates`` list that does not name every child state.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp", "Ipcmd"],
+    )
+
+    with pytest.raises(ValueError, match="do not match"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_initialized_on_both_sides_fails_closed() -> None:
+    """Reject one ``sStates`` state given an ``inc()`` by both sides.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x", "inc(x) = yi"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="initialized by both"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_computed_by_the_enclosing_block_fails_closed() -> None:
+    """Reject an ``sStates`` state the enclosing block computes algebraically.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["xp = Ipcmd", "idref = xp"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="computed by the enclosing block"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_naming_an_enclosing_port_fails_closed() -> None:
+    """Reject an ``sStates`` token naming an enclosing input or output.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x. = (yi - x) / 0.1", "yo = x"],
+        bound_names=["Ipcmd"],
+    )
+
+    with pytest.raises(ValueError, match="enclosing port"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_dgs_reference_state_naming_a_child_algebraic_variable_fails_closed() -> None:
+    """Reject an ``sStates`` binding whose child variable has no state equation.
+
+    :return: None.
+    """
+    reference, parsed_child, child_block, parsed_parent, parent_block = _build_state_binding_fixture(
+        parent_equations=["idref = Ipcmd", "inc(xp) = Ipcmd"],
+        child_equations=["x = yi", "yo = x"],
+        bound_names=["xp"],
+    )
+
+    with pytest.raises(ValueError, match="not a state"):
+        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+                                         parsed_parent=parsed_parent, parent_block=parent_block)
+
+
+def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() -> None:
+    """Bind ``sStates`` while building a complete graphical macro.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: ElmComp = circuit.elmcomps[0]
+    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    macro.states.append("held_state")
+    macro.equations_raw.append("inc(held_state) = 3 * external_x")
+
+    child_definition: BlkDef = BlkDef()
+    child_definition.ID = "LAG_DEFINITION"
+    child_definition.loc_name = "Lag"
+    child_definition.inputs = ["yi"]
+    child_definition.outputs = ["yo"]
+    child_definition.states = ["x"]
+    child_definition.equations_raw = ["x. = (yi - x) / 0.1", "yo = x"]
+    circuit.blkdefs.append(child_definition)
+    child_reference: BlkRef = BlkRef()
+    child_reference.ID = "LAG_REFERENCE"
+    child_reference.typ_id = child_definition.ID
+    child_reference.cdisName = "Lag instance"
+    child_reference.states = ["held_state"]
+    circuit.blkrefs.append(child_reference)
+    child_signal: BlkSig = BlkSig()
+    child_signal.ID = "ROOT_TO_LAG"
+    child_signal.loc_name = "external_x"
+    child_signal.inodfrom = 0
+    child_signal.iconfrom = 1
+    child_signal.inodto = 0
+    child_signal.iconto = 1
+    child_signal.pnodfrom = "MACRO"
+    child_signal.pnodto = child_reference.ID
+    circuit.blksigs.append(child_signal)
+
+    root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    graphical_tree: DgsGraphicTreeResult | None = extract_root_slot_graphical_tree_from_circuit(
+        circuit=circuit,
+        result=root_result,
+        slot_name="Graphical parent",
+        graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+    )
+
+    assert graphical_tree is not None
+    lag: Block = next(child for child in graphical_tree.view_block.children if child.name == child_reference.cdisName)
+    assert lag.state_vars[0] in graphical_tree.view_block.init_eqs
+    assert all(not var.name.endswith("__held_state") for var in graphical_tree.view_block.init_eqs)
