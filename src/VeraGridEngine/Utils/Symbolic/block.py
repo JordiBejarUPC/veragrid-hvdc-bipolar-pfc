@@ -1787,13 +1787,8 @@ def validate_dynamic_model_contract(block: "Block") -> None:
         else:
             raise ValueError("ElmSvs remote-voltage UID requires its adapter")
 
-    if (
-            contract.dgs_open_standard_regc_current_pll
-            and contract.dgs_open_standard_regc_voltage_source
-    ):
-        raise ValueError("ElmGenstat REGC boundary modes are mutually exclusive")
-    else:
-        pass
+    # A REGC_C boundary restores both its current PLL and its voltage source,
+    # so both modes may mark the same ElmGenstat adapter contract.
     if (
             contract.dgs_open_standard_regc_current_pll
             or contract.dgs_open_standard_regc_voltage_source

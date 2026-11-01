@@ -9,11 +9,14 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmgenstat_runtime_adapter import (
     _collect_unowned_named_references,
     _find_direct_elmgenstat_current_reference_pair,
+    _install_protected_open_standard_equations,
+    _install_regc_current_pll_equations,
+    _resolve_constant_parameter,
     is_dgs_elmgenstat_direct_slot_contract,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import _get_dgs_frame_equipment_slot_contracts
-from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Var
+from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract, validate_dynamic_model_contract
+from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Var
 
 
 def _build_elmgenstat_direct_result(
@@ -257,3 +260,121 @@ def test_named_references_include_limfix_inequalities() -> None:
     block: Block = Block(name="controller")
     block.inequalities.append(Comparison(measurement, CmpOp.GT, 0.0))
     assert _collect_unowned_named_references(block=block, signal_name="Pe") == [measurement]
+
+
+def _build_protected_regc_pll() -> Block:
+    """Build a WECC REGC PLL as PowerFactory exports it with protected equations.
+
+    :return: Block with the public PLL surface and no equations.
+    """
+    pll: Block = Block(
+        name="PLL",
+        in_vars=list(Var(name=name) for name in ("ir", "ii", "ur", "ui", "u")),
+        out_vars=list([Var(name="id"), Var(name="iq")]),
+    )
+    pll.event_dict = dict((Var(name=name), Const(value)) for name, value in (
+        ("Kppll", 20.0), ("Kipll", 700.0), ("Vpllfrz", 0.0), ("wmax", 0.1), ("wmin", -0.1)))
+    pll.init_eqs = dict([(Var(name="x0"), Const(0.0)), (Var(name="x1"), Const(0.0))])
+    return pll
+
+
+def test_restored_regc_pll_marks_the_elmgenstat_boundary_not_its_child() -> None:
+    """Publish the restored REGC mode on the boundary contract only.
+
+    The REGC mode is valid only next to the ElmGenstat adapter flag, so a
+    marked child would be rejected by every persistence of the hierarchy.
+
+    :return: None.
+    """
+    pll: Block = _build_protected_regc_pll()
+    boundary_contract: DynamicModelContract = DynamicModelContract()
+
+    assert _install_regc_current_pll_equations(block=pll, boundary_contract=boundary_contract)
+
+    assert boundary_contract.dgs_open_standard_regc_current_pll
+    assert boundary_contract.startup_final_init_replay_var_names == ["id", "iq"]
+    assert not pll.dynamic_model_contract.dgs_open_standard_regc_current_pll
+    assert pll.dynamic_model_contract.startup_final_init_replay_var_names == []
+    assert pll.to_dict()["name"] == "PLL"
+
+
+def test_macro_bound_regc_delay_resolves_to_the_instance_constant() -> None:
+    """Follow ``BlkRef.sParams`` bindings to the ElmDsl constant.
+
+    In GB the REGC_C voltage source receives ``Te`` as the parent macro
+    parameter ``REGC_C__Te``, so a local-only check never finds a constant.
+
+    :return: None.
+    """
+    local_delay: Var = Var(name="Te")
+    macro_delay: Var = Var(name="REGC_C__Te")
+    loop_a: Var = Var(name="a")
+    loop_b: Var = Var(name="b")
+    parameter_value_by_uid = dict([
+        (local_delay.uid, macro_delay),
+        (macro_delay.uid, Const(0.02)),
+        (loop_a.uid, loop_b),
+        (loop_b.uid, loop_a),
+    ])
+
+    resolved = _resolve_constant_parameter(expression=local_delay, parameter_value_by_uid=parameter_value_by_uid)
+
+    assert isinstance(resolved, Const) and resolved.value == 0.02
+    assert _resolve_constant_parameter(expression=loop_a, parameter_value_by_uid=parameter_value_by_uid) is None
+    assert _resolve_constant_parameter(expression=Var(name="free"), parameter_value_by_uid=dict()) is None
+
+
+def _build_protected_regc_voltage_source(delay: Var) -> Block:
+    """Build a REGC_C voltage source as PowerFactory exports it with protected equations.
+
+    :param delay: Enclosing macro parameter bound to the local ``Te``.
+    :return: Block with the public voltage-source surface and no equations.
+    """
+    source: Block = Block(
+        name="vol_stator_voltage_REGC_C",
+        in_vars=list(Var(name=name) for name in ("ur", "ui", "idref", "iqref", "is_blocked")),
+        out_vars=list([Var(name="ur_ref"), Var(name="ui_ref")]),
+    )
+    source.event_dict = dict([(Var(name="Te"), delay), (Var(name="re"), Const(0.0)), (Var(name="xe"), Const(0.1))])
+    source.init_eqs = dict([(Var(name="x_lpf_d"), Const(0.0)), (Var(name="x_lpf_q"), Const(0.0))])
+    return source
+
+
+def test_regc_c_boundary_accepts_both_restored_modes() -> None:
+    """Restore a REGC_C PLL and its macro-bound voltage source on one boundary.
+
+    The voltage source receives ``Te`` from the enclosing macro, so it is
+    restored only through the hierarchy parameter bindings. Both modes and the
+    replay names of both installers are published on the boundary contract,
+    which validates and persists next to the ElmGenstat adapter flag.
+
+    :return: None.
+    """
+    macro_delay: Var = Var(name="REGC_C__Te")
+    pll: Block = _build_protected_regc_pll()
+    source: Block = _build_protected_regc_voltage_source(delay=macro_delay)
+    regc: Block = Block(name="REGC_C", children=list([pll, source]))
+    regc.event_dict = dict([(macro_delay, Const(0.02))])
+    wrapper: Block = Block(name="ElmGenstat", children=list([regc]))
+    contract: DynamicModelContract = wrapper.dynamic_model_contract
+
+    assert _install_protected_open_standard_equations(block=regc, boundary_contract=contract) == 2
+
+    assert len(source.state_eqs) == 2
+    assert contract.dgs_open_standard_regc_current_pll and contract.dgs_open_standard_regc_voltage_source
+    assert contract.startup_final_init_replay_var_names == ["id", "iq", "x_lpf_d", "x_lpf_q", "ur_ref", "ui_ref"]
+    for child in (regc, pll, source):
+        assert not child.dynamic_model_contract.dgs_open_standard_regc_current_pll
+        assert not child.dynamic_model_contract.dgs_open_standard_regc_voltage_source
+        assert child.dynamic_model_contract.startup_final_init_replay_var_names == []
+    contract.dgs_elmgenstat_runtime_adapter = True
+    contract.dgs_equipment_owned_signal_names = list(["id", "iq"])
+    contract.explicit_init_excluded_var_names = list(["x0"])
+
+    validate_dynamic_model_contract(block=wrapper)
+    restored: Block = Block.parse(data=wrapper.to_dict())
+
+    assert restored.dynamic_model_contract.dgs_open_standard_regc_current_pll
+    assert restored.dynamic_model_contract.dgs_open_standard_regc_voltage_source
+    assert restored.dynamic_model_contract.startup_final_init_replay_var_names == list(
+        contract.startup_final_init_replay_var_names)

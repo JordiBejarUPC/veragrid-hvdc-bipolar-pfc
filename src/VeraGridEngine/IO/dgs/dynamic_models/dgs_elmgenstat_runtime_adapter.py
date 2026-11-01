@@ -13,7 +13,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_elmsym_runtime_adapter import (
     install_unconnected_dgs_control_input_defaults,
 )
-from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.block import Block, DynamicModelContract
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Comparison, Const, Expr, Var
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.enumerations import (
@@ -1261,7 +1261,36 @@ def _find_unique_local_var_by_alias(
     return result
 
 
-def _install_regc_voltage_source_equations(block: Block) -> bool:
+def _resolve_constant_parameter(
+        expression: Expr | Const,
+        parameter_value_by_uid: Mapping[int, Expr | Const],
+) -> Const | None:
+    """Follow macro parameter bindings to the constant instance value.
+
+    A graphical macro child receives the enclosing characteristic named in
+    ``BlkRef.sParams`` as the parent's parameter variable, so the concrete
+    ElmDsl value lives one or more levels up the controller hierarchy.
+
+    :param expression: Local parameter value.
+    :param parameter_value_by_uid: Parameter values of the whole hierarchy.
+    :return: Constant value, or ``None`` when the chain does not end in one.
+    """
+    visited_uids: Set[int] = set()
+    current: Expr | Const | None = expression
+    while isinstance(current, Var) and current.uid not in visited_uids:
+        visited_uids.add(current.uid)
+        current = parameter_value_by_uid.get(current.uid, None)
+    if isinstance(current, Const):
+        return current
+    else:
+        return None
+
+
+def _install_regc_voltage_source_equations(
+        block: Block,
+        boundary_contract: DynamicModelContract,
+        parameter_value_by_uid: Mapping[int, Expr | Const],
+) -> bool:
     """Restore one protected standard REGC voltage-source submodel.
 
     PowerFactory may export this standard block with its complete typed port,
@@ -1271,6 +1300,9 @@ def _install_regc_voltage_source_equations(block: Block) -> bool:
     zero-delay algebraic realization.
 
     :param block: Candidate DGS block updated in place.
+    :param boundary_contract: ElmGenstat boundary contract that records the
+        restored REGC mode.
+    :param parameter_value_by_uid: Parameter values of the whole hierarchy.
     :return: ``True`` when the exact protected contract was restored.
     """
     required_output_names: Set[str] = set(["ui_ref", "ur_ref"])
@@ -1367,7 +1399,10 @@ def _install_regc_voltage_source_equations(block: Block) -> bool:
     else:
         pass
 
-    delay_expression: Expr | Const = block.event_dict[delay_parameter]
+    delay_expression: Const | None = _resolve_constant_parameter(
+        expression=block.event_dict[delay_parameter],
+        parameter_value_by_uid=parameter_value_by_uid,
+    )
     if (
             isinstance(delay_expression, Const)
             and isinstance(delay_expression.value, (int, float))
@@ -1449,8 +1484,8 @@ def _install_regc_voltage_source_equations(block: Block) -> bool:
     block.post_init_seed_eqs[state_quadrature] = unfiltered_quadrature
     block.post_init_seed_eqs[source_real] = source_real_expression
     block.post_init_seed_eqs[source_imaginary] = source_imaginary_expression
-    block.dynamic_model_contract.dgs_open_standard_regc_voltage_source = True
-    block.dynamic_model_contract.startup_final_init_replay_var_names = list([
+    boundary_contract.dgs_open_standard_regc_voltage_source = True
+    boundary_contract.startup_final_init_replay_var_names.extend([
         state_direct.name,
         state_quadrature.name,
         source_real.name,
@@ -1461,6 +1496,7 @@ def _install_regc_voltage_source_equations(block: Block) -> bool:
 
 def _install_regc_current_pll_equations(
         block: Block,
+        boundary_contract: DynamicModelContract,
         identifier_by_uid: Mapping[int, str] | None = None,
 ) -> bool:
     """Restore one protected WECC REGC current-frame PLL.
@@ -1472,6 +1508,8 @@ def _install_regc_current_pll_equations(
     that angle and freezes both PLL states below ``Vpllfrz``.
 
     :param block: Candidate DGS block updated in place.
+    :param boundary_contract: ElmGenstat boundary contract that records the
+        restored REGC mode.
     :param identifier_by_uid: Optional persisted identifier lookup.
     :return: ``True`` when the exact protected contract was restored.
     """
@@ -1665,33 +1703,54 @@ def _install_regc_current_pll_equations(
     block.init_eqs[current_quadrature] = current_quadrature_expression
     block.post_init_seed_eqs[current_direct] = current_direct_expression
     block.post_init_seed_eqs[current_quadrature] = current_quadrature_expression
-    block.dynamic_model_contract.dgs_open_standard_regc_current_pll = True
-    block.dynamic_model_contract.startup_final_init_replay_var_names = list([
+    boundary_contract.dgs_open_standard_regc_current_pll = True
+    boundary_contract.startup_final_init_replay_var_names.extend([
         current_direct.name,
         current_quadrature.name,
     ])
     return True
 
 
-def _install_protected_open_standard_equations(block: Block) -> int:
+def _install_protected_open_standard_equations(
+        block: Block,
+        boundary_contract: DynamicModelContract,
+) -> int:
     """Restore every recognized protected open-standard child recursively.
 
     :param block: Imported DGS controller hierarchy.
+    :param boundary_contract: ElmGenstat boundary contract that records the
+        restored REGC mode.
     :return: Number of exact standard blocks restored.
     """
     restored_count: int = 0
     candidate_block: Block
     identifier_by_uid: Dict[int, str] = dict()
+    parameter_value_by_uid: Dict[int, Expr | Const] = dict()
+    parameter_var: Var
+    parameter_value: Expr | Const
+
+    for candidate_block in block.get_all_blocks():
+        for parameter_var, parameter_value in candidate_block.event_dict.items():
+            parameter_value_by_uid[parameter_var.uid] = parameter_value
+        else:
+            pass
+    else:
+        pass
 
     for candidate_block in block.get_all_blocks():
         if _install_regc_current_pll_equations(
                 block=candidate_block,
+                boundary_contract=boundary_contract,
                 identifier_by_uid=identifier_by_uid,
         ):
             restored_count += 1
         else:
             pass
-        if _install_regc_voltage_source_equations(block=candidate_block):
+        if _install_regc_voltage_source_equations(
+                block=candidate_block,
+                boundary_contract=boundary_contract,
+                parameter_value_by_uid=parameter_value_by_uid,
+        ):
             restored_count += 1
         else:
             pass
@@ -1820,7 +1879,13 @@ def build_dgs_elmgenstat_rms_runtime_template(
 
     # Restore only structurally identified open standards whose runtime
     # formulas PowerFactory omitted from the otherwise complete DGS surface.
-    _install_protected_open_standard_equations(block=control_block)
+    # Their REGC mode belongs to the ElmGenstat boundary, so it is published on
+    # the wrapper contract below, next to the adapter flag that validates it.
+    regc_boundary_contract: DynamicModelContract = DynamicModelContract()
+    _install_protected_open_standard_equations(
+        block=control_block,
+        boundary_contract=regc_boundary_contract,
+    )
 
     # Resolve only the exact converter outputs cabled to the physical slot.
     active_current_command: Var | None
@@ -2095,6 +2160,15 @@ def build_dgs_elmgenstat_rms_runtime_template(
         api_obj_mapping=api_mapping,
     )
     wrapper_block.dynamic_model_contract.dgs_elmgenstat_runtime_adapter = True
+    wrapper_block.dynamic_model_contract.dgs_open_standard_regc_current_pll = (
+        regc_boundary_contract.dgs_open_standard_regc_current_pll
+    )
+    wrapper_block.dynamic_model_contract.dgs_open_standard_regc_voltage_source = (
+        regc_boundary_contract.dgs_open_standard_regc_voltage_source
+    )
+    wrapper_block.dynamic_model_contract.startup_final_init_replay_var_names = list(
+        regc_boundary_contract.startup_final_init_replay_var_names
+    )
     # The physical ElmGenstat boundary owns these solved operating-point
     # values. Mark the exact UIDs as authoritative so a nested graphical
     # controller ``inc()`` helper cannot replace the P/Q-derived current
