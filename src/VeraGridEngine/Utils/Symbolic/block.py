@@ -4420,7 +4420,88 @@ class _BlockClassificationData:
         return alignment
 
 
-def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[int]], Dict[int, List[int]]]:
+def _compare_n_blocks_structurally_by_class(blocks: List[Block]):
+    """
+    Compare n blocks structurally and group equivalent blocks by their uid.
+
+    Two blocks are considered structurally equivalent if:
+    1. Their unified equation systems are equivalent
+    2. Variables can be aligned between them
+    3. Corresponding variables are located in corresponding attributes
+
+    :param blocks: List of n blocks to compare
+    :param by_class: Keep variable alignments under their representative block UID.
+        This is required when distinct groups share an external variable UID.
+    :return: Tuple of:
+        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
+        - Dict with variable uid as keys and lists of equivalent variable uids as values,
+          or a dict of those mappings keyed by representative UID when by_class is true
+    """
+    if len(blocks) == 0:
+        return {}, {}
+
+    if len(blocks) == 1:
+        return {blocks[0].uid: []}, {}
+
+    n = len(blocks)
+    equivalence_classes = []
+    equivalence_alignments = []
+    processed = [False] * n
+
+    for i in range(n):
+        if not processed[i]:
+            current_group = [blocks[i].uid]
+            processed[i] = True
+            current_alignments = {}
+
+            for j in range(i + 1, n):
+                if not processed[j]:
+
+                    block_i_copy = blocks[i].copy()
+                    block_i_copy.unify_blocks()
+                    block_j_copy = blocks[j].copy()
+                    block_j_copy.unify_blocks()
+
+                    block_i_eqs = block_i_copy.get_all_equations_list()
+                    block_j_eqs = block_j_copy.get_all_equations_list()
+
+                    if equivalent_systems(block_i_eqs, block_j_eqs):
+
+                        variables_alignment = align_variables(block_i_eqs, block_j_eqs)
+                        if variables_alignment:
+
+                            variables_mappings = [variables_alignment]
+                            if variables_in_corresponding_attributes([block_i_copy, block_j_copy], variables_mappings):
+                                current_group.append(blocks[j].uid)
+                                processed[j] = True
+                                current_alignments[j] = variables_alignment
+
+            equivalence_classes.append(current_group)
+            equivalence_alignments.append((i, current_alignments))
+
+    model_result = {}
+    for eq_class in equivalence_classes:
+        model_result[eq_class[0]] = eq_class[1:]
+
+    var_result = {}
+    var_result_by_class = {}
+    for ref_idx, alignments in equivalence_alignments:
+        if not alignments:
+            continue
+        first_alignment = next(iter(alignments.values()))
+        class_vars = {}
+        for ref_var_uid in first_alignment:
+            equivalent_uids = []
+            for alignment in alignments.values():
+                equivalent_uids.append(alignment[ref_var_uid])
+            var_result[ref_var_uid] = equivalent_uids
+            class_vars[ref_var_uid] = equivalent_uids
+        var_result_by_class[blocks[ref_idx].uid] = class_vars
+
+    return model_result, var_result_by_class
+
+
+def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
     """
     Classify models using read-only snapshots local to this invocation.
 
@@ -4433,8 +4514,12 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
     :return: Representative block UIDs mapped to equivalent block UIDs, followed
         by representative variable UIDs mapped to equivalent variable UIDs.
     """
+    if by_class:
+        return _compare_n_blocks_structurally_by_class(blocks)
+
     model_result: Dict[int, List[int]] = dict()
     var_result: Dict[int, List[int]] = dict()
+    var_result_by_class: Dict[int, Dict[int, List[int]]] = dict()
     count: int = len(blocks)
     if count < 2:
         if count == 1:
@@ -4479,15 +4564,19 @@ def compare_n_blocks_structurally(blocks: List[Block]) -> Tuple[Dict[int, List[i
                     pass
                 model_result[blocks[index].uid] = equivalents
                 if alignments:
+                    class_vars: Dict[int, List[int]] = dict()
                     source_uid: int
                     for source_uid in alignments[0]:
-                        var_result[source_uid] = list(alignment[source_uid] for alignment in alignments)
+                        equivalents_for_var = list(alignment[source_uid] for alignment in alignments)
+                        var_result[source_uid] = equivalents_for_var
+                        class_vars[source_uid] = equivalents_for_var
+                    var_result_by_class[blocks[index].uid] = class_vars
                 else:
                     pass
             else:
                 pass
 
-    return model_result, var_result
+    return model_result, var_result_by_class if by_class else var_result
 
 
 #

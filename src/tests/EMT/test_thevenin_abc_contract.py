@@ -335,6 +335,11 @@ def test_source_native_balanced_startup(mode: TheveninSourceVoltageMode) -> None
     _, values, derivatives, well_initialized, converged = solver.simulate(boundary_updater=problem)
     assert well_initialized and converged
     assert np.all(np.isfinite(values)) and np.all(np.isfinite(derivatives))
+    pf_power = complex(problem.power_flow_results.Sbus[0]) / problem.grid.Sbase
+    pe = _find_source_var(source.emt_model, "Pe")
+    qe = _find_source_var(source.emt_model, "Qe")
+    np.testing.assert_allclose(values[:, problem.get_var_idx(pe)], pf_power.real, rtol=0.0, atol=1e-5)
+    np.testing.assert_allclose(values[:, problem.get_var_idx(qe)], pf_power.imag, rtol=0.0, atol=1e-5)
 
 
 def test_source_native_pf3_startup() -> None:

@@ -1096,12 +1096,8 @@ def _find_name_in_block(name: str, block: Block) -> Var | None:
     return None
 
 
-def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
-    """
-    Verify that the switched EMT converter integrates in a normal VSC case and produces gate commutations.
-
-    :return: None.
-    """
+def _build_switched_vsc_validation_problem(options=None, configure_template=None) -> EmtProblemDae:
+    """Build the same PF operating point for averaged and direct-PWM checks."""
     grid = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
 
     bus1_ac = gce.Bus(name="Bus1_AC", Vnom=230.0, is_slack=True)
@@ -1129,7 +1125,7 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
         verbose=False,
         retry_with_other_methods=False,
         max_iter=25,
-        tolerance=1e-5,
+        tolerance=1e-10,
         control_q=False,
         control_taps_modules=False,
         control_taps_phase=False,
@@ -1142,6 +1138,8 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
     trafo_templ = get_transformer_emt_template(vf=grid.var_factory, name=transformer.name)
     trafo_mdl = trafo_templ.block.children[0]
     vsc_mdl = get_switched_emt_converter(vf=grid.var_factory, name=vsc.name).block
+    if configure_template is not None:
+        configure_template(vsc_mdl)
     dc_load_mdl = get_dc_load_emt_template(vf=grid.var_factory, name="dc_load_emt_switched").block
 
     set_emt_model(device=gen1, model=gen_mdl, var_factory=grid.var_factory)
@@ -1149,8 +1147,16 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
     set_emt_model(device=vsc, model=vsc_mdl, var_factory=grid.var_factory)
     set_emt_model(device=dc_load, model=dc_load_mdl, var_factory=grid.var_factory)
 
-    switched_options = get_switched_converter_emt_options()
+    switched_options = get_switched_converter_emt_options() if options is None else options
     problem = EmtProblemDae(grid=grid, options=switched_options, pf_results=pf_results, pf_results_3ph=pf_res_3ph)
+    return problem
+
+
+def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
+    """Verify the VSC network initialization and averaged-to-PWM handover."""
+    problem = _build_switched_vsc_validation_problem()
+    switched_options = problem.options
+    vsc = problem.grid.vsc_devices[0]
     assert problem is not None
 
     gate_a_var = _find_name_in_block("gate_a", vsc.emt_model)
@@ -1160,6 +1166,10 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
     i_B_var = _find_name_in_block("i_B", vsc.emt_model)
     i_C_var = _find_name_in_block("i_C", vsc.emt_model)
     v_dc_var = _find_name_in_block("v_dc", vsc.emt_model)
+    p_var = _find_name_in_block("P", vsc.emt_model)
+    p_f_var = _find_name_in_block("P_f", vsc.emt_model)
+    i_d_var = _find_name_in_block("i_d", vsc.emt_model)
+    i_d_ref_var = _find_name_in_block("i_d_ref", vsc.emt_model)
 
     assert gate_a_var is not None
     assert gate_b_var is not None
@@ -1168,13 +1178,35 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
     assert i_B_var is not None
     assert i_C_var is not None
     assert v_dc_var is not None
+    assert p_var is not None
+    assert p_f_var is not None
+    assert i_d_var is not None
+    assert i_d_ref_var is not None
     assert problem.initialization_report is not None
     assert problem.initialization_report.method_requested == EmtInitializationMethod.Explicit
     assert problem.initialization_report.method_used == EmtInitializationMethod.Explicit
     assert str(problem.initialization_report.status.name) == "RESOLVED"
+    assert problem.initialization_report.final_residual_inf < 1e-7
 
     problem.reset_boundary_update_state(0.0)
     x0 = problem.get_x0()
+    assert x0[problem.get_var_idx(p_var)] > 0.0
+    assert np.isclose(
+        x0[problem.get_var_idx(p_var)],
+        x0[problem.get_var_idx(p_f_var)],
+        atol=1e-9,
+    )
+    assert np.isclose(
+        x0[problem.get_var_idx(i_d_var)],
+        x0[problem.get_var_idx(i_d_ref_var)],
+        atol=1e-6,
+    )
+    initial_derivatives = {
+        variable.name: problem.get_dx0()[problem.get_diff_var_idx(variable)]
+        for variable in problem.get_diff_vars()
+    }
+    assert abs(initial_derivatives["d_v_dc"]) < 1e-8
+    assert abs(initial_derivatives["d_xi_vdc"]) < 1e-8
     runtime_values = problem.event_params_values.copy()
     constant_values = np.asarray([const.value for const in problem.get_parameters_values()], dtype=float)
     full_params = np.concatenate((runtime_values, constant_values))
@@ -1187,7 +1219,7 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
     gate_b_trace = list()
     gate_c_trace = list()
 
-    for time_s in np.linspace(0.0, switched_options.simulation_time, 121):
+    for time_s in np.linspace(0.0, switched_options.simulation_time, 1201):
         problem.emt_boundary_update(float(time_s), x0.copy(), full_params)
         gate_a_trace.append(float(full_params[gate_a_mode_idx]))
         gate_b_trace.append(float(full_params[gate_b_mode_idx]))
@@ -1212,14 +1244,72 @@ def test_switched_vsc_emt_passes_validation_and_switches_gates() -> None:
         dense_threshold=0,
         verbose=False,
     )
-    _, trajectory, derivatives, well_initialized, converged = solver.simulate(
+    time, trajectory, derivatives, well_initialized, converged = solver.simulate(
         boundary_updater=problem
     )
     assert well_initialized
     assert converged
+    pre_handover = time <= 9.0e-5
+    v_dc_idx = problem.get_var_idx(v_dc_var)
+    assert np.max(np.abs(trajectory[pre_handover, v_dc_idx] - x0[v_dc_idx])) < 1e-6
+    i_d_idx = problem.get_var_idx(i_d_var)
+    assert np.max(np.abs(trajectory[pre_handover, i_d_idx] - x0[i_d_idx])) < 1e-3
+    switching_blend_var = _find_name_in_block("switching_blend", vsc.emt_model)
+    assert switching_blend_var is not None
+    i_ki_effective_var = _find_name_in_block("i_ki_effective", vsc.emt_model)
+    assert i_ki_effective_var is not None
+    assert np.isclose(x0[problem.get_var_idx(i_ki_effective_var)], 4.0)
+    # The handover reaches a majority switched contribution within the
+    # configured carrier period, rather than using a fixed 5 ms ramp.
+    assert trajectory[-1, problem.get_var_idx(switching_blend_var)] > 0.5
+    assert trajectory[-1, problem.get_var_idx(i_ki_effective_var)] > 20.0
     for variable in (v_dc_var, i_A_var, i_B_var, i_C_var):
         assert np.all(np.isfinite(trajectory[:, problem.get_var_idx(variable)]))
     assert np.all(np.isfinite(derivatives))
+
+
+@pytest.mark.parametrize("method", [DynamicIntegrationMethod.DaeBackEuler,
+                                    DynamicIntegrationMethod.DaeTrapezoidal])
+def test_switched_vsc_direct_pwm_has_no_initial_current_offset(method) -> None:
+    """A PF current seed must start a symmetric PWM interval without a DC offset."""
+    from VeraGridEngine.Utils.Symbolic.symbolic import Const
+
+    def direct_pwm(block):
+        for item in block.get_all_blocks():
+            for variable in item.event_dict:
+                if variable.name == "omega_sw":
+                    item.event_dict[variable] = Const(2.0 * np.pi * 10000.0)
+            for variable in item.mode_dict:
+                if variable.name == "switching_enabled_mode":
+                    item.mode_dict[variable] = Const(1.0)
+                elif variable.name == "omega_sw_eff":
+                    item.mode_dict[variable] = Const(2.0 * np.pi * 10000.0)
+            for variable in item.init_eqs:
+                if variable.name == "switching_blend":
+                    item.init_eqs[variable] = Const(1.0)
+            item.procedural_logic = [entry for entry in item.procedural_logic
+                                     if entry.name not in ("startup_handover", "startup_carrier_handover")]
+
+    options = get_switched_converter_emt_options()
+    options.integration_method = method
+    options.simulation_time = 0.5e-3
+    options.time_step = 1e-6
+    problem = _build_switched_vsc_validation_problem(options, direct_pwm)
+    solver = JitSymbolicSolver(
+        problem=problem, t0=0.0, t_end=options.simulation_time, h=options.time_step,
+        method=options.integration_method, pred_method=DynamicIntegrationMethod.OdeEuler,
+        dense_threshold=0, verbose=False,
+    )
+    t, y, _, initialized, converged = solver.simulate(boundary_updater=problem)
+    assert initialized and converged
+    assert solver.get_last_runtime_stats()["failed_substeps"] == 0
+    model = problem.grid.vsc_devices[0].emt_model
+    iq = problem.get_var_idx(_find_name_in_block("i_q", model))
+    id_ = problem.get_var_idx(_find_name_in_block("i_d", model))
+    for cycle in range(5):
+        mask = (t >= cycle * 1e-4 - 1e-12) & (t < (cycle + 1) * 1e-4 - 1e-12)
+        assert abs(np.mean(y[mask, iq])) < 3e-4
+        assert abs(np.mean(y[mask, id_]) - y[0, id_]) < 3e-4
 
 
 def test_set_emt_model_connects_dc_line_terminal_voltages():

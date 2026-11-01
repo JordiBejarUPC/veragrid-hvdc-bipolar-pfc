@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-"""Sparse LU selection in the RMS Backward Euler solvers, the RMS driver and the small-signal pre-simulation.
+"""Sparse LU selection in the RMS Backward Euler solver, the RMS driver and the small-signal pre-simulation.
 
 The tests observe the solvers through explicit test objects (counting provider wrappers and a recording factory)
 passed through the public construction paths.
@@ -26,8 +26,6 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.Rms.initialization_rms import solve_rms_newton_correction
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import BackEulerImplicitIntegrationFullVec
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import BackEulerImplicitIntegrationVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
@@ -370,7 +368,7 @@ def _base_options(problem_type: RmsProblemTypes) -> RmsOptions:
 
 
 def _helper_solver(problem_type: RmsProblemTypes, provider: SparseLinearSolverBackendProvider
-                   ) -> BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec:
+                   ) -> BackEulerImplicitIntegration:
     """
     Build a fresh Base 2-bus problem of one type and its solver through RmsSimulationDriver._build_back_euler_solver.
 
@@ -387,7 +385,7 @@ def _helper_solver(problem_type: RmsProblemTypes, provider: SparseLinearSolverBa
     return driver._build_back_euler_solver(problem=problem, provider=provider)
 
 
-def _simulate(solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec) -> Mat:
+def _simulate(solver: BackEulerImplicitIntegration) -> Mat:
     """
     Run a solver and return its trajectory after checking convergence.
 
@@ -539,20 +537,20 @@ def test_newton_correction_native_provider_routes_both_branches() -> None:
     "problem_type, solver_class",
     [
         (RmsProblemTypes.PowerBalance, BackEulerImplicitIntegration),
-        (RmsProblemTypes.PowerBalanceVectorized, BackEulerImplicitIntegrationVec),
-        (RmsProblemTypes.PowerBalanceFullVectorized, BackEulerImplicitIntegrationFullVec),
+        (RmsProblemTypes.PowerBalanceVectorized, BackEulerImplicitIntegration),
+        (RmsProblemTypes.PowerBalanceFullVectorized, BackEulerImplicitIntegration),
     ],
 )
 def test_build_back_euler_solver_selects_class_and_passes_provider(problem_type: RmsProblemTypes, solver_class: type) -> None:
     """
-    The driver helper builds the solver class of the problem type with the driver options and the provider.
+    The driver helper builds the shared solver with the driver options and the provider.
 
     :param problem_type: RMS problem type.
     :param solver_class: Expected solver class.
     :return: None.
     """
     provider: SuperLUSparseBackendProvider = SuperLUSparseBackendProvider()
-    solver: BackEulerImplicitIntegration | BackEulerImplicitIntegrationVec | BackEulerImplicitIntegrationFullVec = _helper_solver(problem_type, provider)
+    solver: BackEulerImplicitIntegration = _helper_solver(problem_type, provider)
     options: RmsOptions = _base_options(problem_type)
     assert type(solver) is solver_class
     assert solver._sparse_solver_backend_provider is provider

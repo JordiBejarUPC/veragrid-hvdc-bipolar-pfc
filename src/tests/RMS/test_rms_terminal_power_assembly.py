@@ -25,13 +25,7 @@ from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized import (
-    BackEulerImplicitIntegrationFullVec,
-)
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import (
-    BackEulerImplicitIntegrationVec,
-)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
     RmsProblemDae,
     _evaluate_rms_runtime_parameter_value_from_events,
@@ -1731,7 +1725,7 @@ def test_renewable_current_host_uses_machine_base_in_power_balance() -> None:
     assert projected[
         problem.get_var_idx(renewable.rms_model.E(VarPowerFlowReferenceType.P))
     ] == pytest.approx(pf.gen_p[1] / grid.Sbase)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0.0, t_end=0.001, h=0.001, max_iter=25,
     )
     times: np.ndarray
@@ -1983,7 +1977,7 @@ def test_regca1_low_voltage_core_integrates_on_connected_polar_network() -> None
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=RmsEventsGroup())
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.002, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2080,7 +2074,7 @@ def test_renewable_partial_chain_integrates_current_limits_on_polar_network() ->
     assert problem._variable_parameters_values[qext_index] == pytest.approx(
         pf.gen_q[1] / renewable.Snom, abs=1.e-8,
     )
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.014, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2154,7 +2148,7 @@ def test_renewable_speed_mode_changes_network_power() -> None:
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.006, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2220,7 +2214,7 @@ def test_renewable_drive_train_feeds_reeca_speed_mode(initial_speed: float) -> N
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.05, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2286,7 +2280,7 @@ def test_renewable_pitch_drives_aerodynamic_shaft_power() -> None:
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.05, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2374,7 +2368,7 @@ def test_renewable_torque_controller_feeds_reeca_power_order(torque_mode: Wttqa1
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.03, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2440,7 +2434,7 @@ def test_renewable_pitch_controller_drives_aerodynamic_power(plant_enabled: bool
     ))
     problem: RmsProblemDaeVec = RmsProblemDaeVec(grid=grid, options=RmsOptions(), pf_results=pf)
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.05, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2497,7 +2491,7 @@ def test_reeca1_pref_slew_limits_connected_reference_steps() -> None:
     ))
     problem: RmsProblemDaeVec = RmsProblemDaeVec(grid=grid, options=RmsOptions(), pf_results=pf)
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.201, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2579,7 +2573,7 @@ def test_repca1_active_plant_path_feeds_connected_reeca1(
     ))
     problem: RmsProblemDaeVec = RmsProblemDaeVec(grid=grid, options=RmsOptions(), pf_results=pf)
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.08, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2670,7 +2664,7 @@ def test_repca1_reactive_plant_modes_feed_connected_reeca1(
     ))
     problem: RmsProblemDaeVec = RmsProblemDaeVec(grid=grid, options=RmsOptions(), pf_results=pf)
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.08, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2840,7 +2834,7 @@ def test_renewable_constant_pf_mode_tracks_active_power_on_connected_network() -
     assert problem._variable_parameters_values[angle_index] == pytest.approx(
         np.arctan2(pf.gen_q[1], pf.gen_p[1]), abs=1.e-8,
     )
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.012, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2891,7 +2885,7 @@ def test_renewable_coordinated_qv_mode_tracks_q_reference_on_connected_network()
         grid=grid, options=RmsOptions(), pf_results=pf,
     )
     problem.set_events_group(rms_events_group=group)
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.008, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -2945,7 +2939,7 @@ def test_renewable_local_voltage_mode_tracks_reference_on_connected_network() ->
     assert problem._variable_parameters_values[reference_index] == pytest.approx(
         abs(pf.voltage[1]) - .01, abs=1.e-8,
     )
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0., t_end=.008, h=.001, max_iter=25,
     )
     times: np.ndarray
@@ -3113,7 +3107,7 @@ def test_dae_constructors_preserve_legacy_vsc_power_coupling() -> None:
 
 
 def test_vectorized_integrators_use_supported_initial_projection() -> None:
-    """Exercise the shared algebraic projector through both vectorized solvers.
+    """Exercise the shared algebraic projector with both vectorized problems.
 
     A zero-macro-step run isolates initialization and cleanup while still
     dispatching the real ``rhs_algebraic`` projection interface selected by
@@ -3164,8 +3158,8 @@ def test_vectorized_integrators_use_supported_initial_projection() -> None:
     assert np.array_equal(partial_generic_jacobian, partial_vectorized_jacobian)
     assert np.any(np.abs(partial_vectorized_jacobian) > 0.0)
 
-    partial_solver: BackEulerImplicitIntegrationVec = (
-        BackEulerImplicitIntegrationVec(
+    partial_solver: BackEulerImplicitIntegration = (
+        BackEulerImplicitIntegration(
             problem=partial_problem,
             t0=0.0,
             t_end=0.0,
@@ -3200,8 +3194,8 @@ def test_vectorized_integrators_use_supported_initial_projection() -> None:
         pf_results=full_power_flow_results,
     )
     full_problem.set_events_group(rms_events_group=RmsEventsGroup())
-    full_solver: BackEulerImplicitIntegrationFullVec = (
-        BackEulerImplicitIntegrationFullVec(
+    full_solver: BackEulerImplicitIntegration = (
+        BackEulerImplicitIntegration(
             problem=full_problem,
             t0=0.0,
             t_end=0.0,
@@ -4121,7 +4115,7 @@ def test_rms_line_physical_shunt_power() -> None:
         grid=grid, options=RmsOptions(), pf_results=pf_results,
     )
     problem.set_events_group(rms_events_group=RmsEventsGroup())
-    solver: BackEulerImplicitIntegrationVec = BackEulerImplicitIntegrationVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0.0, t_end=0.0, h=1.0e-3, max_iter=25,
     )
     times: np.ndarray

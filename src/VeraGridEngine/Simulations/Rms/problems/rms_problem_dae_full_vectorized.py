@@ -619,6 +619,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_vp_gather_idx",
         "_cp_gather_idx",
         "_input_matrices_by_model",
+        "_implicit_gather_x",
+        "_implicit_gather_dx",
         "_model_algebraic_eq_start_idx",
         "_model_state_eq_start_idx",
         "_jac_algeb_col_off",
@@ -713,6 +715,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         # imput matrices by model for vectorization
         self._input_matrices_by_model: Dict[int, List[Vec]] = dict()
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
 
         # precomputed gather indices for vectorized input assembly
         self._x_gather_idx: Dict[int, np.ndarray] = dict()
@@ -1905,7 +1909,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         t0 = _tic()
         # here we iterate throurgh equivalence_dict and fill the self._rhs_by_types
         for model_type in self.equivalence_dict.keys():
-            if  self._algebraic_eqs_equiv_class_dict[model_type] or self._state_eqs_equiv_class_dict[model_type]:
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
 
                 rms_compiler = RMSCompilerVec(
                     variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
@@ -2160,6 +2165,12 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     (data, rows, np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32)))),
                     shape=(n_algebraic, n_algebraic),
                 )
+
+    def get_forced_event_times(self) -> list[float]:
+        """Include aligned symbolic parameter events from the active group."""
+        return sorted({float(event.time) for event in
+                       self._get_rms_events_for_group(self._active_events_group)
+                       if event.force_step_alignment})
 
     def get_next_forced_event_time(self, t_prev: float, t_target: float) -> Optional[float]:
         t_mode = _get_next_forced_mode_event_time(self._scheduled_mode_events, t_prev, t_target)
@@ -3779,6 +3790,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 pass
 
     def update_input_matrices_by_model(self, x: Vec, dx: Vec):
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
         _t0 = time.time()
         for model_type in self._rhs_algeb_fn_by_types.keys():
             self._input_matrices_by_model[model_type][0] = x[self._x_gather_idx[model_type]]
@@ -3981,6 +3994,27 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self.update_input_matrices_by_model(x=x, dx=dx)
         # Reuse the supported full-vectorized assembly without duplicating equations.
         return self.rhs_algebraic_vec(x=x, dx=dx)
+
+    def evaluate_rhs(self, x: Vec, dx: Vec):
+        """Gather once for both RHS blocks and record the Newton trial."""
+        self.update_input_matrices_by_model(x, dx)
+        self._implicit_gather_x = x
+        self._implicit_gather_dx = dx
+        algebraic = self.rhs_algebraic_vec(x, dx)
+        state = self.rhs_state_vec() if self.get_states_number() else None
+        return state, algebraic
+
+    def evaluate_jacobian_blocks(self, x: Vec, dx: Vec, h: float):
+        """Evaluate equation Jacobian blocks, reusing an identical RHS gather."""
+        reuse = x is self._implicit_gather_x and dx is self._implicit_gather_dx
+        self._implicit_gather_x = None
+        self._implicit_gather_dx = None
+        if not reuse:
+            self.update_input_matrices_by_model(x, dx)
+        if not self.get_states_number():
+            return None, None, None, self.get_j22_vec(x, dx, h)
+        return (self.get_j11_vec(h), self.get_j12_vec(h),
+                self.get_j21_vec(x, dx, h), self.get_j22_vec(x, dx, h))
 
     def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
         """Evaluate the algebraic Jacobian through the full-vectorized owner.
