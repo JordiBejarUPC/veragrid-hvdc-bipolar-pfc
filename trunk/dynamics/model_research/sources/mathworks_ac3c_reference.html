@@ -1,0 +1,1635 @@
+<!DOCTYPE html><html lang="en"><head><script nonce="KIt54vRq3R2m5mGEb8W7PsgB">window.mwDocMetadata = {"isLoggedIn":false,"exampleVersionSpec":["\u003e=25.1"],"isArchivedDoc":false,"release":"R2026b"};</script>
+	
+	<!-- Template Source Page: /content/mathworks/www/en/template-service/help/full-header-footer-offcanvas-bs5 -->
+	<!-- Template Source Env: stage -->
+	<!-- Template Last Modified: 2026-06-23T07:46:22-04:00 -->
+	
+	<meta charset="utf-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+	
+
+	<link rel="icon" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/favicon.20260806155224309.ico" type="image/x-icon"/>
+	<link rel="canonical" href="https://www.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+	
+	
+		<meta name="twitter:card" content="summary_large_image"/>
+		<meta name="twitter:site" content="@MathWorks"/>
+		
+		<meta name="twitter:image" content="https://www.mathworks.com/template-service/help/full-header-footer-offcanvas-bs5/_jcr_content/ogImageSecureUrl.adapt.1200.medium.jpg/1744384063106.jpg"/>
+		<meta property="og:image:url" content="https://www.mathworks.com/template-service/help/full-header-footer-offcanvas-bs5/_jcr_content/ogImageSecureUrl.adapt.1200.medium.jpg/1744384063106.jpg"/>
+		<meta property="og:image:secure_url" content="https://www.mathworks.com/template-service/help/full-header-footer-offcanvas-bs5/_jcr_content/ogImageSecureUrl.adapt.1200.medium.jpg/1744384063106.jpg"/>
+	
+	<meta property="og:url" content="https://www.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<meta property="og:description" content="The SM AC3C block implements a synchronous machine (SM) AC3C excitation system model in conformance with IEEE Std 421.5-2016 [1]."/>
+	<meta property="og:title" content="SM AC3C - Discrete- or continuous-time synchronous machine AC3C or AC3A excitation system including an automatic voltage regulator and an exciter - Simulink"/>
+	<meta property="og:type" content="website"/>
+	
+
+	
+
+	<script nonce="KIt54vRq3R2m5mGEb8W7PsgB"> (function() { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.classList.add('mw-theme-dark'); } else { document.documentElement.classList.add('mw-theme-light'); } })();	</script>
+	
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/webvitals.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+
+	
+	
+
+	
+	
+	
+
+	
+
+	
+	
+		
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/bootstrap5.min.20260806155224309.css" type="text/css"/>
+
+
+
+		
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5.min.20260806155224309.css" type="text/css"/>
+
+
+
+	
+	
+	
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/offcanvasv5.min.20260806155224309.css" type="text/css"/>
+
+
+
+	
+
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-300.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-400.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-500.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-italic-700.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-300.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-400.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-500.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/roboto/roboto-latin-normal-700.20260806155224309.woff2" rel="preload" as="font" type="font/woff2" crossorigin=""/>
+	<link href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/fonts/mathworks.20260806155224309.woff" rel="preload" as="font" type="font/woff" crossorigin=""/>
+
+	
+		
+		<script nonce="KIt54vRq3R2m5mGEb8W7PsgB">(function(g,b,d,f){(function(a,c,d){if(a){var e=b.createElement("style");e.id=c;e.innerHTML=d;a.appendChild(e)}})(b.getElementsByTagName("head")[0],"at-body-style",d);setTimeout(function(){var a=b.getElementsByTagName("head")[0];if(a){var c=b.getElementById("at-body-style");c&&a.removeChild(c)}},f)})(window,document,"[class*='personalization-container']:not([id^='web-application']) {opacity: 0 !important}",1E3);</script> <script src="//assets.adobedtm.com/d0cc0600946eb3957f703b9fe43c3590597a8c2c/satelliteLib-e8d23c2e444abadc572df06537e2def59c01db09.js" async="" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+	
+	
+
+	
+
+	
+
+	<title>SM AC3C - Discrete- or continuous-time synchronous machine AC3C or AC3A excitation system including an automatic voltage regulator and an exciter - Simulink
+</title>
+	
+
+
+
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/jquery.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script><script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/jquery-migrate.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<meta xmlns="http://www.w3.org/1999/xhtml" http-equiv="Content-Script-Type" content="text/javascript"/>
+
+<link xmlns="http://www.w3.org/1999/xhtml" href="/help/releases/R2026b/includes/web/css/doc_center.css" rel="stylesheet" type="text/css"/>
+<link xmlns="http://www.w3.org/1999/xhtml" href="/help/releases/R2026b/includes/web/css/doc_center_localnav.css" rel="stylesheet" type="text/css"/>
+
+<script src="/help/releases/R2026b/includes/shared/equationrenderer/release/MathRenderer.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/l10n.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/docscripts.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/f1help.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/mw.imageanimation.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/jquery.highlight.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/product/scripts/underscore-min.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+<script xmlns="http://www.w3.org/1999/xhtml" src="/help/releases/R2026b/includes/shared/scripts/localstorage.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+<script src="/help/releases/R2026b/includes/web/scripts/overload.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/helpservices.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/product/scripts/productfilter.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/matlab_dialog_shared.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<link href="/help/releases/R2026b/includes/shared/highlight/styles/mwdochighlight.min.css" rel="stylesheet" type="text/css"/>
+<script src="/help/releases/R2026b/includes/shared/highlight/highlight.min.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<link href="/help/releases/R2026b/includes/web/css/doc_center_print.css" rel="stylesheet" type="text/css" media="print"/>
+
+<script src="/matlabcentral/jscript/userarea-typeahead-v1.js" defer="" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+  <script type="text/javascript" nonce="KIt54vRq3R2m5mGEb8W7PsgB">
+    document.addEventListener("DOMContentLoaded", function () {
+      const possibleSelectors = ['#query','#inpage_query'];
+      possibleSelectors.forEach(selector => {
+        const inputElement = document.querySelector(selector);
+        if (inputElement) {
+          const customElement = document.createElement('userarea-typeahead');
+          customElement.setAttribute('input-selector', selector);
+          customElement.setAttribute('collection', 'documentation');
+          customElement.setAttribute('app-label', 'Documentation');
+          customElement.setAttribute('env', 'prod');
+          customElement.setAttribute('site-language', 'en');
+          customElement.setAttribute('blank-state', 'true');
+          document.body.appendChild(customElement);
+        }
+      });
+    });
+</script> 
+	<meta name="robots" content="all"/><meta name="description" content="The SM AC3C block implements a synchronous machine (SM) AC3C excitation system model in conformance with IEEE Std 421.5-2016 [1]."/><style>#localnav:has(.alert) { height:calc(44px + 36px); padding-top:36px; }
+			#localnav .alert { width: 100%; padding-top:2px; padding-right:5px; padding-bottom:2px; border-top:none; border-left:none; border-right:none; border-radius:0; display:flex; align-items:center; flex-direction:row; flex-wrap:nowrap; gap:7px; position:absolute; top:0; z-index:2;  }
+			#localnav .alert p { margin-bottom:0; }
+			#localnav .alert-dismissible .btn-close { margin-left:auto; position:relative; }</style><link rel="alternate" hreflang="x-default" href="https://www.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="de" href="https://de.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="en" href="https://www.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="es" href="https://la.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="fr" href="https://fr.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="it" href="https://it.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="ja" href="https://jp.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="ko" href="https://kr.mathworks.com/help/simscape-electrical/ref/smac3c.html"/>
+	<link rel="alternate" hreflang="zh" href="https://ww2.mathworks.cn/help/simscape-electrical/ref/smac3c.html"/></head>
+
+
+
+	<body id="template_offcanvas" class="site_lang_en templateservice offcanvas_fixed
+		  
+		  
+		  
+		  
+ 		  
+		  -has_usernav
+		  -is_full_header
+		  
+		  " data-cid="helpcenter">
+		<a class="skip_link visually-hidden-focusable" href="#main">Skip to content</a>
+
+		
+		
+
+
+	<div class="sticky-top" id="sticky_container">
+		
+
+	<header class="-has_matrix
+					 -has_mwa
+					 -has_store
+					 -has_topnav
+					 -has_subnav
+					 ">
+		<nav class="navbar navbar-expand-lg" aria-label="Main navigation">
+			<div class="container-fluid container-lg">
+				<div class="d-lg-flex flex-row align-items-center" id="header_content_container">
+					<a class="navbar-brand d-inline-flex" href="/?s_tid=user_nav_logo">
+						
+						<img src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo-membrane.20260806155224309.svg" class="mw_logo" alt="MathWorks" width="34" height="30"/>
+					</a>
+
+					<div class="sectionHead sectionhead containsResourceName resourceClass-sectionhead">
+
+
+	<p class="d-inline-flex d-lg-none h1">
+		<a class="add_cursor_pointer" href="/help/?s_tid=user_nav_help">MATLAB Help Center</a>
+		
+	</p>
+	
+
+
+
+
+</div>
+
+
+					<div class="d-flex d-lg-none" id="global_mobile_actuator_container_search">
+						<button class="navbar-toggler btn collapsed" id="global_search_mobile_actuator" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#global_search_mobile" data-bs-target="#global_search_mobile" aria-controls="global_search_mobile" aria-expanded="false" aria-label="Toggle Search">
+							<span class="icon-search"></span>
+						</button>
+					</div>
+					<div class="navbar-collapse collapse" id="global_search_mobile">
+						<div id="global_search_mobile_placeholder"></div>
+						<div id="global_search_container">
+							<div class="sectionHeadSearchBox sectionheadsearchbox containsResourceName resourceClass-sectionheadsearchbox">
+
+	
+
+	
+		
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/sectionheadsearchbox/bs5.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+		
+		
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/typeahead.min.20260806155224309.css" type="text/css"/>
+
+
+
+		
+		
+		
+			
+		
+		<form name="search" id="site_search" class="site_search" action="/search/user-center" method="get" data-release="R2026b" data-language="en">
+			<div class="input-group">
+				<label id="search-mathworks" class="visually-hidden" for="query">Search or ask a question</label>
+				<input type="hidden" name="c[]" id="site_search_collection" value="usercenter" disabled=""/>
+				<input type="search" name="q" id="query" class="form-control conjoined_search" aria-autocomplete="list" autocomplete="off" role="combobox" aria-controls="search_suggestions" aria-haspopup="listbox" aria-expanded="true" aria-activedescendant="" placeholder="Search or ask a question" data-site-domain="www" data-site-language="en" data-typeahead-proxy-url="https://services.mathworks.com/typeahead" data-typeahead-type="basic" data-typeahead-result-count="10" data-label-suggestions="Suggestions" data-label-see-all-results="See all results" aria-labelledby="search-mathworks"/>
+				<button type="button" id="clearsearch" class="btn btn_color_blue btn-outline icon-remove visually-hidden-focusable" aria-label="Clear search"></button>
+				
+				
+				<button type="submit" id="searchbutton" class="btn btn_color_blue btn-outline icon-search" aria-label="Search"></button>
+			</div>
+		</form>
+	
+
+	
+
+</div>
+
+						</div>
+					</div>
+
+
+					<div class="d-flex d-lg-none" id="global_mobile_actuator_container_navigation">
+						<button class="navbar-toggler collapsed btn" id="global_navigation_mobile_actuator" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#global_navigation" data-bs-target="#global_navigation" aria-controls="global_navigation" aria-expanded="false" aria-label="Toggle Main Navigation">
+							<span class="icon-menu-full"></span>
+						</button>
+					</div>
+					<div class="collapse navbar-collapse" id="global_navigation">
+						
+						<div class="topNavigation topnavigation containsResourceName resourceClass-topnavigation">
+
+
+
+	<ul class="navbar-nav flex-grow-1 align-items-lg-center mb-0">
+		
+		
+			<li class="nav-item dropdown" id="globalnav_item_helpcenter">
+				
+	
+	
+	
+
+	
+
+	<a class="nav-link active " href="/help/?s_tid=user_nav_help">
+
+		
+
+		
+			
+			MATLAB Help Center</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+			<li class="nav-item dropdown" id="globalnav_item_community">
+				
+	
+	
+	
+
+	
+
+	<a class="nav-link " href="/matlabcentral/?s_tid=user_nav_community">
+
+		
+
+		
+			
+			Community</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+			<li class="nav-item dropdown" id="globalnav_item_learning">
+				
+	
+	
+	
+
+	
+
+	<a class="nav-link " href="https://matlabacademy.mathworks.com/?s_tid=user_nav_learning">
+
+		
+
+		
+			
+			Learning</a>
+
+		
+		
+	
+
+				
+			</li>
+		
+
+		
+		<li class="nav-item  -alignment_lg_end" id="globalnav_item_matlab">
+			
+			
+
+			
+	
+	
+	
+
+	
+
+	<a class="not-logged-in btn btn_color_blue d-block d-lg-inline-flex " data-link="lead" data-offertype="trial" href="/campaigns/products/trials.html?prodcode=ML&amp;s_tid=user_nav_getml" style="display:none !important;">
+
+		
+
+		
+			
+			Get MATLAB</a>
+
+		
+		
+	
+
+			
+	
+	
+	
+
+	
+
+	<a class="logged-in btn btn_color_blue d-block d-lg-inline-flex " data-link="lead" data-offertype="trial" href="/campaigns/products/trials.html?prodcode=ML&amp;s_tid=user_nav_getml" style="display:none !important;">
+
+		
+
+		
+			
+			MATLAB</a>
+
+		
+		
+	
+
+
+		</li>
+
+		
+		
+			<li class="nav-item dropdown -alignment_lg_end" id="globalnav_item_mwa">
+				<a aria-label="Sign In to Your MathWorks Account" class="nav-link headernav_login mwa-nav_login" href="#" id="mwanav_item_login" style="display: none;">
+					Sign In
+				</a>
+
+				<a aria-expanded="false" class="nav-link headernav_logout dropdown-toggle" data-bs-toggle="dropdown" data-toggle="dropdown" href="#" id="mwanav_actuator" role="button" style="display: none;" title="Access your MathWorks Account">
+					<span class="mwanav_avatar mwa_image_drop_down"></span>
+					<span class="mobile_account_name visually_hidden_xxl visually_hidden_xl visually_hidden_lg hidden-md hidden-lg"></span>
+				</a>
+				<ul class="dropdown-menu dropdown-menu-lg-end" id="mwanav_dropdown_menu">
+					<li id="mwanav_item_account"><a class="mwa-account dropdown-item">My Account</a></li>
+					<li id="mwanav_item_community"><a class="mwa-community-profile dropdown-item">My Community Profile</a></li>
+					<li id="mwanav_item_associate"><a class="mwa-link-license dropdown-item">Link License</a></li>
+					<li><hr class="dropdown-divider"/></li>
+					<li id="mwanav_item_logout"><a class="mwa-logout dropdown-item">Sign Out</a></li>
+				</ul>
+			</li>
+		
+
+		
+
+		
+
+		<li class="nav-item d-block d-lg-none" id="globalnav_item_mobile_cta_support">
+			
+	
+	
+	
+
+	
+
+	<a class="nav-link " href="/support/contact_us.html" id="mobile_cta_support">
+
+		
+
+		
+			<span class="icon-phone"></span>
+			Contact MathWorks Support</a>
+
+		
+		
+	
+
+		</li>
+
+		<li class="nav-item d-block d-lg-none" id="globalnav_item_mobile_cta_corporate">
+			
+	
+	
+	
+
+	
+
+	<a class="nav-link " href="/" id="mobile_cta_corporate">
+
+		
+
+		
+			<span class="icon-membrane"></span>
+			Visit mathworks.com</a>
+
+		
+		
+	
+
+		</li>
+
+		<li class="nav-item dropdown d-none d-lg-block -alignment_lg_end" id="globalnav_item_search">
+			<a aria-expanded="false" aria-label="Search" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" data-toggle="dropdown" href="#" role="button"><span class="icon-search"></span></a>
+			<div class="dropdown-menu">
+				<div class="container-lg">
+					<div class="row align-items-center">
+						
+						
+							<div class="col">
+								<div id="global_search_desktop_placeholder"></div>
+							</div>
+						
+					</div>
+				</div>
+			</div>
+		</li>
+
+		<li class="nav-item d-none d-lg-block -alignment_lg_end" id="globalnav_item_matrix">
+			<mw-matrix lang="en" tier="DOTCOM" env="prod" bsversion="bs5" class="nav-link" host="https://www.mathworks.com"></mw-matrix>
+		</li>
+	</ul>
+
+
+	
+
+
+</div>
+
+					</div>
+				</div>
+
+				
+			</div>
+		</nav>
+	</header>
+
+
+
+		
+		
+		
+	</div>
+
+
+
+
+
+		
+<div id="offcanvas_container">
+	
+
+	<div class="collapse collapse-horizontal" id="offcanvas_menu" data-offcanvas-id="helpcenter-offcanvas">
+		<button class="btn collapsed" id="offcanvas_actuator" type="button" data-bs-toggle="collapse" data-bs-target="#offcanvas_menu" aria-expanded="false" aria-controls="offcanvas_menu">
+			<span class="icon-offcanvas-menu"><span class="visually-hidden">Off-Canvas Navigation Menu Toggle</span></span> <span class="offcanvas_actuator_label" aria-hidden="true">Contents</span>
+		</button>
+		<div id="offcanvas_menu_content"><nav class="offcanvas_nav" role="navigation">
+<div class="search_refine_v4 -presentation_browse">
+<div id="facets_area">
+<div class="personalization-container" id="web-application-offcanvas-container">
+<ol itemscope="" itemtype="https://schema.org/BreadcrumbList" class="nav_breadcrumb list-unstyled" id="ul_left_nav_ancestors">
+  <li itemscope="" itemtype="http://www.schema.org/ListItem" itemprop="itemListElement">
+	  <a href="/help/index.html?s_tid=CRUX_lftnav" itemprop="item">
+      <span itemprop="name">Documentation Home</span>
+		</a>
+    <meta itemprop="position" content="1"/>
+	</li>
+</ol>
+<ol itemscope="" itemtype="https://schema.org/BreadcrumbList" class="nav_breadcrumb list-unstyled" id="ul_left_nav_productgroups">
+<li itemscope="" itemtype="http://schema.org/ListItem" itemprop="itemListElement">
+	<a href="/help/overview/physical-modeling.html?s_tid=hc_product_group_bc" itemprop="item">
+    <span itemprop="name">Physical Modeling</span>
+	</a>
+  <meta itemprop="position" content="1"/>
+</li></ol><ol itemscope="" itemtype="https://schema.org/BreadcrumbList" class="nav_disambiguation list-unstyled"><li itemscope="" itemtype="http://schema.org/ListItem" itemprop="itemListElement">
+						<a href="../index.html?s_tid=CRUX_lftnav" id="index" itemprop="item">
+              <span itemprop="name">Simscape
+            Electrical</span>
+            </a>
+            <meta itemprop="position" content="1"/>
+					</li><li itemscope="" itemtype="http://schema.org/ListItem" itemprop="itemListElement">
+						<a href="../control.html?s_tid=CRUX_lftnav" id="bvbv4ds" itemprop="item">
+              <span itemprop="name">Control</span>
+            </a>
+            <meta itemprop="position" content="2"/>
+					</li><li itemscope="" itemtype="http://schema.org/ListItem" itemprop="itemListElement">
+						<a href="../sm-control.html?s_tid=CRUX_lftnav" id="mw_99b73db6-d76e-480a-9696-6fd47cb7e1e4" itemprop="item">
+              <span itemprop="name">SM Control</span>
+            </a>
+            <meta itemprop="position" content="3"/>
+					</li></ol><ul class="nav_scrollspy nav list-unstyled" id="nav_scrollspy" aria-label="On this page">
+	<li class="nav_scrollspy_function nav-item notranslate">
+    <a class="intrnllnk" href="#doc_center_content" style="color: inherit; text-decoration: none;">SM AC3C</a>
+	</li>
+
+<li class="nav_scrollspy_title" id="SSPY810-refentry">On this page</li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_29663eb8-12a0-42e9-9f0f-b20a3b00c19a">Description</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_3375c9ad-d1e4-498a-957c-edc7a808a46a">Current Compensator and Voltage Measurement Transducer</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_8c9bded8-123a-46ee-8052-63a1f9e6389e">Excitation Control Elements</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_27dfccd9-1d08-4a39-b174-373c1b26a2b1">Field Current Limiters</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_affc4ef7-849c-47bb-9f7e-473e48121918">AC Rotating Exciter</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_2b35998d-4c93-4c2f-b88d-55a54730f09d">AC3A Model</a></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_69c9f81f-bc84-4781-854d-007d254a1db1">Ports</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_4059d1d4-be03-4768-be72-69870e833ebc">Input</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_89b850c0-4010-4598-8f25-7d46de01f487">V_REF</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_780da9c7-3426-417d-8f0a-28278268d866">V_S</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_ce3c3153-276d-4f90-bf87-e4738aa792e7">V_T</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_88510559-2ae5-4fcf-a725-c68339c3f8d4">I_T</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_eeb7f5e1-17e1-4949-961c-0c777de6b027">V_OEL</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_4f71d790-9554-4e58-a6e9-c705fd4fad86">V_UEL</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1">V_SCLsum</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d">V_SCLoel</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630">V_SCLuel</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_7fff2e02-4880-4a20-8f16-28e4eb20810d">Ifd_pu</a></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_0528aa3e-b0b3-4f9a-aff3-288a937740fe">Output</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c">Efd_pu</a></li></ul></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_af3f3f18-4fb9-4cd9-8504-c5bead3daf10">Parameters</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_541f754b-7745-4ef2-836f-dda9a12d03ba">General</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e">Initial field voltage, Efd0 (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e">Sample time (-1 for inherited)</a></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_5fcca59c-39be-4580-975c-8d3736fe7bd6">Pre-Control</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b">Resistive component of load compensation, R_C (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_9d13fb13-d316-4451-9115-b3e06845601e">Reactance component of load compensation, X_C (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_b93dbc8b-460f-4ef4-869d-dc74b508744f">Regulator input filter time constant, T_R (s)</a></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_b9e30e09-84e4-4451-89a3-1acd5b427986">Control</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b">Voltage regulator proportional gain, K_PR (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4">Voltage regulator integral gain, K_IR (pu/s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a">Voltage regulator derivative gain, K_DR (pu.s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_f42d6585-b4bf-4905-9d8e-149d9cc02350">Lag time constant for derivative channel of PID controller, T_DR (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_0bd017e5-1860-4d00-a5e6-e33891552d10">Maximum PID regulator output, V_PIDmax (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_655da0ab-185f-494d-9860-67eb46971e1a">Minimum PID regulator output, V_PIDmin (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00">Regulator denominator (lag) time constant, T_B (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_39f85d4c-f509-4780-bde1-425d5065ecbc">Regulator numerator (lead) time constant, T_C (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc">Regulator output gain, K_A (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_30dc8446-36e8-4acb-935f-f0d4518aa46e">Regulator output time constant, T_A (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_bd795d7e-b540-4088-ad7e-493034bb2935">Maximum regulator output, V_Amax (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667">Minimum regulator output, V_Amin (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_100c6557-e643-4294-a581-ac68b7b6d908">Rate feedback time constant, T_F (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_030be26e-b92c-4573-b7aa-703988d03456">Value of EFD at which feedback gain changes, E_FDN (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_5383af53-cd89-45cd-928c-438e79170c6f">Rate feedback excitation system stabilizer gain, K_F (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_f72ed859-3ce8-4225-a20b-20071f0de851">Rate feedback excitation system stabilizer gain, K_N (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_f916f3dc-057e-43b4-8153-bfee7327e9a4">Alternate OEL input locations (V_OEL)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_2d019b08-d30a-42f4-bd64-6bae120e7938">Alternate UEL input locations (V_UEL)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f">Alternate SCL input locations (V_SCL)</a></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_4258abd6-3d04-44ba-b4fd-b20e43ef1e71">Exciter</a><ul class="nav"><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b">Exciter field proportional constant, K_E (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_0b70cfd9-b671-4336-8047-0c24402cff29">Exciter field time constant, T_E (s)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3">Rectifier loading factor proportional to commutating reactance, K_C (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_2db0c14a-83a3-421c-8896-b748d1d12850">Demagnetizing factor, function of exciter alternator reactances, K_D (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_798b18ac-7644-4972-8df8-4dac15eed2be">Exciter output voltage for saturation factor S_E(E_1), E_1 (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a">Exciter saturation factor at exciter output voltage E_1, S_E(E_1) (1)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3">Exciter output voltage for saturation factor S_E(E_2), E_2 (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_fc1f54bc-7da9-450e-be87-d85d367cb730">Exciter saturation factor at exciter output voltage E_2, S_E(E_2) (1)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_f76895fb-24f6-4267-89ba-f8983e742f9f">Gain associated with regulator and alternator field power supply, K_R (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936">Minimum exciter voltage output, V_Emin (pu)</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_343a0fdf-67d4-4262-8aa2-7da723764c64">Exciter field current limit, V_FEmax (pu)</a></li></ul></li></ul></li><li class="nav-item"><a class="intrnllnk nav-link" href="#References">References</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#refsect-extended-capabilities">Extended Capabilities</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_caa46375-80b3-419d-97ca-5e69585dd956_vh">Version History</a></li><li class="nav-item"><a class="intrnllnk nav-link" href="#mw_caa46375-80b3-419d-97ca-5e69585dd956_seealso">See Also</a></li></ul></div>
+</div>
+</div>
+</nav>
+			<div class="sidebar parsys containsResourceName resourceClass-parsys"><div class="targetcontainer containsResourceName resourceClass-targetcontainer section">
+
+
+
+<div class="personalization-container " id="web-application-offcanvas-container">
+	<div><div class="targetContent parsys containsResourceName resourceClass-parsys">
+</div>
+</div>
+</div></div>
+
+</div>
+
+		</div>
+		
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/offcanvasv5.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+	</div>
+
+
+	<div id="offcanvas_body_container">
+		<div id="offcanvas_body" class=" -has_stickynav">
+			
+			<div class="introParsys parsys containsResourceName resourceClass-parsys">
+</div>
+
+			<div class="content_container p-0" id="content_container">
+				<div class="container-fluid container-lg">
+					<div class="row">
+						<div class="col" id="offcanvas_fixed_menu_container"> </div>
+						<div class="col" id="offcanvas_content_container">
+							
+
+	
+	<div class="localnav" id="localnav">
+		<div class="localnav_container">
+			<div class="container-fluid container-lg">
+				<div class="row">
+					<div class="col-12">
+						<nav class="navbar navbar-expand-lg" aria-label="Local Navigation">
+							<button class="navbar-toggler" type="button" id="localnav_actuator" data-toggle="collapse" data-bs-toggle="collapse" data-target="#local_navigation" data-bs-target="#local_navigation" aria-controls="localnav" aria-expanded="false" aria-label="Toggle navigation"><span class="icon-kebab"></span></button>
+							<div class="collapse navbar-collapse" id="local_navigation">
+								<div class="localNavigation localnav containsResourceName resourceClass-localnav">
+
+
+
+	
+	<ul class="navbar-nav  crux_resource_list crux_browse" id="localnav_navbar">
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_documentation">
+		<a class="nav-link active" data-id="" href="/help/simscape-electrical/sm-control.html?s_tid=CRUX_topnav">
+			Documentation
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_examples">
+		<a class="nav-link " data-id="" href="/help/simscape-electrical/examples.html?s_tid=CRUX_topnav&amp;category=sm-control">
+			Examples
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_function">
+		<a class="nav-link " data-id="" href="/help/simscape-electrical/referencelist.html?type=function&amp;s_tid=CRUX_topnav&amp;category=sm-control">
+			Functions
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_block">
+		<a class="nav-link " data-id="" href="/help/simscape-electrical/referencelist.html?type=block&amp;s_tid=CRUX_topnav&amp;category=sm-control">
+			Blocks
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_app">
+		<a class="nav-link " data-id="" href="/help/simscape-electrical/referencelist.html?type=app&amp;s_tid=CRUX_topnav&amp;category=sm-control">
+			Apps
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_video">
+		<a class="nav-link " data-id="" href="/support/search.html?fq%5B%5D=asset_type_name:video&amp;fq%5B%5D=category:simscape-electrical/sm-control&amp;page=1&amp;s_tid=CRUX_topnav">
+			Videos
+	    </a>
+	</li>
+
+	<li class="nav-item crux_resource" data-nav-id="crux_nav_answers">
+		<a class="nav-link " data-id="" href="/support/search.html?fq%5B%5D=asset_type_name:answer&amp;fq%5B%5D=category:simscape-electrical/sm-control&amp;page=1&amp;s_tid=CRUX_topnav">
+			Answers
+	    </a>
+	</li>
+</ul>
+
+
+
+
+</div>
+
+							</div>
+						</nav>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+
+							<div id="offcanvas_focus_actuator" tabindex="0" class="d-block d-md-none"><span class="visually-hidden">Main Content</span></div>
+							
+
+<main id="main" tabindex="-1">
+	
+	<section><div class="mainParsys parsys containsResourceName resourceClass-parsys"><div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+
+<style>
+#global_search_container > .sectionHeadSearchBox:has(#suggestions) { 
+    align-items: flex-end;
+    
+    #search_scope_doc { width:100%; max-width:540px; }
+}
+</style>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+
+<style>
+@media (max-width:991.98px) {
+
+    #localnav .nav-item:not(:first-child) .nav-link { padding-left:24px !important; }
+    #localnav .dropdown-menu .dropdown-item { padding-left:calc(var(--bs-dropdown-item-padding-x) * 3); }
+
+}
+</style>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+	
+	
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/akamai.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/enhancedchat.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+
+
+
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+
+<style>
+@media (max-width: 991.98px) {
+    #localnav_actuator { width:auto !important; padding-left:10px !important; display: flex !important; align-items:center !important; flex-direction: row-reverse !important; justify-content:center !important; }
+    #localnav_actuator:after { padding-right:5px; content:"Resources"; font-size:14px; white-space:nowrap; }
+    #localnav_actuator .icon-kebab { position:relative; top:-1px; }
+    #localnav_actuator .icon-kebab:before { content: "\e60f" !important; font-size:16px; }
+}
+</style>
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+	
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/mathworks-aem.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/searchrefine.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/panel.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/card.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/search.min.20260806155224309.css" type="text/css"/>
+
+
+
+	
+
+
+
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+	
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/form.min.20260806155224309.css" type="text/css"/>
+
+
+
+	
+
+
+
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/nuggets.min.20260806155224309.css" type="text/css"/>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/handlebars.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/nuggets.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+	
+	
+
+
+
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+
+
+
+	
+	
+
+
+
+</div>
+<div class="cssjs containsResourceName section resourceClass-cssjs">
+
+
+
+
+
+	
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/accordion.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/alert.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/band.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/blockquote.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/image.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/inpagenav.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/table.min.20260806155224309.css" type="text/css"/>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/accordion.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/panel.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+	
+	
+
+
+
+</div>
+<div class="targetcontainer containsResourceName resourceClass-targetcontainer section">
+
+
+
+<div class="personalization-container " id="web-application-body-container">
+
+
+
+
+
+
+<section xmlns="http://www.w3.org/1999/xhtml" id="doc_center_content" itemprop="content" lang="en" data-language="en" data-bs-spy="scroll" data-bs-target="#nav_scrollspy"><div id="pgtype-ref"><div class="block_ref"><span id="mw_caa46375-80b3-419d-97ca-5e69585dd956" class="anchor_target"></span><div class="d-flex justify-content-between align-items-baseline title_with_release_mark"><h1 class="r2026b notranslate" itemprop="title"><span class="refname">SM AC3C</span></h1><span class="add_font_release_mark"><strong>R</strong>2026<strong>b</strong></span></div><div class="doc_topic_desc"><div class="purpose_container"><p itemprop="purpose">Discrete- or continuous-time synchronous machine AC3C or AC3A excitation system
+			including an automatic voltage regulator and an exciter</p><div class="switch"><a href="javascript:void(0);" id="expandAllPage">expand all in page</a></div></div></div><div class="d-flex"><div class="align-self-center me-3"><div class="function_icons"><ul class="list-unstyled"><li class="add_cursor_pointer" data-bs-toggle="modal" data-bs-target="#block_info_modal" data-title="SM AC3C block" data-src="sm_ac3c_ic.png" aria-label="Click for more information"><img itemprop="thumbnailUrl" src="sm_ac3c_ic.png" alt="SM AC3C block" height="179" width="172"/><span class="icon-help add_font_color_white add_background_color_mediumgray function_icon_zoom"></span></li></ul></div><div class="modal fade" id="block_info_modal" tabindex="-1" role="dialog" aria-labelledby="block-info-modal-title"><div class="modal-dialog" role="document"><div class="modal-content"><div class="modal-header"><h2 class="modal-title remove_border" id="block-info-modal-title">SM AC3C block</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="d-flex justify-content-center mb-3"><img src="sm_ac3c_ic.png" id="block_info_image" alt="SM AC3C block icon"/></div><p id="block_info_instruction">To add a block to a model, double-click the canvas and start typing the block name. Then, select the block from the list.</p></div></div></div></div></div><div class="flex-grow-1 align-self-center"><div class="library_path_container"><p><strong>Libraries:</strong><br/>
+<span class="library_path">
+      Simscape / 
+      Electrical / 
+      Control / 
+      SM Control
+   </span></p></div></div></div><div id="mw_29663eb8-12a0-42e9-9f0f-b20a3b00c19a_div" class="refsect1 description"><h2 id="mw_29663eb8-12a0-42e9-9f0f-b20a3b00c19a">Description</h2><div class="cshsummary" id="csh_mw_caa46375-80b3-419d-97ca-5e69585dd956"><p>The <span class="block">SM AC3C</span> block implements a synchronous machine (SM) AC3C excitation
+			system model in conformance with IEEE Std 421.5-2016 <a class="intrnllnk" href="smac3c.html#mw_00c54c82-8d2a-4acd-be33-7bdf3b508aa9">[1]</a>. You can also use the
+				<span class="block">SM AC3C</span> block to implement an AC3A model from previous versions of
+			IEEE Std 421.5 <a class="intrnllnk" href="smac3c.html#mw_beaf2ae4-f379-4624-8b11-031644d0c5f6">[2-3]</a>. For more
+			information about implementing an AC3A model, see <a class="intrnllnk" href="smac3c.html#mw_2b35998d-4c93-4c2f-b88d-55a54730f09d">AC3A Model</a>.</p><p>Use this block to model the control and regulation of the field voltage of a
+			synchronous machine that operates as a generator using an AC rotating exciter.</p></div><p>You can switch between continuous and discrete implementations of the block by using the
+				<strong class="guilabel">Sample time (-1 for inherited)</strong> parameter. To configure the
+			integrator for continuous time, set the <strong class="guilabel">Sample time (-1 for
+				inherited)</strong> property to <code class="literal">0</code>. To configure the integrator
+			for discrete time, set the <strong class="guilabel">Sample time (-1 for inherited)</strong> property
+			to a positive, nonzero value, or to <code class="literal remove_text_wrapping">-1</code> to inherit the sample time
+			from an upstream block.</p><p>The <span class="block">SM AC3C</span> block is made up of four major components:</p>
+<div class="itemizedlist"><ul><li><p>The Current Compensator modifies the measured terminal voltage as a
+						function of terminal current.</p></li><li><p>The Voltage Measurement Transducer simulates the dynamics of a terminal
+						voltage transducer using a low-pass filter.</p></li><li><p>The Excitation Control Elements component compares the voltage transducer
+						output with a terminal voltage reference to produce a voltage error. This
+						voltage error is then passed through a voltage regulator to produce the
+						exciter field voltage.</p></li><li><p>The AC Rotating Exciter models the AC rotating exciter, which produces a
+						field voltage that is applied to the controlled synchronous machine. The
+						block also feeds the exciter field current (which is given the standard
+						symbol <em class="varname">V<sub>FE</sub></em>) back to the excitation
+						system.</p></li></ul></div><p>
+This diagram shows the overall structure of the AC3C excitation system
+				model:</p>
+<div class="informalfigure"><div id="d127e324503" class="mediaobject"><p><img src="sm_ac3c_01.png" height="185" width="872"/></p></div></div><p>In the diagram:</p>
+<div class="itemizedlist"><ul><li><p><em class="varname">V<sub>T</sub></em> and
+								<em class="varname">I<sub>T</sub></em> are the measured
+						terminal voltage and current of the synchronous machine.</p></li><li><p><em class="varname">V<sub>C1</sub></em> is the current-compensated
+						terminal voltage.</p></li><li><p><em class="varname">V<sub>C</sub></em> is the filtered,
+						current-compensated terminal voltage.</p></li><li><p><em class="varname">V<sub>REF</sub></em> is the reference terminal
+						voltage.</p></li><li><p><em class="varname">V<sub>S</sub></em> is the power system
+						stabilizer voltage.</p></li><li><p><em class="varname">E<sub>FE</sub></em> and
+								<em class="varname">V<sub>FE</sub></em> are the exciter field
+						voltage and current, respectively.</p></li><li><p><em class="varname">E<sub>FD</sub></em> and
+								<em class="varname">I<sub>FD</sub></em> are the field voltage
+						and current, respectively.</p></li></ul></div><p>
+</p><p>The following sections describe each of the major parts of the block in detail.</p><div id="mw_3375c9ad-d1e4-498a-957c-edc7a808a46a_div" class="refsect2"><h3 id="mw_3375c9ad-d1e4-498a-957c-edc7a808a46a">Current Compensator and Voltage Measurement Transducer</h3><p>The current compensator is modeled as: </p>
+<div id="d127e324568" class="mediaobject"><div class="code_responsive"><p class="programlistingindent"><math xmlns="http://www.w3.org/1998/Math/MathML" altimg-valign="-8px" display="block"><mrow><msub><mi>V</mi><mrow><mi>C</mi><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>T</mi></msub><mo>+</mo><msub><mi>I</mi><mi>T</mi></msub><msqrt><mrow><msubsup><mi>R</mi><mi>C</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>C</mi><mn>2</mn></msubsup></mrow></msqrt><mo>,</mo></mrow></math></p></div></div><p>where:</p>
+<div class="itemizedlist"><ul><li><p><em class="varname">R<sub>C</sub></em> is the load compensation
+							resistance.</p></li><li><p><em class="varname">X<sub>C</sub></em> is the load compensation
+							reactance.</p></li></ul></div><p>
+</p><p>The voltage measurement transducer is implemented as a <a href="lowpassfilterdiscreteorcontinuous.html"><span class="block">Low-Pass
+					Filter</span></a> block with time constant
+					<em class="varname">T<sub>R</sub></em>. Refer to the documentation for
+				this block for the discrete and continuous implementations.</p></div><div id="mw_8c9bded8-123a-46ee-8052-63a1f9e6389e_div" class="refsect2"><h3 id="mw_8c9bded8-123a-46ee-8052-63a1f9e6389e">Excitation Control Elements</h3><p>This diagram illustrates the overall structure of the excitation control elements:</p>
+<div class="informalfigure"><div id="d127e324599" class="mediaobject"><p><img src="sm_ac3c_excitation_control_elements.png" height="428" width="1170"/></p></div></div><p>In the diagram:</p>
+<div class="itemizedlist"><ul><li><p>The Summation Point Logic subsystem models the summation point input
+							location for the overexcitation limiter (OEL), underexcitation limiter
+							(UEL), and stator current limiter (SCL) voltages. For more information
+							about using limiters with this block, see <a class="intrnllnk" href="smac3c.html#mw_27dfccd9-1d08-4a39-b174-373c1b26a2b1">Field Current Limiters</a>.</p></li><li><p>The PID_R subsystem models a PID controller and it allows the
+							representation of retrofit projects, where a modern digital exciter is
+							added to the exciter. It is possible to model a SM AC3A excitation
+							system model by tuning the PID parameters.</p></li><li><p>The <a href="leadlagdiscreteorcontinuous.html"><span class="block">Lead-Lag</span></a> block models additional dynamics associated with
+							the voltage regulator. Here,
+								<em class="varname">T<sub>C</sub></em> is the lead time
+							constant and <em class="varname">T<sub>B</sub></em> is the lag
+							time constant. Refer to the documentation for the Lead-Lag block for the
+							discrete and continuous implementations.</p></li><li><p>The Take-over Logic subsystem models the take-over point input
+							location for the OEL, UEL, and SCL voltages. For more information about
+							using limiters with this block, see <a class="intrnllnk" href="smac3c.html#mw_27dfccd9-1d08-4a39-b174-373c1b26a2b1">Field Current Limiters</a>.</p></li><li><p>The <a href="lowpassfilterdiscreteorcontinuous.html"><span class="block">Low-Pass Filter</span></a> block models the major dynamics of the
+							voltage regulator. Here, <em class="varname">K<sub>A</sub></em> is
+							the regulator gain and <em class="varname">T<sub>A</sub></em> is
+							the major time constant of the regulator. The minimum and maximum
+							anti-windup saturation limits for the block are
+									<em class="varname">V<sub>Amin</sub></em> and
+									<em class="varname">V<sub>Amax</sub></em>,
+							respectively.</p></li><li><p>The voltage regulator power is derived from the exciter output
+							voltage. The voltage regulator command signal,
+									<em class="varname">V<sub>A</sub></em>, is multiplied by
+							the exciter output voltage,
+								<em class="varname">E<sub>FD</sub></em>, and multiplied by
+									<em class="varname">K<sub>R</sub></em>. This adds a level
+							of nonlinearity to the system.</p></li><li><p>The <a href="filteredderivativediscreteorcontinuous.html"><span class="block">Filtered Derivative</span></a> block models the rate feedback path for
+							stabilization of the excitation system. In this case, the stabilizer has
+							a nonlinear characteristic. If the exciter output voltage,
+									<em class="varname">E<sub>FD</sub></em>, is less than the
+								<strong class="guilabel">Value of EFD at which feedback gain changes, E_FDN
+								(pu)</strong> parameter, the feedback gain is
+									<em class="varname">K<sub>F</sub></em>. If the exciter
+							output voltage is greater than the <strong class="guilabel">Value of EFD at which
+								feedback gain changes, E_FDN (pu)</strong> parameter, the feedback
+							gain is <em class="varname">K<sub>N</sub></em>. Refer to the
+							documentation for the Filtered Derivative block for the exact discrete
+							and continuous implementations.</p></li><li><p><em class="varname">E<sub>FEmin</sub></em> and
+									<em class="varname">E<sub>FEmax</sub></em> are the minimum
+							and maximum saturation limits for the output exciter field voltage
+									<em class="varname">E<sub>FE</sub></em>.</p></li></ul></div><p>
+</p></div><div id="mw_27dfccd9-1d08-4a39-b174-373c1b26a2b1_div" class="refsect2"><h3 id="mw_27dfccd9-1d08-4a39-b174-373c1b26a2b1">Field Current Limiters</h3><p>You can use various field current limiters to modify the output of the voltage
+				regulator under unsafe operating conditions:</p>
+<div class="itemizedlist"><ul><li><p>Use an overexcitation limiter to prevent overheating of the field
+							winding due to excessive field current demand.</p></li><li><p>Use an underexcitation limiter to boost field excitation when it is
+							too low, which risks desynchronization.</p></li><li><p>Use a stator current limiter to prevent overheating of the stator
+							windings due to excessive current.</p></li></ul></div><p>
+</p><p>Attach the output of any of these limiters at one of these points:</p>
+<div class="itemizedlist"><ul><li><p>The summation point as part of the automatic voltage regulator (AVR)
+							feedback loop</p></li><li><p>The take-over point to override the usual behavior of the AVR</p></li></ul></div><p>
+If you are using the stator current limiter at the summation point,
+				use the single input <em class="varname">V<sub>SCLsum</sub></em>. If you are
+				using the stator current limiter at the take-over point, use both the overexcitation
+				input, <em class="varname">V<sub>SCLoel</sub></em>, and the underexcitation
+				input, <em class="varname">V<sub>SCLuel</sub></em>.</p></div><div id="mw_caa46375-80b3-419d-97ca-5e69585dd956.mw_affc4ef7-849c-47bb-9f7e-473e48121918_div" class="refsect2"><h3 id="mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_affc4ef7-849c-47bb-9f7e-473e48121918">AC Rotating Exciter</h3><p>This diagram shows the structure of the AC rotating exciter: </p>
+<div class="informalfigure"><div id="d127e324740" class="mediaobject"><p><img src="sm_ac1c_03.png" height="370" width="729"/></p></div></div><p>In the diagram: </p>
+<div class="itemizedlist"><ul><li><p>The exciter field current
+                                                  <em class="varname">V<sub>FE</sub></em> is
+                                                  the sum of three signals: </p>
+<div class="itemizedlist"><ul><li><p>The nonlinear function
+                                                  <em class="varname">V<sub>x</sub></em>
+                                                  models the saturation of the exciter output
+                                                  voltage.</p></li><li><p>The proportional term
+                                                  <em class="varname">K<sub>E</sub></em>
+                                                  models the linear relationship between the exciter
+                                                  output voltage and the exciter field
+                                                  current.</p></li><li><p>The subsystem models the demagnetizing
+                                                  effect of the load current on the exciter output
+                                                  voltage using the demagnetization constant
+                                                  <em class="varname">K<sub>D</sub></em> in
+                                                  the feedback loop.</p></li></ul></div><p>
+</p></li><li><p>The Integrator with variable limits
+                                                  subsystem integrates the difference between
+                                                  <em class="varname">E<sub>FE</sub></em> and
+                                                  <em class="varname">V<sub>FE</sub></em> to
+                                                  generate the exciter alternator output voltage
+                                                  <em class="varname">V<sub>E</sub></em>.
+                                                  <em class="varname">T<sub>E</sub></em> is
+                                                  the time constant for this process.</p></li><li><p>The nonlinear function
+                                                  <em class="varname">F<sub>EX</sub></em>
+                                                  models the exciter output voltage drop from the
+                                                  rectifier regulation. This function depends on the
+                                                  constant
+                                                  <em class="varname">K<sub>C</sub></em>,
+                                                  which itself is a function of commutating
+                                                  reactance.</p></li><li><p>The parameters
+                                                  <em class="varname">V<sub>Emin</sub></em>
+                                                  and
+                                                  <em class="varname">V<sub>FEmax</sub></em>
+                                                  model the lower and upper limits of the rotating
+                                                  exciter.</p></li></ul></div><p>
+</p></div><div id="mw_2b35998d-4c93-4c2f-b88d-55a54730f09d_div" class="refsect2"><h3 id="mw_2b35998d-4c93-4c2f-b88d-55a54730f09d">AC3A Model</h3><p>You can represent existing AC3A excitation systems using the AC3C model. The AC3C model
+				introduced the PID controller for the automatic voltage regulator. The model also
+				introduced additional options for the OEL, UEL, and SCL input locations. To
+				implement an AC3A model using the <span class="block">SM AC3C</span> block, set the parameters
+				to the values shown in this table.</p>
+<div class="table-responsive"><table class="table table-condensed"><colgroup><col class="tcol1" width="50%"/><col class="tcol2" width="50%"/></colgroup><thead><tr><th>Block Parameter</th><th>Parameter Value</th></tr></thead><tbody><tr><td><strong class="guilabel">Voltage regulator proportional gain, K_PR
+										(pu)</strong></td><td><code class="literal">1</code></td></tr><tr><td><strong class="guilabel">Voltage regulator integral gain, K_IR
+										(pu/s)</strong></td><td><code class="guidropdown">0</code></td></tr><tr><td><strong class="guilabel">Voltage regulator derivative gain, K_DR
+										(pu.s)</strong></td><td><code class="guidropdown">0</code></td></tr><tr><td><strong class="guilabel">Lag time constant for derivative channel of PID
+										controller, T_DR (s)</strong></td><td><code class="guidropdown">0.1</code></td></tr><tr><td><strong class="guilabel">Maximum PID regulator output, V_PIDmax
+										(pu)</strong></td><td><code class="guidropdown">99</code></td></tr><tr><td><strong class="guilabel">Minimum PID regulator output, V_PIDmin
+										(pu)</strong></td><td><code class="guidropdown">-99</code></td></tr><tr><td><strong class="guilabel">Alternate OEL input locations
+									(V_OEL)</strong></td><td><code class="guidropdown">Unused</code></td></tr><tr><td><strong class="guilabel">Alternate UEL input locations
+									(V_UEL)</strong></td><td><code class="guidropdown">Unused</code> or
+										<code class="guidropdown">Take-over</code></td></tr><tr><td><strong class="guilabel">Alternate SCL input locations
+									(V_SCL)</strong></td><td><code class="guidropdown">Unused</code></td></tr></tbody></table></div><p>
+</p></div></div><div class="ref_sect"><h2 id="mw_69c9f81f-bc84-4781-854d-007d254a1db1">Ports</h2></div><div class="ref_sect"><h3 id="mw_4059d1d4-be03-4768-be72-69870e833ebc">Input</h3><div class="expandableContent"><p class="switch "><a class="expandAllLink" data-allexpanded="false" href="javascript:void(0);">expand all</a></p><div class="mw_ws_accordion_container" id="mw_4059d1d4-be03-4768-be72-69870e833ebc_accordion-group" role="tablist" aria-multiselectable="true"><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_89b850c0-4010-4598-8f25-7d46de01f487" data-bs-target="#expand_accordion_body_mw_89b850c0-4010-4598-8f25-7d46de01f487" aria-controls="expand_accordion_body_mw_89b850c0-4010-4598-8f25-7d46de01f487" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_89b850c0-4010-4598-8f25-7d46de01f487"><strong class="name">V_REF</strong> — <span class="remove_bold">Voltage reference</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_89b850c0-4010-4598-8f25-7d46de01f487" aria-labelledby="expand_accordion_heading_mw_89b850c0-4010-4598-8f25-7d46de01f487" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_89b850c0-4010-4598-8f25-7d46de01f487"><p>Voltage regulator reference set point, in per-unit representation,
+							specified as a scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_780da9c7-3426-417d-8f0a-28278268d866" data-bs-target="#expand_accordion_body_mw_780da9c7-3426-417d-8f0a-28278268d866" aria-controls="expand_accordion_body_mw_780da9c7-3426-417d-8f0a-28278268d866" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_780da9c7-3426-417d-8f0a-28278268d866"><strong class="name">V_S</strong> — <span class="remove_bold">Input from stabilizer</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_780da9c7-3426-417d-8f0a-28278268d866" aria-labelledby="expand_accordion_heading_mw_780da9c7-3426-417d-8f0a-28278268d866" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_780da9c7-3426-417d-8f0a-28278268d866"><p>Input from the power system stabilizer, in per-unit representation,
+							specified as a scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7" data-bs-target="#expand_accordion_body_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7" aria-controls="expand_accordion_body_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_ce3c3153-276d-4f90-bf87-e4738aa792e7"><strong class="name">V_T</strong> — <span class="remove_bold">Terminal voltage</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7" aria-labelledby="expand_accordion_heading_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_ce3c3153-276d-4f90-bf87-e4738aa792e7"><p>Terminal voltage magnitude in per-unit representation, specified as a
+							scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4" data-bs-target="#expand_accordion_body_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4" aria-controls="expand_accordion_body_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_88510559-2ae5-4fcf-a725-c68339c3f8d4"><strong class="name">I_T</strong> — <span class="remove_bold">Terminal current</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4" aria-labelledby="expand_accordion_heading_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_88510559-2ae5-4fcf-a725-c68339c3f8d4"><p>Terminal current magnitude in per-unit representation, specified as a
+							scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027" data-bs-target="#expand_accordion_body_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027" aria-controls="expand_accordion_body_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_eeb7f5e1-17e1-4949-961c-0c777de6b027"><strong class="name">V_OEL</strong> — <span class="remove_bold">Overexcitation limit signal</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027" aria-labelledby="expand_accordion_heading_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_eeb7f5e1-17e1-4949-961c-0c777de6b027"><p>Input from the overexcitation limiter, in per-unit representation,
+							specified as a scalar.</p>
+							<h4 class="descriptionsect">Dependencies</h4>
+							<p>
+								</p>
+<div class="itemizedlist"><ul><li><p>To ignore the input from the overexcitation limiter,
+											set <strong class="guilabel">Alternate OEL input locations
+												(V_OEL)</strong> to
+												<code class="guidropdown">Unused</code>.</p></li><li><p>To use the input from the overexcitation limiter at
+											the summation point, set <strong class="guilabel">Alternate OEL input
+												locations (V_OEL)</strong> to
+												<code class="guidropdown">Summation point</code>.</p></li><li><p>To use the input from the overexcitation limiter at
+											the take-over point, set <strong class="guilabel">Alternate OEL input
+												locations (V_OEL)</strong> to
+												<code class="guidropdown">Take-over</code>.</p></li></ul></div><p>
+
+							</p>
+						</div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86" data-bs-target="#expand_accordion_body_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86" aria-controls="expand_accordion_body_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_4f71d790-9554-4e58-a6e9-c705fd4fad86"><strong class="name">V_UEL</strong> — <span class="remove_bold">Underexcitation limit signal</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86" aria-labelledby="expand_accordion_heading_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_4f71d790-9554-4e58-a6e9-c705fd4fad86"><p>Input from the underexcitation limiter, in per-unit representation,
+							specified as a scalar.</p>
+							<h4 class="descriptionsect">Dependencies</h4>
+							<p>
+								</p>
+<div class="itemizedlist"><ul><li><p>To ignore the input from the underexcitation limiter,
+											set <strong class="guilabel">Alternate UEL input locations
+												(V_UEL)</strong> to
+												<code class="guidropdown">Unused</code>.</p></li><li><p>To use the input from the underexcitation limiter at
+											the summation point, set <strong class="guilabel">Alternate UEL input
+												locations (V_UEL)</strong> to
+												<code class="guidropdown">Summation point</code>.</p></li><li><p>To use the input from the underexcitation limiter at
+											the take-over point, set <strong class="guilabel">Alternate UEL input
+												locations (V_UEL)</strong> to
+												<code class="guidropdown">Take-over</code>.</p></li></ul></div><p>
+
+							</p>
+						</div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1" data-bs-target="#expand_accordion_body_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1" aria-controls="expand_accordion_body_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1"><strong class="name">V_SCLsum</strong> — <span class="remove_bold">Summation point stator current limit signal</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1" aria-labelledby="expand_accordion_heading_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_4d845fd6-66da-4c6f-ba6c-15d49e1502f1"><p>Input from the stator current limiter when using the summation point,
+							in per-unit representation, specified as a scalar.</p>
+							<h4 class="descriptionsect">Dependencies</h4>
+							<p>
+								</p>
+<div class="itemizedlist"><ul><li><p>To ignore the input from the stator current limiter,
+											set <strong class="guilabel">Alternate SCL input locations
+												(V_SCL)</strong> to
+												<code class="guidropdown">Unused</code>.</p></li><li><p>To use the input from the stator current limiter at
+											the summation point, set <strong class="guilabel">Alternate SCL input
+												locations (V_SCL)</strong> to
+												<code class="guidropdown">Summation point</code>.</p></li></ul></div><p>
+
+							</p>
+						</div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d" data-bs-target="#expand_accordion_body_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d" aria-controls="expand_accordion_body_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d"><strong class="name">V_SCLoel</strong> — <span class="remove_bold">Take-over stator current limit for overexcitation limiter</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d" aria-labelledby="expand_accordion_heading_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_4a96cf87-7b9d-41e6-aba4-f4cea763d94d"><p>Input from the stator current limiter to prevent field overexcitation
+							when using the take-over point, in per-unit representation, specified as
+							a scalar.</p>
+							<h4 class="descriptionsect">Dependencies</h4>
+							<p>
+								</p>
+<div class="itemizedlist"><ul><li><p>To ignore the input from the stator current limiter,
+											set <strong class="guilabel">Alternate SCL input locations
+												(V_SCL)</strong> to
+												<code class="guidropdown">Unused</code>.</p></li><li><p>To use the input from the stator current limiter at
+											the take-over point, set <strong class="guilabel">Alternate SCL input
+												locations (V_SCL)</strong> to
+												<code class="guidropdown">Take-over</code>.</p></li></ul></div><p>
+
+							</p>
+						</div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630" data-bs-target="#expand_accordion_body_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630" aria-controls="expand_accordion_body_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630"><strong class="name">V_SCLuel</strong> — <span class="remove_bold">Take-over stator current limit for underexcitation limiter</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630" aria-labelledby="expand_accordion_heading_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_51600e8e-90f2-4b2c-8ec4-9adc2009c630"><p>Input from the stator current limiter to prevent field underexcitation
+							when using the take-over point, in per-unit representation, specified as
+							a scalar.</p>
+							<h4 class="descriptionsect">Dependencies</h4>
+							<p>
+								</p>
+<div class="itemizedlist"><ul><li><p>To ignore the input from the stator current limiter,
+											set <strong class="guilabel">Alternate SCL input locations
+												(V_SCL)</strong> to
+												<code class="guidropdown">Unused</code>.</p></li><li><p>To use the input from the stator current limiter at
+											the take-over point, set <strong class="guilabel">Alternate SCL input
+												locations (V_SCL)</strong> to
+												<code class="guidropdown">Take-over</code>.</p></li></ul></div><p>
+
+							</p>
+						</div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d" data-bs-target="#expand_accordion_body_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d" aria-controls="expand_accordion_body_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_7fff2e02-4880-4a20-8f16-28e4eb20810d"><strong class="name">Ifd_pu</strong> — <span class="remove_bold">Measured field current</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d" aria-labelledby="expand_accordion_heading_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_7fff2e02-4880-4a20-8f16-28e4eb20810d"><p>Measured per-unit field current of the synchronous machine, specified
+							as a scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div></div></div></div><div class="ref_sect"><h3 id="mw_0528aa3e-b0b3-4f9a-aff3-288a937740fe">Output</h3><div class="expandableContent"><p class="switch "><a class="expandAllLink" data-allexpanded="false" href="javascript:void(0);">expand all</a></p><div class="mw_ws_accordion_container" id="mw_0528aa3e-b0b3-4f9a-aff3-288a937740fe_accordion-group" role="tablist" aria-multiselectable="true"><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c" data-bs-target="#expand_accordion_body_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c" aria-controls="expand_accordion_body_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><h3 id="mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c"><strong class="name">Efd_pu</strong> — <span class="remove_bold">Field voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"> scalar </span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c" aria-labelledby="expand_accordion_heading_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_7082eabf-4855-4f5d-b21d-d75af7d34a3c"><p>Per-unit field voltage to apply to the field circuit of the
+							synchronous machine, returned as a scalar.</p></div><p class="datatypelist"><strong>Data Types: </strong><code>single</code> | <code>double</code></p></div></div></div></div></div></div></div><div class="ref_sect"><h2 id="mw_af3f3f18-4fb9-4cd9-8504-c5bead3daf10">Parameters</h2><div class="expandableContent"><p class="switch "><a class="expandAllLink" data-allexpanded="false" href="javascript:void(0);">expand all</a></p><div class="mw_ws_accordion_container" id="mw_af3f3f18-4fb9-4cd9-8504-c5bead3daf10_accordion-group" role="tablist" aria-multiselectable="true"><div id="mw_541f754b-7745-4ef2-836f-dda9a12d03ba_div" class="refsect2"><h3 id="mw_541f754b-7745-4ef2-836f-dda9a12d03ba">General</h3><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e" data-bs-target="#expand_accordion_body_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e" aria-controls="expand_accordion_body_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_InitialfieldvoltageEfd0pu" class="anchor_target"></span><h3 id="mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e"><strong class="name">Initial field voltage, Efd0 (pu)</strong> — <span class="remove_bold">Initial output voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e" aria-labelledby="expand_accordion_heading_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_1ecbcd4f-690d-4e6d-abb8-39929f1d0b9e"><p>Initial per-unit voltage to apply to the field circuit of the
+							synchronous machine.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e" data-bs-target="#expand_accordion_body_mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e" aria-controls="expand_accordion_body_mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_Sampletime1forinherited" class="anchor_target"></span><h3 id="mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e"><strong class="name">Sample time (-1 for inherited)</strong> — <span class="remove_bold">Block sample time</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal remove_text_wrapping">-1</code> (default) | <code class="literal">0</code> | positive scalar</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e" aria-labelledby="expand_accordion_heading_mw_caa46375-80b3-419d-97ca-5e69585dd956_sep_mw_d87ef90a-7921-4231-a454-18739298f96e" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_caa46375-80b3-419d-97ca-5e69585dd956.mw_d87ef90a-7921-4231-a454-18739298f96e"><p class="What is Sample Time?">Time between consecutive block executions. During
+            execution, the block produces outputs and, if appropriate, updates its internal state.
+            For more information, see <a class="a" href="../../simulink/ug/what-is-sample-time.html">What Is Sample Time?</a> and <a class="a" href="../../simulink/ug/how-to-specify-the-sample-time.html">Specify Sample Time</a>.</p><p>For inherited discrete-time operation, set this parameter to <code class="literal remove_text_wrapping">-1</code>.
+            For discrete-time operation, set this parameter to a positive scalar. For
+            continuous-time operation, set this parameter to <code class="literal">0</code>.</p></div><p>If this block is in a masked subsystem or a variant subsystem that supports switching
+            between continuous operation and discrete operation, promote this parameter to ensure
+            correct switching between the continuous and discrete implementations of the block. For
+            more information, see <a class="a" href="../../simulink/ug/parameter-promotion.html">Promote Block Parameters to a Mask</a>.</p></div></div></div></div></div><div id="mw_5fcca59c-39be-4580-975c-8d3736fe7bd6_div" class="refsect2"><h3 id="mw_5fcca59c-39be-4580-975c-8d3736fe7bd6">Pre-Control</h3><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b" data-bs-target="#expand_accordion_body_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b" aria-controls="expand_accordion_body_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ResistivecomponentofloadcompensationR_Cpu" class="anchor_target"></span><h3 id="mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b"><strong class="name">Resistive component of load compensation, R_C (pu)</strong> — <span class="remove_bold">Compensation resistance</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b" aria-labelledby="expand_accordion_heading_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_6b2335f8-ca37-47f7-a208-b7a05c5b789b"><p>Resistance used in the current compensation system. Set this parameter
+							and <strong class="guilabel">Reactance component of load compensation, X_C
+								(pu)</strong> to <code class="literal">0</code> to disable current
+							compensation.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_9d13fb13-d316-4451-9115-b3e06845601e" data-bs-target="#expand_accordion_body_mw_9d13fb13-d316-4451-9115-b3e06845601e" aria-controls="expand_accordion_body_mw_9d13fb13-d316-4451-9115-b3e06845601e" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ReactancecomponentofloadcompensationX_Cpu" class="anchor_target"></span><h3 id="mw_9d13fb13-d316-4451-9115-b3e06845601e"><strong class="name">Reactance component of load compensation, X_C (pu)</strong> — <span class="remove_bold">Compensation reactance</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_9d13fb13-d316-4451-9115-b3e06845601e" aria-labelledby="expand_accordion_heading_mw_9d13fb13-d316-4451-9115-b3e06845601e" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_9d13fb13-d316-4451-9115-b3e06845601e"><p>Reactance used in the current compensation system. Set this parameter
+							and <strong class="guilabel">Resistive component of load compensation, R_C
+								(pu)</strong> to <code class="literal">0</code> to disable current
+							compensation.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f" data-bs-target="#expand_accordion_body_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f" aria-controls="expand_accordion_body_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RegulatorinputfiltertimeconstantT_Rs" class="anchor_target"></span><h3 id="mw_b93dbc8b-460f-4ef4-869d-dc74b508744f"><strong class="name">Regulator input filter time constant, T_R (s)</strong> — <span class="remove_bold">Regulator time constant</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f" aria-labelledby="expand_accordion_heading_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_b93dbc8b-460f-4ef4-869d-dc74b508744f"><p>Equivalent time constant for the voltage transducer filtering.</p></div></div></div></div></div></div><div id="mw_b9e30e09-84e4-4451-89a3-1acd5b427986_div" class="refsect2"><h3 id="mw_b9e30e09-84e4-4451-89a3-1acd5b427986">Control</h3><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b" data-bs-target="#expand_accordion_body_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b" aria-controls="expand_accordion_body_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_VoltageregulatorproportionalgainK_PRpu" class="anchor_target"></span><h3 id="mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b"><strong class="name">Voltage regulator proportional gain, K_PR (pu)</strong> — <span class="remove_bold">Proportional gain of the voltage regulator</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default)</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b" aria-labelledby="expand_accordion_heading_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_725bbaf7-33ae-4d8f-a1c4-637eeaeb4c6b"><p>Per-unit proportional gain of the voltage regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4" data-bs-target="#expand_accordion_body_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4" aria-controls="expand_accordion_body_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_VoltageregulatorintegralgainK_IRpus" class="anchor_target"></span><h3 id="mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4"><strong class="name">Voltage regulator integral gain, K_IR (pu/s)</strong> — <span class="remove_bold">Integral gain of voltage regulator</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default)</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4" aria-labelledby="expand_accordion_heading_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_b9f0c137-15dd-44c0-b6bb-657bbcea9ea4"><p>Per-unit over second integral gain of the voltage regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a" data-bs-target="#expand_accordion_body_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a" aria-controls="expand_accordion_body_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_VoltageregulatorderivativegainK_DRpus" class="anchor_target"></span><h3 id="mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a"><strong class="name">Voltage regulator derivative gain, K_DR (pu.s)</strong> — <span class="remove_bold">Derivative gain of voltage regulator</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default)</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a" aria-labelledby="expand_accordion_heading_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_b7194d86-2d6c-43d6-8822-afa7ce6e141a"><p>Derivative gain of the voltage regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350" data-bs-target="#expand_accordion_body_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350" aria-controls="expand_accordion_body_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_LagtimeconstantforderivativechannelofPIDcontrollerT_DRs" class="anchor_target"></span><h3 id="mw_f42d6585-b4bf-4905-9d8e-149d9cc02350"><strong class="name">Lag time constant for derivative channel of PID controller, T_DR
+						(s)</strong> — <span class="remove_bold">Lag time constant for PID derivative channel</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350" aria-labelledby="expand_accordion_heading_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_f42d6585-b4bf-4905-9d8e-149d9cc02350"><p>Equivalent lag time constant for the derivative channel of the PID
+							controller.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_0bd017e5-1860-4d00-a5e6-e33891552d10" data-bs-target="#expand_accordion_body_mw_0bd017e5-1860-4d00-a5e6-e33891552d10" aria-controls="expand_accordion_body_mw_0bd017e5-1860-4d00-a5e6-e33891552d10" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_MaximumPIDregulatoroutputV_PIDmaxpu" class="anchor_target"></span><h3 id="mw_0bd017e5-1860-4d00-a5e6-e33891552d10"><strong class="name">Maximum PID regulator output, V_PIDmax (pu)</strong> — <span class="remove_bold">Maximum output of the PID regulator</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">3.2</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_0bd017e5-1860-4d00-a5e6-e33891552d10" aria-labelledby="expand_accordion_heading_mw_0bd017e5-1860-4d00-a5e6-e33891552d10" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_0bd017e5-1860-4d00-a5e6-e33891552d10"><p>Maximum admissible per-unit output of the PID regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_655da0ab-185f-494d-9860-67eb46971e1a" data-bs-target="#expand_accordion_body_mw_655da0ab-185f-494d-9860-67eb46971e1a" aria-controls="expand_accordion_body_mw_655da0ab-185f-494d-9860-67eb46971e1a" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_MinimumPIDregulatoroutputV_PIDminpu" class="anchor_target"></span><h3 id="mw_655da0ab-185f-494d-9860-67eb46971e1a"><strong class="name">Minimum PID regulator output, V_PIDmin (pu)</strong> — <span class="remove_bold">Minimum output of the PID regulator</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal remove_text_wrapping">-3.2</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_655da0ab-185f-494d-9860-67eb46971e1a" aria-labelledby="expand_accordion_heading_mw_655da0ab-185f-494d-9860-67eb46971e1a" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_655da0ab-185f-494d-9860-67eb46971e1a"><p>Minimum admissible per-unit output of the PID regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00" data-bs-target="#expand_accordion_body_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00" aria-controls="expand_accordion_body_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RegulatordenominatorlagtimeconstantT_Bs" class="anchor_target"></span><h3 id="mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00"><strong class="name">Regulator denominator (lag) time constant, T_B (s)</strong> — <span class="remove_bold">Regulator lag time constant</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00" aria-labelledby="expand_accordion_heading_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_5b5b8ab5-dae9-4bc0-9705-1975fe3a2f00"><p>Equivalent lag time constant in the voltage regulator. Set this
+							parameter to <code class="literal">0</code> when the additional lag dynamics are
+							negligible.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_39f85d4c-f509-4780-bde1-425d5065ecbc" data-bs-target="#expand_accordion_body_mw_39f85d4c-f509-4780-bde1-425d5065ecbc" aria-controls="expand_accordion_body_mw_39f85d4c-f509-4780-bde1-425d5065ecbc" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RegulatornumeratorleadtimeconstantT_Cs" class="anchor_target"></span><h3 id="mw_39f85d4c-f509-4780-bde1-425d5065ecbc"><strong class="name">Regulator numerator (lead) time constant, T_C (s)</strong> — <span class="remove_bold">Regulator lead time constant</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_39f85d4c-f509-4780-bde1-425d5065ecbc" aria-labelledby="expand_accordion_heading_mw_39f85d4c-f509-4780-bde1-425d5065ecbc" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_39f85d4c-f509-4780-bde1-425d5065ecbc"><p>Equivalent lead time constant in the voltage regulator. Set this parameter to
+								<code class="literal">0</code> when the additional lead dynamics are
+							negligible.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc" data-bs-target="#expand_accordion_body_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc" aria-controls="expand_accordion_body_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RegulatoroutputgainK_Apu" class="anchor_target"></span><h3 id="mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc"><strong class="name">Regulator output gain, K_A (pu)</strong> — <span class="remove_bold">Regulator gain</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">45.62</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc" aria-labelledby="expand_accordion_heading_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_3c1f1b56-c0a3-43f8-b338-4fc882ccaafc"><p>Gain associated with the voltage regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e" data-bs-target="#expand_accordion_body_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e" aria-controls="expand_accordion_body_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RegulatoroutputtimeconstantT_As" class="anchor_target"></span><h3 id="mw_30dc8446-36e8-4acb-935f-f0d4518aa46e"><strong class="name">Regulator output time constant, T_A (s)</strong> — <span class="remove_bold">Regulator time constant</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.013</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e" aria-labelledby="expand_accordion_heading_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_30dc8446-36e8-4acb-935f-f0d4518aa46e"><p>Major time constant of the voltage regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_bd795d7e-b540-4088-ad7e-493034bb2935" data-bs-target="#expand_accordion_body_mw_bd795d7e-b540-4088-ad7e-493034bb2935" aria-controls="expand_accordion_body_mw_bd795d7e-b540-4088-ad7e-493034bb2935" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_MaximumregulatoroutputV_Amaxpu" class="anchor_target"></span><h3 id="mw_bd795d7e-b540-4088-ad7e-493034bb2935"><strong class="name">Maximum regulator output, V_Amax (pu)</strong> — <span class="remove_bold">Upper limit of the regulator output</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_bd795d7e-b540-4088-ad7e-493034bb2935" aria-labelledby="expand_accordion_heading_mw_bd795d7e-b540-4088-ad7e-493034bb2935" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_bd795d7e-b540-4088-ad7e-493034bb2935"><p>Maximum per-unit output voltage of the regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667" data-bs-target="#expand_accordion_body_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667" aria-controls="expand_accordion_body_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_MinimumregulatoroutputV_Aminpu" class="anchor_target"></span><h3 id="mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667"><strong class="name">Minimum regulator output, V_Amin (pu)</strong> — <span class="remove_bold">Lower limit of the regulator output</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal remove_text_wrapping">-0.95</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667" aria-labelledby="expand_accordion_heading_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_139ead77-8d7f-4f4e-bafa-c1ebd8664667"><p>Minimum per-unit output voltage of the regulator.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_100c6557-e643-4294-a581-ac68b7b6d908" data-bs-target="#expand_accordion_body_mw_100c6557-e643-4294-a581-ac68b7b6d908" aria-controls="expand_accordion_body_mw_100c6557-e643-4294-a581-ac68b7b6d908" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RatefeedbacktimeconstantT_Fs" class="anchor_target"></span><h3 id="mw_100c6557-e643-4294-a581-ac68b7b6d908"><strong class="name">Rate feedback time constant, T_F (s)</strong> — <span class="remove_bold">Rate feedback time constant</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_100c6557-e643-4294-a581-ac68b7b6d908" aria-labelledby="expand_accordion_heading_mw_100c6557-e643-4294-a581-ac68b7b6d908" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_100c6557-e643-4294-a581-ac68b7b6d908"><p>Rate feedback block time constant for the stabilization of the excitation system.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_030be26e-b92c-4573-b7aa-703988d03456" data-bs-target="#expand_accordion_body_mw_030be26e-b92c-4573-b7aa-703988d03456" aria-controls="expand_accordion_body_mw_030be26e-b92c-4573-b7aa-703988d03456" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ValueofEFDatwhichfeedbackgainchangesE_FDNpu" class="anchor_target"></span><h3 id="mw_030be26e-b92c-4573-b7aa-703988d03456"><strong class="name">Value of EFD at which feedback gain changes, E_FDN (pu)</strong> — <span class="remove_bold">Value of EFD at which feedback gain changes</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">2.36</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_030be26e-b92c-4573-b7aa-703988d03456" aria-labelledby="expand_accordion_heading_mw_030be26e-b92c-4573-b7aa-703988d03456" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_030be26e-b92c-4573-b7aa-703988d03456"><p>Per-unit value of EFD at which the feedback gain changes.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_5383af53-cd89-45cd-928c-438e79170c6f" data-bs-target="#expand_accordion_body_mw_5383af53-cd89-45cd-928c-438e79170c6f" aria-controls="expand_accordion_body_mw_5383af53-cd89-45cd-928c-438e79170c6f" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RatefeedbackexcitationsystemstabilizergainK_Fpu" class="anchor_target"></span><h3 id="mw_5383af53-cd89-45cd-928c-438e79170c6f"><strong class="name">Rate feedback excitation system stabilizer gain, K_F (pu)</strong> — <span class="remove_bold">Rate feedback gain</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.143</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_5383af53-cd89-45cd-928c-438e79170c6f" aria-labelledby="expand_accordion_heading_mw_5383af53-cd89-45cd-928c-438e79170c6f" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_5383af53-cd89-45cd-928c-438e79170c6f"><p>Rate feedback block gain for stabilization of excitation
+							system.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_f72ed859-3ce8-4225-a20b-20071f0de851" data-bs-target="#expand_accordion_body_mw_f72ed859-3ce8-4225-a20b-20071f0de851" aria-controls="expand_accordion_body_mw_f72ed859-3ce8-4225-a20b-20071f0de851" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RatefeedbackexcitationsystemstabilizergainK_Npu" class="anchor_target"></span><h3 id="mw_f72ed859-3ce8-4225-a20b-20071f0de851"><strong class="name">Rate feedback excitation system stabilizer gain, K_N (pu)</strong> — <span class="remove_bold">Rate feedback gain</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.05</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_f72ed859-3ce8-4225-a20b-20071f0de851" aria-labelledby="expand_accordion_heading_mw_f72ed859-3ce8-4225-a20b-20071f0de851" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_f72ed859-3ce8-4225-a20b-20071f0de851"><p>Rate feedback block gain for stabilization of excitation
+							system.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4" data-bs-target="#expand_accordion_body_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4" aria-controls="expand_accordion_body_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_AlternateOELinputlocationsV_OEL" class="anchor_target"></span><h3 id="mw_f916f3dc-057e-43b4-8153-bfee7327e9a4"><strong class="name">Alternate OEL input locations (V_OEL)</strong> — <span class="remove_bold">OEL input location</span><br/> 
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="guidropdown">Unused</code> (default) | <code class="guidropdown">Summation point</code> | <code class="guidropdown">Take-over</code></span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4" aria-labelledby="expand_accordion_heading_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_f916f3dc-057e-43b4-8153-bfee7327e9a4"><p>Location of the overexcitation limiter input.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_2d019b08-d30a-42f4-bd64-6bae120e7938" data-bs-target="#expand_accordion_body_mw_2d019b08-d30a-42f4-bd64-6bae120e7938" aria-controls="expand_accordion_body_mw_2d019b08-d30a-42f4-bd64-6bae120e7938" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_AlternateUELinputlocationsV_UEL" class="anchor_target"></span><h3 id="mw_2d019b08-d30a-42f4-bd64-6bae120e7938"><strong class="name">Alternate UEL input locations (V_UEL)</strong> — <span class="remove_bold">UEL input location</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="guidropdown">Unused</code> (default) | <code class="guidropdown">Summation point</code> | <code class="guidropdown">Take-over</code></span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_2d019b08-d30a-42f4-bd64-6bae120e7938" aria-labelledby="expand_accordion_heading_mw_2d019b08-d30a-42f4-bd64-6bae120e7938" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_2d019b08-d30a-42f4-bd64-6bae120e7938"><p>Location of the underexcitation limiter input.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f" data-bs-target="#expand_accordion_body_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f" aria-controls="expand_accordion_body_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_AlternateSCLinputlocationsV_SCL" class="anchor_target"></span><h3 id="mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f"><strong class="name">Alternate SCL input locations (V_SCL)</strong> — <span class="remove_bold">SCL input location</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="guidropdown">Unused</code> (default) | <code class="guidropdown">Summation point</code> | <code class="guidropdown">Take-over</code></span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f" aria-labelledby="expand_accordion_heading_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_a5d74f9b-918e-4bd3-bef1-4d74f951947f"><p>Location of the stator current limiter input :</p>
+<div class="itemizedlist"><ul><li><p>If you select <code class="guidropdown">Summation point</code>,
+										use the <strong class="guilabel">V_SCLsum</strong> input port.</p></li><li><p>If you select <code class="guidropdown">Take-over</code>, use
+										the <strong class="guilabel">V_SCLoel</strong> and
+											<strong class="guilabel">V_SCLuel</strong> input ports.</p></li></ul></div><p>
+</p></div></div></div></div></div></div><div id="mw_4258abd6-3d04-44ba-b4fd-b20e43ef1e71_div" class="refsect2"><h3 id="mw_4258abd6-3d04-44ba-b4fd-b20e43ef1e71">Exciter</h3><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b" data-bs-target="#expand_accordion_body_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b" aria-controls="expand_accordion_body_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExciterfieldproportionalconstantK_Epu" class="anchor_target"></span><h3 id="mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b"><strong class="name">Exciter field proportional constant, K_E (pu)</strong> — <span class="remove_bold">Exciter field gain</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b" aria-labelledby="expand_accordion_heading_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_78a4abd9-bfd8-48c0-b73b-1ab96a37663b"><p>Proportional constant for the exciter field. </p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_0b70cfd9-b671-4336-8047-0c24402cff29" data-bs-target="#expand_accordion_body_mw_0b70cfd9-b671-4336-8047-0c24402cff29" aria-controls="expand_accordion_body_mw_0b70cfd9-b671-4336-8047-0c24402cff29" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExciterfieldtimeconstantT_Es" class="anchor_target"></span><h3 id="mw_0b70cfd9-b671-4336-8047-0c24402cff29"><strong class="name">Exciter field time constant, T_E (s)</strong> — <span class="remove_bold">Exciter field time constant</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.17</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_0b70cfd9-b671-4336-8047-0c24402cff29" aria-labelledby="expand_accordion_heading_mw_0b70cfd9-b671-4336-8047-0c24402cff29" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_0b70cfd9-b671-4336-8047-0c24402cff29"><p>Time constant for the exciter field.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3" data-bs-target="#expand_accordion_body_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3" aria-controls="expand_accordion_body_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_RectifierloadingfactorproportionaltocommutatingreactanceK_Cpu" class="anchor_target"></span><h3 id="mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3"><strong class="name">Rectifier loading factor proportional to commutating reactance, K_C
+						(pu)</strong> — <span class="remove_bold">Rectifier loading factor</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.104</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3" aria-labelledby="expand_accordion_heading_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_927bf388-9ff8-4cf1-b04f-a6446a212bf3"><p>Rectifier loading factor proportional to the commutating reactance.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_2db0c14a-83a3-421c-8896-b748d1d12850" data-bs-target="#expand_accordion_body_mw_2db0c14a-83a3-421c-8896-b748d1d12850" aria-controls="expand_accordion_body_mw_2db0c14a-83a3-421c-8896-b748d1d12850" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_DemagnetizingfactorfunctionofexciteralternatorreactancesK_Dpu" class="anchor_target"></span><h3 id="mw_2db0c14a-83a3-421c-8896-b748d1d12850"><strong class="name">Demagnetizing factor, function of exciter alternator reactances, K_D
+						(pu)</strong> — <span class="remove_bold">Demagnetization factor</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.499</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_2db0c14a-83a3-421c-8896-b748d1d12850" aria-labelledby="expand_accordion_heading_mw_2db0c14a-83a3-421c-8896-b748d1d12850" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_2db0c14a-83a3-421c-8896-b748d1d12850"><p>Demagnetization factor related to the exciter alternator reactances.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_798b18ac-7644-4972-8df8-4dac15eed2be" data-bs-target="#expand_accordion_body_mw_798b18ac-7644-4972-8df8-4dac15eed2be" aria-controls="expand_accordion_body_mw_798b18ac-7644-4972-8df8-4dac15eed2be" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExciteroutputvoltageforsaturationfactorS_EE_1E_1pu" class="anchor_target"></span><h3 id="mw_798b18ac-7644-4972-8df8-4dac15eed2be"><strong class="name">Exciter output voltage for saturation factor S_E(E_1), E_1 (pu)</strong> — <span class="remove_bold">First saturation output voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">6.24</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_798b18ac-7644-4972-8df8-4dac15eed2be" aria-labelledby="expand_accordion_heading_mw_798b18ac-7644-4972-8df8-4dac15eed2be" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_798b18ac-7644-4972-8df8-4dac15eed2be"><p>Exciter output voltage for the first saturation factor.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a" data-bs-target="#expand_accordion_body_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a" aria-controls="expand_accordion_body_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExcitersaturationfactoratexciteroutputvoltageE_1S_EE_11" class="anchor_target"></span><h3 id="mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a"><strong class="name">Exciter saturation factor at exciter output voltage E_1, S_E(E_1)
+						(1)</strong> — <span class="remove_bold">First saturation lookup voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">1.143</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a" aria-labelledby="expand_accordion_heading_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_cedf9c23-7785-4f4d-a02e-dc9d9625074a"><p>Saturation factor for the first exciter.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3" data-bs-target="#expand_accordion_body_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3" aria-controls="expand_accordion_body_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExciteroutputvoltageforsaturationfactorS_EE_2E_2pu" class="anchor_target"></span><h3 id="mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3"><strong class="name">Exciter output voltage for saturation factor S_E(E_2), E_2 (pu)</strong> — <span class="remove_bold">Second saturation output voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">4.68</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3" aria-labelledby="expand_accordion_heading_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_cb31776b-5d87-4c4a-89c5-611e8439a9f3"><p>Exciter output voltage for the second saturation factor.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_fc1f54bc-7da9-450e-be87-d85d367cb730" data-bs-target="#expand_accordion_body_mw_fc1f54bc-7da9-450e-be87-d85d367cb730" aria-controls="expand_accordion_body_mw_fc1f54bc-7da9-450e-be87-d85d367cb730" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExcitersaturationfactoratexciteroutputvoltageE_2S_EE_21" class="anchor_target"></span><h3 id="mw_fc1f54bc-7da9-450e-be87-d85d367cb730"><strong class="name">Exciter saturation factor at exciter output voltage E_2, S_E(E_2)
+						(1)</strong> — <span class="remove_bold">Second saturation lookup voltage</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.1</code> (default) | positive number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_fc1f54bc-7da9-450e-be87-d85d367cb730" aria-labelledby="expand_accordion_heading_mw_fc1f54bc-7da9-450e-be87-d85d367cb730" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_fc1f54bc-7da9-450e-be87-d85d367cb730"><p>Saturation factor for the second exciter.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_f76895fb-24f6-4267-89ba-f8983e742f9f" data-bs-target="#expand_accordion_body_mw_f76895fb-24f6-4267-89ba-f8983e742f9f" aria-controls="expand_accordion_body_mw_f76895fb-24f6-4267-89ba-f8983e742f9f" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_GainassociatedwithregulatorandalternatorfieldpowersupplyK_Rpu" class="anchor_target"></span><h3 id="mw_f76895fb-24f6-4267-89ba-f8983e742f9f"><strong class="name">Gain associated with regulator and alternator field power supply, K_R
+						(pu)</strong> — <span class="remove_bold">Regulator and alternator field power supply gain</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">3.77</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_f76895fb-24f6-4267-89ba-f8983e742f9f" aria-labelledby="expand_accordion_heading_mw_f76895fb-24f6-4267-89ba-f8983e742f9f" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_f76895fb-24f6-4267-89ba-f8983e742f9f"><p>Per-unit regulator and alternator field power supply gain.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936" data-bs-target="#expand_accordion_body_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936" aria-controls="expand_accordion_body_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_MinimumexcitervoltageoutputV_Eminpu" class="anchor_target"></span><h3 id="mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936"><strong class="name">Minimum exciter voltage output, V_Emin (pu)</strong> — <span class="remove_bold">Exciter lower limit</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">0.1</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936" aria-labelledby="expand_accordion_heading_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_f4fdf0b3-d488-4441-ba5c-bb10817dc936"><p>Minimum per-unit exciter voltage output.</p></div></div></div></div></div><div class="accordion"><div class="accordion-item "><div class="accordion-header"><button role="tab" data-bs-toggle="collapse" id="expand_accordion_heading_mw_343a0fdf-67d4-4262-8aa2-7da723764c64" data-bs-target="#expand_accordion_body_mw_343a0fdf-67d4-4262-8aa2-7da723764c64" aria-controls="expand_accordion_body_mw_343a0fdf-67d4-4262-8aa2-7da723764c64" class="accordion-button add_cursor_pointer collapsed" aria-expanded="false"><span id="inputarg_ExciterfieldcurrentlimitV_FEmaxpu" class="anchor_target"></span><h3 id="mw_343a0fdf-67d4-4262-8aa2-7da723764c64"><strong class="name">Exciter field current limit, V_FEmax (pu)</strong> — <span class="remove_bold">Exciter upper limit</span><br/>
+<span class="add_font_color_general remove_bold"><span class="example_desc"><code class="literal">16</code> (default) | real number</span></span></h3></button></div><div role="tabpanel" id="expand_accordion_body_mw_343a0fdf-67d4-4262-8aa2-7da723764c64" aria-labelledby="expand_accordion_heading_mw_343a0fdf-67d4-4262-8aa2-7da723764c64" class="accordion-collapse collapse"><div class="accordion-body"><div class="cshsummary" id="csh_mw_343a0fdf-67d4-4262-8aa2-7da723764c64"><p>Per-unit exciter field current upper limit.</p></div></div></div></div></div></div></div></div></div><div class="bibliography"><h2 id="References">References</h2><div id="mw_00c54c82-8d2a-4acd-be33-7bdf3b508aa9" class="bibliomixed"><p>[1] “IEEE Recommended Practice for
+			Excitation System Models for Power System Stability Studies.” <em class="citetitle">IEEE Std
+				421.5-2016 (Revision of IEEE Std 421.5-2005)</em>, August 2016, 1–207. <a href="https://doi.org/10.1109/IEEESTD.2016.7553421" target="_blank">https://doi.org/10.1109/IEEESTD.2016.7553421</a>.</p></div><div id="mw_beaf2ae4-f379-4624-8b11-031644d0c5f6" class="bibliomixed"><p>[2] “IEEE Recommended Practice for
+			Excitation System Models for Power System Stability Studies.” <em class="citetitle">IEEE Std
+				421.5-2005 (Revision of IEEE Std 421.5-1992)</em>, April 2006, 1–93. <a href="https://doi.org/10.1109/IEEESTD.2006.99499" target="_blank">https://doi.org/10.1109/IEEESTD.2006.99499</a>.</p></div><div id="mw_359ab3b6-6327-4efb-ac47-7c62d4df8876" class="bibliomixed"><p>[3] “IEEE Recommended Practice for
+			Excitation System Models for Power System Stability Studies.” <em class="citetitle">IEEE Std
+				421.5-1992</em>, August 1992, 1–56. <a href="https://doi.org/10.1109/IEEESTD.1992.106975" target="_blank">https://doi.org/10.1109/IEEESTD.1992.106975</a>.</p></div></div><div class="ref_sect"><h2 id="refsect-extended-capabilities">Extended Capabilities</h2><div class="expandableContent"><p class="switch"><a class="expandAllLink" href="javascript:void(0);">expand all</a></p><div class="mw_ws_accordion_container" id="accordion_refsect-extended-capabilities" role="tablist" aria-multiselectable="true"><div class="accordion -presentation_expander -presentation_condensed"><div class="accordion-item"><span id="mw_caa46375-80b3-419d-97ca-5e69585dd956" class="anchor_target"></span><div class="accordion-header"><h3 id="mw_caa46375-80b3-419d-97ca-5e69585dd956_codegen">C/C++ Code Generation<br/> 
+<span class=" remove_bold add_font_color_general">Generate C and C++ code using Simulink® Coder™.</span></h3></div></div></div></div></div></div><div class="ref_sect"><h2 id="mw_caa46375-80b3-419d-97ca-5e69585dd956_vh">Version History</h2><p><strong>Introduced in R2020a</strong></p></div><div class="ref_sect"><h2 id="mw_caa46375-80b3-419d-97ca-5e69585dd956_seealso">See Also</h2><h3>Blocks</h3><ul class="list-unstyled margined_10"><li><span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac1c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC1C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac2c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC2C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac4c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC4C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac5c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC5C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac6c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC6C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac7c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC7C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac8c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC8C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac9c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC9C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac10c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC10C</span></span></a></span> | <span itemscope="" itemtype="http://www.mathworks.com/help/schema/MathWorksDocPage/SeeAlso" itemprop="seealso"><a href="smac11c.html" itemprop="url"><span itemprop="name"><span class="block">SM AC11C</span></span></a></span></li></ul></div>
+    </div></div></section><div class="clearfix"></div>
+<div align="center" class="feedbackblock" id="mw_docsurvey"><script src="/help/includes/shared/docsurvey/docfeedback.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script nonce="KIt54vRq3R2m5mGEb8W7PsgB">loadSurveyHidden();</script>
+<link rel="stylesheet" href="/help/includes/shared/docsurvey/release/index-css.css" type="text/css"/>
+<script src="/help/includes/shared/docsurvey/release/bundle.index.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script nonce="KIt54vRq3R2m5mGEb8W7PsgB">initDocSurvey();</script></div>
+
+
+
+
+<div class="modal fade" id="matlab-command-dialog" tabindex="-1" role="dialog" aria-labelledby="matlabCommandDialogLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">MATLAB Command</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="dialog-body">
+        <p>You clicked a link that corresponds to this MATLAB command: </p>
+        <pre id="dialog-matlab-command"></pre>
+        <p>Run the command by entering it in the MATLAB Command Window.
+        Web browsers do not support MATLAB commands.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn_color_blue" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+	<div><div class="targetContent parsys containsResourceName resourceClass-parsys"><div class="cqColumns containsResourceName section resourceClass-columns"><div class="row  ">
+
+	
+		<div class=" col-12 "><div class="2420e633-83fe-4c2d-9b62-4248985f27d2 parsys containsResourceName resourceClass-parsys">
+</div>
+</div>
+	
+</div>
+</div>
+
+</div>
+</div>
+</div></div>
+
+</div>
+</section>
+	
+	
+	
+		
+
+<div><div class="modalParsys parsys containsResourceName resourceClass-parsys">
+</div>
+</div>
+
+		
+
+
+	<div id="location_content" style="display:none;"></div>
+
+	<div class="modal fade" id="country-unselected" tabindex="-1" aria-labelledby="domain_selector_label" style="padding-left: 0px; display:none;" aria-modal="true" role="dialog">
+		<div class="modal-dialog modal-xl">
+			<div class="modal-content">
+				<div class="modal-header">
+					<img src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo.20260806155224309.svg" class="mw_logo theme_light" alt="MathWorks" width="173" height="35"/>
+					<img src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/resources/images/mathworks-logo-rev.20260806155224309.svg" class="mw_logo theme_dark" alt="MathWorks" width="173" height="35" style="display:none;"/>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+
+					<p class="h1 icon-globe" id="domain_selector_label">Select a Web Site</p>
+					<p>Choose a web site to get translated content where available and see local events and offers. Based on your location, we recommend that you select: <strong class="recommended-country"></strong>.</p>
+					<div class="default-recommendation">
+						<p><a class="btn btn_color_blue" data-lang="en" href="#" id="recommended_domain_button"><span class="recommended-country"></span></a></p>
+					</div>
+
+					<div class="ch-recommendation" style="display:none;">
+						<ul class="list-inline">
+							<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a class="recommendation-button btn btn-outline btn_color_blue" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="Switzerland" data-subdomain="ch" href="//ch.mathworks.com"><strong class="recommended-country"></strong> (English)</a></li>
+							<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a class="recommendation-button btn btn-outline btn_color_blue" data-do-not-rewrite="true" data-lang="de" data-recommended-text="Schweiz" data-subdomain="ch" href="//ch.mathworks.com"><strong class="recommended-country"></strong> (Deutsch)</a></li>
+							<li class="list-inline-item add_margin_5 d-block d-md-inline-block"><a class="recommendation-button btn btn-outline btn_color_blue" data-do-not-rewrite="true" data-lang="fr" data-recommended-text="Suisse" data-subdomain="ch" href="//ch.mathworks.com"><strong class="recommended-country"></strong> (Français)</a></li>
+						</ul>
+					</div>
+					<div class="zh-recommendation" style="display:none;">
+						<ul class="list-inline">
+							<li class="list-inline-item"><a class="recommendation-button btn btn-outline btn_color_blue" data-default-lang="true" data-do-not-rewrite="true" data-lang="zh" data-recommended-text="中国" data-subdomain="ww2" href="//ww2.mathworks.cn"><strong class="recommended-country"></strong>（简体中文）</a></li>
+							<li class="list-inline-item"><a class="recommendation-button btn btn-outline btn_color_blue" data-do-not-rewrite="true" data-lang="en" data-recommended-text="China" data-subdomain="ww2" href="//ww2.mathworks.cn"><strong class="recommended-country"></strong> (English)</a></li>
+						</ul>
+					</div>
+
+					<p>You can also select a web site from the following list</p>
+					<div class="alert alert-warning" role="alert" id="china_performance_alert" style="display:none;"> <span class="alert_icon icon-alert-warning"></span>
+						<p class="alert_heading"><strong>How to Get Best Site Performance</strong></p>
+						<p>Select the China site (in Chinese or English) for best site performance. Other MathWorks country sites are not optimized for visits from your location.</p>
+					</div>
+					<div class="row add_margin_30">
+						<div class="col-12 col-sm-4 col-lg-3">
+							<p class="h3 add_bottom_rule">Americas</p>
+							<ul class="list-unstyled">
+								<li><a class="domain_selector_link" data-country-code="LA" data-default-lang="true" data-do-not-rewrite="true" data-lang="es" data-recommended-text="América Latina" data-selected-text="América Latina" data-subdomain="la" href="//la.mathworks.com">América Latina</a> (Español)</li>
+								<li><a class="domain_selector_link" data-country-code="CA" data-do-not-rewrite="true" data-lang="en" data-subdomain="www" href="//www.mathworks.com">Canada</a> (English)</li>
+								<li><a class="domain_selector_link" data-country-code="US" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="United States" data-selected-text="United States" data-subdomain="www" href="//www.mathworks.com">United States</a> (English)</li>
+							</ul>
+						</div>
+						<div class="col-12 col-sm-4 col-lg-6">
+							<p class="h3 add_bottom_rule">Europe</p>
+							<div class="row">
+								<div class="col-6 col-sm-12 col-lg-6">
+									<ul class="list-unstyled">
+										<li><a class="domain_selector_link" data-country-code="BE" data-do-not-rewrite="true" data-lang="en" data-subdomain="nl" href="//nl.mathworks.com">Belgium</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="DK" data-do-not-rewrite="true" data-lang="en" data-subdomain="se" href="//se.mathworks.com">Denmark</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="DE" data-default-lang="true" data-do-not-rewrite="true" data-lang="de" data-recommended-text="Deutschland" data-selected-text="Deutschland" data-subdomain="de" href="//de.mathworks.com">Deutschland</a> (Deutsch)</li>
+										<li><a class="domain_selector_link" data-country-code="ES" data-default-lang="true" data-do-not-rewrite="true" data-lang="es" data-recommended-text="España" data-selected-text="España" data-subdomain="es" href="//es.mathworks.com">España</a> (Español)</li>
+										<li><a class="domain_selector_link" data-country-code="FI" data-do-not-rewrite="true" data-lang="en" data-subdomain="se" href="//se.mathworks.com">Finland</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="FR" data-default-lang="true" data-do-not-rewrite="true" data-lang="fr" data-recommended-text="France" data-selected-text="France" data-subdomain="fr" href="//fr.mathworks.com">France</a> (Français)</li>
+										<li><a class="domain_selector_link" data-country-code="IE" data-do-not-rewrite="true" data-lang="en" data-subdomain="uk" href="//uk.mathworks.com">Ireland</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="IT" data-default-lang="true" data-do-not-rewrite="true" data-lang="it" data-recommended-text="Italia" data-selected-text="Italia" data-subdomain="it" href="//it.mathworks.com">Italia</a> (Italiano)</li>
+										<li><a class="domain_selector_link" data-country-code="LU" data-do-not-rewrite="true" data-lang="en" data-subdomain="nl" href="//nl.mathworks.com">Luxembourg</a> (English)</li>
+									</ul>
+								</div>
+								<div class="col-6 col-sm-12 col-lg-6">
+									<ul class="list-unstyled">
+										<li><a class="domain_selector_link" data-country-code="NL" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="Netherlands" data-selected-text="Benelux" data-subdomain="nl" href="//nl.mathworks.com">Netherlands</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="NO" data-do-not-rewrite="true" data-lang="en" data-subdomain="se" href="//se.mathworks.com">Norway</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="AT" data-do-not-rewrite="true" data-lang="de" data-subdomain="de" href="//de.mathworks.com">Österreich</a> (Deutsch)</li>
+										<li><a class="domain_selector_link" data-country-code="PT" data-do-not-rewrite="true" data-lang="en" data-subdomain="www" href="//www.mathworks.com">Portugal</a> (English)</li>
+										<li><a class="domain_selector_link" data-country-code="SE" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="Sweden" data-selected-text="Nordic" data-subdomain="se" href="//se.mathworks.com">Sweden</a> (English)</li>
+										<li>Switzerland
+											<ul class="list-unstyled add_indent_20">
+												<li><a class="domain_selector_link" data-country-code="CH" data-do-not-rewrite="true" data-lang="de" data-recommended-text="Schweiz" data-selected-text="Schweiz" data-subdomain="ch" href="//ch.mathworks.com">Deutsch</a></li>
+												<li><a class="domain_selector_link" data-country-code="CH" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="Switzerland" data-selected-text="Switzerland" data-subdomain="ch" href="//ch.mathworks.com" id="swiss_english">English</a></li>
+												<li><a class="domain_selector_link" data-country-code="CH" data-do-not-rewrite="true" data-lang="fr" data-recommended-text="Suisse" data-selected-text="Suisse" data-subdomain="ch" href="//ch.mathworks.com">Français</a></li>
+											</ul>
+										</li>
+										<li><a class="domain_selector_link" data-country-code="GB" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="United Kingdom" data-selected-text="United Kingdom" data-subdomain="uk" href="//uk.mathworks.com">United Kingdom</a> (English)</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+						<div class="col-12 col-sm-4 col-lg-3">
+							<p class="h3 add_bottom_rule">Asia Pacific</p>
+							<ul class="list-unstyled">
+								<li><a class="domain_selector_link" data-country-code="AU" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="Australia" data-selected-text="Australia" data-subdomain="au" href="//au.mathworks.com">Australia</a> (English)</li>
+								<li><a class="domain_selector_link" data-country-code="IN" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="India" data-selected-text="India" data-subdomain="in" href="//in.mathworks.com">India</a> (English)</li>
+								<li><a class="domain_selector_link" data-country-code="NZ" data-do-not-rewrite="true" data-lang="en" data-subdomain="au" href="//au.mathworks.com">New Zealand</a> (English)</li>
+								<li>中国
+									<ul class="list-unstyled add_indent_20">
+										<li><a class="domain_selector_link" data-country-code="CN" data-default-lang="true" data-do-not-rewrite="true" data-lang="zh" data-recommended-text="中国" data-selected-text="中国" data-subdomain="ww2" href="//ww2.mathworks.cn">简体中文</a></li>
+										<li><a class="domain_selector_link" data-country-code="CN" data-default-lang="true" data-do-not-rewrite="true" data-lang="en" data-recommended-text="China" data-selected-text="China" data-subdomain="ww2" href="//ww2.mathworks.cn">English</a></li>
+									</ul>
+								</li>
+								<li><a class="domain_selector_link" data-country-code="JP" data-default-lang="true" data-do-not-rewrite="true" data-lang="ja" data-recommended-text="日本" data-selected-text="日本" data-subdomain="jp" href="//jp.mathworks.com">日本</a> (日本語)</li>
+								<li><a class="domain_selector_link" data-country-code="KR" data-default-lang="true" data-do-not-rewrite="true" data-lang="ko" data-recommended-text="한국" data-selected-text="한국" data-subdomain="kr" href="//kr.mathworks.com">한국</a> (한국어)</li>
+							</ul>
+						</div>
+					</div>
+					<p class="text-center"><a class="worldwide_link" data-do-not-rewrite="true" href="#">Contact your local office</a></p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	
+    
+
+
+
+
+
+
+
+
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/domainselector.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+	
+</main>
+
+						</div>
+					</div>
+				</div>
+			</div>
+			
+
+<footer id="footer">
+	
+		<div class="primary_footer" id="primary_footer">
+			<div class="container-fluid container-lg">
+				<div class="row align-items-start">
+					<div class="col-12 col-md-9">
+						<nav>
+							
+							<div class="footerNavigation footernavigation containsResourceName resourceClass-footernavigation">
+
+
+
+	<ul class="list-inline " id="footernav" data-privacy="Your Privacy Choices">
+		<li class="list-inline-item" id="footernav_footernav_patents">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="/company/trust-center.html?s_tid=gf_tc">
+
+		
+
+		
+			
+			Trust Center</a>
+
+		
+		
+	
+
+		</li>
+	
+		<li class="list-inline-item" id="footernav_footernav_trademarks">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="/company/trust-center/trademarks.html?s_tid=gf_trd">
+
+		
+
+		
+			
+			Trademarks</a>
+
+		
+		
+	
+
+		</li>
+	
+		<li class="list-inline-item" id="footernav_footernav_privacy">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="/company/trust-center/privacy-policy.html?s_tid=gf_priv">
+
+		
+
+		
+			
+			Privacy Policy</a>
+
+		
+		
+	
+
+		</li>
+	
+		<li class="list-inline-item" id="footernav_footernav_piracy">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="/company/trust-center/piracy.html?s_tid=gf_pir">
+
+		
+
+		
+			
+			Preventing Piracy</a>
+
+		
+		
+	
+
+		</li>
+	
+		<li class="list-inline-item" id="footernav_footernav_status">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="https://status.mathworks.com/?s_tid=gf_application">
+
+		
+
+		
+			
+			Application Status</a>
+
+		
+		
+	
+
+		</li>
+	
+		<li class="list-inline-item" id="footernav_footernav_contactus">
+			
+	
+	
+	
+
+	
+
+	<a class=" " href="/company/aboutus/contact_us.html?s_tid=gf_contact">
+
+		
+
+		
+			
+			Contact Us</a>
+
+		
+		
+	
+
+		</li>
+	</ul>
+
+
+
+
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/footernavigation.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+</div>
+
+						</nav>
+						<p class="copyright">© 1994-2026 The MathWorks, Inc.</p>
+					</div>
+					<div class="col-12 col-md-3">
+						<div id="countrynav" class="d-flex justify-content-end">
+							<button class="btn btn-outline btn_countrynav companion_btn add_margin_20" id="domainButton" data-toggle="modal" data-bs-toggle="modal" data-target="#country-unselected" data-bs-target="#country-unselected">
+								<span class="visually-hidden sr-only">Select a Web Site</span>
+								<span class="icon-globe"></span>
+								<span id="countrySelectorButtonText">United States</span>
+							</button>
+						</div>
+					</div>
+					
+				</div>
+			</div>
+		</div>
+	
+	
+</footer>
+
+
+		</div>
+	</div>
+</div>
+
+		
+		
+		
+
+		
+			
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/button.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/downsize.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/upsize.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/tags.min.20260806155224309.css" type="text/css"/>
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5-footer.min.20260806155224309.css" type="text/css"/>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/substitutepricing.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/tags.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+
+			
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/domainredirect.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+
+			
+    
+
+
+
+
+			
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/bootstrap5.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+			
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/signinanalytics.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/spotlight.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/templates/common/bs5.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+			
+			
+				
+    
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/corporatenav.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+				<div class="modal-backdrop fade show" id="corporate_nav_modal"></div>
+			
+			
+
+			
+			<a aria-hidden="true" aria-label="Back to top" class="btn btn_color_mediumgray" href="#" id="go-top" tabindex="0"><span class="icon-arrow-open-up icon_24"></span></a>
+			<div id="web-application-footer-assets"></div>
+
+			
+    
+<link rel="stylesheet" href="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/matrixmenu.min.20260806155224309.css" type="text/css"/>
+<script src="https://www.mathworks.com/etc.clientlibs/mathworks/clientlibs/customer-ui/components/matrixmenu.min.20260806155224309.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+
+
+
+
+			
+
+		
+
+	
+
+
+
+
+<script src="/help/releases/R2026b/includes/shared/scripts/saxonjs/SaxonJS2.rt.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script src="/help/releases/R2026b/includes/shared/scripts/product_group.js" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script>
+<script nonce="KIt54vRq3R2m5mGEb8W7PsgB">
+        window.history.replaceState(window.location.href, null, ""); // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+        mystylesheetLocation = "/help/releases/R2026b/includes/shared/scripts/product_group-sef.json";
+        mysourceLocation = "/help/releases/R2026b/docset.xml";
+        product_help_location = "simscape-electrical";
+        pagetype = "module";
+        doccentertype = "web";
+        langcode = "";
+        getProductFilteredList(mystylesheetLocation, mysourceLocation, product_help_location, pagetype, doccentertype, langcode);
+        });
+      </script>
+<script src="/help/includes/web/scripts/livecontrolpopoverhandler.js?202409" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script><script src="/help/includes/web/scripts/livetaskpopoverhandler.js?202409" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script><script src="https://matlab.mathworks.com/open/openwith.js?202403" nonce="KIt54vRq3R2m5mGEb8W7PsgB"></script><style>.examples_short_list a.btn {display: none;}</style><script type="text/javascript" nonce="858f15f86d516afaf48836c7b7794546" src="/Z9EmUdijNq2KM/sqtLjRbP8/ZY1JY/iEw7StQwtk8mmN5kuY/MipNNQ/eGgCVkJq/dDc"></script></body></html>

@@ -7,7 +7,7 @@
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.CGMES.models.exc_i_e_e_e_s_t7_b import (
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st7b import (
     ExcIEEEST7BParameters,
 )
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization

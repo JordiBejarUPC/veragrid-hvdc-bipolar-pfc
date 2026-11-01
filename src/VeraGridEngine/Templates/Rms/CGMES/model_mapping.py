@@ -29,7 +29,7 @@ def get_cgmes_rms_equation_sources() -> Dict[str, str]:
         'GovSteam1': 'governors.govsteam1',
         'GovSteamEU': 'governors.govsteameu',
         'GovSteamIEEE1': 'governors.ieeeg1',
-        'LoadMotor': 'CGMES.models.load_motor.build_load_motor_template (shared induction equations)',
+        'LoadMotor': 'international_standards.induction_machines.load_motor.build_load_motor_template (shared induction equations)',
         'WindPitchContEmulIEC': 'IEC 61400-27-1:2015 §6.6.5.1 Figure 7.11',
         'PssIEEE1A': 'power_system_stabilizers.ieeest (shared stages)',
         'PssIEEE2B': 'power_system_stabilizers.pss2b (shared equation builder)',

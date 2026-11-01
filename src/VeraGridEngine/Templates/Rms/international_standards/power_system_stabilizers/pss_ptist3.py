@@ -10,7 +10,7 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.CGMES.models.pss_pti_tap_selection import (
+from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.pss_pti_tap_selection import (
     build_pti_tap_selection_expression,
 )
 from VeraGridEngine.Templates.Rms.international_standards.power_system_stabilizers.ieeest import (

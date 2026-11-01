@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-
 """Typed catalog of international-standard RMS dynamic models."""
 
 from __future__ import annotations
@@ -18,7 +17,7 @@ from VeraGridEngine.Templates.Rms.international_standards import build_internati
 class InternationalStandardTemplateDescriptor:
     """Describe one draggable international-standard RMS model."""
 
-    __slots__ = ("_model", "_display_label", "_category_path", "_module_folder", "_device_type")
+    __slots__ = ("_model", "_display_label", "_category_path", "_module_folder", "_module_name", "_device_type")
 
     def __init__(
             self,
@@ -27,6 +26,7 @@ class InternationalStandardTemplateDescriptor:
             category_path: Sequence[str],
             module_folder: str,
             device_type: DeviceType | None = None,
+            module_name: str | None = None,
     ) -> None:
         """Store the stable catalog metadata for one RMS model.
 
@@ -36,12 +36,14 @@ class InternationalStandardTemplateDescriptor:
         :param module_folder: Physical subpackage containing the model module.
         :param device_type: MultiCircuit device type represented by a complete
             device model, or ``None`` when the template is a control component.
+        :param module_name: Source module name when it differs from the model key.
         :return: None.
         """
         self._model: InternationalStandardModel = model
         self._display_label: str = display_label
         self._category_path: tuple[str, ...] = tuple(category_path)
         self._module_folder: str = module_folder
+        self._module_name: str | None = module_name
         self._device_type: DeviceType | None = device_type
 
     @property
@@ -102,7 +104,8 @@ class InternationalStandardTemplateDescriptor:
         :return: Space-separated case-insensitive search text.
         """
         category_text: str = " ".join(self._category_path)
-        return f"{self._display_label} {self._model.name} {self._model.value} {category_text}".strip()
+        model_text: str = f"{self._model.name} {self._model.value}"
+        return f"{self._display_label} {model_text} {category_text}".strip()
 
     @property
     def module_relative_path(self) -> str:
@@ -110,7 +113,11 @@ class InternationalStandardTemplateDescriptor:
 
         :return: Slash-separated Python source path.
         """
-        return f"{self._module_folder}/{self._model.value}.py"
+        if self._module_name is not None:
+            model_name: str = self._module_name
+        else:
+            model_name = self._model.value
+        return f"{self._module_folder}/{model_name}.py"
 
 
 def load_international_standard_template(

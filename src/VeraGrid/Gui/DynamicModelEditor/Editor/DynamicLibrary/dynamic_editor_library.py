@@ -32,6 +32,9 @@ from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standa
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
+from VeraGridEngine.Templates.Rms.international_standards import (
+    get_international_model_builders,
+)
 from VeraGridEngine.enumerations import (
     BlockType,
     DerivativeInactiveBehavior,
@@ -1753,6 +1756,33 @@ def get_dynamic_library_international_standard_descriptors() -> Sequence[Interna
         descriptors, (InternationalStandardModel.FRQTPA, InternationalStandardModel.VTGTPA,
                       InternationalStandardModel.FRQTPAT, InternationalStandardModel.VTGTPAT),
         "Protection relays", "protection_relays", None)
+    international_builders: dict[str, object] = get_international_model_builders()
+    family_labels: dict[str, str] = dict()
+    family_labels["common"] = "Common"
+    family_labels["excitation_limiters"] = "Excitation limiters"
+    family_labels["excitation_systems"] = "Excitation systems"
+    family_labels["governors"] = "Governors"
+    family_labels["induction_machines"] = "Induction machines"
+    family_labels["load_characteristics"] = "Load characteristics"
+    family_labels["power_system_stabilizers"] = "Power system stabilizers"
+    family_labels["synchronous_machines"] = "Synchronous machines"
+    family_labels["voltage_compensators"] = "Voltage compensators"
+    family_labels["wind_generation"] = "Wind generation"
+    model_key: str
+    for model_key in sorted(international_builders):
+        builder: object = international_builders[model_key]
+        module_parts: list[str] = builder.__module__.split(".")
+        family_label: str | None = family_labels.get(module_parts[-2], None)
+        if family_label is None:
+            raise ValueError(f"Unsupported international model family: {module_parts[-2]}")
+        else:
+            descriptors.append(InternationalStandardTemplateDescriptor(
+                model=InternationalStandardModel[model_key],
+                display_label=model_key,
+                category_path=(family_label,),
+                module_folder=module_parts[-2],
+                module_name=module_parts[-1],
+            ))
     return tuple(descriptors)
 
 
@@ -1873,6 +1903,11 @@ def build_rms_control_library_branch() -> Dict[str, object]:
         ("Power system stabilizers", "Stabilizers"),
         ("Renewable controls", "Renewable controls"),
         ("Protection relays", "Protection"),
+        ("Common", "Auxiliary signals"),
+        ("Induction machines", "Machines and loads"),
+        ("Load characteristics", "Machines and loads"),
+        ("Synchronous machines", "Machines and loads"),
+        ("Wind generation", "Renewable controls"),
     )
     descriptor: InternationalStandardTemplateDescriptor
     for descriptor in get_dynamic_library_international_standard_descriptors():
@@ -3238,7 +3273,10 @@ def build_library_item_description(payload: object) -> str:
         else:
             pass
     elif isinstance(payload, InternationalStandardTemplateDescriptor):
-        description = build_international_standard_description(model=payload.model)
+        if isinstance(payload.model, InternationalStandardModel):
+            description = build_international_standard_description(model=payload.model)
+        else:
+            description = f"{payload.display_label} international-standard RMS equation block"
     elif isinstance(payload, LibraryDeviceTemplateSpec):
         description = payload.description
     elif isinstance(payload, RmsModelTemplate):

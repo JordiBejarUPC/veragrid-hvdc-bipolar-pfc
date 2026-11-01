@@ -146,3 +146,34 @@ def build_cgmes_synchronous_machine_simplified(
     template.block.name = template_name
     template.comment = "CGMES SynchronousMachineSimplified"
     return template
+
+
+def build_synchronous_machine_simplified_template(
+        vfactory: VarFactory,
+        name: str | None = None,
+) -> RmsModelTemplate:
+    """Build the CGMES simplified machine with its canonical RDF parameters.
+
+    :param vfactory: Factory used to allocate model and parameter symbols.
+    :param name: Optional unique runtime model name.
+    :return: Complete fixed-internal-voltage synchronous-machine model.
+    """
+    template_name: str = 'SynchronousMachineSimplified' if name is None else name
+    template: RmsModelTemplate = build_cgmes_synchronous_machine_simplified(
+        vfactory=vfactory,
+        name=template_name,
+    )
+    parameter_block: Block = Block(name=f'{template_name}_CGMES_parameters')
+    for parameter_name in (
+            'enabled', 'damping', 'inertia', 'saturationFactor',
+            'saturationFactor120', 'statorLeakageReactance', 'statorResistance',
+    ):
+        variable_name: str = f'SynchronousMachineSimplified.{parameter_name}_{template_name}'
+        parameter_variable: Var = vfactory.add_var(variable_name)
+        parameter_block.event_dict[parameter_variable] = vfactory.add_const(
+            value=None,
+            name=variable_name,
+        )
+    template.block.children.insert(0, parameter_block)
+    template.comment = 'CGMES SynchronousMachineSimplified equations and RDF parameters.'
+    return template

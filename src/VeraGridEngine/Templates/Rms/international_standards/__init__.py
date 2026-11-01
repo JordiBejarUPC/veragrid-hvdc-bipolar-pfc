@@ -226,6 +226,18 @@ def _build_python_identifier(source_name: str) -> str:
     return identifier
 
 
+def get_international_model_builders() -> dict[str, object]:
+    """Return builders for imported international standard models.
+
+    :return: International model names mapped to their template builders.
+    """
+    from VeraGridEngine.Templates.Rms.international_standards.common.international_models import (
+        get_international_model_builders as get_builders,
+    )
+
+    return get_builders()
+
+
 def _normalize_imported_variable_names(
         vf: VarFactory,
         existing_variable_uids: set[int],
@@ -680,8 +692,16 @@ def build_international_standard_template(
     elif model == InternationalStandardModel.EXST2:
         template = build_exst2_template(vf=vf, name=name)
     else:
-        # The Enum exhausts the supported domain; this branch protects future additions.
-        raise ValueError(f"Unsupported international-standard model: {model!s}")
+        from VeraGridEngine.Templates.Rms.international_standards.common.international_models import (
+            get_international_model_builders,
+        )
+
+        international_model_builders: dict[str, object] = get_international_model_builders()
+        builder: object | None = international_model_builders.get(model.name, None)
+        if builder is None:
+            raise ValueError(f"Unsupported international-standard model: {model!s}")
+        else:
+            template = builder(vfactory=vf, name=name)
 
     # Imported Modelica names contain hierarchy and index punctuation that is
     # not valid in the editor's Python equation representation.

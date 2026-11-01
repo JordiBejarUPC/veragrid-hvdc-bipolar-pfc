@@ -10,7 +10,7 @@ import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.CGMES.models.speed_deadband import (
+from VeraGridEngine.Templates.Rms.international_standards.common.speed_deadband import (
     build_intentional_speed_deadband,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var

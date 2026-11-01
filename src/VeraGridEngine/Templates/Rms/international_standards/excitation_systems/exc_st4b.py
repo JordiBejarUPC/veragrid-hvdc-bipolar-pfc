@@ -8,7 +8,7 @@
 import math
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.CGMES.models.exc_i_e_e_e_s_t4_b import (
+from VeraGridEngine.Templates.Rms.international_standards.excitation_systems.exc_ieee_st4b import (
     ExcIEEEST4BParameters,
 )
 from VeraGridEngine.Templates.Rms.control_realization import ControlRealization

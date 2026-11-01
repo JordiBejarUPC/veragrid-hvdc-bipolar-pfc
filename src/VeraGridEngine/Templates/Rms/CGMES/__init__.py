@@ -3,11 +3,4 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-"""Standalone model templates for power-system standards."""
-
-from VeraGridEngine.Templates.Rms.CGMES.models import (
-    CGMES_INDIVIDUAL_TEMPLATE_BUILDERS,
-)
-from VeraGridEngine.Templates.Rms.CGMES.model_templates import (
-    CGMES_STANDALONE_TEMPLATE_BUILDERS,
-)
+"""CGMES importer integration for international RMS template models."""
