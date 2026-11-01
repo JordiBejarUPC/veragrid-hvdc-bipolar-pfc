@@ -49,7 +49,7 @@ def test_broken_optional_dependencies_do_not_break_startup(tmp_path: Path, failu
         'from VeraGridEngine.Compilers import circuit_to_pgm as pgm\n'
         'from VeraGridEngine.Compilers import circuit_to_optimods as optimods\n'
         'from VeraGridEngine.Utils.MIP import selected_interface as mip\n'
-        'from VeraGridEngine.Utils.NumericalMethods import sparse_solve as sparse\n'
+        'from VeraGridEngine.Utils.Sparse import sparse_solve as sparse\n'
         'from VeraGridEngine.IO.veragrid import zip_interface as archive, remote\n'
         'from VeraGridEngine.IO.cim.cgmes import cgmes_data_parser as xml\n'
         'assert not pypsa.PYPSA_AVAILABLE\n'

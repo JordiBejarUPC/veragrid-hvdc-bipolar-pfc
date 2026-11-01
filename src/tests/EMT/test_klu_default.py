@@ -14,7 +14,7 @@ from VeraGridEngine.enumerations import EmtSolverTypes, SparseSolver
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_sparse_lu_provider_status
+from VeraGridEngine.Utils.Sparse.sparse_solve import get_sparse_lu_provider_status
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 

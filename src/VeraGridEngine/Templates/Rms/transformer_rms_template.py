@@ -9,42 +9,6 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, sin, cos
-from VeraGridEngine.enumerations import WindingsConnection
-
-
-def parse_windings_connection(conn: WindingsConnection) -> tuple[WindingType, WindingType]:
-    """
-    Parse a WindingsConnection enum into (conn_f, conn_t) WindingType values.
-    
-    WindingsConnection values are two-character strings:
-    - G: GroundedStar
-    - S: NeutralStar (ungrounded star)  
-    - D: Delta
-    
-    Examples:
-    - GG -> (GroundedStar, GroundedStar)
-    - GD -> (GroundedStar, Delta)
-    - DD -> (Delta, Delta)
-    """
-    conn_str = str(conn)
-    if len(conn_str) != 2:
-        raise ValueError(f"Invalid WindingsConnection: {conn}")
-
-    char_to_winding = {
-        'G': WindingType.GroundedStar,
-        'S': WindingType.NeutralStar,
-        'D': WindingType.Delta,
-    }
-
-    conn_f = char_to_winding.get(conn_str[0])
-    conn_t = char_to_winding.get(conn_str[1])
-
-    if conn_f is None or conn_t is None:
-        raise ValueError(f"Invalid WindingsConnection characters: {conn_str}")
-
-    return conn_f, conn_t
-
-
 class TrafoRmsTemplate(RmsModelTemplate):
     __slots__ = (
         "tpe",

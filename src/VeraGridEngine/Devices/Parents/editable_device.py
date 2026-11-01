@@ -12,7 +12,7 @@ import pandas as pd
 from typing import List, Dict, AnyStr, Any, Union, Type, Tuple
 from VeraGridEngine.basic_structures import Logger, IntVec
 from VeraGridEngine.Devices.Profiles import AnyProfile, PROFILE_INSTANCE_TYPES
-from VeraGridEngine.enumerations import (DeviceType, PrpCat, TimeFrame, BuildStatus, WindingsConnection,
+from VeraGridEngine.enumerations import (DeviceType, PrpCat, TimeFrame, BuildStatus,
                                          TapModuleControl, TapPhaseControl, SubObjectType, ConverterControlType,
                                          HvdcControlType, ActionType, AvailableTransferMode, ContingencyMethod,
                                          CpfParametrization, CpfStopAt, InvestmentEvaluationMethod, SolverType,
@@ -38,7 +38,6 @@ GCPROP_TYPES = Union[
     SubObjectType,
     Type[HvdcControlType],
     Type[BuildStatus],
-    Type[WindingsConnection],
     Type[TapModuleControl],
     Type[TapPhaseControl],
     Type[ActionType],

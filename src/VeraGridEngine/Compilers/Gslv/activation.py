@@ -15,7 +15,6 @@ from VeraGridEngine.enumerations import (
     BusMode,
     ShuntConnectionType,
     WindingType,
-    WindingsConnection,
     HvdcControlType,
     ContingencyMethod,
     ContingencyOperationTypes,
@@ -158,14 +157,6 @@ try:
                 WindingType.NeutralZigZag: pg.WindingType.ZigZag,
             }
 
-            windings_connection_dict = {
-                WindingsConnection.GG: pg.WindingsConnection.GG,
-                WindingsConnection.GS: pg.WindingsConnection.GS,
-                WindingsConnection.GD: pg.WindingsConnection.GD,
-                WindingsConnection.SS: pg.WindingsConnection.SS,
-                WindingsConnection.SD: pg.WindingsConnection.SD,
-                WindingsConnection.DD: pg.WindingsConnection.DD,
-            }
             GSLV_AVAILABLE = True
         else:
             GSLV_UNAVAILABLE_REASON = "pygslv has no valid license"

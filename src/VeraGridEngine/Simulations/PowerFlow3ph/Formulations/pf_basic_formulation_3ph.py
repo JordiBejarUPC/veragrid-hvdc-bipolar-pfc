@@ -575,11 +575,16 @@ def compute_ybus(nc: NumericalCircuit) -> Tuple[csc_matrix, csc_matrix, csc_matr
             for p in range(start, end):
                 k = bus_branches[p]
 
-                if F[k] == bus_idx and nc.passive_branch_data.conn_f[k] == WindingType.GroundedStar.idx():
+                # A grounded star or any zig-zag primitive anchors the local neutral reference.
+                if F[k] == bus_idx and nc.passive_branch_data.is_transformer[k] and nc.passive_branch_data.conn_f[k] in (
+                        WindingType.GroundedStar.idx(), WindingType.NeutralZigZag.idx(),
+                        WindingType.FloatingZigZag.idx(), WindingType.GroundedZigZag.idx()):
                     grounded_here = True
                     break
                 else:
-                    if T[k] == bus_idx and nc.passive_branch_data.conn_t[k] == WindingType.GroundedStar.idx():
+                    if T[k] == bus_idx and nc.passive_branch_data.is_transformer[k] and nc.passive_branch_data.conn_t[k] in (
+                            WindingType.GroundedStar.idx(), WindingType.NeutralZigZag.idx(),
+                            WindingType.FloatingZigZag.idx(), WindingType.GroundedZigZag.idx()):
                         grounded_here = True
                         break
                     else:

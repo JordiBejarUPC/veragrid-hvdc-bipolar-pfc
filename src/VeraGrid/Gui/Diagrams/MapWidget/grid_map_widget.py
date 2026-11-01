@@ -1792,6 +1792,10 @@ class GridMapWidget(BaseDiagramWidget):
         else:
             pass
 
+        else:
+            # Studies without HVDC results must leave existing HVDC graphics unchanged.
+            pass
+
         if fluid_path_flow is not None:
 
             if self.circuit.get_fluid_paths_number() == len(fluid_path_flow):

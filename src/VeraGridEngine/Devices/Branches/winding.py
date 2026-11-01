@@ -8,7 +8,7 @@ import numpy as np
 from VeraGridEngine.basic_structures import Logger, Mat
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.enumerations import (WindingsConnection, WindingType, BuildStatus, TapPhaseControl, TapModuleControl)
+from VeraGridEngine.enumerations import (WindingType, BuildStatus, TapPhaseControl, TapModuleControl)
 from VeraGridEngine.Devices.Branches.transformer_type import TransformerType
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Parents.editable_device import DeviceType
@@ -67,7 +67,8 @@ class Winding(Transformer2W):
                  x2: float = 1e-20,
                  g2: float = 1e-20,
                  b2: float = 1e-20,
-                 conn: WindingsConnection = WindingsConnection.GG,
+                 conn_f: WindingType = WindingType.GroundedStar,
+                 conn_t: WindingType = WindingType.GroundedStar,
                  capex: float = 0.0,
                  opex: float = 0.0,
                  build_status: BuildStatus = BuildStatus.Commissioned):
@@ -121,7 +122,8 @@ class Winding(Transformer2W):
         :param x2: negative-sequence reactance (p.u.)
         :param g2: negative-sequence conductance (p.u.)
         :param b2: negative-sequence susceptance (p.u.)
-        :param conn: transformer connection type
+        :param conn_f: From-side winding connection
+        :param conn_t: To-side winding connection
         :param capex: Cost of investment (e/MW)
         :param opex: Cost of operation (e/MWh)
         :param build_status: build status (now time)
@@ -177,7 +179,8 @@ class Winding(Transformer2W):
                                x2=x2,
                                g2=g2,
                                b2=b2,
-                               conn=conn,
+                               conn_f=conn_f,
+                               conn_t=conn_t,
                                capex=capex,
                                opex=opex,
                                build_status=build_status)

@@ -19,7 +19,7 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import MatrixRankWarning, spsolve, splu
 
-import VeraGridEngine.Utils.NumericalMethods.sparse_solve as sparse_solve
+import VeraGridEngine.Utils.Sparse.sparse_solve as sparse_solve
 from tests.Base.test_dynamic_results_save_load import _build_rms_driver
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup

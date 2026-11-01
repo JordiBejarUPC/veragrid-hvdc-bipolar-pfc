@@ -2610,58 +2610,6 @@ class PhasesShortCircuit(Enum):
         return list(enum_item.value for enum_item in cls)
 
 
-class WindingsConnection(str, Enum):
-    """
-    Transformer windings connection types
-    """
-    # G: grounded star
-    # S: ungrounded star
-    # D: delta
-    GG = ('GG', 0)
-    GS = ('GS', 1)
-    GD = ('GD', 2)
-    SS = ('SS', 3)
-    SD = ('SD', 4)
-    DD = ('DD', 5)
-
-    def __new__(cls, value: str, code: int):
-        obj = str.__new__(cls, value)
-        obj._value_ = value
-        obj.code = code
-        return obj
-
-    def __str__(self) -> str:
-        """Return the enum value as text."""
-        return str(self.value)
-
-    def __repr__(self) -> str:
-        """Return the enum value representation."""
-        return str(self)
-
-    def idx(self) -> int:
-        return self.code
-
-    @staticmethod
-    def argparse(s):
-        """
-
-        :param s:
-        :return:
-        """
-        try:
-            return WindingsConnection[s]
-        except KeyError:
-            return s
-
-    @classmethod
-    def list(cls):
-        """
-
-        :return:
-        """
-        return list(enum_item.value for enum_item in cls)
-
-
 class TerminalType(Enum):
     """
     Terminal types
@@ -2800,9 +2748,11 @@ class WindingType(str, Enum):
     FloatingStar = ("Y", 1)
     GroundedStar = ("Yg", 2)
     Delta = ("D", 3)
+    # Distinct codes must survive numerical-circuit compilation even though all
+    # zig-zag types share the present primitive transformer model.
     NeutralZigZag = ("Zn", 4)
-    FloatingZigZag = ("Z", 4)
-    GroundedZigZag = ("Zg", 4)
+    FloatingZigZag = ("Z", 5)
+    GroundedZigZag = ("Zg", 6)
 
     def __new__(cls, value: str, code: int):
         obj = str.__new__(cls, value)

@@ -14,7 +14,7 @@ from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import St
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import StructuralCompiledSolver
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import get_default_sparse_lu_solver, report_sparse_solver_warning
+from VeraGridEngine.Utils.Sparse.sparse_solve import get_default_sparse_lu_solver, report_sparse_solver_warning
 from VeraGridEngine.Utils.Symbolic.diagnostic import NewtonDiagnosticsConfig
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SparseSolver
