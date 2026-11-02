@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 import copy
 from typing import Any, Dict, List
 
@@ -12,6 +13,8 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockParser, BlockSaver, duplicate_block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def _build_block_with_connection_intents(var_factory: VarFactory) -> Block:
@@ -338,7 +341,7 @@ def test_alternate_block_dict_round_trip_preserves_typed_intents() -> None:
     :return: None.
     """
     source_block: Block = _build_block_with_connection_intents(var_factory=VarFactory())
-    parsed_block: Block = Block.parse(data=source_block.to_dict())
+    parsed_block: Block = roundtrip_block(source_block)
 
     assert len(parsed_block.connection_intents) == 2
     assert parsed_block.connection_intents[0].get_direction() == DynamicConnectionIntentDirection.INPUT

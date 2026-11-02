@@ -9,6 +9,7 @@ These tests verify that the validation methods (_validate_emt_models_exist and
 _validate_connections) correctly detect topology issues in 5 different scenarios.
 """
 
+
 import pytest
 import numpy as np
 import warnings
@@ -46,9 +47,12 @@ from VeraGridEngine.Templates.Emt.dc_line_emt_template import get_dc_line_emt_te
 from VeraGridEngine.Templates.Emt.switch_emt_template import get_switch_emt_template
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 import VeraGridEngine.api as gce
+
+from tests.symbolic_block_roundtrip import parse_saved_block, save_block_fixture
 
 
 def get_default_emt_options() -> EmtOptions:
@@ -712,7 +716,9 @@ def _restore_version_three_grounding_block(
     else:
         pass
 
-    legacy_data: dict[str, object] = block.to_dict()
+    legacy_data: dict[str, object]
+    legacy_saver: BlockSaver
+    legacy_data, legacy_saver = save_block_fixture(block)
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
@@ -738,7 +744,7 @@ def _restore_version_three_grounding_block(
         legacy_child_contract.pop("modal_template_config")
     else:
         pass
-    return Block.parse(data=legacy_data)
+    return parse_saved_block(legacy_data, legacy_saver)
 
 
 def test_connection_validation_counts_typed_internal_ground_without_diagram() -> None:

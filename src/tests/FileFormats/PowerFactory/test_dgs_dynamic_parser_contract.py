@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -157,6 +158,8 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 @pytest.mark.parametrize(
@@ -385,7 +388,7 @@ def test_early_pll_meter_binding_preserves_canonical_output_ownership(
         # The same ownership and physical declaration must survive both
         # supported lifecycle operations, without serializing runtime objects.
         restored: Block
-        for restored in (host.copy(), Block.parse(data=host.to_dict())):
+        for restored in (host.copy(), roundtrip_block(host)):
             restored_meter: Block = restored.children[1]
             point: RmsPhysicalMeasurementPoint | None = (
                 restored_meter.dynamic_model_contract.rms_physical_measurement_point
@@ -4394,10 +4397,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
         for entry in block.procedural_logic
         if isinstance(entry, ConditionalDiagnosticLogic)
     ]
-    rebuilt_block: Block = Block.parse(
-        data=block.to_dict(),
-        procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    rebuilt_block: Block = roundtrip_block(block, procedural_logic_codec=ProceduralLogicCodec())
     rebuilt_diagnostics: list[ConditionalDiagnosticLogic] = [
         entry
         for entry in rebuilt_block.procedural_logic

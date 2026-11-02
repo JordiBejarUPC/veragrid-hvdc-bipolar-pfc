@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Independent phase-matrix and native lifecycle checks of the passive source."""
 
+
 import copy
 from pathlib import Path
 
@@ -43,6 +44,8 @@ from VeraGridEngine.enumerations import (
     GeneratorControlMode, VarPowerFlowReferenceType, EmtTerminalSide, EmtTerminalConductor,
     DynamicSimulationMode,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def _find_source_var(block: Block, name: str) -> Var:
@@ -711,7 +714,7 @@ def test_source_block_roundtrip_preserves_contract(mode: TheveninSourceVoltageMo
     :return: None.
     """
     original: Block = get_generator_thevenin_rl_emt_template_with_ref(VarFactory(), source_voltage_mode=mode).block
-    restored: Block = Block.parse(original.to_dict())
+    restored: Block = roundtrip_block(original)
     # Only the electrical child declares capability, through its own parameter.
     assert restored.dynamic_model_contract.emt_finite_reciprocal_source_mode_var_uid is None
     restored_mode: Var = _find_source_var(restored, "source_voltage_mode")

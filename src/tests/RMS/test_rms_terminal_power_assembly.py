@@ -1,3 +1,4 @@
+
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
@@ -87,6 +88,8 @@ from VeraGridEngine.enumerations import (
     DynamicEventTransitionType, LogSeverity, ParamPowerFlowReferenceType,
     VarPowerFlowReferenceType, RmsProblemTypes,
 )
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 def build_current_balance_load_case(
@@ -2013,9 +2016,7 @@ def test_renewable_partial_chain_integrates_current_limits_on_polar_network() ->
         ),
     )
     assert len(template.block.procedural_logic) == 3
-    restored_logic: Block = Block.parse(
-        data=template.block.to_dict(), procedural_logic_codec=ProceduralLogicCodec(),
-    )
+    restored_logic: Block = roundtrip_block(template.block, procedural_logic_codec=ProceduralLogicCodec())
     assert len(restored_logic.procedural_logic) == 3
     assert len(template.block.state_vars) == 6
     limited_active: Var = next(

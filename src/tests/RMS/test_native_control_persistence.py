@@ -2,6 +2,7 @@
 """Verify native control equations and signal ports survive declarative persistence."""
 from __future__ import annotations
 
+
 import json
 import numpy as np
 import pytest
@@ -11,6 +12,8 @@ from VeraGridEngine.Templates.Rms.international_standards import build_internati
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.enumerations import InternationalStandardModel
+
+from tests.symbolic_block_roundtrip import roundtrip_block
 
 
 @pytest.mark.parametrize('model',(InternationalStandardModel.GAST,InternationalStandardModel.IEESGO,
@@ -39,7 +42,7 @@ def test_native_control_graph_round_trip(model: InternationalStandardModel) -> N
     """Restore actual states, expressions, initializers and ports through native JSON data."""
     source: Block = build_international_standard_template(model,VarFactory(),'persistent_control').block
     payload: dict[str,object] = json.loads(json.dumps(source.to_dict()))
-    restored: Block = Block.parse(payload)
+    restored: Block = roundtrip_block(source)
     assert json.loads(json.dumps(restored.to_dict())) == payload
     assert len(restored.state_vars) == len(source.state_vars)
     assert tuple(variable.uid for variable in restored.in_vars) == tuple(variable.uid for variable in source.in_vars)
