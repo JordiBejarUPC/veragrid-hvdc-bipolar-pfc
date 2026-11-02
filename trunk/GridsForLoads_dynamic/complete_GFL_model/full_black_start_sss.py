@@ -725,7 +725,7 @@ def run_full_black_start_small_signal() -> SmallSignalStabilityEmtResults | None
     time_step: float = 1.0e-5
     assessment_time: float = 5.98
     physical_period: float = 0.02
-    requested_modes: int = 24
+    requested_modes: int = 40
 
     # Reuse the production case builders so the Small-Signal study cannot drift
     # from the network, controller configuration or event timing under study.

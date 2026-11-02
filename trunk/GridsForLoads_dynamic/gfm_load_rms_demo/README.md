@@ -50,7 +50,7 @@ The models retain the slow and medium-frequency dynamics that determine active p
 The following EMT details are deliberately removed:
 
 - Instantaneous phase-domain `abc` waveforms.
-- Explicit `abc` to `qd` and `qd` to `abc` transformations.
+- Explicit `abc` to `dq` and `dq` to `abc` transformations.
 - Semiconductor switching and carrier-frequency effects.
 - Ideal-source delays associated with the EMT switching implementation.
 - Virtual-admittance, current-limiter and current-PI transients inside the GFM load. Their closed-loop RMS equivalent is the controlled fundamental voltage behind the combined converter impedance; the demonstration remains below the EMT current limit.
@@ -98,7 +98,7 @@ The EMT black-start sequence only raises the DC-load command, so its original ra
 
 This file contains the RMS-envelope model of the aggregated renewable energy source. It includes:
 
-- A fundamental-frequency `qd` electrical plant using the series-equivalent EMT resistance and inductance.
+- A fundamental-frequency `dq` electrical plant using the series-equivalent EMT resistance and inductance.
 - A synchronous-reference-frame PLL.
 - The internal grid-forming oscillator.
 - The grid-forming virtual admittance.
@@ -109,6 +109,15 @@ This file contains the RMS-envelope model of the aggregated renewable energy sou
 - Terminal active and reactive power calculations.
 
 At the beginning of the demonstration, the renewable energy source operates in primitive grid-forming mode and establishes the initial island voltage and frequency. During the event sequence, it transfers to grid-following mode so that the grid-forming load becomes responsible for forming the island.
+
+All converter-frame quantities in this RMS demo use a voltage-aligned `dq`
+convention: `vd` is the in-phase voltage component and `vq` is the quadrature
+component driven to zero by the PLL. Consequently, `id` carries active current
+at alignment and `iq` carries reactive current with the model's stated sign
+convention. This is a coordinate relabelling of the source EMT controller; it
+does not change its physical equations, gains, limits or power response. The
+standard GENCLS external-grid model retains its own rotor-oriented machine
+coordinates, which are not terminal-voltage-aligned converter coordinates.
 
 ### `models/external_grid.py`
 
@@ -158,15 +167,14 @@ These observations support the conclusion that the model works correctly for its
 After a successful execution, the case directory contains:
 
 - `gfm_load_rms_demo.veragrid`: the complete network, RMS models and event sequence saved for inspection in VeraGrid.
-- `results/signals.csv`: extended active/reactive power, frequency, voltage, qd, control-mode, DC-link, phase-error and breaker signals.
-- `results/rms_demo.png`: compact overview of power sharing, frequency, AC voltages and DC-link voltage.
-- `results/paper_style_full_sequence.png`: six-panel `P/f`, `Q/vqd` and `iq/id` view following the result layout used in the GridForLoads paper.
-- `results/paper_style_startup_coordination.png`: detailed paper-style view of startup and the RES control handover.
-- `results/paper_style_disturbance_response.png`: detailed paper-style view of the temporary demand perturbation.
+- `results/signals.csv`: extended active/reactive power, frequency, voltage, dq, control-mode, DC-link, phase-error and breaker signals.
+- `results/power_frequency_ac_dc_voltage_overview.png`: compact overview of power sharing, frequency, AC voltages and DC-link voltage.
+- `results/full_sequence_power_frequency_voltage_current.png`: six-panel `P/f`, `Q/vdq` and `id/iq` view of the complete event sequence.
+- `results/startup_res_handover_power_frequency_voltage_current.png`: detailed view of startup and the RES control handover.
+- `results/gfm_load_disturbance_power_frequency_voltage_current.png`: detailed view of the temporary demand perturbation.
 - `results/control_handover_detail.png`: RES GFM/GFL weights, power, frequency and voltage during the mode transfer.
 - `results/gfm_load_dc_energy_response.png`: DC demand, AC consumption, DC-link voltage and LAGFM frequency response.
-- `results/paper_style_grid_synchronization.png`: phase error, GFM-load frequency, breaker state and grid power exchange, analogous to the paper synchronization figure.
-- `results/synchronization.png`: phase-error, breaker-status and grid-power detail around the grid synchronisation interval.
+- `results/grid_synchronization_phase_frequency_breaker_power.png`: phase error, GFM-load frequency, breaker state and grid power exchange during grid synchronisation.
 
 The principal quantities of interest are:
 
@@ -197,10 +205,10 @@ After a successful run, inspect:
 
 1. `gfm_load_rms_demo.veragrid` to open the complete saved network and its dynamic models in VeraGrid.
 2. `results/signals.csv` for the exported numerical signals.
-3. `results/paper_style_full_sequence.png` for the complete event sequence.
+3. `results/full_sequence_power_frequency_voltage_current.png` for the complete event sequence.
 4. `results/control_handover_detail.png` for the RES GFM-to-GFL transfer.
 5. `results/gfm_load_dc_energy_response.png` for the demand disturbance and GFM-load energy response.
-6. `results/paper_style_grid_synchronization.png` for synchronisation, breaker closure and post-connection behaviour.
+6. `results/grid_synchronization_phase_frequency_breaker_power.png` for synchronisation, breaker closure and post-connection behaviour.
 
 The expected workflow is therefore: run `gfm_load_rms_demo.py`, confirm that the simulation converged and reached 8.0 s, inspect the generated plots, and then open `gfm_load_rms_demo.veragrid` when the network or the GUI-friendly model hierarchy needs to be examined interactively.
 
