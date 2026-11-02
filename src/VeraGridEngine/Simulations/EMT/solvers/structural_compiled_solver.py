@@ -24,7 +24,6 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     dense_lstsq_fallback,
     maybe_apply_backtracking,
     maybe_check_index1,
-    sparse_lsqr_fallback,
     with_newton_diagnostics,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
@@ -32,13 +31,13 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import (
     EagerEquationCompiler, _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
 )
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import (
-    SuperLUSparseBackendProvider,
     _permute_csc_data_by_columns,
     _scatter_permuted_solution_to_original_order,
 )
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    SparseFactorizationManager as StructuralCompiledSparseFactorizationManager,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import (
-    SparseLinearFactorizationHandle,
-    SparseLinearSolverBackend,
     SparseLinearSolverBackendProvider,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
@@ -2150,152 +2149,6 @@ class StructuralCompiledSparseADJacobian:
         return dict(self._build_stats)
 
 
-class StructuralCompiledSparseFactorizationManager:
-    """
-    Sparse linear-solve manager for ``StructuralCompiledSolver``.
-
-    The manager keeps the current numeric factorization alive across time steps,
-    caches one column ordering once it has been discovered, and reuses
-    persistent numeric buffers so the solver hot loop does not rebuild sparse
-    matrix shells.
-    """
-
-    __slots__ = ["_base_matrix", "_backend", "_analysis_handle", "_cached_handle", "_solution_buffer", "_stats"]
-
-    def __init__(self,
-                 base_matrix: csc_matrix,
-                 base_data: Vec,
-                 backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
-        """
-        Create the sparse factorization manager.
-
-        :param base_matrix: Reusable Jacobian CSC shell in original variable order.
-        :type base_matrix: csc_matrix
-        :param base_data: Reusable CSC numeric buffer of ``base_matrix``.
-        :type base_data: Vec
-        :return: None
-        :rtype: None
-        """
-        n_cols: int = int(base_matrix.shape[1])
-        resolved_provider: SparseLinearSolverBackendProvider
-
-        if backend_provider is None:
-            resolved_provider = SuperLUSparseBackendProvider()
-        else:
-            resolved_provider = backend_provider
-
-        self._base_matrix: csc_matrix = base_matrix
-        self._backend: SparseLinearSolverBackend = resolved_provider.create_backend(base_matrix, base_data)
-        self._analysis_handle: Any | None = None
-        self._cached_handle: SparseLinearFactorizationHandle | None = None
-        self._solution_buffer: Vec = np.zeros(n_cols, dtype=np.float64)
-        self._stats: Dict[str, float] = {
-            "numeric_factorizations": 0.0,
-            "invalidations": 0.0,
-            "solve_calls": 0.0,
-            "fallback_solves": 0.0,
-        }
-
-        if self._backend.supports_symbolic_analysis_reuse():
-            self._analysis_handle = self._backend.analyze(base_matrix)
-        else:
-            self._analysis_handle = None
-
-    def invalidate(self) -> None:
-        """
-        Drop the current numeric factorization while keeping all persistent shells.
-
-        :return: None
-        :rtype: None
-        """
-        self._cached_handle = None
-        self._stats["invalidations"] += 1.0
-
-    def has_factorization(self) -> bool:
-        """
-        Return whether one numeric factorization is currently cached.
-
-        :return: ``True`` when a factorization is available.
-        :rtype: bool
-        """
-        return self._cached_handle is not None
-
-    def factorize(self) -> SparseLinearFactorizationHandle:
-        """
-        Factorize the current Jacobian numeric values.
-
-        :return: Active sparse factorization handle.
-        :rtype: SparseLinearFactorizationHandle
-        """
-        self._cached_handle = self._backend.factorize(self._base_matrix, self._analysis_handle)
-        self._stats["numeric_factorizations"] += 1.0
-        return self._cached_handle
-
-    def solve(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system using the current numeric factorization.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        self._stats["solve_calls"] += 1.0
-
-        if self._cached_handle is None:
-            self._solution_buffer[:] = 0.0
-        else:
-            self._cached_handle.solve_into(rhs, self._solution_buffer)
-
-        return self._solution_buffer
-
-    def solve_fallback(self, rhs: Vec) -> Vec:
-        """
-        Solve the linear system with an iterative sparse fallback.
-
-        :param rhs: Right-hand side vector.
-        :type rhs: Vec
-        :return: Solution buffer in original solver order.
-        :rtype: Vec
-        """
-        # The active matrix may be column-permuted by the backend; the base shell
-        # shares the factorised Jacobian values in original order, so the
-        # least-squares solution needs no backend-specific un-permutation.
-        raw_solution: Vec = np.asarray(sparse_lsqr_fallback(self._base_matrix, rhs), dtype=np.float64)
-        self._stats["fallback_solves"] += 1.0
-
-        self._solution_buffer[:] = raw_solution
-
-        return self._solution_buffer
-
-    def get_active_matrix(self) -> csc_matrix:
-        """
-        Return the matrix used by the active numeric factorization path.
-
-        :return: Active sparse matrix.
-        :rtype: csc_matrix
-        """
-        if self._cached_handle is None:
-            return self._base_matrix
-        else:
-            return self._cached_handle.get_active_matrix()
-
-    def get_stats(self) -> Dict[str, float]:
-        """
-        Return cumulative factorization-manager statistics.
-
-        :return: Cumulative statistics dictionary.
-        :rtype: Dict[str, float]
-        """
-        merged_stats: Dict[str, float] = dict(self._stats)
-        backend_stats: Dict[str, float] = self._backend.get_backend_stats()
-
-        for key, value in backend_stats.items():
-            merged_stats[key] = float(value)
-
-        return merged_stats
-
-
 class StructuralCompiledSolver:
     """
     Standalone structural EMT solver with eager kernels and reusable buffers.
@@ -3307,7 +3160,8 @@ class StructuralCompiledSolver:
                                 if sparse_factor_manager is None:
                                     raise RuntimeError("Missing sparse factorization manager in sparse StructuralCompiled path")
                                 else:
-                                    sparse_factor_manager.factorize()
+                                    sparse_factor_manager.factorize(
+                                        force_new=(confirming_correction_pending and confirming_with_fresh_factors))
                                     self._last_factorization_parameter_snapshot[:] = full_params
                                     self._last_factorization_step = h_eff
                                     self._has_factorization_parameter_snapshot = True

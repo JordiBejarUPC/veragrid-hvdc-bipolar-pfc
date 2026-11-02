@@ -20,6 +20,8 @@ import scipy.sparse.linalg as spla
 import numpy.linalg as la
 from typing import Dict, List, Any, Set, Optional, Tuple
 
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
@@ -1369,7 +1371,15 @@ class EmtProblemDae(EmtProblemTemplate):
         # constructed. Keep the supplied owner or create one for default callers.
         self.logger: Logger = Logger() if logger is None else logger
         self.grid = grid
-        self.options = options
+        self.options: EmtOptions = options
+        # This constructor initializes devices, so resolve selection before assembly.
+        sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
+            solver_type=options.sparse_solver,
+            external_plugin_name=options.external_sparse_solver_plugin_name,
+            external_plugin_directory=options.external_sparse_solver_directory,
+            allow_internal_fallback=options.allow_internal_sparse_fallback,
+            logger=logger,
+        )
         self._device_type_disposition: Dict[DeviceType, str] = _build_emt_device_type_disposition_table()
         _validate_emt_device_type_disposition_table(self._device_type_disposition)
         self.power_flow_results_3ph = pf_results_3ph
@@ -1477,7 +1487,12 @@ class EmtProblemDae(EmtProblemTemplate):
                          diff_init_eqs_flat=diff_init_eqs_flat,
                          vars_glob_name2uid=self._vars_glob_name2uid,
                          progress_signal=progress_signal,
-                         progress_text=progress_text)
+                         progress_text=progress_text,
+                         sparse_solver_backend_provider=sparse_solver_backend_provider,
+                         sparse_solver=options.sparse_solver,
+                         external_plugin_name=options.external_sparse_solver_plugin_name,
+                         external_plugin_directory=options.external_sparse_solver_directory,
+                         allow_internal_fallback=options.allow_internal_sparse_fallback)
 
         self._canonicalize_hierarchical_emt_inputs()
 

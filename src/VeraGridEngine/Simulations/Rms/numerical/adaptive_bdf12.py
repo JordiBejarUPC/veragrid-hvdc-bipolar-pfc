@@ -10,11 +10,15 @@ import warnings
 import numpy as np
 import scipy.sparse as sp
 from numba import njit
-from scipy.sparse.linalg import MatrixRankWarning, splu
+from scipy.sparse.linalg import MatrixRankWarning
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
 
 
 @njit(cache=True)
@@ -44,7 +48,8 @@ class AdaptiveBdf12Integration:
                  tolerance: float = 1e-6,
                  absolute_tolerance: float = 1e-6,
                  relative_tolerance: float = 1e-3,
-                 cancel_checker: Callable[[], bool] | None = None) -> None:
+                 cancel_checker: Callable[[], bool] | None = None,
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
         if h <= 0 or t_end < t0 or max_iter < 1:
             raise ValueError("Adaptive BDF requires positive step and iteration limits")
         self.problem = problem
@@ -70,6 +75,17 @@ class AdaptiveBdf12Integration:
         self._reuse_jacobian = problem.get_all_vars_number() >= 512
         self._cached_alpha = None
         self._cached_factorization = None
+        # A direct constructor inherits the problem's resolved LU selection; SuperLU otherwise.
+        if sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+            sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        if sparse_solver_backend_provider is None:
+            sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+        else:
+            pass
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider = sparse_solver_backend_provider
+        self._factor_manager: SparseFactorizationManager | None = None
         self.jacobian_refreshes = 0
         self.jacobian_reuses = 0
         # Compile the two kernels before timing or entering the adaptive loop.
@@ -109,10 +125,29 @@ class AdaptiveBdf12Integration:
                            if self.state_count < len(residual) else 0.0)
         return max(differential_error, algebraic_error) < self.tolerance
 
+    def _factorize(self, jacobian: sp.csc_matrix) -> SparseFactorizationManager:
+        """Factorize the Newton matrix once with the selected LU provider, keeping its analysis.
+
+        :param jacobian: Current Newton matrix.
+        :return: Factor owner holding factors of this matrix.
+        """
+        if self._factor_manager is None:
+            # Own the matrix: a problem may hand back the same template mutated in place on later refreshes.
+            owned: sp.csc_matrix = jacobian.copy()
+            self._factor_manager = SparseFactorizationManager(owned, owned.data, self._sparse_solver_backend_provider)
+            self._factor_manager.factorize()
+        elif not self._factor_manager.update_matrix(jacobian):
+            # A value change is already refactorized by update_matrix; only a new pattern or lost factors remain.
+            self._factor_manager.factorize()
+        else:
+            pass
+        return self._factor_manager
+
     def _solve(self, alpha: float, beta: np.ndarray,
                guess: np.ndarray) -> np.ndarray | None:
         ratio = alpha / self._cached_alpha if self._cached_alpha is not None else np.inf
         can_reuse = (self._reuse_jacobian and self._cached_factorization is not None
+                     and self._factor_manager is not None and self._factor_manager.has_factorization()
                      and 0.6 <= ratio <= 5.0 / 3.0)
         for attempt in range(2 if can_reuse else 1):
             y = guess.copy()
@@ -131,7 +166,7 @@ class AdaptiveBdf12Integration:
                         self.jacobian_reuses += 1
                     else:
                         try:
-                            self._cached_factorization = splu(self._jacobian(y, alpha))
+                            self._cached_factorization = self._factorize(self._jacobian(y, alpha))
                         except (RuntimeError, ValueError):
                             return None
                         self._cached_alpha = alpha
@@ -139,7 +174,7 @@ class AdaptiveBdf12Integration:
                 with warnings.catch_warnings():
                     warnings.simplefilter("error", MatrixRankWarning)
                     try:
-                        correction = self._cached_factorization.solve(-residual)
+                        correction = self._factor_manager.solve(-residual).copy()
                     except (MatrixRankWarning, RuntimeError, ValueError):
                         return None
                 if not np.all(np.isfinite(correction)):
@@ -255,6 +290,7 @@ class AdaptiveBdf12Integration:
         current, initialized, residual = project_initial_algebraic_state(
             problem=problem, initial_values=current, differential_values=dx0,
             tolerance=self.tolerance, max_iter=self.max_iter,
+            sparse_solver_backend_provider=self._sparse_solver_backend_provider,
         )
         self.t[0] = self.t0
         self.y[0] = current

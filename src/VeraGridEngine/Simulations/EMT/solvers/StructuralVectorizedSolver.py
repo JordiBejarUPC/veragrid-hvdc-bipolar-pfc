@@ -1901,7 +1901,8 @@ class StructuralVectorizedSolver:
                                 if sparse_factor_manager is None:
                                     raise RuntimeError("StructuralVectorizedSolver sparse factorization manager is not initialized")
                                 else:
-                                    sparse_factor_manager.factorize()
+                                    sparse_factor_manager.factorize(
+                                        force_new=(confirming_correction_pending and confirming_with_fresh_factors))
                                     self._last_factorization_parameter_snapshot[:] = full_params
                                     self._last_factorization_step = h_eff
                                     self._has_factorization_parameter_snapshot = True

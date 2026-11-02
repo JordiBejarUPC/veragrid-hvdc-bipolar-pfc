@@ -7,6 +7,8 @@ from abc import ABC
 import numpy as np
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
+from VeraGridEngine.enumerations import SparseSolver
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler, RuntimeParameterCompiler
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, hard_sat, heaviside, piecewise, get_expression_vars
@@ -492,6 +494,11 @@ class EmtProblemTemplate(ABC):
         "sys_block",
         "grid",
         "_glob_time",
+        "_sparse_solver_backend_provider",
+        "_requested_sparse_solver",
+        "_external_sparse_plugin_name",
+        "_external_sparse_plugin_directory",
+        "_allow_internal_sparse_fallback",
         "_newton_trace_collector",
         "_init_eqs_flat",
         "_diff_init_eqs_flat",
@@ -553,7 +560,11 @@ class EmtProblemTemplate(ABC):
                  vars_glob_name2uid: Dict[str, int] | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 )->None:
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+                 sparse_solver: SparseSolver | None = None,
+                 external_plugin_name: str = "",
+                 external_plugin_directory: str = "",
+                 allow_internal_fallback: bool = True) -> None:
         """
         Initialize the EMT problem template.
 
@@ -564,9 +575,20 @@ class EmtProblemTemplate(ABC):
         :param init_eqs_flat: Optional pre-collected initialization equations.
         :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.
         :param vars_glob_name2uid: Optional pre-collected variable-name lookup.
+        :param sparse_solver_backend_provider: Available phase factory resolved before initialization.
+        :param sparse_solver: Requested LU enum retained independently of an effective fallback.
+        :param external_plugin_name: Plugin name used to resolve the supplied provider.
+        :param external_plugin_directory: Exact directory override supplied to the registry.
+        :param allow_internal_fallback: Whether resolution permitted an internal fallback.
         :return: None
         """
         super().__init__()
+        # Generic problems remain unconfigured until a helper receives options.
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        self._requested_sparse_solver: SparseSolver | None = sparse_solver
+        self._external_sparse_plugin_name: str = external_plugin_name
+        self._external_sparse_plugin_directory: str = external_plugin_directory
+        self._allow_internal_sparse_fallback: bool = allow_internal_fallback
         self.sys_block: Block = sys_block
         existing_grid: MultiCircuit | None
         try:
@@ -1899,3 +1921,48 @@ class EmtProblemTemplate(ABC):
     @property
     def event_parameters_eqs(self) -> List[Any]:
         return self._event_parameters_eqs
+
+    def get_sparse_solver_backend_provider(
+            self, sparse_solver: SparseSolver | None = None,
+            external_plugin_name: str = "", external_plugin_directory: str = "",
+            allow_internal_fallback: bool = True) -> SparseLinearSolverBackendProvider | None:
+        """Read the provider only when the complete resolution request matches.
+
+        :param sparse_solver: Requested LU enum; None reads the current binding.
+        :param external_plugin_name: Plugin name supplied to the existing registry.
+        :param external_plugin_directory: Exact plugin directory override.
+        :param allow_internal_fallback: Current permission to use an internal fallback.
+        :return: Matching provider, including its effective fallback, or None.
+        """
+        if sparse_solver is None:
+            return self._sparse_solver_backend_provider
+        else:
+            # Strict policy and plugin changes must re-enter the registry even
+            # when the requested enum and previous effective backend coincide.
+            if (sparse_solver == self._requested_sparse_solver
+                    and external_plugin_name == self._external_sparse_plugin_name
+                    and external_plugin_directory == self._external_sparse_plugin_directory
+                    and allow_internal_fallback == self._allow_internal_sparse_fallback):
+                return self._sparse_solver_backend_provider
+            else:
+                return None
+
+    def set_sparse_solver_backend_provider(
+            self, provider: SparseLinearSolverBackendProvider,
+            sparse_solver: SparseSolver | None = None,
+            external_plugin_name: str = "", external_plugin_directory: str = "",
+            allow_internal_fallback: bool = True) -> None:
+        """Bind a resolved provider and its complete request before a phase starts.
+
+        :param provider: Available provider selected by the existing options policy.
+        :param sparse_solver: Requested enum; defaults to the effective provider.
+        :param external_plugin_name: Plugin name used for this resolution.
+        :param external_plugin_directory: Exact plugin directory override used.
+        :param allow_internal_fallback: Whether resolution permitted internal fallback.
+        :return: None; the binding owns no numeric factors or mutable options.
+        """
+        self._sparse_solver_backend_provider = provider
+        self._requested_sparse_solver = provider.get_solver_type() if sparse_solver is None else sparse_solver
+        self._external_sparse_plugin_name = external_plugin_name
+        self._external_sparse_plugin_directory = external_plugin_directory
+        self._allow_internal_sparse_fallback = allow_internal_fallback

@@ -5,9 +5,11 @@
 
 import numpy as np
 import numba as nb
-import scipy.sparse as sp
 import cProfile as profile
 import time
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp, Func
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
@@ -682,7 +684,8 @@ class JitAdSolver:
         '_predictor', '_runtime_param_count', '_static_parameter_buffer', '_full_parameter_buffer',
         '_residual_buffer', '_trial_state_buffer', '_trial_residual_buffer',
         '_backend_build_stats', '_last_runtime_stats', '_last_sim_loop_time', '_cancel_checker', '_progress_signal',
-        '_newton_tolerance', '_use_compiled_runtime_parameters'
+        '_newton_tolerance', '_use_compiled_runtime_parameters',
+        '_sparse_solver_backend_provider', '_sparse_linear_solver'
     ]
     def __init__(self,
                  problem: EmtProblemTemplate,
@@ -698,7 +701,7 @@ class JitAdSolver:
                  progress_signal: DummySignal | None = None,
                  cancel_checker: Callable[[], bool] | None = None,
                  newton_tolerance: float = 1.0e-6,
-                 use_compiled_runtime_parameters: bool = True)-> None:
+                 use_compiled_runtime_parameters: bool = True, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None)-> None:
         """
         Initializes the JIT AD Solver.
 
@@ -721,6 +724,7 @@ class JitAdSolver:
         :param newton_max_iter: Maximum Newton corrections per local EMT substep.
             The final corrected candidate is checked without another correction.
         :type newton_max_iter: int
+        :param sparse_solver_backend_provider: Available LU phase factory, or inherit the configured problem.
         :param newton_tolerance: Absolute infinity-norm tolerance for Newton residual convergence.
         :type newton_tolerance: float
         :param progress_signal: Optional progress signal updated during the simulation loop.
@@ -730,6 +734,18 @@ class JitAdSolver:
         :type use_compiled_runtime_parameters: bool
         """
         self.problem = problem
+        # Direct construction inherits a configured problem; a generic problem
+        # without options retains the historical SuperLU default.
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        if self._sparse_solver_backend_provider is None and isinstance(problem, EmtProblemTemplate):
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        if self._sparse_solver_backend_provider is None:
+            self._sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+        else:
+            pass
+        self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(self._sparse_solver_backend_provider)
         self.t0 = t0
         self.h = h
         self.method = method
@@ -1047,7 +1063,7 @@ class JitAdSolver:
                 solver_name="dense",
             )
             sparse_solve = with_newton_diagnostics(
-                sp.linalg.spsolve,
+                self._sparse_linear_solver.solve,
                 fallback_solve=sparse_lsqr_fallback,
                 collector=trace_collector,
                 config=diag_cfg,
@@ -1233,7 +1249,8 @@ class JitAdSolver:
                         if diagnostics_enabled:
                             delta = sparse_solve(J, -res, ctx)
                         else:
-                            delta = sp.linalg.spsolve(J, -res)
+                            delta = solve_sparse_system_once(
+                                J, -res, self._sparse_solver_backend_provider, self._sparse_linear_solver)
 
                     if diag_cfg.enable_backtracking:
                         backtracking_residual_evaluator.set_context(

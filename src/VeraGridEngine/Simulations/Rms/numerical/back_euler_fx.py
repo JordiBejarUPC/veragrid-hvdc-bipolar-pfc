@@ -9,6 +9,8 @@ import scipy.sparse as sp
 from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
+from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
+from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
     CompiledScalarRmsProblem,
@@ -36,6 +38,8 @@ class BackEulerImplicitIntegration:
         "tol",
         "_cancel_checker",
         "_sparse_solver_backend_provider",
+        "_sparse_linear_solver",
+        "_regularized_linear_solver",
         "_jacobian_assembler",
         "_timings",
         "_compiled_gather_x",
@@ -91,6 +95,17 @@ class BackEulerImplicitIntegration:
         self.tol: float = tolerance
         self._cancel_checker: Callable[[], bool] | None = cancel_checker
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
+        # A direct constructor inherits the problem's already-resolved selection.
+        if self._sparse_solver_backend_provider is None and isinstance(problem, RmsProblemTemplate):
+            self._sparse_solver_backend_provider = problem.get_sparse_solver_backend_provider()
+        else:
+            pass
+        resolved_provider: SparseLinearSolverBackendProvider = (
+            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            else self._sparse_solver_backend_provider)
+        # Each temporal integrator owns its own factors; projections own another phase.
+        self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
+        self._regularized_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
         # The implicit Jacobian is assembled on a packed pattern reused across Newton corrections.
         self._jacobian_assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
         self._compiled_gather_x: Vec | None = None
@@ -167,6 +182,7 @@ class BackEulerImplicitIntegration:
                 residual=residual,
                 reference_column=reference_column,
                 sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+                linear_solver=self._sparse_linear_solver,
             )
         except (RuntimeError, ValueError, np.linalg.LinAlgError):
             pass
@@ -177,9 +193,11 @@ class BackEulerImplicitIntegration:
             lam = 1e-4
             while lam <= 1e-1:
                 try:
-                    delta = sp.linalg.spsolve(
+                    delta = solve_sparse_system_once(
                         (jacobian + lam * sp.eye(jacobian.shape[0], format="csc")).tocsc(),
                         -residual,
+                        self._sparse_solver_backend_provider,
+                        self._regularized_linear_solver,
                     )
                 except (RuntimeError, ValueError, np.linalg.LinAlgError):
                     pass
@@ -226,6 +244,7 @@ class BackEulerImplicitIntegration:
             differential_values=dx0,
             tolerance=self.tol,
             max_iter=self.max_iter_0,
+            sparse_solver_backend_provider=self._sparse_solver_backend_provider,
         )
         if well_initialized:
             pass

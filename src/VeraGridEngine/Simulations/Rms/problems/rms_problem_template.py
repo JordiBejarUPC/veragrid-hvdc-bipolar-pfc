@@ -11,7 +11,10 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.basic_structures import Vec, Logger
+from VeraGridEngine.enumerations import SparseSolver
+from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
@@ -74,6 +77,8 @@ class RmsProblemTemplate(ABC):
     """
     __slots__ = (
         "_is_initialized",
+        "_sparse_solver_backend_provider",
+        "_requested_sparse_solver",
         "progress_signal",
         "progress_text",
         "grid",
@@ -82,8 +87,23 @@ class RmsProblemTemplate(ABC):
 
     def __init__(self,
                  progress_signal: DummySignal | None = None,
-                 progress_text: DummySignal | None = None) -> None:
+                 progress_text: DummySignal | None = None,
+                 sparse_solver: SparseSolver | None = None,
+                 logger: Logger | None = None) -> None:
+        """Bind selection before a concrete constructor can initialize devices.
 
+        :param progress_signal: Existing numeric progress sink.
+        :param progress_text: Existing text progress sink.
+        :param sparse_solver: Selected LU enum, or None for an unconfigured generic problem.
+        :param logger: Existing owner of availability/fallback diagnostics.
+        :return: None.
+        """
+        self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None
+        self._requested_sparse_solver: SparseSolver | None = sparse_solver
+        if sparse_solver is not None:
+            self._sparse_solver_backend_provider = resolve_sparse_lu_provider(sparse_solver, logger)
+        else:
+            pass
         self._is_initialized = False
         self.progress_signal =  DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
@@ -104,6 +124,27 @@ class RmsProblemTemplate(ABC):
             return None, None, None, self.get_j22(x, dx, h)
         return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
                 self.get_j21(x, dx, h), self.get_j22(x, dx, h))
+
+    def get_sparse_solver_backend_provider(self, sparse_solver: SparseSolver | None = None) -> SparseLinearSolverBackendProvider | None:
+        """Read the problem's resolved selection without sharing numeric factors.
+
+        :param sparse_solver: Optional requested enum; a changed request requires resolution.
+        :return: Matching resolved provider, including its effective fallback, or None.
+        """
+        if sparse_solver is None or sparse_solver == self._requested_sparse_solver:
+            return self._sparse_solver_backend_provider
+        else:
+            return None
+
+    def set_sparse_solver_backend_provider(self, provider: SparseLinearSolverBackendProvider, sparse_solver: SparseSolver | None = None) -> None:
+        """Bind an explicitly resolved provider before starting a numerical phase.
+
+        :param provider: Available provider selected by the existing options policy.
+        :param sparse_solver: Original requested enum; defaults to the effective provider.
+        :return: None; provider state contains no phase factorization.
+        """
+        self._sparse_solver_backend_provider = provider
+        self._requested_sparse_solver = provider.get_solver_type() if sparse_solver is None else sparse_solver
 
     def set_initialize_flag(self):
         self._is_initialized = True

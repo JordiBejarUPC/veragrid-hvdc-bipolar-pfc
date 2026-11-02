@@ -121,7 +121,7 @@ class NativeLuRuntimeBackend(SparseLinearSolverBackend):
             raise ValueError("The native LU runtime requires a canonical CSC pattern (sorted indices, no duplicates)")
         elif base_data.dtype != np.float64 or base_data.shape[0] != base_matrix.nnz:
             raise ValueError("The native LU runtime requires float64 values matching the CSC pattern")
-        elif not np.shares_memory(base_data, base_matrix.data):
+        elif base_data.size > 0 and not np.shares_memory(base_data, base_matrix.data):
             raise ValueError("The native LU runtime requires base_data to be the live values of base_matrix")
         else:
             pass
