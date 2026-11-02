@@ -36,12 +36,14 @@ def common_mode_constraints(matrix: csc_matrix, shifts: csc_matrix) -> csc_matri
 
 
 class CommonModeControl:
-    """Apply physical ideal U0 constraints and references for genuinely free voltage modes."""
+    """Handle free/ideal U0 constraints and scale the physical balance of passive groups."""
 
-    __slots__ = ('phases', 'real_rows', 'imag_rows', 'ideal_phases')
+    __slots__ = ('phases', 'real_rows', 'imag_rows', 'ideal_phases',
+                 'balance', 'balance_real_rows', 'balance_imag_rows')
 
     def __init__(self, nc: NumericalCircuit, admittances: tuple, lookup: IntVec,
-                 idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl) -> None:
+                 idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl,
+                 reduced_ybus: csc_matrix) -> None:
         """Find independent floating groups using existing terminal matrices and injection models.
 
         :param nc: Compiled island, with the current topology and active devices.
@@ -50,6 +52,7 @@ class CommonModeControl:
         :param idx_p: Voltage indices with a real current-balance equation.
         :param idx_q: Voltage indices with an imaginary current-balance equation.
         :param positive: Existing positive-sequence injection and control classification.
+        :param reduced_ybus: Admittance acting on the retained solver voltages.
         """
         ybus: csc_matrix = admittances[0]
         yf: csc_matrix = admittances[1]
@@ -58,6 +61,11 @@ class CommonModeControl:
         full_lookup: IntVec = admittances[5]
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
         blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
+        # Summed ABC KCL has zero injected current only for passive, three-wire groups.
+        passive: BoolVec = ~blocked & (full_lookup[4 * np.arange(nc.nbus)] < 0)
+        devices: LoadData | GeneratorData | ShuntData
+        for devices in (nc.load_data, nc.generator_data, nc.battery_data, nc.shunt_data):
+            passive[devices.bus_idx[devices.active.astype(bool)]] = False
         # All retained conductors at a bus translate together, including an explicit neutral.
         slots: IntVec = np.flatnonzero(mask)
         shifts: csc_matrix = csc_matrix((np.ones(len(slots)), (np.arange(len(slots)), slots // 4)),
@@ -66,7 +74,6 @@ class CommonModeControl:
                                               common_mode_constraints(yt, shifts)))
         # Check each shunt separately: opposite admittances must not cancel a real earth path.
         # This also detects static-generator I0 paths directly from their stored ABC admittance.
-        devices: LoadData | ShuntData
         k: int
         for devices in (nc.load_data, nc.shunt_data):
             for k in range(devices.nelm):
@@ -143,6 +150,8 @@ class CommonModeControl:
         count, groups = connected_components((pattern.T @ pattern).tocsc(), directed=False)
         references: IntVec = np.empty(nc.nbus, dtype=int)
         used: int = 0
+        balances: list[csc_matrix] = []
+        balance_phases: list[int] = []
         group: int
         for group in range(count):
             buses: IntVec = np.flatnonzero(groups == group)
@@ -158,9 +167,24 @@ class CommonModeControl:
                     # One complex reference per independent group; never set U0 at every bus.
                     references[used] = buses[np.argmax(abs(kernel[:, 0]))]
                     used += 1
+                    continue
                 else:
                     # Ambiguous groups keep their original equations rather than adding a reference.
                     pass
+            if np.all(passive[buses]):
+                phase_rows: IntVec = phases[buses].ravel()
+                block: csc_matrix = reduced_ybus[phase_rows, :]
+                response: csc_matrix = (csc_matrix(np.ones((1, len(phase_rows)))) @ block).tocsc()
+                norm: float = float(np.linalg.norm(response.data))
+                # Sum coefficients before multiplying V, so large internal currents cancel
+                # before evaluating a weak earth balance. Do not amplify summation roundoff.
+                if norm > 32 * np.finfo(float).eps * np.sum(np.abs(block.data)):
+                    balances.append(response / norm)
+                    balance_phases.append(int(phase_rows[0]))
+                else:
+                    pass
+            else:
+                pass
         # Fixed slack voltages have no KCL unknown to eliminate. Colocated ideal
         # sources impose one physical condition; only their total I0 is determined.
         ideal &= np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q), axis=1)
@@ -173,6 +197,10 @@ class CommonModeControl:
         q_rows[idx_q] = len(idx_p) + np.arange(len(idx_q))
         self.real_rows: IntVec = p_rows[self.phases[:, 0]]
         self.imag_rows: IntVec = q_rows[self.phases[:, 0]]
+        self.balance: csc_matrix = (vstack(balances, format='csc') if balances else
+                                    csc_matrix((0, reduced_ybus.shape[1]), dtype=complex))
+        self.balance_real_rows: IntVec = p_rows[balance_phases]
+        self.balance_imag_rows: IntVec = q_rows[balance_phases]
 
     def remove_ideal_current(self, voltage: CxVec, mismatch: CxVec) -> None:
         """Eliminate the ideal source I0 from phase-aligned complex KCL residuals.
@@ -186,7 +214,7 @@ class CommonModeControl:
         mismatch[self.ideal_phases] -= i0[:, None] / rotation
 
     def apply(self, voltage: CxVec, residual: Vec) -> None:
-        """Replace one redundant complex KCL equation per group by its voltage reference.
+        """Apply references and equivalent, normalized KCL sums of passive groups.
 
         :param voltage: Current retained NABC voltages.
         :param residual: Existing real current/control equations, updated in place.
@@ -195,3 +223,8 @@ class CommonModeControl:
         reference: CxVec = np.mean(voltage[self.phases], axis=1)
         residual[self.real_rows] = reference.real
         residual[self.imag_rows] = reference.imag
+        # All other KCL rows remain: this row replacement preserves the original roots,
+        # including a finite, nonzero U0 determined by the actual line capacitance.
+        balance: CxVec = self.balance @ voltage
+        residual[self.balance_real_rows] = balance.real
+        residual[self.balance_imag_rows] = balance.imag

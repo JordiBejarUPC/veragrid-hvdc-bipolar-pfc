@@ -629,6 +629,17 @@ All original current-balance and control equations remain in the convergence
 check, including the replaced equation. The existing numerical solvers and their
 numerical differentiation routine are reused.
 
+For a passive three-wire group with a finite earth response, the solver instead
+replaces one complex KCL equation with the normalized sum of the group's ABC
+current balances. It sums the admittance coefficients **before** multiplying by
+the voltages, avoiding cancellation of large internal currents during iteration.
+All other KCL equations remain, so this is an equivalent row transformation,
+not a new voltage reference: the actual line capacitances still determine $U_0$.
+The existing group detection, numerical differentiation and original-equation
+convergence checks are reused. Groups containing active injection devices or an
+explicit neutral are excluded; sums below the assembly-roundoff bound are not
+amplified. This processing is local to the three-phase solver.
+
 The detection uses local summation-roundoff bounds, independently of the power-flow
 tolerance. Static-generator zero-sequence earth paths are detected from the response
 of their stored ABC admittance to a common voltage displacement, without a separate

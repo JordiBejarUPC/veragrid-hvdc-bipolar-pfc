@@ -1170,7 +1170,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dQ = np.r_[self.pq, self.pqv]
 
         self.common_mode: CommonModeControl = CommonModeControl(
-            nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+            nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence, self.Ybus)
 
     def x2var(self, x: Vec) -> None:
         """
@@ -1216,7 +1216,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.idx_dQ = np.r_[self.pq, self.pqv]
 
         self.common_mode = CommonModeControl(
-            self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence)
+            self.nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence, self.Ybus)
 
     def size(self) -> int:
         """
@@ -1557,7 +1557,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         if self.Ybus.format != 'csc':
             self.Ybus = self.Ybus.tocsc()
 
-        if autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0:
+        if (autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0
+                or len(self.common_mode.balance_real_rows) > 0):
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
