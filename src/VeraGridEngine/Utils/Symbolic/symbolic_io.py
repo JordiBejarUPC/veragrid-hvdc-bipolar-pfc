@@ -2366,25 +2366,6 @@ class BlockParser:
 
         return parsed_blocks
 
-    def parse_block(self,
-                    blocks_data: Dict[int | str, Dict[str, Any]],
-                    main_block_uid: int) -> Block:
-        """
-        Parse one persisted block tree.
-
-        :param blocks_data: Persisted block collection.
-        :param main_block_uid: Root block UID.
-        :return: Parsed root block.
-        """
-        parsed_blocks: List[Block] = self.parse_blocks(
-            blocks_data=blocks_data,
-            main_block_uids=list((main_block_uid,)),
-        )
-        if len(parsed_blocks) == 1:
-            return parsed_blocks[0]
-        else:
-            raise KeyError(f"Block with persisted uid {main_block_uid} was not found")
-
     def _parse_block_from_index(self,
                                 blocks_by_uid: Dict[int, Dict[str, Any]],
                                 block_uid: int,
