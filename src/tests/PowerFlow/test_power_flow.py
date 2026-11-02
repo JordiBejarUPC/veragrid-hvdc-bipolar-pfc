@@ -1470,6 +1470,7 @@ def test_facility_controlling_voltage():
 
         assert np.isclose(abs(power_flow.results.voltage[7]), fac.Vset)
 
+        # Check is false
         main_circuit.generators[4].facility = fac
         main_circuit.generators[4].use_facility_control = False
 
@@ -1478,6 +1479,7 @@ def test_facility_controlling_voltage():
 
         assert not np.isclose(abs(power_flow.results.voltage[7]), fac.Vset)
 
+        # All false
         main_circuit.generators[4].facility = None
         main_circuit.generators[4].use_facility_control = True
 
@@ -1485,6 +1487,22 @@ def test_facility_controlling_voltage():
         power_flow.run()
 
         assert not np.isclose(abs(power_flow.results.voltage[7]), fac.Vset)
+
+        # Add conflicting generator governed by the  same facility
+        g5 = main_circuit.generators[4].copy(forced_new_idtag=True)
+        main_circuit.add_generator(bus=main_circuit.buses[7], api_obj=g5)
+
+        main_circuit.generators[4].facility = fac
+        main_circuit.generators[4].use_facility_control = True
+
+        main_circuit.generators[5].Vset = 1.05
+        main_circuit.generators[5].facility = fac
+        main_circuit.generators[5].use_facility_control = True
+
+        power_flow = PowerFlowDriver(main_circuit, options)
+        power_flow.run()
+
+        assert np.isclose(abs(power_flow.results.voltage[7]), fac.Vset)
 
 
 if __name__ == "__main__":
