@@ -8159,6 +8159,7 @@ def dgs_to_circuit(path: str,
     """
     logger = Logger() if logger_ is None else logger_
 
+
     if use_complete_models_for_injections:
         if use_vsc_for_injections:
             raise ValueError("Complete injection models and VSC injection conversion are exclusive")
@@ -8180,11 +8181,12 @@ def dgs_to_circuit(path: str,
             for block in dgs_grid.blkdefs
         )
     )
-    if has_wecc_vdl_lookup:
-        logger.add_warning(
-            "WECC VDL lookup curves unavailable; using exported Imax as current limit",
-            device_class="ElmGenstat",
-        )
+
+    # if has_wecc_vdl_lookup:
+    #     logger.add_warning(
+    #         "WECC VDL lookup curves unavailable; using exported Imax as current limit",
+    #         device_class="ElmGenstat",
+    #     )
 
     grid = dev.MultiCircuit()
 
@@ -8270,7 +8272,7 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         phase_map=phase_map,
     )
-    complete_injection_hosts: List[dev.DynamicDevice] = []
+    complete_injection_hosts: List[dev.DynamicDevice] = list()
     _add_elmgenstat_devices(
         dgs_grid=dgs_grid,
         grid=grid,
@@ -8529,6 +8531,8 @@ def dgs_to_circuit(path: str,
 
             # Iterate through different static models of dgs grid and assign the corresponding type (ElmGenstat, ElmXnet...etc
             dgs_dyn_parser.classify_static_dev_and_build_missing_models()
+
+            # to check if there are models missing
             if use_complete_models_for_injections:
                 imported_template_ids = {
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
@@ -8545,18 +8549,18 @@ def dgs_to_circuit(path: str,
                         f"missing for {len(missing_dgs_models)} devices, including "
                         + ", ".join(missing_dgs_models[:5])
                     )
-            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
-                dgs_dyn_parser.prepare_dgs_circuit_for_rms()
 
-                if use_complete_models_for_injections:
-                    for host in complete_injection_hosts:
-                        if host.rms_template is None:
-                            logger.add_warning(
-                                "Complete injection has no RMS controller to enclose",
-                                device=host.name,
-                                device_class="ElmGenstat",
-                            )
-                            continue
+            dgs_dyn_parser.prepare_dgs_circuit_for_rms()
+
+            if use_complete_models_for_injections:
+                for host in complete_injection_hosts:
+                    if host.rms_template is None:
+                        logger.add_warning(
+                            "Complete injection has no RMS controller to enclose",
+                            device=host.name,
+                            device_class="ElmGenstat",
+                        )
+                    else:
                         complete_template = build_complete_injection_template(
                             vfactory=grid.var_factory,
                             base_template=host.rms_template,
@@ -8564,21 +8568,14 @@ def dgs_to_circuit(path: str,
                         )
                         grid.add_rms_model(complete_template)
                         host.rms_template = complete_template
-                prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
+
 
 
                 # Native meter binding also restores VSC terminal power targets
                 # before the static power flow and actuator runtime consume them.
-                bind_dgs_rms_measurements(
-                    circuit=grid,
-                    dgs_circuit=dgs_grid,
-                    templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
-                    child_blocks_by_root_and_slot_id=(
-                        dgs_dyn_parser.conversion_result.child_blocks_by_root_and_slot_id
-                    ),
-                    logger=logger,
-                )
-                bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
+
+            prepared_actuator_count: int = dgs_dyn_parser.prepare_dgs_logical_actuator_topology()
+            bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
 
             # Finalize early meter outputs against the prepared physical
             # topology before actuator runtime consumes their signals.
