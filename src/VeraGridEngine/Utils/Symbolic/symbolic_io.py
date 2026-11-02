@@ -17,13 +17,16 @@ from VeraGridEngine.Utils.Symbolic import SharedVarReferenceType
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const, BinOp, UnOp, Func, Func2, CmpOp, Comparison
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
-    _read_nullable_modal_template_config,
+    PersistedBlockReader,
+    read_nullable_modal_template_config,
     DynamicModelContract,
     RmsPhysicalMeasurementPoint,
     dynamic_model_contract_from_data,
     normalize_dynamic_connection_intents,
     normalize_event_parameter_initialization,
     validate_dynamic_model_contract,
+    require_declarative_record,
+    is_legacy_emt_internal_grounding_link
 )
 from VeraGridEngine.Utils.procedural_logic_contract import (
     ProceduralLogicCodecContract,
@@ -108,18 +111,17 @@ def symbolic_objects_to_dict(
 
     return serialized_objects
 
+
 def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List[Any]]:
-
-
     conn_dict: Dict[int, List[Any]] = dict()
 
     for uuid, connections_list in obj_dict.items():
         conn_list: List[Any] = list()
         for connection in connections_list:
             conn_list.append({"type": "Connection",
-                        "non_mutable_uid": connection.non_mutable_uid,
-                        "name": connection.name,
-                        "uid": connection.uid})
+                              "non_mutable_uid": connection.non_mutable_uid,
+                              "name": connection.name,
+                              "uid": connection.uid})
         conn_dict[uuid] = conn_list
     return conn_dict
 
@@ -391,15 +393,15 @@ def expr_to_dict(expr: Expr | Comparison,
             "type": "Func2",
             "name": expr.name,
             "arg1": expr_to_dict(expr=expr.arg1,
-                                  const_dict=const_dict,
-                                  var_dict=var_dict,
-                                  diff_var_dict=diff_var_dict,
-                                  composite_expression_ids=active_composite_expression_ids),
+                                 const_dict=const_dict,
+                                 var_dict=var_dict,
+                                 diff_var_dict=diff_var_dict,
+                                 composite_expression_ids=active_composite_expression_ids),
             "arg2": expr_to_dict(expr=expr.arg2,
-                                  const_dict=const_dict,
-                                  var_dict=var_dict,
-                                  diff_var_dict=diff_var_dict,
-                                  composite_expression_ids=active_composite_expression_ids),
+                                 const_dict=const_dict,
+                                 var_dict=var_dict,
+                                 diff_var_dict=diff_var_dict,
+                                 composite_expression_ids=active_composite_expression_ids),
             "uid": expr.uid,
             "graph_id": graph_id,
         }
@@ -553,15 +555,15 @@ def parse_expr(data: Dict[str, Any],
 
     elif t == "Func2":
         arg1: Expr = parse_expr(data=data["arg1"],
-                                                                      const_dict=const_dict,
-                                                                      var_dict=var_dict,
-                                                                      diff_var_dict=diff_var_dict,
-                                                                      composite_expressions=active_composite_expressions)
+                                const_dict=const_dict,
+                                var_dict=var_dict,
+                                diff_var_dict=diff_var_dict,
+                                composite_expressions=active_composite_expressions)
         arg2: Expr = parse_expr(data=data["arg2"],
-                                                                      const_dict=const_dict,
-                                                                      var_dict=var_dict,
-                                                                      diff_var_dict=diff_var_dict,
-                                                                      composite_expressions=active_composite_expressions)
+                                const_dict=const_dict,
+                                var_dict=var_dict,
+                                diff_var_dict=diff_var_dict,
+                                composite_expressions=active_composite_expressions)
 
         obj = Func2(name=data["name"], arg1=arg1, arg2=arg2, uid=data["uid"])
 
@@ -1876,8 +1878,8 @@ class BlockParser:
                 else:
                     stable_uid: int = mapping_target.non_mutable_uid
                     target_is_local_runtime: bool = (
-                        mapping_target in block_item.event_dict
-                        or mapping_target in block_item.mode_dict
+                            mapping_target in block_item.event_dict
+                            or mapping_target in block_item.mode_dict
                     )
                     target_is_local_constant: bool = mapping_target in block_item.parameters
                     if target_is_local_runtime:
@@ -2009,8 +2011,8 @@ class BlockParser:
                                     and declared_parameter_value.value is not None):
                                 block_item.event_dict[mapping_target] = declared_parameter_value
                             elif (isinstance(mode_expression, Const)
-                                    and mode_expression.value is None
-                                    and declared_parameter_value.value is not None):
+                                  and mode_expression.value is None
+                                  and declared_parameter_value.value is not None):
                                 block_item.mode_dict[mapping_target] = declared_parameter_value
                             else:
                                 pass
@@ -2477,8 +2479,8 @@ class BlockParser:
         for main_block_uid in normalized_main_uids:
             if main_block_uid in normalized_blocks:
                 parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
-                                                                    main_block_uid=main_block_uid,
-                                                                    ancestor_uids=set())
+                                                                   main_block_uid=main_block_uid,
+                                                                   ancestor_uids=set())
                 migrated_parameter_count += self._migrate_legacy_static_api_parameters(
                     root_block=parsed_block
                 )
@@ -2510,18 +2512,18 @@ class BlockParser:
         :return: Parsed root block.
         """
         normalized_blocks: Dict[int, Dict[str, Any]] = normalize_persisted_blocks(blocks_data=blocks_data)
+
         normalized_main_uid: int | None = normalize_persisted_block_uid(main_block_uid)
+
         if normalized_main_uid is not None and normalized_main_uid in normalized_blocks:
             parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
-                                                                main_block_uid=normalized_main_uid,
-                                                                ancestor_uids=set())
-            migrated_parameter_count: int = self._migrate_legacy_static_api_parameters(
-                root_block=parsed_block
-            )
+                                                               main_block_uid=normalized_main_uid,
+                                                               ancestor_uids=set())
+
+            migrated_parameter_count: int = self._migrate_legacy_static_api_parameters(root_block=parsed_block)
+
             if migrated_parameter_count > 0:
-                self._add_legacy_parameter_migration_info(
-                    migrated_parameter_count=migrated_parameter_count
-                )
+                self._add_legacy_parameter_migration_info(migrated_parameter_count=migrated_parameter_count)
             else:
                 pass
             return parsed_block
@@ -2979,7 +2981,7 @@ class BlockParser:
         if template_config is not None and not isinstance(template_config, dict):
             raise TypeError("Modal template config must be a mapping or null")
         legacy_template_kind: str | None = template_kind
-        legacy_template_config: Dict[str, object] | None = _read_nullable_modal_template_config(
+        legacy_template_config: Dict[str, object] | None = read_nullable_modal_template_config(
             dict((("modal_template_config", template_config),))
         )
 
@@ -4352,9 +4354,9 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
         owned_source_vars: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
         external_source_vars: Dict[int, Var] = dict()
         if preserve_external_network_connections:
-            external_source_vars = dict((variable.non_mutable_uid,variable)
-                for variable in var_factory.get_vars_dict().values()
-                if variable.non_mutable_uid not in owned_source_vars)
+            external_source_vars = dict((variable.non_mutable_uid, variable)
+                                        for variable in var_factory.get_vars_dict().values()
+                                        if variable.non_mutable_uid not in owned_source_vars)
         else:
             pass
 
@@ -4407,13 +4409,14 @@ def duplicate_block(block: Block, var_factory: VarFactory | None,
                 else:
                     pass
             elif preserve_external_network_connections and substituted_non_mutable_uid in owned_source_vars:
-                external_source: Var | None = external_source_vars.get(incoming_non_mutable_uid,None)
-                cloned_external_target: Var | None = source_non_mutable_uid_to_new_var.get(substituted_non_mutable_uid,None)
+                external_source: Var | None = external_source_vars.get(incoming_non_mutable_uid, None)
+                cloned_external_target: Var | None = source_non_mutable_uid_to_new_var.get(substituted_non_mutable_uid,
+                                                                                           None)
                 # Only explicit network edges may cross a runtime instance's
                 # structural boundary. Ordinary expression references stay isolated.
                 if (external_source is not None and cloned_external_target is not None
                         and owned_source_vars[substituted_non_mutable_uid].network_conn):
-                    var_factory.add_network_connection(cloned_external_target,external_source)
+                    var_factory.add_network_connection(cloned_external_target, external_source)
                 else:
                     pass
             else:
