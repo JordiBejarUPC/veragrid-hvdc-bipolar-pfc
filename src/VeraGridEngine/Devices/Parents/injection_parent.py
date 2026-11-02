@@ -38,6 +38,7 @@ class InjectionParent(DynamicDevice):
         '_capex',
         '_opex',
         'facility',
+        'use_facility_control',
         'technologies',
         '_scalable',
         '_shift_key',
@@ -122,7 +123,15 @@ class InjectionParent(DynamicDevice):
             tpe=DeviceType.FacilityDevice,
             definition='Facility where this is located',
             editable=True,
-            cat=list([PrpCat.OPF, PrpCat.TP]),
+            cat=list([PrpCat.OPF, PrpCat.PF, PrpCat.TP]),
+        ),
+        GCProp(
+            prop_name='use_facility_control',
+            units='',
+            tpe=bool,
+            definition='Use global facility control instead of the generator one',
+            editable=True,
+            cat=list([PrpCat.PF, PrpCat.TP]),
         ),
         GCProp(
             prop_name='technologies',
@@ -278,6 +287,8 @@ class InjectionParent(DynamicDevice):
         self.opex = opex
 
         self.facility: Facility | None = None
+
+        self.use_facility_control = False
 
         self.technologies: Associations = Associations(device_type=DeviceType.Technology)
 
