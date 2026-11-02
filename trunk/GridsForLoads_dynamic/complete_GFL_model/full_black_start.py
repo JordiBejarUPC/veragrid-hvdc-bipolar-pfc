@@ -48,7 +48,6 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     SolverType,
     WindingType,
-    WindingsConnection,
 )
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.diode_rectifier import get_complete_diode_rectifier
 from trunk.GridsForLoads_dynamic.complete_GFL_model.models.external_grid import (
@@ -204,7 +203,8 @@ def build_network() -> tuple[gce.MultiCircuit, list[EditableDevice], list[Block]
         iron_losses=system_base_mva * 1000.0 / 500.0,
         no_load_current=100.0 * np.sqrt(2.0) / 500.0,
         short_circuit_voltage=100.0 * np.sqrt(transformer_r * transformer_r + transformer_x * transformer_x),
-        r=transformer_r, x=transformer_x, rate=system_base_mva, conn=WindingsConnection.GG,
+        r=transformer_r, x=transformer_x, rate=system_base_mva,
+        conn_f=WindingType.GroundedStar, conn_t=WindingType.GroundedStar,
     )
     transformer_breaker: gce.Switch = gce.Switch(
         name="S1 transformer energization breaker", bus_from=bus_transformer_lv,
