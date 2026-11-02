@@ -1385,29 +1385,35 @@ def test_legacy_func2_min_max_codegen_uses_elementwise_numpy_operations() -> Non
     assert legacy_minimum.eval(x=-2.0) == -2.0
 
 
-def test_block_parser_opens_legacy_inline_child_tree_without_main_uids() -> None:
+def test_block_parser_rebuilds_flat_child_tree_after_json_round_trip() -> None:
     """
-    Verify the inline-child archive layout written by commit ``48bcef198``.
+    Verify persisted blocks use flat child UIDs and ignore JSON object keys.
 
     :return: None.
     """
     child_data: Dict[str, Any] = dict(
         uid=202,
-        name="legacy_inline_child",
+        name="flat_child",
         children=list(),
     )
     root_data: Dict[str, Any] = dict(
         uid=101,
-        name="legacy_inline_root",
-        children=list((child_data,)),
+        name="flat_root",
+        children=list((child_data["uid"],)),
     )
-    legacy_blocks: Dict[str, Any] = dict({"101": root_data})
+    saved_blocks: Dict[int, Dict[str, Any]] = dict({
+        root_data["uid"]: root_data,
+        child_data["uid"]: child_data,
+    })
+    loaded_blocks: Dict[str, Dict[str, Any]] = json.loads(json.dumps(saved_blocks))
     parser: BlockParser = BlockParser(VarFactory())
 
-    # The old symbolic section had no main_block_uids, so the parser must infer
-    # the root and flatten the nested child before rebuilding runtime blocks.
-    parsed_roots: List[Block] = parser.parse_blocks(blocks_data=legacy_blocks,
-                                                     main_block_uids=None)
+    # The JSON transport rewrites only the outer lookup keys. Internal block
+    # identities and child references remain integer values.
+    parsed_roots: List[Block] = parser.parse_blocks(
+        blocks_data=loaded_blocks,
+        main_block_uids=list((root_data["uid"],)),
+    )
 
     assert len(parsed_roots) == 1
     assert parsed_roots[0].uid == 101
@@ -1416,30 +1422,35 @@ def test_block_parser_opens_legacy_inline_child_tree_without_main_uids() -> None
     assert parser.block_dict[202] is parsed_roots[0].children[0]
 
 
-def test_block_parser_opens_legacy_list_table_and_warns_for_missing_pointer_child() -> None:
+def test_block_parser_warns_for_missing_flat_child_record() -> None:
     """
-    Verify list-based pointer archives retain recoverable blocks and warn on loss.
+    Verify a missing child record does not hide recoverable flat-table blocks.
 
     :return: None.
     """
     child_data: Dict[str, Any] = dict(
         uid=302,
-        name="legacy_pointer_child",
+        name="flat_child",
         children=list(),
     )
     root_data: Dict[str, Any] = dict(
         uid=301,
-        name="legacy_pointer_root",
+        name="flat_root",
         children=list((302, 999)),
     )
-    legacy_blocks: List[Dict[str, Any]] = list((root_data, child_data))
+    blocks_data: Dict[int, Dict[str, Any]] = dict({
+        root_data["uid"]: root_data,
+        child_data["uid"]: child_data,
+    })
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger)
 
-    # Pointer-format files predate main_block_uids. The valid edge is restored;
-    # an absent referenced record is isolated instead of aborting file opening.
-    parsed_roots: List[Block] = parser.parse_blocks(blocks_data=legacy_blocks,
-                                                     main_block_uids=None)
+    # The valid edge is restored while the absent referenced record is isolated
+    # instead of aborting the complete file opening operation.
+    parsed_roots: List[Block] = parser.parse_blocks(
+        blocks_data=blocks_data,
+        main_block_uids=list((root_data["uid"],)),
+    )
 
     assert len(parsed_roots) == 1
     assert parsed_roots[0].uid == 301
@@ -1449,22 +1460,25 @@ def test_block_parser_opens_legacy_list_table_and_warns_for_missing_pointer_chil
     assert logger.entries[0].value == "999"
 
 
-def test_block_parser_ignores_cyclic_legacy_child_uid_without_recursing_forever() -> None:
+def test_block_parser_ignores_cyclic_flat_child_uid_without_recursing_forever() -> None:
     """
-    Verify a malformed historical child graph cannot block the file loader.
+    Verify a malformed current child graph cannot block the file loader.
 
     :return: None.
     """
     root_data: Dict[str, Any] = dict(
-        uid="401",
-        name="legacy_cyclic_root",
+        uid=401,
+        name="cyclic_root",
         children=list((401,)),
     )
+    blocks_data: Dict[int, Dict[str, Any]] = dict({root_data["uid"]: root_data})
     logger: Logger = Logger()
     parser: BlockParser = BlockParser(VarFactory(), logger=logger)
 
-    parsed_roots: List[Block] = parser.parse_blocks(blocks_data=list((root_data,)),
-                                                     main_block_uids=None)
+    parsed_roots: List[Block] = parser.parse_blocks(
+        blocks_data=blocks_data,
+        main_block_uids=list((root_data["uid"],)),
+    )
 
     assert len(parsed_roots) == 1
     assert parsed_roots[0].uid == 401

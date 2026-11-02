@@ -126,142 +126,6 @@ def connections_to_dict(obj_dict: Dict[int, List[Connection]]) -> Dict[int, List
     return conn_dict
 
 
-def normalize_persisted_block_uid(uid_value: Any) -> int | None:
-    """
-    Convert one persisted block identifier to the current integer representation.
-
-    JSON object keys are strings while symbolic block UIDs are integers in
-    memory. Historical archives can therefore contain either representation.
-    Invalid identifiers are ignored by the legacy normalization layer so the
-    caller can report the damaged reference without blocking the full file.
-
-    :param uid_value: Persisted block identifier.
-    :return: Integer UID or ``None`` when the value is not a valid identifier.
-    """
-    normalized_uid: int | None
-    try:
-        normalized_uid = int(uid_value)
-    except (TypeError, ValueError):
-        normalized_uid = None
-
-    return normalized_uid
-
-
-def register_persisted_block_tree(block_data: Dict[str, Any],
-                                  normalized_blocks: Dict[int, Dict[str, Any]],
-                                  fallback_uid: Any = None) -> None:
-    """
-    Register one block and any historically inline child block records.
-
-    Commit ``48bcef198`` serialized ``children`` as complete nested block
-    dictionaries. Later formats store only child UIDs in a flat block table.
-    Flattening the old tree before parsing lets both layouts follow the same
-    reconstruction path without changing the runtime ``Block`` architecture.
-
-    :param block_data: Persisted block record.
-    :param normalized_blocks: Destination table indexed by integer UID.
-    :param fallback_uid: Container key used when the record omits ``uid``.
-    :return: None.
-    """
-    block_uid: int | None = normalize_persisted_block_uid(block_data.get("uid", fallback_uid))
-    if block_uid is not None:
-        if block_uid not in normalized_blocks:
-            normalized_blocks[block_uid] = block_data
-        else:
-            pass
-
-        child_entry: Any
-        for child_entry in block_data.get("children", list()):
-            if isinstance(child_entry, dict):
-                register_persisted_block_tree(block_data=child_entry,
-                                              normalized_blocks=normalized_blocks)
-            else:
-                pass
-    else:
-        pass
-
-
-def normalize_persisted_blocks(blocks_data: Dict[Any, Any] | List[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
-    """
-    Normalize every block container written by historical dynamics branches.
-
-    The first pointer-based format stored ``blocks`` as a list. It later became
-    a JSON dictionary keyed by UID, and one intermediate revision embedded
-    children recursively inside each top-level record. This function accepts
-    all three shapes and produces the current flat integer-keyed table.
-
-    :param blocks_data: Persisted list, UID mapping or single block record.
-    :return: Flat block table indexed by integer UID.
-    """
-    normalized_blocks: Dict[int, Dict[str, Any]] = dict()
-
-    if isinstance(blocks_data, list):
-        block_data: Dict[str, Any]
-        for block_data in blocks_data:
-            if isinstance(block_data, dict):
-                register_persisted_block_tree(block_data=block_data,
-                                              normalized_blocks=normalized_blocks)
-            else:
-                pass
-    elif isinstance(blocks_data, dict):
-        # A few development snapshots passed one inline root directly instead
-        # of wrapping it in the global block table.
-        direct_uid: int | None = normalize_persisted_block_uid(blocks_data.get("uid", None))
-        if direct_uid is not None:
-            register_persisted_block_tree(block_data=blocks_data,
-                                          normalized_blocks=normalized_blocks)
-        else:
-            persisted_key: Any
-            persisted_record: Any
-            for persisted_key, persisted_record in blocks_data.items():
-                if isinstance(persisted_record, dict):
-                    register_persisted_block_tree(block_data=persisted_record,
-                                                  normalized_blocks=normalized_blocks,
-                                                  fallback_uid=persisted_key)
-                else:
-                    pass
-    else:
-        pass
-
-    return normalized_blocks
-
-
-def infer_persisted_main_block_uids(blocks_data: Dict[int, Dict[str, Any]]) -> List[int]:
-    """
-    Infer root block UIDs for archives predating ``main_block_uids``.
-
-    Roots are the stored blocks that are not referenced as children by any
-    other stored block. If a damaged cyclic graph has no discoverable root, all
-    records are returned so the parser can retain the recoverable blocks while
-    its cycle guard drops only the invalid child edge.
-
-    :param blocks_data: Normalized block table.
-    :return: Deterministically ordered root block UIDs.
-    """
-    child_uids: set[int] = set()
-    block_data: Dict[str, Any]
-    child_entry: Any
-    for block_data in blocks_data.values():
-        for child_entry in block_data.get("children", list()):
-            if isinstance(child_entry, dict):
-                child_uid: int | None = normalize_persisted_block_uid(child_entry.get("uid", None))
-            else:
-                child_uid = normalize_persisted_block_uid(child_entry)
-
-            if child_uid is not None:
-                child_uids.add(child_uid)
-            else:
-                pass
-
-    root_uids: List[int] = sorted(set(blocks_data.keys()).difference(child_uids))
-    if len(root_uids) == 0 and len(blocks_data) > 0:
-        root_uids = sorted(blocks_data.keys())
-    else:
-        pass
-
-    return root_uids
-
-
 def expr_to_dict(expr: Expr | Comparison,
                  const_dict: Dict[int, Const],
                  var_dict: Dict[int, Var],
@@ -2437,49 +2301,50 @@ class BlockParser:
         self._rebuild_persisted_identity_lookups()
 
     def parse_blocks(self,
-                     blocks_data: Dict[Any, Any] | List[Dict[str, Any]],
-                     main_block_uids: List[Any] | None = None) -> List[Block]:
+                     blocks_data: Dict[int | str, Dict[str, Any]],
+                     main_block_uids: List[int] | None = None) -> List[Block]:
         """
-        Parse a complete current or historical persisted block collection.
+        Parse a complete persisted block collection.
 
-        Dynamics archives created before commit ``1a59bfa9b`` do not contain
-        ``main_block_uids``. Their roots are inferred from the child graph after
-        normalizing list-based and inline-child representations.
+        The persisted record UID is authoritative. JSON may rewrite the outer
+        dictionary key as a string, so parser lookups are built from each
+        record instead of depending on the transport representation of that key.
 
-        :param blocks_data: Persisted block collection.
-        :param main_block_uids: Explicit roots, or ``None`` for legacy inference.
+        :param blocks_data: Flat persisted block table.
+        :param main_block_uids: Explicit roots, or ``None`` for root inference.
         :return: Parsed root blocks.
         """
-        normalized_blocks: Dict[int, Dict[str, Any]] = normalize_persisted_blocks(blocks_data=blocks_data)
-        normalized_main_uids: List[int] = list()
+        blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
+        block_data: Dict[str, Any]
+        for block_data in blocks_data.values():
+            block_uid: int = block_data["uid"]
+            blocks_by_uid[block_uid] = block_data
 
         if main_block_uids is not None:
-            persisted_main_uid: Any
-            for persisted_main_uid in main_block_uids:
-                normalized_main_uid: int | None = normalize_persisted_block_uid(persisted_main_uid)
-                if normalized_main_uid is not None:
-                    normalized_main_uids.append(normalized_main_uid)
-                else:
-                    self._add_warning(msg="Invalid main dynamic block UID in persisted symbolic data",
-                                      block_name="",
-                                      block_uid=0,
-                                      field_name="main_block_uids",
-                                      missing_uid=None)
+            active_main_block_uids: List[int] = list(main_block_uids)
         else:
-            pass
+            # Root inference remains local until ``main_block_uids`` is removed
+            # from the persistence contract in its dedicated follow-up change.
+            child_uids: set[int] = set()
+            child_uid: int
+            for block_data in blocks_by_uid.values():
+                for child_uid in block_data.get("children", list()):
+                    child_uids.add(child_uid)
 
-        if len(normalized_main_uids) == 0:
-            normalized_main_uids = infer_persisted_main_block_uids(blocks_data=normalized_blocks)
-        else:
-            pass
+            active_main_block_uids = list()
+            for block_uid in blocks_by_uid:
+                if block_uid not in child_uids:
+                    active_main_block_uids.append(block_uid)
+                else:
+                    pass
 
         parsed_blocks: List[Block] = list()
         migrated_parameter_count: int = 0
         main_block_uid: int
-        for main_block_uid in normalized_main_uids:
-            if main_block_uid in normalized_blocks:
-                parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
-                                                                   main_block_uid=main_block_uid,
+        for main_block_uid in active_main_block_uids:
+            if main_block_uid in blocks_by_uid:
+                parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                                                   block_uid=main_block_uid,
                                                                    ancestor_uids=set())
                 migrated_parameter_count += self._migrate_legacy_static_api_parameters(
                     root_block=parsed_block
@@ -2502,55 +2367,45 @@ class BlockParser:
         return parsed_blocks
 
     def parse_block(self,
-                    blocks_data: Dict[Any, Any] | List[Dict[str, Any]],
+                    blocks_data: Dict[int | str, Dict[str, Any]],
                     main_block_uid: int) -> Block:
         """
-        Parse one current or historical persisted block tree.
+        Parse one persisted block tree.
 
         :param blocks_data: Persisted block collection.
         :param main_block_uid: Root block UID.
         :return: Parsed root block.
         """
-        normalized_blocks: Dict[int, Dict[str, Any]] = normalize_persisted_blocks(blocks_data=blocks_data)
-
-        normalized_main_uid: int | None = normalize_persisted_block_uid(main_block_uid)
-
-        if normalized_main_uid is not None and normalized_main_uid in normalized_blocks:
-            parsed_block: Block = self._parse_normalized_block(blocks_data=normalized_blocks,
-                                                               main_block_uid=normalized_main_uid,
-                                                               ancestor_uids=set())
-
-            migrated_parameter_count: int = self._migrate_legacy_static_api_parameters(root_block=parsed_block)
-
-            if migrated_parameter_count > 0:
-                self._add_legacy_parameter_migration_info(migrated_parameter_count=migrated_parameter_count)
-            else:
-                pass
-            return parsed_block
+        parsed_blocks: List[Block] = self.parse_blocks(
+            blocks_data=blocks_data,
+            main_block_uids=list((main_block_uid,)),
+        )
+        if len(parsed_blocks) == 1:
+            return parsed_blocks[0]
         else:
             raise KeyError(f"Block with persisted uid {main_block_uid} was not found")
 
-    def _parse_normalized_block(self,
-                                blocks_data: Dict[int, Dict[str, Any]],
-                                main_block_uid: int,
+    def _parse_block_from_index(self,
+                                blocks_by_uid: Dict[int, Dict[str, Any]],
+                                block_uid: int,
                                 ancestor_uids: set[int]) -> Block:
         """
-        Parse one block from an already normalized persisted block table.
+        Parse one block from the UID index of persisted records.
 
-        :param blocks_data: Flat integer-keyed block table.
-        :param main_block_uid: Block UID to parse.
-        :param ancestor_uids: Ancestors used to reject cyclic legacy child edges.
+        :param blocks_by_uid: Persisted block records indexed by their internal UID.
+        :param block_uid: Block UID to parse.
+        :param ancestor_uids: Ancestors used to reject cyclic child edges.
         :return: Parsed block.
         """
-        existing_block: Block | None = self.block_dict.get(main_block_uid, None)
+        existing_block: Block | None = self.block_dict.get(block_uid, None)
         if existing_block is not None:
             return existing_block
         else:
             pass
 
-        data: Dict[str, Any] = blocks_data[main_block_uid]
+        data: Dict[str, Any] = blocks_by_uid[block_uid]
         active_ancestor_uids: set[int] = set(ancestor_uids)
-        active_ancestor_uids.add(main_block_uid)
+        active_ancestor_uids.add(block_uid)
         block_name: str = data.get("name", "")
         # Model-family labels were introduced after the existing symbolic file
         # format. Missing and explicit null values therefore mean that no
@@ -2561,11 +2416,7 @@ class BlockParser:
             model_family_name: str = raw_model_family_name
         else:
             model_family_name = ""
-        normalized_block_uid: int | None = normalize_persisted_block_uid(data.get("uid", main_block_uid))
-        if normalized_block_uid is not None:
-            block_uid_value: int = normalized_block_uid
-        else:
-            block_uid_value = main_block_uid
+        block_uid_value: int = data["uid"]
 
         # Graph identifiers are local to one block and may be shared across
         # several equation collections. Recursive child parsing creates an
@@ -2660,38 +2511,26 @@ class BlockParser:
                                   field_name="out_vars",
                                   missing_uid=v_uid)
 
-        # Historical files may store child records inline, reference a missing
-        # child from the short-lived pointer format, or contain an accidental
-        # cyclic edge. Keep all valid children and report only the invalid edge.
+        # Resolve the flat child UID table while isolating missing or cyclic
+        # edges so one damaged relationship does not hide the remaining model.
         children: List[Block] = list()
-        child_entry: Any
-        for child_entry in data.get("children", list()):
-            if isinstance(child_entry, dict):
-                child_uid: int | None = normalize_persisted_block_uid(child_entry.get("uid", None))
-            else:
-                child_uid = normalize_persisted_block_uid(child_entry)
-
-            if child_uid is None:
-                self._add_warning(msg="Invalid child dynamic block UID in persisted symbolic data",
-                                  block_name=block_name,
-                                  block_uid=block_uid_value,
-                                  field_name="children",
-                                  missing_uid=None)
-            elif child_uid in active_ancestor_uids:
+        child_uid: int
+        for child_uid in data.get("children", list()):
+            if child_uid in active_ancestor_uids:
                 self._add_warning(msg="Cyclic child dynamic block reference ignored while parsing persisted data",
                                   block_name=block_name,
                                   block_uid=block_uid_value,
                                   field_name="children",
                                   missing_uid=child_uid)
-            elif child_uid not in blocks_data:
+            elif child_uid not in blocks_by_uid:
                 self._add_warning(msg="Missing child dynamic block while parsing persisted symbolic data",
                                   block_name=block_name,
                                   block_uid=block_uid_value,
                                   field_name="children",
                                   missing_uid=child_uid)
             else:
-                child_block: Block = self._parse_normalized_block(blocks_data=blocks_data,
-                                                                  main_block_uid=child_uid,
+                child_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                                                  block_uid=child_uid,
                                                                   ancestor_uids=active_ancestor_uids)
                 children.append(child_block)
 
