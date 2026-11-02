@@ -13,6 +13,7 @@ Floquet analysis.
 """
 
 import csv
+import math
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -226,61 +227,219 @@ def plot_floquet_multipliers(output_path: Path,
     plt.close(figure)
 
 
-def plot_floquet_s_domain(output_path: Path,
-                          exponents: CxVec,
-                          multipliers: CxVec) -> None:
-    """Plot continuous Floquet exponents in the s-domain.
+def calculate_s_domain_plot_limits(exponents: CxVec) -> tuple[float, float, float, float]:
+    """Calculate scale-aware limits for one Floquet s-domain view.
 
-    :param output_path: Destination PNG path.
-    :param exponents: Continuous Floquet exponents in inverse seconds.
-    :param multipliers: Discrete multipliers used for the colour scale.
+    Unlike a fixed minimum margin, the scale-aware padding preserves modes at
+    micro- and nano-scale distances from the origin when a dedicated zoom is
+    requested.
+
+    :param exponents: Floquet exponents displayed in inverse seconds.
+    :return: Minimum real, maximum real, minimum imaginary and maximum imaginary limits.
+    """
+    real_values: Vec = exponents.real
+    imaginary_values: Vec = exponents.imag
+    real_span: float = float(np.ptp(real_values))
+    imaginary_span: float = float(np.ptp(imaginary_values))
+    real_scale: float = max(float(np.max(np.abs(real_values))), 1.0e-15)
+    imaginary_scale: float = max(float(np.max(np.abs(imaginary_values))), 1.0e-15)
+    common_scale: float = max(real_scale, imaginary_scale)
+    real_margin: float = max(0.10 * real_span, 0.05 * real_scale, 1.0e-6 * common_scale)
+    imaginary_margin: float = max(
+        0.10 * imaginary_span,
+        0.05 * imaginary_scale,
+        1.0e-6 * common_scale,
+    )
+    x_min: float = float(np.min(real_values)) - real_margin
+    x_max: float = max(float(np.max(real_values)) + real_margin, real_margin)
+    y_min: float = float(np.min(imaginary_values)) - imaginary_margin
+    y_max: float = float(np.max(imaginary_values)) + imaginary_margin
+    return x_min, x_max, y_min, y_max
+
+
+def annotate_floquet_modes(axes: Axes,
+                            exponents: CxVec,
+                            mode_indices: np.ndarray) -> None:
+    """Annotate a compact Floquet subset using staggered mode labels.
+
+    :param axes: Matplotlib axes receiving the labels.
+    :param exponents: Floquet exponents aligned with ``mode_indices``.
+    :param mode_indices: Original mode indices from the exported modal table.
     :return: None.
     """
-    frequencies_signed: Vec = exponents.imag / (2.0 * np.pi)
-    radial_displacement_ppm: Vec = (np.abs(multipliers) - 1.0) * 1.0e6
-    sigma_scale: float = max(float(np.max(np.abs(exponents.real))), 1.0e-8)
-    frequency_scale: float = max(float(np.max(np.abs(frequencies_signed))), 1.0e-8)
-    figure: Figure
-    axes: Axes
-    figure, axes = plt.subplots(figsize=(9.0, 7.0))
-
-    # The negative-real half-plane is the continuous-time stable region. The
-    # symmetric limits keep the zero damping boundary visually explicit.
-    axes.axvspan(-1.25 * sigma_scale, 0.0, color="#d9ead3", alpha=0.65, label="Stable half-plane")
-    axes.axvline(0.0, color="black", linestyle="--", linewidth=1.2, label=r"$\sigma=0$")
-    scatter: PathCollection = axes.scatter(
-        exponents.real,
-        frequencies_signed,
-        c=radial_displacement_ppm,
-        cmap="coolwarm",
-        edgecolors="black",
-        s=80.0,
-        zorder=3,
-    )
-    mode_index: int
-    for mode_index in range(exponents.size):
+    local_index: int
+    for local_index in range(exponents.size):
+        offset_group: int = local_index // 4
+        offset_position: int = local_index % 4
         horizontal_offset: float
-        if mode_index % 2 == 0:
-            horizontal_offset = 7.0
+        vertical_offset: float
+        if offset_position == 0:
+            horizontal_offset = 8.0
+            vertical_offset = 8.0 + 8.0 * offset_group
+        elif offset_position == 1:
+            horizontal_offset = -18.0
+            vertical_offset = 8.0 + 8.0 * offset_group
+        elif offset_position == 2:
+            horizontal_offset = 8.0
+            vertical_offset = -12.0 - 8.0 * offset_group
         else:
             horizontal_offset = -18.0
-        vertical_offset: float = 5.0 * (mode_index - 0.5 * (exponents.size - 1))
+            vertical_offset = -12.0 - 8.0 * offset_group
         axes.annotate(
-            str(mode_index),
-            (exponents.real[mode_index], frequencies_signed[mode_index]),
+            str(int(mode_indices[local_index])),
+            (exponents.real[local_index], exponents.imag[local_index]),
             xytext=(horizontal_offset, vertical_offset),
             textcoords="offset points",
             fontsize=8,
         )
-    axes.set_xlim(-1.25 * sigma_scale, 1.25 * sigma_scale)
-    axes.set_ylim(-1.25 * frequency_scale, 1.25 * frequency_scale)
-    axes.set_xlabel(r"Decay/growth rate $\sigma$ [s$^{-1}$]")
-    axes.set_ylabel("Signed modal frequency [Hz]")
-    axes.set_title("Floquet exponents in the s-domain")
-    axes.grid(visible=True, alpha=0.25)
+
+
+def draw_floquet_s_domain_axes(axes: Axes,
+                                exponents: CxVec,
+                                mode_indices: np.ndarray,
+                                title: str,
+                                annotate_modes: bool) -> None:
+    """Draw one Floquet s-domain view in the RMS demonstration style.
+
+    :param axes: Matplotlib axes receiving the plot.
+    :param exponents: Floquet exponents displayed in inverse seconds.
+    :param mode_indices: Original mode indices aligned with ``exponents``.
+    :param title: Figure title.
+    :param annotate_modes: Whether to show the original mode index beside each point.
+    :return: None.
+    """
+    damping_boundary: float = 0.05
+    damping_slope: float = math.sqrt(1.0 - damping_boundary * damping_boundary) / damping_boundary
+    x_min: float
+    x_max: float
+    y_min: float
+    y_max: float
+    x_min, x_max, y_min, y_max = calculate_s_domain_plot_limits(exponents)
+    damping_real_axis: Vec = np.linspace(min(x_min, -1.0e-15), 0.0, 500)
+    damping_imag_axis: Vec = damping_slope * damping_real_axis
+
+    # Match the RMS small-signal figures: damping rays, blue crosses, black
+    # stability axes and a red outline only for positive-real exponents.
+    axes.plot(
+        damping_real_axis,
+        damping_imag_axis,
+        linestyle="--",
+        linewidth=0.8,
+        color="grey",
+        label=r"$\zeta=5\%$",
+    )
+    axes.plot(
+        damping_real_axis,
+        -damping_imag_axis,
+        linestyle="--",
+        linewidth=0.8,
+        color="grey",
+    )
+    points: PathCollection = axes.scatter(
+        exponents.real,
+        exponents.imag,
+        marker="x",
+        color="blue",
+        linewidths=1.2,
+        label="Floquet exponents",
+    )
+    points.set_zorder(3)
+    unstable_mask: np.ndarray = exponents.real > 1.0e-8
+    if bool(np.any(unstable_mask)):
+        axes.scatter(
+            exponents.real[unstable_mask],
+            exponents.imag[unstable_mask],
+            marker="o",
+            facecolors="none",
+            edgecolors="red",
+            linewidths=1.0,
+            s=70.0,
+            label=r"$\sigma>10^{-8}$ s$^{-1}$",
+        )
+    else:
+        pass
+    if annotate_modes:
+        annotate_floquet_modes(
+            axes=axes,
+            exponents=exponents,
+            mode_indices=mode_indices,
+        )
+    else:
+        pass
+    axes.axhline(0.0, linewidth=1.0, color="black")
+    axes.axvline(0.0, linewidth=1.0, color="black")
+    axes.set_xlim(x_min, x_max)
+    axes.set_ylim(y_min, y_max)
+    axes.set_xlabel(r"Real $\sigma$ [s$^{-1}$]")
+    axes.set_ylabel(r"Imaginary $\omega$ [rad/s]")
+    axes.set_title(title)
+    axes.grid(visible=True, alpha=0.3)
     axes.legend(loc="best")
-    color_bar: Colorbar = figure.colorbar(scatter, ax=axes)
-    color_bar.set_label(r"$(|\mu|-1)\times 10^6$ [ppm]")
+
+
+def plot_floquet_s_domain(output_path: Path,
+                          exponents: CxVec,
+                          mode_indices: np.ndarray,
+                          title: str,
+                          annotate_modes: bool) -> None:
+    """Write one independently reusable Floquet s-domain figure.
+
+    :param output_path: Destination PNG path.
+    :param exponents: Floquet exponents displayed in inverse seconds.
+    :param mode_indices: Original mode indices aligned with ``exponents``.
+    :param title: Figure title.
+    :param annotate_modes: Whether to annotate the original mode indices.
+    :return: None.
+    """
+    figure: Figure
+    axes: Axes
+    figure, axes = plt.subplots(figsize=(9.0, 7.0))
+    draw_floquet_s_domain_axes(
+        axes=axes,
+        exponents=exponents,
+        mode_indices=mode_indices,
+        title=title,
+        annotate_modes=annotate_modes,
+    )
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=200, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_near_zero_mode_components(output_path: Path,
+                                   exponents: CxVec,
+                                   mode_indices: np.ndarray) -> None:
+    """Resolve near-zero exponent components by mode on symmetric-log axes.
+
+    The s-domain zoom retains the geometric modal position, while this plot
+    separates modes that occupy effectively the same pixel but differ by
+    several orders of magnitude.
+
+    :param output_path: Destination PNG path.
+    :param exponents: Near-zero Floquet exponents in inverse seconds.
+    :param mode_indices: Original mode indices aligned with ``exponents``.
+    :return: None.
+    """
+    figure: Figure
+    axes_array: np.ndarray
+    figure, axes_array = plt.subplots(nrows=2, ncols=1, figsize=(10.0, 8.0), sharex=True)
+    real_axes: Axes = axes_array[0]
+    imaginary_axes: Axes = axes_array[1]
+
+    real_axes.scatter(mode_indices, exponents.real, marker="x", color="blue", linewidths=1.2)
+    real_axes.axhline(0.0, linewidth=1.0, color="black")
+    real_axes.set_yscale("symlog", linthresh=1.0e-13)
+    real_axes.set_ylabel(r"Real $\sigma$ [s$^{-1}$]")
+    real_axes.set_title("Near-zero Floquet exponent components")
+    real_axes.grid(visible=True, alpha=0.3)
+
+    imaginary_axes.scatter(mode_indices, exponents.imag, marker="x", color="blue", linewidths=1.2)
+    imaginary_axes.axhline(0.0, linewidth=1.0, color="black")
+    imaginary_axes.set_yscale("symlog", linthresh=1.0e-13)
+    imaginary_axes.set_xlabel("Mode index")
+    imaginary_axes.set_ylabel(r"Imaginary $\omega$ [rad/s]")
+    imaginary_axes.set_xticks(mode_indices)
+    imaginary_axes.grid(visible=True, alpha=0.3)
     figure.tight_layout()
     figure.savefig(output_path, dpi=200, bbox_inches="tight")
     plt.close(figure)
@@ -446,8 +605,55 @@ def write_result_plots(output_folder: Path,
     """
     # Keep each diagnostic separate so reports can use the plots independently
     # without cropping a large dashboard image.
+    mode_indices: np.ndarray = np.arange(exponents.size, dtype=int)
+    slow_mode_mask: np.ndarray = np.logical_and(
+        exponents.real >= -50.0,
+        np.abs(exponents.imag) <= 2.0 * math.pi * 10.0,
+    )
+    near_zero_mask: np.ndarray = np.logical_and(
+        np.abs(exponents.real) <= 1.0e-4,
+        np.abs(exponents.imag) <= 1.0e-4,
+    )
+    if bool(np.any(slow_mode_mask)):
+        slow_exponents: CxVec = exponents[slow_mode_mask]
+        slow_mode_indices: np.ndarray = mode_indices[slow_mode_mask]
+    else:
+        slow_exponents = exponents
+        slow_mode_indices = mode_indices
+    if bool(np.any(near_zero_mask)):
+        near_zero_exponents: CxVec = exponents[near_zero_mask]
+        near_zero_mode_indices: np.ndarray = mode_indices[near_zero_mask]
+    else:
+        near_zero_exponents = exponents
+        near_zero_mode_indices = mode_indices
+
     plot_floquet_multipliers(output_folder / "floquet_multipliers_z_domain.png", multipliers)
-    plot_floquet_s_domain(output_folder / "floquet_exponents_s_domain.png", exponents, multipliers)
+    plot_floquet_s_domain(
+        output_path=output_folder / "floquet_exponents_s_domain.png",
+        exponents=exponents,
+        mode_indices=mode_indices,
+        title="Complete EMT Floquet spectrum",
+        annotate_modes=False,
+    )
+    plot_floquet_s_domain(
+        output_path=output_folder / "floquet_exponents_s_domain_slow_modes.png",
+        exponents=slow_exponents,
+        mode_indices=slow_mode_indices,
+        title="Low-frequency and least-damped Floquet modes",
+        annotate_modes=False,
+    )
+    plot_floquet_s_domain(
+        output_path=output_folder / "floquet_exponents_s_domain_near_zero.png",
+        exponents=near_zero_exponents,
+        mode_indices=near_zero_mode_indices,
+        title="Near-zero Floquet modes",
+        annotate_modes=True,
+    )
+    plot_near_zero_mode_components(
+        output_path=output_folder / "floquet_exponents_near_zero_components.png",
+        exponents=near_zero_exponents,
+        mode_indices=near_zero_mode_indices,
+    )
     plot_modal_stability_margins(output_folder / "modal_stability_margins.png", multipliers, exponents)
     plot_participation_heatmap(
         output_folder / "participation_factors_heatmap.png",
@@ -725,7 +931,7 @@ def run_full_black_start_small_signal() -> SmallSignalStabilityEmtResults | None
     time_step: float = 1.0e-5
     assessment_time: float = 5.98
     physical_period: float = 0.02
-    requested_modes: int = 40
+    requested_modes: int = 45
 
     # Reuse the production case builders so the Small-Signal study cannot drift
     # from the network, controller configuration or event timing under study.

@@ -138,7 +138,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog.lookup_array_runtime_templates i
     build_lookup_matrix_linear_runtime_template,
 )
 from VeraGridEngine.Templates.BasicBlockCatalog.predefined_blocks import generic
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )

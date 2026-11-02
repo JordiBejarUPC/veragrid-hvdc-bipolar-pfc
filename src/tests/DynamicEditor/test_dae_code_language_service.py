@@ -21,7 +21,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_l
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     get_dynamic_library_procedural_descriptors,
 )
-from VeraGridEngine.Templates.ProceduralLogicCatalog import ProceduralBlockTemplateDescriptor
+from VeraGridEngine.Templates.procedural_logic_catalog import ProceduralBlockTemplateDescriptor
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     Comparison,
     Expr,
