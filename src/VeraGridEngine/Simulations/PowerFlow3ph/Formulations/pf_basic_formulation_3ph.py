@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from typing import Tuple, List, Callable
+from math import fsum
 import numba as nb
 import numpy as np
 from scipy.sparse import lil_matrix, csc_matrix, vstack, diags
@@ -1173,6 +1174,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.mask = np.zeros_like(self.mask)
             self.mask[retained_full] = True
             self.bus_lookup = lookup_from_mask(self.mask)
+            self.voltage_lift = self.voltage_lift.tocsr()
         else:
             pass
         V0new = V0[self.mask]
@@ -1200,6 +1202,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         self.vd = expand_slice_indices_3ph(vd, self.bus_lookup)
         self.pq = expand_slice_indices_3ph(pq, self.bus_lookup)
+        # Keep vd for slack-power recovery, but solve its ABC voltages when only
+        # the synchronous machine's complex U1 is prescribed.
+        self.pq = np.r_[self.pq, self.positive_sequence.slack_phases.ravel()]
         self.pv = expand_slice_indices_3ph(pv, self.bus_lookup)
         self.pqv = expand_slice_indices_3ph(pqv, self.bus_lookup)
         self.p = expand_slice_indices_3ph(p, self.bus_lookup)
@@ -1447,6 +1452,22 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.common_mode.apply(V, _f)
         return max(original_error, compute_fx_error(_f), self.passive_current_error(V)), x
 
+    def reconstruct_voltage(self, voltage: CxVec) -> CxVec:
+        """Recover passive voltages with compensated sums of the existing lift coefficients.
+
+        :param voltage: Retained solver voltages in pu.
+        :return: Full voltages, including the original passive conductors.
+        """
+        if self.voltage_lift is None:
+            return voltage
+        full: CxVec = np.empty(self.voltage_lift.shape[0], dtype=complex)
+        for row in range(len(full)):
+            start, end = self.voltage_lift.indptr[row:row + 2]
+            terms: CxVec = self.voltage_lift.data[start:end] * voltage[self.voltage_lift.indices[start:end]]
+            full[row] = (complex(fsum(terms.real), fsum(terms.imag)) if np.all(np.isfinite(terms))
+                         else np.sum(terms))
+        return full
+
     def passive_current_error(self, voltage: CxVec) -> float:
         """Check original eliminated KCL after voltage reconstruction, including roundoff.
 
@@ -1455,7 +1476,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         """
         if self.voltage_lift is None:
             return 0.0
-        return float(np.max(np.abs(self.passive_admittance @ (self.voltage_lift @ voltage))))
+        return float(np.max(np.abs(self.passive_admittance @ self.reconstruct_voltage(voltage))))
 
     def update(self, x: Vec, update_controls: bool = False) -> Tuple[float, bool, Vec, Vec]:
         """
@@ -1614,7 +1635,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             self.Ybus = self.Ybus.tocsc()
 
         if (autodiff or len(self.positive_sequence.q) > 0 or len(self.common_mode.phases) > 0
-                or len(self.common_mode.balance_real_rows) > 0):
+                or len(self.common_mode.balance_real_rows) > 0 or len(self.positive_sequence.slack_bus_idx) > 0):
             J = calc_autodiff_jacobian(func=self.compute_f,
                                        x=self.var2x(),
                                        h=1e-8)
@@ -1664,7 +1685,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         voltage: CxVec = self.V
         floating: CxVec = self.Un_floating_current + self.Un_floating_power
         if self.voltage_lift is not None:
-            voltage = self.voltage_lift @ self.V
+            voltage = self.reconstruct_voltage(self.V)
             floating = np.zeros(len(voltage), dtype=complex)
             floating[self.retained] = self.Un_floating_current + self.Un_floating_power
         else:

@@ -424,6 +424,7 @@ def get_load_data(data: LoadData,
     :param fill_three_phase: Fill the tree phase info?
     :return:
     """
+    data.fixed_voltage = np.zeros(data.nelm, dtype=bool) if fill_three_phase else None
     ii = 0
     for elm in circuit.get_loads():
 
@@ -768,6 +769,8 @@ def get_load_data(data: LoadData,
 
             # change stuff depending on the modes
             if elm.mode == ExternalGridMode.VD:
+                if data.fixed_voltage is not None:
+                    data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
                 bus_data.set_bus_mode(i, BusMode.Slack_tpe)
 

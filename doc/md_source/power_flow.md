@@ -66,7 +66,8 @@ specify the initial voltage guess. If selected those values are used to initiali
   Batteries participate using fixed positive-sequence P/Q or the same local U1 voltage
   control as generators, including enabled Q limits. Their connection determines the
   passive zero-sequence path, and their Z2 determines the negative-sequence response.
-  Required sequence impedances must be finite and nonzero (Z0 only for Yg).
+  Z2 must be finite and nonzero; Yg sources also require Z0, with exactly zero
+  imposing the ideal condition U0 = 0.
   See the [DGS modelling notes](file_operations.md) for import fields and power conventions.
 - **Distributed slack**: If selected, the slack power is distributed simply among the existing generators.
 - **Control Q limits**: This is the mode of reactive power control for the generators that are set in PV mode. 
@@ -610,8 +611,11 @@ Y_{\mathrm{red}} = Y_{aa} - Y_{an}Y_{nn}^{-1}Y_{na},
 $$
 
 The same power-flow solvers operate on this reduced system. Eliminated voltages
-are reconstructed before calculating branch currents and powers. Their original
-current-balance equations are also checked against the convergence tolerance. Neutrals used
+are reconstructed before calculating branch currents and powers. Compensated
+summation of the existing reconstruction coefficients reduces roundoff when large
+admittances amplify small voltage errors. These same reconstructed voltages are
+used to check the original current-balance equations against the unchanged
+convergence tolerance. Neutrals used
 by explicit star constant-power or constant-current loads remain in the nonlinear
 system. ABC nodes with active injection devices, controls or fixed voltages are
 retained even if their scheduled net power is zero. Selection uses the existing
@@ -626,12 +630,31 @@ It is separate from the physical earth-wire reduction of overhead tower template
 If every unknown is eliminated, the reconstructed solution is checked directly
 without Newton iterations.
 
+A synchronous slack with physical sequence impedances fixes the **complex U1
+phasor**, rather than the three phase voltages separately. Its I1 supplies the
+network balance, while I2 = -U2/Z2 and the winding connection determines I0.
+For Yg, I0 = -U0/Z0; exactly zero Z0 instead imposes U0 = 0 and recovers I0
+from current balance. Delta and floating-star connections block I0. This reuses
+the existing generator sequence response and ideal-source current elimination;
+the original numerical solvers and differentiation routine remain in use.
+Slack terminal powers are recovered from the resulting network currents.
+
+External grids in fixed-voltage mode, bare slack buses and legacy ideal
+generators with negligible Z0 and Z2 retain their fixed ABC boundary. A fixed
+external source also takes precedence when sharing a bus with a synchronous
+machine. Its identity is retained only during ABC compilation, without allocating
+an extra device vector in positive-sequence studies.
+
 Floating common voltage modes are handled separately in the ABC formulation.
 The calculation checks the compiled branch terminal matrices, each shunt, the
 assembled nodal matrix, and the connections of nonlinear injections and controls.
 A candidate displacement moves all present NABC conductors at each bus together.
 Connected groups are checked for an independent null direction; a delta connection
 or a small singular value of the assembled matrix alone is not sufficient.
+Constraint rows are scaled by the original phase-coefficient magnitudes, before
+cancellation in their common-mode response. This keeps summation roundoff from
+being amplified into an apparent independent constraint. The rank tolerance and
+the separate checks for physical earth paths remain unchanged.
 
 For a confirmed free group, one redundant complex current-balance equation is
 replaced by $U_0=(U_a+U_b+U_c)/3=0$ at one representative bus. This selects a
@@ -640,23 +663,26 @@ All original current-balance and control equations remain in the convergence
 check, including the replaced equation. The existing numerical solvers and their
 numerical differentiation routine are reused.
 
-For a passive three-wire group with a finite earth response, the solver instead
+For a three-wire group with a finite earth response and no nonlinear I0 injection, the solver instead
 replaces one complex KCL equation with the normalized sum of the group's ABC
 current balances. It sums the admittance coefficients **before** multiplying by
 the voltages, avoiding cancellation of large internal currents during iteration.
 All other KCL equations remain, so this is an equivalent row transformation,
 not a new voltage reference: the actual line capacitances still determine $U_0$.
 The existing group detection, numerical differentiation and original-equation
-convergence checks are reused. Groups containing active injection devices or an
-explicit neutral are excluded; sums below the assembly-roundoff bound are not
-amplified. This processing is local to the three-phase solver.
+convergence checks are reused. Delta loads and floating-star or positive-sequence
+sources whose phase currents sum to zero can use this balance, even when active.
+Grounded nonlinear injections, grounded generator responses, grounded shunts and
+explicit neutrals remain excluded. Sums below the assembly-roundoff bound are not
+amplified. This processing is local to the three-phase solver and does not impose
+U0 = 0 when a real earth path determines that voltage.
 
 The detection uses local summation-roundoff bounds, independently of the power-flow
 tolerance. Static-generator zero-sequence earth paths are detected from the response
 of their stored ABC admittance to a common voltage displacement, without a separate
 indicator. A contribution lost to roundoff when assembling this matrix cannot be
 distinguished from zero. Explicit branch shunts and the existing connection checks
-are retained. Slack buses and earth-referenced injections prevent
+are retained. Fixed-ABC slack buses and earth-referenced injections prevent
 a group from receiving a free reference; unsupported or ambiguous groups retain
 their original equations. Detection is rebuilt with each formulation, so a newly
 compiled phase-to-earth fault can remove a previously free reference. This does

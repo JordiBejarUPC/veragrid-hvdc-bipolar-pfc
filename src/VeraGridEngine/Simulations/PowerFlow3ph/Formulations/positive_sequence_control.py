@@ -83,7 +83,8 @@ class PositiveSequenceControl:
                  'limited', 'qbound', 'rotation', 'sbase', 'yabc', 'static_droop', 'droop_phases',
                  'static_phases', 'static_power', 'generator_share', 'generator_offset',
                  'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc',
-                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern', 'generator_droop_idx')
+                 'pq_phases', 'pq_power', 'pq_yabc', 'droop_shunt_pattern', 'generator_droop_idx',
+                 'slack_bus_idx', 'slack_phases', 'slack_yabc', 'slack_vset')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -100,6 +101,33 @@ class PositiveSequenceControl:
             pass
         pv: BoolVec = nc.generator_data.active.astype(bool) & (
             nc.generator_data.control_mode_int == GeneratorControlMode.V.idx())
+        # A physical synchronous slack fixes complex U1; its I0/I2 still follow
+        # the machine impedances. Legacy ideal sources retain their fixed ABC.
+        slack: BoolVec = nc.generator_data.active.astype(bool) & (
+            nc.generator_data.tpe_int == GeneratorType.Synchronous.idx()) & (
+            ~nc.generator_data.is_static_generator) & (
+            nc.bus_data.bus_types[nc.generator_data.bus_idx] == BusMode.Slack_tpe.value)
+        # Disconnected terminals with no retained phase keep the existing island handling.
+        slack &= np.any(bus_lookup[4 * nc.generator_data.bus_idx[:, None] + np.arange(1, 4)] >= 0, axis=1)
+        if nc.load_data.fixed_voltage is not None:
+            fixed_buses: IntVec = nc.load_data.bus_idx[nc.load_data.active & nc.load_data.fixed_voltage]
+            slack &= ~np.isin(nc.generator_data.bus_idx, fixed_buses)
+        for member in np.flatnonzero(slack):
+            z0: complex = complex(nc.generator_data.r0[member], nc.generator_data.x0[member])
+            z2: complex = complex(nc.generator_data.r2[member], nc.generator_data.x2[member])
+            if (abs(z0) < 1e-12 and abs(z2) < 1e-12
+                    and nc.generator_data.conn[member] == ShuntConnectionType.GroundedStar.idx()):
+                # Defaults historically represent an ideal balanced voltage boundary.
+                slack[nc.generator_data.bus_idx == nc.generator_data.bus_idx[member]] = False
+        self.slack_bus_idx: IntVec = np.unique(nc.generator_data.bus_idx[slack])
+        self.slack_phases: np.ndarray = bus_lookup[4 * self.slack_bus_idx[:, None] + np.arange(1, 4)]
+        if np.any(self.slack_phases < 0):
+            raise ValueError('Synchronous slack sequence model requires all three terminal phases.')
+        self.slack_vset: CxVec = nc.bus_data.Vbus[self.slack_bus_idx].copy()
+        self.slack_yabc: np.ndarray = np.zeros((len(self.slack_bus_idx), 3, 3), dtype=complex)
+        for index, bus in enumerate(self.slack_bus_idx):
+            members: IntVec = np.flatnonzero(slack & (nc.generator_data.bus_idx == bus))
+            self.slack_yabc[index] = generator_sequence_admittance(nc.generator_data, members)
         selected: BoolVec = pv & (
             nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
         pq: BoolVec = nc.generator_data.active.astype(bool) & ~asynchronous & (
@@ -115,7 +143,7 @@ class PositiveSequenceControl:
         self.bus_idx: IntVec = np.union1d(np.union1d(nc.generator_data.bus_idx[selected],
             nc.battery_data.bus_idx[battery_selected]), nc.shunt_data.bus_idx[shunts])
         self.phases: np.ndarray = bus_lookup[4 * self.bus_idx[:, None] + np.array((1, 2, 3))]
-        self.regular_idx: IntVec = np.flatnonzero(nc.generator_data.active.astype(bool) & ~selected & ~pq)
+        self.regular_idx: IntVec = np.flatnonzero(nc.generator_data.active.astype(bool) & ~selected & ~pq & ~slack)
         count: int = len(self.bus_idx)
         self.p: Vec = np.zeros(count)
         self.q: Vec = np.zeros(count)
@@ -273,6 +301,9 @@ class PositiveSequenceControl:
         :param q: Group Q / nominal shunt susceptance, in system pu.
         """
         generator_q: Vec = self.generator_offset + self.generator_share * q
+        # The unconstrained slack I1 is recovered from KCL by CommonModeControl.
+        currents[self.slack_phases] -= np.einsum('nij,nj->ni', self.slack_yabc,
+                                               voltage[self.slack_phases]) * self.sbase / 3.0
         droop_v1: CxVec = voltage[self.droop_phases] @ self.rotation.conj() / 3.0
         droop_power: CxVec = self.static_droop.power(droop_v1)
         nstatic: int = len(self.static_droop.idx)

@@ -29,17 +29,20 @@ def common_mode_constraints(matrix: csc_matrix, shifts: csc_matrix) -> csc_matri
     bounds: Vec = np.asarray(scale[response.indices, columns]).ravel()
     response.data[np.abs(response.data) <= 32 * np.finfo(float).eps * bounds] = 0.0
     response.eliminate_zeros()
-    norms: Vec = np.asarray(abs(response).sum(axis=1)).ravel()
+    # Scale by the original coefficients, before cancellation in the common response.
+    # Dividing by that small response would amplify its summation roundoff before SVD.
+    norms: Vec = np.asarray(scale.sum(axis=1)).ravel()
     nonzero: BoolVec = norms > 0
     norms[nonzero] = 1.0 / norms[nonzero]
     return (diags(norms, format='csc') @ response).tocsc()
 
 
 class CommonModeControl:
-    """Handle free/ideal U0 constraints and scale the physical balance of passive groups."""
+    """Handle free/ideal U0 constraints and scale physical common-mode balances."""
 
     __slots__ = ('phases', 'real_rows', 'imag_rows', 'ideal_phases',
-                 'balance', 'balance_real_rows', 'balance_imag_rows')
+                 'balance', 'balance_real_rows', 'balance_imag_rows',
+                 'positive', 'slack_real_rows', 'slack_imag_rows')
 
     def __init__(self, nc: NumericalCircuit, admittances: tuple, lookup: IntVec,
                  idx_p: IntVec, idx_q: IntVec, positive: PositiveSequenceControl,
@@ -65,11 +68,9 @@ class CommonModeControl:
         eliminated: BoolVec = np.all((phases < 0) & (full_phases >= 0), axis=1)
         # An eliminated passive centre is not a physical voltage reference.
         blocked: BoolVec = ~(available | eliminated)
-        # Summed ABC KCL has zero injected current only for passive, three-wire groups.
+        # Summed ABC KCL is linear when the nonlinear injections have no I0.
         passive: BoolVec = ~blocked & (full_lookup[4 * np.arange(nc.nbus)] < 0)
         devices: LoadData | GeneratorData | ShuntData
-        for devices in (nc.load_data, nc.generator_data, nc.battery_data, nc.shunt_data):
-            passive[devices.bus_idx[devices.active.astype(bool)]] = False
         # All retained conductors at a bus translate together, including an explicit neutral.
         slots: IntVec = np.flatnonzero(mask)
         shifts: csc_matrix = csc_matrix((np.ones(len(slots)), (np.arange(len(slots)), slots // 4)),
@@ -108,6 +109,8 @@ class CommonModeControl:
             bus = nc.load_data.bus_idx[k]
             for values in (nc.load_data.S3_star, nc.load_data.I3_star):
                 if np.any(values[4 * k + 1:4 * k + 4] != 0):
+                    if nc.load_data.active[k]:
+                        passive[bus] = False
                     if values[4 * k] == 0 or full_lookup[4 * bus] < 0:
                         blocked[bus] = True
                     else:
@@ -130,6 +133,7 @@ class CommonModeControl:
                     if ((regular and not asynchronous) or generators.conn[k] not in
                             (ShuntConnectionType.Delta.idx(), ShuntConnectionType.FloatingStar.idx())):
                         blocked[generators.bus_idx[k]] = True
+                        passive[generators.bus_idx[k]] = False
                     else:
                         pass
                 else:
@@ -142,6 +146,7 @@ class CommonModeControl:
                                                               ShuntControlMode.QVDroop.idx())
                          or np.any(nc.shunt_data.Y3_star[4 * k:4 * k + 4] != 0))):
                 blocked[nc.shunt_data.bus_idx[k]] = True
+                passive[nc.shunt_data.bus_idx[k]] = False
             else:
                 pass
         # Retain the assembled check too, including any additional compiled passive contribution.
@@ -202,24 +207,32 @@ class CommonModeControl:
         q_rows[idx_q] = len(idx_p) + np.arange(len(idx_q))
         self.real_rows: IntVec = p_rows[self.phases[:, 0]]
         self.imag_rows: IntVec = q_rows[self.phases[:, 0]]
+        self.positive: PositiveSequenceControl = positive
+        # U0 uses phase A above; the independent complex U1 reference uses phase B.
+        self.slack_real_rows: IntVec = p_rows[positive.slack_phases[:, 1]]
+        self.slack_imag_rows: IntVec = q_rows[positive.slack_phases[:, 1]]
         self.balance: csc_matrix = (vstack(balances, format='csc') if balances else
                                     csc_matrix((0, reduced_ybus.shape[1]), dtype=complex))
         self.balance_real_rows: IntVec = p_rows[balance_phases]
         self.balance_imag_rows: IntVec = q_rows[balance_phases]
 
     def remove_ideal_current(self, voltage: CxVec, mismatch: CxVec) -> None:
-        """Eliminate the ideal source I0 from phase-aligned complex KCL residuals.
+        """Eliminate unconstrained ideal-source currents from phase-aligned KCL.
 
         :param voltage: Retained NABC voltages in pu.
         :param mismatch: Current mismatch divided by each voltage's unit phasor; updated in place.
-        :return: None. U1/U2 balances remain; apply() supplies the missing U0=0 equation.
+        :return: None. apply() supplies the corresponding complex voltage references.
         """
         rotation: np.ndarray = voltage[self.ideal_phases] / np.abs(voltage[self.ideal_phases])
         i0: CxVec = np.mean(mismatch[self.ideal_phases] * rotation, axis=1)
         mismatch[self.ideal_phases] -= i0[:, None] / rotation
+        phases: np.ndarray = self.positive.slack_phases
+        rotation = voltage[phases] / np.abs(voltage[phases])
+        i1: CxVec = (mismatch[phases] * rotation) @ self.positive.rotation.conj() / 3.0
+        mismatch[phases] -= i1[:, None] * self.positive.rotation / rotation
 
     def apply(self, voltage: CxVec, residual: Vec) -> None:
-        """Apply references and equivalent, normalized KCL sums of passive groups.
+        """Apply references and equivalent KCL sums for groups without nonlinear I0.
 
         :param voltage: Current retained NABC voltages.
         :param residual: Existing real current/control equations, updated in place.
@@ -228,6 +241,10 @@ class CommonModeControl:
         reference: CxVec = np.mean(voltage[self.phases], axis=1)
         residual[self.real_rows] = reference.real
         residual[self.imag_rows] = reference.imag
+        reference = (voltage[self.positive.slack_phases] @ self.positive.rotation.conj() / 3.0
+                     - self.positive.slack_vset)
+        residual[self.slack_real_rows] = reference.real
+        residual[self.slack_imag_rows] = reference.imag
         # All other KCL rows remain: this row replacement preserves the original roots,
         # including a finite, nonzero U0 determined by the actual line capacitance.
         balance: CxVec = self.balance @ voltage
