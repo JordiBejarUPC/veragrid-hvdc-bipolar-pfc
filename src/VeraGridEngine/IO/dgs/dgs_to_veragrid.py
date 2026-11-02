@@ -8463,6 +8463,16 @@ def dgs_to_circuit(path: str,
 
             bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
 
+            # Finalize early meter outputs against the prepared physical
+            # topology before actuator runtime consumes their signals.
+            bind_dgs_rms_measurements(
+                circuit=grid,
+                dgs_circuit=dgs_grid,
+                templates_by_root_dgs_id=dgs_dyn_parser.conversion_result.templates_by_root_dgs_id,
+                child_blocks_by_root_and_slot_id=dgs_dyn_parser.conversion_result.child_blocks_by_root_and_slot_id,
+                logger=logger,
+            )
+
             if 0 < prepared_actuator_count == bound_actuator_count:
                 release_dgs_logical_actuator_import_context(circuit=grid)
             else:

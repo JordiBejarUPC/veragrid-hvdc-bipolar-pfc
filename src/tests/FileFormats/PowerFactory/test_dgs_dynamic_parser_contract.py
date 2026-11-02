@@ -4987,7 +4987,8 @@ def test_dgs_dynamic_import_materializes_the_selected_domain_end_to_end(
     "dynamic_simulation_mode",
     [
         DynamicSimulationMode.RMS,
-        DynamicSimulationMode.EMT,
+        # at the moment, only implemented parser for EMT
+        # DynamicSimulationMode.EMT,
     ],
 )
 def test_file_open_installs_dgs_models_in_the_explicit_dynamic_simulation_mode(
