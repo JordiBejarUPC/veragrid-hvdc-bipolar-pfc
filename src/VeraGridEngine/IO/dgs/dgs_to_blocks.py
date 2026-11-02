@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import keyword
 import math
 import re
 from enum import IntEnum
@@ -284,6 +285,25 @@ def _safe_name(name: str) -> str:
     if cleaned[0].isdigit():
         cleaned = f"v_{cleaned}"
     return cleaned
+
+
+def _expression_safe_name(name: str) -> str:
+    """Return the spelling of one DSL symbol that ``ast.parse`` accepts.
+
+    PowerFactory DSL names may be Python keywords, such as the ``in`` input of
+    a low-pass filter or the ``lambda`` tip-speed ratio of a turbine. They take
+    the ``_symbol`` suffix of the basic block catalog. ``and``, ``or`` and
+    ``not`` keep their spelling: the preprocessor writes the DSL operators
+    ``.and.``, ``.or.`` and ``.not.`` as those Python words.
+
+    :param name: DSL symbol name.
+    :return: Parser-safe identifier.
+    """
+    safe: str = _safe_name(name)
+    if keyword.iskeyword(safe) and safe not in ("and", "or", "not"):
+        return f"{safe}_symbol"
+    else:
+        return safe
 
 
 def _var_name_sort_key(var: Var) -> str:
@@ -1842,6 +1862,7 @@ class DgsExpressionParser(ast.NodeVisitor):
         "_boundary_parameter_uids",
         "_boundary_expression_by_name",
         "_replacement_map",
+        "_ambiguous_parser_names",
         "_procedural_mode_defaults",
         "_procedural_logic_entries",
         "_procedural_counter",
@@ -1864,9 +1885,10 @@ class DgsExpressionParser(ast.NodeVisitor):
             self._boundary_parameter_uids = set(boundary_parameter_uids)
         self._boundary_expression_by_name: Dict[str, Expr] = dict()
         self._replacement_map: Dict[str, str] = dict()
+        self._ambiguous_parser_names: Set[str] = set()
         original_name: str
         for original_name in symbol_table.keys():
-            self._replacement_map[_safe_name(original_name)] = original_name
+            self._register_parser_name(original_name)
         self._procedural_mode_defaults: Dict[Var, Expr | Const] = dict()
         self._procedural_logic_entries: List[ProceduralLogicBase] = list()
         self._procedural_counter: int = 0
@@ -1938,14 +1960,38 @@ class DgsExpressionParser(ast.NodeVisitor):
         :return: None.
         """
         self.symbol_table[original_name] = variable
-        self._replacement_map[_safe_name(original_name)] = original_name
+        self._register_parser_name(original_name)
+
+    def _register_parser_name(self, original_name: str) -> None:
+        """
+        Map the parser-safe spelling of one DGS symbol back to the symbol.
+
+        A keyword symbol ``in`` and a symbol ``in_symbol`` would share one
+        spelling and the later one would silently replace the other. That
+        spelling then resolves to neither, so each statement using it is
+        reported unsupported, as at the base, while the rest of the definition
+        still parses. Other shared spellings keep the existing rule.
+
+        :param original_name: Original DGS symbol name.
+        :return: None.
+        """
+        safe: str = _expression_safe_name(original_name)
+        previous: str | None = self._replacement_map.get(safe, None)
+        if safe in self._ambiguous_parser_names:
+            pass
+        elif (previous is not None and previous != original_name
+              and (safe != _safe_name(original_name) or safe != _safe_name(previous))):
+            del self._replacement_map[safe]
+            self._ambiguous_parser_names.add(safe)
+        else:
+            self._replacement_map[safe] = original_name
 
     def _new_procedural_mode_var(self, prefix: str) -> Var:
         base_name = f"{self.block_name}__proc_{prefix}_{self._procedural_counter}" if self.block_name else f"proc_{prefix}_{self._procedural_counter}"
         self._procedural_counter += 1
         var = Var(name=base_name)
         self.symbol_table[base_name] = var
-        self._replacement_map[_safe_name(base_name)] = base_name
+        self._register_parser_name(base_name)
         self._procedural_mode_defaults[var] = Const(0.0)
         return var
 
@@ -2127,10 +2173,15 @@ class DgsExpressionParser(ast.NodeVisitor):
 
         replacements: List[Tuple[str, str]] = list()
         for name in sorted(self.symbol_table.keys(), key=len, reverse=True):
-            replacements.append((name, _safe_name(name)))
+            replacements.append((name, _expression_safe_name(name)))
 
         for original, safe in replacements:
-            text = re.sub(re.escape(original), safe, text)
+            if safe != _safe_name(original):
+                # A keyword symbol is renamed only as a whole word, so ``in``
+                # does not rewrite ``sin``, ``min`` or ``x_in``.
+                text = re.sub(rf"(?<![0-9A-Za-z_.]){re.escape(original)}(?![0-9A-Za-z_])", safe, text)
+            else:
+                text = re.sub(re.escape(original), safe, text)
 
         return text
 

@@ -5,6 +5,7 @@
 
 import copy
 import hashlib
+import keyword
 import math
 from pathlib import Path
 from typing import Sequence, get_type_hints
@@ -47,6 +48,7 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
 )
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsDirectRootBuildResult,
+    DgsExpressionParser,
     DgsGraphicTreeResult,
     DgsGraphicalIndexes,
     DgsGraphicalConnectorKind,
@@ -4894,6 +4896,161 @@ def test_dgs_not_equal_is_supported_inside_a_selector_condition() -> None:
     )
 
     assert parsed.unsupported_lines == []
+
+
+def _build_single_definition_block(
+        inputs: list[str],
+        outputs: list[str],
+        states: list[str],
+        equations: list[str],
+) -> Block:
+    """Build one DSL definition without a graphical context.
+
+    :param inputs: Input names.
+    :param outputs: Output names.
+    :param states: State names.
+    :param equations: DSL statements.
+    :return: Materialized block.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "KEYWORD_DEFINITION"
+    definition.loc_name = "LPF"
+    definition.inputs = inputs
+    definition.outputs = outputs
+    definition.states = states
+    definition.equations_raw = equations
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
+    return _build_block_from_parsed(parsed[definition.ID], dict())
+
+
+def _evaluate_by_local_name(expression: Expr, values: dict[str, float]) -> float:
+    """Evaluate an expression with values keyed by the local DSL name of each variable.
+
+    :param expression: Expression to evaluate.
+    :param values: Values by local name.
+    :return: Expression value.
+    """
+    return expression.eval_uid({var.uid: values[var.name.rsplit("__", 1)[-1]] for var in expression.get_vars()})
+
+
+@pytest.mark.parametrize("name", [name for name in keyword.kwlist if name not in ("and", "or", "not")])
+def test_dgs_keyword_symbol_parses_like_any_other_name(name: str) -> None:
+    """Parse a DSL symbol spelled as a Python keyword exactly as the same symbol renamed.
+
+    T3T4 DFIG low-pass filters write ``x.=(in-x)/T`` and their turbines
+    ``lambda=w_turbine*K_speed/wind_speed``.
+
+    :param name: Python keyword used as a DSL input name.
+    :return: None.
+    """
+    keyword_block: Block = _build_single_definition_block(
+        inputs=[name], outputs=["y"], states=["x"],
+        equations=[f"x.=({name}-x)/0.1", f"y=2*{name}+x"],
+    )
+    renamed_block: Block = _build_single_definition_block(
+        inputs=["u"], outputs=["y"], states=["x"],
+        equations=["x.=(u-x)/0.1", "y=2*u+x"],
+    )
+
+    keyword_eqs: list[Expr] = keyword_block.state_eqs + keyword_block.algebraic_eqs
+    renamed_eqs: list[Expr] = renamed_block.state_eqs + renamed_block.algebraic_eqs
+    assert len(keyword_eqs) == len(renamed_eqs) == 2
+    for keyword_eq, renamed_eq in zip(keyword_eqs, renamed_eqs):
+        assert _evaluate_by_local_name(keyword_eq, {name: 0.3, "x": 0.1, "y": 0.7}) == pytest.approx(
+            _evaluate_by_local_name(renamed_eq, {"u": 0.3, "x": 0.1, "y": 0.7}))
+
+
+def test_dgs_keyword_symbol_is_renamed_only_as_a_whole_word() -> None:
+    """Keep functions and longer names that contain a keyword symbol unchanged.
+
+    T3T4 DFIG definitions declare ``in1`` to ``in5`` next to ``in``.
+
+    :return: None.
+    """
+    block: Block = _build_single_definition_block(
+        inputs=["in", "x_in", "in1"], outputs=["y"], states=[],
+        equations=["y=sin(in)+x_in+in1"],
+    )
+
+    assert _evaluate_by_local_name(block.algebraic_eqs[0],
+                                   {"in": 0.3, "x_in": 0.5, "in1": 0.25, "y": 0.0}) == pytest.approx(
+        -(math.sin(0.3) + 0.5 + 0.25))
+
+
+def test_dgs_undeclared_keyword_variable_is_read_by_a_later_statement() -> None:
+    """Read an undeclared helper spelled as a Python keyword after the statement that computes it.
+
+    :return: None.
+    """
+    block: Block = _build_single_definition_block(
+        inputs=["w"], outputs=["y"], states=[],
+        equations=["lambda=2*w", "y=lambda+1"],
+    )
+
+    values: dict[str, float] = {"w": 0.25, "lambda": 0.5, "y": 1.5}
+    assert sorted(var.name.rsplit("__", 1)[-1] for var in block.algebraic_vars) == ["lambda", "y"]
+    assert all(_evaluate_by_local_name(eq, values) == pytest.approx(0.0) for eq in block.algebraic_eqs)
+
+
+def test_dgs_keyword_symbol_registered_after_construction_is_parsed() -> None:
+    """Parse a keyword symbol registered on the parser after its construction.
+
+    The support report registers a statement left-hand side that the symbol
+    table does not declare yet.
+
+    :return: None.
+    """
+    parser: DgsExpressionParser = DgsExpressionParser(symbol_table=dict(), block_name="LPF")
+    tip_speed: Var = Var(name="LPF__lambda")
+    parser.register_symbol(original_name="lambda", variable=tip_speed)
+
+    expression = parser.parse("lambda+1")
+    assert set(var.uid for var in expression.get_vars()) == {tip_speed.uid}
+
+
+@pytest.mark.parametrize("names", [["in", "in_symbol", "u"], ["in_symbol", "in", "u"]])
+def test_dgs_keyword_symbol_sharing_a_parser_name_fails_only_its_statements(names: list[str]) -> None:
+    """Reject only the statements that use a parser spelling shared by a keyword symbol and another symbol.
+
+    :param names: Symbol names in declaration order.
+    :return: None.
+    """
+    parser: DgsExpressionParser = DgsExpressionParser(
+        symbol_table={name: Var(name=f"LPF__{name}") for name in names}, block_name="LPF")
+
+    with pytest.raises(UnsupportedDgsExpression, match="Unknown symbol 'in_symbol'"):
+        parser.parse("in+1")
+    assert [var.name for var in parser.parse("u+1").get_vars()] == ["LPF__u"]
+
+
+def test_dgs_keyword_symbol_registered_on_a_shared_parser_name_stays_unresolved() -> None:
+    """Keep a shared parser spelling unresolved when one of its symbols is registered again.
+
+    :return: None.
+    """
+    parser: DgsExpressionParser = DgsExpressionParser(
+        symbol_table={"in_symbol": Var(name="LPF__in_symbol")}, block_name="LPF")
+    parser.register_symbol(original_name="in", variable=Var(name="LPF__in"))
+    parser.register_symbol(original_name="in", variable=Var(name="LPF__in"))
+
+    with pytest.raises(UnsupportedDgsExpression, match="Unknown symbol 'in_symbol'"):
+        parser.parse("in+1")
+
+
+def test_dgs_keyword_output_is_computed_by_its_equation() -> None:
+    """Compute a DSL output spelled as a Python keyword from its own statement.
+
+    :return: None.
+    """
+    block: Block = _build_single_definition_block(
+        inputs=["w"], outputs=["lambda"], states=[],
+        equations=["lambda=2*w"],
+    )
+
+    assert [var.name.rsplit("__", 1)[-1] for var in block.algebraic_vars] == ["lambda"]
+    assert _evaluate_by_local_name(block.algebraic_eqs[0], {"w": 0.25, "lambda": 0.5}) == pytest.approx(0.0)
 
 
 def test_dgs_inactive_selector_division_has_finite_value_and_derivative() -> None:
