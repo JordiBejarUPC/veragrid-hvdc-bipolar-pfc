@@ -2168,6 +2168,18 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         else:
             return self._category_ad_jacobian
 
+    def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        residual = self.evaluate_implicit_residual_numba(x, dx, xn, h)
+        self._back_euler_gather_x = x
+        self._back_euler_gather_dx = dx
+        return residual
+
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        reuse_gather = x is self._back_euler_gather_x and dx is self._back_euler_gather_dx
+        self._back_euler_gather_x = None
+        self._back_euler_gather_dx = None
+        return self.evaluate_newton_matrix_numba(x, dx, h, reuse_gather=reuse_gather)
+
     def evaluate_implicit_residual_numba(self, x: Vec, dx: Vec, xn: Vec, h: float,
                                          reuse_gather: bool = False) -> Vec:
         """Evaluate category equations and discretize into a reusable residual buffer.

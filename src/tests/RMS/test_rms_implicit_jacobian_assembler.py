@@ -23,8 +23,8 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import (
-    ImplicitJacobianAssembler,
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import (
+    JacobianAssembler,
     _csc_storage_is_consistent,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
@@ -151,7 +151,7 @@ def _random_block(n_rows: int, n_cols: int, seed: int, density: float) -> csc_ma
     return block
 
 
-def _assemble_and_compare(assembler: ImplicitJacobianAssembler, ns: int, h: float, j11: sp.spmatrix, j12: sp.spmatrix,
+def _assemble_and_compare(assembler: JacobianAssembler, ns: int, h: float, j11: sp.spmatrix, j12: sp.spmatrix,
                           j21: sp.spmatrix, j22: sp.spmatrix) -> csc_matrix:
     """
     Assemble with the assembler, compare with the reference expression and return the result.
@@ -166,7 +166,7 @@ def _assemble_and_compare(assembler: ImplicitJacobianAssembler, ns: int, h: floa
     :return: Assembled matrix.
     """
     reference: csc_matrix = _reference_expression(ns, h, j11, j12, j21, j22)
-    result: csc_matrix = assembler.assemble(ns, h, j11, j12, j21, j22)
+    result: csc_matrix = assembler.assemble_jacobian_implicit(ns, h, j11, j12, j21, j22)
     _assert_identical(result, reference)
     return result
 
@@ -192,7 +192,7 @@ def test_random_canonical_blocks_use_the_fast_path() -> None:
     """
     seed: int
     for seed in range(6):
-        assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+        assembler: JacobianAssembler = JacobianAssembler()
         ns: int = 4 + seed
         na: int = 3 + seed
         j11: csc_matrix = _random_block(ns, ns, seed, 0.3)
@@ -218,7 +218,7 @@ def test_zero_in_the_identity_block_falls_back() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     j11.data[1] = 0.0
     result: csc_matrix = _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     assert result.nnz == _reference_expression(3, 0.01, j11, j12, j21, j22).nnz
@@ -244,7 +244,7 @@ def test_nan_and_infinite_values_keep_their_bits() -> None:
     j11.data[1] = np.inf
     j11.data[2] = -np.inf
     j11.data[3] = np.nan
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     assert assembler.get_fast_assembly_count() == 1
 
@@ -263,7 +263,7 @@ def test_explicit_zeros_outside_the_identity_block_use_the_fast_path() -> None:
     j12.data[0] = 0.0
     j21.data[0] = 0.0
     j22.data[0] = -0.0
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     assert assembler.get_fast_assembly_count() == 1
 
@@ -284,7 +284,7 @@ def test_non_canonical_or_other_format_blocks_fall_back() -> None:
     longer: csc_matrix = j22.copy()
     # Shorten the last column in place so the value and index arrays hold one entry more than indptr[-1].
     longer.indptr[-1] -= 1
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, duplicated)
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, unsorted)
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, longer)
@@ -315,15 +315,15 @@ def test_non_csc_off_diagonal_blocks_raise_like_today() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     with pytest.raises(AssertionError):
         _reference_expression(3, 0.01, j11, csr_matrix(j12), j21, j22)
     with pytest.raises(AssertionError):
-        assembler.assemble(3, 0.01, j11, csr_matrix(j12), j21, j22)
+        assembler.assemble_jacobian_implicit(3, 0.01, j11, csr_matrix(j12), j21, j22)
     with pytest.raises(AssertionError):
-        assembler.assemble(3, 0.01, j11, j12, csr_matrix(j21), j22)
+        assembler.assemble_jacobian_implicit(3, 0.01, j11, j12, csr_matrix(j21), j22)
     with pytest.raises(AssertionError):
-        assembler.assemble(3, 0.01, j11, j12, j21, csr_matrix(j22))
+        assembler.assemble_jacobian_implicit(3, 0.01, j11, j12, j21, csr_matrix(j22))
 
 
 def test_zero_algebraic_dimension_and_non_square_j22() -> None:
@@ -337,10 +337,10 @@ def test_zero_algebraic_dimension_and_non_square_j22() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, csc_matrix((3, 0), dtype=np.float64), csc_matrix((0, 3), dtype=np.float64),
                           csc_matrix((0, 0), dtype=np.float64))
-    _assemble_and_compare(ImplicitJacobianAssembler(), 3, 0.01, j11, _random_block(3, 3, 7, 0.5), j21,
+    _assemble_and_compare(JacobianAssembler(), 3, 0.01, j11, _random_block(3, 3, 7, 0.5), j21,
                           _random_block(2, 3, 8, 0.6))
 
 
@@ -356,7 +356,7 @@ def test_pattern_changes_rebuild() -> None:
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
     other: csc_matrix = csc_matrix(np.array([[2.0, 0.0, 0.0], [0.5, -1.5, 0.25], [0.0, 0.0, 1.0]]))
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     _assemble_and_compare(assembler, 3, 0.01, other, j12, j21, j22)
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
@@ -379,7 +379,7 @@ def test_in_place_rewrite_to_non_canonical_falls_back() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     # Column 0 of J11 stores rows (0, 2); making both 0 creates a duplicate entry on the same object.
     j11.indices[1] = 0
@@ -406,7 +406,7 @@ def test_malformed_blocks_fall_back_like_today() -> None:
     out_of_range.indices[0] = 7
     malformed: csc_matrix
     for malformed in (decreasing, out_of_range):
-        assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+        assembler: JacobianAssembler = JacobianAssembler()
         reference_error: type | None = None
         reference: csc_matrix | None = None
         try:
@@ -414,10 +414,10 @@ def test_malformed_blocks_fall_back_like_today() -> None:
         except (ValueError, IndexError, AssertionError) as error:
             reference_error = type(error)
         if reference_error is None and reference is not None:
-            _assert_identical(assembler.assemble(3, 0.01, j11, j12, malformed, j22), reference)
+            _assert_identical(assembler.assemble_jacobian_implicit(3, 0.01, j11, j12, malformed, j22), reference)
         else:
             with pytest.raises(reference_error):
-                assembler.assemble(3, 0.01, j11, j12, malformed, j22)
+                assembler.assemble_jacobian_implicit(3, 0.01, j11, j12, malformed, j22)
         assert assembler.get_fast_assembly_count() == 0
 
 
@@ -432,7 +432,7 @@ def test_fast_fallback_fast_sequence_on_the_same_objects() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     _assemble_and_compare(assembler, 3, 0.01, j11, j12, j21, j22)
     saved: float = float(j11.data[1])
     j11.data[1] = 0.0
@@ -455,8 +455,8 @@ def test_returned_matrices_are_independent_and_canonical() -> None:
     j21: csc_matrix
     j22: csc_matrix
     j11, j12, j21, j22 = _small_blocks()
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
-    first: csc_matrix = assembler.assemble(3, 0.01, j11, j12, j21, j22)
+    assembler: JacobianAssembler = JacobianAssembler()
+    first: csc_matrix = assembler.assemble_jacobian_implicit(3, 0.01, j11, j12, j21, j22)
     assert first.has_canonical_format
     first.data[:] = 99.0
     first.indices[:] = 0
@@ -470,7 +470,7 @@ def test_zero_states_fall_back() -> None:
 
     :return: None.
     """
-    assembler: ImplicitJacobianAssembler = ImplicitJacobianAssembler()
+    assembler: JacobianAssembler = JacobianAssembler()
     j22: csc_matrix = _random_block(3, 3, 5, 0.6)
     _assemble_and_compare(assembler, 0, 0.01, csc_matrix((0, 0), dtype=np.float64), csc_matrix((0, 3), dtype=np.float64),
                           csc_matrix((3, 0), dtype=np.float64), j22)
@@ -559,13 +559,13 @@ def test_bdf_jacobian_uses_current_derivative_coefficient() -> None:
     j12 = sp.csc_matrix([[5.0], [6.0]])
     j21 = sp.csc_matrix([[7.0, 8.0]])
     j22 = sp.csc_matrix([[9.0]])
-    assembler = ImplicitJacobianAssembler()
+    assembler = JacobianAssembler()
     for c in (100.0, 150.0):
         expected = sp.bmat(
             [[c * sp.eye(2, format="csc") - j11, -j12], [j21, j22]],
             format="csc",
         )
-        actual = assembler.assemble_bdf(2, c, j11, j12, j21, j22)
+        actual = assembler.assemble_jacobian_bdf(2, c, j11, j12, j21, j22)
         np.testing.assert_array_equal(actual.toarray(), expected.toarray())
     assert assembler.get_pattern_build_count() == 1
     assert assembler.get_fast_assembly_count() == 2
@@ -589,8 +589,8 @@ def test_two_bus_trajectory_is_bitwise_identical_to_head() -> None:
     y_production: Mat = _simulate(production)
     y_reference: Mat = _simulate(reference)
     assert np.array_equal(y_production.view(np.int64), y_reference.view(np.int64))
-    assert production._jacobian_assembler.get_fast_assembly_count() > 0
-    assert production._jacobian_assembler.get_pattern_build_count() == 1
+    assert production.problem._jacobian_assembler.get_fast_assembly_count() > 0
+    assert production.problem._jacobian_assembler.get_pattern_build_count() == 1
 
 
 def test_kundur_trajectory_is_bitwise_identical_to_head() -> None:
@@ -611,4 +611,4 @@ def test_kundur_trajectory_is_bitwise_identical_to_head() -> None:
     y_production: Mat = _simulate(production)
     y_reference: Mat = _simulate(reference)
     assert np.array_equal(y_production.view(np.int64), y_reference.view(np.int64))
-    assert production._jacobian_assembler.get_fast_assembly_count() > 0
+    assert production.problem._jacobian_assembler.get_fast_assembly_count() > 0

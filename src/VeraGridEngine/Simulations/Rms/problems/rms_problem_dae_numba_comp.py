@@ -3125,6 +3125,16 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
 
         return self._derivative_fn(x, xn, dx, h)
 
+    def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        return self.get_backward_euler_ad_evaluator().evaluate_residual(
+            x, dx, xn, self._variable_parameters_values, self._constant_params, h)
+
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Return the compiled Newton matrix without splitting its CSC pattern."""
+        return self.get_backward_euler_ad_evaluator().evaluate_jacobian(
+            x, dx, x,
+            self._variable_parameters_values, self._constant_params, h)
+
     def get_backward_euler_ad_evaluator(self) -> RmsBackwardEulerAdEvaluator:
         """Return the compiled global backend after the event group is prepared.
 

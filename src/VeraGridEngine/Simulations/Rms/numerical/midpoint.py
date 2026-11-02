@@ -4,10 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import scipy.sparse as sp
-from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.basic_structures import Vec, Mat
 
 
@@ -67,22 +66,10 @@ class MidpointImplicitIntegration:
                            x_mid: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        if self.problem.get_states_number() == 0:
-            j22: sp.csc_matrix = self.problem.get_j22(x_mid, dx, h)
-            return 0.5 * j22
-
-        j11_val: csc_matrix = self.problem.get_j11(x_mid, dx, h)
-        j12_val: csc_matrix = self.problem.get_j12(x_mid, dx, h)
-        j21_val: csc_matrix = self.problem.get_j21(x_mid, dx, h)
-        j22_val: csc_matrix = self.problem.get_j22(x_mid, dx, h)
-
-        I = sp.eye(m=self.problem.get_states_number(), n=self.problem.get_states_number())
-        j11: sp.csc_matrix = (I - 0.5 * h * j11_val).tocsc()
-        j12: sp.csc_matrix = -0.5 * h * j12_val
-        j21: sp.csc_matrix = 0.5 * j21_val
-        j22: sp.csc_matrix = 0.5 * j22_val
-
-        return pack_4_by_4_scipy(j11, j12, j21, j22)
+        if self.problem.get_diff_var_number() > 0:
+            raise ValueError("Midpoint's analytic Jacobian cannot reuse the Backward Euler derivative chain")
+        return JacobianAssembler.assemble_jacobian_midpoint(
+            self.problem.get_states_number(), self.problem.get_jacobian(x_mid, dx, h))
 
     def _jacobian_fd(self,
                      x_new: Vec,
@@ -195,7 +182,10 @@ class MidpointImplicitIntegration:
                             well_initialized = False
 
                         if not substep_converged:
-                            if self.use_fd_jacobian:
+                            # The compiled Jacobian includes the Backward Euler
+                            # derivative chain. At a midpoint, only direct
+                            # state dependence receives the half-step factor.
+                            if self.use_fd_jacobian or self.problem.get_diff_var_number() > 0:
                                 Jf = self._jacobian_fd(x_new, x_prev, dx_last, h_eff, rhs)
                             else:
                                 Jf = self._jacobian_implicit(x_mid, dx, h_eff)

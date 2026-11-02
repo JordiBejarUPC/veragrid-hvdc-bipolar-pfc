@@ -25,11 +25,28 @@ class _ScalarCompiledProblem(CompiledScalarRmsProblem):
     def get_backward_euler_ad_evaluator(self):
         return self.evaluator
 
+    def evaluate_backward_euler_residual(self, x, dx, xn, h):
+        return self.evaluator.evaluate_residual(x, dx, xn, self._variable_parameters_values,
+                                                self._constant_params, h)
+
+    def get_jacobian(self, x, dx, h):
+        return self.evaluator.evaluate_jacobian(x, dx, x, self._variable_parameters_values,
+                                                self._constant_params, h)
+
 
 class _FullVectorizedCompiledProblem(CompiledFullVectorizedRmsProblem):
     def __init__(self):
         self.evaluate_implicit_residual_numba = Mock(return_value=np.array([4.0]))
         self.evaluate_newton_matrix_numba = Mock(return_value=sparse.csc_matrix([[5.0]]))
+
+    def evaluate_backward_euler_residual(self, x, dx, xn, h):
+        self.last_x, self.last_dx = x, dx
+        return self.evaluate_implicit_residual_numba(x, dx, xn, h)
+
+    def get_jacobian(self, x, dx, h):
+        reuse = x is getattr(self, "last_x", None) and dx is getattr(self, "last_dx", None)
+        self.last_x = self.last_dx = None
+        return self.evaluate_newton_matrix_numba(x, dx, h, reuse_gather=reuse)
 
 
 def test_compiled_scalar_uses_problem_evaluator_in_shared_solver():
@@ -45,7 +62,7 @@ def test_compiled_scalar_uses_problem_evaluator_in_shared_solver():
         x, dx, previous, problem._variable_parameters_values, problem._constant_params, 0.01,
     )
     problem.evaluator.evaluate_jacobian.assert_called_once_with(
-        x, dx, previous, problem._variable_parameters_values, problem._constant_params, 0.01,
+        x, dx, x, problem._variable_parameters_values, problem._constant_params, 0.01,
     )
 
 
@@ -54,8 +71,6 @@ def test_compiled_full_vectorized_reuses_residual_gather_in_shared_solver():
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
     solver.problem = problem
     solver._timings = {"rhs_evaluation_time": 0.0, "jacobian_blocks_time": 0.0}
-    solver._compiled_gather_x = None
-    solver._compiled_gather_dx = None
     x, dx, previous = np.array([1.0]), np.array([0.1]), np.array([0.9])
 
     np.testing.assert_array_equal(solver._rhs_implicit(x, dx, previous, 0.01), [4.0])

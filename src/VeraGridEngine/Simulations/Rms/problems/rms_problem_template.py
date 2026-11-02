@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from __future__ import annotations
 from abc import ABC
 from typing import Dict, List, Tuple
 import numpy as np
@@ -15,6 +16,7 @@ from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Templates.Rms.genqec_phasor_rms_template import get_complete_generator_template_phasor
@@ -78,6 +80,9 @@ class RmsProblemTemplate(ABC):
         "progress_text",
         "grid",
         "power_flow_results",
+        "_jacobian_assembler",
+        "_back_euler_gather_x",
+        "_back_euler_gather_dx",
     )
 
     def __init__(self,
@@ -87,6 +92,9 @@ class RmsProblemTemplate(ABC):
         self._is_initialized = False
         self.progress_signal =  DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
+        self._jacobian_assembler = None
+        self._back_euler_gather_x = None
+        self._back_euler_gather_dx = None
 
     def get_forced_event_times(self) -> list[float]:
         """Scheduled hard boundaries exposed to adaptive integration."""
@@ -104,6 +112,28 @@ class RmsProblemTemplate(ABC):
             return None, None, None, self.get_j22(x, dx, h)
         return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
                 self.get_j21(x, dx, h), self.get_j22(x, dx, h))
+
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Return the implicit Newton matrix for the current candidate."""
+        j11, j12, j21, j22 = self.evaluate_jacobian_blocks(x, dx, h)
+        n_states = self.get_states_number()
+        if n_states == 0:
+            return j22
+        if self._jacobian_assembler is None:
+            self._jacobian_assembler = JacobianAssembler()
+        return self._jacobian_assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22)
+
+    def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        """Return the implicit residual for a Backward Euler candidate."""
+        f_state, f_algeb = self.evaluate_rhs(x, dx)
+        n_states = self.get_states_number()
+        if n_states == 0:
+            return f_algeb
+        return np.r_[x[:n_states] - xn[:n_states] - h * f_state, f_algeb]
+
+    def update_with_current_parameters(self, t: float, x: Vec) -> None:
+        """Update the model using the problem's current parameter values."""
+        self.update(t, x, self._variable_parameters_values)
 
     def set_initialize_flag(self):
         self._is_initialized = True

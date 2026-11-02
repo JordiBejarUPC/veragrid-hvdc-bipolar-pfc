@@ -5,10 +5,9 @@
 import numpy as np
 import time
 import scipy.sparse as sp
-from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.basic_structures import Vec, Mat
 
 
@@ -70,54 +69,25 @@ class TrapezoidalImplicitIntegration:
                       xn: Vec,
                       h: float,
                       f_state_prev: Vec | None) -> tuple[Vec, Vec]:
-        """
-
-        :param x:
-        :param dx:
-        :param xn:
-        :param h:
-        :param f_state_prev:
-        :return:
-        """
-        x_mid = 0.5 * (x + xn)
-        f_algeb = self.problem.rhs_algebraic(x_mid, dx)
+        """Evaluate ``x - xn - h*(f(x) + f(xn))/2`` and ``g(x)``."""
+        f_algeb = self.problem.rhs_algebraic(x, dx)
 
         if self.problem.get_states_number() > 0:
-            f_state = self.problem.rhs_state(x_mid, dx)
+            f_state = self.problem.rhs_state(x, dx)
             if f_state_prev is None:
-                f_state_prev = f_state
+                raise ValueError("Trapezoidal integration requires the previous state derivative")
             f_state_update = x[:self.problem.get_states_number()] - xn[:self.problem.get_states_number()] - 0.5 * h * (f_state + f_state_prev)
-            return np.r_[f_state_update, f_algeb], x_mid
+            return np.r_[f_state_update, f_algeb], x
 
-        return f_algeb, x_mid
+        return f_algeb, x
 
     def _jacobian_implicit(self,
-                           x_mid: Vec,
+                           x_new: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """
-
-        :param x_mid:
-        :param dx:
-        :param h:
-        :return:
-        """
-        if self.problem.get_states_number() == 0:
-            j22: sp.csc_matrix = self.problem.get_j22(x_mid, dx, h)
-            return 0.5 * j22
-
-        j11_val: csc_matrix = self.problem.get_j11(x_mid, dx, h)
-        j12_val: csc_matrix = self.problem.get_j12(x_mid, dx, h)
-        j21_val: csc_matrix = self.problem.get_j21(x_mid, dx, h)
-        j22_val: csc_matrix = self.problem.get_j22(x_mid, dx, h)
-
-        I = sp.eye(m=self.problem.get_states_number(), n=self.problem.get_states_number())
-        j11: sp.csc_matrix = (I - 0.5 * h * j11_val).tocsc()
-        j12: sp.csc_matrix = -0.5 * h * j12_val
-        j21: sp.csc_matrix = 0.5 * j21_val
-        j22: sp.csc_matrix = 0.5 * j22_val
-
-        return pack_4_by_4_scipy(j11, j12, j21, j22)
+        """Halve the Newton state rows while retaining the algebraic rows."""
+        return JacobianAssembler.assemble_jacobian_trapezoidal(
+            self.problem.get_states_number(), self.problem.get_jacobian(x_new, dx, h))
 
     def _jacobian_fd(self,
                      x_new: Vec,
@@ -158,47 +128,9 @@ class TrapezoidalImplicitIntegration:
                              dx_last: Vec,
                              h_eff: float,
                              f_state_prev: Vec | None,
-                             x_mid: Vec) -> sp.csc_matrix:
-        """
-
-        :param x_new:
-        :param x_prev:
-        :param dx:
-        :param dx_last:
-        :param h_eff:
-        :param f_state_prev:
-        :param x_mid:
-        :return:
-        """
-        # Base Jacobian includes midpoint 0.5 factors for x-dependence only.
-        J_base = self._jacobian_implicit(x_mid, dx, h_eff).toarray()
-
-        rhs_base, _ = self._rhs_implicit(x_new, dx, x_prev, h_eff, f_state_prev)
-        n_res = rhs_base.size
-        n_dx = dx.size
-        n_x = x_new.size
-
-        # B = dR/ddx (finite differences)
-        B = np.zeros((n_res, n_dx), dtype=float)
-        eps = 1e-7
-        for k in range(n_dx):
-            dx_pert = dx.copy()
-            step = eps * (1.0 + abs(float(dx[k])))
-            dx_pert[k] += step
-            rhs_pert, _ = self._rhs_implicit(x_new, dx_pert, x_prev, h_eff, f_state_prev)
-            B[:, k] = (rhs_pert - rhs_base) / step
-
-        # C = ddx/dx_new (finite differences)
-        C = np.zeros((n_dx, n_x), dtype=float)
-        for j in range(n_x):
-            x_pert = x_new.copy()
-            step = eps * (1.0 + abs(float(x_new[j])))
-            x_pert[j] += step
-            dx_pert = self.problem.get_dx(x_pert, x_prev, dx_last, h_eff)
-            C[:, j] = (dx_pert - dx) / step
-
-        J = J_base + (B @ C)
-        return sp.csc_matrix(J)
+                             x_eval: Vec) -> sp.csc_matrix:
+        """Use the compiled Jacobian, which already includes derivative chains."""
+        return self._jacobian_implicit(x_eval, dx, h_eff)
 
     def simulate(self):
         """
@@ -267,6 +199,11 @@ class TrapezoidalImplicitIntegration:
                     except TypeError:
                         self.problem.update_variable_params(t_local_prev)
 
+                    dx_prev = dx_last.copy()
+                    f_state_prev = None
+                    if self.problem.get_states_number() > 0:
+                        f_state_prev = self.problem.rhs_state(x_prev, dx_prev).copy()
+
                     self.problem.update(t_curr, x_new, self.problem._variable_parameters_values)
 
                     if has_fmu_me:
@@ -284,16 +221,10 @@ class TrapezoidalImplicitIntegration:
                     n_iter = 0
                     substep_converged = state_event_retry_time is not None
 
-                    dx_prev = dx_last.copy()
-
-                    f_state_prev = None
-                    if self.problem.get_states_number() > 0:
-                        f_state_prev = self.problem.rhs_state(x_prev, dx_prev)
-
                     while not substep_converged and n_iter < self.max_iter_0:
                         dx = self.problem.get_dx(x_new, x_prev, dx_last, h_eff)
 
-                        rhs, x_mid = self._rhs_implicit(x_new, dx, x_prev, h_eff, f_state_prev)
+                        rhs, x_eval = self._rhs_implicit(x_new, dx, x_prev, h_eff, f_state_prev)
                         residual = np.linalg.norm(rhs, np.inf)
                         substep_converged = residual < self.tol
 
@@ -304,9 +235,9 @@ class TrapezoidalImplicitIntegration:
                             if self.use_fd_jacobian:
                                 Jf = self._jacobian_fd(x_new, x_prev, dx_last, h_eff, f_state_prev, rhs)
                             elif self.use_chain_rule_jacobian:
-                                Jf = self._jacobian_chain_rule(x_new, x_prev, dx, dx_last, h_eff, f_state_prev, x_mid)
+                                Jf = self._jacobian_chain_rule(x_new, x_prev, dx, dx_last, h_eff, f_state_prev, x_eval)
                             else:
-                                Jf = self._jacobian_implicit(x_mid, dx, h_eff)
+                                Jf = self._jacobian_implicit(x_eval, dx, h_eff)
 
                             delta = sp.linalg.spsolve(Jf, -rhs)
                             solved = np.all(np.isfinite(delta))

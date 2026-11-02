@@ -13,7 +13,7 @@ from numba import njit
 from scipy.sparse.linalg import MatrixRankWarning, splu
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
 
 
@@ -66,7 +66,7 @@ class AdaptiveBdf12Integration:
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
         self._dx_empty = np.empty(0, dtype=float)
         self._history_work = np.empty(problem.get_all_vars_number(), dtype=float)
-        self._jacobian_assembler = ImplicitJacobianAssembler()
+        self._jacobian_assembler = JacobianAssembler()
         self._reuse_jacobian = problem.get_all_vars_number() >= 512
         self._cached_alpha = None
         self._cached_factorization = None
@@ -96,7 +96,7 @@ class AdaptiveBdf12Integration:
         j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count)
         if self.state_count == 0:
             return j22.tocsc()
-        return self._jacobian_assembler.assemble_bdf(
+        return self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
         )
 

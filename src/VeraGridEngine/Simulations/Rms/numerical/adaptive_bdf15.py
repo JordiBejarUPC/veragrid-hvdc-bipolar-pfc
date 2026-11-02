@@ -23,7 +23,7 @@ from scipy.optimize import brentq
 from numpy.polynomial.polynomial import polymul, polyval, polyder
 
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
-from VeraGridEngine.Simulations.Rms.numerical.implicit_jacobian_assembler import ImplicitJacobianAssembler
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.bdf_problem_adapter import BdfProblemAdapter
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import project_initial_algebraic_state
 
@@ -124,7 +124,7 @@ class AdaptiveBdf15Integration:
                 raise NotImplementedError("Adaptive BDF does not support FMU coupling with vectorized derivative variables")
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
         self._dx_work = np.zeros(problem.get_diff_var_number(), dtype=float)
-        self._jacobian_assembler = ImplicitJacobianAssembler()
+        self._jacobian_assembler = JacobianAssembler()
         self.jacobian_refreshes = 0
         self.jacobian_reuses = 0
         # Compile the two kernels before timing or entering the adaptive loop.
@@ -220,7 +220,7 @@ class AdaptiveBdf15Integration:
         j11, j12, j21, j22 = self._problem_adapter.jacobian_blocks(y, dx, self.state_count, alpha)
         if self.state_count == 0:
             return j22.tocsc()
-        return self._jacobian_assembler.assemble_bdf(
+        return self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
         )
 
