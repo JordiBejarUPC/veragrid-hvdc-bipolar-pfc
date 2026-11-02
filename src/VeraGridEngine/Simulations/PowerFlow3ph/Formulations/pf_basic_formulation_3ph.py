@@ -5,7 +5,7 @@
 from typing import Tuple, List, Callable
 import numba as nb
 import numpy as np
-from scipy.sparse import lil_matrix, csc_matrix, vstack
+from scipy.sparse import lil_matrix, csc_matrix, vstack, diags
 from scipy.sparse.linalg import splu
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
@@ -1032,10 +1032,10 @@ def expand_matrix(magnitude: np.ndarray, lookup: IntVec) -> CxMat:
 
 def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
                               mask: BoolVec) -> Tuple[IntVec, csc_matrix | None]:
-    """Eliminate only linear, zero-injection neutral equations by exact Schur reduction.
+    """Eliminate linear, zero-injection conductors by exact Schur reduction.
 
-    The voltage map reconstructs neutral voltages; no neutral is grounded and no
-    phase common mode is constrained. Singular neutral blocks remain explicit.
+    The voltage map reconstructs eliminated voltages without adding a ground or
+    constraining a phase common mode. Singular blocks remain explicit.
 
     :param nc: Compiled network and nonlinear injection connections.
     :param ybus: Admittance matrix after removing absent or grounded conductors.
@@ -1051,21 +1051,58 @@ def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
         else:
             pass
     candidates &= ~np.repeat(protected, 4)[mask]
-    keep: IntVec = np.flatnonzero(~candidates)
-    neutral: IntVec = np.flatnonzero(candidates)
-    if len(neutral) == 0:
-        return keep, None
-    else:
+    neutral_candidates: BoolVec = candidates.copy()
+    # Device presence matters: cancelling scheduled powers do not make a bus passive.
+    protected = ((nc.bus_data.bus_types != BusMode.PQ_tpe.value)
+                 | nc.bus_data.is_vm_controlled | nc.bus_data.is_va_controlled)
+    for data in (nc.load_data, nc.generator_data, nc.battery_data, nc.shunt_data):
+        protected[data.bus_idx[data.active.astype(bool)]] = True
+    for data in (nc.generator_data, nc.battery_data, nc.shunt_data):
+        remote: IntVec = data.controllable_bus_idx[data.active.astype(bool)]
+        protected[remote[remote >= 0]] = True
+    for data in (nc.hvdc_data, nc.vsc_data):
+        active: BoolVec = data.active.astype(bool)
+        protected[data.F[active]] = True
+        protected[data.T[active]] = True
+    lookup: IntVec = lookup_from_mask(mask)
+    for bus in np.flatnonzero(~protected):
+        phases: IntVec = lookup[4 * bus + np.arange(1, 4)]
+        if np.any(phases < 0):
+            continue
+        # Keep a local free common mode explicit for the existing reference handling.
+        block: CxMat = ybus[phases, :][:, phases].toarray()
+        if np.linalg.matrix_rank(block, tol=32 * np.finfo(float).eps * np.max(abs(block))) == 3:
+            candidates[phases] = True
+    # If a phase group is singular, preserve the previous neutral-only reduction.
+    for selection in (candidates, neutral_candidates):
+        keep: IntVec = np.flatnonzero(~selection)
+        eliminated: IntVec = np.flatnonzero(selection)
+        if len(eliminated) == 0:
+            return keep, None
         try:
-            response: CxMat = -splu(ybus[neutral, :][:, neutral].tocsc()).solve(
-                ybus[neutral, :][:, keep].toarray())
+            block: csc_matrix = ybus[eliminated, :][:, eliminated].tocsc()
+            scale: Vec = np.asarray(abs(block).max(axis=1).toarray()).ravel()
+            if np.any(scale == 0) or not np.all(np.isfinite(scale)):
+                continue
+            scaling: csc_matrix = diags(1.0 / scale, format='csc')
+            factor = splu(scaling @ block)
+            # Individually invertible buses can form a singular floating group.
+            # Reject roundoff pivots too, leaving its existing reference problem intact.
+            if np.any(abs(factor.U.diagonal()) <= 32 * np.finfo(float).eps * len(eliminated)
+                      * max(1.0, np.max(abs(factor.U.data)))):
+                continue
+            coupling: csc_matrix = (scaling @ ybus[eliminated, :][:, keep]).tocsc()
+            boundary: IntVec = np.flatnonzero(np.diff(coupling.indptr))
+            # Only connected retained columns need a dense solve workspace.
+            response: CxMat = -factor.solve(coupling[:, boundary].toarray())
         except RuntimeError:
-            return np.arange(ybus.shape[0]), None
+            continue
         else:
             lift: lil_matrix = lil_matrix((ybus.shape[0], len(keep)), dtype=complex)
             lift[keep, np.arange(len(keep))] = 1.0
-            lift[neutral, :] = response
+            lift[np.ix_(eliminated, boundary)] = response
             return keep, lift.tocsc()
+    return np.arange(ybus.shape[0]), None
 
 
 class PfBasicFormulation3Ph(PfFormulationTemplate):
@@ -1081,6 +1118,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "full_admittances",
         "retained",
         "voltage_lift",
+        "passive_admittance",
         "Un_floating_current",
         "Un_floating_power",
         "logger",
@@ -1118,12 +1156,15 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param Qmax: Array of bus reactive power lower limit (N, not 3N)
         :param nc: NumericalCircuit
         :param options: PowerFlowOptions
+        :param logger: Calculation logger.
         """
         self.full_admittances: tuple = compute_ybus(nc)
         self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = self.full_admittances
         self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask)
+        eliminated: IntVec = np.setdiff1d(np.arange(self.Ybus.shape[0]), self.retained)
+        self.passive_admittance: csc_matrix = self.Ybus[eliminated, :]
         if self.voltage_lift is not None:
-            # Schur complement of passive N equations, using the existing solver unchanged.
+            # Schur complement of passive equations, using the existing solver unchanged.
             self.Ybus = (self.Ybus[self.retained, :] @ self.voltage_lift).tocsc()
             self.Yf = (self.Yf @ self.voltage_lift).tocsc()
             self.Yt = (self.Yt @ self.voltage_lift).tocsc()
@@ -1171,6 +1212,11 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         self.common_mode: CommonModeControl = CommonModeControl(
             nc, self.full_admittances, self.bus_lookup, self.idx_dP, self.idx_dQ, self.positive_sequence, self.Ybus)
+        # A fully passive island may now be solved entirely by reconstruction.
+        if self.size() == 0:
+            self.Scalc = compute_power(self.Ybus, self.V)
+            self._error = self.passive_current_error(self.V)
+            self._converged = self._error < self.options.tolerance
 
     def x2var(self, x: Vec) -> None:
         """
@@ -1399,7 +1445,17 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # compute the error
         original_error: float = compute_fx_error(_f)
         self.common_mode.apply(V, _f)
-        return max(original_error, compute_fx_error(_f)), x
+        return max(original_error, compute_fx_error(_f), self.passive_current_error(V)), x
+
+    def passive_current_error(self, voltage: CxVec) -> float:
+        """Check original eliminated KCL after voltage reconstruction, including roundoff.
+
+        :param voltage: Retained solver voltages in pu.
+        :return: Largest eliminated current residual in pu.
+        """
+        if self.voltage_lift is None:
+            return 0.0
+        return float(np.max(np.abs(self.passive_admittance @ (self.voltage_lift @ voltage))))
 
     def update(self, x: Vec, update_controls: bool = False) -> Tuple[float, bool, Vec, Vec]:
         """
@@ -1453,7 +1509,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         # must never hide an incompatible injection in the replaced equation.
         original_error: float = compute_fx_error(self._f)
         self.common_mode.apply(self.V, self._f)
-        self._error = max(original_error, compute_fx_error(self._f))
+        self._error = max(original_error, compute_fx_error(self._f), self.passive_current_error(self.V))
 
         # review reactive power limits
         # it is only worth checking Q limits with a low error
@@ -1603,7 +1659,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param iterations: Iteration number
         :return: NumericPowerFlowResults
         """
-        # Reconstruct passive neutrals before the existing full-network post-processing.
+        # Reconstruct passive conductors before the existing full-network post-processing.
         ybus, yf, yt, ysh, mask, lookup, branch_lookup = self.full_admittances
         voltage: CxVec = self.V
         floating: CxVec = self.Un_floating_current + self.Un_floating_power

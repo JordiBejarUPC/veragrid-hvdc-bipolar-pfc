@@ -60,7 +60,11 @@ class CommonModeControl:
         mask: BoolVec = admittances[4]
         full_lookup: IntVec = admittances[5]
         phases: np.ndarray = lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
-        blocked: BoolVec = ~np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
+        available: BoolVec = np.all(np.isin(phases, idx_p) & np.isin(phases, idx_q) & (phases >= 0), axis=1)
+        full_phases: np.ndarray = full_lookup[4 * np.arange(nc.nbus)[:, None] + np.arange(1, 4)]
+        eliminated: BoolVec = np.all((phases < 0) & (full_phases >= 0), axis=1)
+        # An eliminated passive centre is not a physical voltage reference.
+        blocked: BoolVec = ~(available | eliminated)
         # Summed ABC KCL has zero injected current only for passive, three-wire groups.
         passive: BoolVec = ~blocked & (full_lookup[4 * np.arange(nc.nbus)] < 0)
         devices: LoadData | GeneratorData | ShuntData
@@ -155,6 +159,7 @@ class CommonModeControl:
         group: int
         for group in range(count):
             buses: IntVec = np.flatnonzero(groups == group)
+            retained: IntVec = np.flatnonzero(available[buses])
             if np.any(blocked[buses]):
                 # Conservative: do not constrain partially referenced or unsupported groups.
                 pass
@@ -163,16 +168,16 @@ class CommonModeControl:
                 rows: IntVec = np.unique(subset.indices)
                 kernel: np.ndarray = null_space(subset[rows, :].toarray(),
                     rcond=32 * np.finfo(float).eps * max(1, len(rows), len(buses)))
-                if kernel.shape[1] == 1:
+                if kernel.shape[1] == 1 and len(retained) and np.any(kernel[retained, 0] != 0):
                     # One complex reference per independent group; never set U0 at every bus.
-                    references[used] = buses[np.argmax(abs(kernel[:, 0]))]
+                    references[used] = buses[retained[np.argmax(abs(kernel[retained, 0]))]]
                     used += 1
                     continue
                 else:
                     # Ambiguous groups keep their original equations rather than adding a reference.
                     pass
-            if np.all(passive[buses]):
-                phase_rows: IntVec = phases[buses].ravel()
+            if len(retained) and np.all(passive[buses] | eliminated[buses]):
+                phase_rows: IntVec = phases[buses[retained]].ravel()
                 block: csc_matrix = reduced_ybus[phase_rows, :]
                 response: csc_matrix = (csc_matrix(np.ones((1, len(phase_rows)))) @ block).tocsc()
                 norm: float = float(np.linalg.norm(response.data))

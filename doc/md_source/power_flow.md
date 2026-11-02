@@ -599,21 +599,32 @@ At least one slack bus is required in order to solve the power flow problem.
 | PQ    | Computed | Computed | Set      | Set      |
 | PV    | Set      | Computed | Set      | Computed |
 
-Passive neutral nodes with zero injected current are eliminated algebraically
-before iteration. Partitioning the existing admittance matrix into retained
-conductors $a$ and passive neutrals $n$ gives
+Passive neutral and ABC nodes with zero injected current are eliminated
+algebraically before iteration. This includes internal three-winding transformer
+nodes without requiring their identifiers. Partitioning the
+existing admittance matrix into retained conductors $a$ and passive conductors $n$ gives
 
 $$
 Y_{\mathrm{red}} = Y_{aa} - Y_{an}Y_{nn}^{-1}Y_{na},
 \qquad V_n = -Y_{nn}^{-1}Y_{na}V_a.
 $$
 
-The same power-flow solvers operate on this reduced system. Neutral voltages
-are reconstructed before calculating branch currents and powers. Neutrals used
+The same power-flow solvers operate on this reduced system. Eliminated voltages
+are reconstructed before calculating branch currents and powers. Their original
+current-balance equations are also checked against the convergence tolerance. Neutrals used
 by explicit star constant-power or constant-current loads remain in the nonlinear
-system; singular neutral blocks also remain explicit. This reduction introduces
+system. ABC nodes with active injection devices, controls or fixed voltages are
+retained even if their scheduled net power is zero. Selection uses the existing
+compiled data only inside the three-phase solver. Both local blocks and the
+combined elimination are checked: if the combined block is singular to numerical
+precision, the solver retries the original neutral-only reduction and leaves the
+phase variables explicit for the existing common-mode handling. Only connected
+boundary columns require dense solve workspace. No extra metadata is needed in
+positive-sequence studies. This reduction introduces
 no grounding and does not constrain the common-mode voltage of floating ABC buses.
 It is separate from the physical earth-wire reduction of overhead tower templates.
+If every unknown is eliminated, the reconstructed solution is checked directly
+without Newton iterations.
 
 Floating common voltage modes are handled separately in the ABC formulation.
 The calculation checks the compiled branch terminal matrices, each shunt, the
