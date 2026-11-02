@@ -1,0 +1,480 @@
+<!doctype html>
+<!--[if lt IE 7]>      <html class="ie6"> <![endif]-->
+<!--[if IE 7]>         <html class="ie7"> <![endif]-->
+<!--[if IE 8]>         <html class="ie8"> <![endif]-->
+<!--[if gt IE 8]><!--> <html>         <!--<![endif]-->
+<head>
+	<!-- Global site tag (gtag.js) - Google Analytics -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=G-RM93NV1KS3"></script>
+	<script>
+	  window.dataLayer = window.dataLayer || [];
+	  function gtag(){dataLayer.push(arguments);}
+	  gtag('js', new Date());
+	
+	  gtag('config', 'G-RM93NV1KS3');
+	</script>
+
+  <meta charset="utf-8">
+		
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<link rel="shortcut icon" href="https://www.powerworld.com/wp-content/themes/power_theme/favicon.ico" />
+	 
+		<title>Motor Load Starting using Transient Stability »  Knowledge Base » PowerWorld</title>
+	 
+	<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+	<link href='https://fonts.googleapis.com/css?family=Varela' rel='stylesheet' type='text/css'>
+
+	
+
+<!--
+	<script>
+		(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+		(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+		m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+		})(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+		ga('create', 'UA-26738028-1', 'powerworld.com');
+		ga('send', 'pageview');
+
+		// for single domain iframe resizing
+		function resizeIframe(obj) {
+			obj.style.height = obj.contentWindow.document.body.scrollHeight + 'px';
+		}
+	</script>
+-->
+	<link rel="stylesheet" href="https://www.powerworld.com/wp-content/themes/power_theme/style.css" type="text/css" />
+	
+	<link rel="pingback" href="https://www.powerworld.com/xmlrpc.php" />
+
+	<meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' />
+
+	<!-- This site is optimized with the Yoast SEO plugin v28.8 - https://yoast.com/product/yoast-seo-wordpress/ -->
+	<link rel="canonical" href="http://www.powerworld.com/knowledge-base/motor-load-starting-using-transient-stability" />
+	<meta name="twitter:label1" content="Est. reading time" />
+	<meta name="twitter:data1" content="5 minutes" />
+	<script type="application/ld+json" class="yoast-schema-graph">{"@context":"https:\/\/schema.org","@graph":[{"@type":"WebPage","@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability","url":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability","name":"Motor Load Starting using Transient Stability - PowerWorld","isPartOf":{"@id":"https:\/\/www.powerworld.com\/#website"},"primaryImageOfPage":{"@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability#primaryimage"},"image":{"@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability#primaryimage"},"thumbnailUrl":"https:\/\/www.powerworld.com\/files\/MotorStartOneline.png","datePublished":"2013-07-02T14:53:26+00:00","dateModified":"2013-07-28T18:31:08+00:00","breadcrumb":{"@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability#breadcrumb"},"inLanguage":"en-US","potentialAction":[{"@type":"ReadAction","target":["http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability"]}]},{"@type":"ImageObject","inLanguage":"en-US","@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability#primaryimage","url":"https:\/\/www.powerworld.com\/files\/MotorStartOneline.png","contentUrl":"https:\/\/www.powerworld.com\/files\/MotorStartOneline.png"},{"@type":"BreadcrumbList","@id":"http:\/\/www.powerworld.com\/knowledge-base\/motor-load-starting-using-transient-stability#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Knowledge Base","item":"https:\/\/wwwhost4.powerworld.com\/knowledge-base"},{"@type":"ListItem","position":2,"name":"Motor Load Starting using Transient Stability"}]},{"@type":"WebSite","@id":"https:\/\/www.powerworld.com\/#website","url":"https:\/\/www.powerworld.com\/","name":"PowerWorld","description":"The visual approach to electric power systems","potentialAction":[{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https:\/\/www.powerworld.com\/?s={search_term_string}"},"query-input":{"@type":"PropertyValueSpecification","valueRequired":true,"valueName":"search_term_string"}}],"inLanguage":"en-US"}]}</script>
+	<!-- / Yoast SEO plugin. -->
+
+
+<link rel="alternate" type="application/rss+xml" title="PowerWorld &raquo; Feed" href="https://www.powerworld.com/feed" />
+<link rel="alternate" type="application/rss+xml" title="PowerWorld &raquo; Comments Feed" href="https://www.powerworld.com/comments/feed" />
+<link rel="alternate" title="oEmbed (JSON)" type="application/json+oembed" href="https://www.powerworld.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.powerworld.com%2Fknowledge-base%2Fmotor-load-starting-using-transient-stability" />
+<link rel="alternate" title="oEmbed (XML)" type="text/xml+oembed" href="https://www.powerworld.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.powerworld.com%2Fknowledge-base%2Fmotor-load-starting-using-transient-stability&#038;format=xml" />
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="wp-block-library-inline-css">
+:root{--wp-block-synced-color:#7a00df;--wp-block-synced-color--rgb:122,0,223;--wp-bound-block-color:var(--wp-block-synced-color);--wp-editor-canvas-background:#ddd;--wp-admin-theme-color:#007cba;--wp-admin-theme-color--rgb:0,124,186;--wp-admin-theme-color-darker-10:#006ba1;--wp-admin-theme-color-darker-10--rgb:0,107,160.5;--wp-admin-theme-color-darker-20:#005a87;--wp-admin-theme-color-darker-20--rgb:0,90,135;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){:root{--wp-admin-border-width-focus:1.5px}}.wp-element-button{cursor:pointer}:root .has-very-light-gray-background-color{background-color:#eee}:root .has-very-dark-gray-background-color{background-color:#313131}:root .has-very-light-gray-color{color:#eee}:root .has-very-dark-gray-color{color:#313131}:root .has-vivid-green-cyan-to-vivid-cyan-blue-gradient-background{background:linear-gradient(135deg,#00d084,#0693e3)}:root .has-purple-crush-gradient-background{background:linear-gradient(135deg,#34e2e4,#4721fb 50%,#ab1dfe)}:root .has-hazy-dawn-gradient-background{background:linear-gradient(135deg,#faaca8,#dad0ec)}:root .has-subdued-olive-gradient-background{background:linear-gradient(135deg,#fafae1,#67a671)}:root .has-atomic-cream-gradient-background{background:linear-gradient(135deg,#fdd79a,#004a59)}:root .has-nightshade-gradient-background{background:linear-gradient(135deg,#330968,#31cdcf)}:root .has-midnight-gradient-background{background:linear-gradient(135deg,#020381,#2874fc)}:root{--wp--preset--font-size--normal:16px;--wp--preset--font-size--huge:42px}.has-regular-font-size{font-size:1em}.has-larger-font-size{font-size:2.625em}.has-normal-font-size{font-size:var(--wp--preset--font-size--normal)}.has-huge-font-size{font-size:var(--wp--preset--font-size--huge)}:root .has-text-align-center{text-align:center}:root .has-text-align-left{text-align:left}:root .has-text-align-right{text-align:right}.has-fit-text{white-space:nowrap!important}#end-resizable-editor-section{display:none}.aligncenter{clear:both}.items-justified-left{justify-content:flex-start}.items-justified-center{justify-content:center}.items-justified-right{justify-content:flex-end}.items-justified-space-between{justify-content:space-between}.screen-reader-text{word-wrap:normal!important;border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;width:1px;word-break:normal!important}.screen-reader-text:focus{background-color:#ddd;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}html :where(.has-border-color){border-style:solid}html :where([style^=border-color],[style*=";border-color"],[style*="; border-color"]){border-style:solid}html :where([style^=border-top-color],[style*=";border-top-color"],[style*="; border-top-color"]){border-top-style:solid}html :where([style^=border-right-color],[style*=";border-right-color"],[style*="; border-right-color"]){border-right-style:solid}html :where([style^=border-bottom-color],[style*=";border-bottom-color"],[style*="; border-bottom-color"]){border-bottom-style:solid}html :where([style^=border-left-color],[style*=";border-left-color"],[style*="; border-left-color"]){border-left-style:solid}html :where([style^=border-width],[style*=";border-width"],[style*="; border-width"]){border-style:solid}html :where([style^=border-top-width],[style*=";border-top-width"],[style*="; border-top-width"]){border-top-style:solid}html :where([style^=border-right-width],[style*=";border-right-width"],[style*="; border-right-width"]){border-right-style:solid}html :where([style^=border-bottom-width],[style*=";border-bottom-width"],[style*="; border-bottom-width"]){border-bottom-style:solid}html :where([style^=border-left-width],[style*=";border-left-width"],[style*="; border-left-width"]){border-left-style:solid}html :where(img[class*=wp-image-]){height:auto;max-width:100%}:where(figure){margin:0 0 1em}html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:var(--wp-admin--admin-bar--height,0px)}@media screen and (max-width:600px){html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:0px}}
+
+/*# sourceURL=/wp-includes/css/dist/block-library/common.min.css */
+</style>
+<style id="wp-block-list-inline-css">
+ol,ul{box-sizing:border-box}:root :where(.wp-block-list.has-background){padding:1.25em 2.375em}
+/*# sourceURL=https://www.powerworld.com/wp-includes/blocks/list/style.min.css */
+</style>
+<style id="wp-block-paragraph-inline-css">
+.is-small-text{font-size:.875em}.is-regular-text{font-size:1em}.is-large-text{font-size:2.25em}.is-larger-text{font-size:3em}.has-drop-cap:not(:focus):first-letter{float:left;font-size:8.4em;font-style:normal;font-weight:100;line-height:.68;margin:.05em .1em 0 0;text-transform:uppercase}body.rtl .has-drop-cap:not(:focus):first-letter{float:none;margin-left:.1em}p.has-drop-cap.has-background{overflow:hidden}:root :where(p.has-background){padding:1.25em 2.375em}:where(p.has-text-color:not(.has-link-color)) a{color:inherit}p.has-text-align-left[style*="writing-mode:vertical-lr"],p.has-text-align-right[style*="writing-mode:vertical-rl"]{rotate:180deg}
+/*# sourceURL=https://www.powerworld.com/wp-includes/blocks/paragraph/style.min.css */
+</style>
+<style id="wp-block-buttons-inline-css">
+.wp-block-buttons{box-sizing:border-box}.wp-block-buttons.is-vertical{flex-direction:column}.wp-block-buttons.is-vertical>.wp-block-button:last-child{margin-bottom:0}.wp-block-buttons>.wp-block-button{display:inline-block;margin:0}.wp-block-buttons.is-content-justification-left{justify-content:flex-start}.wp-block-buttons.is-content-justification-left.is-vertical{align-items:flex-start}.wp-block-buttons.is-content-justification-center{justify-content:center}.wp-block-buttons.is-content-justification-center.is-vertical{align-items:center}.wp-block-buttons.is-content-justification-right{justify-content:flex-end}.wp-block-buttons.is-content-justification-right.is-vertical{align-items:flex-end}.wp-block-buttons.is-content-justification-space-between{justify-content:space-between}.wp-block-buttons.aligncenter{text-align:center}.wp-block-buttons:not(.is-content-justification-space-between,.is-content-justification-right,.is-content-justification-left,.is-content-justification-center) .wp-block-button.aligncenter{margin-left:auto;margin-right:auto;width:100%}.wp-block-buttons[style*=text-decoration] .wp-block-button,.wp-block-buttons[style*=text-decoration] .wp-block-button__link{text-decoration:inherit}.wp-block-buttons.has-custom-font-size .wp-block-button__link{font-size:inherit}.wp-block-buttons .wp-block-button__link{width:100%}.wp-block-button.aligncenter{text-align:center}
+/*# sourceURL=https://www.powerworld.com/wp-includes/blocks/buttons/style.min.css */
+</style>
+<style id="wp-block-separator-inline-css">
+@charset "UTF-8";.wp-block-separator{border:none;border-top:2px solid}:root :where(.wp-block-separator.is-style-dots){height:auto;line-height:1;text-align:center}:root :where(.wp-block-separator.is-style-dots):before{color:currentColor;content:"···";font-family:serif;font-size:1.5em;letter-spacing:2em;padding-left:2em}.wp-block-separator.is-style-dots{background:none!important;border:none!important}
+/*# sourceURL=https://www.powerworld.com/wp-includes/blocks/separator/style.min.css */
+</style>
+
+<style id="classic-theme-styles-inline-css">
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:where(body) { margin: 0; }:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{padding-top: 0px;padding-right: 0px;padding-bottom: 0px;padding-left: 0px;}:root :where(.wp-element-button, .wp-block-button__link){background-color: #32373c;border-width: 0;color: #fff;font-family: inherit;font-size: inherit;font-style: inherit;font-weight: inherit;letter-spacing: inherit;line-height: inherit;padding-top: calc(0.667em + 2px);padding-right: calc(1.333em + 2px);padding-bottom: calc(0.667em + 2px);padding-left: calc(1.333em + 2px);text-decoration: none;text-transform: inherit;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+
+<link rel='stylesheet' id='wp-pagenavi-css' href='https://www.powerworld.com/wp-content/plugins/wp-pagenavi/css/wp-pagenavi.css?ver=3.0.1' media='all' />
+<link rel='stylesheet' id='simcal-qtip-css' href='https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/vendor/jquery.qtip.min.css?ver=4.3.1' media='all' />
+<link rel='stylesheet' id='simcal-default-calendar-common-css' href='https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/default-calendar-common.min.css?ver=4.3.1' media='all' />
+<link rel='stylesheet' id='simcal-default-calendar-grid-css' href='https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/default-calendar-grid.min.css?ver=4.3.1' media='all' />
+<link rel='stylesheet' id='simcal-default-calendar-list-css' href='https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/default-calendar-list.min.css?ver=4.3.1' media='all' />
+<script id="jquery-core-js" src="https://www.powerworld.com/wp-includes/js/jquery/jquery.min.js?ver=3.7.1"></script>
+<script id="jquery-migrate-js" src="https://www.powerworld.com/wp-includes/js/jquery/jquery-migrate.min.js?ver=3.4.1"></script>
+<script id="modernizr-js" src="https://www.powerworld.com/wp-content/themes/power_theme/js/modernizr.custom.js?ver=2.5.3"></script>
+<script id="iframeResizer-js" src="https://www.powerworld.com/wp-content/themes/power_theme/js/iframeResizer.min.js?ver=4.2.6"></script>
+<link rel="https://api.w.org/" href="https://www.powerworld.com/wp-json/" /><link rel='shortlink' href='https://www.powerworld.com/?p=2816' />
+<style id="wp-custom-css">
+.wp-block-separator.front-footer-separator {
+    border-top: solid 1px;
+	  border-top-color: rgb(51,51,51)
+}
+</style>
+
+<style id="core-block-supports-inline-css">
+.wp-elements-1 a:where(:not(.wp-element-button)){color:#dddddd;}.wp-elements-2 a:where(:not(.wp-element-button)){color:#dddddd;}.wp-elements-3 a:where(:not(.wp-element-button)){color:#dddddd;}.wp-elements-4 a:where(:not(.wp-element-button)){color:#dddddd;}
+/*# sourceURL=core-block-supports-inline-css */
+</style>
+
+</head>
+
+<body class="wp-singular knowledge-base-template-default single single-knowledge-base postid-2816 wp-theme-power_theme not-front">
+	<header>
+		<div class="wrap">
+			<div id="top" class="clearfix">
+									<a href="/" class="logo"><img src="https://www.powerworld.com/wp-content/themes/power_theme/img/pw-logo.png" /></a>
+			    			    <div class="search-area">
+			    	<div class="pw-button"><a href="https://www.powerworld.com/download-purchase/demo-software">Try Simulator for Free</a></div>
+				<script>
+  (function() {
+    var cx = '011381734948921529615:5f1fmjvu_10';
+    var gcse = document.createElement('script');
+    gcse.type = 'text/javascript';
+    gcse.async = true;
+    gcse.src = 'https://cse.google.com/cse.js?cx=' + cx;
+    var s = document.getElementsByTagName('script')[0];
+    s.parentNode.insertBefore(gcse, s);
+  })();
+</script>
+<div id="cse-search-form" class="searchform"><gcse:searchbox-only></gcse:searchbox-only></div>
+		        </div>
+			</div>
+	
+			<nav id="navigation">
+				<p class="visuallyhidden">Main Menu</p>
+				<div class="skip-link"><a class="visuallyhidden" href="#content" title="Skip to main content">Skip to main content</a></div>
+				<div class="main-menu clearfix"><ul id="menu-primary-navigation" class="menu"><li id="menu-item-31" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-31"><a href="https://www.powerworld.com/">Home</a></li>
+<li id="menu-item-222" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-222"><a href="https://www.powerworld.com/products/simulator/overview">Products</a>
+<ul class="sub-menu">
+	<li id="menu-item-628" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-628"><a href="https://www.powerworld.com/products/simulator/overview">Simulator</a></li>
+	<li id="menu-item-626" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-626"><a href="https://www.powerworld.com/products/retriever/overview">Retriever</a></li>
+	<li id="menu-item-646" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-646"><a href="https://www.powerworld.com/products/trainer/overview">Trainer</a></li>
+	<li id="menu-item-627" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-627"><a href="https://www.powerworld.com/products/ops-x-trainer/overview">OPS-X Trainer</a></li>
+	<li id="menu-item-636" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-636"><a href="https://www.powerworld.com/products/translinecalc/overview">TransLineCalc</a></li>
+	<li id="menu-item-637" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-637"><a href="https://www.powerworld.com/products/viewer/overview">Viewer</a></li>
+	<li id="menu-item-5398" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-5398"><a href="https://www.powerworld.com/products/simulator/add-ons-2/scheduled-actions">Scheduled Actions</a></li>
+</ul>
+</li>
+<li id="menu-item-1677" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-1677"><a href="https://www.powerworld.com/services/generator-cost-models">Services</a>
+<ul class="sub-menu">
+	<li id="menu-item-1196" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1196"><a href="https://www.powerworld.com/services/generator-cost-models">Generator Cost Models</a></li>
+	<li id="menu-item-1195" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1195"><a href="https://www.powerworld.com/services/oneline-diagram-development">Oneline Diagram Development</a></li>
+	<li id="menu-item-1200" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1200"><a href="https://www.powerworld.com/services/software-development">Software Development</a></li>
+</ul>
+</li>
+<li id="menu-item-29" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-29"><a href="https://www.powerworld.com/solutions">Solutions</a>
+<ul class="sub-menu">
+	<li id="menu-item-551" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-551"><a href="https://www.powerworld.com/solutions">Solutions for Industry</a></li>
+	<li id="menu-item-99" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-99"><a href="https://www.powerworld.com/solutions/transmission-planning-operations">Transmission Planning &#038; Operations</a></li>
+	<li id="menu-item-98" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-98"><a href="https://www.powerworld.com/solutions/power-markets">Power Markets</a></li>
+	<li id="menu-item-97" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-97"><a href="https://www.powerworld.com/solutions/renewable-energy">Renewable Energy</a></li>
+	<li id="menu-item-96" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-96"><a href="https://www.powerworld.com/solutions/real-time-operations">Real-time Operations</a></li>
+	<li id="menu-item-4255" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4255"><a href="https://www.powerworld.com/solutions/faculty">Solutions for Faculty</a></li>
+	<li id="menu-item-4256" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4256"><a href="https://www.powerworld.com/solutions/students">Software for Students</a></li>
+</ul>
+</li>
+<li id="menu-item-552" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-552"><a href="https://www.powerworld.com/download-purchase/demo-software">Download &#038; Purchase</a>
+<ul class="sub-menu">
+	<li id="menu-item-318" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-318"><a href="https://www.powerworld.com/download-purchase/demo-software">Demo Software</a></li>
+	<li id="menu-item-319" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-319"><a href="https://www.powerworld.com/download-purchase/how-to-purchase">How to Purchase</a></li>
+	<li id="menu-item-320" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-320"><a href="https://www.powerworld.com/download-purchase/request-a-quote">Request a Quote</a></li>
+	<li id="menu-item-322" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-322"><a href="https://www.powerworld.com/download-purchase/software-keys">Software License Files (Keys)</a></li>
+	<li id="menu-item-623" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-623"><a href="https://www.powerworld.com/download-purchase/software-patches">Software and Patches</a></li>
+	<li id="menu-item-323" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-323"><a href="https://www.powerworld.com/download-purchase/changing-the-license-key">Changing the License Key</a></li>
+	<li id="menu-item-2075" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2075"><a href="https://www.powerworld.com/download-purchase/download-help-files">Download Help Files</a></li>
+</ul>
+</li>
+<li id="menu-item-27" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-27"><a href="https://www.powerworld.com/knowledge-base">Online Support</a>
+<ul class="sub-menu">
+	<li id="menu-item-2556" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2556"><a href="https://www.powerworld.com/knowledge-base">Knowledge Base</a></li>
+	<li id="menu-item-3195" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-3195"><a href="https://www.powerworld.com/training/courses">Training</a></li>
+	<li id="menu-item-2555" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-2555"><a href="https://www.powerworld.com/WebHelp/">Web Help</a></li>
+	<li id="menu-item-2731" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-2731"><a href="https://www.powerworld.com/knowledge-base/auxiliary-file-format-10">AUX File Format</a></li>
+	<li id="menu-item-2732" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-2732"><a href="https://www.powerworld.com/knowledge-base/user-defined-model-documentation">User Defined Model Documentation</a></li>
+	<li id="menu-item-2735" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-2735"><a href="https://www.powerworld.com/knowledge-base/example-simauto-files">Example SimAuto Files</a></li>
+</ul>
+</li>
+<li id="menu-item-6842" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-6842"><a href="https://www.powerworld.com/training/training-overview">Training &#038; Events</a>
+<ul class="sub-menu">
+	<li id="menu-item-325" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-325"><a href="https://www.powerworld.com/training/training-overview">Training Overview</a></li>
+	<li id="menu-item-327" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-327"><a href="https://www.powerworld.com/training/courses">Course Descriptions and Materials</a></li>
+	<li id="menu-item-326" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-326"><a href="https://www.powerworld.com/training/training-calendar">Training Calendar</a></li>
+	<li id="menu-item-324" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-324"><a href="https://www.powerworld.com/training/training-registration">Training Registration</a></li>
+	<li id="menu-item-2240" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2240"><a href="https://www.powerworld.com/training/quick-start-guides">Quick-Start Guides</a></li>
+	<li id="menu-item-2520" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2520"><a href="https://www.powerworld.com/training/client-meetings">Client Meetings</a></li>
+	<li id="menu-item-971" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-971"><a href="https://www.powerworld.com/training/hotels-and-transportation">Hotels and Transportation (Champaign)</a></li>
+</ul>
+</li>
+<li id="menu-item-638" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-638"><a href="https://www.powerworld.com/company/contact-us">Company</a>
+<ul class="sub-menu">
+	<li id="menu-item-3681" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-3681"><a href="https://www.powerworld.com/company/customer-support">Customer Support</a></li>
+	<li id="menu-item-4187" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4187"><a href="https://www.powerworld.com/company/contact-us">Contact Us</a></li>
+	<li id="menu-item-3680" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-3680"><a href="https://www.powerworld.com/company/history">History</a></li>
+	<li id="menu-item-3836" class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-3836"><a href="https://www.powerworld.com/category/news">News</a></li>
+	<li id="menu-item-3716" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-3716"><a href="https://www.powerworld.com/company/partners">Partners</a></li>
+</ul>
+</li>
+</ul></div>			</nav>
+		</div>
+	</header>
+
+<div id="title-bg">
+		<div class="wrap">
+			<h1>Knowledge Base</h1>		</div>	
+	</div>
+<div id="main" class="clearfix aside-menu">
+	<div class="wrap">
+		<article id="cse">
+												<article>
+					<h2>Motor Load Starting using Transient Stability</h2><p><em>Note: Download a small sample case at the following link which is used in this demonstrate: <a href="https://www.powerworld.com/files/MotorStart.zip">MotorStart Case</a></em></p>
+<p><em>Note: Starting in the July 10, 2013 patch of Simulator 17, a modification was made to automatically change the integration time step for the entire simulation when induction motors (loads) or induction machine (generators) drop below 0.1 per unit speed.  A multiplier is hard-coded internal to Simulator that is 0.05 at 0.0 per unit speed and increases linearly up to 1.0 at 0.1 per unit speed. The time step used by the integration will be equal to the user-specified time step multiplied by this value. If multiple motors/machines are operating in this region, then the smallest multiplier in the case will be used. This is intended to improve induction motor starting studies without the user having to manually reduce the time step for the entire simulation. It will be a very rare event when this occurs, largely only occurring during motor start studies. This new feature will make the plots shown in the following figures different than what you would get with Simulator 17 in a patch after July 10.  However, the example remains educational.</em></p>
+<p>In Transient Stability, when a dynamic model is not online in the initial condition, without using a special model that dynamic model  can not be closed in during the transient stability simulation.  For example, PowerWorld Simulator does not permit a synchronous machine to be closed during the simulation and thus modeling the start-up of a synchronous generator is not presently possible (as of June 2013).  In general the same is true for dynamic load models such as the MOTORW, CIMW, or CMPLDW motor models.  These models can not be closed during a stability simulation.</p>
+<p>To model motor starting however, there are special models which have been designed to model starting.  There are older models that are assigned to generators (with a negative MW output) such as MOTOR1 and CIMTR4, as well as  models assigned to a load record such as CIM5 and CIM6.  For this knowledge base article, we will discuss the CIM5 and CIM6 induction motor models.</p>
+<p>This article will not go into detail about induction motor circuit parameters (Ra, Xa, Xm, R1, X1, R2, X2) and how these relate to values used in transient stability models of induction motors (Ra, Xs, Xp, Tpo, Xpp, Tppo).  All the induction motors and machines treat these conversions the same.  What is different about the CIM5 and CIM6 induction motors is how the load torque (the mechanical torque) on the motor is modeled.</p>
+<p>For any induction motor, from  initializing the circuit model of an induction motor PowerWorld Simulator will determine the initial slip and the initial load torque (T<sub>loadinit</sub>).  The initial per unit speed is then just 1 &#8211; slip.  Given the initial speed (ω<sub>0</sub>) and the initial load torque (T<sub>loadinit</sub>), the initialization of a motor that is closed and operating in the steady state initial condition is as follows.</p>
+<table border="0">
+<tbody>
+<tr>
+<td><strong>Model Name</strong></td>
+<td><strong>Parameters</strong></td>
+<td><strong>Load Torque Equation</strong></td>
+<td><strong>Online Initialization</strong></td>
+</tr>
+<tr>
+<td>CIM5</td>
+<td>T<sub>nom</sub>, D</td>
+<td>T<sub>load</sub> = T<sub>nom</sub>ω<sup>D</sup></td>
+<td><span style="line-height: 19px;">T</span><sub style="line-height: 19px;">nom</sub><span style="line-height: 19px;">=T</span><sub style="line-height: 19px;">loadinit</sub><span style="line-height: 19px;">/(</span>ω<sub>0</sub><sup style="line-height: 19px;">D</sup><span style="line-height: 19px;">)</span></td>
+</tr>
+<tr>
+<td>CIM6</td>
+<td>T<sub>nom</sub>, A, B,<br />
+C<sub>0</sub>, D, E</td>
+<td>T<sub>load</sub> = T<sub>nom</sub>(Aω<sup>2</sup>+Bω + C<sub>0</sub> + Dω<sup>E</sup>)</td>
+<td>C<sub>0</sub>= 1 &#8211; Aω<sub>0</sub><sup>2</sup>-Bω<sub>0</sub> &#8211; Dω<sub>0</sub><sup>E<br />
+</sup>T<sub>nom</sub>=T<sub>loadinit</sub></td>
+</tr>
+</tbody>
+</table>
+<p>Any values specified by the user for (C<sub>0 </sub>and T<sub>nom</sub>) in the model input parameters will be ignored if the load is online in the initial condition.  However, when you want to perform a motor starting simulation, then these parameters (C<sub>0 </sub>and T<sub>nom</sub>) much be specified as part of the model input parameters and will help determine the ultimate response of the load.  Another very important consideration when studying motor starting is deciding what integration time step to use.  Induction motors operating at low speeds have extremely fast electrical transients, and since motor starting involves going from zero speed, motor starting involves extremely fast transients.  Because of this, for a motor starting study you may need to use a much smaller time-step than use in other types of stability studies. (Note: Simulator does make use of multirate timestep integration to better handle these fast motor transients, but you will still need to reduce the time step some.)</p>
+<p>To demonstrate this a small sample case has been made and can be found at the following link: <a href="https://www.powerworld.com/files/MotorStart.zip">MotorStart Case</a></p>
+<p>The case has a small generator and load (4 MW) at the Utility Gen and Utility Sub buses and an initially open load at the Load bus.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartOneline.png"><img fetchpriority="high" decoding="async" alt="MotorStartOneline" src="https://www.powerworld.com/files/MotorStartOneline.png" width="765" height="206" /></a></p>
+<p>The load model at the Load bus is set to CIM5 as shown in the following figure. A value of Tnom is specified as 0.9 per unit.  Note also that the value of Vi is set to 0.  The CIM5, like many induction motor models, includes an under-voltage tripping feature such that if the terminal voltage falls below Vi for more than Ti cycles, then the load will trip.  We don&#8217;t want that to happen in this example, so Vi is set to 0.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartLoadParams.png"><img decoding="async" alt="MotorStartLoadParams" src="https://www.powerworld.com/files/MotorStartLoadParams.png" width="746" height="508" /></a></p>
+<p>We then configure the transient stability tool to CLOSE in this load at 1.0 seconds of simulation.  To demonstrate the impact of choosing a time step, below we have create 6 different transient contingencies which all have different time steps varying from 0.5 ms up to 8.0 ms.  Each contingency though has the same single event &#8211; Load &#8216;4&#8217; &#8216;1&#8217; CLOSE.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartContingencies.png"><img decoding="async" alt="MotorStartContingencies" src="https://www.powerworld.com/files/MotorStartContingencies.png" width="913" height="529" /></a></p>
+<p>The following plot shows several response curves when using the 0.5 ms time-step.  You can see squiggles at 1.0 seconds which represent those very fast electrical transients mentioned earlier.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartPlotsSmallTimeStep.png"><img loading="lazy" decoding="async" alt="MotorStartPlotsSmallTimeStep" src="https://www.powerworld.com/files/MotorStartPlotsSmallTimeStep.png" width="615" height="441" /></a></p>
+<p>The following figure shows a close-up of the Load Torque curves between 0.99 and 1.07 seconds.  The period of this initial oscillation is 16.5 ms and thus is about a 60 Hz oscillation.  As a result our normal integration methods which use between 4 and 8 ms time steps may present some trouble.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartZoomTorque.png"><img loading="lazy" decoding="async" class="alignnone size-full wp-image-2827" alt="MotorStartZoomTorque" src="https://www.powerworld.com/files/MotorStartZoomTorque.png" width="615" height="441" srcset="https://www.powerworld.com/files/MotorStartZoomTorque.png 615w, https://www.powerworld.com/files/MotorStartZoomTorque-300x215.png 300w, https://www.powerworld.com/files/MotorStartZoomTorque-500x359.png 500w" sizes="auto, (max-width: 615px) 100vw, 615px" /></a></p>
+<p>&nbsp;</p>
+<p>To demonstrate this we ran the same simulation using 6 different time steps between 0.5 ms and 8.0 ms.  The load&#8217;s electrical torque for each of these different time-steps is shown in the following figure.  You can see that using any time step between 0.5 and 4.0 ms works acceptably, but the 6 ms and 8 ms time-steps show some numerical instability.  The images after that also show that as you make the time step smaller you&#8217;re able to more precisely go through these fast oscillation, but when looking at the overall system behavior the 4 ms time-step still yields a response substantially similar to the 0.5 ms time step.</p>
+<p><a href="https://www.powerworld.com/files/MotorStartMultipleTimeSteps.png"><img loading="lazy" decoding="async" class="alignnone size-full wp-image-2819" alt="MotorStartMultipleTimeSteps" src="https://www.powerworld.com/files/MotorStartMultipleTimeSteps.png" width="616" height="576" srcset="https://www.powerworld.com/files/MotorStartMultipleTimeSteps.png 616w, https://www.powerworld.com/files/MotorStartMultipleTimeSteps-300x281.png 300w, https://www.powerworld.com/files/MotorStartMultipleTimeSteps-500x468.png 500w" sizes="auto, (max-width: 616px) 100vw, 616px" /></a></p>
+<p><a href="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoom.png"><img loading="lazy" decoding="async" class="alignnone size-full wp-image-2820" alt="MotorStartMultipleTimeStepsZoom" src="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoom.png" width="616" height="576" srcset="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoom.png 616w, https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoom-300x281.png 300w, https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoom-500x468.png 500w" sizes="auto, (max-width: 616px) 100vw, 616px" /></a></p>
+<p><a href="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoomWayIn.png"><img loading="lazy" decoding="async" class="alignnone size-full wp-image-2821" alt="MotorStartMultipleTimeStepsZoomWayIn" src="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoomWayIn.png" width="616" height="576" srcset="https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoomWayIn.png 616w, https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoomWayIn-300x281.png 300w, https://www.powerworld.com/files/MotorStartMultipleTimeStepsZoomWayIn-500x468.png 500w" sizes="auto, (max-width: 616px) 100vw, 616px" /></a></p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+						<p class="label">Tags: <a href="https://www.powerworld.com/knowledge-base-term/how-to" rel="tag">How-to</a>,<a href="https://www.powerworld.com/knowledge-base-term/simulator" rel="tag">Simulator</a>,<a href="https://www.powerworld.com/knowledge-base-term/transient-stability" rel="tag">Transient Stability</a>,<a href="https://www.powerworld.com/knowledge-base-term/tutorial" rel="tag">Tutorial</a></p>
+						<p class="date">July 2, 2013</p>
+					</article>
+											
+						</article>
+		<aside>
+			<h2>Search</h2>
+			<span style='border:none'>
+			<!--
+Kyle 3/24/17 Because this has already been loaded by the header on each page, we don't need it here.
+
+<script>
+  (function() {
+    var cx = '011381734948921529615:5f1fmjvu_10';
+    var gcse = document.createElement('script');
+    gcse.type = 'text/javascript';
+    gcse.async = true;
+    gcse.src = 'https://cse.google.com/cse.js?cx=' + cx;
+    var s = document.getElementsByTagName('script')[0];
+    s.parentNode.insertBefore(gcse, s);
+  })();
+</script>
+-->
+
+<div id="cse-search-form-kb" class="searchform">
+	<gcse:searchbox-only queryParameterName="q" resultsUrl="https://www.powerworld.com/knowledge-base" defaultToRefinement="Knowledge Base">
+	</gcse:searchbox-only>
+</div>
+			</span>
+			<h2>Filter by</h2>
+			<form action="" method="get">
+				<p>Type</p><input type="checkbox" name="term2" value="documentation" id="documentation"><label for="documentation">Documentation</label><br><input type="checkbox" name="term3" value="translinecalc" id="translinecalc"><label for="translinecalc">TransLineCalc</label><br><input type="checkbox" name="term4" value="presentation" id="presentation"><label for="presentation">Presentation</label><br><input type="checkbox" name="term5" value="weather" id="weather"><label for="weather">Weather</label><br><input type="checkbox" name="term6" value="ops-x-trainer" id="ops-x-trainer"><label for="ops-x-trainer">OPS-X Trainer</label><br><input type="checkbox" name="term7" value="tip" id="tip"><label for="tip">Tip</label><br><input type="checkbox" name="term8" value="integrated-topology-processing" id="integrated-topology-processing"><label for="integrated-topology-processing">Integrated Topology Processing</label><br><input type="checkbox" name="term9" value="technical-papers" id="technical-papers"><label for="technical-papers">Technical Papers</label><br><input type="checkbox" name="term10" value="how-to" id="how-to"><label for="how-to">How-to</label><br><input type="checkbox" name="term11" value="fault-analysis" id="fault-analysis"><label for="fault-analysis">Fault Analysis</label><br><input type="checkbox" name="term12" value="video" id="video"><label for="video">Video</label><br><input type="checkbox" name="term13" value="cases" id="cases"><label for="cases">Cases</label><br><input type="checkbox" name="term14" value="demonstration" id="demonstration"><label for="demonstration">Demonstration</label><br><input type="checkbox" name="term15" value="simauto" id="simauto"><label for="simauto">SimAuto</label><br><input type="checkbox" name="term16" value="faq" id="faq"><label for="faq">FAQ</label><br><input type="checkbox" name="term17" value="atc" id="atc"><label for="atc">ATC</label><br><input type="checkbox" name="term18" value="transient-stability" id="transient-stability"><label for="transient-stability">Transient Stability</label><br><input type="checkbox" name="term19" value="viewer" id="viewer"><label for="viewer">Viewer</label><br><input type="checkbox" name="term20" value="pvqv" id="pvqv"><label for="pvqv">PVQV</label><br><input type="checkbox" name="term21" value="opf" id="opf"><label for="opf">OPF</label><br><input type="checkbox" name="term22" value="user-guide" id="user-guide"><label for="user-guide">User Guide</label><br><input type="checkbox" name="term23" value="contingency-analysis" id="contingency-analysis"><label for="contingency-analysis">Contingency Analysis</label><br><p>Product</p><input type="checkbox" name="term25" value="script" id="script"><label for="script">Script</label><br><input type="checkbox" name="term26" value="sensitivity-analysis" id="sensitivity-analysis"><label for="sensitivity-analysis">Sensitivity Analysis</label><br><input type="checkbox" name="term27" value="simulator" id="simulator"><label for="simulator">Simulator</label><br><input type="checkbox" name="term28" value="tutorial" id="tutorial"><label for="tutorial">Tutorial</label><br><input type="checkbox" name="term29" value="retriever" id="retriever"><label for="retriever">Retriever</label><br><input type="checkbox" name="term30" value="gic" id="gic"><label for="gic">GIC</label><br>				<div class="form-buttons">
+					<input type="submit" class="pw-button" value="Go" name="submit"> 
+					<div class="pw-button"><a href="https://www.powerworld.com/knowledge-base">View All</a></div>
+				</div>
+			</form>
+		</aside>
+	</div>
+</div>
+
+	<footer>
+		<div class="wrap">
+			<div class="column column-1-4">
+				<li id="block-16" class="widget widget_block widget_text">
+<p class="has-text-color has-link-color wp-elements-1 wp-block-paragraph" style="color:#dddddd"><strong>POWERWORLD CORPORATION</strong></p>
+</li>
+<li id="block-14" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-4" class="widget widget_block widget_text">
+<p class="wp-block-paragraph">2001 S First &nbsp;Street<br>Champaign, IL 61820</p>
+</li>
+<li id="block-10" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-5" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>Phone:</strong>&nbsp;+1 (217) 384-6330</p>
+</li>
+<li id="block-12" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-6" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>Toll Free:</strong> (877) 748-7840<br>U.S. and Canada only</p>
+</li>
+<li id="block-7" class="widget widget_block"><div class="pw-button"><a title="Request a Quote" href="/download-purchase/request-a-quote">Request a Quote</a></div></li>
+<li id="block-8" class="widget widget_block">
+<div class="wp-block-buttons is-layout-flex wp-block-buttons-is-layout-flex"></div>
+</li>
+<li id="block-15" class="widget widget_block">
+<ul class="wp-block-list"></ul>
+</li>
+			</div>
+			<div class="column column-1-4">
+				<li id="block-17" class="widget widget_block widget_text">
+<p class="has-text-color has-link-color wp-elements-2 wp-block-paragraph" style="color:#dddddd"><strong>GET MORE INFORMATION</strong></p>
+</li>
+<li id="block-26" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-22" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>General Information</strong><br><a href="mailto:info@powerworld.com">info@powerworld.com</a></p>
+</li>
+<li id="block-24" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-25" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>Sales</strong><br><a href="mailto:sales@powerworld.com">sales@powerworld.com</a></p>
+</li>
+<li id="block-18" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-27" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>Technical Support</strong><br><a href="mailto:support@powerworld.com">support@powerworld.com</a></p>
+</li>
+<li id="block-29" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-28" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><strong>Informacion y soporte en español</strong><br><a href="mailto:soporte@powerworld.com">soporte@powerworld.com</a></p>
+</li>
+			</div>
+			<div class="column column-1-4">
+				<li id="block-48" class="widget widget_block widget_text">
+<p class="has-text-color has-link-color wp-elements-3 wp-block-paragraph" style="color:#dddddd"><strong>QUICK LINKS</strong></p>
+</li>
+<li id="block-50" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="nav_menu-4" class="widget widget_nav_menu"><div class="menu-quick-links-container"><ul id="menu-quick-links" class="menu"><li id="menu-item-662" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-662"><a href="https://www.powerworld.com/products/simulator/overview">Products</a>
+<ul class="sub-menu">
+	<li id="menu-item-663" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-663"><a href="https://www.powerworld.com/products/simulator/overview">Simulator</a></li>
+	<li id="menu-item-668" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-668"><a href="https://www.powerworld.com/products/retriever/overview">Retriever</a></li>
+	<li id="menu-item-664" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-664"><a href="https://www.powerworld.com/products/translinecalc/overview">TransLineCalc</a></li>
+	<li id="menu-item-665" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-665"><a href="https://www.powerworld.com/products/viewer/overview">Viewer</a></li>
+	<li id="menu-item-666" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-666"><a href="https://www.powerworld.com/products/ops-x-trainer/overview">OPS-X Trainer</a></li>
+	<li id="menu-item-667" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-667"><a href="https://www.powerworld.com/products/trainer/overview">Trainer</a></li>
+</ul>
+</li>
+<li id="menu-item-669" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-669"><a href="https://www.powerworld.com/training/training-calendar">Training Calendar</a></li>
+<li id="menu-item-670" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-670"><a href="https://www.powerworld.com/company/history">History</a></li>
+<li id="menu-item-671" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-671"><a href="https://www.powerworld.com/download-purchase/demo-software">Demo Software</a></li>
+</ul></div></li>
+			</div>
+			<div class="column column-1-4 last">
+				<li id="block-35" class="widget widget_block widget_text">
+<p class="has-text-color has-link-color wp-elements-4 wp-block-paragraph" style="color:#dddddd"><strong>OTHER WAYS TO CONNECT</strong></p>
+</li>
+<li id="block-37" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-32" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><img loading="lazy" decoding="async" class="size-full wp-image-672 alignleft" title="linked-in" src="/files/linked-in.png" alt="" width="32" height="32"><a href="http://www.linkedin.com/groups?gid=2592315">PowerWorld LinkedIn Group</a>, <a href="http://www.linkedin.com/groups?gid=3381976">WECC LinkedIn Subgroup</a></p>
+</li>
+<li id="block-38" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-43" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><img loading="lazy" decoding="async" title="youtube" width="32" height="32" class="size-full wp-image-674 alignleft" src="/files/youtube.png" alt=""><a href="https://www.youtube.com/user/PowerWorldCorp/videos?view=1">PowerWorld YouTube Playlists</a></p>
+</li>
+<li id="block-45" class="widget widget_block widget_text">
+<p class="wp-block-paragraph" style="font-size:0px">HIDDEN</p>
+</li>
+<li id="block-39" class="widget widget_block">
+<hr class="wp-block-separator has-alpha-channel-opacity front-footer-separator"/>
+</li>
+<li id="block-34" class="widget widget_block widget_text">
+<p class="wp-block-paragraph"><img loading="lazy" decoding="async" class="size-full wp-image-673 alignleft" title="rss-large" src="/files/rss-large.png" alt="" width="32" height="32">RSS feeds for <a href="/category/news/feed">news</a>, <a href="/patch/feed">patches</a></p>
+</li>
+			</div>
+			<div class="clearfix"></div>
+
+			<p class="copyright">&copy; 1997-2026 PowerWorld Corporation, All Rights Reserved</p>
+		</div>
+	</footer>
+		<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/files/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/power_theme/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<script id="simcal-qtip-js" src="https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/vendor/jquery.qtip.min.js?ver=4.3.1"></script>
+<script id="simcal-default-calendar-js-extra">
+var simcal_default_calendar = {"ajax_url":"/wp-admin/admin-ajax.php","nonce":"2346d9fb29","locale":"en_US","text_dir":"ltr","months":{"full":["January","February","March","April","May","June","July","August","September","October","November","December"],"short":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]},"days":{"full":["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"short":["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]},"meridiem":{"AM":"AM","am":"am","PM":"PM","pm":"pm"},"expand_events":"Show more events","collapse_events":"Hide additional events","sc_event":{"start_required":"Start datetime is required.","end_required":"End datetime is required.","end_after_start":"End datetime must be greater than the start datetime.","location_no_results":"No matching locations found.","location_search_error":"Could not look up locations. Please try again."}};
+//# sourceURL=simcal-default-calendar-js-extra
+</script>
+<script id="simcal-default-calendar-js" src="https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/default-calendar.min.js?ver=4.3.1"></script>
+<script id="simplecalendar-imagesloaded-js" src="https://www.powerworld.com/wp-content/plugins/google-calendar-events/assets/generated/vendor/imagesloaded.pkgd.min.js?ver=4.3.1"></script>
+<script id="wp-emoji-settings" type="application/json">
+{"baseUrl":"https://s.w.org/images/core/emoji/17.0.2/72x72/","ext":".png","svgUrl":"https://s.w.org/images/core/emoji/17.0.2/svg/","svgExt":".svg","source":{"concatemoji":"https://www.powerworld.com/wp-includes/js/wp-emoji-release.min.js?ver=7.1.4"}}
+</script>
+<script type="module">
+/*! This file is auto-generated */
+var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof HTMLScriptElement))throw new Error("Element missing: "+e);const r=JSON.parse(t.text),s=(window._wpemojiSettings=r,"wpEmojiSettingsSupports"),o=["flag","emoji"];function i(e){try{var t={supportTests:e,timestamp:(new Date).valueOf()};sessionStorage.setItem(s,JSON.stringify(t))}catch(e){}}function c(e,t,n){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);t=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(n,0,0);const r=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);return t.every((e,t)=>e===r[t])}function p(e,t){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);var n=e.getImageData(16,16,1,1);for(let e=0;e<n.data.length;e++)if(0!==n.data[e])return!1;return!0}function u(e,t,n,r){switch(t){case"flag":return n(e,"\ud83c\udff3\ufe0f\u200d\u26a7\ufe0f","\ud83c\udff3\ufe0f\u200b\u26a7\ufe0f")?!1:!n(e,"\ud83c\udde8\ud83c\uddf6","\ud83c\udde8\u200b\ud83c\uddf6")&&!n(e,"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f","\ud83c\udff4\u200b\udb40\udc67\u200b\udb40\udc62\u200b\udb40\udc65\u200b\udb40\udc6e\u200b\udb40\udc67\u200b\udb40\udc7f");case"emoji":return!r(e,"\ud83e\u1fac8")}return!1}function f(e,t,n,r){let a;const s=(a="undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?new OffscreenCanvas(300,150):document.createElement("canvas")).getContext("2d",{willReadFrequently:!0}),o=(s.textBaseline="top",s.font="600 32px Arial",{});return e.forEach(e=>{o[e]=t(s,e,n,r)}),o}function a(e){var t=document.createElement("script");t.src=e,t.defer=!0,document.head.appendChild(t)}r.supports={everything:!0,everythingExceptFlag:!0},new Promise(t=>{let n=function(){try{var e=JSON.parse(sessionStorage.getItem(s));if("object"==typeof e&&"number"==typeof e.timestamp&&(new Date).valueOf()<e.timestamp+604800&&"object"==typeof e.supportTests)return e.supportTests}catch(e){}return null}();if(!n){if("undefined"!=typeof Worker&&"undefined"!=typeof OffscreenCanvas&&"undefined"!=typeof URL&&URL.createObjectURL&&"undefined"!=typeof Blob)try{var e="postMessage("+f.toString()+"("+[JSON.stringify(o),u.toString(),c.toString(),p.toString()].join(",")+"));",r=new Blob([e],{type:"text/javascript"});const a=new Worker(URL.createObjectURL(r),{name:"wpTestEmojiSupports"});return void(a.onmessage=e=>{i(n=e.data),a.terminate(),t(n)})}catch(e){}i(n=f(o,u,c,p))}t(n)}).then(e=>{for(const n in e)r.supports[n]=e[n],r.supports.everything=r.supports.everything&&r.supports[n],"flag"!==n&&(r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&r.supports[n]);var t;r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&!r.supports.flag,r.supports.everything||((t=r.source||{}).concatemoji?a(t.concatemoji):t.wpemoji&&t.twemoji&&(a(t.twemoji),a(t.wpemoji)))});
+//# sourceURL=https://www.powerworld.com/wp-includes/js/wp-emoji-loader.min.js
+</script>
+	
+</body>
+
+</html>
+
+<!-- Performance optimized by Redis Object Cache. Learn more: https://wprediscache.com -->

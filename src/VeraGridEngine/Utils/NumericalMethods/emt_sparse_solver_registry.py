@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_loader import load_sparse_solver_backend_provider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import (
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
     get_sparse_lu_provider_status,
     report_sparse_solver_warning,
     resolve_sparse_lu_provider,

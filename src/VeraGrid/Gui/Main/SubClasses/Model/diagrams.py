@@ -14,7 +14,8 @@ import shiboken6
 from PySide6 import QtGui, QtWidgets, QtCore
 
 import VeraGridEngine.Devices.Diagrams.palettes as palettes
-from VeraGridEngine import ContingencyOperationTypes, MapDiagram
+from VeraGridEngine import ContingencyOperationTypes
+from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent

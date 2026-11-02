@@ -2,11 +2,16 @@
 
 This folder records the evidence used to expand native RMS models and reviewed
 DYR import bindings. Work resumed on 2026-10-21 from **55 reviewed bindings**.
-Current coverage is **118 reviewed bindings** and **155 native catalogue entries**.
+Current coverage is **193/445 reviewed source bindings**, **one documented
+PSS1A-to-IEEEST parameter projection**, **251 pending identifiers** and **182
+native catalogue entries**. The projection is tracked separately because
+PSS/E provides no direct PSS1A DYR record.
 A downloaded specification, a native template and an activated import binding
 are three different completion states.
 
 - [Detailed continuation handoff](HANDOFF.md): user requirements, architecture, exact current checkpoint, validation, Git state and AC6C/AC6C2 research to resume.
+- [Implementation plan](IMPLEMENTATION_PLAN.md): ordered model batches, affected code and evidence required to promote source bindings.
+- [Two-stage brushless excitation](TWO_STAGE_BRUSHLESS_EXCITATION.md): AC6C/AC6C2 equations, source release and limiter distinctions.
 - [Complete coverage ledger](MODEL_COVERAGE.csv): all 445 source identifiers and live per-profile schema/binding status.
 - [Rational filter controls](RATIONAL_FILTER_CONTROLS.md): IVOST electrical-power damping, IVOGO load balance and distinct stage limiting.
 - [Parallel-channel excitation](PARALLEL_CHANNEL_EXCITATION.md): bounded output-tracking compensators, active channel selection and moving field capability.
@@ -31,6 +36,8 @@ The supplied model-library PDFs remain under
 layouts for 33.10 and 35.2. Public specifications establish physical equations
 and provide independent checks. Later specifications are not silently applied
 to earlier source formats. A website update date is not a model revision date.
+Downloaded research references and their SHA-256 hashes are listed in
+[SOURCES.md](SOURCES.md).
 
 Native model docstrings describe physics, signals, units, states, limits and
 initialization. Source-specific identifiers, release differences and research

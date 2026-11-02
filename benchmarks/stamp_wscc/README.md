@@ -11,6 +11,10 @@ and compare newly computed VeraGrid modes with STAMP's exported CSV.
 |---|---|
 | `run_rms.py` | Loads the 88-state RMS grid, initializes its dynamic network from power flow, calculates eigenvalues, matches all STAMP RMS modes, and times the dense eigensolver. |
 | `run_emt.py` | Loads the nonlinear EMT grid, solves one 50 Hz orbit (with optional Newton shooting), calculates Floquet exponents, and matches a selected rightmost subset with the STAMP RMS modes. |
+| `benchmark_stamp_time_series.m` | Builds the STAMP nonlinear Simulink model, runs a Load-1 step, and records a warmed simulation trajectory and three timings. |
+| `run_time_series.py` | Runs the equivalent load step with the VeraGrid RMS model and records its trajectory and timing. |
+| `benchmark_multivac_time_series.sh` | Slurm job that runs both implementations sequentially on the same Multivac node. |
+| `compare_time_series.py` | Checks the saved per-unit speed trajectories and prints timing and error summaries. |
 | `plot_spectrum.py` | Plots the saved nonlinear EMT result against STAMP RMS with a full-mode panel and a rightmost-mode zoom. |
 | `generate_fixtures.py` | Authoring script to export the grids into the neighboring `STAMP_Public/veragrid_stamp/data/`, copy them here, and copy the STAMP CSV. |
 | `src/tests/data/stamp_wscc/` | Committed input grids, STAMP eigenvalue and runtime CSVs, and the corrected nonlinear EMT periodic state. This is input storage, not a pytest suite. |
@@ -25,6 +29,81 @@ VERAGRID_EMT_INIT_CACHE_DIR=/tmp/veragrid-emt-init \
 VERAGRID_JIT_CACHE_DIR=/tmp/veragrid-jit \
 python3 benchmarks/stamp_wscc/run_emt.py --iterations 0
 ```
+
+For the WSCC time-series comparison, stage this VeraGrid checkout and the
+neighboring `STAMP_Public` checkout on Multivac, set `BENCH_STAGE` to the
+staged VeraGrid directory, then submit
+`sbatch benchmarks/stamp_wscc/benchmark_multivac_time_series.sh` from that
+directory. The job requires MATLAB/Simulink 2025b on `cetus`, Python 3.12,
+the VeraGrid dependencies in
+`$HOME/venvs/veragrid-benchmark/lib/python3.12/site-packages`, and `fmpy`
+either there or in `$BENCH_STAGE/vendor`. Its output directory is
+`$BENCH_STAGE/results`. Set `BENCH_ONLY_VERAGRID=1` when resubmitting just
+the VeraGrid half after a completed STAMP run.
+
+The time-series event is a 1% increase in Load-1 conductance at 0.01 s, with
+a 0.3 s simulation interval. STAMP applies a parallel resistance step with
+`DR=0.01`; VeraGrid updates `Load1.G0` to 1.01 times its initialized value.
+Both use a fixed `1e-5 s` integration step and record the SG1 speed. STAMP's
+Simulink solver is explicit `ode1`; VeraGrid uses implicit backward Euler with
+Newton tolerance `1e-8` by default and at most 100 iterations. These are different
+solvers, so their elapsed times reflect the stated implementations and are not
+a matched-solver speed ratio. STAMP records three timed simulations after an
+untimed warm-up with Fast Restart; VeraGrid currently records one simulation.
+The STAMP model build and first Simulink compilation are excluded from the
+timed samples. VeraGrid's power flow, dynamic setup, and event creation are
+reported separately from its simulation time.
+
+### Recorded Multivac result (2026-10-28)
+
+Both simulations ran on `cetus` with one requested CPU and one thread for
+MATLAB/BLAS. STAMP ran in Slurm job `82605`; the VeraGrid portion was rerun in
+job `82607` at Newton tolerance `1e-9` after correcting the remote Python environment. The STAMP setup
+took 349.266 s. Its three timed simulations took 29.231, 13.328, and 12.576 s
+(median **13.328 s**). VeraGrid setup took 17.396 s and its one simulation took
+**128.156 s**. The simulation-only time ratio is **9.616** for
+VeraGrid/STAMP median with these different solvers and timing sample counts.
+The first timed STAMP run is noticeably slower than the other two despite the
+untimed warm-up; all three samples are retained.
+
+STAMP exported SG1 speed in electrical rad/s. The saved STAMP trajectory is
+converted to per unit by dividing by `2*pi*50`, as the MATLAB runner now does.
+At STAMP's 0.1 ms output times, VeraGrid's per-unit SG1 speed has an RMSE of
+`7.43e-8 pu` and maximum absolute difference of `1.82e-7 pu`. Both traces
+start at 1 pu and end near 0.999926 pu. The saved CSV files are in
+`results/multivac_time_series/`; rerun the summary with:
+
+```bash
+python3 benchmarks/stamp_wscc/compare_time_series.py
+```
+
+The recorded timing excludes STAMP model generation and first Simulink
+compilation, and excludes VeraGrid power flow and event setup. It therefore
+describes repeated simulation cost, not end-to-end time. STAMP uses explicit
+Euler and VeraGrid uses implicit backward Euler; the result does not isolate
+framework overhead from the cost of the numerical method.
+
+### Newton tolerance sensitivity (same node, 2026-10-28)
+
+The VeraGrid runner accepts `--tolerance` for its Newton residual stopping
+test. These additional runs used the same `cetus` node, event, solver, and
+`1e-5 s` step. The `1e-8` and `1e-6` runs were Slurm jobs `82609` and `82608`,
+respectively. Errors are against STAMP SG1 speed after unit conversion.
+
+| VeraGrid Newton tolerance | Simulation time | SG1 speed RMSE | Maximum error |
+|---:|---:|---:|---:|
+| `1e-9` | 128.156 s | `7.43e-8 pu` | `1.82e-7 pu` |
+| `1e-8` | 121.357 s | `7.43e-8 pu` | `1.82e-7 pu` |
+| `1e-6` | 35.487 s | `3.66e-5 pu` | `6.78e-5 pu` |
+
+The `1e-8` and `1e-9` VeraGrid traces differ by at most `3.35e-14 pu`.
+The `1e-6` run is fast because it accepts an inaccurate response to this small
+disturbance; it should not be used for the trajectory comparison. At `1e-8`,
+the simulation-only time ratio to STAMP's median is **9.106**. STAMP `ode1`
+has no Newton or absolute/relative error tolerance, so no VeraGrid Newton
+threshold makes the solvers numerically equivalent. A matched-solver timing
+comparison would require another solver implementation or a common reference
+trajectory at finer step sizes.
 
 Set `MEASURE_TIME = True` near the top of `run_rms.py` to print initialization
 plus matrix construction time and the median of 20 warmed dense eigenvalue

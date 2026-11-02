@@ -2436,6 +2436,12 @@ def normalize_single_bus_rms_root_contract(mdl1: Block, mdl2: Block) -> None:
 
     normalize_rms_root_contract(mdl2=mdl2, var_mapping=var_mapping)
 
+    # ElmSvs uses this local bus voltage when no remote measurement is exported.
+    # Keep its persisted contract UID aligned with the connected bus variable.
+    if (vm_bus is not None
+            and mdl2.dynamic_model_contract.dgs_elmsvs_runtime_adapter):
+        mdl2.dynamic_model_contract.dgs_elmsvs_remote_voltage_var_uid = vm_bus.uid
+
 def connect_line_phasor_rms_from(mdl1: Block, mdl2: Block, var_factory:VarFactory):
     """
     Connect phasor RMS models for the 'from' end of a line.

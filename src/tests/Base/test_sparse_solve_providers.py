@@ -18,7 +18,7 @@ from VeraGridEngine.basic_structures import CscMat, Vec
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackend
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackend, SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.NumericalMethods.sparse_solve import (
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
     CluLinearSolver,
     SparseProviderLinearSolver,
     clu_linsolver,

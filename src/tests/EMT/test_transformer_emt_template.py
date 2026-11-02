@@ -69,7 +69,6 @@ def test_series_transformer_matches_static_fixed_tap(
         tap_module=np.array((tap_module,)), vtap_f=np.ones(1), vtap_t=np.ones(1),
         tap_angle=np.zeros(1), Cf=csc_matrix(np.array(((1.0, 0.0),))),
         Ct=csc_matrix(np.array(((0.0, 1.0),))), Yshunt_bus=np.zeros(2, dtype=complex),
-        conn=np.zeros(1, dtype=int), seq=1,
     )
     static_voltages: np.ndarray = np.array((voltage_from, voltage_to))
     np.testing.assert_allclose(static.Yf @ static_voltages, np.array((expected_from,)), rtol=1e-10, atol=1e-12)

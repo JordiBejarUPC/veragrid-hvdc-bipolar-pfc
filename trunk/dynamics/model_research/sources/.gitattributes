@@ -2,3 +2,7 @@
 *.html -text -diff
 # SVG references are also original downloaded evidence.
 *.svg -text -diff
+# PDFs are archived source bytes, even when their streams resemble text.
+*.pdf -text -diff
+# Reader snapshots retain the bytes served by the retrieval proxy.
+*_reader_snapshot.txt -text -diff

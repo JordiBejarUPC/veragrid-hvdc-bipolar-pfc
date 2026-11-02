@@ -333,6 +333,20 @@ def get_solver_forced_event_time(
 
     next_time: float | None = boundary_updater.get_next_forced_event_time(float(t_prev), float(t_target))
 
+    # An event already accepted at the previous boundary can appear up to a
+    # fraction of a nanosecond above t_prev when the event clock and solver grid
+    # use different floating-point recurrences.
+    # Integrating that near-zero interval leaves rotating states unable to
+    # advance at floating-point precision and makes Newton stall. Ask for the
+    # next event after the coincident boundary instead.
+    coincidence_tol = 1.0e-9
+    if next_time is not None and next_time <= float(t_prev) + coincidence_tol:
+        next_time = boundary_updater.get_next_forced_event_time(
+            float(t_prev) + coincidence_tol, float(t_target),
+        )
+        if next_time is not None and next_time <= float(t_prev) + coincidence_tol:
+            next_time = None
+
     if next_time is None:
         return None
     else:

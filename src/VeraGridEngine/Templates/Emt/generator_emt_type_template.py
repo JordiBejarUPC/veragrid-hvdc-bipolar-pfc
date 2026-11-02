@@ -352,9 +352,9 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
             i_B - (i_d * sym.sin(theta - 2 * np.pi / 3) + i_q * sym.cos(theta - 2 * np.pi / 3) + i_0),
             i_C - (i_d * sym.sin(theta + 2 * np.pi / 3) + i_q * sym.cos(theta + 2 * np.pi / 3) + i_0),
 
-            Te - (3 / 2) * (psi_q * i_d - psi_d * i_q),
-            Pe - (i_A * inputs[0] + i_B * inputs[1] + i_C * inputs[2]),
-            Qe - (1 / np.sqrt(3)) * ((inputs[0] - inputs[1]) * i_C +
+            Te - (1 / 2) * (psi_q * i_d - psi_d * i_q),
+            Pe - (i_A * inputs[0] + i_B * inputs[1] + i_C * inputs[2]) / 3,
+            Qe - (1 / (3 * np.sqrt(3))) * ((inputs[0] - inputs[1]) * i_C +
                                      (inputs[1] - inputs[2]) * i_A +
                                      (inputs[2] - inputs[0]) * i_B),
             Pe - Pm,
@@ -478,12 +478,12 @@ def get_simple_generator_emt_template(vf: VarFactory, name: str = "simple_emt_ty
         i_f: (psi_d + (Lmd + La) * i_d) / Lmd,
         psi_f: (Lmd + Lf) * i_f - Lmd * i_d,
 
-        Pe: (i_A * inputs[0] + i_B * inputs[1] + i_C * inputs[2]),
-        Qe: (1 / np.sqrt(3)) * ((inputs[0] - inputs[1]) * i_C +
+        Pe: (i_A * inputs[0] + i_B * inputs[1] + i_C * inputs[2]) / 3,
+        Qe: (1 / (3 * np.sqrt(3))) * ((inputs[0] - inputs[1]) * i_C +
                                      (inputs[1] - inputs[2]) * i_A +
                                      (inputs[2] - inputs[0]) * i_B),
 
-        Te: (3 / 2) * (psi_q * i_d - psi_d * i_q),
+        Te: (1 / 2) * (psi_q * i_d - psi_d * i_q),
         Pm: Pe,
 
 
@@ -747,9 +747,9 @@ def get_generator_emt_type_template(vf: VarFactory, name: str = "emt_type_genera
 
             # 6. Mechanical and Power Relations
             w_elec - (0.5 * p_poles) * w_mec,
-            Te - (3 / 2) * (psi_q * i_d - psi_d * i_q),
-            Pe - (inputs[0] * i_A + inputs[1] * i_B + inputs[2] * i_C),
-            Qe - (1 / np.sqrt(3)) * (
+            Te - (1 / 2) * (psi_q * i_d - psi_d * i_q),
+            Pe - (inputs[0] * i_A + inputs[1] * i_B + inputs[2] * i_C) / 3,
+            Qe - (1 / (3 * np.sqrt(3))) * (
                         (inputs[0] - inputs[1]) * i_C + (inputs[1] - inputs[2]) * i_A + (inputs[2] - inputs[0]) * i_B),
 
             Pe - Pm,
@@ -943,7 +943,7 @@ def get_generator_emt_type_template(vf: VarFactory, name: str = "emt_type_genera
         psi_q1: -Mqq1 * i_q, psi_q2: -Mqq2 * i_q, psi_q3: -Mqq3 * i_q,
 
         # Initial mechanical torque to match electrical torque
-        Te: (3 / 2) * (psi_q * i_d - psi_d * i_q),
+        Te: (1 / 2) * (psi_q * i_d - psi_d * i_q),
         Pm: Pe,
     }
 
@@ -1059,9 +1059,9 @@ def get_generator_sauer_pai_type_emt_template(vf: VarFactory, name: str = "sauer
         0 = psi_q + xqpp*i_q + gamma_q1*e_dp - (1 - gamma_q1)*psi_pp_q
         0 = psi_0 + x0*i_0
 
-    Terminal powers (abc domain):
-        p_e = v_A*i_A + v_B*i_B + v_C*i_C
-        q_e = 1/sqrt(3) * [(v_A-v_B)i_C + (v_B-v_C)i_A + (v_C-v_A)i_B]
+    Terminal powers (abc domain, on the system three-phase power base):
+        p_e = (v_A*i_A + v_B*i_B + v_C*i_C) / 3
+        q_e = [(v_A-v_B)i_C + (v_B-v_C)i_A + (v_C-v_A)i_B] / (3*sqrt(3))
 
     Assumptions
     -----------

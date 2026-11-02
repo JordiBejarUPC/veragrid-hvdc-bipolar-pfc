@@ -1,14 +1,14 @@
-# PowerSimulationsDynamics.jl small-signal benchmarks
+# PowerSimulationsDynamics.jl RMS benchmarks
 
-This benchmark compares VeraGrid RMS small-signal eigenvalues with saved
-results from `PowerSimulationsDynamics.jl`, using equivalent component models,
-network data, and operating points. `PowerSystems.jl` supplies the Julia data
-model; the dynamic analysis itself is performed by
+These benchmarks compare VeraGrid RMS small-signal eigenvalues and time series
+with saved results from `PowerSimulationsDynamics.jl`, using equivalent
+component models, network data, and operating points. `PowerSystems.jl`
+supplies the Julia data model; the dynamic analysis itself is performed by
 `PowerSimulationsDynamics.jl`.
 
 The benchmark does not start Julia. It loads committed `.veragrid` models,
-runs a fresh VeraGrid power flow and RMS small-signal analysis, then compares
-the calculated modes with Julia CSV reference results.
+runs a fresh VeraGrid power flow and RMS analysis, then compares the calculated
+modes or event trajectories with Julia CSV reference results.
 
 ## Cases and files
 
@@ -24,6 +24,92 @@ repository's shared input-data location; these files are not pytest tests.
 Each case has a `.veragrid` model and a `<case>_eigenvalues.csv` Julia
 reference. `julia_small_signal_timings.csv` contains the source repo's raw
 Julia timing samples. The executable benchmark is `run_small_signal.py`.
+
+## RMS time series
+
+`run_rms_time_series.py` compares the 2 bus, 3 bus, IEEE 9, and WECC 240 models
+against saved PowerSimulationsDynamics.jl event trajectories. At 1 second it
+changes the 2 bus generator mechanical torque to 0.55, the 3 bus generator
+`P_ref` to 0.85, the IEEE 9 generator `P_ref` to 0.78, or trips WECC line
+`1101_1401_1`. The observed quantities are respectively generator rotor angle,
+bus 102 voltage magnitude, bus 5 voltage magnitude, and WECC bus 1101 voltage
+magnitude. The runner interpolates VeraGrid results to the Julia
+reference timestamps and reports RMSE and maximum absolute error. It also
+reports model and power flow setup, RMS problem construction, and integration
+time separately. It displays the saved Julia after-first-run build, compilation,
+and compute times alongside those local measurements, including an observed
+integration time ratio. The Julia and VeraGrid runs use different solvers,
+step sizes, and environments, so the ratio is descriptive rather than a
+controlled speed comparison. The optional summary CSV includes both sets of
+timings and the ratio.
+
+```bash
+PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py
+PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py \
+  --case 3_bus --output /tmp/powersystems_rms.csv \
+  --trajectory-dir /tmp/powersystems_rms_trajectories
+```
+
+The committed `<case>_rms_time_series.csv` files are the Julia reference
+trajectories from `results/benchmarks/powersystems_<case>_time_series.csv` in
+the sibling `power systems julia` checkout. Its
+`scripts/benchmark_powersystems_time_domain.jl` uses Sundials IDA with a
+0.02 second output interval for the 2 and 3 bus cases and 0.01 second for
+IEEE 9 and WECC 240. VeraGrid uses fixed step Backward Euler at 0.0005 seconds
+for 2 bus, 0.001 seconds for 3 bus and IEEE 9, and 0.01 seconds for WECC 240.
+Numerical tolerances are 1e-10 for 2 and 3 bus and 1e-6 for IEEE 9 and
+WECC 240. The reference solver and VeraGrid integrator
+are different, so trajectory error includes integration differences.
+To try an IDA-style weighted Newton correction stopping test in VeraGrid,
+select `--newton-convergence ida-weighted`. This corresponds to
+`RmsOptions(use_weighted_newton_correction=True,
+weighted_newton_absolute_tolerance=1e-6,
+weighted_newton_relative_tolerance=1e-3)`. The default remains the existing
+absolute residual test. This option applies to the `PowerBalance` Backward
+Euler solver; it changes Newton convergence, not the fixed-step integration
+method or its lack of IDA's local error control.
+
+```bash
+PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py \
+  --case wecc_240 --newton-convergence ida-weighted
+```
+
+In the WECC 240 run, weighted correction convergence gave `5.20635e-5` p.u.
+trajectory RMSE and `795.52 s` integration time. The earlier residual-rule
+run gave `5.20634e-5` p.u. RMSE and `435.47 s` integration time. These are
+separate local runs, so their runtime difference is indicative; the weighted
+test did not improve the observed trajectory error and took longer here.
+
+Use `--rms-tolerance` to test a different absolute residual threshold while
+keeping the residual-based Newton rule. The value also controls VeraGrid's
+initial algebraic projection.
+
+```bash
+PYTHONPATH=src .venv/bin/python benchmarks/powersystems_julia/run_rms_time_series.py \
+  --case wecc_240 --newton-convergence residual --rms-tolerance 1e-4
+```
+
+In one local WECC run at `1e-4`, integration took `124.46 s` and the bus 1101
+trajectory RMSE against Julia was `3.81154e-4` p.u. Compared with the earlier
+`1e-6` residual run (`435.47 s`, `5.20634e-5` p.u.), integration was about
+`3.50x` faster and RMSE about `7.32x` larger. The error increase occurred
+after the line trip: pre-trip RMSE stayed near `1.98e-7` p.u. The final bus
+voltage change was `-6.14e-4` p.u. at `1e-4`, versus `-1.08e-3` p.u. in both
+the Julia reference and VeraGrid's `1e-6` run. Thus `1e-4` materially
+under-resolves this disturbance despite reporting convergence.
+`julia_rms_time_series_timings.csv` is copied from
+`results/benchmarks/powersystems_time_domain_timings.csv` in the sibling
+checkout. The first Julia repetition includes JIT compilation; the runner
+uses repetition 2 as its after-first-run timing reference.
+The WECC 240 trajectory comes from the sibling checkout's
+`results/wecc_240/time_series.csv`, produced by `scripts/run_wecc_240.jl`.
+Its Julia timings were measured separately with `measure_wecc_julia.jl` on the
+same 20 second line trip, using two sequential repetitions and temporary
+simulation output directories. The second repetition is the displayed timing.
+In one local run, the WECC trajectory comparison covered 2,001 samples and
+gave `5.20634e-5` p.u. RMSE and `1.84318e-4` p.u. maximum absolute error.
+The measured integration times were `435.47 s` for VeraGrid and `19.0482 s`
+for Julia's second repetition; these are observed times for different solvers.
 
 ## Run
 

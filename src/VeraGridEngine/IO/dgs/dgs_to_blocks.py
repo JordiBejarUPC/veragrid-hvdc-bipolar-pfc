@@ -2563,6 +2563,11 @@ class DgsExpressionParser(ast.NodeVisitor):
         else:
             pass
 
+        if (name == 'lapprox' and self.block_name == 'VDL' and len(args) == 2
+                and isinstance(node.args[1], ast.Name)
+                and node.args[1].id in {'oarray_vdl', 'array_vdl'}):
+            # Missing WECC VDL curves: leave the downstream Imax limit active.
+            return Const(1e6)
         if name in {'inc', 'reset', 'lapprox', 'vardef'}:
             raise UnsupportedDgsExpression(f"Unsupported PowerFactory helper '{name}'")
 

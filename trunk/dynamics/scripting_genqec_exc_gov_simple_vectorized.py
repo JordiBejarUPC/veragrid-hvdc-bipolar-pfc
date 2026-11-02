@@ -11,7 +11,7 @@ from matplotlib import pyplot as plt
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_vectorized import BackEulerImplicitIntegrationVec
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Templates.Rms.line_rms_template import get_line_rms_template
 from VeraGridEngine.Templates.Rms.load_rms_template import get_load_rms_template
 from VeraGridEngine.Templates.Rms.genrow_rms_template import get_genrow_rms_template
@@ -235,7 +235,7 @@ problem.set_events_group(events_group)
 problem.reset_boundary_update_state(0.0)
 
 
-solver = BackEulerImplicitIntegrationVec(
+solver = BackEulerImplicitIntegration(
     problem=problem,
     t0=0,
     t_end=options.simulation_time,
@@ -368,5 +368,4 @@ plt.xlim([0, xlim])
 plt.grid(True)
 plt.tight_layout()
 plt.show(block=False)
-
 

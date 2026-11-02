@@ -1065,6 +1065,9 @@ def test_transformer_equivalent_circuit_keys_receive_only_derived_values() -> No
         leakage_l_secondary + magnetizing_l_secondary,
     )
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.transformer_mutual_inductance_pu_s), mutual_inductance)
+    l1 = _const_value(problem_mapping, block, ParamPowerFlowReferenceType.transformer_winding1_inductance_pu_s)
+    m12 = _const_value(problem_mapping, block, ParamPowerFlowReferenceType.transformer_mutual_inductance_pu_s)
+    assert np.isclose(l1 - total_ratio * m12, leakage_l_primary, rtol=1e-8, atol=1e-10)
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.transformer_magnetizing_conductance_pu), 0.001)
     assert len(problem_mapping) == 6
 

@@ -73,14 +73,16 @@ class SelfFeedbackExciterParameters:
 
 
 def build_self_feedback_exciter(vf: VarFactory, name: str, bridge: ExcitationBridgeDynamics,
-                                parameters: SelfFeedbackExciterParameters | None = None) -> RmsModelTemplate:
+                                parameters: SelfFeedbackExciterParameters | None = None,
+                                expose_reference_feedback: bool = False) -> RmsModelTemplate:
     """Assemble reference gates, moving regulator limits and delivered-field feedback.
 
     :param vf: Shared native symbolic factory.
     :param name: Unique controller label.
     :param bridge: Explicit firing-control realization.
     :param parameters: Physical coefficients or construction defaults.
-    :return: Six-input controller with field and four pre-gate inspection outputs.
+    :param expose_reference_feedback: Add the gate-selected reference output used by UEL2C/ST7C.
+    :return: Six-input controller with field and gate-stage outputs.
     :raises ValueError: Invalid coefficients, improper phase compensation or selections.
     """
     p: SelfFeedbackExciterParameters = SelfFeedbackExciterParameters() if parameters is None else parameters
@@ -133,7 +135,8 @@ def build_self_feedback_exciter(vf: VarFactory, name: str, bridge: ExcitationBri
     pre_minimum_reference: Var = c.algebraic('PreMinimumReferencePu',sym.min(summed,maximum) if p.maximum_location == ExcitationLimiterLocation.REFERENCE_GATE else summed,selected_reference0)
     selected_reference: Expr = sym.max(pre_minimum_reference,minimum) if p.minimum_location == ExcitationLimiterLocation.REFERENCE_GATE else pre_minimum_reference
     selected_reference = sym.hard_sat(selected_reference,vmin,vmax)
-    error: Expr = selected_reference+supplement-shaped
+    reference_feedback: Var = c.algebraic('VrefFbsPu',selected_reference,selected_reference0)
+    error: Expr = reference_feedback+supplement-shaped
     # Capability feedback uses two independent coefficients before phase compensation.
     lower: Expr = terminal*vrmin-kh*feedback
     upper: Expr = terminal*vrmax-kl*feedback
@@ -151,5 +154,10 @@ def build_self_feedback_exciter(vf: VarFactory, name: str, bridge: ExcitationBri
     c.block.algebraic_vars.append(field)
     c.block.algebraic_eqs.append(field-delivered)
     c.block.init_eqs[field] = field0
-    return c.finish((field,pre_maximum_reference,pre_minimum_reference,pre_maximum_output,pre_minimum_output),
+    outputs: tuple[Var, ...] = (field,pre_maximum_reference,pre_minimum_reference,pre_maximum_output,pre_minimum_output)
+    if expose_reference_feedback:
+        outputs = outputs+(reference_feedback,)
+    else:
+        pass
+    return c.finish(outputs,
         'Static excitation with selected reference gates and delivered-field feedback')

@@ -1,5 +1,44 @@
 # PID rotating and compound-source excitation families
 
+## ST9C source-to-template boundary
+
+PSS/E 35.2 Model Library §6.84 provides four ICONs and 18 CONs. Its ICON
+notes allow OEL, UEL and SCL values 1–3 but describe only positions (a) and
+(b); SW1 selects terminal-fed or independent power source. IEEE 421.5-2016
+Figure 29 and the archived MathWorks ST9C reference describe the compound
+potential source and limiter ports. The native builder calculates the compound
+source from live real/imaginary terminal voltage and current ports and accepts
+all 18 independent physical coefficients, replacing the former fixed 0.8 pu
+current seed. The restricted PSS/E 35.2 binding converts THETAP from degrees,
+supports both SW1 source positions, connects machine phasors and the optional
+stabilizer, and seeds field voltage and loaded supply from the solved point.
+The limiter ICONs are retained, but the OEL/UEL takeover gates are not in the
+native graph; assignments with separate OEL or UEL models are rejected. The
+direct schema remains unavailable in 33, 34 and 36. No source-trajectory
+comparison is claimed. Do not map ST9C to another compound exciter as a
+substitute.
+
+## AC8BBU2 source layout and implementation gate
+
+PSS/E 35.2 Model Library §6.12 documents AC8BBU2 as a Basler DECS-250
+`USRMDL` with allocation `4,0,5,35,7,9`: five ICONs, 35 ordered CONs, seven
+states and nine VARs. The reviewed 35.2 parser schema preserves that header,
+the source field order, and the outer-loop bus selector. Parser tests reject
+allocation changes and keep profiles 33, 34 and 36 gated. The supplied sheet
+lists state/VAR labels and selector meanings but does not provide the exciter
+equations or a control diagram. The model therefore remains unbound; AC8B or
+another rotating exciter is not used as a substitute.
+
+The archived Figure 29 subdiagrams make the replacement contract explicit.
+For SW1=A, `VE = |KP∠THETAP · VT + j·(KI + KP∠THETAP·XL)·IT|`; for SW1=B,
+the source is the independent `KP` supply. The native builder now evaluates
+the SW1=A expression from the four live phasor inputs. Rectifier output is the lesser of
+`VBMAX` and `VE·FEX(KC·IFD/VE)`. The control diagram has the filtered derivative
+`TCD·s/(1+TBD·s)` with ±ZA deadband, summation point signals, separate HV/ LV
+takeover gates, a shared UEL/AVR integrator with `1/TAUEL` or `1/TA` rate, and
+the `KAS/(1+TAS·s)` converter stage. This defines why the existing graph needs
+a native replacement rather than an importer-only connection patch.
+
 Reviewed on 2026-10-21. This note covers twenty-three additional exciter bindings.
 Current overall coverage is **104/445 reviewed identifiers**, with **149 native
 catalogue entries**. These counts include restricted bindings, not every
@@ -428,14 +467,51 @@ for all three. No broad regression or source-runtime comparison was performed.
 
 ### AC3C contract conflict remains unresolved
 
-The supplied 35.2 section 6.3 lists **28 constants**, adding KPA/KIA/KDA/TDA and
-VPIDMAX/VPIDMIN after the original 22. Its record example still ends at `J+21`
-and its state table only describes five states. This is insufficient evidence
-to choose a runtime layout or infer a PID realization. AC3C remains retained and
-unreviewed in the coverage ledger; it is not treated as an AC1C/AC2C alias.
+The supplied 35.2 section 6.3 parameter table and block diagram include **28
+constants**, adding KPA/KIA/KDA/TDA and VPIDMAX/VPIDMIN after the original 22.
+Its record example still ends at `J+21`, and its state table only describes five
+states. The 35.2 parser now preserves both the 28-CON table layout and the
+22-CON sample layout; this does not determine which PID configuration PSS/E
+executes or how its states are allocated. The DYR source binding remains
+pending until an independent release source resolves that discrepancy and the
+PID state realization. No 33/34/36 layout is inferred, and AC3C is not treated
+as an AC1C/AC2C alias. PSCAD's 2016 AC exciter
+reference independently describes AC3C as AC3A with added limiter connections
+and a PID controller; it does not establish PSS/E's DYR constant count.
+The native AC3C catalogue graph follows the 35.2 plotted PID/lead-lag and
+limiter locations while reusing ESAC3A's rotating-field equations. Its seven
+memories include the five ESAC3A memories plus PID integral and filtered
+derivative memories when derivative action is enabled; that state realization
+is a native interpretation, not a resolution of the PSS/E state table. The
+template is available for direct construction, but source records remain
+rejected pending an authoritative record/state contract.
+
+The archived official MathWorks SM AC3C reference independently confirms the
+PID retrofit path, its position before the lead-lag, separate summation and
+takeover limiter locations, and the shared AC rotating-exciter equations. It
+supports the native graph's physical structure but does not resolve PSS/E's
+`CON(J)..CON(J+21)` example against the 28-entry table, or the five-state table
+against the added PID memories. Source binding remains gated on that PSS/E
+contract rather than treating IEEE-level corroboration as a release correction.
 
 
 ## Independently selected static limiter insertion: ST1C
+
+### ST8C source contract (PSS/E 35.2 §6.83)
+
+The supplied Model Library gives ST8C four ICONs (OEL, UEL, SCL, SW1), 24
+ordered CONs, five states, and one declared VAR, `IFDREF`. The figure contains the
+terminal-voltage filter, voltage PI regulator with `VPIMAX/VPIMIN`, separate
+high/low limiter gates, field-current PI regulator with `VAMAX/VAMIN`,
+controlled-rectifier lag with `VRMAX/VRMIN`, filtered `KF*IFD` feedback, two
+independently loaded potential-source channels, and the rotating field output.
+The SW1 positions select terminal-fed source A or an independent pilot source.
+The notes say limiter ICON values 1 through 3 are accepted, but define only
+positions 1 and 2; position 3 therefore remains unsupported. The native model
+must preserve five memories and must not be aliased to ST9C: ST8C has a
+field-current PI regulator and dual rectifier channels that are absent from
+the ST9C contract. Source binding also requires a sourced host mapping for the
+`IFD` measurement and independent-source input.
 
 The supplied 35.2 sections 6.75 and 6.34 establish the shared physical stages and
 extra OEL selector relative to ESST1A. ST1C has eighteen constants and three
@@ -715,15 +791,29 @@ PSS position 2 is between the input UEL/OEL gates. See
 release contracts, source-unused SCL signals and take-over-controller restrictions.
 
 
-## Next static PID family: ST6B/ST6C research boundary
+## ST6B and ST6C review boundary
 
-The supplied ST6B 33 diagram and 35 constant table agree on sixteen CONs,
-a PID stage and KCI scaling the ILR reference before field-current subtraction.
-The 33 diagram leaves VB as an external available-supply signal without a
-constant in that record. The archived NEPLAN figure is explicitly a modified
-CIM/CGMES variant with extra source/feedback options; those extra parameters
-must not be silently imported into the sixteen-CON record. This binding remains
-pending until its source-specific available-supply convention is established.
+PSS/E 33.10 §6.60 and 35.2 §6.79 agree on the sixteen-CON order, four states,
+and one OEL ICON. The native four-state realization includes the filtered
+KDA/TDA derivative, PI regulator, KG/TG field feedback, KCI/KLR field-current
+limit and the available-supply multiplier. The PSS/E sheets identify the first
+state as sensed terminal voltage and provide no supply-source selector; the
+restricted DYR assembly therefore uses terminal voltage for both sensing and
+VB. This is an explicit PSS/E import restriction: an independent excitation
+supply cannot be selected from these records. PSS/E OEL injection is not yet
+connected, so records accompanied by OEL2C remain unsupported on ST6B. The
+33.10 diagram (section 6.60, page 6-137) places alternate OEL inputs before and
+after an HV gate, then includes a separate LV gate in the field path. The
+current native block does not reproduce those gate selections: its OEL and UEL
+ports enter the summed regulator error, and its PI/output clips are not
+equivalent evidence for the source gates. Import rejects external OEL2C and
+MNLEX1 controllers for ST6B until those gates are implemented. The STABNI
+connected check proves only the solved operating-point residual; UEL/OEL
+disturbance behavior remains unreviewed and should not be counted as a completed
+limiter path. Zero KIA,
+zero TR/TDA/TG, nonpositive KM or negative KFF/KDA remain rejected. The
+archived NEPLAN diagram is a modified CIM/CGMES variant and is not used to add
+parameters to the PSS/E record.
 
 ST6C is now reviewed using independent primary diagrams restoring KG, the
 pre-supply feedback position, current-dependent outer capability and four-way
@@ -751,6 +841,30 @@ numerator time. The shared native stage and three-channel selector are tested
 independently. See [PARALLEL_CHANNEL_EXCITATION.md](PARALLEL_CHANNEL_EXCITATION.md).
 AC6A/ESAC6A's distinct state conventions
 remain separate questions; they are not promoted by this elementary-block result.
+The 35.2 schemas preserve both source records using their explicitly listed
+23-CON tables. AC6A's example record ending at J+20 conflicts with its table
+through J+22. Native five-state AC6A and ESAC6A builders now share the brushless
+field, current-feedback and rectifier equations, while retaining separate
+second-stage memories: AC6A tracks its bounded output and ESAC6A keeps an
+unrestricted lead-lag state before the output clip. The 33.10 ESAC6A/USAC6AU
+diagram and the 35.2 model notes establish the shared chain and this revision
+distinction. Initial DAE residuals and the structural distinction are covered
+by focused tests. AC6A now has a restricted direct 35.2 binding: its 23 CONs
+parameterize the revised realization, and the importer connects terminal
+voltage, actual field current, stabilizer output and the separate additive UEL
+signal. ESAC6A now binds its original downstream output clip through its own
+native builder, with the same reviewed field/PSS/UEL connections. A GENROU
+power-flow equilibrium regression covers ESAC6A; AC6A also passes without
+auxiliary controls and with PSS3B/MNLEX1. External OEL composition remains
+unreviewed. Profiles 33/34 remain unreviewed, and profile 36 remains
+provisional.
+
+The 33.10 USAC6AU diagram also fixes signal placement: UEL adds at the reference
+summer, while the field-current feedback lead-lag subtracts after the bounded
+regulator stage. PAGV2 35.2 Figure 24.38 gives the 2005 bounded lead-lag memory
+equations used by AC6A. Native signal routing follows these placements, while
+the PSS/E 35.2 ESAC6A source diagram supplies its legacy downstream-clip
+realization.
 
 ST5C now has an explicit modern two-ICON binding and shares the reviewed ST5B
 physical kernel. Signed sums do not activate dedicated limiter channels;
@@ -771,3 +885,36 @@ KP=0 unity-supply bypass and the separate -KL*VFE forcing floor are explicit.
 See CASCADED_BRUSHLESS_EXCITATION.md. AC7C now adds explicitly selected
 compound/self-excited power and five takeover points; its ambiguous source KP=0
 rectified-potential case remains declined.
+
+AC9C now has a seven-state native composition and public catalogue entry for
+the terminal-voltage transducer, PID, field-current PI, dual rectifier sources,
+controlled bridge, freewheel path, chopper/thyristor stage and rotating field.
+The two terminal-fed potential-source magnitudes follow PSS/E 35.2 Model
+Library §6.14: phase-shifted `KP*Vt + j*(KI1 + KP*XL)*It` and `KI2*It`; focused
+phasor tests include the documented 0.001 pu floor on the second channel. The
+documented OEL/UEL positions 1 and 2 route to the summation point or downstream
+high/low gates. PSS/E lists selector values 1 through 3 but does not define
+position 3 in its notes; PowerWorld's independent 2016 reference calls it a
+second gate, which is insufficient to assign that meaning to PSS/E. The source
+table describes J+19 as minimum freewheel feedback despite printing the symbol
+`KE`, while J+23 is exciter `KE`; the importer maps those positions directly.
+The restricted 35.2 DYR binding covers both documented power stages, OEL/UEL
+selector positions 1/2, both SW1 sources, and initialization from the solved
+machine field operating point. Chopper initialization evaluates its three
+threshold regions against the implied PI output and seeds the consistent
+branch. Selector position 3, separate external OEL/UEL records, and profiles
+33/34/36 remain unsupported.
+
+ST8C now has a five-state native template and a restricted PSS/E 35.2 direct
+binding. The model uses separate source magnitudes and channel ceilings, with
+each rectifier channel loaded by `KC*IFD/source`; its field voltage is
+`EFD=VA*VB1+VB2`. SW1 positions 1/2 select terminal-derived `y` or `KP`, and
+the current source retains its 0.001 pu floor. Documented OEL/UEL positions
+1/2 are implemented; SCL is accepted as unused for positions 1–3. The source
+manual does not define limiter position 3, so it is rejected. The importer
+connects machine field current and terminal phasors. Focused tests verify the
+native nominal residuals, both SW1 attachments, and the exact 35.2 schema.
+The generic host-equilibrium residual helper does not resolve the machine's
+state-dependent stator phasors, so it is not evidence of a solved imported
+ST8C operating point. Profiles 33/34/36 and source-simulator trajectory
+equivalence remain unverified.

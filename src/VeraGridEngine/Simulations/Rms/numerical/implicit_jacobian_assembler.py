@@ -4,12 +4,17 @@
 # SPDX-License-Identifier: MPL-2.0
 
 """
-Fixed-pattern assembly of the implicit Backward Euler Jacobian.
+Fixed-pattern assembly of implicit Backward Euler and BDF Jacobians.
 
 The Backward Euler Newton matrix of an RMS DAE is::
 
     | I - h*J11   -h*J12 |
     | J21          J22   |
+
+For a semi-explicit BDF residual, the same block pattern gives::
+
+    | c*I - J11   -J12 |
+    | J21          J22 |
 
 The compiled block Jacobians reuse fixed CSC templates, so the packed pattern of
 this matrix does not change between Newton corrections. The assembler builds that
@@ -80,7 +85,7 @@ def _csc_pattern_is_canonical(indptr: np.ndarray, indices: np.ndarray, n_rows: i
 
 class ImplicitJacobianAssembler:
     """
-    Assembler of the Backward Euler implicit Jacobian on a reusable packed CSC pattern.
+    Assembler of implicit DAE Jacobians on a reusable packed CSC pattern.
 
     The block index arrays seen at a pattern build are stored as copies and compared
     element-wise on every call, so an in-place rewrite of a block pattern triggers a
@@ -184,6 +189,35 @@ class ImplicitJacobianAssembler:
         else:
             result = self._assemble_with_scipy(ns, h, j11, j12, j21, j22)
         return result
+
+    def assemble_bdf(self, ns: int, c: float, j11: spmatrix, j12: spmatrix,
+                     j21: spmatrix, j22: spmatrix) -> csc_matrix:
+        """Assemble the semi-explicit DAE Newton matrix for a BDF step.
+
+        The blocks are ``[[c*I - J11, -J12], [J21, J22]]``. ``c`` is the
+        coefficient of the current trial state in the BDF derivative.
+        Existing block-pattern checks and scatter maps are reused.
+        """
+        if self._blocks_are_eligible(ns, j11, j12, j21, j22):
+            ready = self._pattern_matches(j11, j12, j21, j22)
+            if not ready:
+                ready = self._build_pattern(ns, j11, j12, j21, j22)
+            if ready:
+                values = self._values
+                values[self._region] = c * self._base[self._region]
+                values[self._map_j11] = c * self._base[self._map_j11] - j11.data
+                values[self._map_j12] = -j12.data
+                values[self._map_j21] = j21.data
+                values[self._map_j22] = j22.data
+                if not bool(np.any(values[self._region] == 0.0)):
+                    self._fast_assemblies += 1
+                    return csc_matrix((values.copy(), self._indices.copy(),
+                                       self._indptr.copy()), shape=self._shape)
+        self._fallback_assemblies += 1
+        return pack_4_by_4_scipy(
+            (c * sp.eye(ns, format="csc") - j11).tocsc(),
+            -j12, j21, j22,
+        )
 
     def _blocks_are_eligible(self, ns: int, j11: spmatrix, j12: spmatrix, j21: spmatrix, j22: spmatrix) -> bool:
         """

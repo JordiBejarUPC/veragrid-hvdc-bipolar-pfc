@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 
-from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_full_vectorized_numba_comp import BackEulerImplicitIntegrationFullVec
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from trunk.dynamics.small_signal.rms_dynamic_benchmark_common import RmsBenchmarkConfiguration
@@ -435,7 +435,7 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
           f"groups={len(problem.get_category_ad_backend().get_statistics())}")
     problem.reset_boundary_update_state(0.0)
 
-    solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem,
         t0=0.0,
         t_end=event_time,
@@ -458,7 +458,7 @@ def run_ieee14_rms(configuration: RmsBenchmarkConfiguration | None = None) -> tu
     set_veragrid_initial_vector(problem=problem, values=accepted_values)
     problem.init_guess[omega.uid] = float(accepted_values[omega_index]) + event_step
 
-    post_event_solver: BackEulerImplicitIntegrationFullVec = BackEulerImplicitIntegrationFullVec(
+    post_event_solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem,
         t0=event_time,
         t_end=rms_options.simulation_time,
