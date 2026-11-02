@@ -52,6 +52,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
+from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import (
     RmsBusVoltageBoundary,
     build_isolated_bus_voltage_boundaries,
@@ -794,7 +795,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._jbalance_state_template: sp.csc_matrix | None = None
         self._jbalance_template: sp.csc_matrix | None = None
         # The JIT compilers return allocation wrappers with these public call signatures.
-        self._derivative_fn: Callable[[Vec, Vec, Vec, float], Vec] | None = None
+        self._derivative_fn: RmsDerivativeEvaluator | None = None
         self._event_params_fn: Callable[[Vec, float], Vec] | None = None
 
         self._variable_parameters_values: Optional[Vec] = None
@@ -1896,7 +1897,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         timings["Compiler Setup"] = _toc(t0)
 
         t0 = _tic()
-        self._derivative_fn = rms_compiler_all_models.compile_derivative_fn(self._uid2idx_vars)
+        self._derivative_fn = RmsDerivativeEvaluator(self._diff_vars, self._uid2idx_vars)
         timings["SymbolicDerivative"] = _toc(t0)
 
         t0 = _tic()

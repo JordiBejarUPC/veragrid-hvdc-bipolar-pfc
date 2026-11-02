@@ -13,7 +13,7 @@ from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, eval_uid as eval_expr_uid, piecewise,
                                                     get_expression_vars, hard_sat)
-from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVector, SymbolicDerivative, SymbolicJacobian
+from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicParamsVector, SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicSimulationMode,
@@ -47,6 +47,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import RMSCompiler, ProceduralExpressionCompiler
+from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsBackwardEulerAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
     RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
@@ -621,7 +622,7 @@ class RmsProblemDae(RmsProblemTemplate):
         self._manufacturer_native_runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None
 
         # function pointers
-        self._derivative_fn: SymbolicDerivative | None = None
+        self._derivative_fn: RmsDerivativeEvaluator | None = None
         self._event_params_fn: SymbolicParamsVector | None = None
         self._rhs_algeb_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
         self._rhs_state_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
@@ -1735,7 +1736,7 @@ class RmsProblemDae(RmsProblemTemplate):
         timings["Compiler Setup"] = _toc(t0)
 
         t0 = _tic()
-        self._derivative_fn = rms_compiler.compile_derivative_fn(self._uid2idx_vars)
+        self._derivative_fn = RmsDerivativeEvaluator(self._diff_vars, self._uid2idx_vars)
         timings["SymbolicDerivative"] = _toc(t0)
 
         t0 = _tic()
