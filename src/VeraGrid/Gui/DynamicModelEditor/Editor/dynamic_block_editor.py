@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButto
 from PySide6.QtGui import (QDropEvent, QDragEnterEvent, QDragMoveEvent)
 from PySide6.QtCore import Qt, QPointF, Signal
 
-from VeraGridEngine import BlockType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Utils.Symbolic.bus_rms_template import initialize_bus_rms
@@ -55,11 +54,11 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     build_exact_mathematical_block_template,
     load_basic_block_catalog_template,
 )
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockTemplateDescriptor,
     build_procedural_block_catalog_template,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standards_catalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )
@@ -150,7 +149,6 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
-from VeraGridEngine.Utils.SugiyamaLayered.engine import EngineResult
 from VeraGridEngine.Templates.template_definition import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 

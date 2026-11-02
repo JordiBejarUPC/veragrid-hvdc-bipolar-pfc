@@ -24,11 +24,11 @@ from VeraGridEngine.Templates.BasicBlockCatalog import (
     build_exact_mathematical_block_descriptors,
     get_editor_ready_basic_block_catalog_descriptors,
 )
-from VeraGridEngine.Templates.ProceduralLogicCatalog import (
+from VeraGridEngine.Templates.procedural_logic_catalog import (
     ProceduralBlockParameterSpec,
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standards_catalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
     load_international_standard_template,
 )

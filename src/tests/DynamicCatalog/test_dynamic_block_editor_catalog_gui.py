@@ -31,7 +31,7 @@ from VeraGridEngine.Templates.BasicBlockCatalog import get_editor_ready_basic_bl
 from VeraGridEngine.Templates.ProceduralLogicCatalog import (
     ProceduralBlockTemplateDescriptor,
 )
-from VeraGridEngine.Templates.InternationalStandardsCatalog.international_standards_catalog import (
+from VeraGridEngine.Templates.international_standards_catalog import (
     InternationalStandardTemplateDescriptor,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
