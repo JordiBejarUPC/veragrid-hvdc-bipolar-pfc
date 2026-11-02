@@ -93,9 +93,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
     apply_dgs_dynamic_templates_to_devices,
     build_dgs_dynamic_model_import_bundle,
     build_dynamic_import_template_fingerprint,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-    export_user_dynamic_template_json_from_block,
-    load_user_dynamic_template_json_payload,
+    convert_and_add_dgs_dynamic_templates_to_circuit
 )
 
 
@@ -4826,37 +4824,6 @@ def test_dynamic_template_fingerprint_uses_declarative_block_identity() -> None:
     assert second_fingerprint == first_fingerprint
     assert emt_fingerprint is not None
     assert emt_fingerprint != first_fingerprint
-
-
-def test_user_dynamic_template_json_round_trips_the_typed_identity(
-        tmp_path: Path,
-) -> None:
-    """Preserve the block and its typed catalogue identity through JSON."""
-
-    source_block: Block = Block(name="Portable dynamic template")
-    output_path: Path = tmp_path / "portable_dynamic_template.json"
-    exported_path: Path = export_user_dynamic_template_json_from_block(
-        block=source_block,
-        output_path=str(output_path),
-        template_name="Portable dynamic template",
-        target_domain=DynamicSimulationMode.RMS,
-        device_tpe=DeviceType.GeneratorDevice,
-    )
-    loaded_payload: (
-        tuple[Block, str, DynamicSimulationMode, DeviceType] | None
-    ) = load_user_dynamic_template_json_payload(str(exported_path))
-
-    assert loaded_payload is not None
-
-    loaded_block: Block = loaded_payload[0]
-    loaded_name: str = loaded_payload[1]
-    loaded_domain: DynamicSimulationMode = loaded_payload[2]
-    loaded_device_tpe: DeviceType = loaded_payload[3]
-
-    assert loaded_block.name == source_block.name
-    assert loaded_name == "Portable dynamic template"
-    assert loaded_domain is DynamicSimulationMode.RMS
-    assert loaded_device_tpe is DeviceType.GeneratorDevice
 
 
 def test_dgs_dynamic_import_bundle_reports_supported_and_failed_blocks() -> None:

@@ -8532,7 +8532,7 @@ def dgs_to_circuit(path: str,
             if use_complete_models_for_injections:
                 imported_template_ids = {
                     id(template) for template in dgs_dyn_parser.conversion_result.templates_by_root_dgs_id.values()
-                    if isinstance(template, RmsModelTemplate)
+
                 }
                 missing_dgs_models = [
                     host.name for host in complete_injection_hosts
