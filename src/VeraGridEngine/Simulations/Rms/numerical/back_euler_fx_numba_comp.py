@@ -341,19 +341,19 @@ class BackEulerImplicitIntegration:
 
                             # Preserve the first Newton system before its residual
                             # is reused or its correction changes the candidate.
-                            if not linear_system_saved:
-                                sp.save_npz("J_for_benchmark_ieee14_RMS.npz", Jf.tocsc())
-                                np.savez(
-                                    "F_for_benchmark_ieee14_RMS.npz",
-                                    F=-rhs,
-                                    res=rhs,
-                                    reference_column=(
-                                        reference_column if reference_column is not None else -1
-                                    ),
-                                )
-                                linear_system_saved = True
-                            else:
-                                pass
+                            # if not linear_system_saved:
+                            #     sp.save_npz("J_for_benchmark_ieee14_RMS.npz", Jf.tocsc())
+                            #     np.savez(
+                            #         "F_for_benchmark_ieee14_RMS.npz",
+                            #         F=-rhs,
+                            #         res=rhs,
+                            #         reference_column=(
+                            #             reference_column if reference_column is not None else -1
+                            #         ),
+                            #     )
+                            #     linear_system_saved = True
+                            # else:
+                            #     pass
 
                             # Exclude one-time export I/O from linear solve timings.
                             linear_start = time.time()
