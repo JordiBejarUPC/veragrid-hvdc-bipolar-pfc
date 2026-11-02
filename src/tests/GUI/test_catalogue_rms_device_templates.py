@@ -102,9 +102,11 @@ def test_catalogue_hvdc_controls_survive_save_reload_and_insertion(
     assert roundtrip_block(template.block).modal_template_config == expected_config
     # A real version-6 record has no modal metadata anywhere, so the controls
     # must be recovered from the block structure.
+    legacy_records: dict[int, dict[str, object]]
     legacy_data: dict[str, object]
     legacy_saver: BlockSaver
-    legacy_data, legacy_saver = save_block_fixture(template.block)
+    legacy_records, legacy_saver = save_block_fixture(template.block)
+    legacy_data = legacy_records[template.block.uid]
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 6
@@ -113,7 +115,7 @@ def test_catalogue_hvdc_controls_survive_save_reload_and_insertion(
     legacy_contract.pop("emt_finite_reciprocal_source_mode_var_uid")
     assert "modal_template_kind" not in legacy_data
     assert "modal_template_config" not in legacy_data
-    legacy_block = parse_saved_block(legacy_data, legacy_saver)
+    legacy_block = parse_saved_block(legacy_records, legacy_saver)
     legacy_builder = create_default_template_builder(
         circuit.var_factory,
         BlockType.GFL_VSC_HVDC_RMS,

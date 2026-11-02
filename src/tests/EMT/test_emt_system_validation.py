@@ -716,9 +716,11 @@ def _restore_version_three_grounding_block(
     else:
         pass
 
+    legacy_records: dict[int, dict[str, object]]
     legacy_data: dict[str, object]
     legacy_saver: BlockSaver
-    legacy_data, legacy_saver = save_block_fixture(block)
+    legacy_records, legacy_saver = save_block_fixture(block)
+    legacy_data = legacy_records[block.uid]
     legacy_contract: object = legacy_data["dynamic_model_contract"]
     assert isinstance(legacy_contract, dict)
     legacy_contract["version"] = 3
@@ -730,9 +732,10 @@ def _restore_version_three_grounding_block(
     legacy_contract.pop("modal_template_config")
     legacy_children_data: object = legacy_data["children"]
     assert isinstance(legacy_children_data, list)
-    legacy_child_data: object
-    for legacy_child_data in legacy_children_data:
-        assert isinstance(legacy_child_data, dict)
+    legacy_child_uid: object
+    for legacy_child_uid in legacy_children_data:
+        assert isinstance(legacy_child_uid, int)
+        legacy_child_data: dict[str, object] = legacy_records[legacy_child_uid]
         legacy_child_contract: object = legacy_child_data["dynamic_model_contract"]
         assert isinstance(legacy_child_contract, dict)
         legacy_child_contract["version"] = 3
@@ -744,7 +747,7 @@ def _restore_version_three_grounding_block(
         legacy_child_contract.pop("modal_template_config")
     else:
         pass
-    return parse_saved_block(legacy_data, legacy_saver)
+    return parse_saved_block(legacy_records, legacy_saver)
 
 
 def test_connection_validation_counts_typed_internal_ground_without_diagram() -> None:
